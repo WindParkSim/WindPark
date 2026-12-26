@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
@@ -6,6 +6,8 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -102,22 +104,22 @@ public sealed record ActiveConstructionRowViewModel(
 
 public sealed partial class FarmExpansionViewModel
 {
-    private static readonly Brush InstalledCardBgBrush = Freeze(Color.FromRgb(16, 32, 38));
-    private static readonly Brush InstalledCardBorderBrush = Freeze(Color.FromRgb(33, 78, 82));
-    private static readonly Brush StandardCardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
-    private static readonly Brush TealBadgeBgBrush = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush SkyBadgeBgBrush = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush AmberBadgeBgBrush = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush LotoBadgeFgBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush LotoBadgeBgBrush = Freeze(Color.FromRgb(38, 46, 58));
-    private static readonly Brush LotoBadgeBorderBrush = Freeze(Color.FromRgb(107, 114, 128));
-    private static readonly Brush PinAvailBgBrush = Freeze(Color.FromRgb(19, 27, 36));
-    private static readonly Brush PinAvailBorderBrush = Freeze(Color.FromRgb(44, 61, 82));
-    private static readonly Brush PinLockBgBrush = Freeze(Color.FromRgb(16, 22, 31));
-    private static readonly Brush PinLockFgBrush = Freeze(Color.FromRgb(71, 85, 105));
-    private static readonly Brush PinOemBorderBrush = Freeze(Color.FromRgb(38, 96, 140));
-    private static readonly Brush BayOnlineBgBrush = Freeze(Color.FromRgb(14, 35, 38));
-    private static readonly Brush BayBuildBgBrush = Freeze(Color.FromRgb(39, 32, 15));
+    private static Brush InstalledCardBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
+    private static Brush InstalledCardBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush StandardCardBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
+    private static Brush TealBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush SkyBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush AmberBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush LotoBadgeFgBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush LotoBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush LotoBadgeBorderBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush PinAvailBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
+    private static Brush PinAvailBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush PinLockBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
+    private static Brush PinLockFgBrush => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static Brush PinOemBorderBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush BayOnlineBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush BayBuildBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
 
     private string _activeTabKey = "ACTIVE";
     private string _activeSubGroup = "ALL";
@@ -165,6 +167,13 @@ public sealed partial class FarmExpansionViewModel
 
     public LoadedMapBundle MapBundle => _bundle;
     public ScadaSnapshot LatestSnapshot => _latestSnap ?? _session.CurrentSnapshot;
+
+    public void RefreshTheme()
+    {
+        _lastTurbineMatrixFingerprint = null;
+        _lastBessRibbonFingerprint = null;
+        RefreshFromSnapshot(LatestSnapshot);
+    }
 
     public ObservableCollection<TurbineMatrixRowViewModel> TurbineMatrixRows { get; } = new();
     public ObservableCollection<RetrofitColumnHeaderViewModel> RetrofitColumns { get; } = new();
@@ -682,6 +691,7 @@ public sealed partial class FarmExpansionViewModel
         }
 
         TurbinesDimensionsSummary = $"{turbines.Count}/{Math.Max(_bundle.Map.MaxPads, turbines.Count)} Pads × {retrofits.Count} Retrofit Columns";
+        OnPropertyChanged(nameof(RetrofitColumns));
     }
 
     private void RebuildBessRackRibbon(ScadaSnapshot snap)

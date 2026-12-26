@@ -1,8 +1,12 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Media;
 using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Presets;
+using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -20,34 +24,195 @@ public sealed record MapCardItem(
     string Description,
     Brush AccentBrush,
     Brush BadgeBgBrush,
-    MapPreset Preset);
+    MapPreset Preset,
+    string PostalCode = "",
+    Geometry? StateGeometry = null,
+    string CompactCardMeta = "",
+    string CapitalStat = "",
+    string FleetStat = "",
+    string BessStat = "",
+    string AccessTerrainStat = "",
+    string LmpStat = "",
+    string CostMultStat = "");
 
 /// <summary>
-/// Headless-testable ViewModel for MapSelectorDialog (BL-008 / BL-046).
-/// Presents all discovered US-state Maps from data/maps/ with biome, geometry,
-/// ONSHORE/OFFSHORE mode, starting fleet archetype, economy multipliers, and cash.
+/// Headless-testable ViewModel for MapSelectorDialog (BL-008 / BL-046 / BL-152).
+/// Presents all discovered US-state Maps with searchable/filterable list, state outline icons,
+/// structured briefing stats, and full-buildout field preview metadata.
 /// </summary>
 public sealed class MapSelectorViewModel : ObservableBase
 {
-    private static readonly Brush BeginnerBrush = Freeze(Color.FromRgb(52, 211, 153));
-    private static readonly Brush BeginnerBg = Freeze(Color.FromRgb(12, 46, 36));
-    private static readonly Brush StandardBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush StandardBg = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush ChallengeBrush = Freeze(Color.FromRgb(251, 191, 36));
-    private static readonly Brush ChallengeBg = Freeze(Color.FromRgb(48, 36, 12));
-    private static readonly Brush ExtremeBrush = Freeze(Color.FromRgb(248, 113, 113));
-    private static readonly Brush ExtremeBg = Freeze(Color.FromRgb(54, 18, 22));
-    private static readonly Brush OffshoreBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush OffshoreBg = Freeze(Color.FromRgb(14, 38, 62));
+    private static Brush BeginnerBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush BeginnerBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush StandardBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush StandardBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush ChallengeBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush ChallengeBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush ExtremeBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush ExtremeBg => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush OffshoreBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush OffshoreBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
 
+    private readonly IReadOnlyList<MapPreset> _discoveredMaps;
     private MapCardItem? _selectedMap;
+    private string _searchText = string.Empty;
+    private string _accessFilter = "ALL";
 
     public MapSelectorViewModel(IEnumerable<MapPreset>? maps = null)
     {
-        var discovered = (maps ?? MapCatalogAdapter.DiscoverAvailableMaps()).ToList();
-        foreach (var m in discovered)
+        _discoveredMaps = (maps ?? MapCatalogAdapter.DiscoverAvailableMaps()).ToList();
+        MapsView = CollectionViewSource.GetDefaultView(Maps);
+        MapsView.Filter = MatchesActiveFilter;
+
+        SetAccessFilterCommand = new RelayCommand(p =>
+        {
+            if (p is string mode && !string.IsNullOrWhiteSpace(mode))
+            {
+                AccessFilter = mode.Trim().ToUpperInvariant();
+            }
+        });
+        ClearSearchCommand = new RelayCommand(_ => SearchText = string.Empty);
+
+        PopulateMapCards();
+
+        // BL-078: Start with no map pre-selected so PROCEED stays disabled until the player explicitly selects a region.
+        SelectedMap = null;
+    }
+
+    public ObservableCollection<MapCardItem> Maps { get; } = new();
+
+    public ICollectionView MapsView { get; }
+
+    public RelayCommand SetAccessFilterCommand { get; }
+    public RelayCommand ClearSearchCommand { get; }
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            string normalized = value ?? string.Empty;
+            if (SetProperty(ref _searchText, normalized))
+            {
+                MapsView.Refresh();
+                OnPropertyChanged(nameof(VisibleMapCountText));
+                OnPropertyChanged(nameof(HasSearchTextVisibility));
+            }
+        }
+    }
+
+    public Visibility HasSearchTextVisibility => string.IsNullOrEmpty(_searchText) ? Visibility.Collapsed : Visibility.Visible;
+
+    public string AccessFilter
+    {
+        get => _accessFilter;
+        set
+        {
+            string normalized = (value ?? "ALL").Trim().ToUpperInvariant();
+            if (normalized is not ("ALL" or "ONSHORE" or "OFFSHORE"))
+            {
+                normalized = "ALL";
+            }
+
+            if (SetProperty(ref _accessFilter, normalized))
+            {
+                MapsView.Refresh();
+                OnPropertyChanged(nameof(IsFilterAllActive));
+                OnPropertyChanged(nameof(IsFilterOnshoreActive));
+                OnPropertyChanged(nameof(IsFilterOffshoreActive));
+                OnPropertyChanged(nameof(FilterAllVisualState));
+                OnPropertyChanged(nameof(FilterOnshoreVisualState));
+                OnPropertyChanged(nameof(FilterOffshoreVisualState));
+                OnPropertyChanged(nameof(VisibleMapCountText));
+            }
+        }
+    }
+
+    public bool IsFilterAllActive => _accessFilter == "ALL";
+    public bool IsFilterOnshoreActive => _accessFilter == "ONSHORE";
+    public bool IsFilterOffshoreActive => _accessFilter == "OFFSHORE";
+
+    public ScadaButtonVisualState FilterAllVisualState => IsFilterAllActive ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FilterOnshoreVisualState => IsFilterOnshoreActive ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FilterOffshoreVisualState => IsFilterOffshoreActive ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+
+    public string VisibleMapCountText
+    {
+        get
+        {
+            int count = MapsView.Cast<object>().Count();
+            return $"{count} / {Maps.Count} REGIONS";
+        }
+    }
+
+    public MapCardItem? SelectedMap
+    {
+        get => _selectedMap;
+        set
+        {
+            if (SetProperty(ref _selectedMap, value))
+            {
+                OnPropertyChanged(nameof(CanStartCareer));
+                OnPropertyChanged(nameof(HasSelectedMapVisibility));
+                OnPropertyChanged(nameof(EmptySelectionPromptVisibility));
+                OnPropertyChanged(nameof(SelectedFooterSummary));
+                OnPropertyChanged(nameof(ProceedButtonToolTip));
+            }
+        }
+    }
+
+    public bool CanStartCareer => SelectedMap is not null;
+    public Visibility HasSelectedMapVisibility => SelectedMap is not null ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility EmptySelectionPromptVisibility => SelectedMap is null ? Visibility.Visible : Visibility.Collapsed;
+
+    public string HeaderTitle =>
+        $"SELECT WINDPARK MAP // {Maps.Count} US-STATE OPERATING REGIONS";
+
+    public string HeaderSubtitle =>
+        $"Filter and inspect {Maps.Count} US-state WindPark maps. Each location brings distinct terrain, build-out geometry, regional pricing, and operational challenges.";
+
+    public string SelectedFooterSummary => SelectedMap is null
+        ? "Select a US-state wind power plant location above, then click PROCEED."
+        : $"Selected: {SelectedMap.DisplayName}  •  {SelectedMap.ArchetypeBadge}  •  Fresh random world seed generated on launch.";
+
+    public string ProceedButtonToolTip => SelectedMap is null
+        ? "Select a US-state wind power plant location to proceed."
+        : $"Launch a new WindPark career on {SelectedMap.DisplayName}.";
+
+    public void RefreshTheme()
+    {
+        string? prevMapId = _selectedMap?.MapId;
+        PopulateMapCards();
+        MapsView.Refresh();
+        SelectedMap = !string.IsNullOrWhiteSpace(prevMapId)
+            ? Maps.FirstOrDefault(m => string.Equals(m.MapId, prevMapId, StringComparison.OrdinalIgnoreCase))
+            : null;
+        OnPropertyChanged(nameof(VisibleMapCountText));
+    }
+
+    public ulong GenerateFreshWorldSeed()
+    {
+        // Deterministic-safe non-zero random career seed for new games (BL-008).
+        return (ulong)Random.Shared.Next(10_000, 999_999);
+    }
+
+    public static string FormatDifficultyBadge(string? difficulty) =>
+        (difficulty ?? string.Empty).ToUpperInvariant() switch
+        {
+            "TUTORIAL" => "BEGINNER",
+            "STANDARD" => "INTERMEDIATE",
+            "CHALLENGE" => "CHALLENGE",
+            "EXTREME" => "EXTREME",
+            _ => (difficulty ?? "STANDARD").ToUpperInvariant()
+        };
+
+    private void PopulateMapCards()
+    {
+        Maps.Clear();
+        foreach (var m in _discoveredMaps)
         {
             var (accent, bg) = ResolveAccent(m);
+            var stateIcon = UsStateOutlineCatalog.Resolve(m.MapId, m.UsState);
             string archetypeLabel = m.StartingArchetype switch
             {
                 "FROM_SCRATCH" => "0 UNITS • FROM SCRATCH",
@@ -72,60 +237,46 @@ public sealed class MapSelectorViewModel : ObservableBase
                 Description: m.Description,
                 AccentBrush: accent,
                 BadgeBgBrush: bg,
-                Preset: m));
-        }
-
-        // BL-078: Start with no map pre-selected so PROCEED stays disabled until the player explicitly selects a region.
-        SelectedMap = null;
-    }
-
-    public ObservableCollection<MapCardItem> Maps { get; } = new();
-
-    public MapCardItem? SelectedMap
-    {
-        get => _selectedMap;
-        set
-        {
-            if (SetProperty(ref _selectedMap, value))
-            {
-                OnPropertyChanged(nameof(CanStartCareer));
-                OnPropertyChanged(nameof(SelectedFooterSummary));
-                OnPropertyChanged(nameof(ProceedButtonToolTip));
-            }
+                Preset: m,
+                PostalCode: stateIcon.PostalCode,
+                StateGeometry: stateIcon.OutlineGeometry,
+                CompactCardMeta: $"{m.StartingTurbineCount}/{m.MaxPads} Units  •  ${m.StartingCashUsd / 1_000_000.0:F2}M  •  {m.SiteAccessMode}",
+                CapitalStat: $"${m.StartingCashUsd:N0}",
+                FleetStat: $"{m.StartingTurbineCount} Starter / {m.MaxPads} Max",
+                BessStat: $"{m.StartingBessConfig.RatedPowerMw:F0} MW / {m.StartingBessConfig.CapacityMwh:F0} MWh",
+                AccessTerrainStat: $"{m.SiteAccessMode} • {geomLabel}",
+                LmpStat: $"${m.EconomyProfile.BaseWholesalePriceUsdPerMwh:F0}/MWh ({m.EconomyProfile.PeakEveningPriceMultiplier:F2}x pk)",
+                CostMultStat: $"CapEx {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x • Labor {m.EconomyProfile.CrewPayrollMultiplier:F2}x"));
         }
     }
 
-    public bool CanStartCareer => SelectedMap is not null;
-
-    public string HeaderTitle =>
-        $"SELECT WINDPARK MAP // {Maps.Count} US-STATE OPERATING REGIONS";
-
-    public string HeaderSubtitle =>
-        $"Choose one of {Maps.Count} US-state WindPark maps. Each location brings distinct terrain, build-out geometry, regional pricing, and operational challenges.";
-
-    public string SelectedFooterSummary => SelectedMap is null
-        ? "Select a US-state wind power plant location above, then click PROCEED."
-        : $"Selected: {SelectedMap.DisplayName}  •  {SelectedMap.ArchetypeBadge}  •  Fresh random world seed generated on launch.";
-
-    public string ProceedButtonToolTip => SelectedMap is null
-        ? "Select a US-state wind power plant location to proceed."
-        : $"Launch a new WindPark career on {SelectedMap.DisplayName}.";
-
-    public ulong GenerateFreshWorldSeed()
+    private bool MatchesActiveFilter(object obj)
     {
-        // Deterministic-safe non-zero random career seed for new games (BL-008).
-        return (ulong)Random.Shared.Next(10_000, 999_999);
-    }
+        if (obj is not MapCardItem card) return true;
 
-    public static string FormatDifficultyBadge(string? difficulty) =>
-        (difficulty ?? string.Empty).ToUpperInvariant() switch
+        if (_accessFilter == "ONSHORE" && !string.Equals(card.AccessModeBadge, "ONSHORE", StringComparison.OrdinalIgnoreCase))
         {
-            "TUTORIAL" => "BEGINNER",
-            "STANDARD" => "INTERMEDIATE",
-            "CHALLENGE" => "CHALLENGE",
-            "EXTREME" => "EXTREME",
-            _ => (difficulty ?? "STANDARD").ToUpperInvariant()
-        };
+            return false;
+        }
+        if (_accessFilter == "OFFSHORE" && !string.Equals(card.AccessModeBadge, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(_searchText))
+        {
+            return true;
+        }
+
+        string needle = _searchText.Trim();
+        return card.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || card.UsState.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || card.PostalCode.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || card.BiomeBadge.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || card.DifficultyBadge.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || card.ArchetypeBadge.Contains(needle, StringComparison.OrdinalIgnoreCase)
+            || card.Description.Contains(needle, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static (Brush Accent, Brush Bg) ResolveAccent(MapPreset m)
     {
@@ -141,12 +292,5 @@ public sealed class MapSelectorViewModel : ObservableBase
             "CHALLENGE" => (ChallengeBrush, ChallengeBg),
             _ => (StandardBrush, StandardBg)
         };
-    }
-
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
     }
 }

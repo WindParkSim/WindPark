@@ -759,7 +759,7 @@ public sealed partial class TurbineDetailViewModel
         else
         {
             CmsOilDebrisDisplay = isDirectDrive ? "N/A (Direct-Drive)" : "Not Equipped";
-            CmsOilDebrisBrush = Freeze(Color.FromRgb(139, 158, 176));
+            CmsOilDebrisBrush = ScadaThemeManager.CurrentPalette.TextMuted;
         }
         CmsFilterDpDisplay = $"{tel.LubeFilterDeltaPBar:F2} bar";
         CmsFilterDpBrush = tel.LubeFilterDeltaPBar >= 2.4 ? CriticalBrush : (tel.LubeFilterDeltaPBar >= 1.6 ? WarningBrush : NominalBrush);
@@ -900,7 +900,7 @@ public sealed partial class TurbineDetailViewModel
         else
         {
             YawBackupBatteryStatusText = $"Storm Yaw Backup Battery: Not Equipped on {modelDisplayName} (blackout storm yaw relies on BESS / Diesel station aux bus).";
-            YawBackupBatteryStatusBrush = Freeze(Color.FromRgb(139, 158, 176));
+            YawBackupBatteryStatusBrush = ScadaThemeManager.CurrentPalette.TextMuted;
         }
 
         // 30-Day Routine Compliance & Safety Inspection Card
@@ -1192,7 +1192,7 @@ public sealed partial class TurbineDetailViewModel
                 StatusBrush: statusBrush,
                 IsWatched: watched,
                 WatchedLabel: watched ? "★ Yes" : "☆ No",
-                WatchedBrush: watched ? WarningBrush : Freeze(Color.FromRgb(139, 158, 176)),
+                WatchedBrush: watched ? WarningBrush : ScadaThemeManager.CurrentPalette.TextMuted,
                 ToggleWatchCommand: new RelayCommand(_ => ToggleWatchSensor(capturedId))));
         }
 

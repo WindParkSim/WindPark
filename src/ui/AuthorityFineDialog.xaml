@@ -10,10 +10,10 @@
         SizeToContent="Height"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-AUTH-FINE-DIALOG] Blocking Municipal Authority Penalty Notice For Repeat Needless 911 Dispatches">
-    <Border Margin="14" Background="#241016" BorderBrush="{StaticResource ScadaCriticalBrush}" BorderThickness="2" CornerRadius="5" Padding="18,16">
+    <Border Margin="14" Background="{DynamicResource ScadaCriticalBgBrush}" BorderBrush="{DynamicResource ScadaCriticalBrush}" BorderThickness="2" CornerRadius="0" Padding="18,16">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -23,10 +23,10 @@
 
             <StackPanel Grid.Row="0">
                 <TextBlock x:Name="WP_AUTH_FINE_TITLE" Text="MUNICIPAL EMERGENCY SERVICES PENALTY"
-                           FontSize="15" FontWeight="Bold" Foreground="#FDA4AF" TextWrapping="Wrap" Margin="0,0,0,4"
+                           FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaSoftDangerTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4"
                            debug:DebugTag.Info="[WP-AUTH-FINE-TITLE] Municipal Authority Fine Dialog Header" />
                 <TextBlock x:Name="FineHeaderText"
-                           FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,10" TextWrapping="Wrap"
+                           FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,10" TextWrapping="Wrap"
                            debug:DebugTag.Info="[WP-AUTH-FINE-SUMMARY] Offense Number, Agency &amp; Fine Amount Summary" />
             </StackPanel>
 
@@ -35,9 +35,9 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Margin="0,0,0,14">
-                <Border Background="#13090C" BorderBrush="#7F1D1D" BorderThickness="1" CornerRadius="4" Padding="12">
+                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaCriticalBarBrush}" BorderThickness="1" CornerRadius="0" Padding="12">
                     <TextBlock x:Name="FineBodyText"
-                               FontSize="12.5" LineHeight="19" Foreground="#F8FAFC" TextWrapping="Wrap"
+                               FontSize="12.5" LineHeight="19" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap"
                                debug:DebugTag.Info="[WP-AUTH-FINE-BODY] Detailed Local Authorities Penalty Notice" />
                 </Border>
             </ScrollViewer>

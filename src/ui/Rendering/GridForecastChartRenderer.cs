@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Rendering;
 
@@ -14,20 +15,69 @@ namespace WindPark.UI.Rendering;
 /// </summary>
 public sealed class GridForecastChartRenderer
 {
-    private static readonly Brush GridLineBrush = Freeze(Color.FromArgb(42, 148, 163, 184));
-    private static readonly Brush ZeroPriceLineBrush = Freeze(Color.FromArgb(140, 244, 63, 94));
-    private static readonly Brush NegPriceBandBrush = Freeze(Color.FromArgb(36, 244, 63, 94));
-    private static readonly Brush MaintBandBrush = Freeze(Color.FromArgb(30, 45, 212, 191));
-    private static readonly Brush DemandBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush WindBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush MaxExportBrush = Freeze(Color.FromRgb(251, 191, 36));
-    private static readonly Brush PriceBrush = Freeze(Color.FromRgb(192, 132, 252));
-    private static readonly Brush NegPriceDotBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush SocLineBrush = Freeze(Color.FromRgb(52, 211, 153));
-    private static readonly Brush SocFillBrush = Freeze(Color.FromArgb(44, 52, 211, 153));
-    private static readonly Brush MutedTextBrush = Freeze(Color.FromRgb(148, 163, 184));
-    private static readonly Brush BrightTextBrush = Freeze(Color.FromRgb(241, 245, 249));
-    private static readonly Brush DividerBrush = Freeze(Color.FromArgb(90, 51, 65, 85));
+    private sealed record ForecastPalette(
+        Brush GridLineBrush,
+        Brush ZeroPriceLineBrush,
+        Brush NegPriceBandBrush,
+        Brush MaintBandBrush,
+        Brush DemandBrush,
+        Brush WindBrush,
+        Brush MaxExportBrush,
+        Brush PriceBrush,
+        Brush NegPriceDotBrush,
+        Brush SocLineBrush,
+        Brush SocFillBrush,
+        Brush MutedTextBrush,
+        Brush BrightTextBrush,
+        Brush DividerBrush);
+
+    private static readonly ForecastPalette DarkPalette = new(
+        GridLineBrush: Freeze(Color.FromArgb(42, 148, 163, 184)),
+        ZeroPriceLineBrush: Freeze(Color.FromArgb(145, 229, 89, 96)),
+        NegPriceBandBrush: Freeze(Color.FromArgb(36, 207, 52, 60)),
+        MaintBandBrush: Freeze(Color.FromArgb(30, 78, 173, 115)),
+        DemandBrush: Freeze(Color.FromRgb(88, 164, 214)),
+        WindBrush: Freeze(Color.FromRgb(78, 173, 115)),
+        MaxExportBrush: Freeze(Color.FromRgb(224, 154, 43)),
+        PriceBrush: Freeze(Color.FromRgb(192, 132, 252)),
+        NegPriceDotBrush: Freeze(Color.FromRgb(229, 89, 96)),
+        SocLineBrush: Freeze(Color.FromRgb(78, 173, 115)),
+        SocFillBrush: Freeze(Color.FromArgb(44, 78, 173, 115)),
+        MutedTextBrush: Freeze(Color.FromRgb(148, 161, 174)),
+        BrightTextBrush: Freeze(Color.FromRgb(213, 220, 227)),
+        DividerBrush: Freeze(Color.FromRgb(65, 75, 86)));
+
+    private static readonly ForecastPalette LightPalette = new(
+        GridLineBrush: Freeze(Color.FromRgb(197, 206, 215)),
+        ZeroPriceLineBrush: Freeze(Color.FromArgb(180, 201, 36, 45)),
+        NegPriceBandBrush: Freeze(Color.FromArgb(32, 201, 36, 45)),
+        MaintBandBrush: Freeze(Color.FromArgb(26, 30, 107, 62)),
+        DemandBrush: Freeze(Color.FromRgb(24, 90, 135)),
+        WindBrush: Freeze(Color.FromRgb(30, 107, 62)),
+        MaxExportBrush: Freeze(Color.FromRgb(180, 83, 9)),
+        PriceBrush: Freeze(Color.FromRgb(109, 40, 217)),
+        NegPriceDotBrush: Freeze(Color.FromRgb(166, 27, 34)),
+        SocLineBrush: Freeze(Color.FromRgb(30, 107, 62)),
+        SocFillBrush: Freeze(Color.FromArgb(38, 30, 107, 62)),
+        MutedTextBrush: Freeze(Color.FromRgb(71, 83, 94)),
+        BrightTextBrush: Freeze(Color.FromRgb(21, 26, 31)),
+        DividerBrush: Freeze(Color.FromRgb(133, 145, 158)));
+
+    private static ForecastPalette Active => ScadaThemeManager.IsLightMode ? LightPalette : DarkPalette;
+    private static Brush GridLineBrush => Active.GridLineBrush;
+    private static Brush ZeroPriceLineBrush => Active.ZeroPriceLineBrush;
+    private static Brush NegPriceBandBrush => Active.NegPriceBandBrush;
+    private static Brush MaintBandBrush => Active.MaintBandBrush;
+    private static Brush DemandBrush => Active.DemandBrush;
+    private static Brush WindBrush => Active.WindBrush;
+    private static Brush MaxExportBrush => Active.MaxExportBrush;
+    private static Brush PriceBrush => Active.PriceBrush;
+    private static Brush NegPriceDotBrush => Active.NegPriceDotBrush;
+    private static Brush SocLineBrush => Active.SocLineBrush;
+    private static Brush SocFillBrush => Active.SocFillBrush;
+    private static Brush MutedTextBrush => Active.MutedTextBrush;
+    private static Brush BrightTextBrush => Active.BrightTextBrush;
+    private static Brush DividerBrush => Active.DividerBrush;
 
     public void Render(Canvas canvas, ScadaSnapshot snapshot)
     {

@@ -11,9 +11,12 @@
         MinWidth="960"
         MinHeight="620"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-BESS-WINDOW] Switchyard &amp; Auxiliary Power Console (One-Line, Black-Start, Control-Power Lamps &amp; 2-Step Electrical LOTO)">
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" WalkthroughSurfaceId="bess-switchyard" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -22,7 +25,7 @@
         </Grid.RowDefinitions>
 
         <!-- 1. TOP TITLE CARD + 5 HERO METRICS -->
-        <Border x:Name="WP_BESS_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+        <Border x:Name="WP_BESS_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-BESS-HEADER] Switchyard &amp; Auxiliary Power Console Hero Metrics">
             <StackPanel>
                 <Grid Margin="0,0,0,9">
@@ -32,12 +35,12 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="SWITCHYARD &amp; AUXILIARY POWER CONSOLE" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                        <TextBlock Text="SWITCHYARD &amp; AUXILIARY POWER CONSOLE" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                         <TextBlock Text="HV/MV one-line, black-start aux transfer, sensor-verified breaker control power &amp; 2-step Electrical LOTO."
-                                   FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                   FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Background="#0E151E" BorderBrush="{Binding HeaderBessPillBorder}" BorderThickness="1" CornerRadius="3" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding HeaderBessPillBorder}" BorderThickness="1" CornerRadius="0" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding HeaderBessPillText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding HeaderBessPillForeground}" />
                         </Border>
                         <Button x:Name="WP_BESS_OPEN_BESS_CONTROLS_BTN" Content="BESS Controls..." Style="{StaticResource ScadaButtonStyle}" Padding="10,5" Click="OpenBessControlsButton_Click"
@@ -47,39 +50,39 @@
                 </Grid>
 
                 <UniformGrid Columns="5" Margin="-4,0,-4,0">
-                    <Border Background="#0E151E" BorderBrush="{Binding HeroPoiBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding HeroPoiBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
                         <StackPanel>
-                            <TextBlock Text="138 KV POI GRID" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="138 KV POI GRID" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding HeroPoiValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroPoiValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding HeroPoiSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroPoiSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="{Binding HeroAuxBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding HeroAuxBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
                         <StackPanel>
-                            <TextBlock Text="AUX BUS (ATS-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="AUX BUS (ATS-001)" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding HeroAuxValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroAuxValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding HeroAuxSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroAuxSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="{Binding HeroUpsBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding HeroUpsBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
                         <StackPanel>
-                            <TextBlock Text="STATION UPS (UPS-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="STATION UPS (UPS-001)" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding HeroUpsValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroUpsValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding HeroUpsSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroUpsSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="{Binding HeroGenBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding HeroGenBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
                         <StackPanel>
-                            <TextBlock Text="BACKUP DIESEL (GEN-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="BACKUP DIESEL (GEN-001)" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding HeroGenValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroGenValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"><Run Text="{Binding HeroGenSubPrefix, Mode=OneWay}" /><Run Text="{Binding HeroGenBattVoltageText, Mode=OneWay}" Foreground="{Binding HeroGenBattVoltageBrush}" /><Run Text="{Binding HeroGenSubSuffix, Mode=OneWay}" /></TextBlock>
+                            <TextBlock FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"><Run Text="{Binding HeroGenSubPrefix, Mode=OneWay}" /><Run Text="{Binding HeroGenBattVoltageText, Mode=OneWay}" Foreground="{Binding HeroGenBattVoltageBrush}" /><Run Text="{Binding HeroGenSubSuffix, Mode=OneWay}" /></TextBlock>
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="{Binding HeroSwitchyardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding HeroSwitchyardBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
                         <StackPanel>
-                            <TextBlock Text="SWITCHYARD &amp; XFMR" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="SWITCHYARD &amp; XFMR" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding HeroSwitchyardValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroSwitchyardValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding HeroSwitchyardSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroSwitchyardSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -102,41 +105,41 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="SWITCHYARD &amp; AUXILIARY ONE-LINE DIAGRAM" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                 <TextBlock Text="Live energized bus paths &amp; control-power LED dots. Click any breaker or FEEDERS summary block to jump to its row below."
-                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                           FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                             <WrapPanel Grid.Column="2" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Rectangle Width="14" Height="3" Fill="#2DD4BF" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="Active Power" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Rectangle Width="14" Height="3" Fill="{DynamicResource ScadaNominalBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Active Power" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Rectangle Width="14" Height="3" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="Standby Feed" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Rectangle Width="14" Height="3" Fill="{DynamicResource ScadaWarningBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Standby Feed" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Rectangle Width="14" Height="3" Fill="#38BDF8" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="Float / Chg" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Rectangle Width="14" Height="3" Fill="{DynamicResource ScadaInfoAccentBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Float / Chg" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Rectangle Width="14" Height="3" Fill="#9CA3AF" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="LOTO" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Rectangle Width="14" Height="3" Fill="{DynamicResource ScadaLotoBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="LOTO" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Rectangle Width="14" Height="3" Fill="#33465C" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="0 V" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Rectangle Width="14" Height="3" Fill="{DynamicResource ScadaBorderMajorBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="0 V" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Ellipse Width="8" Height="8" Fill="#2DD4BF" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="CP Lit" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource ScadaNominalBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="CP Lit" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                                    <Ellipse Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="Sensor Fault" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource ScadaWarningBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Sensor Fault" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                             </WrapPanel>
                         </Grid>
 
-                        <Border Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="4" Padding="6">
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaToolbarBrush}" BorderThickness="1" CornerRadius="0" Padding="6">
                             <Viewbox Stretch="Uniform" MaxHeight="265">
                                 <Canvas x:Name="SwitchyardOneLineCanvas" Width="860" Height="238" />
                             </Viewbox>
@@ -150,12 +153,12 @@
                     <StackPanel>
                         <TextBlock Text="BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,2" />
                         <TextBlock Text="Select ATS-001 transfer mode to manage station auxiliary power during outages, or stage plant export back onto the 138 kV POI."
-                                   FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
+                                   FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                         <Border x:Name="WP_BESS_BLACKOUT_RECOVERY_BANNER" Visibility="{Binding DarkBlackoutRecoveryVisibility}"
-                                Background="#2A161A" BorderBrush="#F43F5E" BorderThickness="1" CornerRadius="3" Padding="9,6" Margin="0,0,0,8"
+                                Background="{DynamicResource ScadaCriticalBgBrush}" BorderBrush="{DynamicResource ScadaCriticalBrush}" BorderThickness="1" CornerRadius="0" Padding="9,6" Margin="0,0,0,8"
                                 debug:DebugTag.Info="[WP-BESS-BLACKOUT-RECOVERY-BANNER] Contextual Zero-Crew Dark-Blackout Recovery Guidance When Station Aux Bus Is De-Energized (AUX-403)">
-                            <TextBlock Text="{Binding DarkBlackoutRecoveryGuidance}" FontFamily="Consolas" FontSize="10.5" Foreground="#FECACA" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding DarkBlackoutRecoveryGuidance}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaCriticalBrush}" TextWrapping="Wrap" />
                         </Border>
                         <WrapPanel>
                             <Button x:Name="WP_BESS_ATS_AUTO_BTN" Content="AUTO" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="AUTO" IsEnabled="{Binding CanSelectAtsAuto}"
@@ -190,13 +193,13 @@
                         <StackPanel Margin="0,0,0,8">
                             <TextBlock Text="SWITCHYARD, ELECTRICAL ISOLATION &amp; LOCK-OUT / TAG-OUT (LOTO)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                             <TextBlock Text="Control-power LED dot indicates sensor-verified closing coil power (hover for sensor ID). Open breaker before applying LOTO; LOTO removal works at 0 V. Use Sensors on any row to inspect its Tier-3 controller and Tier-4 readings."
-                                       FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                       FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <ItemsControl x:Name="WP_BESS_FEEDERS_LIST" ItemsSource="{Binding Feeders}"
                                       debug:DebugTag.Info="[WP-BESS-FEEDERS-LIST] Commissioned Switchyard, Aux Power, BESS &amp; Dynamic MV Feeder Rows">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1.2" CornerRadius="4" Padding="10,7" Margin="0,0,0,7">
+                                    <Border Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1.2" CornerRadius="0" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="108" />
@@ -206,23 +209,23 @@
                                             </Grid.ColumnDefinitions>
 
                                             <!-- Status Badge -->
-                                            <Border Grid.Column="0" Background="#0E151E" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="3" Padding="5,4" VerticalAlignment="Center">
+                                            <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="0" Padding="5,4" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                                             </Border>
 
                                             <!-- Control-Power LED Well -->
                                             <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding ControlPowerToolTip}">
                                                 <Ellipse Width="12" Height="12" Fill="{Binding ControlPowerLampFill}" Stroke="{Binding ControlPowerLampBorder}" StrokeThickness="1.2" />
-                                                <TextBlock Text="{Binding ControlPowerLabel}" FontFamily="Consolas" FontSize="8.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding ControlPowerLabel}" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
                                             </StackPanel>
 
                                             <!-- Asset Name, Metadata & Inline Tier-3 Controller Status -->
                                             <StackPanel Grid.Column="2" Margin="8,0,10,0" VerticalAlignment="Center">
                                                 <WrapPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,7,0" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,7,0" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding ControllerStatusText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding ControllerStatusBrush}" VerticalAlignment="Center" />
                                                 </WrapPanel>
-                                                <TextBlock FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                <TextBlock FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
                                                     <Run Text="{Binding AssetId, Mode=OneWay}" />
                                                     <Run Text=" • " />
                                                     <Run Text="{Binding VoltageClass, Mode=OneWay}" />
@@ -233,7 +236,7 @@
 
                                             <!-- Row Actions: Optional 3-Mode Segmented Control + Open/Close Breaker + LOTO ON/OFF + Sensors -->
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Border Visibility="{Binding UnitModeVisibility}" Background="#0B1016" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                <Border Visibility="{Binding UnitModeVisibility}" Background="{DynamicResource ScadaCanvasBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="2" Margin="0,0,6,0" VerticalAlignment="Center">
                                                     <StackPanel Orientation="Horizontal">
                                                         <Button Content="Idle / Off" Tag="IDLE_OFF" IsEnabled="{Binding CanCommandUnitMode}" Click="AuxUnitModeButton_Click"
                                                                 Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:UNIT_MODE:IDLE_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ModeIdleActionState}" Padding="6,3" FontSize="9.5" Margin="0,0,2,0"
@@ -267,11 +270,11 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Border x:Name="WP_BESS_SWITCHYARD_EMPTY" Visibility="{Binding SwitchyardEmptyVisibility}"
-                                Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="14,12"
+                                Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="14,12"
                                 debug:DebugTag.Info="[WP-BESS-SWITCHYARD-EMPTY] Tier 0 Greenfield Pre-Commissioning Switchyard Guidance">
                             <StackPanel>
-                                <TextBlock Text="{Binding SwitchyardEmptyTitle}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
-                                <TextBlock Text="{Binding SwitchyardEmptyMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SwitchyardEmptyTitle}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding SwitchyardEmptyMessage}" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -295,4 +298,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

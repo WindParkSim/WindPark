@@ -1,5 +1,6 @@
 using System.Windows.Media;
 using WindPark.Contracts.Domains;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Helpers;
 
@@ -10,44 +11,33 @@ namespace WindPark.UI.Helpers;
 /// </summary>
 public static class DispatchPriorityFormatter
 {
-    public static readonly Brush ScheduledBrush = Freeze(Color.FromRgb(45, 212, 191));    // #2DD4BF
-    public static readonly Brush ScheduledBgBrush = Freeze(Color.FromRgb(12, 42, 44));    // #0C2A2C
-    public static readonly Brush NormalBrush = Freeze(Color.FromRgb(250, 204, 21));       // #FACC15
-    public static readonly Brush NormalBgBrush = Freeze(Color.FromRgb(54, 42, 12));       // #362A0C
-    public static readonly Brush ImmediateBrush = Freeze(Color.FromRgb(244, 63, 94));     // #F43F5E
-    public static readonly Brush ImmediateBgBrush = Freeze(Color.FromRgb(74, 17, 29));    // #4A111D
+    public static Brush ScheduledBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    public static Brush ScheduledBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    public static Brush NormalBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    public static Brush NormalBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    public static Brush ImmediateBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    public static Brush ImmediateBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
 
     /// <summary>
     /// Standard neutral informational Sky Blue for Estimated Cost on all work-order tickets.
     /// Red/Green cost coloring is reserved strictly for financial ledgers.
     /// </summary>
-    public static readonly Brush EstimatedCostBrush = Freeze(Color.FromRgb(56, 189, 248));   // #38BDF8
-    public static readonly Brush EstimatedCostBgBrush = Freeze(Color.FromRgb(15, 41, 66));   // #0F2942
+    public static Brush EstimatedCostBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    public static Brush EstimatedCostBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
 
-    // Color-coded Jira-style Project Key badges matching dispatch-ticket-mockups.html
-    private static readonly (Brush Fg, Brush Bg, Brush Border) PlantKeyVisuals = (
-        Freeze(Color.FromRgb(45, 212, 191)), Freeze(Color.FromRgb(12, 42, 44)), Freeze(Color.FromRgb(31, 122, 115)));
-    private static readonly (Brush Fg, Brush Bg, Brush Border) LocKeyVisuals = (
-        Freeze(Color.FromRgb(110, 231, 183)), Freeze(Color.FromRgb(20, 43, 36)), Freeze(Color.FromRgb(52, 211, 153)));
-    private static readonly (Brush Fg, Brush Bg, Brush Border) UnitKeyVisuals = (
-        Freeze(Color.FromRgb(56, 189, 248)), Freeze(Color.FromRgb(15, 41, 66)), Freeze(Color.FromRgb(43, 98, 144)));
-    private static readonly (Brush Fg, Brush Bg, Brush Border) CtrlsKeyVisuals = (
-        Freeze(Color.FromRgb(250, 204, 21)), Freeze(Color.FromRgb(45, 35, 11)), Freeze(Color.FromRgb(138, 101, 24)));
-    private static readonly (Brush Fg, Brush Bg, Brush Border) SensrKeyVisuals = (
-        Freeze(Color.FromRgb(216, 180, 254)), Freeze(Color.FromRgb(36, 25, 54)), Freeze(Color.FromRgb(107, 63, 160)));
-    private static readonly (Brush Fg, Brush Bg, Brush Border) CapexKeyVisuals = (
-        Freeze(Color.FromRgb(56, 189, 248)), Freeze(Color.FromRgb(27, 39, 56)), Freeze(Color.FromRgb(56, 189, 248)));
-
-    public static (Brush Fg, Brush Bg, Brush Border) GetProjectKeyVisuals(string? projectKey) =>
-        (projectKey ?? "UNIT").Trim().ToUpperInvariant() switch
+    public static (Brush Fg, Brush Bg, Brush Border) GetProjectKeyVisuals(string? projectKey)
+    {
+        var p = ScadaThemeManager.CurrentPalette;
+        return (projectKey ?? "UNIT").Trim().ToUpperInvariant() switch
         {
-            "PLANT" => PlantKeyVisuals,
-            "LOC" => LocKeyVisuals,
-            "CTRLS" => CtrlsKeyVisuals,
-            "SENSR" => SensrKeyVisuals,
-            "CAPEX" => CapexKeyVisuals,
-            _ => UnitKeyVisuals
+            "PLANT" => (p.AccentNominal, p.AccentNomBg, p.AccentNominal),
+            "LOC" => (p.AccentNominal, p.AccentNomBg, p.BorderMajor),
+            "CTRLS" => (p.AccentWarn, p.AccentWarnBg, p.AccentWarn),
+            "SENSR" => (p.ProceedBorder, p.BgWell, p.ProceedBorder),
+            "CAPEX" => (p.AccentInfo, p.AccentInfoBg, p.AccentInfo),
+            _ => (p.AccentInfo, p.AccentInfoBg, p.AccentSteel)
         };
+    }
 
     public static (string CodePart, string NamePart) SplitFormattedTitle(string fullTitle)
     {

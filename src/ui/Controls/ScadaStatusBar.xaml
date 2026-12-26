@@ -1,4 +1,4 @@
-<UserControl x:Class="WindPark.UI.Controls.ScadaStatusBar"
+﻿<UserControl x:Class="WindPark.UI.Controls.ScadaStatusBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              SnapsToDevicePixels="True"
@@ -7,7 +7,7 @@
             Background="{Binding EffectiveBackground, RelativeSource={RelativeSource AncestorType=UserControl}}"
             BorderBrush="{Binding EffectiveBorderBrush, RelativeSource={RelativeSource AncestorType=UserControl}}"
             BorderThickness="{Binding EffectiveBorderThickness, RelativeSource={RelativeSource AncestorType=UserControl}}"
-            CornerRadius="{Binding EffectiveCornerRadius, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            CornerRadius="0"
             Padding="{Binding EffectivePadding, RelativeSource={RelativeSource AncestorType=UserControl}}">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -22,7 +22,7 @@
                     Background="{Binding EffectiveBadgeBackground, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     BorderBrush="{Binding EffectiveBadgeBorderBrush, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     BorderThickness="1"
-                    CornerRadius="3"
+                    CornerRadius="0"
                     Padding="{Binding EffectiveBadgePadding, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Margin="0,0,10,0"
                     VerticalAlignment="Center">

@@ -10,8 +10,12 @@
         MinHeight="480"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}">
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls">
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -21,10 +25,10 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
-        <Border x:Name="WP_LOGI_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+        <Border x:Name="WP_LOGI_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-LOGI-HEADER] Major-Component Supply Chain &amp; Heavy Crane / Jack-Up Vessel Logistics Header">
             <StackPanel>
-                <TextBlock Text="SUPPLY-CHAIN PARTS &amp; HEAVY-LIFT CRANE LOGISTICS" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                <TextBlock Text="SUPPLY-CHAIN PARTS &amp; HEAVY-LIFT CRANE LOGISTICS" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                 <TextBlock x:Name="WP_LOGI_WIND_BANNER" Text="{Binding WindWindowSummary}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{Binding WindWindowBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
                            debug:DebugTag.Info="[WP-LOGI-WIND-BANNER] Live Heavy Crane / Jack-Up Vessel Wind Window Readiness Banner" />
             </StackPanel>
@@ -34,22 +38,22 @@
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,10">
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="IN-TRANSIT MAJOR PARTS" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock x:Name="WP_LOGI_KPI_PARTS" Text="{Binding ActiveShipmentsSummary}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0"
+                    <TextBlock Text="IN-TRANSIT MAJOR PARTS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock x:Name="WP_LOGI_KPI_PARTS" Text="{Binding ActiveShipmentsSummary}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0"
                                debug:DebugTag.Info="[WP-LOGI-KPI-PARTS] Active In-Transit Major Component Shipments Count" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="3,0,3,0">
                 <StackPanel>
-                    <TextBlock Text="BOOKED CRANES / JACK-UP VESSELS" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock x:Name="WP_LOGI_KPI_CRANES" Text="{Binding ActiveCranesSummary}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0"
+                    <TextBlock Text="BOOKED CRANES / JACK-UP VESSELS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock x:Name="WP_LOGI_KPI_CRANES" Text="{Binding ActiveCranesSummary}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0"
                                debug:DebugTag.Info="[WP-LOGI-KPI-CRANES] Active Heavy Crane &amp; Jack-Up Vessel Bookings Count" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="6,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="ACCRUED WEATHER STANDBY FEES" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock x:Name="WP_LOGI_KPI_STANDBY" Text="{Binding TotalStandbyFeesDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#FACC15" Margin="0,3,0,0"
+                    <TextBlock Text="ACCRUED WEATHER STANDBY FEES" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock x:Name="WP_LOGI_KPI_STANDBY" Text="{Binding TotalStandbyFeesDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" Margin="0,3,0,0"
                                debug:DebugTag.Info="[WP-LOGI-KPI-STANDBY] Cumulative Heavy Crane Weather-Standby Fees Accrued" />
                 </StackPanel>
             </Border>
@@ -62,13 +66,13 @@
                 <Border x:Name="WP_LOGI_PARTS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-LOGI-PARTS-CARD] Major Capital Component Shipments &amp; Expedite Freight Controls">
                     <StackPanel>
-                        <TextBlock Text="MAJOR-COMPONENT PARTS SHIPMENTS (ON-DEMAND)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="MAJOR-COMPONENT PARTS SHIPMENTS (ON-DEMAND)" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,8" />
                         <TextBlock Text="No active or recent major-component shipments. Routine consumables and sensors are auto-stocked automatically."
-                                   Visibility="{Binding NoShipmentsVisibility}" FontSize="12" Foreground="{StaticResource ScadaMutedBrush}" FontStyle="Italic" Margin="0,4,0,4" />
+                                   Visibility="{Binding NoShipmentsVisibility}" FontSize="12" Foreground="{DynamicResource ScadaMutedBrush}" FontStyle="Italic" Margin="0,4,0,4" />
                         <ItemsControl x:Name="WP_LOGI_PARTS_LIST" ItemsSource="{Binding Shipments}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,6">
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="0,0,0,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -78,10 +82,10 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding ComponentName}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" />
-                                                <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0">
-                                                    <Run Text="WO: " /><Run Text="{Binding WorkOrderId, Mode=OneWay}" Foreground="#E2E8F0" />
-                                                    <Run Text="  •  Asset: " /><Run Text="{Binding TargetEntityId, Mode=OneWay}" Foreground="#2DD4BF" />
+                                                <TextBlock Text="{Binding ComponentName}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0">
+                                                    <Run Text="WO: " /><Run Text="{Binding WorkOrderId, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <Run Text="  •  Asset: " /><Run Text="{Binding TargetEntityId, Mode=OneWay}" Foreground="{DynamicResource ScadaNominalBrush}" />
                                                 </TextBlock>
                                             </StackPanel>
                                             <TextBlock Grid.Column="2" Text="{Binding StatusDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" />
@@ -107,13 +111,13 @@
                 <Border x:Name="WP_LOGI_CRANES_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12"
                         debug:DebugTag.Info="[WP-LOGI-CRANES-CARD] Heavy Crawler Crane &amp; Offshore Jack-Up Vessel Mobilization &amp; Weather-Standby Ledger">
                     <StackPanel>
-                        <TextBlock Text="HEAVY CRANE &amp; OFFSHORE JACK-UP VESSEL BOOKINGS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="HEAVY CRANE &amp; OFFSHORE JACK-UP VESSEL BOOKINGS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,8" />
                         <TextBlock Text="No active or recent heavy-lift crane or Jack-Up Vessel bookings."
-                                   Visibility="{Binding NoCranesVisibility}" FontSize="12" Foreground="{StaticResource ScadaMutedBrush}" FontStyle="Italic" Margin="0,4,0,4" />
+                                   Visibility="{Binding NoCranesVisibility}" FontSize="12" Foreground="{DynamicResource ScadaMutedBrush}" FontStyle="Italic" Margin="0,4,0,4" />
                         <ItemsControl x:Name="WP_LOGI_CRANES_LIST" ItemsSource="{Binding Cranes}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,6">
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="0,0,0,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -123,17 +127,17 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding AssetLabel}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" />
-                                                <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0">
-                                                    <Run Text="Ref: " /><Run Text="{Binding WorkOrderId, Mode=OneWay}" Foreground="#E2E8F0" />
-                                                    <Run Text="  •  Target: " /><Run Text="{Binding TargetEntityId, Mode=OneWay}" Foreground="#2DD4BF" />
-                                                    <Run Text="  •  Standby Rate: " /><Run Text="{Binding StandbyRateDisplay, Mode=OneWay}" Foreground="#FACC15" />
+                                                <TextBlock Text="{Binding AssetLabel}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0">
+                                                    <Run Text="Ref: " /><Run Text="{Binding WorkOrderId, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <Run Text="  •  Target: " /><Run Text="{Binding TargetEntityId, Mode=OneWay}" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                                    <Run Text="  •  Standby Rate: " /><Run Text="{Binding StandbyRateDisplay, Mode=OneWay}" Foreground="{DynamicResource ScadaWarningBrush}" />
                                                 </TextBlock>
                                             </StackPanel>
                                             <TextBlock Grid.Column="2" Text="{Binding StatusDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <TextBlock Text="ACCRUED STANDBY" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Right" />
-                                                <TextBlock Text="{Binding AccruedFeesDisplay}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="#FACC15" HorizontalAlignment="Right" />
+                                                <TextBlock Text="ACCRUED STANDBY" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" />
+                                                <TextBlock Text="{Binding AccruedFeesDisplay}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" HorizontalAlignment="Right" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -153,11 +157,12 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="WP_LOGI_STATUS" Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                <TextBlock x:Name="WP_LOGI_STATUS" Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
                            debug:DebugTag.Info="[WP-LOGI-STATUS] Logistics &amp; Crane Console Command Feedback" />
                 <Button x:Name="WP_LOGI_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="14,6" VerticalAlignment="Center"
                         debug:DebugTag.Info="[WP-LOGI-CLOSE-BTN] Close Logistics &amp; Cranes Window" />
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

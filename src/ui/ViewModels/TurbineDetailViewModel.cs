@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Catalog;
@@ -190,19 +190,19 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private const double RoutineEarlyCostUsd = 2_160.0;
     private const double EmergencySafetyCostUsd = 2_700.0;
 
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush NominalBgBrush = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush WarningBgBrush = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush CriticalBgBrush = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush InfoBgBrush = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush ActiveGreenBrush = Freeze(Color.FromRgb(34, 197, 94));
-    private static readonly Brush NeutralBorderBrush = Freeze(Color.FromRgb(42, 57, 74));
-    private static readonly Brush DefaultCardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
-    private static readonly Brush LotoSurfaceBgBrush = Freeze(Color.FromRgb(64, 72, 84));
-    private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush NominalBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush WarningBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush CriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush CriticalBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush InfoBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush InfoBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush ActiveGreenBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush NeutralBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush DefaultCardBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
+    private static Brush LotoSurfaceBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush LotoBorderBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
 
     private readonly ISimulationSessionHost _session;
     private readonly object _snapshotSync = new();

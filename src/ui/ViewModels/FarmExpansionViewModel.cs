@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Catalog;
@@ -8,6 +8,8 @@ using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -40,10 +42,10 @@ public sealed class ExpansionTurbineModelOptionViewModel : ObservableBase
     public double MapAdjustedCapexUsd { get; }
     public RelayCommand OrderCommand { get; }
 
-    private static readonly Brush MegaBadgeBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush HeavyBadgeBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush StandardBadgeBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush CompactBadgeBrush = Freeze(Color.FromRgb(148, 163, 184));
+    private static Brush MegaBadgeBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush HeavyBadgeBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush StandardBadgeBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush CompactBadgeBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
 
     public string ModelId => Model.ModelId;
     public string DisplayName => Model.DisplayName;
@@ -140,14 +142,14 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
 {
     private const double PlantCrewHireCapexUsd = 35_000.0;
 
-    private static readonly SolidColorBrush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly SolidColorBrush SkyBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush AmberBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly SolidColorBrush MutedBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly SolidColorBrush WhiteBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly SolidColorBrush NeutralBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
-    private static readonly SolidColorBrush ActiveTierBgBrush = Freeze(Color.FromRgb(18, 52, 58));
-    private static readonly SolidColorBrush InactiveTierBgBrush = Freeze(Color.FromRgb(14, 21, 30));
+    private static Brush TealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush SkyBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush AmberBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush MutedBrush => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static Brush WhiteBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush NeutralBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush ActiveTierBgBrush => ScadaThemeManager.CurrentPalette.AccentSteelBg;
+    private static Brush InactiveTierBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
 
     private readonly ISimulationSessionHost _session;
     private readonly LoadedMapBundle _bundle;

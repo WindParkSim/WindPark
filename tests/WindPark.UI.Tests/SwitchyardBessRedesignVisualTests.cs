@@ -154,18 +154,14 @@ public sealed class SwitchyardBessRedesignVisualTests
                     gf.Close();
                 }
 
-                    // 08 & 09: MainWindow 3-tab right-rail (Switchyard & BESS tabs)
+                    // 08: MainWindow flattened Switchyard band & pinned Dispatch/Emergency deck
                     var mainWin = new MainWindow(fullSession);
                     try
                     {
-                        var opsTabs = Assert.IsType<TabControl>(mainWin.FindName("WP_OPS_TABS_CONTROL"));
-                        opsTabs.SelectedIndex = 1; // Switchyard tab
+                        Assert.NotNull(mainWin.FindName("WP_SYS_SWITCHYARD_CARD"));
+                        Assert.NotNull(mainWin.FindName("WP_WO_DISPATCH_CARD"));
                         var rtb08 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out(captureDir, "08-mainwindow-right-rail-switchyard.png"));
-                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb08, "08 MainWindow Switchyard Tab");
-
-                        opsTabs.SelectedIndex = 2; // BESS tab
-                        var rtb09 = WpfVisualCaptureHelper.CaptureRenderedWindow(mainWin, Out(captureDir, "09-mainwindow-right-rail-bess.png"));
-                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb09, "09 MainWindow BESS Tab");
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb08, "08 MainWindow Switchyard & Pinned Dispatch Deck");
                     }
                     finally
                     {
@@ -323,11 +319,12 @@ public sealed class SwitchyardBessRedesignVisualTests
 
             static Color StrokeColor(Line l) => ((SolidColorBrush)l.Stroke).Color;
             static Color ChevronAngleColor(Polygon p) => ((SolidColorBrush)p.Fill).Color;
-            Color teal = Color.FromRgb(45, 212, 191);
-            Color amber = Color.FromRgb(245, 158, 11);
-            Color sky = Color.FromRgb(56, 189, 248);
-            Color red = Color.FromRgb(244, 63, 94);
-            Color neutral = Color.FromRgb(38, 52, 69);
+            var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+            Color teal = pal.AccentNominal.Color;
+            Color amber = pal.AccentWarn.Color;
+            Color sky = pal.AccentInfo.Color;
+            Color red = pal.AccentCrit.Color;
+            Color neutral = pal.BorderMajor.Color;
 
             static double ChevronAngle(Polygon p) => ((RotateTransform)p.RenderTransform).Angle;
 

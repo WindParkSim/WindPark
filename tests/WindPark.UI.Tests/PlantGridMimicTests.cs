@@ -1225,9 +1225,9 @@ public sealed class PlantGridMimicTests
                 .Where(c => c.HasValue)
                 .Select(c => c!.Value)
                 .ToList();
-            Assert.Contains(System.Windows.Media.Color.FromRgb(45, 212, 191), strokeColors);
-            Assert.Contains(System.Windows.Media.Color.FromRgb(245, 158, 11), strokeColors);
-            Assert.Contains(System.Windows.Media.Color.FromRgb(56, 189, 248), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(78, 173, 115), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(224, 154, 43), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(88, 164, 214), strokeColors);
         });
     }
 
@@ -1240,8 +1240,12 @@ public sealed class PlantGridMimicTests
         Assert.Equal(1.5, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.5, 960.0));
 
         // 1280x580 pop-out scale (~1.33x) at 100% and 125% DPI
-        Assert.Equal(1.33, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.0, 960.0));
-        Assert.Equal(1.67, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.25, 960.0));
+        Assert.Equal(1.33, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.0, 960.0), precision: 2);
+        Assert.Equal(1.67, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.25, 960.0), precision: 2);
+
+        // Zoomed-out center viewport (< 1.0) rasterizes natively to avoid blurry GPU downsampling
+        Assert.Equal(0.7083, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(680.0 / 960.0, 1.0, 960.0), precision: 4);
+        Assert.Equal(0.35, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(0.2, 1.0, 960.0), precision: 4);
 
         // Clamped so logicalWidth * scale <= 4096 and <= 4.0
         double cappedWide = PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(3.0, 2.0, 1280.0);
@@ -1263,7 +1267,7 @@ public sealed class PlantGridMimicTests
             var root = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
             var staticLayer = Assert.IsType<Canvas>(root.Children[0]);
             var bg = Assert.IsType<System.Windows.Media.SolidColorBrush>(staticLayer.Background);
-            Assert.Equal(System.Windows.Media.Color.FromRgb(9, 13, 18), bg.Color);
+            Assert.Equal(System.Windows.Media.Color.FromRgb(14, 17, 20), bg.Color);
 
             var cache = Assert.IsType<System.Windows.Media.BitmapCache>(staticLayer.CacheMode);
             Assert.True(cache.EnableClearType);
@@ -1276,6 +1280,25 @@ public sealed class PlantGridMimicTests
 
             Assert.True(renderer.PanBy(canvas, 40.0, 20.0));
             Assert.Equal(zoomedCacheScale, cache.RenderAtScale);
+            Assert.Equal(System.Windows.Media.TextFormattingMode.Ideal, System.Windows.Media.TextOptions.GetTextFormattingMode(staticLayer));
+
+            renderer.ResetZoomAndPan(canvas);
+            Assert.Equal(baseCacheScale, cache.RenderAtScale, precision: 4);
+
+            // Zoomed-out smaller host canvas (< 1.0) matches exact scale and selects Display text formatting mode.
+            var smallCanvas = new Canvas { Width = 680, Height = 320 };
+            smallCanvas.Measure(new Size(680, 320));
+            smallCanvas.Arrange(new Rect(0, 0, 680, 320));
+            renderer.Render(smallCanvas, CreateBaseSnapshot(turbineCount: 2), null, "Texas High Plains");
+            var smallRoot = Assert.IsType<Canvas>(Assert.Single(smallCanvas.Children));
+            var smallStatic = Assert.IsType<Canvas>(smallRoot.Children[0]);
+            var smallCache = Assert.IsType<System.Windows.Media.BitmapCache>(smallStatic.CacheMode);
+            double expectedSmallScale = PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(
+                680.0 / 960.0,
+                System.Windows.Media.VisualTreeHelper.GetDpi(smallCanvas).DpiScaleX,
+                960.0);
+            Assert.Equal(expectedSmallScale, smallCache.RenderAtScale, precision: 4);
+            Assert.Equal(System.Windows.Media.TextFormattingMode.Display, System.Windows.Media.TextOptions.GetTextFormattingMode(smallStatic));
         });
     }
 

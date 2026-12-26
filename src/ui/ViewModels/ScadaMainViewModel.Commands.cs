@@ -646,6 +646,7 @@ public sealed partial class ScadaMainViewModel
 
     public void DetachAudioHandlers()
     {
+        ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         if (_audioService is not null)
         {
             _audioService.StateChanged -= RefreshAudioButtonStates;
@@ -657,6 +658,7 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(SilenceHornButtonLabel));
         OnPropertyChanged(nameof(SilenceHornBorderBrush));
         OnPropertyChanged(nameof(SilenceHornForegroundBrush));
+        OnPropertyChanged(nameof(IsAudioMuted));
         OnPropertyChanged(nameof(AudioMuteButtonLabel));
         OnPropertyChanged(nameof(AudioMuteBorderBrush));
         OnPropertyChanged(nameof(AudioMuteForegroundBrush));

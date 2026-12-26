@@ -11,15 +11,15 @@
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-CREW-WINDOW] Crew &amp; Emergency Resource Status Report Console (BL-087)">
     <Window.Resources>
         <!-- Reusable clickable WO-XXXX tag button style (single-click opens WorkOrderDetailWindow) -->
         <Style x:Key="ScadaWoTagButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#1B2838" />
-            <Setter Property="Foreground" Value="#38BDF8" />
-            <Setter Property="BorderBrush" Value="#3B526B" />
+            <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="6,1" />
             <Setter Property="Margin" Value="0,0,6,0" />
@@ -35,20 +35,20 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="#273A50" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="#60A5FA" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaBorderMajorBrush}" />
+                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsEmergencyWorkOrder}" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="#2E141B" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="#F43F5E" />
-                                <Setter Property="Foreground" Value="#FDA4AF" />
+                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaSoftDangerBgBrush}" />
+                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaCriticalBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaSoftDangerTextBrush}" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -59,22 +59,25 @@
         <!-- Reusable 7-day vertical mini bar item template -->
         <DataTemplate x:Key="SevenDayBarTemplate">
             <StackPanel Width="15" Margin="2,0" VerticalAlignment="Bottom" ToolTip="{Binding ToolTipText}">
-                <Border Height="26" Background="#131B24" CornerRadius="2" VerticalAlignment="Bottom">
+                <Border Height="26" Background="{DynamicResource ScadaPanelBrush}" CornerRadius="0" VerticalAlignment="Bottom">
                     <Border Height="{Binding BarHeightPx}"
                             Background="{Binding BarBrush}"
-                            CornerRadius="2,2,0,0"
+                            CornerRadius="0"
                             VerticalAlignment="Bottom" />
                 </Border>
                 <TextBlock Text="{Binding DayLabel}"
                            FontFamily="Consolas"
                            FontSize="8.5"
-                           Foreground="#64748B"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,2,0,0" />
             </StackPanel>
         </DataTemplate>
     </Window.Resources>
 
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" WalkthroughSurfaceId="crew-status" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -85,9 +88,7 @@
         <!-- ROW 0: HEADER + VARIANT A 4-TILE BALANCED KPI STRIP -->
         <Border x:Name="WP_CREW_HEADER_CARD"
                 Grid.Row="0"
-                Style="{StaticResource ScadaCardBorderStyle}"
-                Margin="0,0,0,10"
-                Padding="12,10"
+                Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-CREW-HEADER-CARD] Fleet Crew Availability, 7-Day Crew Load KPIs, Hire/Dismiss Controls &amp; 30-Day 911/OSHA Record">
             <StackPanel>
                 <!-- Top Title & Workforce Hire/Dismiss Row -->
@@ -98,13 +99,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="CREW &amp; EMERGENCY RESOURCE STATUS REPORT"
-                                   FontSize="15.5"
-                                   FontWeight="Bold"
-                                   Foreground="{StaticResource ScadaNominalBrush}" />
+                        <TextBlock Text="CREW &amp; EMERGENCY RESOURCE STATUS REPORT" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                         <TextBlock Text="Live readiness, rolling 7-day plant workload, and compliance records. Single-click any WO tag to open that work order, or double-click any row for details, custom names, and job history."
                                    FontSize="11"
-                                   Foreground="{StaticResource ScadaMutedBrush}"
+                                   Foreground="{DynamicResource ScadaMutedBrush}"
                                    Margin="0,2,0,0"
                                    TextWrapping="Wrap" />
                     </StackPanel>
@@ -138,7 +136,7 @@
                         <TextBlock Text="{Binding PlantCapacityNote}"
                                    FontFamily="Consolas"
                                    FontSize="10.5"
-                                   Foreground="{StaticResource ScadaMutedBrush}"
+                                   Foreground="{DynamicResource ScadaMutedBrush}"
                                    HorizontalAlignment="Right"
                                    Typography.NumeralAlignment="Tabular"
                                    Margin="0,4,0,0" />
@@ -150,10 +148,10 @@
                              debug:DebugTag.Info="[WP-CREW-KPI-STRIP] Variant A 4-Tile Workforce Readiness, 7-Day Crew Load, Active Dispatches &amp; 911/OSHA Record">
                     <!-- Tile 1: Plant Readiness & Average Stamina -->
                     <Border x:Name="WP_CREW_TILE_READINESS"
-                            Background="#0E151E"
+                            Background="{DynamicResource ScadaWellBrush}"
                             BorderBrush="{Binding ReadinessCardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="4"
+                            CornerRadius="0"
                             Padding="10,8"
                             Margin="0,0,6,0"
                             debug:DebugTag.Info="[WP-CREW-TILE-READINESS] Plant Field Crew Readiness &amp; Fleet Average Stamina">
@@ -163,22 +161,22 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="PLANT READINESS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Background="{Binding AvgStaminaBadgeBg}" BorderBrush="{Binding AvgStaminaBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                                <TextBlock Grid.Column="0" Text="PLANT READINESS" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Background="{Binding AvgStaminaBadgeBg}" BorderBrush="{Binding AvgStaminaBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding AvgStaminaBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding AvgStaminaBadgeBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
-                            <TextBlock Text="{Binding PlantReadyHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="#F8FAFC" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding PlantReadySubDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PlantReadyHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding PlantReadySubDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
 
                     <!-- Tile 2: Rolling 7-Day Crew Load + Mini Sparkline -->
                     <Border x:Name="WP_CREW_TILE_LOAD"
-                            Background="#0E151E"
+                            Background="{DynamicResource ScadaWellBrush}"
                             BorderBrush="{Binding Load7DayCardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="4"
+                            CornerRadius="0"
                             Padding="10,8"
                             Margin="3,0,3,0"
                             debug:DebugTag.Info="[WP-CREW-TILE-LOAD] Rolling 7-Day Plant Crew Active Utilization &amp; Daily Bar Sparkline">
@@ -188,8 +186,8 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="7-DAY CREW LOAD" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Background="{Binding Load7DayBadgeBg}" BorderBrush="{Binding Load7DayBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                                <TextBlock Grid.Column="0" Text="7-DAY CREW LOAD" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Background="{Binding Load7DayBadgeBg}" BorderBrush="{Binding Load7DayBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding Load7DayBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Load7DayBadgeBrush}" />
                                 </Border>
                             </Grid>
@@ -199,8 +197,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
-                                    <TextBlock Text="{Binding Load7DayHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="#F8FAFC" Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock Text="Rolling 7d active" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Load7DayHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Text="7-day active" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <ItemsControl Grid.Column="1"
                                               ItemsSource="{Binding SevenDayLoadBars}"
@@ -218,10 +216,10 @@
 
                     <!-- Tile 3: Active Dispatches & Queue -->
                     <Border x:Name="WP_CREW_TILE_DISPATCHES"
-                            Background="#0E151E"
+                            Background="{DynamicResource ScadaWellBrush}"
                             BorderBrush="{Binding DispatchesCardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="4"
+                            CornerRadius="0"
                             Padding="10,8"
                             Margin="3,0,3,0"
                             debug:DebugTag.Info="[WP-CREW-TILE-DISPATCHES] Active Field Dispatches Across All Pools &amp; Queued Orders">
@@ -231,22 +229,22 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="ACTIVE DISPATCHES" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Background="{Binding QueuedBadgeBg}" BorderBrush="{Binding QueuedBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                                <TextBlock Grid.Column="0" Text="ACTIVE DISPATCHES" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Background="{Binding QueuedBadgeBg}" BorderBrush="{Binding QueuedBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding QueuedBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding QueuedBadgeBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
-                            <TextBlock Text="{Binding ActiveDispatchesHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="#F8FAFC" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
-                            <TextBlock Text="{Binding ActiveDispatchesSubDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding ActiveDispatchesHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding ActiveDispatchesSubDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
 
                     <!-- Tile 4: 30-Day 911 & OSHA Record + Fines Total -->
                     <Border x:Name="WP_CREW_TILE_RECORD"
-                            Background="#0E151E"
+                            Background="{DynamicResource ScadaWellBrush}"
                             BorderBrush="{Binding RecordCardBorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="4"
+                            CornerRadius="0"
                             Padding="10,8"
                             Margin="6,0,0,0"
                             debug:DebugTag.Info="[WP-CREW-TILE-RECORD] 30-Day 911 False-Call, OSHA LOTO Citations &amp; Accrued Fines Total">
@@ -256,20 +254,20 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="30-DAY 911 &amp; OSHA" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Background="{Binding RecordBadgeBg}" BorderBrush="{Binding RecordBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                                <TextBlock Grid.Column="0" Text="30-DAY 911 &amp; OSHA" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Background="{Binding RecordBadgeBg}" BorderBrush="{Binding RecordBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding RecordBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding RecordBadgeBrush}" />
                                 </Border>
                             </Grid>
-                            <TextBlock Text="{Binding RecordHeroDisplay}" FontFamily="Consolas" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" />
-                            <TextBlock Text="{Binding RecordSubDisplay}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
-                            <Border BorderBrush="#1E2C3C" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="0,3,0,0">
+                            <TextBlock Text="{Binding RecordHeroDisplay}" FontFamily="Consolas" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" />
+                            <TextBlock Text="{Binding RecordSubDisplay}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                            <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="0,3,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="Fines Total (911+OSHA):" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <TextBlock Grid.Column="0" Text="Fines Total (911+OSHA):" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
                                     <TextBlock x:Name="WP_CREW_FINES_TOTAL" Grid.Column="1" Text="{Binding FinesTotalDisplay}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding FinesTotalBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                             </Border>
@@ -283,8 +281,8 @@
         <TabControl x:Name="WP_CREW_TABS"
                     Grid.Row="1"
                     SelectedIndex="{Binding SelectedTabIndex}"
-                    Background="#0E141C"
-                    BorderBrush="{StaticResource ScadaBorderBrush}"
+                    Background="{DynamicResource ScadaWellBrush}"
+                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                     BorderThickness="1"
                     Padding="0"
                     debug:DebugTag.Info="[WP-CREW-TABS] 3-Tab Resource Status Console (Plant Field Crews, External Contractors, Emergency Services)">
@@ -292,14 +290,14 @@
             <!-- TAB 1: PLANT FIELD CREWS -->
             <TabItem x:Name="WP_CREW_TAB_PLANT" Header="{Binding PlantTabHeader}"
                      debug:DebugTag.Info="[WP-CREW-TAB-PLANT] On-Site Plant Field Crews Tab">
-                <Grid Background="#0E141C">
+                <Grid Background="{DynamicResource ScadaWellBrush}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- Standard #111923 Tab Header Banner -->
-                    <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="10,7">
+                    <!-- Standard Section Tab Header Banner -->
+                    <Border Grid.Row="0" Style="{StaticResource ScadaSectionBarStyle}" Padding="10,7">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -308,12 +306,12 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="PLANT WORKFORCE (ON-SITE FIELD CREWS)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                    <TextBlock Text="PLANT WORKFORCE (ON-SITE FIELD CREWS)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                     <TextBlock Text="Single-click any WO tag to open that work order, or double-click a crew row to rename, inspect financial spend, and view job history."
-                                               FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                               FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <Border Grid.Column="2" Background="#0E151E" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="8,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding PlantShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding PlantShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,6,0,0">
@@ -325,16 +323,16 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <CheckBox x:Name="WP_CREW_PLANT_AVAIL_CHK" Grid.Column="0" Content="Available Only" IsChecked="{Binding PlantAvailableOnly}"
-                                          FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"
+                                          FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center"
                                           ToolTip="Show only crews currently on standby and available for immediate dispatch."
                                           debug:DebugTag.Info="[WP-CREW-PLANT-AVAIL-CHK] Filter Plant Field Crews To Available Standby Only" />
                                 <CheckBox x:Name="WP_CREW_PLANT_STAM_CHK" Grid.Column="2" Content="Low Stamina (&lt; 50%)" IsChecked="{Binding PlantLowStaminaOnly}"
-                                          FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"
+                                          FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center"
                                           ToolTip="Show only crews whose stamina reserve is below 50%."
                                           debug:DebugTag.Info="[WP-CREW-PLANT-STAM-CHK] Filter Plant Field Crews Below 50% Stamina" />
                                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBox x:Name="WP_CREW_PLANT_SEARCH" Text="{Binding PlantSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             Width="220" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" Padding="7,3" FontSize="11"
+                                             Width="220" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" Padding="7,3" FontSize="11"
                                              ToolTip="Search by unit ID (PLT-01), crew name, status, or WO-ID"
                                              debug:DebugTag.Info="[WP-CREW-PLANT-SEARCH] Search Plant Field Crews" />
                                     <Button Content="×" Style="{StaticResource ScadaButtonStyle}" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="13" FontWeight="SemiBold"
@@ -358,10 +356,9 @@
                                   CanUserResizeRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
-                                  Background="#0E141C"
-                                  RowBackground="#131B24"
-                                  AlternatingRowBackground="#17202B"
+                                  Background="{DynamicResource ScadaWellBrush}"
+                                  RowBackground="{DynamicResource ScadaPanelBrush}"
+                                  AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                   BorderThickness="0"
                                   MinRowHeight="26"
                                   ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -392,7 +389,7 @@
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding FatiguePct, Mode=OneWay}"
-                                                             Width="54" Height="7" Background="#080C12" BorderBrush="#263445" BorderThickness="1"
+                                                             Width="54" Height="7" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1"
                                                              Foreground="{Binding StaminaBarBrush}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding StaminaPctDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{Binding StaminaBarBrush}" Margin="6,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                             </StackPanel>
@@ -455,10 +452,10 @@
                         </DataGrid>
 
                         <Border Visibility="{Binding PlantEmptyVisibility}"
-                                Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="18"
+                                Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="18"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="No plant field crews match the active filter. Clear search or checkboxes to view all plant crews."
-                                       FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                                       FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                         </Border>
                     </Grid>
                 </Grid>
@@ -467,13 +464,13 @@
             <!-- TAB 2: EXTERNAL CONTRACTORS -->
             <TabItem x:Name="WP_CREW_TAB_CONTRACTORS" Header="{Binding ContractorTabHeader}"
                      debug:DebugTag.Info="[WP-CREW-TAB-CONTRACTORS] External Contractors Tab">
-                <Grid Background="#0E141C">
+                <Grid Background="{DynamicResource ScadaWellBrush}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="10,7">
+                    <Border Grid.Row="0" Style="{StaticResource ScadaSectionBarStyle}" Padding="10,7">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -482,12 +479,12 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="EXTERNAL CONTRACTORS (SPECIALIZED VENDORS)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                    <TextBlock Text="EXTERNAL CONTRACTORS (SPECIALIZED VENDORS)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                     <TextBlock Text="Single-click any WO tag to open that work order, or double-click a contractor row for 12-hour rest rules, cumulative spend, and job history."
-                                               FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                               FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <Border Grid.Column="2" Background="#0E151E" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="8,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding ContractorShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ContractorShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,6,0,0">
@@ -497,12 +494,12 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <CheckBox x:Name="WP_CREW_CNT_AVAIL_CHK" Grid.Column="0" Content="Available Only" IsChecked="{Binding ContractorAvailableOnly}"
-                                          FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"
+                                          FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center"
                                           ToolTip="Show only contractors currently on standby and available for immediate dispatch."
                                           debug:DebugTag.Info="[WP-CREW-CNT-AVAIL-CHK] Filter Contractors To Available Standby Only" />
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBox x:Name="WP_CREW_CNT_SEARCH" Text="{Binding ContractorSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             Width="220" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" Padding="7,3" FontSize="11"
+                                             Width="220" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" Padding="7,3" FontSize="11"
                                              ToolTip="Search by unit ID (EXT-01), contractor name, station, or WO-ID"
                                              debug:DebugTag.Info="[WP-CREW-CNT-SEARCH] Search External Contractors" />
                                     <Button Content="×" Style="{StaticResource ScadaButtonStyle}" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="13" FontWeight="SemiBold"
@@ -525,10 +522,9 @@
                                   CanUserResizeRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
-                                  Background="#0E141C"
-                                  RowBackground="#131B24"
-                                  AlternatingRowBackground="#17202B"
+                                  Background="{DynamicResource ScadaWellBrush}"
+                                  RowBackground="{DynamicResource ScadaPanelBrush}"
+                                  AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                   BorderThickness="0"
                                   MinRowHeight="26"
                                   ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -559,7 +555,7 @@
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding FatiguePct, Mode=OneWay}"
-                                                             Width="54" Height="7" Background="#080C12" BorderBrush="#263445" BorderThickness="1"
+                                                             Width="54" Height="7" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1"
                                                              Foreground="{Binding StaminaBarBrush}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding StaminaPctDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{Binding StaminaBarBrush}" Margin="6,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                             </StackPanel>
@@ -593,10 +589,10 @@
                         </DataGrid>
 
                         <Border Visibility="{Binding ContractorEmptyVisibility}"
-                                Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="18"
+                                Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="18"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="No external contractors match the active filter."
-                                       FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                                       FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                         </Border>
                     </Grid>
                 </Grid>
@@ -605,14 +601,14 @@
             <!-- TAB 3: EMERGENCY SERVICES (911 / USCG) + PINNED REGIONAL MUTUAL AID STRIP -->
             <TabItem x:Name="WP_CREW_TAB_EMERGENCY" Header="{Binding EmergencyTabHeader}"
                      debug:DebugTag.Info="[WP-CREW-TAB-EMERGENCY] Emergency Services &amp; Regional Mutual Aid Tab">
-                <Grid Background="#0E141C">
+                <Grid Background="{DynamicResource ScadaWellBrush}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="10,7">
+                    <Border Grid.Row="0" Style="{StaticResource ScadaSectionBarStyle}" Padding="10,7">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -621,12 +617,12 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{Binding EmergencyBannerTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                    <TextBlock Text="{Binding EmergencyBannerTitle}" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                     <TextBlock Text="Single-click any active WO tag to inspect that dispatch, or double-click any unit (or the Regional Mutual Aid strip below) for response history."
-                                               FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                               FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <Border Grid.Column="2" Background="#0E151E" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="8,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding EmergencyShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding EmergencyShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,6,0,0">
@@ -645,12 +641,12 @@
                                     <Button Content="SAR" Tag="SAR" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:SAR" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencySarState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" />
                                 </StackPanel>
                                 <CheckBox x:Name="WP_CREW_EMG_AVAIL_CHK" Grid.Column="2" Content="Available Only" IsChecked="{Binding EmergencyAvailableOnly}"
-                                          FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"
+                                          FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center"
                                           ToolTip="Show only emergency units currently on standby at their station."
                                           debug:DebugTag.Info="[WP-CREW-EMG-AVAIL-CHK] Filter Emergency Units To Available Standby Only" />
                                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBox x:Name="WP_CREW_EMG_SEARCH" Text="{Binding EmergencySearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             Width="210" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" Padding="7,3" FontSize="11"
+                                             Width="210" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" Padding="7,3" FontSize="11"
                                              ToolTip="Search by unit ID (PD-01), station, agency, or WO-ID"
                                              debug:DebugTag.Info="[WP-CREW-EMG-SEARCH] Search Emergency Units" />
                                     <Button Content="×" Style="{StaticResource ScadaButtonStyle}" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="13" FontWeight="SemiBold"
@@ -673,10 +669,9 @@
                                   CanUserResizeRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
-                                  Background="#0E141C"
-                                  RowBackground="#131B24"
-                                  AlternatingRowBackground="#17202B"
+                                  Background="{DynamicResource ScadaWellBrush}"
+                                  RowBackground="{DynamicResource ScadaPanelBrush}"
+                                  AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                   BorderThickness="0"
                                   MinRowHeight="26"
                                   ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -736,18 +731,18 @@
                         </DataGrid>
 
                         <Border Visibility="{Binding EmergencyEmptyVisibility}"
-                                Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="18"
+                                Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="18"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                             <TextBlock Text="No local emergency units match the active agency or search filter."
-                                       FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                                       FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                         </Border>
                     </Grid>
 
                     <!-- Pinned Regional Mutual Aid Pool Strip (Clean, No "Capacity: UNLIMITED") -->
                     <Border x:Name="WP_CREW_MUTUAL_AID_STRIP"
                             Grid.Row="2"
-                            Background="#111923"
-                            BorderBrush="#2E4057"
+                            Background="{DynamicResource ScadaTableHdrBrush}"
+                            BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                             BorderThickness="0,1,0,0"
                             Padding="10,7"
                             Cursor="Hand"
@@ -760,12 +755,12 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Background="#362A0C" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,8,0">
-                                    <TextBlock Text="REGIONAL MUTUAL AID" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                                <Border Background="{DynamicResource ScadaWarningBgBrush}" BorderBrush="{DynamicResource ScadaWarningBrush}" BorderThickness="1" CornerRadius="0" Padding="6,1" Margin="0,0,8,0">
+                                    <TextBlock Text="REGIONAL MUTUAL AID" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" />
                                 </Border>
-                                <TextBlock Text="{Binding MutualAidUnitCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding MutualAidDisplayName}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding MutualAidStation}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding MutualAidUnitCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding MutualAidDisplayName}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding MutualAidStation}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Visibility="{Binding MutualAidActiveWoVisibility}"
@@ -774,7 +769,7 @@
                                         Style="{StaticResource ScadaWoTagButtonStyle}"
                                         Click="WoTagButton_Click"
                                         ToolTip="Single-click to open active Mutual Aid dispatch" />
-                                <TextBlock Text="{Binding MutualAidMetrics}" FontFamily="Consolas" FontSize="11" Foreground="#E6EDF3" Margin="0,0,10,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="{Binding MutualAidMetrics}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,10,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                 <Button x:Name="WP_CREW_MUTUAL_AID_BTN"
                                         Content="Inspect Pool..."
                                         Style="{StaticResource ScadaButtonStyle}"
@@ -791,7 +786,7 @@
         </TabControl>
 
         <!-- ROW 2: PINNED FOOTER -->
-        <Border Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,10,0,0" Padding="8,6">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Padding="10,7">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -804,7 +799,7 @@
                                          Height="30"
                                          UseMonospaceMessage="True"
                                          MessageText="{Binding ActionStatusMessage}"
-                                         MessageForegroundOverride="{StaticResource ScadaMutedBrush}"
+                                         MessageForegroundOverride="{DynamicResource ScadaMutedBrush}"
                                          VerticalAlignment="Center"
                                          debug:DebugTag.Info="[WP-CREW-STATUS-BAR] Crew Resource Report Footer Status Bar" />
                 <Button x:Name="WP_CREW_CLOSE_BTN"
@@ -820,4 +815,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

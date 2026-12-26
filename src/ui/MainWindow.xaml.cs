@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
+    private StatusBarHintTracker? _hintTracker;
     private bool _diagramAnimHookAttached;
     private long _lastDiagramAnimTimestamp;
     private TimeSpan _lastDiagramRenderingTime = TimeSpan.MinValue;
@@ -56,12 +57,15 @@ public partial class MainWindow : Window
     private CrewResourceStatusWindow? _crewStatusWindow;
     private DebugControlsWindow? _debugControlsWindow;
     private AlertsManagementWindow? _alertsManagementWindow;
+    private OtControllersWindow? _otControllersWindow;
     private FinancialReportWindow? _financialReportWindow;
     private PlantDashboardsWindow? _plantDashboardsWindow;
     private PlantMimicWindow? _plantMimicWindow;
     private ControlRoomHelpWindow? _helpWindow;
     private SensorDetailWindow? _stressSensorDetailWindow;
     private DispatchOrderWindow? _stressDispatchWindow;
+    private readonly Dictionary<string, AlarmStickyNoteWindow> _alarmStickyNotes = new(StringComparer.OrdinalIgnoreCase);
+    private int _stickyNoteCascadeIndex;
     private bool _isPanningPlantDiagram;
     private Point _lastPlantDiagramPanPoint;
     private string? _lastShownAuthorityFineId;
@@ -130,8 +134,11 @@ public partial class MainWindow : Window
         }
 
         SubscribeToSession(_session);
+        WindPark.UI.Theme.ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        _hintTracker = new StatusBarHintTracker(this, hint => _viewModel?.SetContextualHint(hint));
         Loaded += (_, _) =>
         {
+            SyncViewMenuSelectionStates();
             RedrawVisuals();
             SyncDiagramAnimationHook();
         };
@@ -158,7 +165,10 @@ public partial class MainWindow : Window
             SetPerfRenderSamplingAttached(false);
             SetDiagramAnimationAttached(false);
             _snapshotCoalescer.Cancel();
+            _hintTracker?.Dispose();
+            _hintTracker = null;
             StopAndDisposeBootHydration();
+            WindPark.UI.Theme.ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             UnsubscribeFromSession(_session);
             if (!_session.IsStandbyMode)
             {
@@ -304,10 +314,6 @@ public partial class MainWindow : Window
                 break;
 
             case UiWalkthroughCatalog.ActionShowDispatchTab:
-                if (!WP_OPS_TAB_DISPATCH.IsSelected)
-                {
-                    WP_OPS_TABS_CONTROL.SelectedItem = WP_OPS_TAB_DISPATCH;
-                }
                 UpdateLayout();
                 break;
         }
@@ -360,6 +366,18 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
     }
 
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            RedrawVisuals();
+        }
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(RedrawVisuals);
+        }
+    }
+
     private void OnPlaybackStateChanged()
     {
         if (Dispatcher.CheckAccess())
@@ -388,12 +406,72 @@ public partial class MainWindow : Window
         _crewStatusWindow?.Close();
         _debugControlsWindow?.Close();
         _alertsManagementWindow?.Close();
+        _otControllersWindow?.Close();
         _financialReportWindow?.Close();
         _plantDashboardsWindow?.Close();
         _plantMimicWindow?.Close();
         _helpWindow?.Close();
         _stressSensorDetailWindow?.Close();
         _stressDispatchWindow?.Close();
+        foreach (var note in _alarmStickyNotes.Values.ToList())
+        {
+            note.Close();
+        }
+        _alarmStickyNotes.Clear();
+    }
+
+    public IReadOnlyCollection<AlarmStickyNoteWindow> OpenAlarmStickyNotes => _alarmStickyNotes.Values;
+
+    private void PopOutSelectedAlarmStickyNote_Click(object sender, RoutedEventArgs e)
+    {
+        PopOutAlarmStickyNote(_viewModel.SelectedAlarm);
+    }
+
+    public AlarmStickyNoteWindow? PopOutAlarmStickyNote(AlarmRowItem? alarm)
+    {
+        if (alarm is null) return null;
+        return PopOutAlarmStickyNote(alarm.RawEvent, alarm.AlarmCodeDisplay);
+    }
+
+    public AlarmStickyNoteWindow? PopOutAlarmStickyNote(WindPark.Contracts.Common.EventEnvelope? rawEvent, string? alarmCodeDisplay = null)
+    {
+        if (rawEvent is null) return null;
+
+        if (_alarmStickyNotes.TryGetValue(rawEvent.EventId, out var existing) && existing.IsLoaded)
+        {
+            existing.RefreshFromSnapshot(_latestSnapshot);
+            existing.Activate();
+            return existing;
+        }
+
+        var note = new AlarmStickyNoteWindow(rawEvent, _latestSnapshot, HandleAlarmEntityNavigation)
+        {
+            Owner = this
+        };
+
+        double offset = (_stickyNoteCascadeIndex % 8) * 26.0;
+        _stickyNoteCascadeIndex++;
+        note.Left = Left + 324.0 + offset;
+        note.Top = Top + 112.0 + offset;
+
+        string eventId = rawEvent.EventId;
+        _alarmStickyNotes[eventId] = note;
+        note.Closed += (_, _) => _alarmStickyNotes.Remove(eventId);
+        note.Show();
+        string code = !string.IsNullOrWhiteSpace(alarmCodeDisplay)
+            ? alarmCodeDisplay
+            : (string.IsNullOrWhiteSpace(rawEvent.AlarmCode) ? "EVT-000" : rawEvent.AlarmCode);
+        _viewModel.SetStatusMessage($"Detached alert {code} as a draggable reminder note.");
+        return note;
+    }
+
+    private void AlarmLongCard_PopOutNoteClicked(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is AlarmHistoryRowItem hist && hist.RawEvent is not null)
+        {
+            PopOutAlarmStickyNote(hist.RawEvent, hist.AlarmCode);
+            e.Handled = true;
+        }
     }
 
     private const double BootStandbyDimOpacity = 0.10;
@@ -438,7 +516,6 @@ public partial class MainWindow : Window
         SiteWakeCanvas.Children.Clear();
         HistorianSparkCanvas.Children.Clear();
         WP_POWER_BALANCE_CANVAS?.Children.Clear();
-        WP_MARKET_PRICE_CANVAS?.Children.Clear();
 
         DimBootElement(WP_TABS_CARD, 0.22);
         DimBootElement(WP_PLANT_STATS_CARD, 0.16);
@@ -447,11 +524,9 @@ public partial class MainWindow : Window
         DimBootElement(WP_PLANT_STAT_CASH, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
         DimBootElement(WP_GLOBAL_ACTIONS_CARD, BootStandbyDimOpacity);
-        DimBootElement(WP_OPS_TABS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_SYS_SWITCHYARD_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_WO_DISPATCH_CARD, BootStandbyDimOpacity);
-        DimBootElement(WP_SYS_GRID_BESS_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_DETAIL_HEADER_BLOCK, BootStandbyDimOpacity);
         DimBootElement(WP_DETAIL_EMPTY_FLEET_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_MAP_CARD, 0.14);
@@ -493,11 +568,9 @@ public partial class MainWindow : Window
             WP_PLANT_STAT_CASH,
             WP_PLANT_STAT_BALANCE,
             WP_PLANT_STAT_MARKET,
-            WP_PLANT_STAT_SWITCHYARD_BAR,
             WP_GLOBAL_ACTIONS_CARD,
-            WP_OPS_TABS_CARD,
+            WP_SYS_SWITCHYARD_CARD,
             WP_WO_DISPATCH_CARD,
-            WP_SYS_GRID_BESS_CARD,
             WP_DETAIL_HEADER_BLOCK,
             WP_DETAIL_EMPTY_FLEET_CARD,
             WP_MAP_CARD
@@ -556,17 +629,15 @@ public partial class MainWindow : Window
         }
         if (step.OverviewSubStep >= 3)
         {
-            RevealBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, 150);
             RevealBootElement(WP_GLOBAL_ACTIONS_CARD, 160);
         }
         if (step.OverviewSubStep >= 4)
         {
-            RevealBootElement(WP_OPS_TABS_CARD, 160);
             RevealBootElement(WP_WO_DISPATCH_CARD, 160);
         }
         if (step.OverviewSubStep >= 5)
         {
-            RevealBootElement(WP_SYS_GRID_BESS_CARD, 160);
+            RevealBootElement(WP_SYS_SWITCHYARD_CARD, 160);
         }
 
         // Stage 4: Selected Turbine Details panel comes alive.
@@ -632,6 +703,7 @@ public partial class MainWindow : Window
             WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
             WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
             WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
+            if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = true;
             WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
         }
         else
@@ -640,6 +712,7 @@ public partial class MainWindow : Window
             WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
             WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
             WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
+            if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = false;
             WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
             _debugControlsWindow?.Close();
         }
@@ -1038,6 +1111,10 @@ public partial class MainWindow : Window
                 OpenFilteredSensors(new SensorFilterNavigationRequest(
                     HostEntityId: string.Empty,
                     ControllerModuleId: id));
+                if (_otControllersWindow is { IsLoaded: true })
+                {
+                    _otControllersWindow.FocusController(id);
+                }
                 break;
 
             case AlarmEntityLinkKind.SENSOR:
@@ -1135,6 +1212,13 @@ public partial class MainWindow : Window
             _isApplyingSnapshot = false;
         }
         RedrawVisuals();
+        if (_alarmStickyNotes.Count > 0)
+        {
+            foreach (var note in _alarmStickyNotes.Values.ToList())
+            {
+                note.RefreshFromSnapshot(snapshot);
+            }
+        }
         CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
     }
 
@@ -1271,6 +1355,200 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenSettingsMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        MenuAutoPauseCoordinator.ExecuteWithAutoPause(
+            _session,
+            _audioService,
+            syncPlaybackUi: () => _viewModel.SyncPlaybackState(),
+            showDialog: () =>
+            {
+                var settings = new SettingsWindow(_audioService, activeSession: _session)
+                {
+                    Owner = this
+                };
+                return settings.ShowDialog();
+            },
+            shouldResumeSession: _ => true);
+    }
+
+    private void ExportDiagnosticsMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = DiagnosticExportHelper.ExportOfflineBundle(_session, includeActiveSaveSlot: !_session.IsStandbyMode);
+            _viewModel.SetStatusMessage($"Diagnostic bundle exported: {System.IO.Path.GetFileName(result.ZipFilePath)}");
+        }
+        catch (Exception ex)
+        {
+            _viewModel.SetStatusMessage($"Diagnostic export failed: {ex.Message}");
+        }
+    }
+
+    private void ExitMenuItem_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void SetDarkThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.GraphiteDark);
+
+    private void SetLightThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.WinCcLight);
+
+    private void ApplyAndPersistTheme(UiThemeMode mode)
+    {
+        WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+        try
+        {
+            var settings = _audioService.SettingsStore.Load();
+            settings.Appearance.Theme = mode;
+            _audioService.SettingsStore.Save(settings);
+        }
+        catch
+        {
+            // Theme applies cleanly in-session even if user settings persistence is unavailable.
+        }
+        _viewModel.RefreshThemeProperties();
+        RedrawVisuals();
+        _viewModel.SetStatusMessage(mode == UiThemeMode.WinCcLight
+            ? "Display theme switched to WinCC Light."
+            : "Display theme switched to Graphite Dark.");
+    }
+
+    private void ShowSiteOverviewMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_OVERVIEW;
+
+    private void ShowPlantMimicMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_PLANT_DIAGRAM;
+
+    private void ShowMarketForecastMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_MARKET_FORECAST;
+
+    private void WakeModeAllMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = 0;
+        WP_MAP_WAKE_TOGGLE.Content = "Wakes: All";
+        SyncViewMenuSelectionStates();
+        DrawSiteWakeMap();
+    }
+
+    private void WakeModeSelectedMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = 1;
+        WP_MAP_WAKE_TOGGLE.Content = "Wakes: Selected";
+        SyncViewMenuSelectionStates();
+        DrawSiteWakeMap();
+    }
+
+    private void WakeModeOffMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = 2;
+        WP_MAP_WAKE_TOGGLE.Content = "Wakes: Off";
+        SyncViewMenuSelectionStates();
+        DrawSiteWakeMap();
+    }
+
+    private void SyncViewMenuSelectionStates()
+    {
+        if (WP_MENU_VIEW_SITE_OVERVIEW is not null) WP_MENU_VIEW_SITE_OVERVIEW.IsChecked = WP_MAP_TAB_OVERVIEW?.IsSelected == true;
+        if (WP_MENU_VIEW_PLANT_MIMIC is not null) WP_MENU_VIEW_PLANT_MIMIC.IsChecked = WP_MAP_TAB_PLANT_DIAGRAM?.IsSelected == true;
+        if (WP_MENU_VIEW_MARKET_FORECAST is not null) WP_MENU_VIEW_MARKET_FORECAST.IsChecked = WP_MAP_TAB_MARKET_FORECAST?.IsSelected == true;
+
+        if (WP_MENU_VIEW_MATRIX is not null) WP_MENU_VIEW_MATRIX.IsChecked = WP_TAB_MATRIX?.IsSelected == true;
+        if (WP_MENU_VIEW_SENSORS is not null) WP_MENU_VIEW_SENSORS.IsChecked = WP_TAB_SENSORS?.IsSelected == true;
+        if (WP_MENU_VIEW_WATCHLIST is not null) WP_MENU_VIEW_WATCHLIST.IsChecked = WP_TAB_WATCHLIST?.IsSelected == true;
+        if (WP_MENU_VIEW_OPLOG is not null) WP_MENU_VIEW_OPLOG.IsChecked = WP_TAB_OPERATIONAL_LOG?.IsSelected == true;
+        if (WP_MENU_VIEW_WORKORDERS is not null) WP_MENU_VIEW_WORKORDERS.IsChecked = WP_TAB_WORKORDERS?.IsSelected == true;
+        if (WP_MENU_VIEW_INSPECTIONS is not null) WP_MENU_VIEW_INSPECTIONS.IsChecked = WP_TAB_INSPECTIONS?.IsSelected == true;
+        if (WP_MENU_VIEW_ALARM_HISTORY is not null) WP_MENU_VIEW_ALARM_HISTORY.IsChecked = WP_TAB_ALARM_HISTORY?.IsSelected == true;
+
+        if (WP_MENU_WAKE_ALL is not null) WP_MENU_WAKE_ALL.IsChecked = _wakeConeMode == 0;
+        if (WP_MENU_WAKE_SELECTED is not null) WP_MENU_WAKE_SELECTED.IsChecked = _wakeConeMode == 1;
+        if (WP_MENU_WAKE_OFF is not null) WP_MENU_WAKE_OFF.IsChecked = _wakeConeMode == 2;
+
+        if (WP_MENU_POPOUT_PLANT_MIMIC is not null) WP_MENU_POPOUT_PLANT_MIMIC.IsChecked = _plantMimicWindow is { IsLoaded: true };
+    }
+
+    private void ToggleDebugTagsMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        bool enabled = WP_MENU_DEBUG_TAGS?.IsChecked == true;
+        if (WP_FOOTER_DEBUG_TOGGLE is not null)
+        {
+            WP_FOOTER_DEBUG_TOGGLE.IsChecked = enabled;
+        }
+        DebugTag.SetEnabled(enabled);
+        RedrawVisuals();
+    }
+
+    private void ShowWorkOrdersTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_WORKORDERS;
+
+    private void ShowInspectionsTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_INSPECTIONS;
+
+    private void ShowOperationalLogTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_OPERATIONAL_LOG;
+
+    private void ShowTurbineMatrixTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_MATRIX;
+
+    private void ShowSensorsTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
+
+    private void ShowWatchlistTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_WATCHLIST;
+
+    private void ShowAlarmsHistoryTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_ALARM_HISTORY;
+
+    private void OpenOtControllersMenuItem_Click(object sender, RoutedEventArgs e) =>
+        OpenOtControllersWindow(initialControllerFilter: null);
+
+    public OtControllersWindow OpenOtControllersWindow(string? initialControllerFilter = null)
+    {
+        if (_otControllersWindow is not null && _otControllersWindow.IsLoaded)
+        {
+            if (!string.IsNullOrWhiteSpace(initialControllerFilter))
+            {
+                _otControllersWindow.FocusController(initialControllerFilter);
+            }
+            _otControllersWindow.Activate();
+            return _otControllersWindow;
+        }
+
+        _otControllersWindow = new OtControllersWindow(
+            _session,
+            openSensors: OpenFilteredSensors,
+            openHostAsset: hostId => HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.ASSET, hostId, hostId)),
+            initialControllerFilter: initialControllerFilter)
+        {
+            Owner = this
+        };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_otControllersWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        _otControllersWindow.Closed += (_, _) => _otControllersWindow = null;
+        _otControllersWindow.Show();
+        return _otControllersWindow;
+    }
+
+    private void ReplayMainWalkthroughMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var def = UiWalkthroughCatalog.FindBySurfaceId(UiWalkthroughCatalog.MainConsoleSurfaceId);
+        if (def is not null)
+        {
+            UiWalkthroughCoordinator.StartImmediate(this, def, _session, onBeforeStepDisplay: ApplyMainWalkthroughStepAction);
+        }
+    }
+
+    private void AboutMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        string version = DiagnosticExportHelper.ResolveAppVersion();
+        var dialog = new ScadaMessageDialog(
+            title: "ABOUT WINDPARK SCADA",
+            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nExperimental Branch: exp/ui-flat-hmi (Flat Clinical Dual-Theme HMI with Graphite Dark and WinCC Light palettes).\n\n100% offline, zero telemetry. WindParkSim Contributors.",
+            eyebrow: "OFFLINE HMI",
+            dismissButtonLabel: "CLOSE")
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+    }
+
     private void OpenHelpHandbookButton_Click(object sender, RoutedEventArgs e)
     {
         if (_helpWindow is not null && _helpWindow.IsLoaded)
@@ -1329,6 +1607,7 @@ public partial class MainWindow : Window
             2 => "Wakes: Off",
             _ => "Wakes: All"
         };
+        SyncViewMenuSelectionStates();
         DrawSiteWakeMap();
     }
 
@@ -1649,12 +1928,14 @@ public partial class MainWindow : Window
             {
                 WP_PLANT_DIAG_POPOUT_BTN.Content = "Pop Out";
             }
+            SyncViewMenuSelectionStates();
         };
         if (WP_PLANT_DIAG_POPOUT_BTN is not null)
         {
             WP_PLANT_DIAG_POPOUT_BTN.Content = "Focus Pop-Out";
         }
         _plantMimicWindow.Show();
+        SyncViewMenuSelectionStates();
     }
 
     private void PlantDiagramViewport_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -1722,6 +2003,7 @@ public partial class MainWindow : Window
     {
         if (!ReferenceEquals(e.Source, WP_TABS_CONTROL) || _viewModel is null) return;
         SyncOperationalTabVisibility();
+        SyncViewMenuSelectionStates();
     }
 
     private void SyncOperationalTabVisibility()
@@ -1733,7 +2015,8 @@ public partial class MainWindow : Window
             operationalLog: WP_TAB_OPERATIONAL_LOG?.IsSelected == true,
             workOrders: WP_TAB_WORKORDERS?.IsSelected == true,
             inspections: WP_TAB_INSPECTIONS?.IsSelected == true,
-            alarmsHistory: WP_TAB_ALARM_HISTORY?.IsSelected == true);
+            alarmsHistory: WP_TAB_ALARM_HISTORY?.IsSelected == true,
+            fleetMatrix: WP_TAB_MATRIX?.IsSelected == true);
     }
 
     private void SyncDiagramAnimationHook()
@@ -1796,6 +2079,7 @@ public partial class MainWindow : Window
     {
         if (!ReferenceEquals(e.Source, WP_MAP_TABS_CONTROL)) return;
 
+        SyncViewMenuSelectionStates();
         SyncDiagramAnimationHook();
         if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
         {
@@ -1822,7 +2106,6 @@ public partial class MainWindow : Window
             {
                 PlantDiagramCanvas?.Children.Clear();
                 WP_POWER_BALANCE_CANVAS?.Children.Clear();
-                WP_MARKET_PRICE_CANVAS?.Children.Clear();
             }
             return;
         }
@@ -1855,22 +2138,6 @@ public partial class MainWindow : Window
         {
             var balance = _viewModel.LatestPowerBalance ?? PlantOverviewMetricsCalculator.ComputePowerBalance(_latestSnapshot);
             PlantOverviewVisualRenderer.RenderPowerBalance(WP_POWER_BALANCE_CANVAS, balance);
-        }
-
-        if (WP_MARKET_PRICE_CANVAS is not null && WP_MARKET_PRICE_CANVAS.IsVisible)
-        {
-            var hist = _latestSnapshot.RecentHistorian;
-            var prices = hist is { Count: > 0 }
-                ? hist.Select(static s => s.SpotPriceUsdPerMwh).ToList()
-                : new List<double> { _latestSnapshot.PlantBessGrid.SpotPriceUsdPerMwh };
-            var priceInfo = _viewModel.LatestMarketPrice ?? PlantOverviewMetricsCalculator.ComputeMarketPrice(_latestSnapshot);
-            Color posColor = priceInfo.Tier switch
-            {
-                MarketPriceTier.LOW or MarketPriceTier.HIGH => Color.FromRgb(245, 158, 11),
-                MarketPriceTier.GRID_OFFLINE => Color.FromRgb(100, 116, 139),
-                _ => Color.FromRgb(45, 212, 191)
-            };
-            PlantOverviewVisualRenderer.RenderSplitPriceChart(WP_MARKET_PRICE_CANVAS, prices, posColor, compactMode: true);
         }
     }
 
@@ -1921,21 +2188,113 @@ public partial class MainWindow : Window
         return _cachedMimicMapPreset;
     }
 
+    private sealed record WakeMapThemePalette(
+        SolidColorBrush EmptyBrush,
+        SolidColorBrush GridBrush,
+        SolidColorBrush FeederBrush,
+        SolidColorBrush LotoBgBrush,
+        SolidColorBrush LotoBorderBrush,
+        SolidColorBrush LotoStrokeBrush,
+        SolidColorBrush LotoTextBrush,
+        SolidColorBrush NodeBorderBrush,
+        SolidColorBrush NodeSelectedStrokeBrush,
+        SolidColorBrush LabelBrush,
+        SolidColorBrush BladeActiveBrush,
+        SolidColorBrush BladeIdleBrush,
+        SolidColorBrush BladeSelectedBrush,
+        SolidColorBrush CompassFillBrush,
+        SolidColorBrush CompassStrokeBrush,
+        SolidColorBrush ArrowBrush,
+        SolidColorBrush ReadoutBgBrush,
+        SolidColorBrush ReadoutBorderBrush,
+        SolidColorBrush ReadoutFgBrush,
+        Color WakeNominalRgb,
+        Color WakeAggressiveRgb,
+        Color WakeQuietRgb,
+        SolidColorBrush HistWindLineBrush,
+        SolidColorBrush HistMwLineBrush,
+        SolidColorBrush HistBandLowFill,
+        SolidColorBrush HistBandLowLine,
+        SolidColorBrush HistBandNomFill,
+        SolidColorBrush HistBandNomLine,
+        SolidColorBrush HistBandUpperFill,
+        SolidColorBrush HistBandUpperLine,
+        SolidColorBrush HistBandCritFill,
+        SolidColorBrush HistBandCritLine);
+
+    private static readonly WakeMapThemePalette WakeMapDarkPalette = new(
+        EmptyBrush: FreezeWakeBrush(Color.FromRgb(148, 163, 184)),
+        GridBrush: FreezeWakeBrush(Color.FromArgb(30, 148, 163, 184)),
+        FeederBrush: FreezeWakeBrush(Color.FromArgb(130, 88, 164, 214)),
+        LotoBgBrush: FreezeWakeBrush(Color.FromArgb(220, 48, 56, 66)),
+        LotoBorderBrush: FreezeWakeBrush(Color.FromRgb(162, 173, 184)),
+        LotoStrokeBrush: FreezeWakeBrush(Color.FromRgb(213, 220, 227)),
+        LotoTextBrush: FreezeWakeBrush(Color.FromRgb(213, 220, 227)),
+        NodeBorderBrush: FreezeWakeBrush(Color.FromRgb(14, 17, 20)),
+        NodeSelectedStrokeBrush: FreezeWakeBrush(Color.FromRgb(245, 247, 249)),
+        LabelBrush: FreezeWakeBrush(Color.FromRgb(213, 220, 227)),
+        BladeActiveBrush: FreezeWakeBrush(Color.FromRgb(226, 232, 240)),
+        BladeIdleBrush: FreezeWakeBrush(Color.FromRgb(126, 139, 152)),
+        BladeSelectedBrush: FreezeWakeBrush(Color.FromRgb(88, 164, 214)),
+        CompassFillBrush: FreezeWakeBrush(Color.FromArgb(215, 23, 27, 32)),
+        CompassStrokeBrush: FreezeWakeBrush(Color.FromRgb(93, 107, 123)),
+        ArrowBrush: FreezeWakeBrush(Color.FromRgb(224, 154, 43)),
+        ReadoutBgBrush: FreezeWakeBrush(Color.FromArgb(225, 14, 17, 20)),
+        ReadoutBorderBrush: FreezeWakeBrush(Color.FromRgb(65, 75, 86)),
+        ReadoutFgBrush: FreezeWakeBrush(Color.FromRgb(213, 220, 227)),
+        WakeNominalRgb: Color.FromRgb(78, 173, 115),
+        WakeAggressiveRgb: Color.FromRgb(224, 154, 43),
+        WakeQuietRgb: Color.FromRgb(88, 164, 214),
+        HistWindLineBrush: FreezeWakeBrush(Color.FromRgb(224, 154, 43)),
+        HistMwLineBrush: FreezeWakeBrush(Color.FromRgb(78, 173, 115)),
+        HistBandLowFill: FreezeWakeBrush(Color.FromArgb(46, 88, 164, 214)),
+        HistBandLowLine: FreezeWakeBrush(Color.FromArgb(72, 88, 164, 214)),
+        HistBandNomFill: FreezeWakeBrush(Color.FromArgb(34, 78, 173, 115)),
+        HistBandNomLine: FreezeWakeBrush(Color.FromArgb(64, 78, 173, 115)),
+        HistBandUpperFill: FreezeWakeBrush(Color.FromArgb(42, 224, 154, 43)),
+        HistBandUpperLine: FreezeWakeBrush(Color.FromArgb(74, 224, 154, 43)),
+        HistBandCritFill: FreezeWakeBrush(Color.FromArgb(52, 207, 52, 60)),
+        HistBandCritLine: FreezeWakeBrush(Color.FromArgb(84, 207, 52, 60)));
+
+    private static readonly WakeMapThemePalette WakeMapLightPalette = new(
+        EmptyBrush: FreezeWakeBrush(Color.FromRgb(71, 83, 94)),
+        GridBrush: FreezeWakeBrush(Color.FromArgb(45, 133, 145, 158)),
+        FeederBrush: FreezeWakeBrush(Color.FromArgb(165, 24, 90, 135)),
+        LotoBgBrush: FreezeWakeBrush(Color.FromArgb(230, 223, 228, 232)),
+        LotoBorderBrush: FreezeWakeBrush(Color.FromRgb(110, 122, 134)),
+        LotoStrokeBrush: FreezeWakeBrush(Color.FromRgb(79, 89, 100)),
+        LotoTextBrush: FreezeWakeBrush(Color.FromRgb(30, 38, 46)),
+        NodeBorderBrush: FreezeWakeBrush(Color.FromRgb(27, 36, 45)),
+        NodeSelectedStrokeBrush: FreezeWakeBrush(Color.FromRgb(24, 90, 135)),
+        LabelBrush: FreezeWakeBrush(Color.FromRgb(21, 26, 31)),
+        BladeActiveBrush: FreezeWakeBrush(Color.FromRgb(30, 41, 59)),
+        BladeIdleBrush: FreezeWakeBrush(Color.FromRgb(110, 122, 134)),
+        BladeSelectedBrush: FreezeWakeBrush(Color.FromRgb(24, 90, 135)),
+        CompassFillBrush: FreezeWakeBrush(Color.FromArgb(235, 231, 235, 239)),
+        CompassStrokeBrush: FreezeWakeBrush(Color.FromRgb(133, 145, 158)),
+        ArrowBrush: FreezeWakeBrush(Color.FromRgb(180, 83, 9)),
+        ReadoutBgBrush: FreezeWakeBrush(Color.FromArgb(240, 255, 255, 255)),
+        ReadoutBorderBrush: FreezeWakeBrush(Color.FromRgb(133, 145, 158)),
+        ReadoutFgBrush: FreezeWakeBrush(Color.FromRgb(21, 26, 31)),
+        WakeNominalRgb: Color.FromRgb(30, 107, 62),
+        WakeAggressiveRgb: Color.FromRgb(180, 83, 9),
+        WakeQuietRgb: Color.FromRgb(24, 90, 135),
+        HistWindLineBrush: FreezeWakeBrush(Color.FromRgb(180, 83, 9)),
+        HistMwLineBrush: FreezeWakeBrush(Color.FromRgb(30, 107, 62)),
+        HistBandLowFill: FreezeWakeBrush(Color.FromArgb(34, 24, 90, 135)),
+        HistBandLowLine: FreezeWakeBrush(Color.FromArgb(72, 24, 90, 135)),
+        HistBandNomFill: FreezeWakeBrush(Color.FromArgb(28, 30, 107, 62)),
+        HistBandNomLine: FreezeWakeBrush(Color.FromArgb(62, 30, 107, 62)),
+        HistBandUpperFill: FreezeWakeBrush(Color.FromArgb(36, 214, 129, 0)),
+        HistBandUpperLine: FreezeWakeBrush(Color.FromArgb(76, 214, 129, 0)),
+        HistBandCritFill: FreezeWakeBrush(Color.FromArgb(36, 201, 36, 45)),
+        HistBandCritLine: FreezeWakeBrush(Color.FromArgb(76, 201, 36, 45)));
+
+    private static WakeMapThemePalette ActiveWakePalette =>
+        WindPark.UI.Theme.ScadaThemeManager.IsLightMode ? WakeMapLightPalette : WakeMapDarkPalette;
+
     private static readonly FontFamily WakeMapConsolasFont = new("Consolas");
-    private static readonly SolidColorBrush WakeMapEmptyBrush = FreezeWakeBrush(Color.FromRgb(148, 163, 184));
-    private static readonly SolidColorBrush WakeMapGridBrush = FreezeWakeBrush(Color.FromArgb(30, 148, 163, 184));
-    private static readonly SolidColorBrush WakeMapFeederBrush = FreezeWakeBrush(Color.FromArgb(120, 56, 189, 248));
     private static readonly DoubleCollection WakeMapFeederDash = FreezeWakeDash(4, 3);
-    private static readonly SolidColorBrush WakeMapLotoBgBrush = FreezeWakeBrush(Color.FromArgb(215, 71, 80, 94));
-    private static readonly SolidColorBrush WakeMapLotoBorderBrush = FreezeWakeBrush(Color.FromRgb(156, 163, 175));
-    private static readonly SolidColorBrush WakeMapLotoStrokeBrush = FreezeWakeBrush(Color.FromRgb(226, 232, 240));
-    private static readonly SolidColorBrush WakeMapLotoTextBrush = FreezeWakeBrush(Color.FromRgb(241, 245, 249));
-    private static readonly SolidColorBrush WakeMapCompassFillBrush = FreezeWakeBrush(Color.FromArgb(145, 15, 23, 42));
-    private static readonly SolidColorBrush WakeMapCompassStrokeBrush = FreezeWakeBrush(Color.FromRgb(71, 85, 105));
-    private static readonly SolidColorBrush WakeMapArrowBrush = FreezeWakeBrush(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush WakeMapReadoutBgBrush = FreezeWakeBrush(Color.FromArgb(190, 12, 19, 28));
-    private static readonly SolidColorBrush WakeMapReadoutBorderBrush = FreezeWakeBrush(Color.FromRgb(51, 65, 85));
-    private static readonly SolidColorBrush WakeMapReadoutFgBrush = FreezeWakeBrush(Color.FromRgb(248, 250, 252));
     private static readonly Dictionary<uint, SolidColorBrush> WakeMapDynamicBrushCache = new();
     private static readonly string[] CardinalDirections = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 
@@ -2008,13 +2367,14 @@ public partial class MainWindow : Window
         _lastWakeMapFingerprint = structuralFp;
         _lastWakeMapDrawTimestamp = nowStamp;
 
+        var pal = ActiveWakePalette;
         SiteWakeCanvas.Children.Clear();
         if (turbines.Count == 0)
         {
             var emptyText = new TextBlock
             {
                 Text = "0 Turbines Commissioned. Open Construction... to build Pad #1.",
-                Foreground = WakeMapEmptyBrush,
+                Foreground = pal.EmptyBrush,
                 FontFamily = WakeMapConsolasFont,
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
@@ -2047,8 +2407,8 @@ public partial class MainWindow : Window
         // Subtle grid lines.
         for (int i = 1; i < 6; i++)
         {
-            SiteWakeCanvas.Children.Add(new Line { X1 = w * i / 6.0, Y1 = 0, X2 = w * i / 6.0, Y2 = h, Stroke = WakeMapGridBrush, StrokeThickness = 1, IsHitTestVisible = false });
-            SiteWakeCanvas.Children.Add(new Line { X1 = 0, Y1 = h * i / 6.0, X2 = w, Y2 = h * i / 6.0, Stroke = WakeMapGridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+            SiteWakeCanvas.Children.Add(new Line { X1 = w * i / 6.0, Y1 = 0, X2 = w * i / 6.0, Y2 = h, Stroke = pal.GridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+            SiteWakeCanvas.Children.Add(new Line { X1 = 0, Y1 = h * i / 6.0, X2 = w, Y2 = h * i / 6.0, Stroke = pal.GridBrush, StrokeThickness = 1, IsHitTestVisible = false });
         }
 
         // Draw MV feeder collector lines.
@@ -2065,7 +2425,7 @@ public partial class MainWindow : Window
                     Y1 = p1.Y,
                     X2 = p2.X,
                     Y2 = p2.Y,
-                    Stroke = WakeMapFeederBrush,
+                    Stroke = pal.FeederBrush,
                     StrokeThickness = 2.0,
                     StrokeDashArray = WakeMapFeederDash
                 };
@@ -2105,9 +2465,9 @@ public partial class MainWindow : Window
             byte strokeAlpha = (byte)Math.Clamp((int)Math.Round(88.0 * spec.WakeDepthScale), 58, 180);
             Color baseWakeColor = t.PitchAlgorithm switch
             {
-                PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => Color.FromRgb(245, 158, 11), // Deep amber wake (up to 2 turbines)
-                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => Color.FromRgb(56, 189, 248), // Sleek cyan wake
-                _ => Color.FromRgb(45, 212, 191) // Nominal teal wake
+                PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => pal.WakeAggressiveRgb,
+                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => pal.WakeQuietRgb,
+                _ => pal.WakeNominalRgb
             };
 
             var poly = new Polygon
@@ -2134,51 +2494,118 @@ public partial class MainWindow : Window
             SiteWakeCanvas.Children.Add(poly);
         }
 
-        // Draw clickable turbine nodes (units in LOTO use a clear grey backing card/halo and [LOTO] label).
+        // Draw clickable turbine nodes with upwind rotor blade diameter lines scaled to each model's RotorDiameterM.
         foreach (var t in turbines)
         {
             var pt = ToScreen(t.Position.XM, t.Position.YM);
             bool selected = t.TurbineId == _viewModel.SelectedTurbineId;
             bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-            double radius = selected ? 11.0 : 8.5;
+            bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto;
+            const double innerRadius = 8.5;
+            const double bladeThickness = 2.2;
+            const double selectionRingRadius = 12.0;
+
+            var (sDownX, sDownYScreen, sPerpX, sPerpY) = WakeConeGeometry.ComputeSteeredWakeBasis(
+                t.WakeSteeringOffsetDeg,
+                downX,
+                downYScreen,
+                perpX,
+                perpY);
 
             if (isLoto)
             {
                 var lotoBackdrop = new Border
                 {
-                    Background = WakeMapLotoBgBrush,
-                    BorderBrush = WakeMapLotoBorderBrush,
+                    Background = pal.LotoBgBrush,
+                    BorderBrush = pal.LotoBorderBrush,
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(12),
+                    CornerRadius = new CornerRadius(0),
                     Width = 114,
                     Height = 24,
                     IsHitTestVisible = false
                 };
-                Canvas.SetLeft(lotoBackdrop, pt.X - radius - 4);
+                Canvas.SetLeft(lotoBackdrop, pt.X - innerRadius - 4);
                 Canvas.SetTop(lotoBackdrop, pt.Y - 12);
                 SiteWakeCanvas.Children.Add(lotoBackdrop);
             }
 
+            if (selected)
+            {
+                // Draw selection halo outside the fixed inner node so selecting never shifts or recolors the blade plane.
+                var selectionRing = new Ellipse
+                {
+                    Width = selectionRingRadius * 2.0,
+                    Height = selectionRingRadius * 2.0,
+                    Fill = Brushes.Transparent,
+                    Stroke = pal.NodeSelectedStrokeBrush,
+                    StrokeThickness = 2.0,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(selectionRing, pt.X - selectionRingRadius);
+                Canvas.SetTop(selectionRing, pt.Y - selectionRingRadius);
+                SiteWakeCanvas.Children.Add(selectionRing);
+            }
+
+            string capturedId = t.TurbineId;
+
+            // Tangent upwind rotor blade span line representing this turbine model's approximate RotorDiameterM
+            // and individual compass heading (0 deg = North, 90 deg = East, plus fault misalignment and cable untwist).
+            // Locked strictly to the inner node perimeter so selection never pushes or recolors the blade plane.
+            double rotorDiamM = t.RotorDiameterM > 1.0 ? t.RotorDiameterM : 110.0;
+            double minHalfSpanPx = innerRadius + 2.5 + Math.Clamp((rotorDiamM - 70.0) * 0.14, 1.0, 26.0);
+            double halfBladePx = Math.Clamp(Math.Max(rotorDiamM * 0.5 * scale, minHalfSpanPx), 12.0, 76.0);
+            double headingDeg = ComputeTurbineMapHeadingDeg(t, _latestSnapshot.WeatherSite.WindDirectionDeg);
+            double headingRad = headingDeg * Math.PI / 180.0;
+            double frontX = Math.Sin(headingRad);
+            double frontY = -Math.Cos(headingRad);
+            double bladeDirX = Math.Cos(headingRad);
+            double bladeDirY = Math.Sin(headingRad);
+
+            double innerStroke = isLoto ? 1.6 : 1.0;
+            const double touchDist = innerRadius + 0.5 + (bladeThickness * 0.5);
+            double hubX = pt.X + (frontX * touchDist);
+            double hubY = pt.Y + (frontY * touchDist);
+            Brush bladeStroke = isSpinning ? pal.BladeActiveBrush : pal.BladeIdleBrush;
+
+            var bladeLine = new Line
+            {
+                X1 = hubX - (bladeDirX * halfBladePx),
+                Y1 = hubY - (bladeDirY * halfBladePx),
+                X2 = hubX + (bladeDirX * halfBladePx),
+                Y2 = hubY + (bladeDirY * halfBladePx),
+                Stroke = bladeStroke,
+                StrokeThickness = bladeThickness,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Cursor = Cursors.Hand
+            };
+            bladeLine.MouseLeftButtonDown += (_, args) => HandleMapTurbineClick(capturedId, args);
+            DebugTag.ApplyDynamicTooltip(
+                bladeLine,
+                $"WP-MAP-BLADE-{t.TurbineId}",
+                $"Rotor Span for {t.TurbineId}: {rotorDiamM:F0} m diameter | Heading {headingDeg:F0}°",
+                showPlayerTipWhenNormal: false);
+            SiteWakeCanvas.Children.Add(bladeLine);
+
             var node = new Ellipse
             {
-                Width = radius * 2,
-                Height = radius * 2,
+                Width = innerRadius * 2.0,
+                Height = innerRadius * 2.0,
                 Fill = ScadaMainViewModel.GetStateBrush(t.OperationalState),
-                Stroke = selected ? Brushes.White : (isLoto ? WakeMapLotoStrokeBrush : Brushes.Black),
-                StrokeThickness = selected ? 2.5 : (isLoto ? 1.6 : 1.0),
+                Stroke = isLoto ? pal.LotoStrokeBrush : pal.NodeBorderBrush,
+                StrokeThickness = innerStroke,
                 Cursor = Cursors.Hand
             };
             DebugTag.ApplyDynamicTooltip(
                 node,
                 $"WP-MAP-NODE-{t.TurbineId}",
-                $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Feeder: {t.FeederId}",
+                $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}",
                 showPlayerTipWhenNormal: true);
 
-            string capturedId = t.TurbineId;
             node.MouseLeftButtonDown += (_, args) => HandleMapTurbineClick(capturedId, args);
 
-            Canvas.SetLeft(node, pt.X - radius);
-            Canvas.SetTop(node, pt.Y - radius);
+            Canvas.SetLeft(node, pt.X - innerRadius);
+            Canvas.SetTop(node, pt.Y - innerRadius);
             SiteWakeCanvas.Children.Add(node);
 
             var label = new TextBlock
@@ -2187,7 +2614,7 @@ public partial class MainWindow : Window
                 FontFamily = WakeMapConsolasFont,
                 FontSize = 10.5,
                 FontWeight = isLoto ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = isLoto ? WakeMapLotoTextBrush : Brushes.White,
+                Foreground = isLoto ? pal.LotoTextBrush : pal.LabelBrush,
                 Cursor = Cursors.Hand
             };
             label.MouseLeftButtonDown += (_, args) => HandleMapTurbineClick(capturedId, args);
@@ -2196,96 +2623,32 @@ public partial class MainWindow : Window
                 $"WP-MAP-LABEL-{t.TurbineId}",
                 $"Map Telemetry Label for {t.TurbineId}",
                 showPlayerTipWhenNormal: false);
-            Canvas.SetLeft(label, pt.X + radius + 4);
+            Canvas.SetLeft(label, pt.X + selectionRingRadius + 5.0);
             Canvas.SetTop(label, pt.Y - 8);
             SiteWakeCanvas.Children.Add(label);
         }
 
-        // Draw wind compass with directional arrowhead + live average wind speed & direction readout underneath.
-        double cx = w - 58;
-        double cy = 36;
+        // Draw live wind speed & direction readout above the enlarged 62x62 wind compass at top-right.
         double avgWindMps = _latestSnapshot.WeatherSite.TurbineWindSamples.Count > 0
             ? _latestSnapshot.WeatherSite.TurbineWindSamples.Values.Average(s => s.EffectiveWindSpeedMps)
             : _latestSnapshot.WeatherSite.FreeStreamWindSpeedMps;
         double windDirDeg = _latestSnapshot.WeatherSite.WindDirectionDeg;
         string cardinal = ToCardinalDirection(windDirDeg);
 
-        var compassRing = new Ellipse
-        {
-            Width = 48,
-            Height = 48,
-            Fill = WakeMapCompassFillBrush,
-            Stroke = WakeMapCompassStrokeBrush,
-            StrokeThickness = 1.4
-        };
-        DebugTag.ApplyDynamicTooltip(
-            compassRing,
-            "WP-MAP-COMPASS",
-            $"Wind Flow Direction: From {windDirDeg:F0}° ({cardinal}) | Free-Stream {_latestSnapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s | Fleet Avg {avgWindMps:F1} m/s",
-            showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(compassRing, cx - 24);
-        Canvas.SetTop(compassRing, cy - 24);
-        SiteWakeCanvas.Children.Add(compassRing);
-
-        // Subtle North reference marker at top of compass ring
-        var northMark = new TextBlock
-        {
-            Text = "N",
-            FontFamily = WakeMapConsolasFont,
-            FontSize = 8.5,
-            FontWeight = FontWeights.Bold,
-            Foreground = WakeMapEmptyBrush,
-            IsHitTestVisible = false
-        };
-        Canvas.SetLeft(northMark, cx - 3);
-        Canvas.SetTop(northMark, cy - 23);
-        SiteWakeCanvas.Children.Add(northMark);
-
-        // Wind direction shaft + filled arrowhead pointing in the direction the wind blows
-        double tailX = cx - (downX * 14);
-        double tailY = cy - (downYScreen * 14);
-        double tipX = cx + (downX * 16);
-        double tipY = cy + (downYScreen * 16);
-        double headBaseX = cx + (downX * 7);
-        double headBaseY = cy + (downYScreen * 7);
-
-        SiteWakeCanvas.Children.Add(new Line
-        {
-            X1 = tailX,
-            Y1 = tailY,
-            X2 = headBaseX,
-            Y2 = headBaseY,
-            Stroke = WakeMapArrowBrush,
-            StrokeThickness = 2.6,
-            IsHitTestVisible = false
-        });
-        SiteWakeCanvas.Children.Add(new Polygon
-        {
-            Fill = WakeMapArrowBrush,
-            Points =
-            [
-                new Point(tipX, tipY),
-                new Point(headBaseX + (perpX * 5.5), headBaseY + (perpY * 5.5)),
-                new Point(headBaseX - (perpX * 5.5), headBaseY - (perpY * 5.5))
-            ],
-            IsHitTestVisible = false
-        });
-
-        // Live average wind speed & direction readout directly beneath WP-MAP-COMPASS
         var compassReadout = new Border
         {
-            Background = WakeMapReadoutBgBrush,
-            BorderBrush = WakeMapReadoutBorderBrush,
+            Background = pal.ReadoutBgBrush,
+            BorderBrush = pal.ReadoutBorderBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3),
-            Padding = new Thickness(6, 2, 6, 2),
+            CornerRadius = new CornerRadius(0),
+            Padding = new Thickness(9, 4, 9, 4),
             Child = new TextBlock
             {
                 Text = $"{avgWindMps:F1} m/s • {windDirDeg:F0}° {cardinal}",
                 FontFamily = WakeMapConsolasFont,
-                FontSize = 10,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = WakeMapReadoutFgBrush
+                FontSize = 14.0,
+                FontWeight = FontWeights.Bold,
+                Foreground = pal.ReadoutFgBrush
             }
         };
         DebugTag.ApplyDynamicTooltip(
@@ -2294,15 +2657,98 @@ public partial class MainWindow : Window
             $"Average Fleet Wind Speed ({avgWindMps:F1} m/s) & Wind Direction ({windDirDeg:F0}° {cardinal})",
             showPlayerTipWhenNormal: true);
         compassReadout.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(compassReadout, Math.Max(4, cx - (compassReadout.DesiredSize.Width * 0.5)));
-        Canvas.SetTop(compassReadout, cy + 28);
+        double readoutTop = 10.0;
+        double readoutLeft = Math.Clamp(w - compassReadout.DesiredSize.Width - 10.0, 4.0, Math.Max(4.0, w - compassReadout.DesiredSize.Width - 6.0));
+        Canvas.SetLeft(compassReadout, readoutLeft);
+        Canvas.SetTop(compassReadout, readoutTop);
         SiteWakeCanvas.Children.Add(compassReadout);
+
+        double cx = Math.Clamp(readoutLeft + (compassReadout.DesiredSize.Width * 0.5), 36.0, Math.Max(36.0, w - 41.0));
+        double cy = readoutTop + compassReadout.DesiredSize.Height + 6.0 + 31.0;
+
+        var compassRing = new Ellipse
+        {
+            Width = 62,
+            Height = 62,
+            Fill = pal.CompassFillBrush,
+            Stroke = pal.CompassStrokeBrush,
+            StrokeThickness = 1.6
+        };
+        DebugTag.ApplyDynamicTooltip(
+            compassRing,
+            "WP-MAP-COMPASS",
+            $"Wind Flow Direction: From {windDirDeg:F0}° ({cardinal}) | Free-Stream {_latestSnapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s | Fleet Avg {avgWindMps:F1} m/s",
+            showPlayerTipWhenNormal: true);
+        Canvas.SetLeft(compassRing, cx - 31);
+        Canvas.SetTop(compassRing, cy - 31);
+        SiteWakeCanvas.Children.Add(compassRing);
+
+        // Subtle North reference marker at top of compass ring
+        var northMark = new TextBlock
+        {
+            Text = "N",
+            FontFamily = WakeMapConsolasFont,
+            FontSize = 10.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = pal.EmptyBrush,
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(northMark, cx - 3.8);
+        Canvas.SetTop(northMark, cy - 29.5);
+        SiteWakeCanvas.Children.Add(northMark);
+
+        // Wind direction shaft + filled arrowhead pointing in the direction the wind blows
+        double tailX = cx - (downX * 18);
+        double tailY = cy - (downYScreen * 18);
+        double tipX = cx + (downX * 21);
+        double tipY = cy + (downYScreen * 21);
+        double headBaseX = cx + (downX * 9);
+        double headBaseY = cy + (downYScreen * 9);
+
+        SiteWakeCanvas.Children.Add(new Line
+        {
+            X1 = tailX,
+            Y1 = tailY,
+            X2 = headBaseX,
+            Y2 = headBaseY,
+            Stroke = pal.ArrowBrush,
+            StrokeThickness = 3.2,
+            IsHitTestVisible = false
+        });
+        SiteWakeCanvas.Children.Add(new Polygon
+        {
+            Fill = pal.ArrowBrush,
+            Points =
+            [
+                new Point(tipX, tipY),
+                new Point(headBaseX + (perpX * 7.0), headBaseY + (perpY * 7.0)),
+                new Point(headBaseX - (perpX * 7.0), headBaseY - (perpY * 7.0))
+            ],
+            IsHitTestVisible = false
+        });
+    }
+
+    public static double ComputeTurbineMapHeadingDeg(TurbineUnitState t, double windDirDeg)
+    {
+        double rawHeading = t.Telemetry is not null
+            ? t.Telemetry.YawAngleDeg
+            : (windDirDeg + t.WakeSteeringOffsetDeg);
+        if (t.StormBroadsideDamageActive)
+        {
+            rawHeading += t.SafeTelemetry.YawErrorDeg;
+        }
+        if (t.IsYawUntwistSequenceActive)
+        {
+            rawHeading += t.SafeTelemetry.CableTwistTurns * 360.0;
+        }
+        return ((rawHeading % 360.0) + 360.0) % 360.0;
     }
 
     private string BuildWakeMapStructuralFingerprint(double w, double h, IReadOnlyList<TurbineUnitState> turbines)
     {
         var sb = new System.Text.StringBuilder(160);
         sb.Append((int)Math.Round(w)).Append('x').Append((int)Math.Round(h))
+            .Append('|').Append((int)WindPark.UI.Theme.ScadaThemeManager.CurrentMode)
             .Append('|').Append(turbines.Count)
             .Append('|').Append(_viewModel.SelectedTurbineId)
             .Append('|').Append(_wakeConeMode)
@@ -2316,7 +2762,9 @@ public partial class MainWindow : Window
             sb.Append('|').Append((int)t.OperationalState)
                 .Append(':').Append(t.LotoLocked ? '1' : '0')
                 .Append(':').Append((int)t.PitchAlgorithm)
-                .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg));
+                .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg))
+                .Append(':').Append((int)Math.Round(t.RotorDiameterM))
+                .Append(':').Append((int)Math.Round(ComputeTurbineMapHeadingDeg(t, _latestSnapshot.WeatherSite.WindDirectionDeg)));
         }
         return sb.ToString();
     }
@@ -2334,6 +2782,7 @@ public partial class MainWindow : Window
         double h = HistorianSparkCanvas.ActualHeight;
         if (w < 40 || h < 16) return;
 
+        var pal = ActiveWakePalette;
         HistorianSparkCanvas.Children.Clear();
         var samples = _latestSnapshot.RecentHistorian;
 
@@ -2346,7 +2795,7 @@ public partial class MainWindow : Window
         // Yellow = Upper Power / Caution (14-22 m/s), Red = Critical / Cut-Out (>= 22 m/s).
         double WindToY(double windMps) => h - (Math.Clamp(windMps / maxWind, 0.0, 1.0) * h);
 
-        void DrawWindBand(double lowMps, double highMps, Color fill, Color borderTop, string debugId, string tip)
+        void DrawWindBand(double lowMps, double highMps, SolidColorBrush fill, SolidColorBrush borderTop, string debugId, string tip)
         {
             double yTop = WindToY(highMps);
             double yBottom = WindToY(lowMps);
@@ -2357,7 +2806,7 @@ public partial class MainWindow : Window
             {
                 Width = w,
                 Height = bandH,
-                Fill = new SolidColorBrush(fill)
+                Fill = fill
             };
             DebugTag.ApplyDynamicTooltip(rect, debugId, tip, showPlayerTipWhenNormal: true);
             Canvas.SetLeft(rect, 0);
@@ -2372,7 +2821,7 @@ public partial class MainWindow : Window
                     Y1 = yBottom,
                     X2 = w,
                     Y2 = yBottom,
-                    Stroke = new SolidColorBrush(borderTop),
+                    Stroke = borderTop,
                     StrokeThickness = 0.8,
                     IsHitTestVisible = false
                 });
@@ -2381,26 +2830,26 @@ public partial class MainWindow : Window
 
         DrawWindBand(
             0.0, 3.0,
-            Color.FromArgb(56, 56, 189, 248),
-            Color.FromArgb(70, 56, 189, 248),
+            pal.HistBandLowFill,
+            pal.HistBandLowLine,
             "WP-HIST-BAND-LOW",
             "Low Wind Band (0 to 3 m/s: below turbine cut-in)");
         DrawWindBand(
             3.0, 14.0,
-            Color.FromArgb(42, 34, 197, 94),
-            Color.FromArgb(68, 34, 197, 94),
+            pal.HistBandNomFill,
+            pal.HistBandNomLine,
             "WP-HIST-BAND-NOMINAL",
             "Nominal Wind Band (3 to 14 m/s: standard generation)");
         DrawWindBand(
             14.0, 22.0,
-            Color.FromArgb(46, 234, 179, 8),
-            Color.FromArgb(76, 234, 179, 8),
+            pal.HistBandUpperFill,
+            pal.HistBandUpperLine,
             "WP-HIST-BAND-UPPER",
             "Upper Wind Band (14 to 22 m/s: elevated wear)");
         DrawWindBand(
             22.0, maxWind,
-            Color.FromArgb(56, 239, 68, 68),
-            Color.FromArgb(84, 239, 68, 68),
+            pal.HistBandCritFill,
+            pal.HistBandCritLine,
             "WP-HIST-BAND-CRITICAL",
             "Critical Wind Band (22+ m/s: severe gale and cut-out regime)");
 
@@ -2408,8 +2857,8 @@ public partial class MainWindow : Window
 
         double maxMw = Math.Max(10.0, samples.Max(s => s.PoiExportMw) * 1.15);
 
-        var mwLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(45, 212, 191)), StrokeThickness = 2.0 };
-        var windLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(245, 158, 11)), StrokeThickness = 1.7 };
+        var mwLine = new Polyline { Stroke = pal.HistMwLineBrush, StrokeThickness = 2.0 };
+        var windLine = new Polyline { Stroke = pal.HistWindLineBrush, StrokeThickness = 1.7 };
 
         DebugTag.ApplyDynamicTooltip(mwLine, "WP-HIST-LINE-MW", "Historian Series: Total POI Export Power (MW)", showPlayerTipWhenNormal: false);
         DebugTag.ApplyDynamicTooltip(windLine, "WP-HIST-LINE-WIND", "Historian Series: Free-Stream Wind Speed (m/s)", showPlayerTipWhenNormal: false);
@@ -2638,6 +3087,7 @@ public partial class MainWindow : Window
                 : null;
         }
 
+        SyncViewMenuSelectionStates();
         UpdateLayout();
         RedrawVisuals();
     }

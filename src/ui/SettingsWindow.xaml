@@ -11,9 +11,10 @@
         MinWidth="820"
         MinHeight="540"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-SETTINGS-WINDOW] Extensible WindPark Settings &amp; Preferences Console (Remembers Size Per Session)">
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-SETTINGS-WINDOW] Extensible WindPark Settings &amp; Preferences Console (Remembers Size Per Session)"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls">
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:AudioSettingsViewModel}">
             <settings:AudioSettingsSection />
@@ -26,6 +27,9 @@
         </DataTemplate>
     </Window.Resources>
 
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -36,18 +40,13 @@
         <!-- HEADER (STACKED, UNCROWDED) -->
         <Border x:Name="WP_SETTINGS_HEADER"
                 Grid.Row="0"
-                Style="{StaticResource ScadaCardBorderStyle}"
-                Padding="12,10"
-                Margin="0,0,0,10"
+                Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-SETTINGS-HEADER] WindPark Settings Console Header">
             <StackPanel>
-                <TextBlock Text="WINDPARK // SETTINGS &amp; PREFERENCES"
-                           FontSize="15.5"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource ScadaNominalBrush}" />
+                <TextBlock Text="WINDPARK // SETTINGS &amp; PREFERENCES" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                 <TextBlock Text="Configure SCADA audio annunciator tones, per-alert volumes, custom WAV overrides, and operator preferences"
                            FontSize="11"
-                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            Margin="0,3,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>
@@ -73,10 +72,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0"
-                               Text="SETTINGS CATEGORIES"
-                               FontSize="10.5"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Text="SETTINGS CATEGORIES" Style="{StaticResource ScadaFieldLabelTextStyle}"
                                Margin="4,2,4,8" />
                     <ListBox x:Name="WP_SETTINGS_NAV_LIST"
                              Grid.Row="1"
@@ -98,28 +94,28 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Border x:Name="NavBorder"
-                                                    Background="#16202C"
-                                                    CornerRadius="4"
+                                                    Background="{DynamicResource ScadaTableZebraBrush}"
+                                                    CornerRadius="0"
                                                     UseLayoutRounding="True"
                                                     SnapsToDevicePixels="True">
                                                 <Grid>
                                                     <ContentPresenter Margin="11,9" />
                                                     <Border x:Name="NavOutline"
-                                                            BorderBrush="#263445"
+                                                            BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
                                                             BorderThickness="1"
-                                                            CornerRadius="4"
+                                                            CornerRadius="0"
                                                             IsHitTestVisible="False"
                                                             SnapsToDevicePixels="True" />
                                                 </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="NavBorder" Property="Background" Value="#212F40" />
-                                                    <Setter TargetName="NavOutline" Property="BorderBrush" Value="#4B637E" />
+                                                    <Setter TargetName="NavBorder" Property="Background" Value="{DynamicResource ScadaRowHoverBrush}" />
+                                                    <Setter TargetName="NavOutline" Property="BorderBrush" Value="{DynamicResource ScadaHoverBorderBrush}" />
                                                 </Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="NavBorder" Property="Background" Value="#12343A" />
-                                                    <Setter TargetName="NavOutline" Property="BorderBrush" Value="#2DD4BF" />
+                                                    <Setter TargetName="NavBorder" Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                                    <Setter TargetName="NavOutline" Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
                                                     <Setter TargetName="NavOutline" Property="BorderThickness" Value="1.5" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
@@ -131,8 +127,8 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="Bold" Foreground="#F8FAFC" />
-                                    <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -163,7 +159,7 @@
                 <TextBlock Grid.Column="0"
                            Text="{Binding StatusMessage}"
                            FontSize="11"
-                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            VerticalAlignment="Center"
                            TextWrapping="Wrap" />
                 <Button x:Name="WP_SETTINGS_CLOSE_BTN"
@@ -179,4 +175,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

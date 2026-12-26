@@ -5,8 +5,10 @@ using System.Windows.Shapes;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -35,7 +37,14 @@ public partial class SensorDetailWindow : Window
             perfMetric: WindParkPerfMetric.UiRefreshSensorDetailMs,
             trackOpenConsoleWindow: true);
 
+        var tabsMenu = new MenuItem { Header = "_Tabs" };
+        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Telemetry & Service", () => SelectTab(0), "ScadaIconChart"));
+        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Monitors & Thresholds", () => SelectTab(1), "ScadaIconAlertsMgmt"));
+        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Alerts History", () => SelectTab(2), "ScadaIconHistory"));
+        WP_SENSDET_MENUBAR.AddMiddleMenu(tabsMenu);
+
         Loaded += (_, _) => RenderHistoryGraph();
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         _session.SnapshotUpdated += OnSnapshotUpdated;
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;
@@ -43,11 +52,47 @@ public partial class SensorDetailWindow : Window
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
             _session.SilencedSensorAlertsChanged -= OnSilencedSensorAlertsChanged;
         };
+    }
+
+    public void SelectTab(int index)
+    {
+        if (index >= 0 && index < WP_SENSDET_TABS.Items.Count)
+        {
+            WP_SENSDET_TABS.SelectedIndex = index;
+            UpdateLayout();
+            if (index == 0) RenderHistoryGraph();
+        }
+    }
+
+    private void SensorTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source == WP_SENSDET_TABS && WP_SENSDET_TABS.SelectedIndex == 0)
+        {
+            Dispatcher.BeginInvoke(RenderHistoryGraph);
+        }
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
+            RenderHistoryGraph();
+        }
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
+                RenderHistoryGraph();
+            });
+        }
     }
 
     public string? LastActionStatus { get; private set; }
@@ -246,8 +291,9 @@ public partial class SensorDetailWindow : Window
             }
         }
 
+        var pal = ScadaThemeManager.CurrentPalette;
         // Subtle horizontal reference gridlines (25%, 50%, 75%)
-        var gridBrush = new SolidColorBrush(Color.FromArgb(45, 148, 163, 184));
+        var gridBrush = pal.BorderGrid;
         for (int g = 1; g <= 3; g++)
         {
             double gy = padT + (plotH * (g / 4.0));
@@ -266,7 +312,7 @@ public partial class SensorDetailWindow : Window
         // Sparkline polyline
         var poly = new Polyline
         {
-            Stroke = new SolidColorBrush(Color.FromRgb(45, 212, 191)),
+            Stroke = pal.AccentNominal,
             StrokeThickness = 2.0,
             StrokeLineJoin = PenLineJoin.Round
         };
@@ -291,9 +337,9 @@ public partial class SensorDetailWindow : Window
             {
                 Width = 7,
                 Height = 7,
-                Fill = new SolidColorBrush(Color.FromRgb(56, 189, 248)),
-                Stroke = Brushes.White,
-                StrokeThickness = 1
+                Fill = pal.AccentInfo,
+                Stroke = pal.BgWell,
+                StrokeThickness = 1.5
             };
             Canvas.SetLeft(dot, last.X - 3.5);
             Canvas.SetTop(dot, last.Y - 3.5);

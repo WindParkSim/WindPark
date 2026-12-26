@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Presets;
+using WindPark.UI.Audio;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -17,6 +19,21 @@ public partial class ProjectCatalogBrowserWindow : Window
         InitializeComponent();
         _vm = new NewProjectWalkthroughViewModel(session, bundleOverride);
         DataContext = _vm;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(() => _vm.RefreshTheme());
+            }
+            return;
+        }
+        _vm.RefreshTheme();
     }
 
     private void CatalogGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

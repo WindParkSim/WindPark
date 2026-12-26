@@ -6,6 +6,7 @@ using System.Windows.Shapes;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Rendering;
 
@@ -52,26 +53,26 @@ public sealed class SwitchyardOneLineRenderer
     private static readonly FontFamily MonoFont = new("Consolas");
     private static readonly FontFamily SansFont = new("Segoe UI");
 
-    private static readonly Brush DiagramBg = Freeze(Color.FromRgb(9, 13, 18));
-    private static readonly Brush CardBg = Freeze(Color.FromRgb(19, 27, 36));
-    private static readonly Brush EmptyCardBg = Freeze(Color.FromRgb(17, 25, 35));
-    private static readonly Brush RecessedBg = Freeze(Color.FromRgb(14, 21, 30));
-    private static readonly Brush LotoFillBg = Freeze(Color.FromRgb(42, 48, 56));
-    private static readonly Brush DeadAtsBg = Freeze(Color.FromRgb(42, 22, 26));
-    private static readonly Brush NeutralBorder = Freeze(Color.FromRgb(38, 52, 69));
-    private static readonly Brush SlateDead = Freeze(Color.FromRgb(51, 70, 92));
-    private static readonly Brush TextPrimary = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush TextMuted = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly Brush TextDim = Freeze(Color.FromRgb(100, 116, 139));
-    private static readonly Brush TextLotoBright = Freeze(Color.FromRgb(243, 244, 246));
-    private static readonly Brush Teal = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush TealStroke = Freeze(Color.FromRgb(94, 234, 212));
-    private static readonly Brush Amber = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush AmberStroke = Freeze(Color.FromRgb(253, 230, 138));
-    private static readonly Brush Red = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush Sky = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush LotoGrey = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush LampOffFill = Freeze(Color.FromRgb(30, 42, 56));
+    private static Brush DiagramBg => ScadaThemeManager.CurrentPalette.BgWell;
+    private static Brush CardBg => ScadaThemeManager.CurrentPalette.BgPanel;
+    private static Brush EmptyCardBg => ScadaThemeManager.CurrentPalette.BgCanvas;
+    private static Brush RecessedBg => ScadaThemeManager.CurrentPalette.BgWell;
+    private static Brush LotoFillBg => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush DeadAtsBg => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush NeutralBorder => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush SlateDead => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush TextPrimary => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush TextMuted => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static Brush TextDim => ScadaThemeManager.CurrentPalette.TextSecondary;
+    private static Brush TextLotoBright => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush Teal => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush TealStroke => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush Amber => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush AmberStroke => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush Red => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush Sky => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush LotoGrey => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush LampOffFill => ScadaThemeManager.CurrentPalette.BgToolbar;
 
     private static readonly DoubleCollection FlowDashPattern = FreezeDash(DashOn, DashOff);
     private static readonly DoubleCollection UnbuiltDashPattern = FreezeDash(5, 4);

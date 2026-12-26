@@ -56,6 +56,7 @@ public partial class PlantMimicWindow : Window
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         _session.PlaybackStateChanged += OnPlaybackStateChanged;
+        WindPark.UI.Theme.ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) =>
         {
             RenderLatest();
@@ -66,9 +67,22 @@ public partial class PlantMimicWindow : Window
         {
             _snapshotCoalescer.Cancel();
             SetAnimationAttached(false);
+            WindPark.UI.Theme.ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.PlaybackStateChanged -= OnPlaybackStateChanged;
         };
+    }
+
+    private void OnThemeChanged(WindPark.UI.Audio.UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            RenderLatest();
+        }
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(RenderLatest);
+        }
     }
 
     private void OnPlaybackStateChanged()

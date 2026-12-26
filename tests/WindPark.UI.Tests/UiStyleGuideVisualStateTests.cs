@@ -42,7 +42,7 @@ public sealed class UiStyleGuideVisualStateTests
         vm.SetSpeedCommand.Execute("0");
         Assert.Equal(ScadaButtonVisualState.Selected, vm.SpeedPauseVisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.Speed1xVisualState);
-        Assert.Equal(Color.FromRgb(45, 212, 191), ((SolidColorBrush)vm.SpeedPauseBorderBrush).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.SpeedPauseBorderBrush).Color);
 
         // BESS mode switches from Selected -> Executing immediately on click, then Selected on confirming tick
         vm.SetBessModeCommand.Execute("CHARGE_ARBITRAGE");
@@ -59,17 +59,17 @@ public sealed class UiStyleGuideVisualStateTests
         // Routine dispatch: Tier 3 Controller + Plant Crew + Normal Priority all use Teal Selected, Preview border stays neutral
         vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");
         Assert.Equal(ScadaButtonVisualState.Selected, vm.TierControllerVisualState);
-        Assert.Equal(Color.FromRgb(45, 212, 191), ((SolidColorBrush)vm.TierControllerBorder).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.TierControllerBorder).Color);
 
         vm.SelectTargetTierCommand.Execute("ASSET_LOCATION");
         vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
         Assert.Equal(ScadaButtonVisualState.Selected, vm.ContractorResourceVisualState);
-        Assert.Equal(Color.FromRgb(45, 212, 191), ((SolidColorBrush)vm.ContractorResourceBorder).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.ContractorResourceBorder).Color);
 
         vm.SelectPriorityCommand.Execute("NORMAL");
         Assert.Equal(ScadaButtonVisualState.Selected, vm.NormalPriorityVisualState);
-        Assert.Equal(Color.FromRgb(38, 52, 69), ((SolidColorBrush)vm.PreviewCardBorderBrush).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.BorderMinor.Color, ((SolidColorBrush)vm.PreviewCardBorderBrush).Color);
 
         // Emergency Services (911 / USCG) is the sole Red choice exception & elevates Preview border
         var emgVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
@@ -77,7 +77,7 @@ public sealed class UiStyleGuideVisualStateTests
             LocationId: "SUB-001"));
         Assert.Equal(ScadaButtonVisualState.EmergencySelected, emgVm.EmergencyResourceVisualState);
         Assert.Equal(ScadaButtonVisualState.Selected, emgVm.EmergencyPriorityVisualState);
-        Assert.Equal(Color.FromRgb(244, 63, 94), ((SolidColorBrush)emgVm.PreviewCardBorderBrush).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.AccentCrit.Color, ((SolidColorBrush)emgVm.PreviewCardBorderBrush).Color);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class UiStyleGuideVisualStateTests
         // Nominal ENERGIZED feeder row uses quiet neutral outer border (#263445)
         var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
         Assert.Equal("CLOSED\nONLINE", sub.StatusBadge);
-        Assert.Equal(Color.FromRgb(38, 52, 69), ((SolidColorBrush)sub.RowBorderBrush).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.BorderMinor.Color, ((SolidColorBrush)sub.RowBorderBrush).Color);
         Assert.Equal(ScadaButtonVisualState.Normal, sub.BreakerButtonVisualState);
 
         // Two-button ENABLE / DISABLE controls enter Executing immediately on click

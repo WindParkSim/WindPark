@@ -41,7 +41,7 @@ public sealed class ScadaStatusBarTests
 
             // Verify every severity resolves a distinct non-null palette with quiet neutral nominal outer border.
             var nominalPalette = ScadaStatusBar.ResolvePalette(ScadaStatusSeverity.Nominal);
-            Assert.Equal(Color.FromRgb(38, 52, 69), ((SolidColorBrush)nominalPalette.Border).Color); // #263445 quiet neutral
+            Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.BorderMajor.Color, ((SolidColorBrush)nominalPalette.Border).Color);
 
             foreach (ScadaStatusSeverity sev in Enum.GetValues<ScadaStatusSeverity>())
             {

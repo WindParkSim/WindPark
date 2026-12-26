@@ -3,8 +3,10 @@ using System.Windows.Controls;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -45,13 +47,21 @@ public partial class PlantDashboardsWindow : Window
 
         _viewModel.ChartDataChanged += RenderActiveChart;
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) => RenderActiveChart();
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.ChartDataChanged -= RenderActiveChart;
         };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) RenderActiveChart();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(RenderActiveChart);
     }
 
     public void SelectTab(PlantDashboardTab tab) => _viewModel.ActiveTab = tab;

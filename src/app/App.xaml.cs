@@ -91,6 +91,7 @@ public partial class App : Application
                 enableDispatcherTimer: !automatedHeadlessAudio,
                 suppressAllPlayback: automatedHeadlessAudio,
                 startMuted: _launchOptions.StartMuted);
+            WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(_audioService.SettingsStore.Load().Appearance.Theme, forceBroadcast: true);
 
             if (_launchOptions.ReleaseSmokeTest)
             {

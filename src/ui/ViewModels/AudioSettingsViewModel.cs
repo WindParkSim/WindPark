@@ -1,28 +1,30 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.UI.Audio;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
 public sealed class AudioSoundSettingRowViewModel : ObservableBase
 {
-    private static readonly Brush EmergencyBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush EmergencyBg = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush SecurityBrush = Freeze(Color.FromRgb(192, 132, 252));
-    private static readonly Brush SecurityBg = Freeze(Color.FromRgb(51, 23, 74));
-    private static readonly Brush WeatherBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush WeatherBg = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush WarningBg = Freeze(Color.FromRgb(58, 38, 10));
-    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush InfoBg = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush TactileBrush = Freeze(Color.FromRgb(148, 163, 184));
-    private static readonly Brush TactileBg = Freeze(Color.FromRgb(26, 36, 48));
+    private static Brush EmergencyBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush EmergencyBg => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush SecurityBrush => ScadaThemeManager.CurrentPalette.ProceedBorder;
+    private static Brush SecurityBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush WeatherBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush WeatherBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush WarningBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush InfoBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush InfoBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush TactileBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
+    private static Brush TactileBg => ScadaThemeManager.CurrentPalette.BgToolbar;
 
-    private static readonly Brush UserWavBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush PackWavBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush SynthBrush = Freeze(Color.FromRgb(148, 163, 184));
+    private static Brush UserWavBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush PackWavBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush SynthBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
 
     private readonly AudioSettingsViewModel _parent;
     private readonly ScadaAudioSoundDefinition _definition;

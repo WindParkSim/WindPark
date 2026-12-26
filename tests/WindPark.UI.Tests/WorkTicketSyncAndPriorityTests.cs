@@ -69,7 +69,7 @@ public sealed class WorkTicketSyncAndPriorityTests
         Assert.Equal("Immediate", DispatchPriorityFormatter.FormatLabel(DispatchPriority.EMERGENCY));
 
         var costBrush = Assert.IsType<SolidColorBrush>(DispatchPriorityFormatter.EstimatedCostBrush);
-        Assert.Equal(Color.FromRgb(56, 189, 248), costBrush.Color);
+        Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentInfo.Color, costBrush.Color);
     }
 
     [Fact]

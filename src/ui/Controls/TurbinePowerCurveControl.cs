@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Contracts.Presets;
+using WindPark.UI.Audio;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Controls;
 
@@ -103,28 +105,24 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
 
     private static readonly Typeface MonoTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
     private static readonly Typeface MonoBoldTypeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-    private static readonly Brush SurfaceBrush = Freeze(Color.FromRgb(14, 21, 30));
-    private static readonly Brush MutedTextBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly Brush BrightTextBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush NominalFillBrush = Freeze(Color.FromArgb(38, 45, 212, 191));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush HysteresisBandBrush = Freeze(Color.FromArgb(26, 245, 158, 11));
-    private static readonly Brush HwrtBandBrush = Freeze(Color.FromArgb(26, 56, 189, 248));
-    private static readonly Brush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
 
-    private static readonly Pen GridPen = FreezePen(Color.FromRgb(30, 44, 60), 1.0);
-    private static readonly Pen AxisPen = FreezePen(Color.FromRgb(54, 74, 98), 1.0);
-    private static readonly Pen CurvePen = FreezePen(Color.FromRgb(45, 212, 191), 2.0);
-    private static readonly Pen HwrtCurvePen = FreezePen(Color.FromRgb(56, 189, 248), 2.0, DashStyles.Dash);
-    private static readonly Pen CutInPen = FreezePen(Color.FromRgb(71, 85, 105), 1.0, DashStyles.Dot);
-    private static readonly Pen CutOutPen = FreezePen(Color.FromRgb(244, 63, 94), 1.2, DashStyles.Dash);
-    private static readonly Pen ReCutInPen = FreezePen(Color.FromRgb(245, 158, 11), 1.0, DashStyles.Dot);
-    private static readonly Pen CapLinePen = FreezePen(Color.FromRgb(245, 158, 11), 1.3, DashStyles.Dash);
-    private static readonly Pen BoostLinePen = FreezePen(Color.FromRgb(56, 189, 248), 1.3, DashStyles.Dash);
-    private static readonly Pen CrosshairPen = FreezePen(Color.FromArgb(140, 230, 237, 243), 1.0, DashStyles.Dot);
-    private static readonly Pen DotOutlinePen = FreezePen(Color.FromRgb(11, 16, 22), 1.5);
+    public TurbinePowerCurveControl()
+    {
+        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            InvalidateVisual();
+        }
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(InvalidateVisual);
+        }
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -132,8 +130,36 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         double h = ActualHeight;
         if (w < 120 || h < 80) return;
 
+        var pal = ScadaThemeManager.CurrentPalette;
+        bool isLight = ScadaThemeManager.IsLightMode;
+        var surfaceBrush = pal.BgWell;
+        var mutedTextBrush = pal.TextMuted;
+        var brightTextBrush = pal.TextPrimary;
+        var nominalBrush = pal.AccentNominal;
+        var nominalFillColor = pal.AccentNominal.Color;
+        var nominalFillBrush = Freeze(Color.FromArgb(isLight ? (byte)34 : (byte)38, nominalFillColor.R, nominalFillColor.G, nominalFillColor.B));
+        var warningBrush = pal.AccentWarn;
+        var criticalBrush = pal.AccentCrit;
+        var skyBlueBrush = pal.AccentInfo;
+        var hysteresisBandBrush = Freeze(Color.FromArgb(isLight ? (byte)28 : (byte)26, pal.AccentWarn.Color.R, pal.AccentWarn.Color.G, pal.AccentWarn.Color.B));
+        var hwrtBandBrush = Freeze(Color.FromArgb(isLight ? (byte)28 : (byte)26, pal.AccentInfo.Color.R, pal.AccentInfo.Color.G, pal.AccentInfo.Color.B));
+
+        var borderPen = FreezePen(pal.BorderMajor.Color, 1.0);
+        var gridPen = FreezePen(pal.BorderGrid.Color, 1.0);
+        var axisPen = FreezePen(pal.BorderMajor.Color, 1.0);
+        var curvePen = FreezePen(pal.AccentNominal.Color, 2.0);
+        var hwrtCurvePen = FreezePen(pal.AccentInfo.Color, 2.0, DashStyles.Dash);
+        var cutInPen = FreezePen(pal.TextMuted.Color, 1.0, DashStyles.Dot);
+        var cutOutPen = FreezePen(pal.AccentCrit.Color, 1.2, DashStyles.Dash);
+        var reCutInPen = FreezePen(pal.AccentWarn.Color, 1.0, DashStyles.Dot);
+        var capLinePen = FreezePen(pal.AccentWarn.Color, 1.3, DashStyles.Dash);
+        var boostLinePen = FreezePen(pal.AccentInfo.Color, 1.3, DashStyles.Dash);
+        var crosshairPen = FreezePen(Color.FromArgb(145, pal.TextPrimary.Color.R, pal.TextPrimary.Color.G, pal.TextPrimary.Color.B), 1.0, DashStyles.Dot);
+        var dotOutlinePen = FreezePen(pal.BgWell.Color, 1.5);
+        var pillBgBrush = Freeze(Color.FromArgb(230, pal.BgPanel.Color.R, pal.BgPanel.Color.G, pal.BgPanel.Color.B));
+
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        dc.DrawRoundedRectangle(SurfaceBrush, null, new Rect(0, 0, w, h), 3, 3);
+        dc.DrawRectangle(surfaceBrush, borderPen, new Rect(0, 0, w, h));
 
         const double padLeft = 46;
         const double padRight = 16;
@@ -159,8 +185,8 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         {
             double mwTick = ratedMw * (i * 0.25);
             double y = MapY(mwTick);
-            dc.DrawLine(i == 0 ? AxisPen : GridPen, new Point(padLeft, y), new Point(padLeft + plotW, y));
-            var lbl = MakeText($"{mwTick:F1}", 9.5, MutedTextBrush, dpi);
+            dc.DrawLine(i == 0 ? axisPen : gridPen, new Point(padLeft, y), new Point(padLeft + plotW, y));
+            var lbl = MakeText($"{mwTick:F1}", 9.5, mutedTextBrush, dpi);
             dc.DrawText(lbl, new Point(Math.Max(2, padLeft - lbl.Width - 6), y - (lbl.Height / 2.0)));
         }
 
@@ -168,14 +194,14 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         for (double ws = 0; ws <= maxWind + 0.01; ws += 5.0)
         {
             double x = MapX(ws);
-            dc.DrawLine(ws <= 0.01 ? AxisPen : GridPen, new Point(x, padTop), new Point(x, padTop + plotH));
-            var lbl = MakeText($"{ws:F0}", 9.5, MutedTextBrush, dpi);
+            dc.DrawLine(ws <= 0.01 ? axisPen : gridPen, new Point(x, padTop), new Point(x, padTop + plotH));
+            var lbl = MakeText($"{ws:F0}", 9.5, mutedTextBrush, dpi);
             dc.DrawText(lbl, new Point(x - (lbl.Width / 2.0), padTop + plotH + 4));
         }
 
         // Axis titles
-        dc.DrawText(MakeText("MW", 9.5, MutedTextBrush, dpi, bold: true), new Point(6, 3));
-        var windAxisTitle = MakeText("Wind (m/s)", 9.5, MutedTextBrush, dpi);
+        dc.DrawText(MakeText("MW", 9.5, mutedTextBrush, dpi, bold: true), new Point(6, 3));
+        var windAxisTitle = MakeText("Wind (m/s)", 9.5, mutedTextBrush, dpi);
         dc.DrawText(windAxisTitle, new Point(padLeft + plotW - windAxisTitle.Width, padTop + plotH + 12));
 
         // Re-Cut-In hysteresis shaded band
@@ -183,7 +209,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         {
             double x1 = MapX(reCutIn);
             double x2 = MapX(cutOut);
-            dc.DrawRectangle(HysteresisBandBrush, null, new Rect(x1, padTop, Math.Max(1, x2 - x1), plotH));
+            dc.DrawRectangle(hysteresisBandBrush, null, new Rect(x1, padTop, Math.Max(1, x2 - x1), plotH));
         }
 
         // HWRT ramp band (when equipped/active)
@@ -191,7 +217,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         {
             double x1 = MapX(hrStart);
             double x2 = MapX(hrEnd);
-            dc.DrawRectangle(HwrtBandBrush, null, new Rect(x1, padTop, Math.Max(1, x2 - x1), plotH));
+            dc.DrawRectangle(hwrtBandBrush, null, new Rect(x1, padTop, Math.Max(1, x2 - x1), plotH));
         }
 
         // Build OEM power curve geometry
@@ -209,7 +235,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
                 ctx.LineTo(new Point(MapX(pts[^1].WindSpeedMps), MapY(0.0)), isStroked: false, isSmoothJoin: false);
             }
             areaGeom.Freeze();
-            dc.DrawGeometry(NominalFillBrush, null, areaGeom);
+            dc.DrawGeometry(nominalFillBrush, null, areaGeom);
 
             var lineGeom = new StreamGeometry();
             using (var ctx = lineGeom.Open())
@@ -221,28 +247,28 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
                 }
             }
             lineGeom.Freeze();
-            dc.DrawGeometry(null, CurvePen, lineGeom);
+            dc.DrawGeometry(null, curvePen, lineGeom);
         }
 
         // Optional HWRT progressive taper line
         if (HwrtRampStartMps is double rs && HwrtFinalCutOutMps is double re && re > rs)
         {
-            dc.DrawLine(HwrtCurvePen, new Point(MapX(rs), MapY(ratedMw)), new Point(MapX(re), MapY(0.0)));
-            var hwrtLbl = MakeText($"HWRT {re:F0}", 9, SkyBlueBrush, dpi, bold: true);
+            dc.DrawLine(hwrtCurvePen, new Point(MapX(rs), MapY(ratedMw)), new Point(MapX(re), MapY(0.0)));
+            var hwrtLbl = MakeText($"HWRT {re:F0}", 9, skyBlueBrush, dpi, bold: true);
             dc.DrawText(hwrtLbl, new Point(Math.Min(padLeft + plotW - hwrtLbl.Width, MapX(rs) + 3), padTop + 2));
         }
 
         // Vertical envelope markers: Cut-In, Re-Cut-In, Cut-Out
         double xCutIn = MapX(cutIn);
-        dc.DrawLine(CutInPen, new Point(xCutIn, padTop), new Point(xCutIn, padTop + plotH));
-        dc.DrawText(MakeText($"In {cutIn:F0}", 8.5, MutedTextBrush, dpi), new Point(xCutIn + 3, padTop + 2));
+        dc.DrawLine(cutInPen, new Point(xCutIn, padTop), new Point(xCutIn, padTop + plotH));
+        dc.DrawText(MakeText($"In {cutIn:F0}", 8.5, mutedTextBrush, dpi), new Point(xCutIn + 3, padTop + 2));
 
         double xReCut = MapX(reCutIn);
-        dc.DrawLine(ReCutInPen, new Point(xReCut, padTop), new Point(xReCut, padTop + plotH));
+        dc.DrawLine(reCutInPen, new Point(xReCut, padTop), new Point(xReCut, padTop + plotH));
 
         double xCutOut = MapX(cutOut);
-        dc.DrawLine(CutOutPen, new Point(xCutOut, padTop), new Point(xCutOut, padTop + plotH));
-        var cutLbl = MakeText($"Out {cutOut:F0}", 8.5, CriticalBrush, dpi);
+        dc.DrawLine(cutOutPen, new Point(xCutOut, padTop), new Point(xCutOut, padTop + plotH));
+        var cutLbl = MakeText($"Out {cutOut:F0}", 8.5, criticalBrush, dpi);
         dc.DrawText(cutLbl, new Point(Math.Max(padLeft + 2, xCutOut - cutLbl.Width - 3), padTop + 2));
 
         // Active Rating / Boost / Derate Ceiling Line (only when != 100%)
@@ -251,11 +277,11 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
             double capMw = ratedMw * (DerateCapPct / 100.0);
             double yCap = MapY(capMw);
             bool isBoost = DerateCapPct > 100.0;
-            dc.DrawLine(isBoost ? BoostLinePen : CapLinePen, new Point(padLeft, yCap), new Point(padLeft + plotW, yCap));
+            dc.DrawLine(isBoost ? boostLinePen : capLinePen, new Point(padLeft, yCap), new Point(padLeft + plotW, yCap));
             var capLbl = MakeText(
                 isBoost ? $"BOOST {DerateCapPct:F0}% ({capMw:F2} MW)" : $"CAP {DerateCapPct:F0}% ({capMw:F2} MW)",
                 9,
-                isBoost ? SkyBlueBrush : WarningBrush,
+                isBoost ? skyBlueBrush : warningBrush,
                 dpi,
                 bold: true);
             dc.DrawText(capLbl, new Point(padLeft + 6, Math.Max(padTop + 1, yCap - capLbl.Height - 2)));
@@ -263,25 +289,25 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
 
         if (ThermalDerateActive)
         {
-            var thLbl = MakeText("THERMAL DERATE ACTIVE", 9, CriticalBrush, dpi, bold: true);
+            var thLbl = MakeText("THERMAL DERATE ACTIVE", 9, criticalBrush, dpi, bold: true);
             dc.DrawText(thLbl, new Point(padLeft + plotW - thLbl.Width - 4, padTop + 14));
         }
 
         // Live Operating Point Crosshair & Dot
         double dotX = MapX(LocalWindMps);
         double dotY = MapY(ActivePowerMw);
-        dc.DrawLine(CrosshairPen, new Point(dotX, padTop), new Point(dotX, padTop + plotH));
-        dc.DrawLine(CrosshairPen, new Point(padLeft, dotY), new Point(padLeft + plotW, dotY));
+        dc.DrawLine(crosshairPen, new Point(dotX, padTop), new Point(dotX, padTop + plotH));
+        dc.DrawLine(crosshairPen, new Point(padLeft, dotY), new Point(padLeft + plotW, dotY));
 
-        Brush dotBrush = OperatingDotBrush ?? NominalBrush;
-        dc.DrawEllipse(Freeze(Color.FromArgb(55, 45, 212, 191)), null, new Point(dotX, dotY), 9.0, 9.0);
-        dc.DrawEllipse(dotBrush, DotOutlinePen, new Point(dotX, dotY), 4.8, 4.8);
+        Brush dotBrush = OperatingDotBrush ?? nominalBrush;
+        dc.DrawEllipse(Freeze(Color.FromArgb(55, nominalFillColor.R, nominalFillColor.G, nominalFillColor.B)), null, new Point(dotX, dotY), 9.0, 9.0);
+        dc.DrawEllipse(dotBrush, dotOutlinePen, new Point(dotX, dotY), 4.8, 4.8);
 
         // Live operating point pill readout
-        var liveTxt = MakeText($"LIVE {LocalWindMps:F1} m/s → {ActivePowerMw:F2} MW", 9.5, BrightTextBrush, dpi, bold: true);
+        var liveTxt = MakeText($"LIVE {LocalWindMps:F1} m/s → {ActivePowerMw:F2} MW", 9.5, brightTextBrush, dpi, bold: true);
         double lblX = dotX + 10 + liveTxt.Width > padLeft + plotW ? dotX - liveTxt.Width - 10 : dotX + 10;
         double lblY = Math.Clamp(dotY - liveTxt.Height - 6, padTop + 14, padTop + plotH - liveTxt.Height - 4);
-        dc.DrawRoundedRectangle(Freeze(Color.FromArgb(215, 11, 16, 22)), AxisPen, new Rect(lblX - 4, lblY - 2, liveTxt.Width + 8, liveTxt.Height + 4), 3, 3);
+        dc.DrawRectangle(pillBgBrush, axisPen, new Rect(lblX - 4, lblY - 2, liveTxt.Width + 8, liveTxt.Height + 4));
         dc.DrawText(liveTxt, new Point(lblX, lblY));
     }
 

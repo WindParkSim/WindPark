@@ -30,7 +30,42 @@ public sealed record TurbineRowItem(
     string CluesDisplay,
     Brush StatusBrush,
     Brush CluesBrush,
-    TurbineUnitState RawState);
+    TurbineUnitState RawState)
+{
+    public bool Equals(TurbineRowItem? other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        if (other is null) return false;
+        return string.Equals(TurbineId, other.TurbineId, StringComparison.Ordinal)
+            && string.Equals(ModelId, other.ModelId, StringComparison.Ordinal)
+            && string.Equals(ArchetypeShort, other.ArchetypeShort, StringComparison.Ordinal)
+            && string.Equals(FeederId, other.FeederId, StringComparison.Ordinal)
+            && string.Equals(StateLabel, other.StateLabel, StringComparison.Ordinal)
+            && string.Equals(PowerDisplay, other.PowerDisplay, StringComparison.Ordinal)
+            && string.Equals(WakeDisplay, other.WakeDisplay, StringComparison.Ordinal)
+            && string.Equals(DerateDisplay, other.DerateDisplay, StringComparison.Ordinal)
+            && string.Equals(CluesDisplay, other.CluesDisplay, StringComparison.Ordinal)
+            && ReferenceEquals(StatusBrush, other.StatusBrush)
+            && ReferenceEquals(CluesBrush, other.CluesBrush);
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(TurbineId, StringComparer.Ordinal);
+        hash.Add(ModelId, StringComparer.Ordinal);
+        hash.Add(ArchetypeShort, StringComparer.Ordinal);
+        hash.Add(FeederId, StringComparer.Ordinal);
+        hash.Add(StateLabel, StringComparer.Ordinal);
+        hash.Add(PowerDisplay, StringComparer.Ordinal);
+        hash.Add(WakeDisplay, StringComparer.Ordinal);
+        hash.Add(DerateDisplay, StringComparer.Ordinal);
+        hash.Add(CluesDisplay, StringComparer.Ordinal);
+        hash.Add(StatusBrush);
+        hash.Add(CluesBrush);
+        return hash.ToHashCode();
+    }
+}
 
 public sealed class AlarmRowItem : ObservableBase
 {
@@ -126,6 +161,8 @@ public sealed class AlarmRowItem : ObservableBase
                 OnPropertyChanged(nameof(RowBorderBrush));
                 OnPropertyChanged(nameof(CodeForegroundBrush));
                 OnPropertyChanged(nameof(TickForegroundBrush));
+                OnPropertyChanged(nameof(SummaryForegroundBrush));
+                OnPropertyChanged(nameof(AckStatusLabel));
             }
         }
     }
@@ -135,8 +172,11 @@ public sealed class AlarmRowItem : ObservableBase
     public Thickness RowPadding => IsRead ? ReadRowPadding : UnreadRowPadding;
     public Brush RowBackgroundBrush => IsRead ? _readBackgroundBrush : _unreadBackgroundBrush;
     public Brush RowBorderBrush => IsRead ? _readBorderBrush : _unreadBorderBrush;
+    public Brush RowSeverityBarBrush => _unreadBorderBrush;
     public Brush CodeForegroundBrush => IsRead ? _readCodeForegroundBrush : _unreadCodeForegroundBrush;
     public Brush TickForegroundBrush => IsRead ? _readTickForegroundBrush : _unreadTickForegroundBrush;
+    public Brush SummaryForegroundBrush => IsRead ? ScadaThemeManager.CurrentPalette.TextSecondary : ScadaThemeManager.CurrentPalette.TextPrimary;
+    public string AckStatusLabel => IsRead ? "READ" : "UNREAD";
 
     public void MarkRead() => IsRead = true;
 }
@@ -156,7 +196,8 @@ public sealed record AlarmHistoryRowItem(
     Brush CodeForegroundBrush,
     RelayCommand ReactivateCommand,
     ScadaAlarmCardModel Card,
-    long AcknowledgedAtTick = 0);
+    long AcknowledgedAtTick = 0,
+    EventEnvelope? RawEvent = null);
 
 public sealed class ScadaSensorRowItem : ObservableBase
 {
@@ -428,38 +469,38 @@ public sealed record OperationalLogRowItem(
 
 public sealed partial class ScadaMainViewModel : ObservableBase
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush WarningBgBrush = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush InfoAccentBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush LotoBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush LotoSurfaceBgBrush = Freeze(Color.FromRgb(64, 72, 84));
-    private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush DefaultPanelAltBrush = Freeze(Color.FromRgb(23, 32, 43));
-    private static readonly Brush DefaultPanelBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
-    private static readonly Brush InfoBgBrush = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush InfoBorderBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush InfoCodeBrush = Freeze(Color.FromRgb(125, 211, 252));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush CriticalBgBrush = Freeze(Color.FromRgb(136, 19, 36));
-    private static readonly Brush CriticalTickBrush = Freeze(Color.FromRgb(254, 205, 211));
-    private static readonly Brush NeutralRowBgBrush = Freeze(Color.FromRgb(22, 32, 44));
-    private static readonly Brush NeutralRowBorderBrush = Freeze(Color.FromRgb(51, 65, 85));
-    private static readonly Brush MutedTickBrush = Freeze(Color.FromRgb(148, 163, 184));
-    private static readonly Brush PrimaryTextBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush MutedTextBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly Brush WhiteBrush = Freeze(Color.FromRgb(255, 255, 255));
-    private static readonly Brush OfflineBrush = Freeze(Color.FromRgb(100, 116, 139));
-    private static readonly Brush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush HeroNeutralBorderBrush = Freeze(Color.FromRgb(35, 51, 70));
-    private static readonly Brush HeroTileBgBrush = Freeze(Color.FromRgb(14, 21, 30));
-    private static readonly Brush StatusWarnBgBrush = Freeze(Color.FromRgb(34, 28, 17));
-    private static readonly Brush StatusWarnFgBrush = Freeze(Color.FromRgb(252, 211, 77));
-    private static readonly Brush StatusCritBgBrush = Freeze(Color.FromRgb(42, 18, 25));
-    private static readonly Brush StatusCritFgBrush = Freeze(Color.FromRgb(253, 164, 175));
-    private static readonly Brush LotoPillBgBrush = Freeze(Color.FromRgb(48, 55, 66));
-    private static readonly Brush HazardCritBgBrush = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush HazardWarnBgBrush = Freeze(Color.FromRgb(44, 33, 14));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush WarningBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush InfoAccentBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush LotoBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush LotoSurfaceBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush LotoBorderBrush => ScadaThemeManager.CurrentPalette.AccentLotoBar;
+    private static Brush DefaultPanelAltBrush => ScadaThemeManager.CurrentPalette.BgTableZebra;
+    private static Brush DefaultPanelBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush InfoBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush InfoBorderBrush => ScadaThemeManager.CurrentPalette.AccentInfoBar;
+    private static Brush InfoCodeBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush CriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush CriticalBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush CriticalTickBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush NeutralRowBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
+    private static Brush NeutralRowBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush MutedTickBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
+    private static Brush PrimaryTextBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush MutedTextBrush => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static Brush WhiteBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush OfflineBrush => ScadaThemeManager.CurrentPalette.Offline;
+    private static Brush SkyBlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush HeroNeutralBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush HeroTileBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
+    private static Brush StatusWarnBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush StatusWarnFgBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush StatusCritBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush StatusCritFgBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush LotoPillBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush HazardCritBgBrush => ScadaThemeManager.CurrentPalette.EstopBg;
+    private static Brush HazardWarnBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
 
     // Unread (vivid color-matched 2px outline) vs. Read (substantially dimmed) SCADA alarm palettes
     private static readonly Brush UnreadCriticalBgBrush = Freeze(Color.FromRgb(110, 16, 32));
@@ -699,11 +740,31 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private ScadaButtonVisualState _bessDischargeVisualState = ScadaButtonVisualState.Normal;
     private ScadaButtonVisualState _bessBlackStartVisualState = ScadaButtonVisualState.Normal;
     private BessPcsMode? _errorBessMode;
-    private static readonly Brush SpeedDefaultBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
-    private static readonly Brush SpeedActiveBorderBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush SpeedPauseActiveBorderBrush = SpeedActiveBorderBrush;
+    private static Brush SpeedDefaultBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush SpeedActiveBorderBrush => ScadaThemeManager.CurrentPalette.AccentSteel;
+    private static Brush SpeedPauseActiveBorderBrush => SpeedActiveBorderBrush;
     private static readonly Thickness SpeedDefaultThickness = new(1);
     private static readonly Thickness SpeedActiveThickness = new(2);
+    private bool _debugModeEnabled;
+    private readonly System.Windows.Threading.Dispatcher? _createdDispatcher = System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread);
+    private string? _contextualHintText;
+    private readonly HashSet<string> _selectedAlarmBuckets = new(StringComparer.OrdinalIgnoreCase);
+    private int _critAlarmCount;
+    private int _warnAlarmCount;
+    private int _advAlarmCount;
+    private int _infoAlarmCount;
+    private int _lotoAlarmCount;
+    private string _alarmsHeaderCountDisplay = "0 ACT / 0 UNREAD";
+    private string _crewReadyDisplay = "—";
+    private string _crewStaminaSubDisplay = "No active crews";
+    private string _openWorkOrderCountDisplay = "0 OPEN WOs";
+    private string _openWorkOrderSubDisplay = "0 Emergency • 0 Active";
+    private string _switchyardPoiDisplay = "CLOSED";
+    private string _switchyardPoiSubDisplay = "138 kV POI";
+    private Brush _switchyardPoiBrush = NominalBrush;
+    private string _switchyardAuxDisplay = "GRID 480V";
+    private string _switchyardAuxSubDisplay = "BESS STANDBY";
+    private Brush _switchyardAuxBrush = NominalBrush;
 
     private Brush _speedPauseBorderBrush = SpeedDefaultBorderBrush;
     private Thickness _speedPauseBorderThickness = SpeedDefaultThickness;
@@ -751,7 +812,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         _mapTitle = session.EffectivePlantName;
         _turbineModels = LoadTurbineModelsSafe(session.MapId);
         session.PlantNameChanged += newName => MapTitle = newName;
+        _debugModeEnabled = debugModeEnabled;
         _debugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
 
         WorkSubsystems =
         [
@@ -950,6 +1013,14 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         });
 
         CloseAlarmDetailCommand = new RelayCommand(_ => SelectedAlarm = null);
+        ToggleAlarmBucketFilterCommand = new RelayCommand(p =>
+        {
+            if (p is string bucket && !string.IsNullOrWhiteSpace(bucket))
+            {
+                ToggleAlarmBucketFilter(bucket);
+            }
+        });
+        ClearAlarmBucketFiltersCommand = new RelayCommand(_ => ClearAlarmBucketFilters());
 
         SelectImpactedUnitCommand = new RelayCommand(_ =>
         {
@@ -1118,7 +1189,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public RelayCommand ToggleAudioMuteCommand { get; }
 
     public string SilenceHornButtonLabel =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? "SILENCE!" : "SILENCE";
+        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? "SILENCE HORN! (F9)" : "SILENCE HORN (F9)";
+
+    public bool IsAudioMuted => _audioService?.IsIncidentMuted == true;
 
     public Brush SilenceHornBorderBrush =>
         _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? CriticalBrush : NeutralRowBorderBrush;
@@ -1135,6 +1208,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public Brush AudioMuteForegroundBrush =>
         _audioService?.IsIncidentMuted == true ? WarningBrush : WhiteBrush;
     public RelayCommand CloseAlarmDetailCommand { get; }
+    public RelayCommand ToggleAlarmBucketFilterCommand { get; }
+    public RelayCommand ClearAlarmBucketFiltersCommand { get; }
     public RelayCommand SelectImpactedUnitCommand { get; }
     public RelayCommand DebugSetWeatherCommand { get; }
     public RelayCommand DebugInjectFaultCommand { get; }
@@ -1182,6 +1257,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
                 {
                     _readAlarmEventIds.Add(value.EventId);
                     value.MarkRead();
+                    RefreshAlarmCounts();
                 }
                 OnPropertyChanged(nameof(AlarmDetailVisibility));
                 OnPropertyChanged(nameof(SelectedAlarmHasUnitVisibility));
@@ -1220,7 +1296,153 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public string WatchdogDisplay { get => _watchdogDisplay; private set => SetProperty(ref _watchdogDisplay, value); }
     public Brush WatchdogBrush { get => _watchdogBrush; private set => SetProperty(ref _watchdogBrush, value); }
     public string SpeedStatusDisplay { get => _speedStatusDisplay; private set => SetProperty(ref _speedStatusDisplay, value); }
-    public string LastCommandStatus { get => _lastCommandStatus; private set => SetProperty(ref _lastCommandStatus, value); }
+    public string LastCommandStatus
+    {
+        get => _lastCommandStatus;
+        private set
+        {
+            if (SetProperty(ref _lastCommandStatus, value))
+            {
+                OnPropertyChanged(nameof(FooterStatusOrHintDisplay));
+            }
+        }
+    }
+
+    public string FooterStatusOrHintDisplay =>
+        !string.IsNullOrWhiteSpace(_contextualHintText) ? _contextualHintText! : _lastCommandStatus;
+
+    public void SetContextualHint(string? hint)
+    {
+        string? normalized = string.IsNullOrWhiteSpace(hint) ? null : hint.Trim();
+        if (!string.Equals(_contextualHintText, normalized, StringComparison.Ordinal))
+        {
+            _contextualHintText = normalized;
+            OnPropertyChanged(nameof(FooterStatusOrHintDisplay));
+        }
+    }
+
+    public bool ThemeDarkChecked => ScadaThemeManager.CurrentMode == UiThemeMode.GraphiteDark;
+    public bool ThemeLightChecked => ScadaThemeManager.CurrentMode == UiThemeMode.WinCcLight;
+
+    public int CritAlarmCount { get => _critAlarmCount; private set => SetProperty(ref _critAlarmCount, value); }
+    public int WarnAlarmCount { get => _warnAlarmCount; private set => SetProperty(ref _warnAlarmCount, value); }
+    public int AdvAlarmCount { get => _advAlarmCount; private set => SetProperty(ref _advAlarmCount, value); }
+    public int InfoAlarmCount { get => _infoAlarmCount; private set => SetProperty(ref _infoAlarmCount, value); }
+    public int LotoAlarmCount { get => _lotoAlarmCount; private set => SetProperty(ref _lotoAlarmCount, value); }
+    public string AlarmsHeaderCountDisplay { get => _alarmsHeaderCountDisplay; private set => SetProperty(ref _alarmsHeaderCountDisplay, value); }
+
+    public bool IsCritAlarmFilterActive => _selectedAlarmBuckets.Contains("CRIT");
+    public bool IsWarnAlarmFilterActive => _selectedAlarmBuckets.Contains("WARN");
+    public bool IsAdvAlarmFilterActive => _selectedAlarmBuckets.Contains("ADV");
+    public bool IsInfoAlarmFilterActive => _selectedAlarmBuckets.Contains("INFO");
+    public bool IsLotoAlarmFilterActive => _selectedAlarmBuckets.Contains("LOTO");
+    public bool HasAlarmBucketFilter => _selectedAlarmBuckets.Count > 0;
+
+    public static string ClassifyAlarmCounterBucket(AlarmRowItem item)
+    {
+        if (item.Card.IsLoto) return "LOTO";
+        return item.RawEvent.Severity switch
+        {
+            AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL => "CRIT",
+            AlarmSeverity.WARNING => "WARN",
+            AlarmSeverity.ADVISORY => "ADV",
+            _ => "INFO"
+        };
+    }
+
+    public void ToggleAlarmBucketFilter(string bucket)
+    {
+        string normalized = bucket.Trim().ToUpperInvariant();
+        if (normalized is not ("CRIT" or "WARN" or "ADV" or "INFO" or "LOTO")) return;
+        if (!_selectedAlarmBuckets.Remove(normalized))
+        {
+            _selectedAlarmBuckets.Add(normalized);
+        }
+        NotifyAlarmBucketFiltersChanged();
+    }
+
+    public void ClearAlarmBucketFilters()
+    {
+        if (_selectedAlarmBuckets.Count == 0) return;
+        _selectedAlarmBuckets.Clear();
+        NotifyAlarmBucketFiltersChanged();
+    }
+
+    private void NotifyAlarmBucketFiltersChanged()
+    {
+        OnPropertyChanged(nameof(IsCritAlarmFilterActive));
+        OnPropertyChanged(nameof(IsWarnAlarmFilterActive));
+        OnPropertyChanged(nameof(IsAdvAlarmFilterActive));
+        OnPropertyChanged(nameof(IsInfoAlarmFilterActive));
+        OnPropertyChanged(nameof(IsLotoAlarmFilterActive));
+        OnPropertyChanged(nameof(HasAlarmBucketFilter));
+        ActiveAlarmsView?.Refresh();
+    }
+
+    public string CrewReadyDisplay { get => _crewReadyDisplay; private set => SetProperty(ref _crewReadyDisplay, value); }
+    public string CrewStaminaSubDisplay { get => _crewStaminaSubDisplay; private set => SetProperty(ref _crewStaminaSubDisplay, value); }
+    public string OpenWorkOrderCountDisplay { get => _openWorkOrderCountDisplay; private set => SetProperty(ref _openWorkOrderCountDisplay, value); }
+    public string OpenWorkOrderSubDisplay { get => _openWorkOrderSubDisplay; private set => SetProperty(ref _openWorkOrderSubDisplay, value); }
+
+    public string SwitchyardPoiDisplay { get => _switchyardPoiDisplay; private set => SetProperty(ref _switchyardPoiDisplay, value); }
+    public string SwitchyardPoiSubDisplay { get => _switchyardPoiSubDisplay; private set => SetProperty(ref _switchyardPoiSubDisplay, value); }
+    public Brush SwitchyardPoiBrush { get => _switchyardPoiBrush; private set => SetProperty(ref _switchyardPoiBrush, value); }
+    public string SwitchyardAuxDisplay { get => _switchyardAuxDisplay; private set => SetProperty(ref _switchyardAuxDisplay, value); }
+    public string SwitchyardAuxSubDisplay { get => _switchyardAuxSubDisplay; private set => SetProperty(ref _switchyardAuxSubDisplay, value); }
+    public Brush SwitchyardAuxBrush { get => _switchyardAuxBrush; private set => SetProperty(ref _switchyardAuxBrush, value); }
+
+    public string PostureShortLabel => _session.IsStandbyMode
+        ? "STANDBY"
+        : (TopPlantStatusSeverity == ScadaStatusSeverity.Critical
+            ? "ALARM ACTIVE"
+            : (TopPlantStatusSeverity == ScadaStatusSeverity.Warning
+                ? "ADVISORY"
+                : (_session.IsPaused || _session.SpeedMultiplier <= 0 ? "PAUSED" : "SYSTEM READY")));
+
+    public Brush PostureDotBrush => _session.IsStandbyMode
+        ? OfflineBrush
+        : (TopPlantStatusSeverity == ScadaStatusSeverity.Critical
+            ? CriticalBrush
+            : (TopPlantStatusSeverity == ScadaStatusSeverity.Warning
+                ? WarningBrush
+                : (_session.IsPaused || _session.SpeedMultiplier <= 0 ? InfoAccentBrush : NominalBrush)));
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (_createdDispatcher is not null && !_createdDispatcher.CheckAccess())
+        {
+            if (ReferenceEquals(_createdDispatcher, Application.Current?.Dispatcher))
+            {
+                _createdDispatcher.BeginInvoke(RefreshThemeProperties);
+            }
+            return;
+        }
+        RefreshThemeProperties();
+    }
+
+    public void RefreshThemeProperties()
+    {
+        OnPropertyChanged(nameof(ThemeDarkChecked));
+        OnPropertyChanged(nameof(ThemeLightChecked));
+        OnPropertyChanged(nameof(PostureDotBrush));
+        UpdateSpeedHighlight();
+        RefreshAudioButtonStates();
+        if (_lastAppliedSnapshot is not null)
+        {
+            // Preserve the operator's currently selected alarm across theme-palette rebuilds.
+            string? prevSelectedAlarmId = _selectedAlarmId;
+            ActiveAlarms.Clear();
+            if (!_isMatrixTabVisible)
+            {
+                _matrixRefreshDeferred = true;
+            }
+            ApplySnapshot(_lastAppliedSnapshot);
+            if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
+            {
+                SelectedAlarm = ActiveAlarms.FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+    }
     public string SelectedTurbineClueSummary { get => _selectedTurbineClueSummary; private set => SetProperty(ref _selectedTurbineClueSummary, value); }
     public string SelectedStateDisplay { get => _selectedStateDisplay; private set => SetProperty(ref _selectedStateDisplay, value); }
     public Brush SelectedStateBrush { get => _selectedStateBrush; private set => SetProperty(ref _selectedStateBrush, value); }
@@ -1347,6 +1569,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public ScadaButtonVisualState BessChargeVisualState { get => _bessChargeVisualState; private set => SetProperty(ref _bessChargeVisualState, value); }
     public ScadaButtonVisualState BessDischargeVisualState { get => _bessDischargeVisualState; private set => SetProperty(ref _bessDischargeVisualState, value); }
     public ScadaButtonVisualState BessBlackStartVisualState { get => _bessBlackStartVisualState; private set => SetProperty(ref _bessBlackStartVisualState, value); }
+    public bool IsBessModeAuto => _bessAutoVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeIdle => _bessIdleVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeCharge => _bessChargeVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeDischarge => _bessDischargeVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeBlackStart => _bessBlackStartVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
     public bool CanCommandBess
     {
         get => _canCommandBess;
@@ -1502,6 +1729,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(TopPlantStatusBadgeText));
         OnPropertyChanged(nameof(TopPlantStatusMessageText));
         OnPropertyChanged(nameof(TopPlantStatusAccentText));
+        OnPropertyChanged(nameof(PostureShortLabel));
+        OnPropertyChanged(nameof(PostureDotBrush));
     }
 
     private void UpdateOnlinePlantStatusBar(ScadaSnapshot snapshot)
@@ -1650,6 +1879,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         Speed100xBorderBrush = spd == 100 ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         Speed100xBorderThickness = spd == 100 ? SpeedActiveThickness : SpeedDefaultThickness;
         Speed100xVisualState = spd == 100 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(PostureShortLabel));
+        OnPropertyChanged(nameof(PostureDotBrush));
     }
 
     public void SelectTurbineById(string turbineId)

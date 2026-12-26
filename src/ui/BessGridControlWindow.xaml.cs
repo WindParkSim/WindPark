@@ -4,8 +4,10 @@ using System.Windows.Threading;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -67,13 +69,21 @@ public partial class BessGridControlWindow : Window
         RenderOneLine(_session.CurrentSnapshot);
         Loaded += (_, _) => _flowTimer.Start();
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             _flowTimer.Stop();
             _highlightClearTimer.Stop();
             _snapshotCoalescer.Cancel();
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
         };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) RenderOneLine(_session.CurrentSnapshot);
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(() => RenderOneLine(_session.CurrentSnapshot));
     }
 
     private void RenderOneLine(ScadaSnapshot snapshot) =>

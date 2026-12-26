@@ -287,13 +287,29 @@ public sealed class WindowPreferences
     }
 }
 
+public enum UiThemeMode
+{
+    GraphiteDark = 0,
+    WinCcLight = 1
+}
+
+public sealed class AppearancePreferences
+{
+    public UiThemeMode Theme { get; set; } = UiThemeMode.GraphiteDark;
+
+    public AppearancePreferences Clone() => new()
+    {
+        Theme = Theme
+    };
+}
+
 /// <summary>
 /// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
 /// Designed so SettingsWindow pages (Audio, Plant &amp; Career, Autosave, Developer/Debug) plug in as sibling sections.
 /// </summary>
 public sealed class UserSettingsDocument
 {
-    public const string CurrentSchemaVersion = "1.6.0";
+    public const string CurrentSchemaVersion = "1.7.0";
 
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
     public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
@@ -303,6 +319,7 @@ public sealed class UserSettingsDocument
     public TooltipPreferences Tooltips { get; set; } = new();
     public WalkthroughPreferences Walkthrough { get; set; } = new();
     public WindowPreferences Window { get; set; } = new();
+    public AppearancePreferences Appearance { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -322,6 +339,7 @@ public sealed class UserSettingsDocument
         Walkthrough.EnsureDefaults();
         Window ??= new WindowPreferences();
         Window.EnsureDefaults();
+        Appearance ??= new AppearancePreferences();
     }
 
     public UserSettingsDocument Clone()
@@ -336,7 +354,8 @@ public sealed class UserSettingsDocument
             Startup = Startup.Clone(),
             Tooltips = Tooltips.Clone(),
             Walkthrough = Walkthrough.Clone(),
-            Window = Window.Clone()
+            Window = Window.Clone(),
+            Appearance = Appearance.Clone()
         };
     }
 }

@@ -36,6 +36,9 @@ public static class UiWalkthroughCatalog
     public const string ActionShowSiteOverviewTab = "SHOW_SITE_OVERVIEW_TAB";
     public const string ActionShowPlantMimicTab = "SHOW_PLANT_MIMIC_TAB";
     public const string ActionShowDispatchTab = "SHOW_DISPATCH_TAB";
+    public const string ActionShowFeatherPoliciesTab = "SHOW_GFEATH_POLICIES_TAB";
+    public const string ActionShowFeatherProfilesTab = "SHOW_GFEATH_PROFILES_TAB";
+    public const string ActionShowFeatherMatrixTab = "SHOW_GFEATH_MATRIX_TAB";
 
     public const string WelcomeAlarmEventId = "scada-welcome-online";
     public const string WelcomeAlarmCode = "SCADA-100";
@@ -100,10 +103,10 @@ public static class UiWalkthroughCatalog
                     Body:
                         "Look here for live operational reports that help you gather important details quickly across your fleet, sensors, watchlist, work orders, and alarm history. Double-click any row in a grid to inspect or command individual elements and tasks."),
                 new(
-                    TargetElementName: "WP_TOP_HELP_BTN",
+                    TargetElementName: "WP_TOP_HELP_MENU",
                     Title: "Help & Operator Handbook",
                     Body:
-                        "Anytime you get lost, check the Help system (or press F1) for guidance. Locate detailed subsystem guides, a utility SCADA glossary, and much more."),
+                        "Anytime you get lost, open the Help menu (or press F1) for guidance. Locate detailed subsystem guides, a utility SCADA glossary, and replay walkthroughs on demand."),
                 new(
                     TargetElementName: "WP_DETAIL_CARD",
                     Title: "Plant Controls & Dispatch",
@@ -201,17 +204,20 @@ public static class UiWalkthroughCatalog
             Steps:
             [
                 new(
-                    "WP_GFEATH_SUPERVISORY_CARD",
-                    "Fleet Supervisory Commands",
-                    "Issue coordinated fleet actions like Derate 70%, Full 100%, Spin-Down / Park, Restart, or PLC Reboot. Every command previews affected and skipped units before you confirm."),
-                new(
                     "WP_GFEATH_POLICIES_CARD",
-                    "Thermal, Icing & Compliance Policies",
-                    "Manage fleet blade heaters, ice-throw zones, nacelle ventilation, active cooling, wildlife curtailment, and shadow flicker rules from one place."),
+                    "Operating & Grid Policies",
+                    "Manage fleet blade heaters, ice-throw zones, nacelle ventilation, active cooling, wildlife curtailment, shadow flicker, and POI export caps from Tab 1.",
+                    StepActionId: ActionShowFeatherPoliciesTab),
                 new(
                     "WP_GFEATH_PROFILES_CARD",
-                    "Blade Feathering Profiles",
-                    "Select, save, and apply fleet blade-pitch profiles to balance maximum energy yield against drivetrain wear, noise, and storm loads.")
+                    "Pitch & Yaw Profiles",
+                    "Select, save, and apply fleet blade-pitch and wake-steering profiles to balance energy yield against drivetrain wear, noise, and storm loads.",
+                    StepActionId: ActionShowFeatherProfilesTab),
+                new(
+                    "WP_GFEATH_SUPERVISORY_CARD",
+                    "Fleet Supervisory & Unit Matrix",
+                    "Issue coordinated fleet commands (Derate 70%, Full 100%, Park, Run, LOTO, PLC Reboot) and adjust individual turbines in the virtualized matrix below.",
+                    StepActionId: ActionShowFeatherMatrixTab)
             ]),
 
         new(

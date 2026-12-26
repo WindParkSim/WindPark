@@ -9,9 +9,13 @@
         MinWidth="920"
         MinHeight="520"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-FIN-WINDOW] Financial Ledger, Daily P&amp;L Statements &amp; Lost-MWh Attribution Report (Remembers Size Per Session)">
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-FIN-WINDOW] Financial Ledger, Daily P&amp;L Statements &amp; Lost-MWh Attribution Report (Remembers Size Per Session)"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls">
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" WalkthroughSurfaceId="financial-report" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -22,11 +26,11 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
-        <Border x:Name="WP_FIN_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
+        <Border x:Name="WP_FIN_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-FIN-HEADER] Financial Report Header &amp; Live Market Spot Price">
             <StackPanel>
-                <TextBlock Text="FINANCIAL LEDGER, P&amp;L STATEMENTS &amp; LOST-MWH ATTRIBUTION" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                <TextBlock Text="{Binding SpotPriceDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" />
+                <TextBlock Text="FINANCIAL LEDGER, P&amp;L STATEMENTS &amp; LOST-MWH ATTRIBUTION" Style="{StaticResource ScadaWindowTitleTextStyle}" />
+                <TextBlock Text="{Binding SpotPriceDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" />
             </StackPanel>
         </Border>
 
@@ -35,37 +39,37 @@
                      debug:DebugTag.Info="[WP-FIN-KPI-STRIP] Ledger Cash Balance, Revenue, OpEx/Maintenance, CapEx/Construction, Penalties &amp; Net P&amp;L Summary">
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="CASH BALANCE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding CashBalanceDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0" />
+                    <TextBlock Text="CASH BALANCE" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock Text="{Binding CashBalanceDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="REVENUE (60D)" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding TotalRevenueDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,3,0,0" />
+                    <TextBlock Text="REVENUE (60D)" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock Text="{Binding TotalRevenueDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="OPEX &amp; MAINT" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding TotalOpexMaintDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,3,0,0" />
+                    <TextBlock Text="OPEX &amp; MAINT" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock Text="{Binding TotalOpexMaintDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="CAPEX / BUILD" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding TotalCapexDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="#38BDF8" Margin="0,3,0,0" />
+                    <TextBlock Text="CAPEX / BUILD" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock Text="{Binding TotalCapexDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaInfoAccentBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="PENALTIES" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding TotalPenaltiesDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,3,0,0" />
+                    <TextBlock Text="PENALTIES" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock Text="{Binding TotalPenaltiesDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaCriticalBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10">
                 <StackPanel>
-                    <TextBlock Text="NET P&amp;L (60D)" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="NET P&amp;L (60D)" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                     <TextBlock Text="{Binding TotalNetProfitDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{Binding TotalNetProfitBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
@@ -75,35 +79,35 @@
         <Border x:Name="WP_FIN_LOSTMWH_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
                 debug:DebugTag.Info="[WP-FIN-LOSTMWH-CARD] Cumulative 6-Bucket Lost-MWh Attribution &amp; BESS Captured vs. Spilled Excess Breakdown">
             <StackPanel>
-                <TextBlock Text="LOST-MWH ATTRIBUTION (6 BUCKETS) &amp; EXCESS ROUTING" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                <TextBlock Text="{Binding LostSummaryLine}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaTextBrush}" Margin="0,3,0,2" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding BessCaptureVsSpillLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <TextBlock Text="LOST-MWH ATTRIBUTION (6 BUCKETS) &amp; EXCESS ROUTING" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                <TextBlock Text="{Binding LostSummaryLine}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,2" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding BessCaptureVsSpillLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                 <UniformGrid Columns="3" Margin="0,0,0,6">
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="{Binding LostWindDeficitLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="#94A3B8" Margin="0,0,0,3" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostWindDeficitPct, Mode=OneWay}" Height="7" Background="#0E151E" Foreground="#94A3B8" BorderBrush="#263445" />
+                        <TextBlock Text="{Binding LostWindDeficitLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostWindDeficitPct, Mode=OneWay}" Height="7" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaSecondaryTextBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="{Binding LostAgcLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,3" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostAgcPct, Mode=OneWay}" Height="7" Background="#0E151E" Foreground="{StaticResource ScadaWarningBrush}" BorderBrush="#263445" />
+                        <TextBlock Text="{Binding LostAgcLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaWarningBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostAgcPct, Mode=OneWay}" Height="7" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaWarningBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="{Binding LostTxCongLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="#FB923C" Margin="0,0,0,3" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostTxCongPct, Mode=OneWay}" Height="7" Background="#0E151E" Foreground="#FB923C" BorderBrush="#263445" />
+                        <TextBlock Text="{Binding LostTxCongLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaWarningBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostTxCongPct, Mode=OneWay}" Height="7" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaWarningBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" />
                     </StackPanel>
                 </UniformGrid>
                 <UniformGrid Columns="3">
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="{Binding LostEconLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="#C084FC" Margin="0,0,0,3" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostEconPct, Mode=OneWay}" Height="7" Background="#0E151E" Foreground="#C084FC" BorderBrush="#263445" />
+                        <TextBlock Text="{Binding LostEconLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaProceedBorderBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostEconPct, Mode=OneWay}" Height="7" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaProceedBorderBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="{Binding LostFaultLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,0,0,3" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostFaultPct, Mode=OneWay}" Height="7" Background="#0E151E" Foreground="{StaticResource ScadaCriticalBrush}" BorderBrush="#263445" />
+                        <TextBlock Text="{Binding LostFaultLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaCriticalBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostFaultPct, Mode=OneWay}" Height="7" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaCriticalBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="{Binding LostLotoLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="#38BDF8" Margin="0,0,0,3" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostLotoPct, Mode=OneWay}" Height="7" Background="#0E151E" Foreground="#38BDF8" BorderBrush="#263445" />
+                        <TextBlock Text="{Binding LostLotoLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaInfoAccentBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding LostLotoPct, Mode=OneWay}" Height="7" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaInfoAccentBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" />
                     </StackPanel>
                 </UniformGrid>
             </StackPanel>
@@ -120,18 +124,17 @@
                       GridLinesVisibility="Horizontal"
                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                       ScrollViewer.VerticalScrollBarVisibility="Visible"
-                      Background="#0E141C"
-                      RowBackground="#131B24"
-                      AlternatingRowBackground="#17202B"
-                      Foreground="{StaticResource ScadaTextBrush}"
-                      HorizontalGridLinesBrush="#223042"
+                      Background="{DynamicResource ScadaWellBrush}"
+                      RowBackground="{DynamicResource ScadaPanelBrush}"
+                      AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
+                      Foreground="{DynamicResource ScadaTextBrush}"
                       ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
                       CellStyle="{StaticResource ScadaDataGridCellStyle}"
                       BorderThickness="0"
                       debug:DebugTag.Info="[WP-FIN-LEDGER-GRID] Daily Financial P&amp;L &amp; Lost-MWh Ledger (Double-Click Any Row For Detailed Summary)">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Day" Binding="{Binding DayLabel}" Width="58" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="Export MWh" Binding="{Binding ExportedMwhDisplay}" Width="78" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Export MWh" Binding="{Binding ExportedMwhDisplay}" Width="90" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                     <DataGridTextColumn Header="Revenue" Binding="{Binding RevenueDisplay}" Width="82" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                     <DataGridTextColumn Header="Base/Payroll" Binding="{Binding BaseOpexDisplay}" Width="86" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                     <DataGridTextColumn Header="Maint" Binding="{Binding MaintDisplay}" Width="74" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
@@ -160,7 +163,7 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding SelectedDayDetail}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="0" Text="{Binding SelectedDayDetail}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="WP_FIN_DASHBOARD_BTN" Content="Financial Dashboard..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Margin="0,0,8,0" Click="OpenFinancialDashboardButton_Click"
                             debug:DebugTag.PlayerTip="Open visual revenue, operating cost, and historical telemetry charts in Plant Dashboards"
@@ -171,4 +174,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

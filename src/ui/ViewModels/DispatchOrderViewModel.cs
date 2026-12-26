@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -57,18 +57,18 @@ public sealed record DispatchSensorChoice(
 /// </summary>
 public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicketContext
 {
-    private static readonly Brush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush TealBgBrush = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush BlueBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush BlueBgBrush = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush AmberBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush AmberBgBrush = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush RedBgBrush = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush GreyBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush GreyBgBrush = Freeze(Color.FromRgb(30, 41, 59));
-    private static readonly Brush DefaultBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
-    private static readonly Brush NeutralCardBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
+    private static Brush TealBrush => ScadaThemeManager.CurrentPalette.AccentSteel;
+    private static Brush TealBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush BlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush BlueBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush AmberBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush AmberBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush RedBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush RedBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush GreyBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush GreyBgBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
+    private static Brush DefaultBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush NeutralCardBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
 
     private static readonly SiteLocationDefinition SiteWideLocation = new(
         LocationId: "SITE-WIDE",

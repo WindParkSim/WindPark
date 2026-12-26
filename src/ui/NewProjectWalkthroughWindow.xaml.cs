@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Presets;
+using WindPark.UI.Audio;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -25,6 +27,21 @@ public partial class NewProjectWalkthroughWindow : Window
             preselectedUnitId,
             selectAllEligibleForRetrofit);
         DataContext = ViewModel;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(() => ViewModel.RefreshTheme());
+            }
+            return;
+        }
+        ViewModel.RefreshTheme();
     }
 
     private void Step1Grid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

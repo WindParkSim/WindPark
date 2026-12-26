@@ -16,16 +16,16 @@ public sealed record TurbineStatusBannerState(
 /// </summary>
 public static class TurbineStatusFormatter
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush NominalBgBrush = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush WarningBgBrush = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush CriticalBgBrush = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush InfoBgBrush = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush LotoSurfaceBgBrush = Freeze(Color.FromRgb(64, 72, 84));
-    private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
+    private static Brush NominalBrush => Theme.ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush NominalBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush WarningBrush => Theme.ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush WarningBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush CriticalBrush => Theme.ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush CriticalBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush InfoBrush => Theme.ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush InfoBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush LotoSurfaceBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush LotoBorderBrush => Theme.ScadaThemeManager.CurrentPalette.AccentLotoBar;
 
     public static TurbineStatusBannerState Evaluate(
         TurbineUnitState unit,

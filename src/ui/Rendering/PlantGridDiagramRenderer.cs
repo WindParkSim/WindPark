@@ -8,7 +8,9 @@ using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Rendering;
 
@@ -36,59 +38,214 @@ public sealed class PlantGridDiagramRenderer
 
     private static readonly FontFamily ConsolasFont = new("Consolas");
 
-    // Canonical WindPark Dark-Board HMI Palette (Exception-Only Card Borders)
-    private static readonly SolidColorBrush BgBrush = Freeze(Color.FromRgb(9, 13, 18));
-    private static readonly SolidColorBrush CardBrush = Freeze(Color.FromRgb(19, 27, 36));
-    private static readonly SolidColorBrush CardNestedBrush = Freeze(Color.FromRgb(26, 36, 48));
-    private static readonly SolidColorBrush RecessedBrush = Freeze(Color.FromRgb(14, 21, 30));
-    private static readonly SolidColorBrush SlotBgBrush = Freeze(Color.FromRgb(12, 18, 25));
-    private static readonly SolidColorBrush SlotBorderBrush = Freeze(Color.FromRgb(32, 45, 60));
-    private static readonly SolidColorBrush SlotDotBrush = Freeze(Color.FromRgb(40, 55, 73));
-    private static readonly SolidColorBrush BorderNominalBrush = Freeze(Color.FromRgb(38, 52, 69));
-    private static readonly SolidColorBrush BorderMutedBrush = Freeze(Color.FromRgb(30, 42, 56));
-    private static readonly SolidColorBrush InactiveTrackBrush = Freeze(Color.FromRgb(34, 48, 65));
-    private static readonly SolidColorBrush AuxInactiveTrackBrush = Freeze(Color.FromRgb(29, 40, 54));
-    private static readonly SolidColorBrush TextPrimaryBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly SolidColorBrush TextMutedBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly SolidColorBrush TextDimBrush = Freeze(Color.FromRgb(92, 112, 133));
-    private static readonly SolidColorBrush LabelFaintBrush = Freeze(Color.FromRgb(56, 74, 94));
-    private static readonly SolidColorBrush TowerNominalBrush = Freeze(Color.FromRgb(100, 116, 139));
-    private static readonly SolidColorBrush TowerFaultBrush = Freeze(Color.FromRgb(180, 54, 78));
+    private sealed record DiagramThemePalette(
+        SolidColorBrush BgBrush,
+        SolidColorBrush CardBrush,
+        SolidColorBrush CardNestedBrush,
+        SolidColorBrush RecessedBrush,
+        SolidColorBrush SlotBgBrush,
+        SolidColorBrush SlotBorderBrush,
+        SolidColorBrush SlotDotBrush,
+        SolidColorBrush BorderNominalBrush,
+        SolidColorBrush BorderMutedBrush,
+        SolidColorBrush InactiveTrackBrush,
+        SolidColorBrush AuxInactiveTrackBrush,
+        SolidColorBrush TextPrimaryBrush,
+        SolidColorBrush TextMutedBrush,
+        SolidColorBrush TextDimBrush,
+        SolidColorBrush LabelFaintBrush,
+        SolidColorBrush TowerNominalBrush,
+        SolidColorBrush TowerFaultBrush,
+        SolidColorBrush TealBrush,
+        SolidColorBrush TealDimBrush,
+        SolidColorBrush TealSoftBrush,
+        SolidColorBrush TealEdgeBrush,
+        SolidColorBrush SkyBrush,
+        SolidColorBrush SkyDimBrush,
+        SolidColorBrush SkyEdgeBrush,
+        SolidColorBrush CyanAutoBrush,
+        SolidColorBrush CyanAutoDimBrush,
+        SolidColorBrush AmberBrush,
+        SolidColorBrush AmberDimBrush,
+        SolidColorBrush AmberTintBrush,
+        SolidColorBrush OrangeFireBrush,
+        SolidColorBrush RedBrush,
+        SolidColorBrush RedDimBrush,
+        SolidColorBrush DeadBusBgBrush,
+        SolidColorBrush LotoBgBrush,
+        SolidColorBrush LotoPillBgBrush,
+        SolidColorBrush LotoBorderBrush,
+        SolidColorBrush LotoTextBrush,
+        SolidColorBrush HazardYellowBrush,
+        SolidColorBrush HazardPillBgBrush,
+        SolidColorBrush WhiteBrush,
+        SolidColorBrush OceanBgBrush,
+        SolidColorBrush OceanLineBrush,
+        SolidColorBrush BuildingWallBrush,
+        SolidColorBrush BuildingRoofBrush,
+        SolidColorBrush FactoryWallBrush,
+        SolidColorBrush WindowStrokeBrush,
+        SolidColorBrush WindowLitBrightBrush,
+        SolidColorBrush WindowLitWarmBrush,
+        SolidColorBrush WindowDimFlickerBrush,
+        SolidColorBrush WindowDarkBrush);
 
-    private static readonly SolidColorBrush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly SolidColorBrush TealDimBrush = Freeze(Color.FromRgb(17, 59, 56));
-    private static readonly SolidColorBrush TealSoftBrush = Freeze(Color.FromArgb(95, 45, 212, 191));
-    private static readonly SolidColorBrush TealEdgeBrush = Freeze(Color.FromArgb(190, 45, 212, 191));
-    private static readonly SolidColorBrush SkyBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush SkyDimBrush = Freeze(Color.FromRgb(12, 53, 74));
-    private static readonly SolidColorBrush SkyEdgeBrush = Freeze(Color.FromArgb(190, 56, 189, 248));
-    private static readonly SolidColorBrush CyanAutoBrush = Freeze(Color.FromRgb(34, 211, 238));
-    private static readonly SolidColorBrush CyanAutoDimBrush = Freeze(Color.FromRgb(13, 53, 64));
-    private static readonly SolidColorBrush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush AmberDimBrush = Freeze(Color.FromRgb(66, 48, 12));
-    private static readonly SolidColorBrush AmberTintBrush = Freeze(Color.FromArgb(90, 66, 48, 12));
-    private static readonly SolidColorBrush OrangeFireBrush = Freeze(Color.FromRgb(249, 115, 22));
-    private static readonly SolidColorBrush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly SolidColorBrush RedDimBrush = Freeze(Color.FromRgb(76, 17, 30));
-    private static readonly SolidColorBrush DeadBusBgBrush = Freeze(Color.FromRgb(31, 17, 22));
-    private static readonly SolidColorBrush LotoBgBrush = Freeze(Color.FromRgb(46, 53, 64));
-    private static readonly SolidColorBrush LotoPillBgBrush = Freeze(Color.FromRgb(32, 38, 47));
-    private static readonly SolidColorBrush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly SolidColorBrush LotoTextBrush = Freeze(Color.FromRgb(209, 213, 219));
-    private static readonly SolidColorBrush HazardYellowBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly SolidColorBrush HazardPillBgBrush = Freeze(Color.FromRgb(30, 34, 42));
-    private static readonly SolidColorBrush WhiteBrush = Freeze(Colors.White);
+    private static readonly DiagramThemePalette DarkPalette = new(
+        BgBrush: Freeze(Color.FromRgb(14, 17, 20)),
+        CardBrush: Freeze(Color.FromRgb(23, 27, 32)),
+        CardNestedBrush: Freeze(Color.FromRgb(30, 35, 41)),
+        RecessedBrush: Freeze(Color.FromRgb(18, 21, 25)),
+        SlotBgBrush: Freeze(Color.FromRgb(15, 19, 23)),
+        SlotBorderBrush: Freeze(Color.FromRgb(44, 52, 61)),
+        SlotDotBrush: Freeze(Color.FromRgb(56, 65, 75)),
+        BorderNominalBrush: Freeze(Color.FromRgb(65, 75, 86)),
+        BorderMutedBrush: Freeze(Color.FromRgb(44, 52, 61)),
+        InactiveTrackBrush: Freeze(Color.FromRgb(44, 52, 61)),
+        AuxInactiveTrackBrush: Freeze(Color.FromRgb(36, 43, 51)),
+        TextPrimaryBrush: Freeze(Color.FromRgb(213, 220, 227)),
+        TextMutedBrush: Freeze(Color.FromRgb(148, 161, 174)),
+        TextDimBrush: Freeze(Color.FromRgb(112, 126, 140)),
+        LabelFaintBrush: Freeze(Color.FromRgb(82, 96, 112)),
+        TowerNominalBrush: Freeze(Color.FromRgb(112, 126, 140)),
+        TowerFaultBrush: Freeze(Color.FromRgb(180, 54, 78)),
+        TealBrush: Freeze(Color.FromRgb(78, 173, 115)),
+        TealDimBrush: Freeze(Color.FromRgb(22, 45, 32)),
+        TealSoftBrush: Freeze(Color.FromArgb(90, 78, 173, 115)),
+        TealEdgeBrush: Freeze(Color.FromArgb(190, 78, 173, 115)),
+        SkyBrush: Freeze(Color.FromRgb(88, 164, 214)),
+        SkyDimBrush: Freeze(Color.FromRgb(21, 41, 56)),
+        SkyEdgeBrush: Freeze(Color.FromArgb(190, 88, 164, 214)),
+        CyanAutoBrush: Freeze(Color.FromRgb(88, 164, 214)),
+        CyanAutoDimBrush: Freeze(Color.FromRgb(24, 48, 68)),
+        AmberBrush: Freeze(Color.FromRgb(224, 154, 43)),
+        AmberDimBrush: Freeze(Color.FromRgb(45, 35, 18)),
+        AmberTintBrush: Freeze(Color.FromArgb(90, 66, 48, 12)),
+        OrangeFireBrush: Freeze(Color.FromRgb(249, 115, 22)),
+        RedBrush: Freeze(Color.FromRgb(229, 89, 96)),
+        RedDimBrush: Freeze(Color.FromRgb(48, 22, 25)),
+        DeadBusBgBrush: Freeze(Color.FromRgb(31, 17, 22)),
+        LotoBgBrush: Freeze(Color.FromRgb(40, 46, 54)),
+        LotoPillBgBrush: Freeze(Color.FromRgb(32, 38, 47)),
+        LotoBorderBrush: Freeze(Color.FromRgb(162, 173, 184)),
+        LotoTextBrush: Freeze(Color.FromRgb(209, 213, 219)),
+        HazardYellowBrush: Freeze(Color.FromRgb(224, 154, 43)),
+        HazardPillBgBrush: Freeze(Color.FromRgb(36, 30, 18)),
+        WhiteBrush: Freeze(Colors.White),
+        OceanBgBrush: Freeze(Color.FromRgb(14, 28, 42)),
+        OceanLineBrush: Freeze(Color.FromRgb(30, 60, 86)),
+        BuildingWallBrush: Freeze(Color.FromRgb(38, 46, 56)),
+        BuildingRoofBrush: Freeze(Color.FromRgb(54, 65, 78)),
+        FactoryWallBrush: Freeze(Color.FromRgb(30, 36, 44)),
+        WindowStrokeBrush: Freeze(Color.FromRgb(24, 30, 38)),
+        WindowLitBrightBrush: Freeze(Color.FromRgb(253, 224, 71)),
+        WindowLitWarmBrush: Freeze(Color.FromRgb(224, 154, 43)),
+        WindowDimFlickerBrush: Freeze(Color.FromRgb(113, 86, 20)),
+        WindowDarkBrush: Freeze(Color.FromRgb(17, 22, 28)));
 
-    private static readonly SolidColorBrush OceanBgBrush = Freeze(Color.FromRgb(10, 24, 38));
-    private static readonly SolidColorBrush OceanLineBrush = Freeze(Color.FromRgb(22, 53, 77));
-    private static readonly SolidColorBrush BuildingWallBrush = Freeze(Color.FromRgb(35, 48, 66));
-    private static readonly SolidColorBrush BuildingRoofBrush = Freeze(Color.FromRgb(52, 71, 96));
-    private static readonly SolidColorBrush FactoryWallBrush = Freeze(Color.FromRgb(27, 38, 53));
-    private static readonly SolidColorBrush WindowStrokeBrush = Freeze(Color.FromRgb(24, 35, 48));
-    private static readonly SolidColorBrush WindowLitBrightBrush = Freeze(Color.FromRgb(253, 224, 71));
-    private static readonly SolidColorBrush WindowLitWarmBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly SolidColorBrush WindowDimFlickerBrush = Freeze(Color.FromRgb(113, 86, 20));
-    private static readonly SolidColorBrush WindowDarkBrush = Freeze(Color.FromRgb(17, 25, 36));
+    private static readonly DiagramThemePalette LightPalette = new(
+        BgBrush: Freeze(Color.FromRgb(245, 247, 248)),
+        CardBrush: Freeze(Color.FromRgb(255, 255, 255)),
+        CardNestedBrush: Freeze(Color.FromRgb(231, 235, 239)),
+        RecessedBrush: Freeze(Color.FromRgb(237, 240, 243)),
+        SlotBgBrush: Freeze(Color.FromRgb(245, 247, 248)),
+        SlotBorderBrush: Freeze(Color.FromRgb(190, 198, 207)),
+        SlotDotBrush: Freeze(Color.FromRgb(167, 178, 189)),
+        BorderNominalBrush: Freeze(Color.FromRgb(133, 145, 158)),
+        BorderMutedBrush: Freeze(Color.FromRgb(190, 198, 207)),
+        InactiveTrackBrush: Freeze(Color.FromRgb(203, 211, 219)),
+        AuxInactiveTrackBrush: Freeze(Color.FromRgb(210, 216, 223)),
+        TextPrimaryBrush: Freeze(Color.FromRgb(21, 26, 31)),
+        TextMutedBrush: Freeze(Color.FromRgb(71, 83, 94)),
+        TextDimBrush: Freeze(Color.FromRgb(99, 112, 124)),
+        LabelFaintBrush: Freeze(Color.FromRgb(115, 127, 138)),
+        TowerNominalBrush: Freeze(Color.FromRgb(79, 89, 100)),
+        TowerFaultBrush: Freeze(Color.FromRgb(166, 27, 34)),
+        TealBrush: Freeze(Color.FromRgb(30, 107, 62)),
+        TealDimBrush: Freeze(Color.FromRgb(223, 238, 229)),
+        TealSoftBrush: Freeze(Color.FromArgb(62, 30, 107, 62)),
+        TealEdgeBrush: Freeze(Color.FromArgb(185, 30, 107, 62)),
+        SkyBrush: Freeze(Color.FromRgb(24, 90, 135)),
+        SkyDimBrush: Freeze(Color.FromRgb(214, 231, 245)),
+        SkyEdgeBrush: Freeze(Color.FromArgb(185, 24, 90, 135)),
+        CyanAutoBrush: Freeze(Color.FromRgb(26, 92, 138)),
+        CyanAutoDimBrush: Freeze(Color.FromRgb(220, 235, 247)),
+        AmberBrush: Freeze(Color.FromRgb(156, 86, 0)),
+        AmberDimBrush: Freeze(Color.FromRgb(250, 237, 212)),
+        AmberTintBrush: Freeze(Color.FromArgb(90, 250, 237, 212)),
+        OrangeFireBrush: Freeze(Color.FromRgb(194, 65, 12)),
+        RedBrush: Freeze(Color.FromRgb(166, 27, 34)),
+        RedDimBrush: Freeze(Color.FromRgb(248, 223, 223)),
+        DeadBusBgBrush: Freeze(Color.FromRgb(248, 223, 223)),
+        LotoBgBrush: Freeze(Color.FromRgb(223, 228, 232)),
+        LotoPillBgBrush: Freeze(Color.FromRgb(207, 213, 219)),
+        LotoBorderBrush: Freeze(Color.FromRgb(110, 122, 134)),
+        LotoTextBrush: Freeze(Color.FromRgb(47, 55, 64)),
+        HazardYellowBrush: Freeze(Color.FromRgb(156, 86, 0)),
+        HazardPillBgBrush: Freeze(Color.FromRgb(250, 237, 212)),
+        WhiteBrush: Freeze(Colors.White),
+        OceanBgBrush: Freeze(Color.FromRgb(220, 235, 247)),
+        OceanLineBrush: Freeze(Color.FromRgb(150, 188, 216)),
+        BuildingWallBrush: Freeze(Color.FromRgb(203, 213, 225)),
+        BuildingRoofBrush: Freeze(Color.FromRgb(148, 163, 184)),
+        FactoryWallBrush: Freeze(Color.FromRgb(215, 223, 232)),
+        WindowStrokeBrush: Freeze(Color.FromRgb(133, 145, 158)),
+        WindowLitBrightBrush: Freeze(Color.FromRgb(217, 119, 6)),
+        WindowLitWarmBrush: Freeze(Color.FromRgb(180, 83, 9)),
+        WindowDimFlickerBrush: Freeze(Color.FromRgb(161, 98, 7)),
+        WindowDarkBrush: Freeze(Color.FromRgb(203, 213, 225)));
+
+    private static DiagramThemePalette ActivePalette => ScadaThemeManager.IsLightMode ? LightPalette : DarkPalette;
+
+    private static SolidColorBrush BgBrush => ActivePalette.BgBrush;
+    private static SolidColorBrush CardBrush => ActivePalette.CardBrush;
+    private static SolidColorBrush CardNestedBrush => ActivePalette.CardNestedBrush;
+    private static SolidColorBrush RecessedBrush => ActivePalette.RecessedBrush;
+    private static SolidColorBrush SlotBgBrush => ActivePalette.SlotBgBrush;
+    private static SolidColorBrush SlotBorderBrush => ActivePalette.SlotBorderBrush;
+    private static SolidColorBrush SlotDotBrush => ActivePalette.SlotDotBrush;
+    private static SolidColorBrush BorderNominalBrush => ActivePalette.BorderNominalBrush;
+    private static SolidColorBrush BorderMutedBrush => ActivePalette.BorderMutedBrush;
+    private static SolidColorBrush InactiveTrackBrush => ActivePalette.InactiveTrackBrush;
+    private static SolidColorBrush AuxInactiveTrackBrush => ActivePalette.AuxInactiveTrackBrush;
+    private static SolidColorBrush TextPrimaryBrush => ActivePalette.TextPrimaryBrush;
+    private static SolidColorBrush TextMutedBrush => ActivePalette.TextMutedBrush;
+    private static SolidColorBrush TextDimBrush => ActivePalette.TextDimBrush;
+    private static SolidColorBrush LabelFaintBrush => ActivePalette.LabelFaintBrush;
+    private static SolidColorBrush TowerNominalBrush => ActivePalette.TowerNominalBrush;
+    private static SolidColorBrush TowerFaultBrush => ActivePalette.TowerFaultBrush;
+    private static SolidColorBrush TealBrush => ActivePalette.TealBrush;
+    private static SolidColorBrush TealDimBrush => ActivePalette.TealDimBrush;
+    private static SolidColorBrush TealSoftBrush => ActivePalette.TealSoftBrush;
+    private static SolidColorBrush TealEdgeBrush => ActivePalette.TealEdgeBrush;
+    private static SolidColorBrush SkyBrush => ActivePalette.SkyBrush;
+    private static SolidColorBrush SkyDimBrush => ActivePalette.SkyDimBrush;
+    private static SolidColorBrush SkyEdgeBrush => ActivePalette.SkyEdgeBrush;
+    private static SolidColorBrush CyanAutoBrush => ActivePalette.CyanAutoBrush;
+    private static SolidColorBrush CyanAutoDimBrush => ActivePalette.CyanAutoDimBrush;
+    private static SolidColorBrush AmberBrush => ActivePalette.AmberBrush;
+    private static SolidColorBrush AmberDimBrush => ActivePalette.AmberDimBrush;
+    private static SolidColorBrush AmberTintBrush => ActivePalette.AmberTintBrush;
+    private static SolidColorBrush OrangeFireBrush => ActivePalette.OrangeFireBrush;
+    private static SolidColorBrush RedBrush => ActivePalette.RedBrush;
+    private static SolidColorBrush RedDimBrush => ActivePalette.RedDimBrush;
+    private static SolidColorBrush DeadBusBgBrush => ActivePalette.DeadBusBgBrush;
+    private static SolidColorBrush LotoBgBrush => ActivePalette.LotoBgBrush;
+    private static SolidColorBrush LotoPillBgBrush => ActivePalette.LotoPillBgBrush;
+    private static SolidColorBrush LotoBorderBrush => ActivePalette.LotoBorderBrush;
+    private static SolidColorBrush LotoTextBrush => ActivePalette.LotoTextBrush;
+    private static SolidColorBrush HazardYellowBrush => ActivePalette.HazardYellowBrush;
+    private static SolidColorBrush HazardPillBgBrush => ActivePalette.HazardPillBgBrush;
+    private static SolidColorBrush WhiteBrush => ActivePalette.WhiteBrush;
+    private static SolidColorBrush OceanBgBrush => ActivePalette.OceanBgBrush;
+    private static SolidColorBrush OceanLineBrush => ActivePalette.OceanLineBrush;
+    private static SolidColorBrush BuildingWallBrush => ActivePalette.BuildingWallBrush;
+    private static SolidColorBrush BuildingRoofBrush => ActivePalette.BuildingRoofBrush;
+    private static SolidColorBrush FactoryWallBrush => ActivePalette.FactoryWallBrush;
+    private static SolidColorBrush WindowStrokeBrush => ActivePalette.WindowStrokeBrush;
+    private static SolidColorBrush WindowLitBrightBrush => ActivePalette.WindowLitBrightBrush;
+    private static SolidColorBrush WindowLitWarmBrush => ActivePalette.WindowLitWarmBrush;
+    private static SolidColorBrush WindowDimFlickerBrush => ActivePalette.WindowDimFlickerBrush;
+    private static SolidColorBrush WindowDarkBrush => ActivePalette.WindowDarkBrush;
 
     private static readonly Brush HazardStripeBrush = CreateDiagonalStripeBrush(
         stripeColor: Color.FromRgb(250, 204, 21),
@@ -116,6 +273,7 @@ public sealed class PlantGridDiagramRenderer
     private static readonly ConcurrentDictionary<(int RadiusHundredths, bool Broken), StreamGeometry> RotorGeometryCache = new();
 
     private Canvas? _lastHostCanvas;
+    private UiThemeMode _lastRenderedThemeMode = ScadaThemeManager.CurrentMode;
     private long _lastFullRebuildTimestamp;
     private Canvas? _logicalRoot;
     private Canvas? _staticLayer;
@@ -313,13 +471,25 @@ public sealed class PlantGridDiagramRenderer
     /// <summary>
     /// Computes the GPU BitmapCache rasterization scale matching the real physical pixel density
     /// (viewport fit * zoom * Windows DPI) while bounding texture width to <= 4096 px.
+    /// Allows sub-1.0 scales down to 0.35 so zoomed-out text rasterizes natively without blurry GPU downsampling.
     /// </summary>
     public static double ComputeStaticCacheRenderScale(double effectiveScale, double dpiScale, double logicalWidth)
     {
         double safeDpi = dpiScale > 0.0 ? Math.Max(1.0, dpiScale) : 1.0;
         double safeEffective = effectiveScale > 0.0 ? effectiveScale : 1.0;
         double maxScaleForTextureCap = 4096.0 / Math.Max(MinLogicalWidth, logicalWidth);
-        return Math.Round(Math.Clamp(safeEffective * safeDpi, 1.0, Math.Min(4.0, maxScaleForTextureCap)), 2);
+        return Math.Round(Math.Clamp(safeEffective * safeDpi, 0.35, Math.Min(4.0, maxScaleForTextureCap)), 4);
+    }
+
+    private static void ApplyStaticTextSharpness(Canvas staticLayer, double physicalScale)
+    {
+        var desiredMode = physicalScale <= 1.15 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
+        if (TextOptions.GetTextFormattingMode(staticLayer) != desiredMode)
+        {
+            TextOptions.SetTextFormattingMode(staticLayer, desiredMode);
+        }
+        TextOptions.SetTextRenderingMode(staticLayer, TextRenderingMode.ClearType);
+        RenderOptions.SetBitmapScalingMode(staticLayer, BitmapScalingMode.HighQuality);
     }
 
     /// <summary>
@@ -353,18 +523,24 @@ public sealed class PlantGridDiagramRenderer
             _panY = Math.Clamp(_panY, -maxPanY, maxPanY);
         }
 
+        double dpiScale = VisualTreeHelper.GetDpi(hostCanvas).DpiScaleX;
+        if (dpiScale <= 0.0) dpiScale = 1.0;
+
         double left = ((w - scaledW) * 0.5) + _panX;
         double top = ((h - scaledH) * 0.5) + _panY;
-        Canvas.SetLeft(_logicalRoot, Math.Floor(left));
-        Canvas.SetTop(_logicalRoot, Math.Floor(top));
+        Canvas.SetLeft(_logicalRoot, Math.Round(left * dpiScale) / dpiScale);
+        Canvas.SetTop(_logicalRoot, Math.Round(top * dpiScale) / dpiScale);
 
-        if (_staticLayer?.CacheMode is BitmapCache cache)
+        if (_staticLayer is not null)
         {
-            double dpiScale = VisualTreeHelper.GetDpi(hostCanvas).DpiScaleX;
-            double targetScale = ComputeStaticCacheRenderScale(effectiveScale, dpiScale, _currentLogicalWidth);
-            if (Math.Abs(cache.RenderAtScale - targetScale) >= 0.1)
+            ApplyStaticTextSharpness(_staticLayer, effectiveScale * dpiScale);
+            if (_staticLayer.CacheMode is BitmapCache cache)
             {
-                cache.RenderAtScale = targetScale;
+                double targetScale = ComputeStaticCacheRenderScale(effectiveScale, dpiScale, _currentLogicalWidth);
+                if (Math.Abs(cache.RenderAtScale - targetScale) >= 0.002)
+                {
+                    cache.RenderAtScale = targetScale;
+                }
             }
         }
     }
@@ -391,8 +567,10 @@ public sealed class PlantGridDiagramRenderer
             return model;
         }
 
+        var currentThemeMode = ScadaThemeManager.CurrentMode;
         double desiredLogicalWidth = ComputeFluidLogicalWidth(w, h);
         bool sameHostAndWidth = ReferenceEquals(_lastHostCanvas, hostCanvas)
+            && _lastRenderedThemeMode == currentThemeMode
             && hostCanvas.Children.Count > 0
             && Math.Abs(desiredLogicalWidth - _currentLogicalWidth) < 0.5;
         if (sameHostAndWidth && ModelsVisuallyEqual(previousModel, model))
@@ -415,6 +593,7 @@ public sealed class PlantGridDiagramRenderer
         }
 
         _lastHostCanvas = hostCanvas;
+        _lastRenderedThemeMode = currentThemeMode;
         _lastFullRebuildTimestamp = nowStamp;
         _currentLogicalWidth = desiredLogicalWidth;
 
@@ -456,6 +635,7 @@ public sealed class PlantGridDiagramRenderer
                 SnapsToDevicePixels = true
             }
         };
+        ApplyStaticTextSharpness(_staticLayer, initScale * initDpi);
         _animLayer = new Canvas
         {
             Width = _currentLogicalWidth,
@@ -1056,9 +1236,15 @@ public sealed class PlantGridDiagramRenderer
                 : (bess.SocPct < 20.0 ? RedBrush : (bess.SocPct < 40.0 ? AmberBrush : (ReferenceEquals(bs.Accent, TextMutedBrush) ? TealBrush : bs.Accent)));
             if (socFrac > 0.005)
             {
-                AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, socFill, null, 0);
+                bool isLight = ScadaThemeManager.IsLightMode;
+                Brush barFill = isLight
+                    ? ((bess.CommsLoss || bess.LotoLocked)
+                        ? LotoBgBrush
+                        : (bess.SocPct < 20.0 ? RedDimBrush : (bess.SocPct < 40.0 ? AmberDimBrush : TealSoftBrush)))
+                    : socFill;
+                AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, barFill, isLight ? socFill : null, isLight ? 0.8 : 0);
             }
-            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, WhiteBrush, FontWeights.Bold);
+            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, ScadaThemeManager.IsLightMode ? TextPrimaryBrush : WhiteBrush, FontWeights.Bold);
 
             AddRect(root, bx, by + 21, bw, 19, 3, RecessedBrush, BorderMutedBrush, 1.0);
             AddText(root, bx + 7, by + 24, bess.ModeDetailText, 8.4, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);

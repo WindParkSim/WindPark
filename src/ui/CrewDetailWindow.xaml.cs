@@ -4,7 +4,9 @@ using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -31,11 +33,26 @@ public partial class CrewDetailWindow : Window
         DialogSizeMemory.AttachVariableContentFit(this, WP_CREWDET_SCROLL);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(_session.CurrentSnapshot));
+            }
+            return;
+        }
+        _viewModel.ApplySnapshot(_session.CurrentSnapshot);
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Contracts.Domains;
@@ -31,15 +31,15 @@ public sealed record PlannedProjectTicketDraft(
 /// </summary>
 public sealed class NewProjectTicketContext : ObservableBase, IWorkTicketContext
 {
-    private static readonly Brush NeutralBorder = Freeze(Color.FromRgb(38, 52, 69));
-    private static readonly Brush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush TealBg = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush SkyBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush SkyBg = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush AmberBg = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush LotoBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush LotoBg = Freeze(Color.FromRgb(38, 46, 58));
+    private static Brush NeutralBorder => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush TealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush TealBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush SkyBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush SkyBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush AmberBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush AmberBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush LotoBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush LotoBg => ScadaThemeManager.CurrentPalette.AccentLotoBg;
 
     private IReadOnlyList<PlannedProjectTicketDraft> _tickets = Array.Empty<PlannedProjectTicketDraft>();
     private int _pageIndex;

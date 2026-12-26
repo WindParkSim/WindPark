@@ -1,7 +1,11 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using WindPark.Contracts.Presets;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Rendering;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -17,10 +21,51 @@ public partial class MapSelectorDialog : Window
 
         _viewModel = new MapSelectorViewModel(maps);
         DataContext = _viewModel;
+
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Loaded += (_, _) => RedrawPreview();
+        Closed += (_, _) =>
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        };
     }
 
     public string SelectedMapId => _viewModel.SelectedMap?.MapId ?? "texas-high-plains";
     public ulong SelectedWorldSeed { get; private set; }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MapSelectorViewModel.SelectedMap))
+        {
+            RedrawPreview();
+        }
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        void Refresh()
+        {
+            _viewModel.RefreshTheme();
+            RedrawPreview();
+        }
+
+        if (Dispatcher.CheckAccess()) Refresh();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            Dispatcher.BeginInvoke(Refresh);
+    }
+
+    private void PreviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        RedrawPreview();
+    }
+
+    private void RedrawPreview()
+    {
+        if (WP_MAPSEL_PREVIEW_CANVAS is null) return;
+        MapFieldPreviewRenderer.Render(WP_MAPSEL_PREVIEW_CANVAS, _viewModel.SelectedMap?.Preset);
+    }
 
     private void StartCareerButton_Click(object sender, RoutedEventArgs e)
     {

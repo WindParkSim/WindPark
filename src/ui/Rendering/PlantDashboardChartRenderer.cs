@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Rendering;
 
@@ -13,13 +14,13 @@ namespace WindPark.UI.Rendering;
 /// </summary>
 public static class PlantDashboardChartRenderer
 {
-    private static readonly SolidColorBrush GridLineBrush = Freeze(Color.FromRgb(27, 39, 54));
-    private static readonly SolidColorBrush AxisTextBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly SolidColorBrush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly SolidColorBrush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush CrimsonBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly SolidColorBrush MutedRefBrush = Freeze(Color.FromRgb(100, 116, 139));
+    private static SolidColorBrush GridLineBrush => ScadaThemeManager.CurrentPalette.BorderGrid;
+    private static SolidColorBrush AxisTextBrush => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static SolidColorBrush TealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static SolidColorBrush SkyBlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static SolidColorBrush AmberBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static SolidColorBrush CrimsonBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static SolidColorBrush MutedRefBrush => ScadaThemeManager.CurrentPalette.TextMuted;
     private static readonly FontFamily ConsolasFont = new("Consolas");
 
     public static void RenderGenerationChart(
@@ -60,15 +61,17 @@ public static class PlantDashboardChartRenderer
         }
 
         // Potential (Gen + Curtailed) subtle amber overlay when curtailment occurred
+        var nomC = TealBrush.Color;
+        var ambC = AmberBrush.Color;
         if (pts.Any(static s => s.CurtailedMw > 0.2))
         {
             DrawAreaSeries(canvas, pts.Select(static s => s.TotalGenerationMw + s.CurtailedMw).ToList(),
-                padL, padT, plotW, plotH, 0.0, maxY, AmberBrush, Color.FromArgb(55, 245, 158, 11), dashed: true);
+                padL, padT, plotW, plotH, 0.0, maxY, AmberBrush, Color.FromArgb(55, ambC.R, ambC.G, ambC.B), dashed: true);
         }
 
-        // Actual Generation solid Teal area/line
+        // Actual Generation solid Nominal area/line
         DrawAreaSeries(canvas, pts.Select(static s => s.TotalGenerationMw).ToList(),
-            padL, padT, plotW, plotH, 0.0, maxY, TealBrush, Color.FromArgb(72, 45, 212, 191), dashed: false);
+            padL, padT, plotW, plotH, 0.0, maxY, TealBrush, Color.FromArgb(72, nomC.R, nomC.G, nomC.B), dashed: false);
 
         DrawTimeAxisLabels(canvas, pts, padL, padT + plotH + 4, plotW);
     }
@@ -95,9 +98,10 @@ public static class PlantDashboardChartRenderer
 
         DrawHorizontalGrid(canvas, padL, padT, plotW, plotH, 0.0, maxY, v => $"{v:F0} MW");
 
-        // Effective Plant Supply (Wind + BESS net) in solid Teal
+        // Effective Plant Supply (Wind + BESS net) in solid Nominal
+        var nomC = TealBrush.Color;
         var supplySeries = pts.Select(static s => Math.Max(0.0, s.TotalGenerationMw + s.BessPowerMw)).ToList();
-        DrawAreaSeries(canvas, supplySeries, padL, padT, plotW, plotH, 0.0, maxY, TealBrush, Color.FromArgb(64, 45, 212, 191), dashed: false);
+        DrawAreaSeries(canvas, supplySeries, padL, padT, plotW, plotH, 0.0, maxY, TealBrush, Color.FromArgb(64, nomC.R, nomC.G, nomC.B), dashed: false);
 
         // Utility Grid Demand in crisp dashed Sky Blue
         var demandSeries = pts.Select(static s => s.GridDemandMw).ToList();
@@ -115,8 +119,8 @@ public static class PlantDashboardChartRenderer
         var prices = pts.Select(static s => s.SpotPriceUsdPerMwh).ToList();
         double latest = prices[^1];
         Color posColor = latest >= 85.0
-            ? Color.FromRgb(245, 158, 11)
-            : Color.FromRgb(45, 212, 191);
+            ? AmberBrush.Color
+            : TealBrush.Color;
 
         PlantOverviewVisualRenderer.RenderSplitPriceChart(
             canvas,
@@ -194,8 +198,8 @@ public static class PlantDashboardChartRenderer
                 {
                     Width = barW,
                     Height = revH,
-                    RadiusX = 2,
-                    RadiusY = 2,
+                    RadiusX = 0,
+                    RadiusY = 0,
                     Fill = d.RevenueUsd < 0 ? CrimsonBrush : TealBrush,
                     Opacity = 0.88
                 };
@@ -210,8 +214,8 @@ public static class PlantDashboardChartRenderer
                 {
                     Width = barW,
                     Height = costH,
-                    RadiusX = 2,
-                    RadiusY = 2,
+                    RadiusX = 0,
+                    RadiusY = 0,
                     Fill = AmberBrush,
                     Opacity = 0.85
                 };

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Rendering;
 
@@ -15,12 +16,55 @@ namespace WindPark.UI.Rendering;
 /// </summary>
 public static class PlantOverviewVisualRenderer
 {
-    private static readonly SolidColorBrush TrackBgBrush = Freeze(Color.FromRgb(26, 36, 48));
-    private static readonly SolidColorBrush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly SolidColorBrush TealSoftBrush = Freeze(Color.FromArgb(95, 45, 212, 191));
-    private static readonly SolidColorBrush TealEdgeBrush = Freeze(Color.FromArgb(190, 45, 212, 191));
-    private static readonly SolidColorBrush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush SkyEdgeBrush = Freeze(Color.FromArgb(190, 56, 189, 248));
+    private sealed record OverviewPalette(
+        SolidColorBrush TrackBgBrush,
+        SolidColorBrush TealBrush,
+        SolidColorBrush TealSoftBrush,
+        SolidColorBrush TealEdgeBrush,
+        SolidColorBrush SkyBlueBrush,
+        SolidColorBrush SkyEdgeBrush,
+        SolidColorBrush AmberBrush,
+        SolidColorBrush CrimsonBrush,
+        SolidColorBrush MutedGridBrush,
+        SolidColorBrush ZeroAxisBrush,
+        SolidColorBrush AxisTextBrush,
+        SolidColorBrush DemandPipFillBrush);
+
+    private static readonly OverviewPalette DarkOverviewPalette = new(
+        TrackBgBrush: Freeze(Color.FromRgb(32, 38, 45)),
+        TealBrush: Freeze(Color.FromRgb(78, 173, 115)),
+        TealSoftBrush: Freeze(Color.FromArgb(88, 78, 173, 115)),
+        TealEdgeBrush: Freeze(Color.FromArgb(190, 78, 173, 115)),
+        SkyBlueBrush: Freeze(Color.FromRgb(88, 164, 214)),
+        SkyEdgeBrush: Freeze(Color.FromArgb(190, 88, 164, 214)),
+        AmberBrush: Freeze(Color.FromRgb(224, 154, 43)),
+        CrimsonBrush: Freeze(Color.FromRgb(229, 89, 96)),
+        MutedGridBrush: Freeze(Color.FromRgb(34, 40, 48)),
+        ZeroAxisBrush: Freeze(Color.FromRgb(112, 126, 140)),
+        AxisTextBrush: Freeze(Color.FromRgb(148, 161, 174)),
+        DemandPipFillBrush: Freeze(Colors.White));
+
+    private static readonly OverviewPalette LightOverviewPalette = new(
+        TrackBgBrush: Freeze(Color.FromRgb(207, 214, 222)),
+        TealBrush: Freeze(Color.FromRgb(30, 107, 62)),
+        TealSoftBrush: Freeze(Color.FromArgb(62, 30, 107, 62)),
+        TealEdgeBrush: Freeze(Color.FromArgb(185, 30, 107, 62)),
+        SkyBlueBrush: Freeze(Color.FromRgb(24, 90, 135)),
+        SkyEdgeBrush: Freeze(Color.FromArgb(185, 24, 90, 135)),
+        AmberBrush: Freeze(Color.FromRgb(180, 83, 9)),
+        CrimsonBrush: Freeze(Color.FromRgb(201, 36, 45)),
+        MutedGridBrush: Freeze(Color.FromRgb(197, 206, 215)),
+        ZeroAxisBrush: Freeze(Color.FromRgb(99, 112, 124)),
+        AxisTextBrush: Freeze(Color.FromRgb(71, 83, 94)),
+        DemandPipFillBrush: Freeze(Color.FromRgb(21, 26, 31)));
+
+    private static OverviewPalette ActivePalette => ScadaThemeManager.IsLightMode ? LightOverviewPalette : DarkOverviewPalette;
+    private static SolidColorBrush TrackBgBrush => ActivePalette.TrackBgBrush;
+    private static SolidColorBrush TealBrush => ActivePalette.TealBrush;
+    private static SolidColorBrush TealSoftBrush => ActivePalette.TealSoftBrush;
+    private static SolidColorBrush TealEdgeBrush => ActivePalette.TealEdgeBrush;
+    private static SolidColorBrush SkyBlueBrush => ActivePalette.SkyBlueBrush;
+    private static SolidColorBrush SkyEdgeBrush => ActivePalette.SkyEdgeBrush;
     private static readonly SolidColorBrush SlateStrokeBrush = Freeze(Color.FromRgb(100, 116, 139));
     private static readonly LinearGradientBrush TealAreaFillBrush = FreezeGradient(
         Color.FromArgb(72, 45, 212, 191), Color.FromArgb(8, 45, 212, 191));
@@ -34,12 +78,12 @@ public static class PlantOverviewVisualRenderer
     private static readonly DoubleCollection ZeroAxisDashArray = FreezeDash(3, 2);
     private static readonly double[] CompactGridFractions = [0.25, 0.75];
     private static readonly double[] ExpandedGridFractions = [0.0, 0.25, 0.5, 0.75, 1.0];
-    private static readonly SolidColorBrush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly SolidColorBrush CrimsonBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly SolidColorBrush MutedGridBrush = Freeze(Color.FromRgb(27, 39, 54));
-    private static readonly SolidColorBrush ZeroAxisBrush = Freeze(Color.FromRgb(100, 116, 139));
-    private static readonly SolidColorBrush AxisTextBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly SolidColorBrush WhiteBrush = Freeze(Colors.White);
+    private static SolidColorBrush AmberBrush => ActivePalette.AmberBrush;
+    private static SolidColorBrush CrimsonBrush => ActivePalette.CrimsonBrush;
+    private static SolidColorBrush MutedGridBrush => ActivePalette.MutedGridBrush;
+    private static SolidColorBrush ZeroAxisBrush => ActivePalette.ZeroAxisBrush;
+    private static SolidColorBrush AxisTextBrush => ActivePalette.AxisTextBrush;
+    private static SolidColorBrush WhiteBrush => ActivePalette.DemandPipFillBrush;
 
     private static readonly Brush RedZebraBrush = CreateDiagonalZebraBrush(
         stripeColor: Color.FromArgb(145, 244, 63, 94),
@@ -82,8 +126,8 @@ public static class PlantOverviewVisualRenderer
         {
             Width = trackW,
             Height = trackH,
-            RadiusX = 3,
-            RadiusY = 3,
+            RadiusX = 0,
+            RadiusY = 0,
             Fill = TrackBgBrush
         };
         Canvas.SetLeft(track, padX);
@@ -97,8 +141,8 @@ public static class PlantOverviewVisualRenderer
             {
                 Width = matchedW,
                 Height = trackH,
-                RadiusX = 3,
-                RadiusY = 3,
+                RadiusX = 0,
+                RadiusY = 0,
                 Fill = genFillBrush,
                 Opacity = 0.86
             };

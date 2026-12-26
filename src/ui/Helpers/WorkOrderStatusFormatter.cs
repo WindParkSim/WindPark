@@ -1,5 +1,6 @@
 using System.Windows.Media;
 using WindPark.Contracts.Domains;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Helpers;
 
@@ -19,16 +20,16 @@ public sealed record WorkOrderStatusPresentation(
 /// </summary>
 public static class WorkOrderStatusFormatter
 {
-    private static readonly Brush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush TealBgBrush = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush BlueBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush BlueBgBrush = Freeze(Color.FromRgb(14, 38, 62));
-    private static readonly Brush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush AmberBgBrush = Freeze(Color.FromRgb(48, 36, 12));
-    private static readonly Brush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush RedBgBrush = Freeze(Color.FromRgb(56, 16, 22));
-    private static readonly Brush MutedBrush = Freeze(Color.FromRgb(148, 163, 184));
-    private static readonly Brush MutedBgBrush = Freeze(Color.FromRgb(24, 34, 48));
+    private static Brush TealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush TealBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush BlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush BlueBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush AmberBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush AmberBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush RedBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush RedBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush MutedBrush => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static Brush MutedBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
 
     public static WorkOrderStatusPresentation Format(
         WorkOrderRecord wo,

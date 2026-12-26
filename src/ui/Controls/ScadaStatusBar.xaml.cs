@@ -210,7 +210,25 @@ public partial class ScadaStatusBar : UserControl
     public ScadaStatusBar()
     {
         InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            Theme.ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            ApplyVisualState();
+        };
+        Unloaded += (_, _) => Theme.ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         ApplyVisualState();
+    }
+
+    private void OnThemeChanged(Audio.UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            ApplyVisualState();
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(ApplyVisualState);
+        }
     }
 
     public ScadaStatusBarVariant Variant
@@ -334,7 +352,7 @@ public partial class ScadaStatusBar : UserControl
         SetValue(EffectiveBorderThicknessPropertyKey, hasAccentBottomBorder
             ? new Thickness(1, 1, 1, 1.5)
             : new Thickness(1));
-        SetValue(EffectiveCornerRadiusPropertyKey, new CornerRadius(isTwoLine ? 4 : 3));
+        SetValue(EffectiveCornerRadiusPropertyKey, new CornerRadius(0));
         // Compensate bottom padding by 0.5px when bottom border is 1.5px so inner text baseline stays strictly motionless.
         SetValue(EffectivePaddingPropertyKey, isTwoLine
             ? new Thickness(7, 4, 7, hasAccentBottomBorder ? 3.5 : 4)
@@ -361,15 +379,19 @@ public partial class ScadaStatusBar : UserControl
     }
 
     public static (Brush Bg, Brush Border, Brush BadgeBg, Brush BadgeBorder, Brush BadgeFg, Brush MsgFg, Brush AccentFg)
-        ResolvePalette(ScadaStatusSeverity severity) => severity switch
+        ResolvePalette(ScadaStatusSeverity severity)
     {
-        ScadaStatusSeverity.Info => (InfoBg, InfoBorder, InfoBadgeBg, InfoBorder, InfoBorder, InfoText, InfoBorder),
-        ScadaStatusSeverity.Warning => (WarningBg, WarningBorder, WarningBadgeBg, WarningBorder, WarningBorder, WarningText, WarningAccent),
-        ScadaStatusSeverity.Critical => (CriticalBg, CriticalBorder, CriticalBadgeBg, CriticalBadgeBorder, PureWhite, PureWhite, CriticalBadgeBorder),
-        ScadaStatusSeverity.Loto => (LotoBg, LotoBorder, LotoBadgeBg, LotoBorder, LotoBorder, LotoText, LotoBorder),
-        ScadaStatusSeverity.Offline => (OfflineBg, OfflineBorder, OfflineBadgeBg, OfflineBadgeBorder, PureWhite, PureWhite, InfoBorder),
-        _ => (NominalBg, NominalBorder, NominalBadgeBg, NominalAccent, NominalAccent, NominalText, InfoBorder)
-    };
+        var p = Theme.ScadaThemeManager.CurrentPalette;
+        return severity switch
+        {
+            ScadaStatusSeverity.Info => (p.AccentInfoBg, p.AccentInfoBar, p.BgWell, p.AccentInfoBar, p.AccentInfo, p.TextPrimary, p.AccentInfo),
+            ScadaStatusSeverity.Warning => (p.AccentWarnBg, p.AccentWarnBar, p.BgWell, p.AccentWarnBar, p.AccentWarn, p.TextPrimary, p.AccentWarn),
+            ScadaStatusSeverity.Critical => (p.EstopBg, p.EstopBorder, p.AccentCritBg, p.EstopBorder, p.EstopText, p.EstopText, p.EstopText),
+            ScadaStatusSeverity.Loto => (p.AccentLotoBg, p.AccentLotoBar, p.BgWell, p.AccentLotoBar, p.AccentLoto, p.TextPrimary, p.AccentLoto),
+            ScadaStatusSeverity.Offline => (p.BgSectionHdr, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentInfo),
+            _ => (p.BgPanel, p.BorderMajor, p.AccentNomBg, p.AccentNominal, p.AccentNominal, p.TextPrimary, p.AccentSteel)
+        };
+    }
 
     private static SolidColorBrush Freeze(Color c)
     {
