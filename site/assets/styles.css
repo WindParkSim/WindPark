@@ -605,7 +605,7 @@ code {
 /* Full-Bleed Explore Section Hero Banner */
 .section-hero-photo {
   position: relative;
-  min-height: 400px;
+  min-height: 440px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -619,14 +619,13 @@ code {
 
 .section-hero-photo .hero-scrim {
   background:
-    linear-gradient(90deg, rgba(12, 15, 19, 0.92) 0%, rgba(12, 15, 19, 0.66) 52%, rgba(12, 15, 19, 0.26) 100%),
-    linear-gradient(180deg, rgba(12, 15, 19, 0.35) 0%, rgba(12, 15, 19, 0.5) 55%, rgba(12, 15, 19, 0.9) 100%);
+    linear-gradient(92deg, rgba(12, 15, 19, 0.80) 0%, rgba(12, 15, 19, 0.56) 36%, rgba(12, 15, 19, 0.14) 68%, rgba(12, 15, 19, 0.06) 100%);
 }
 
 .section-hero-inner {
   position: relative;
   z-index: 2;
-  padding: 58px 0 42px;
+  padding: 64px 0 44px;
   width: 100%;
 }
 
@@ -638,11 +637,17 @@ code {
   letter-spacing: -0.02em;
   color: #f4f7fa;
   max-width: 24ch;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
 }
 
 .section-hero-inner .page-lead {
-  color: #cfd8e2;
-  max-width: 62ch;
+  color: #e2e9f0;
+  max-width: 60ch;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.76);
+}
+
+.section-hero-inner .meta-label {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
 }
 
 /* Single-Click Explore Sub-Navigation Strip */

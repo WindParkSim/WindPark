@@ -63,6 +63,12 @@
   </url>
   <url><loc>https://windparksim.com/learn.html</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/features.html</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://windparksim.com/about.html</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url>
+    <loc>https://windparksim.com/about.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image><image:loc>https://windparksim.com/assets/images/code-windpark-ide.webp</image:loc><image:title>WindPark C# Source Code in Dark IDE (WakeConeGeometry.cs)</image:title></image:image>
+  </url>
   <url><loc>https://windparksim.com/download.html</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>
 </urlset>

@@ -163,6 +163,16 @@
             </p>
           </article>
 
+          <figure class="shot-frame" style="margin: 0;">
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/code-windpark-ide.webp" data-lightbox-title="WindPark Source Code: WakeConeGeometry.cs" data-lightbox-caption="Actual production C# source from WindPark.Contracts showing how physical wake physics and 2D SCADA wake rendering share one canonical geometry model.">
+              <img src="assets/images/code-windpark-ide.webp" alt="Stylized dark IDE window displaying actual WindPark C# source code from WakeConeGeometry.cs with namespace WindPark.Contracts.Domains highlighted." width="1280" height="720" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <figcaption style="padding: 10px 14px; font-size: 0.84rem; color: var(--light-text-sec); background: var(--light-panel); border-top: 1px solid var(--light-border-minor);">
+              Real source from <code>src/contracts/Domains/WakeConeGeometry.cs</code>: one shared math model drives both physical turbine wakes and the live 2D SCADA map.
+            </figcaption>
+          </figure>
+
           <article class="prose-card">
             <h2>Raising Expectations for Rapid Software</h2>
             <p>
@@ -267,6 +277,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><h2 id="lightbox-title" class="lightbox-title">WindPark Source</h2><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" src="" alt=""></div>
+    </div>
+  </div>
   <script src="assets/app.js" defer></script>
 </body>
 </html>
