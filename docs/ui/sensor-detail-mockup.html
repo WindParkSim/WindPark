@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WindPark SCADA - SensorDetailWindow Mock-Up (BL-094 Rev 1)</title>
+<title>WindPark SCADA - SensorDetailWindow Mock-Up (BL-094 Rev 2)</title>
 <style>
   :root {
     --bg: #0B1016;
@@ -34,8 +34,6 @@
     --sky-bg: #0E2A3F;
     --loto: #9CA3AF;
     --loto-bg: #20252D;
-    --purple: #A855F7;
-    --grid-line: rgba(139, 158, 176, 0.16);
     --backdrop: #06090D;
   }
 
@@ -68,8 +66,6 @@
     --sky-bg: #E0F2FE;
     --loto: #4B5563;
     --loto-bg: #E5E7EB;
-    --purple: #7E22CE;
-    --grid-line: rgba(71, 85, 105, 0.16);
     --backdrop: #CBD5E1;
   }
 
@@ -130,7 +126,7 @@
   .mock-btn:hover { background: #29394C; border-color: #4B637E; }
   .mock-btn.active { border: 1.5px solid #2DD4BF; background: #142F36; color: #F8FAFC; }
 
-  /* Canvas stage holding the 1020x686 simulated window */
+  /* Canvas stage holding the 1020x720 simulated window */
   .stage {
     display: flex;
     flex-direction: column;
@@ -140,7 +136,7 @@
   }
   .win-frame {
     width: 1020px;
-    height: 686px;
+    height: 720px;
     background: var(--bg);
     border: 1px solid var(--border);
     box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
@@ -265,7 +261,7 @@
     border: 1px solid var(--border);
     padding: 5px 10px;
     text-align: right;
-    min-width: 112px;
+    min-width: 116px;
   }
   .hdr-reading .k { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
   .hdr-reading .v { font-size: 15px; font-weight: 700; color: var(--text-bright); }
@@ -337,8 +333,9 @@
     display: none;
   }
   .tab-panel.active { display: flex; flex-direction: column; gap: 8px; }
+  .tab-panel.no-scroll { overflow-y: hidden; }
 
-  /* Thin dark scrollbar */
+  /* Thin dark scrollbar (only used on Tabs 2/3 when list exceeds height) */
   .tab-panel::-webkit-scrollbar { width: 8px; }
   .tab-panel::-webkit-scrollbar-track { background: var(--bg); }
   .tab-panel::-webkit-scrollbar-thumb { background: var(--border); }
@@ -372,7 +369,7 @@
   .hero-v {
     font-family: "Consolas", monospace;
     font-variant-numeric: tabular-nums;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-bright);
     margin-top: 2px;
@@ -386,7 +383,7 @@
   .hero-v.teal { color: var(--teal); }
   .hero-sub {
     font-family: "Consolas", monospace;
-    font-size: 9.8px;
+    font-size: 9.6px;
     color: var(--muted);
     margin-top: 2px;
     white-space: nowrap;
@@ -401,8 +398,9 @@
     padding: 9px 11px;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
   }
+  .card.grow { flex: 1; min-height: 0; }
   .card-hdr {
     font-family: "Consolas", monospace;
     font-size: 11px;
@@ -411,7 +409,7 @@
     letter-spacing: 0.5px;
     text-transform: uppercase;
   }
-  .card-sub { font-size: 10.5px; color: var(--muted); margin-top: -3px; }
+  .card-sub { font-size: 10.5px; color: var(--muted); margin-top: -2px; }
 
   /* Chart Controls Bar */
   .chart-toolbar {
@@ -419,10 +417,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     background: var(--recessed);
     border: 1px solid var(--border-minor);
     padding: 5px 8px;
+    flex-shrink: 0;
   }
   .ctrl-group { display: flex; align-items: center; gap: 4px; }
   .ctrl-label { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-right: 3px; letter-spacing: 0.35px; }
@@ -433,6 +432,7 @@
     padding-left: 6px;
     border-left: 1px solid var(--border);
     margin-left: 4px;
+    white-space: nowrap;
   }
   .chk-toggle {
     display: inline-flex;
@@ -444,6 +444,7 @@
     padding: 2px 5px;
     border: 1px solid transparent;
     user-select: none;
+    white-space: nowrap;
   }
   .chk-toggle:hover { background: var(--panel-alt); border-color: var(--border); }
   .chk-toggle input { accent-color: var(--teal); margin: 0; cursor: pointer; }
@@ -456,7 +457,8 @@
   .chart-well {
     background: var(--recessed);
     border: 1px solid var(--border);
-    height: 222px;
+    flex: 1;
+    min-height: 224px;
     position: relative;
   }
   .chart-well svg { width: 100%; height: 100%; display: block; }
@@ -480,13 +482,14 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     font-family: "Consolas", monospace;
     font-size: 10px;
     color: var(--muted);
+    flex-shrink: 0;
   }
-  .legend-items { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .legend-chip { display: inline-flex; align-items: center; gap: 4px; }
+  .legend-items { display: flex; align-items: center; gap: 12px; }
+  .legend-chip { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .dot-sq { width: 9px; height: 9px; display: inline-block; border: 1px solid rgba(255,255,255,0.2); }
   .dot-sq.nom { background: var(--teal-band); border-color: #22C55E; }
   .dot-sq.warn { background: var(--amber-band); border-color: var(--amber); }
@@ -497,11 +500,12 @@
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 6px;
+    flex-shrink: 0;
   }
   .stat-box {
     background: var(--recessed);
     border: 1px solid var(--border-minor);
-    padding: 5px 8px;
+    padding: 6px 8px;
   }
   .stat-box .sk { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.35px; }
   .stat-box .sv { font-family: "Consolas", monospace; font-size: 12.5px; font-weight: 700; color: var(--text-bright); margin-top: 1px; }
@@ -509,19 +513,6 @@
   .stat-box .sv.crit { color: var(--red); }
   .stat-box .sv.teal { color: var(--teal); }
   .stat-box .ss { font-family: "Consolas", monospace; font-size: 9.2px; color: var(--muted); margin-top: 1px; }
-
-  /* Diagnostic Banner */
-  .diag-banner {
-    background: var(--recessed);
-    border: 1px solid var(--teal);
-    padding: 7px 10px;
-    font-size: 11.2px;
-    color: var(--text);
-  }
-  .diag-banner.warn { border-color: var(--amber); background: var(--amber-bg); }
-  .diag-banner.crit { border-color: var(--red); background: var(--red-bg); }
-  .diag-banner.comms { border-color: var(--sky); background: var(--sky-bg); }
-  .diag-banner strong { font-family: "Consolas", monospace; }
 
   /* Tab 2 Tables & Rows */
   .thresh-grid {
@@ -614,24 +605,30 @@
   .footer {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     padding-top: 2px;
     flex-shrink: 0;
+  }
+  .footer-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
   }
   .footer-msg {
     flex: 1;
     font-family: "Consolas", monospace;
-    font-size: 10.5px;
+    font-size: 10.2px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  /* Toast for clickable 4-tier breadcrumb preview */
+  /* Toast for clickable 4-tier breadcrumb / footer preview */
   .toast {
     position: absolute;
-    bottom: 52px;
+    bottom: 50px;
     right: 16px;
     background: #0F172A;
     border: 1px solid var(--teal);
@@ -639,7 +636,7 @@
     padding: 7px 11px;
     font-family: "Consolas", monospace;
     font-size: 10.5px;
-    max-width: 460px;
+    max-width: 520px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     display: none;
     z-index: 50;
@@ -663,8 +660,8 @@
 <div class="mockup-bar">
   <div class="mockup-bar-top">
     <div>
-      <div class="mockup-title">WindPark SCADA &mdash; SensorDetailWindow Interactive Mock-Up (BL-094 Rev 1)</div>
-      <div class="mockup-subtitle">Locked 1020&times;686 modeless console &bull; Option B (Hero Strip in Tab 1) &bull; Format A sensor naming &bull; Source of truth pending approval</div>
+      <div class="mockup-title">WindPark SCADA &mdash; SensorDetailWindow Interactive Mock-Up (BL-094 Rev 2)</div>
+      <div class="mockup-subtitle">Locked 1020&times;720 modeless console (zero vertical scroll on Tab 1) &bull; Fact-only SCADA &bull; 3 distinct sensor jobs (Inspect, Test, Service) &bull; Format A naming</div>
     </div>
     <button class="mock-btn" id="themeBtn" type="button">Theme: Dark</button>
   </div>
@@ -683,7 +680,7 @@
       <span><u>F</u>ile</span>
       <span><u>T</u>abs</span>
       <span><u>H</u>elp</span>
-      <span class="menu-meta mono" id="windowModeMeta">Modeless &bull; 1020 &times; 686 &bull; Walkthrough: sensor-detail</span>
+      <span class="menu-meta mono">Modeless &bull; 1020 &times; 720 &bull; Walkthrough: sensor-detail</span>
     </div>
 
     <div class="win-body-shell">
@@ -693,7 +690,7 @@
         <div style="min-width:0;">
           <div class="hdr-title-row">
             <span class="hdr-name" id="hdrName">BESS Rack #1 Glycol Coolant Flow Sensor</span>
-            <span class="hdr-format-tag" id="hdrFormatTag">Format A</span>
+            <span class="hdr-format-tag">Format A</span>
           </div>
           <div class="breadcrumb" id="breadcrumb"></div>
         </div>
@@ -712,15 +709,13 @@
           <button class="tab-btn" data-tab="2" type="button">Alerts History</button>
         </div>
 
-        <!-- TAB 0: TELEMETRY -->
-        <div class="tab-panel active" id="tab-0">
+        <!-- TAB 0: TELEMETRY (ZERO VERTICAL SCROLL AT 1020x720) -->
+        <div class="tab-panel no-scroll active" id="tab-0">
           <div class="hero-grid" id="heroGrid"></div>
 
-          <div class="card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-              <div>
-                <div class="card-hdr">Telemetry History (64-Point Ring Buffer)</div>
-              </div>
+          <div class="card grow">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;">
+              <div class="card-hdr">Telemetry History (64-Point Ring Buffer)</div>
               <div class="mono" style="font-size:10px;color:var(--muted);" id="pollMeta">POLL: 126 ms &bull; DEFAULT CADENCE: 15m</div>
             </div>
 
@@ -731,7 +726,7 @@
                 <span class="span-pill" id="windowSpan">64 pts &bull; ~16.0 hr</span>
               </div>
               <div class="ctrl-group">
-                <label class="chk-toggle"><input type="checkbox" id="chkBands" checked /><span class="swatch band"></span>Status Bands</label>
+                <label class="chk-toggle"><input type="checkbox" id="chkBands" checked /><span class="swatch band"></span>Factory Bands</label>
                 <label class="chk-toggle"><input type="checkbox" id="chkOem" checked /><span class="swatch oem"></span>OEM Alerts</label>
                 <label class="chk-toggle"><input type="checkbox" id="chkUsr" checked /><span class="swatch usr"></span>USR Rules</label>
                 <button class="btn small" id="yAxisModeBtn" type="button" style="margin-left:4px;">Y-Axis: Show All Thresholds</button>
@@ -739,7 +734,7 @@
             </div>
 
             <div class="chart-well" id="chartWell">
-              <svg id="chartSvg" viewBox="0 0 960 222" preserveAspectRatio="none"></svg>
+              <svg id="chartSvg" viewBox="0 0 960 264" preserveAspectRatio="none"></svg>
               <div class="chart-tooltip" id="chartTooltip"></div>
             </div>
 
@@ -750,27 +745,25 @@
 
             <div class="stat-strip" id="statStrip"></div>
           </div>
-
-          <div class="diag-banner" id="diagBanner"></div>
         </div>
 
         <!-- TAB 1: MONITORS & THRESHOLDS -->
         <div class="tab-panel" id="tab-1">
           <div class="card">
-            <div class="card-hdr">Built-In Sensor Status Thresholds</div>
-            <div class="card-sub">Factory status bands drive the sensor health badge and shaded chart regions. These thresholds do <strong>not</strong> raise SCADA alarms by themselves.</div>
+            <div class="card-hdr">Factory Status Bands (Read-Only)</div>
+            <div class="card-sub">OEM PLC/BMS operating bands that color the sensor status badge and shaded chart regions. Read-only; does not raise SCADA alarms on its own.</div>
             <div class="thresh-grid" id="builtInGrid"></div>
           </div>
 
           <div class="card">
             <div class="card-hdr">Pre-Defined OEM SCADA Monitors</div>
-            <div class="card-sub">1:1 factory telemetry alarms bound to this sensor. Silencing suppresses future SCADA alarm entries and 1X slowdowns for this monitor only.</div>
+            <div class="card-sub">1:1 factory telemetry alarms bound to this sensor. Silencing suppresses future SCADA alarm entries and 1X slowdowns for the selected monitor only.</div>
             <div id="oemList"></div>
           </div>
 
           <div class="card">
             <div class="card-hdr">Custom User SCADA Alerts (USR-Sensor)</div>
-            <div class="card-sub">Create operator-defined threshold alerts raised as USR-N in SCADA Alarms and plotted as dotted sky-blue lines on the Telemetry chart.</div>
+            <div class="card-sub">Operator-defined threshold alerts raised as USR-N in SCADA Alarms and plotted as dotted sky-blue lines on the Telemetry chart.</div>
             <div class="rule-form">
               <select id="usrOp">
                 <option value="GTE">GREATER_OR_EQUAL (&gt;=)</option>
@@ -792,7 +785,7 @@
 
         <!-- TAB 2: ALERTS HISTORY -->
         <div class="tab-panel" id="tab-2">
-          <div class="card" style="flex:1;">
+          <div class="card grow">
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <div>
                 <div class="card-hdr">Sensor Alerts History</div>
@@ -805,11 +798,14 @@
         </div>
       </div>
 
-      <!-- PINNED FOOTER -->
+      <!-- PINNED FOOTER WITH 3 DISTINCT SENSOR WORK ORDER LAUNCHERS -->
       <div class="footer">
         <button class="btn" id="rebootBtn" type="button">Reboot Sensor</button>
-        <button class="btn" id="inspectBtn" type="button">Inspect / Replace Sensor...</button>
-        <div class="footer-msg" id="footerMsg">Click any breadcrumb segment above to preview modeless side-by-side navigation.</div>
+        <div class="footer-sep"></div>
+        <button class="btn" id="inspectBtn" type="button" title="pw-sensor-inspect: Visual & wiring inspection (No LOTO, $0, 25 min)">Inspect Sensor...</button>
+        <button class="btn" id="testBtn" type="button" title="pw-sensor-test: Signal & loop verification test (No LOTO, $250, 40 min)">Test Sensor...</button>
+        <button class="btn" id="serviceBtn" type="button" title="pw-sensor-service: Calibration & hardware replacement (LOTO, $800, 60 min)">Service Sensor...</button>
+        <div class="footer-msg" id="footerMsg"></div>
         <button class="btn caps" id="closeBtn" type="button">CLOSE</button>
       </div>
     </div>
@@ -818,9 +814,9 @@
   </div>
 
   <div class="design-notes">
-    <div><strong>BL-094 UI Parity</strong><br/>Matches BessControlsWindow 1020&times;686 shell, dark-board HMI borders, Teal active choices, Consolas tabular numerals, and pinned 3-row footer.</div>
-    <div><strong>Threshold Clarity</strong><br/>Shaded green/amber/red bands come directly from Built-In Status Thresholds. OEM &amp; USR overlays toggle independently with labeled code pills.</div>
-    <div><strong>Try Interactions</strong><br/>Switch scenarios above, change cadence (1m&ndash;4h), hover the chart, toggle overlays / Y-axis scale, click breadcrumb pills, or add a USR rule in Tab 2.</div>
+    <div><strong>Rev 2 Fixes</strong><br/>1020&times;720 locked height fits all Tab 1 content with zero scroll. Bottom report banner removed completely (fact-only SCADA).</div>
+    <div><strong>3 Sensor Work Orders</strong><br/>Replaces legacy &ldquo;SCADA Sensor Diagnostics&rdquo; with Inspect (No LOTO, $0, 25m), Test (No LOTO, $250, 40m), and Service (LOTO, $800, 60m).</div>
+    <div><strong>Factory Bands Read-Only</strong><br/>Shaded OEM PLC/BMS bands are read-only in Tab 2. Use custom USR-* alerts for operator-defined early-warning thresholds.</div>
   </div>
 </div>
 
@@ -853,15 +849,11 @@ const SCENARIOS = {
     installText: "Day 1 (Never Inspected)",
     installSub: "Factory Install • PM every 180d",
     nextPmText: "Due Day 181",
-    nextPmSub: "172d remaining",
-    nextPmCls: "teal",
     thresholdMode: "LOWER",
     warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
     oemAlerts: [],
     usrRules: [],
     alerts: [],
-    diagCls: "",
-    diagHtml: "<strong>NOMINAL:</strong> Reading 59.4% is comfortably above the built-in warning threshold (&lt;= 45.0%). Healthy BESS STANDBY flow ranges 58.2% to 60.0%. Poll latency 126 ms.",
     series: [59.8,59.6,59.5,59.2,59.4,59.6,59.7,59.3,59.4,59.1,59.5,59.8,59.6,59.4,59.2,59.0,59.4,59.6,59.7,59.5,59.4,59.3,59.1,59.4,59.5,59.8,59.6,59.4,59.2,59.3,59.5,59.6,59.4,59.2,59.1,59.4,59.5,59.7,59.6,59.4,59.3,59.5,59.4,59.2,59.0,59.3,59.4,59.6,59.5,59.4,59.2,59.4,59.5,59.7,59.4,59.3,59.1,59.4,59.5,59.6,59.4,59.3,59.4,59.4]
   },
   warn_no_oem: {
@@ -882,23 +874,55 @@ const SCENARIOS = {
     installText: "Day 1 (Never Inspected)",
     installSub: "Factory Install • PM every 180d",
     nextPmText: "Due Day 181",
-    nextPmSub: "159d remaining",
-    nextPmCls: "teal",
     thresholdMode: "LOWER",
     warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
     oemAlerts: [],
     usrRules: [
-      { id: "USR-1", op: "LTE", value: 48.0, sev: "INFO", label: "Early pump drag watch", enabled: true, triggered: true }
+      { id: "USR-1", op: "LTE", value: 48.0, sev: "INFO", label: "Pump drag threshold", enabled: true, triggered: true }
     ],
     alerts: [
-      { code: "USR-1", sev: "INFO", time: "Day 22 14:15", summary: "BESS Rack #1 Glycol Coolant Flow Sensor at 47.6% (rule <= 48.0%): Early pump drag watch.", wo: "" }
+      { code: "USR-1", sev: "INFO", time: "Day 22 14:15", summary: "BESS Rack #1 Glycol Coolant Flow Sensor at 47.6% (rule <= 48.0%): Pump drag threshold.", wo: "" }
     ],
-    diagCls: "warn",
-    diagHtml: "<strong>WARNING THRESHOLD BREACHED:</strong> Reading 42.0% is 3.0% below the built-in lower warning limit (&lt;= 45.0%). No pre-defined OEM alarm is attached to this sensor; verify thermal loop pump status.",
     series: [59.4,59.2,59.0,58.8,58.5,58.2,57.9,57.6,57.3,57.1,56.8,56.4,56.0,55.8,55.4,55.0,54.8,54.5,54.2,53.9,53.5,53.1,52.8,52.4,52.1,51.8,51.5,51.2,50.9,50.6,50.2,49.8,49.5,49.2,48.8,48.5,48.1,47.8,47.6,47.3,47.0,46.8,46.5,46.2,45.9,45.6,45.3,45.1,44.8,44.5,44.2,44.0,43.8,43.5,43.3,43.1,42.9,42.7,42.5,42.4,42.2,42.1,42.0,42.0]
   },
+  gusty_rpm: {
+    label: "3. Gusty Wind RPM (TUR-001)",
+    sensorId: "TUR-001-GEN-RPM",
+    name: "Generator Shaft Speed Tachometer",
+    unit: "RPM",
+    decimals: 0,
+    category: "Generator",
+    status: "WARNING",
+    statusCls: "warn",
+    tier2: { id: "TUR-001", label: "TUR-001 Geared DFIG 3 MW", target: "TurbineDetailWindow (TUR-001, Modeless)" },
+    tier3: { id: "TUR-001-IO-GEN", label: "TUR-001-IO-GEN", state: "ONLINE", cls: "" },
+    reading: 1668,
+    latency: "78 ms",
+    defaultCadence: 5,
+    criticalControl: true,
+    installText: "Day 14 • Tested (Plant Crew)",
+    installSub: "Signal test (Installed Day 1)",
+    nextPmText: "Due Day 194",
+    thresholdMode: "UPPER",
+    warnLow: null, critLow: null, warnHigh: 1650, critHigh: 1800,
+    oemAlerts: [
+      { code: "GEN-402", sev: "CRITICAL", op: "GTE", value: 1800, cond: ">= 1800 RPM", desc: "Generator shaft overspeed trip limit reached.", silenced: false }
+    ],
+    usrRules: [
+      { id: "USR-3", op: "GTE", value: 1600, sev: "INFO", label: "Gust overspeed band", enabled: true, triggered: true }
+    ],
+    alerts: [
+      { code: "USR-3", sev: "INFO", time: "Day 18 11:25", summary: "Generator Shaft Speed Tachometer at 1618 RPM (rule >= 1600 RPM): Gust overspeed band.", wo: "" }
+    ],
+    series: [
+      1280,1345,1210,1165,1290,1460,1525,1390,1240,1190,1315,1495,1585,1440,1275,1140,
+      1225,1380,1540,1628,1510,1350,1215,1295,1435,1605,1662,1545,1370,1180,1125,1265,
+      1410,1560,1485,1310,1220,1340,1515,1648,1674,1520,1360,1245,1195,1305,1470,1592,
+      1490,1335,1205,1285,1455,1618,1656,1495,1325,1260,1395,1555,1642,1672,1625,1668
+    ]
+  },
   crit_oem_usr: {
-    label: "3. Critical + OEM & USR (TUR-001)",
+    label: "4. Thermal Climb + OEM/USR",
     sensorId: "TUR-001-GEAR-OIL-T",
     name: "Gearbox Oil Temperature RTD",
     unit: "°C",
@@ -912,30 +936,26 @@ const SCENARIOS = {
     latency: "98 ms",
     defaultCadence: 15,
     criticalControl: true,
-    installText: "Day 38 • Plant Crew",
-    installSub: "Calibrated 4 days ago (Installed Day 1)",
+    installText: "Day 38 • Serviced (Plant Crew)",
+    installSub: "Calibrated 4d ago (Installed Day 1)",
     nextPmText: "Due Day 218",
-    nextPmSub: "176d remaining",
-    nextPmCls: "teal",
     thresholdMode: "UPPER",
     warnLow: null, critLow: null, warnHigh: 82, critHigh: 95,
     oemAlerts: [
-      { code: "GEAR-201", sev: "WARNING", op: "GTE", value: 85.0, cond: ">= 85.0 °C", desc: "Gearbox sump oil temperature elevated above normal rating.", silenced: false },
-      { code: "GEAR-401", sev: "CRITICAL", op: "GTE", value: 95.0, cond: ">= 95.0 °C", desc: "Gearbox oil over-temperature trip. Immediate shutdown initiated.", silenced: false }
+      { code: "GEAR-201", sev: "WARNING", op: "GTE", value: 85.0, cond: ">= 85.0 °C", desc: "Gearbox sump oil temperature above warning rating.", silenced: false },
+      { code: "GEAR-401", sev: "CRITICAL", op: "GTE", value: 95.0, cond: ">= 95.0 °C", desc: "Gearbox oil over-temperature trip threshold.", silenced: false }
     ],
     usrRules: [
-      { id: "USR-2", op: "GTE", value: 80.0, sev: "INFO", label: "Summer bearing watch", enabled: true, triggered: true }
+      { id: "USR-2", op: "GTE", value: 80.0, sev: "INFO", label: "Summer bearing band", enabled: true, triggered: true }
     ],
     alerts: [
-      { code: "GEAR-201", sev: "WARNING", time: "Day 42 15:40", summary: "Gearbox Oil Temperature RTD reached 85.2 °C (>= 85.0 °C). Inspect oil cooler fan and bypass valve.", wo: "WO-1042" },
-      { code: "USR-2", sev: "INFO", time: "Day 42 13:10", summary: "Gearbox Oil Temperature RTD at 80.3 °C (rule >= 80.0 °C): Summer bearing watch.", wo: "" }
+      { code: "GEAR-201", sev: "WARNING", time: "Day 42 15:40", summary: "Gearbox Oil Temperature RTD reached 85.2 °C (>= 85.0 °C).", wo: "WO-1042" },
+      { code: "USR-2", sev: "INFO", time: "Day 42 13:10", summary: "Gearbox Oil Temperature RTD at 80.3 °C (rule >= 80.0 °C): Summer bearing band.", wo: "" }
     ],
-    diagCls: "warn",
-    diagHtml: "<strong>WARNING THRESHOLD BREACHED:</strong> Reading 89.4 °C is 7.4 °C above built-in warning (&gt;= 82.0 °C) and 5.6 °C below critical trip (&gt;= 95.0 °C). Active OEM alarm GEAR-201 is latched; dispatch inspection recommended.",
     series: [66.2,66.5,66.8,67.1,67.0,67.3,67.6,68.0,68.4,68.9,69.2,69.5,69.8,70.2,70.6,71.0,71.4,71.9,72.4,72.8,73.1,73.6,74.0,74.4,74.9,75.3,75.8,76.2,76.6,77.1,77.5,78.0,78.4,78.9,79.3,79.8,80.3,80.8,81.2,81.7,82.1,82.6,83.0,83.4,83.9,84.3,84.8,85.2,85.6,86.0,86.3,86.7,87.0,87.3,87.6,87.9,88.2,88.4,88.7,88.9,89.1,89.2,89.3,89.4]
   },
   two_sided_band: {
-    label: "4. Two-Sided Band (POI Bus V)",
+    label: "5. Two-Sided Band (POI Bus V)",
     sensorId: "SUB-001-POI-V",
     name: "138 kV POI Bus Voltage Sensor",
     unit: "p.u.",
@@ -949,25 +969,21 @@ const SCENARIOS = {
     latency: "64 ms",
     defaultCadence: 5,
     criticalControl: true,
-    installText: "Day 64 • Contractor",
+    installText: "Day 64 • Serviced (Contractor)",
     installSub: "NETA Relay Test (Installed Day 1)",
     nextPmText: "Due Day 429",
-    nextPmSub: "350d remaining",
-    nextPmCls: "teal",
     thresholdMode: "BAND",
     warnLow: 0.95, critLow: 0.90, warnHigh: 1.05, critHigh: 1.10,
     oemAlerts: [
-      { code: "GRID-205", sev: "WARNING", op: "GTE", value: 1.05, cond: ">= 1.050 p.u.", desc: "POI bus voltage approaching upper interconnection limit.", silenced: false },
-      { code: "GRID-206", sev: "WARNING", op: "LTE", value: 0.95, cond: "<= 0.950 p.u.", desc: "POI bus voltage approaching undervoltage limit.", silenced: false }
+      { code: "GRID-205", sev: "WARNING", op: "GTE", value: 1.05, cond: ">= 1.050 p.u.", desc: "POI bus voltage at upper interconnection limit.", silenced: false },
+      { code: "GRID-206", sev: "WARNING", op: "LTE", value: 0.95, cond: "<= 0.950 p.u.", desc: "POI bus voltage at lower interconnection limit.", silenced: false }
     ],
     usrRules: [],
     alerts: [],
-    diagCls: "",
-    diagHtml: "<strong>NOMINAL (TWO-SIDED BAND):</strong> Reading 1.042 p.u. is within the nominal 0.950 to 1.050 p.u. window, with 0.008 p.u. margin to the upper warning limit.",
     series: [1.001,1.003,1.000,0.998,0.996,0.995,0.998,1.002,1.005,1.008,1.004,1.001,0.999,0.997,1.002,1.006,1.010,1.012,1.009,1.014,1.018,1.021,1.019,1.023,1.026,1.024,1.027,1.030,1.028,1.031,1.034,1.032,1.035,1.038,1.036,1.039,1.041,1.038,1.035,1.033,1.036,1.039,1.041,1.044,1.042,1.040,1.038,1.037,1.039,1.041,1.043,1.045,1.044,1.041,1.039,1.040,1.042,1.044,1.043,1.041,1.042,1.043,1.042,1.042]
   },
   comms_loss: {
-    label: "5. Controller COMMS_LOSS",
+    label: "6. Controller COMMS_LOSS",
     sensorId: "BES-101-COOL-FLW",
     name: "BESS Rack #1 Glycol Coolant Flow Sensor",
     unit: "%",
@@ -984,21 +1000,17 @@ const SCENARIOS = {
     installText: "Day 1 (Never Inspected)",
     installSub: "Factory Install • PM every 180d",
     nextPmText: "Due Day 181",
-    nextPmSub: "160d remaining",
-    nextPmCls: "teal",
     thresholdMode: "LOWER",
     warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
     oemAlerts: [],
     usrRules: [],
     alerts: [
-      { code: "SYS-301", sev: "CRITICAL", time: "Day 21 09:12", summary: "Parent OT controller BES-101-IO-CELL entered COMMS_LOSS. All 12 child rack sensors frozen.", wo: "WO-1039" }
+      { code: "SYS-301", sev: "CRITICAL", time: "Day 21 09:12", summary: "Parent OT controller BES-101-IO-CELL entered COMMS_LOSS. 12 child rack sensors offline.", wo: "WO-1039" }
     ],
-    diagCls: "comms",
-    diagHtml: "<strong>CONTROLLER COMMS LOSS:</strong> Parent Tier-3 controller BES-101-IO-CELL is not responding. Telemetry is frozen at the last valid reading (59.1%). Click BES-101-IO-CELL in the breadcrumb to inspect controller diagnostics.",
     series: [59.3,59.4,59.2,59.5,59.4,59.1,59.3,59.6,59.4,59.2,59.5,59.3,59.1,59.2,59.4,59.3,59.1,59.2,59.4,59.6,59.3,59.2,59.1,59.4,59.3,59.2,59.1,59.2,59.0,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1]
   },
   discrete_contact: {
-    label: "6. Discrete Contact (Gate)",
+    label: "7. Discrete Contact (Gate)",
     sensorId: "GATE-S-DOOR",
     name: "South Entry Gate Position Contact",
     unit: "state",
@@ -1016,23 +1028,19 @@ const SCENARIOS = {
     installText: "Day 1 (Never Inspected)",
     installSub: "Factory Install • PM every 365d",
     nextPmText: "Due Day 366",
-    nextPmSub: "340d remaining",
-    nextPmCls: "teal",
     thresholdMode: "DISCRETE",
     warnLow: null, critLow: null, warnHigh: null, critHigh: null,
     oemAlerts: [
-      { code: "SEC-202", sev: "WARNING", op: "GTE", value: 1, cond: "STATE = OPEN", desc: "Unscheduled gate opening detected outside active crew access window.", silenced: false }
+      { code: "SEC-202", sev: "WARNING", op: "GTE", value: 1, cond: "STATE = OPEN", desc: "Gate contact OPEN outside active crew access window.", silenced: false }
     ],
     usrRules: [],
     alerts: [],
-    diagCls: "",
-    diagHtml: "<strong>DISCRETE CONTACT NOMINAL:</strong> Contact reports CLOSED (0). No analog threshold bands apply; state transitions are evaluated directly against the PACS schedule.",
     series: [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
   }
 };
 
-let currentKey = "standby_nominal";
-let currentCadence = 15;
+let currentKey = "gusty_rpm";
+let currentCadence = 5;
 let showBands = true;
 let showOem = true;
 let showUsr = true;
@@ -1053,7 +1061,7 @@ function showToast(msg) {
   t.style.display = "block";
   document.getElementById("footerMsg").textContent = msg;
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => { t.style.display = "none"; }, 3400);
+  showToast._timer = setTimeout(() => { t.style.display = "none"; }, 3600);
 }
 
 function computeStats(s) {
@@ -1087,7 +1095,7 @@ function computeStats(s) {
     marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
   } else if (s.thresholdMode === "UPPER") {
     margin = s.warnHigh - cur;
-    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
+    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)} ${s.unit}`;
   } else if (s.thresholdMode === "BAND") {
     const mLow = cur - s.warnLow;
     const mHigh = s.warnHigh - cur;
@@ -1127,11 +1135,11 @@ function renderAll() {
     return b;
   };
   const sep = () => { const sp = document.createElement("span"); sp.className = "crumb-sep"; sp.textContent = "›"; return sp; };
-  bc.appendChild(makeCrumb("WindPark Plant", "Navigates MainWindow to SCADA Sensors tab (cleared filter). Sensor window stays open."));
+  bc.appendChild(makeCrumb("WindPark Plant", "MainWindow → SCADA Sensors tab (cleared filter). Sensor window stays open."));
   bc.appendChild(sep());
-  bc.appendChild(makeCrumb(s.tier2.label, `Opens ${s.tier2.target}. Sensor window stays open side-by-side.`));
+  bc.appendChild(makeCrumb(s.tier2.label, `Opens ${s.tier2.target} side-by-side.`));
   bc.appendChild(sep());
-  bc.appendChild(makeCrumb(`${s.tier3.id} [${s.tier3.state}]`, `Opens & focuses OtControllersWindow on ${s.tier3.id}. Sensor window stays open.`, s.tier3.cls));
+  bc.appendChild(makeCrumb(`${s.tier3.id} [${s.tier3.state}]`, `Opens & focuses OtControllersWindow on ${s.tier3.id}.`, s.tier3.cls));
   bc.appendChild(sep());
   const leaf = document.createElement("span");
   leaf.className = "crumb-leaf";
@@ -1144,12 +1152,14 @@ function renderAll() {
   else if (s.thresholdMode === "UPPER") card1Sub = `Warn >= ${s.warnHigh} ${s.unit} • Crit >= ${s.critHigh} ${s.unit}`;
   else if (s.thresholdMode === "BAND") card1Sub = `Nom ${s.warnLow.toFixed(2)}–${s.warnHigh.toFixed(2)} ${s.unit}`;
 
+  const sdDec = s.decimals === 3 ? 3 : (s.decimals === 0 ? 0 : 2);
+  const trDec = s.decimals === 3 ? 3 : (s.decimals === 0 ? 0 : 2);
   const trendText = stats.discrete
     ? `${stats.opens} transitions`
-    : `${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(s.decimals === 3 ? 3 : 2)} ${s.unit}/hr`;
+    : `${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(trDec)} ${s.unit}/hr`;
   const trendSub = stats.discrete
     ? `${stats.pctOpen.toFixed(1)}% window OPEN`
-    : `σ ${stats.std.toFixed(s.decimals === 3 ? 3 : 2)} • Margin ${stats.marginLabel}`;
+    : `σ ${stats.std.toFixed(sdDec)} • Margin ${stats.marginLabel}`;
   const card2Cls = (!stats.discrete && stats.margin !== null && stats.margin < 0) ? "warn" : "";
 
   document.getElementById("heroGrid").innerHTML = `
@@ -1159,7 +1169,7 @@ function renderAll() {
       <div class="hero-sub">${card1Sub}</div>
     </div>
     <div class="hero-card ${card2Cls}">
-      <div class="hero-k">Trend &amp; Early Warning</div>
+      <div class="hero-k">Trend &amp; Spread</div>
       <div class="hero-v ${card2Cls}">${trendText}</div>
       <div class="hero-sub">${trendSub}</div>
     </div>
@@ -1187,7 +1197,7 @@ function renderAll() {
     b.textContent = c.label;
     b.onclick = () => {
       currentCadence = c.ticks;
-      showToast(`Sampling cadence for ${s.sensorId} set to ${c.label} (${c.span} across 64 pts). Persisted in save.`);
+      showToast(`Sampling cadence for ${s.sensorId}: ${c.label} (${c.span} across 64 pts).`);
       renderAll();
     };
     cadStrip.appendChild(b);
@@ -1213,16 +1223,11 @@ function renderAll() {
       <div class="stat-box"><div class="sk">Min</div><div class="sv">${fmtVal(s, stats.min)}</div><div class="ss">Window low</div></div>
       <div class="stat-box"><div class="sk">Avg</div><div class="sv">${fmtVal(s, stats.avg)}</div><div class="ss">Mean of 64 pts</div></div>
       <div class="stat-box"><div class="sk">Max</div><div class="sv">${fmtVal(s, stats.max)}</div><div class="ss">Window peak</div></div>
-      <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">${stats.std.toFixed(s.decimals === 3 ? 3 : 2)}</div><div class="ss">Noise / spread</div></div>
-      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv ${Math.abs(stats.trendPerHr) > 1.5 ? 'warn' : ''}">${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(s.decimals === 3 ? 3 : 2)}</div><div class="ss">Linear slope</div></div>
+      <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">${stats.std.toFixed(sdDec)} ${s.unit}</div><div class="ss">Spread</div></div>
+      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv">${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(trDec)}</div><div class="ss">Window slope</div></div>
       <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv ${mCls}">${stats.marginLabel}</div><div class="ss">${stats.pctWarn.toFixed(0)}% pts in Warn+</div></div>
     `;
   }
-
-  // Diagnostic Banner
-  const db = document.getElementById("diagBanner");
-  db.className = "diag-banner " + s.diagCls;
-  db.innerHTML = s.diagHtml;
 
   // Legends
   const bl = document.getElementById("bandLegend");
@@ -1239,7 +1244,7 @@ function renderAll() {
       <span class="legend-chip"><span class="dot-sq warn"></span>Warn &le;${s.warnLow} / &ge;${s.warnHigh}</span>
       <span class="legend-chip"><span class="dot-sq crit"></span>Crit &le;${s.critLow} / &ge;${s.critHigh}</span>`;
   } else {
-    bl.innerHTML = `<span>Discrete Contact: 0 = CLOSED, 1 = OPEN (no analog status bands)</span>`;
+    bl.innerHTML = `<span>Discrete Contact: 0 = CLOSED, 1 = OPEN (no analog factory bands)</span>`;
   }
   const ol = document.getElementById("overlayLegend");
   ol.innerHTML = `<span class="legend-chip"><span class="swatch oem"></span>OEM (${s.oemAlerts.length})</span>
@@ -1252,8 +1257,8 @@ function renderAll() {
 
 function renderChart(s) {
   const svg = document.getElementById("chartSvg");
-  const W = 960, H = 222;
-  const padL = 56, padR = 86, padT = 14, padB = 22;
+  const W = 960, H = 264;
+  const padL = 56, padR = 92, padT = 14, padB = 22;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const data = s.series;
@@ -1275,7 +1280,7 @@ function renderChart(s) {
       for (const r of refs) { minY = Math.min(minY, r); maxY = Math.max(maxY, r); }
       if (s.thresholdMode === "LOWER") { minY = Math.min(minY, 0); maxY = Math.max(maxY, 75); }
     }
-    const pad = Math.max((maxY - minY) * 0.12, s.decimals === 3 ? 0.015 : 3);
+    const pad = Math.max((maxY - minY) * 0.12, s.decimals === 3 ? 0.015 : (s.decimals === 0 ? 45 : 3));
     minY -= pad; maxY += pad;
   }
 
@@ -1299,7 +1304,7 @@ function renderChart(s) {
     : s.statusCls === "warn" ? (isLight ? "#B45309" : "#F59E0B")
     : (isLight ? "#0F766E" : "#2DD4BF");
 
-  // Status Bands
+  // Factory Status Bands
   if (showBands && s.thresholdMode !== "DISCRETE") {
     if (s.thresholdMode === "LOWER") {
       out += bandRect(maxY, s.warnLow, nomFill);
@@ -1336,36 +1341,42 @@ function renderChart(s) {
     }
   }
 
-  // Threshold marker helper
-  const drawMarker = (val, color, label, dash) => {
-    if (val < minY || val > maxY) return;
-    const y = mapY(val);
-    out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="1.3" stroke-dasharray="${dash}" />`;
-    out += `<rect x="${padL + plotW + 4}" y="${(y - 7).toFixed(1)}" width="78" height="14" fill="${isLight ? '#FFFFFF' : '#0B1016'}" stroke="${color}" stroke-width="1" />`;
-    out += `<text x="${padL + plotW + 8}" y="${(y + 3).toFixed(1)}" fill="${color}" font-family="Consolas" font-size="9.5" font-weight="700">${label}</text>`;
-  };
-
+  // Collect right-edge markers & gently offset overlapping label pills
+  const markers = [];
   if (showBands && s.thresholdMode !== "DISCRETE") {
-    if (s.warnLow !== null) drawMarker(s.warnLow, "#F59E0B", `WARN ${s.warnLow}`, "2,3");
-    if (s.critLow !== null) drawMarker(s.critLow, "#F43F5E", `CRIT ${s.critLow}`, "2,3");
-    if (s.warnHigh !== null) drawMarker(s.warnHigh, "#F59E0B", `WARN ${s.warnHigh}`, "2,3");
-    if (s.critHigh !== null) drawMarker(s.critHigh, "#F43F5E", `CRIT ${s.critHigh}`, "2,3");
+    if (s.warnLow !== null) markers.push({ val: s.warnLow, color: "#F59E0B", label: `WARN ${s.warnLow}`, dash: "2,3" });
+    if (s.critLow !== null) markers.push({ val: s.critLow, color: "#F43F5E", label: `CRIT ${s.critLow}`, dash: "2,3" });
+    if (s.warnHigh !== null) markers.push({ val: s.warnHigh, color: "#F59E0B", label: `WARN ${s.warnHigh}`, dash: "2,3" });
+    if (s.critHigh !== null) markers.push({ val: s.critHigh, color: "#F43F5E", label: `CRIT ${s.critHigh}`, dash: "2,3" });
   }
   if (showOem && s.thresholdMode !== "DISCRETE") {
     for (const o of s.oemAlerts) {
       if (o.silenced) continue;
-      drawMarker(o.value, o.sev === "CRITICAL" ? "#F43F5E" : "#FB923C", o.code, "6,4");
+      markers.push({ val: o.value, color: o.sev === "CRITICAL" ? "#F43F5E" : "#FB923C", label: o.code, dash: "6,4" });
     }
   }
   if (showUsr && s.thresholdMode !== "DISCRETE") {
     for (const u of s.usrRules) {
       if (!u.enabled) continue;
-      drawMarker(u.value, "#38BDF8", `${u.id} ${u.value}`, "2,2");
+      markers.push({ val: u.value, color: "#38BDF8", label: `${u.id} ${u.value}`, dash: "2,2" });
     }
+  }
+  const visibleMarkers = markers
+    .filter(m => m.val >= minY && m.val <= maxY)
+    .map(m => ({ ...m, lineY: mapY(m.val), pillY: mapY(m.val) }))
+    .sort((a, b) => a.pillY - b.pillY);
+  for (let i = 1; i < visibleMarkers.length; i++) {
+    if (visibleMarkers[i].pillY - visibleMarkers[i - 1].pillY < 16) {
+      visibleMarkers[i].pillY = Math.min(padT + plotH - 7, visibleMarkers[i - 1].pillY + 16);
+    }
+  }
+  for (const m of visibleMarkers) {
+    out += `<line x1="${padL}" y1="${m.lineY.toFixed(1)}" x2="${padL + plotW}" y2="${m.lineY.toFixed(1)}" stroke="${m.color}" stroke-width="1.3" stroke-dasharray="${m.dash}" />`;
+    out += `<rect x="${padL + plotW + 4}" y="${(m.pillY - 7).toFixed(1)}" width="84" height="14" fill="${isLight ? '#FFFFFF' : '#0B1016'}" stroke="${m.color}" stroke-width="1" />`;
+    out += `<text x="${padL + plotW + 8}" y="${(m.pillY + 3).toFixed(1)}" fill="${m.color}" font-family="Consolas" font-size="9.5" font-weight="700">${m.label}</text>`;
   }
 
   // Data trace
-  let pts = "";
   if (s.thresholdMode === "DISCRETE") {
     const d = [];
     data.forEach((v, i) => {
@@ -1378,7 +1389,7 @@ function renderChart(s) {
     });
     out += `<path d="${d.join(" ")}" fill="none" stroke="${strokeMain}" stroke-width="2" />`;
   } else {
-    pts = data.map((v, i) => `${mapX(i).toFixed(1)},${mapY(v).toFixed(1)}`).join(" ");
+    const pts = data.map((v, i) => `${mapX(i).toFixed(1)},${mapY(v).toFixed(1)}`).join(" ");
     out += `<polyline points="${pts}" fill="none" stroke="${strokeMain}" stroke-width="2" stroke-linejoin="round" />`;
   }
   const lx = mapX(data.length - 1), ly = mapY(data[data.length - 1]);
@@ -1396,7 +1407,6 @@ function renderChart(s) {
 
   svg.innerHTML = out;
 
-  // Bind hover tooltip
   svg.onmousemove = (ev) => {
     const rect = svg.getBoundingClientRect();
     const sx = ((ev.clientX - rect.left) / rect.width) * W;
@@ -1410,7 +1420,7 @@ function renderChart(s) {
     const tip = document.getElementById("chartTooltip");
     tip.textContent = `${minsAgo === 0 ? "Now" : `-${minsAgo}m`} • ${fmtVal(s, data[idx])}`;
     tip.style.display = "block";
-    tip.style.left = Math.min(rect.width - 130, Math.max(8, ev.clientX - rect.left + 12)) + "px";
+    tip.style.left = Math.min(rect.width - 135, Math.max(8, ev.clientX - rect.left + 12)) + "px";
     tip.style.top = Math.max(6, ev.clientY - rect.top - 26) + "px";
   };
   svg.onmouseleave = () => {
@@ -1425,27 +1435,27 @@ function renderMonitorsTab(s) {
   const bg = document.getElementById("builtInGrid");
   if (s.thresholdMode === "LOWER") {
     bg.innerHTML = `
-      <div class="thresh-cell nom"><div class="tk">Nominal (ONLINE)</div><div class="tv">&gt; ${s.warnLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Healthy operating range</div></div>
-      <div class="thresh-cell warn"><div class="tk">Warning</div><div class="tv">&lt;= ${s.warnLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Badge turns Amber (no alarm raised)</div></div>
-      <div class="thresh-cell crit"><div class="tk">Critical</div><div class="tv">&lt;= ${s.critLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Badge turns Red (check HVAC / aux)</div></div>`;
+      <div class="thresh-cell nom"><div class="tk">Nominal (ONLINE)</div><div class="tv">&gt; ${s.warnLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Factory operating band</div></div>
+      <div class="thresh-cell warn"><div class="tk">Warning</div><div class="tv">&lt;= ${s.warnLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Badge Amber (no alarm)</div></div>
+      <div class="thresh-cell crit"><div class="tk">Critical</div><div class="tv">&lt;= ${s.critLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Badge Red (no alarm)</div></div>`;
   } else if (s.thresholdMode === "UPPER") {
     bg.innerHTML = `
-      <div class="thresh-cell nom"><div class="tk">Nominal (ONLINE)</div><div class="tv">&lt; ${s.warnHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Healthy operating range</div></div>
-      <div class="thresh-cell warn"><div class="tk">Warning</div><div class="tv">&gt;= ${s.warnHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Badge turns Amber</div></div>
-      <div class="thresh-cell crit"><div class="tk">Critical</div><div class="tv">&gt;= ${s.critHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Badge turns Red</div></div>`;
+      <div class="thresh-cell nom"><div class="tk">Nominal (ONLINE)</div><div class="tv">&lt; ${s.warnHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Factory operating band</div></div>
+      <div class="thresh-cell warn"><div class="tk">Warning</div><div class="tv">&gt;= ${s.warnHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Badge Amber (no alarm)</div></div>
+      <div class="thresh-cell crit"><div class="tk">Critical</div><div class="tv">&gt;= ${s.critHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Badge Red (no alarm)</div></div>`;
   } else if (s.thresholdMode === "BAND") {
     bg.innerHTML = `
-      <div class="thresh-cell nom"><div class="tk">Nominal Band</div><div class="tv">${s.warnLow.toFixed(2)} to ${s.warnHigh.toFixed(2)} ${s.unit}</div><div class="ts">Inside interconnection deadband</div></div>
-      <div class="thresh-cell warn"><div class="tk">Warning Band</div><div class="tv">&le; ${s.warnLow.toFixed(2)} or &ge; ${s.warnHigh.toFixed(2)}</div><div class="ts">Voltage regulation caution</div></div>
+      <div class="thresh-cell nom"><div class="tk">Nominal Band</div><div class="tv">${s.warnLow.toFixed(2)} to ${s.warnHigh.toFixed(2)} ${s.unit}</div><div class="ts">Interconnection deadband</div></div>
+      <div class="thresh-cell warn"><div class="tk">Warning Band</div><div class="tv">&le; ${s.warnLow.toFixed(2)} or &ge; ${s.warnHigh.toFixed(2)}</div><div class="ts">Badge Amber (no alarm)</div></div>
       <div class="thresh-cell crit"><div class="tk">Critical Band</div><div class="tv">&le; ${s.critLow.toFixed(2)} or &ge; ${s.critHigh.toFixed(2)}</div><div class="ts">Relay protection boundary</div></div>`;
   } else {
     bg.innerHTML = `
-      <div class="thresh-cell nom" style="grid-column:1 / -1;"><div class="tk">Discrete Contact</div><div class="tv">STATE = CLOSED (0) / OPEN (1)</div><div class="ts">No analog threshold range; state changes evaluated by PACS schedule and OEM monitors.</div></div>`;
+      <div class="thresh-cell nom" style="grid-column:1 / -1;"><div class="tk">Discrete Contact</div><div class="tv">STATE = CLOSED (0) / OPEN (1)</div><div class="ts">Binary state contact; no analog factory band.</div></div>`;
   }
 
   const ol = document.getElementById("oemList");
   if (s.oemAlerts.length === 0) {
-    ol.innerHTML = `<div class="empty-note">This sensor includes no pre-defined OEM monitors. Built-in status thresholds above still drive its ONLINE / WARNING / CRITICAL badge. Add custom USR-* alerts below if you want SCADA alarm entries.</div>`;
+    ol.innerHTML = `<div class="empty-note">0 pre-defined OEM monitors attached to ${s.sensorId}.</div>`;
   } else {
     ol.innerHTML = "";
     s.oemAlerts.forEach(o => {
@@ -1459,7 +1469,7 @@ function renderMonitorsTab(s) {
         <button class="btn small" type="button">${o.silenced ? "Re-Enable" : "Silence"}</button>`;
       row.querySelector("button").onclick = () => {
         o.silenced = !o.silenced;
-        showToast(`${o.code} ${o.silenced ? "silenced" : "re-enabled"} on ${s.sensorId}. Chart overlay updated.`);
+        showToast(`${o.code} ${o.silenced ? "silenced" : "re-enabled"} on ${s.sensorId}.`);
         renderAll();
       };
       ol.appendChild(row);
@@ -1469,7 +1479,7 @@ function renderMonitorsTab(s) {
   document.getElementById("usrUnit").textContent = s.unit;
   const ul = document.getElementById("usrList");
   if (s.usrRules.length === 0) {
-    ul.innerHTML = `<div class="empty-note">No custom USR-* alerts configured on this sensor yet.</div>`;
+    ul.innerHTML = `<div class="empty-note">0 custom USR-* alerts configured on ${s.sensorId}.</div>`;
   } else {
     ul.innerHTML = "";
     s.usrRules.forEach((u, idx) => {
@@ -1480,14 +1490,14 @@ function renderMonitorsTab(s) {
       row.innerHTML = `<span class="mono" style="font-weight:700;color:${sevCol};">${u.id}</span>
         <span class="mono">${opStr} ${u.value.toFixed(s.decimals)} ${s.unit}</span>
         <span class="mono" style="font-weight:700;color:${!u.enabled ? 'var(--muted)' : (u.triggered ? 'var(--amber)' : 'var(--teal)')};">${!u.enabled ? "DISABLED" : (u.triggered ? "TRIGGERED" : "ARMED")}</span>
-        <span style="color:var(--muted);">${u.label || "(No custom note)"}</span>
+        <span style="color:var(--muted);">${u.label || "(No note)"}</span>
         <span style="display:flex;gap:4px;">
           <button class="btn small" data-act="tog" type="button">Toggle</button>
           <button class="btn small" data-act="cpy" type="button">Copy to All</button>
           <button class="btn small" data-act="del" type="button">&times;</button>
         </span>`;
       row.querySelector("[data-act='tog']").onclick = () => { u.enabled = !u.enabled; renderAll(); };
-      row.querySelector("[data-act='cpy']").onclick = () => showToast(`Copied ${u.id} rule to all similar sensors across the plant.`);
+      row.querySelector("[data-act='cpy']").onclick = () => showToast(`Copied ${u.id} to all matching sensors.`);
       row.querySelector("[data-act='del']").onclick = () => { s.usrRules.splice(idx, 1); renderAll(); };
       ul.appendChild(row);
     });
@@ -1499,7 +1509,7 @@ function renderAlertsTab(s) {
   badge.textContent = s.alerts.length === 1 ? "1 ALERT" : `${s.alerts.length} ALERTS`;
   const al = document.getElementById("alertList");
   if (s.alerts.length === 0) {
-    al.innerHTML = `<div class="empty-note">No SCADA alarms recorded for ${s.sensorId}.</div>`;
+    al.innerHTML = `<div class="empty-note">0 SCADA alarms recorded for ${s.sensorId}.</div>`;
     return;
   }
   al.innerHTML = s.alerts.map(a => {
@@ -1558,19 +1568,21 @@ document.getElementById("themeBtn").onclick = e => {
 document.getElementById("usrAddBtn").onclick = () => {
   const s = activeScenario();
   const val = parseFloat(document.getElementById("usrVal").value);
-  if (Number.isNaN(val)) { showToast("Enter a valid numeric threshold value."); return; }
+  if (Number.isNaN(val)) { showToast("Numeric threshold value required."); return; }
   const op = document.getElementById("usrOp").value;
   const sev = document.getElementById("usrSev").value;
   const label = document.getElementById("usrLabel").value.trim();
   const code = `USR-${nextUsrSeq++}`;
   s.usrRules.push({ id: code, op, value: val, sev, label, enabled: true, triggered: false });
   document.getElementById("usrLabel").value = "";
-  showToast(`Added ${code} on ${s.sensorId}. Switch to Telemetry tab to see dotted sky-blue overlay.`);
+  showToast(`Added ${code} on ${s.sensorId}.`);
   renderAll();
 };
-document.getElementById("rebootBtn").onclick = () => showToast(`Remote power-cycle queued for ${activeScenario().sensorId}.`);
-document.getElementById("inspectBtn").onclick = () => showToast(`Opens DispatchOrderWindow pre-populated for ${activeScenario().sensorId}.`);
-document.getElementById("closeBtn").onclick = () => showToast("Closes this modeless SensorDetailWindow instance.");
+document.getElementById("rebootBtn").onclick = () => showToast(`REBOOT_SENSOR queued for ${activeScenario().sensorId}.`);
+document.getElementById("inspectBtn").onclick = () => showToast(`DispatchOrderWindow -> pw-sensor-inspect (No LOTO, $0, 25 min, SEN/INSP) for ${activeScenario().sensorId}.`);
+document.getElementById("testBtn").onclick = () => showToast(`DispatchOrderWindow -> pw-sensor-test (No LOTO, $250, 40 min, SEN/TEST) for ${activeScenario().sensorId}.`);
+document.getElementById("serviceBtn").onclick = () => showToast(`DispatchOrderWindow -> pw-sensor-service (LOTO, $800, 60 min, SEN/SERV) for ${activeScenario().sensorId}.`);
+document.getElementById("closeBtn").onclick = () => showToast(`Closes ${activeScenario().sensorId} SensorDetailWindow.`);
 
 renderAll();
 </script>
