@@ -1,6 +1,8 @@
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
+using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
@@ -236,5 +238,147 @@ public sealed class BessMasterControlAndThermalTests
         Assert.Equal(40.0, rules.ThermalAutoPauseTempC);
         Assert.Equal(BessThermalLoopMode.AUTO_RUN, rules.ThermalLoopMode);
         Assert.Equal(0.90, migrated.State.PlantBessGrid.BessRoundTripEfficiencyRatio);
+    }
+
+    [Fact]
+    public void BessRackCoolantFlowSensor_ThresholdsAndModeAwareStatus_HandleStandbyFaultIdleOffLotoEolAndLegacySaves()
+    {
+        var bundle = LoadMapBundle("nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
+
+        ScadaSnapshot MakeSnapshot(PlantBessGridState plant) => new(
+            SchemaVersion: "0.4.0",
+            Tick: 10,
+            WeatherSite: baseWorld.WeatherSite,
+            TurbineFleet: baseWorld.TurbineFleet,
+            PlantBessGrid: plant,
+            WorkEmergency: baseWorld.WorkEmergency,
+            ActiveAlarms: [],
+            SystemHealth: [],
+            PlantKpis: new PlantKpis(0, 100, 0, 0, 0));
+
+        var baseRacks = baseWorld.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+        var baseAssets = baseWorld.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets();
+
+        // 1. Healthy STANDBY (60.0 / 59.4 / 58.8 / 58.2%) -> ONLINE with 45 / 25 lower-bound thresholds.
+        double[] standbyFlows = [60.0, 59.4, 58.8, 58.2];
+        var standbyRacks = baseRacks
+            .Select((r, idx) => r with { CoolantFlowPct = standbyFlows[idx % standbyFlows.Length] })
+            .ToList();
+        var standbyPlant = baseWorld.PlantBessGrid with
+        {
+            BessThermalLoopState = BessThermalLoopState.STANDBY,
+            EmsArbitrageRules = baseWorld.PlantBessGrid.SafeEmsRules with { ThermalLoopMode = BessThermalLoopMode.AUTO_RUN },
+            BessSubstationTelemetry = baseWorld.PlantBessGrid.SafeSubstationTelemetry with { BessRacks = standbyRacks }
+        };
+        var standbySensors = ScadaSensorStatusBuilder.BuildAllSensors(MakeSnapshot(standbyPlant))
+            .Where(static s => s.SensorId.EndsWith("-COOL-FLW", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.Equal(baseRacks.Count, standbySensors.Count);
+        foreach (var s in standbySensors)
+        {
+            Assert.Equal(ScadaSensorHealthLevel.ONLINE, s.HealthLevel);
+            Assert.Equal("ONLINE", s.StatusLabel);
+            Assert.Equal(45.0, s.WarningThreshold);
+            Assert.Equal(25.0, s.CriticalThreshold);
+            Assert.True(s.ThresholdIsLowerBound);
+        }
+
+        // 2. Degraded flow (42.0%) -> WARNING.
+        var warnRacks = baseRacks.Select(r => r with { CoolantFlowPct = 42.0 }).ToList();
+        var warnSnap = MakeSnapshot(standbyPlant with
+        {
+            BessSubstationTelemetry = standbyPlant.SafeSubstationTelemetry with { BessRacks = warnRacks }
+        });
+        var warnSensor = ScadaSensorStatusBuilder.FindSensorById(warnSnap, "BES-101-COOL-FLW");
+        Assert.NotNull(warnSensor);
+        Assert.Equal(ScadaSensorHealthLevel.WARNING, warnSensor!.HealthLevel);
+        Assert.Equal("WARNING", warnSensor.StatusLabel);
+
+        // 3. HVAC fault (22.0%) -> CRITICAL.
+        var faultRacks = baseRacks.Select(r => r with { CoolantFlowPct = 22.0 }).ToList();
+        var faultSnap = MakeSnapshot(standbyPlant with
+        {
+            BessThermalLoopState = BessThermalLoopState.FAULT,
+            BessSubstationTelemetry = standbyPlant.SafeSubstationTelemetry with { BessRacks = faultRacks }
+        });
+        var faultSensor = ScadaSensorStatusBuilder.FindSensorById(faultSnap, "BES-101-COOL-FLW");
+        Assert.NotNull(faultSensor);
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, faultSensor!.HealthLevel);
+        Assert.Equal("CRITICAL", faultSensor.StatusLabel);
+
+        // 4. Unplanned station-aux blackout (AUTO_RUN + OFF + 0%, not LOTO) -> CRITICAL.
+        var zeroRacks = baseRacks.Select(r => r with { CoolantFlowPct = 0.0 }).ToList();
+        var blackoutSnap = MakeSnapshot(standbyPlant with
+        {
+            BessThermalLoopState = BessThermalLoopState.OFF,
+            EmsArbitrageRules = standbyPlant.SafeEmsRules with { ThermalLoopMode = BessThermalLoopMode.AUTO_RUN },
+            BessSubstationTelemetry = standbyPlant.SafeSubstationTelemetry with { BessRacks = zeroRacks }
+        });
+        var blackoutSensor = ScadaSensorStatusBuilder.FindSensorById(blackoutSnap, "BES-101-COOL-FLW");
+        Assert.NotNull(blackoutSensor);
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, blackoutSensor!.HealthLevel);
+        Assert.Equal("CRITICAL", blackoutSensor.StatusLabel);
+
+        // 5. Intentional IDLE_OFF -> ONLINE / "OFF".
+        var idleOffSnap = MakeSnapshot(standbyPlant with
+        {
+            BessThermalLoopState = BessThermalLoopState.OFF,
+            EmsArbitrageRules = standbyPlant.SafeEmsRules with { ThermalLoopMode = BessThermalLoopMode.IDLE_OFF },
+            BessSubstationTelemetry = standbyPlant.SafeSubstationTelemetry with { BessRacks = zeroRacks }
+        });
+        var idleOffSensor = ScadaSensorStatusBuilder.FindSensorById(idleOffSnap, "BES-101-COOL-FLW");
+        Assert.NotNull(idleOffSensor);
+        Assert.Equal(ScadaSensorHealthLevel.ONLINE, idleOffSensor!.HealthLevel);
+        Assert.Equal("OFF", idleOffSensor.StatusLabel);
+
+        // 6. BES-001 LOTO locked -> ONLINE / "LOTO".
+        var lotoAssets = baseAssets
+            .Select(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                ? a with { BreakerClosed = false, LotoLocked = true }
+                : a)
+            .ToList();
+        var lotoSnap = MakeSnapshot(standbyPlant with
+        {
+            BessThermalLoopState = BessThermalLoopState.OFF,
+            ElectricalAssets = lotoAssets,
+            BessSubstationTelemetry = standbyPlant.SafeSubstationTelemetry with { BessRacks = zeroRacks }
+        });
+        var lotoSensor = ScadaSensorStatusBuilder.FindSensorById(lotoSnap, "BES-101-COOL-FLW");
+        Assert.NotNull(lotoSensor);
+        Assert.Equal(ScadaSensorHealthLevel.ONLINE, lotoSensor!.HealthLevel);
+        Assert.Equal("LOTO", lotoSensor.StatusLabel);
+
+        // 7. EOL-isolated rack -> ONLINE / "ISOLATED".
+        var eolRacks = baseRacks
+            .Select((r, idx) => idx == 0 ? r with { IsEolIsolated = true, CoolantFlowPct = 0.0 } : r)
+            .ToList();
+        var eolSnap = MakeSnapshot(standbyPlant with
+        {
+            BessSubstationTelemetry = standbyPlant.SafeSubstationTelemetry with { BessRacks = eolRacks }
+        });
+        var eolSensor = ScadaSensorStatusBuilder.FindSensorById(eolSnap, "BES-101-COOL-FLW");
+        Assert.NotNull(eolSensor);
+        Assert.Equal(ScadaSensorHealthLevel.ONLINE, eolSensor!.HealthLevel);
+        Assert.Equal("ISOLATED", eolSensor.StatusLabel);
+
+        // 8. Legacy save reconciliation: stale 60/30 thresholds project & heal to 45/25.
+        var legacyHealth = SensorCatalog.EnsureAllPlantSensors(baseWorld.PlantBessGrid.SensorHealth, 1, standbyRacks)
+            .Select(hr => string.Equals(hr.SensorId, "BES-101-COOL-FLW", StringComparison.OrdinalIgnoreCase)
+                ? hr with { WarningThreshold = 60.0, CriticalThreshold = 30.0, ThresholdIsLowerBound = true }
+                : hr)
+            .ToList();
+        var legacySnap = MakeSnapshot(standbyPlant with { SensorHealth = legacyHealth });
+        var projectedLegacy = ScadaSensorStatusBuilder.FindSensorById(legacySnap, "BES-101-COOL-FLW");
+        Assert.NotNull(projectedLegacy);
+        Assert.Equal(45.0, projectedLegacy!.WarningThreshold);
+        Assert.Equal(25.0, projectedLegacy.CriticalThreshold);
+        Assert.True(projectedLegacy.ThresholdIsLowerBound);
+
+        var healedHealth = SensorCatalog.EnsureAllPlantSensors(legacyHealth, 1, standbyRacks);
+        var healedRec = Assert.Single(healedHealth, static hr => string.Equals(hr.SensorId, "BES-101-COOL-FLW", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(45.0, healedRec.WarningThreshold);
+        Assert.Equal(25.0, healedRec.CriticalThreshold);
+        Assert.True(healedRec.ThresholdIsLowerBound);
     }
 }

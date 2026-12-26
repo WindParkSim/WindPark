@@ -124,9 +124,9 @@ public static partial class ScadaSensorStatusBuilder
         bool highStrain = hr?.HighMechanicalStrain ?? descriptor.HighMechanicalStrain;
         string strainDesc = hr?.StrainDescription ?? descriptor.StrainDescription;
         string unit = !string.IsNullOrEmpty(hr?.Unit) ? hr.Unit : descriptor.Unit;
-        double warnT = hr is not null ? hr.WarningThreshold : catThresholds.WarningThreshold;
-        double critT = hr is not null ? hr.CriticalThreshold : catThresholds.CriticalThreshold;
-        bool lowerBound = hr is not null ? hr.ThresholdIsLowerBound : catThresholds.IsLowerBound;
+        double warnT = catThresholds.WarningThreshold;
+        double critT = catThresholds.CriticalThreshold;
+        bool lowerBound = catThresholds.IsLowerBound;
         int recommendedIntervalDays = hr?.RecommendedServiceIntervalDays ?? descriptor.RecommendedServiceIntervalDays;
         string locationDisplay = ResolveLocationDisplay(hostEntityId);
         string resolvedComponentKey = !string.IsNullOrWhiteSpace(descriptor.ComponentKey)
