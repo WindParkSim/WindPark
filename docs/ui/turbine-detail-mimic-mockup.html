@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 4)</title>
+<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 5)</title>
 <style>
   /* Exact live Graphite Dark tokens from src/ui/Theme/ScadaTheme.Dark.xaml */
   :root {
@@ -52,6 +52,7 @@
     --loto-bar: #7E8B98;         /* ScadaLotoBarBrush */
     --loto-bg: #242930;          /* ScadaLotoBgBrush */
     --purple: #A855F7;           /* ScadaProceedBorderBrush */
+    --wind-pip: #EAB308;         /* Outer wind direction pip (yellow) */
     --backdrop: #0A0D10;
   }
 
@@ -102,6 +103,7 @@
     --loto-bar: #6E7A86;
     --loto-bg: #DFE4E8;
     --purple: #7E22CE;
+    --wind-pip: #CA8A04;
     --backdrop: #B8C2CC;
   }
 
@@ -476,26 +478,27 @@
   .alarm-pill.warn { border-color: var(--amber-bar); background: var(--amber-bg); color: var(--amber); }
   .alarm-pill.crit { border-color: var(--red-bar); background: var(--red-bg); color: var(--red); }
 
-  /* Single Canonical Fixed-Height 48px 2-Line ScadaStatusBar */
+  /* Exact Live In-Game ScadaStatusBar (TwoLineBanner, Height=48, BadgeWidth=128)
+     Outer background stays ScadaPanelBrush (NEVER solid-flooded); Border & badge follow ActiveCommandBrush */
   .status-banner {
     height: 48px;
-    background: var(--recessed);
-    border: 1px solid var(--border);
+    background: var(--panel);
+    border: 1px solid var(--nominal);
     display: flex;
     align-items: center;
-    padding: 0 10px;
+    padding: 4px 7px;
     gap: 10px;
     overflow: hidden;
     flex-shrink: 0;
   }
-  .status-banner.info { border-color: var(--accent); background: var(--accent-bg); }
-  .status-banner.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
-  .status-banner.crit { border-color: var(--red-bar); background: var(--estop-bg); }
-  .status-banner.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .status-banner.info { border-color: var(--accent); }
+  .status-banner.warn { border-color: var(--amber); }
+  .status-banner.crit { border-color: var(--red); }
+  .status-banner.loto { border-color: var(--loto-bar); }
   .status-banner-badge {
-    width: 132px;
+    width: 128px;
     flex-shrink: 0;
-    padding: 5px 6px;
+    padding: 2px 6px;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.35px;
@@ -504,12 +507,19 @@
     border: 1px solid var(--nominal);
     color: var(--nominal);
   }
-  .status-banner.info .status-banner-badge { background: var(--recessed); border-color: var(--accent); color: var(--accent); }
-  .status-banner.warn .status-banner-badge { background: var(--recessed); border-color: var(--amber-bar); color: var(--amber); }
-  .status-banner.crit .status-banner-badge { background: #450A0A; border-color: #FCA5A5; color: #FFFFFF; }
-  .status-banner.loto .status-banner-badge { background: var(--panel); border-color: var(--loto-bar); color: var(--loto); }
-  .status-banner-msg { flex: 1; font-size: 11px; color: var(--text); line-height: 1.32; overflow: hidden; }
-  .status-banner.crit .status-banner-msg { color: #FFFFFF; }
+  .status-banner.info .status-banner-badge { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .status-banner.warn .status-banner-badge { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .status-banner.crit .status-banner-badge { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .status-banner.loto .status-banner-badge { background: var(--loto-bg); border-color: var(--loto-bar); color: var(--loto-bar); }
+  .status-banner-msg {
+    flex: 1;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.32;
+    overflow: hidden;
+  }
 
   /* Persistent 1-Row Supervisory Command Strip */
   .actions-strip {
@@ -1018,8 +1028,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 4)</div>
-      <div class="mockup-subtitle">Graphite Dark &amp; WinCC Light · Single status bar · Flush horizontal tabs · <strong>Position</strong> tab with anemometer yaw compass · BESS-matched <strong>Controllers</strong> · Combined <strong>Maintenance</strong>.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 5)</div>
+      <div class="mockup-subtitle">Exact in-game <strong>ScadaStatusBar</strong> · Yellow / Blue / Green yaw compass pips · Unified <strong>Locked</strong> state (LOTO &amp; Emergency) · Graphite Dark &amp; WinCC Light.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -1102,7 +1112,7 @@
           <button class="menu-item" onclick="closeMenus(); showToast('Open Operator Handbook (F1)')"><span></span><span>Operator Handbook &amp; Quick Reference</span><span class="menu-shortcut">F1</span></button>
           <button class="menu-item" onclick="closeMenus(); showToast('Replay Screen Walkthrough')"><span></span><span>Replay Screen Walkthrough</span><span class="menu-shortcut"></span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up Rev 4 (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
+          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up Rev 5 (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
         </div>
       </div>
     </div>
@@ -1165,7 +1175,7 @@
 
       <!-- Pinned Footer -->
       <footer class="win-footer">
-        <div class="footer-hint mono" id="footerHint">Rev 4 layout: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Single ScadaStatusBar</div>
+        <div class="footer-hint mono" id="footerHint">Rev 5 layout: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Exact in-game ScadaStatusBar</div>
         <div class="footer-actions">
           <button class="btn" onclick="showToast('Open DispatchOrderWindow for selected turbine (mock-up)')">Open Dispatch...</button>
           <button class="btn" onclick="showToast('Open FarmExpansionWindow / Repower (mock-up)')">Repower / Upgrade...</button>
@@ -1339,7 +1349,7 @@ const SCENARIOS = {
   nominal: {
     label: "GENERATING", stateCls: "", hdrCls: "",
     bannerBadge: "NOMINAL", bannerCls: "",
-    bannerMsg: "Unit operating within OEM wind and thermal envelope. All 6 Tier-3 OT controllers online and reporting.",
+    bannerMsg: "Generating {mw} / {rated} MW ({rpm} RPM, Pitch {pitch}°). Breaker closed, interlocks clear.",
     breaker: "CLOSED", breakerCls: "nominal", plc: "6/6 OK", plcCls: "nominal",
     pwrRatio: 0.84, mvarRatio: 0.08, pf: 0.996, wind: 10.6, wakePct: 4.2, rpmRatio: 0.92, pitch: 1.8,
     yawAz: 242, windDir: 245, yawErr: -3.0, twist: 0.42, yawState: "Holding", yawTarget: "HOLDING", cmdYaw: 245, yawMode: "NORMAL",
@@ -1355,8 +1365,8 @@ const SCENARIOS = {
   },
   yaw_align: {
     label: "YAW UNTWIST", stateCls: "info", hdrCls: "",
-    bannerBadge: "YAW UNTWIST", bannerCls: "info",
-    bannerMsg: "Cable untwist active at 28.0 deg/min toward 0.00 turns neutral. Yaw PLC auto-realigns into wind before entering Parked.",
+    bannerBadge: "YAW UNTWIST", bannerCls: "",
+    bannerMsg: "Down-tower cable untwist active (+1.18 turns → 0.00, ~15 min left). Breaker open, rotor parked. Yaw PLC auto-realigns into wind before parking.",
     breaker: "OPEN (SEQ)", breakerCls: "info", plc: "6/6 OK", plcCls: "nominal",
     pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 9.2, wakePct: 0.0, rpmRatio: 0.0, pitch: 88.0,
     yawAz: 308, windDir: 256, yawErr: 52.0, twist: 1.18, yawState: "Untwisting", yawTarget: "UNTWISTING", cmdYaw: 256, yawMode: "UNTWIST",
@@ -1374,8 +1384,8 @@ const SCENARIOS = {
   },
   yaw_fault: {
     label: "YAW HOLD", stateCls: "warn", hdrCls: "state-warn",
-    bannerBadge: "YAW THERMAL PAUSE", bannerCls: "warn",
-    bannerMsg: "Yaw motor 98.6 °C (≥ 85.0 °C; tracking paused for cooldown). Yaw brake pad 3.4 mm (≤ 4.5 mm warning).",
+    bannerBadge: "YAW THERMAL HOLD", bannerCls: "warn",
+    bannerMsg: "Yaw motor 98.6 °C (tracking paused for cooldown). Yaw brake pad 3.4 mm (≤ 4.5 mm warning).",
     breaker: "CLOSED", breakerCls: "nominal", plc: "6/6 OK", plcCls: "nominal",
     pwrRatio: 0.62, mvarRatio: 0.05, pf: 0.994, wind: 11.4, wakePct: 6.1, rpmRatio: 0.85, pitch: 3.6,
     yawAz: 218, windDir: 249, yawErr: -31.0, twist: -0.94, yawState: "Thermal Hold", yawTarget: "THERMAL HOLD", cmdYaw: null, yawMode: "OVERHEAT",
@@ -1396,11 +1406,11 @@ const SCENARIOS = {
   },
   loto: {
     label: "LOTO ISOLATED", stateCls: "loto", hdrCls: "state-loto",
-    bannerBadge: "LOTO ISOLATED", bannerCls: "loto",
-    bannerMsg: "Electrical and mechanical LOTO engaged. MV breaker OPEN; yaw azimuth frozen (−44.0° drift).",
+    bannerBadge: "LOTO LOCKED", bannerCls: "loto",
+    bannerMsg: "LOTO engaged. Breaker open, holding brake set.",
     breaker: "OPEN (LOTO)", breakerCls: "loto", plc: "6/6 OK", plcCls: "nominal",
     pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 8.1, wakePct: 0.0, rpmRatio: 0.0, pitch: 88.0,
-    yawAz: 196, windDir: 240, yawErr: -44.0, twist: 0.65, yawState: "Locked (LOTO)", yawTarget: "LOCKED (LOTO)", cmdYaw: null, yawMode: "LOTO",
+    yawAz: 196, windDir: 240, yawErr: -44.0, twist: 0.65, yawState: "Locked", yawTarget: "LOCKED", cmdYaw: null, yawMode: "LOTO",
     yawPadMm: 11.8, yawMotC: 24.5, drvtC: 26.1, convC: 23.0, ambC: 20.4, ctDt: 0.0,
     lastSvc: "Day 142", compDue: "Day 172 (30d)", yawSvcDue: "Day 230 (88d)", yawDueDays: 88,
     alarms: [
@@ -1417,11 +1427,11 @@ const SCENARIOS = {
   },
   estop: {
     label: "E-STOP TRIPPED", stateCls: "crit", hdrCls: "state-crit",
-    bannerBadge: "UNIT EMERGENCY", bannerCls: "crit",
-    bannerMsg: "Emergency stop latched. Rotor feathered, holding brake engaged, MV breaker tripped. SYS ARM required after inspection.",
+    bannerBadge: "E-STOP LOCKOUT", bannerCls: "crit",
+    bannerMsg: "Unit locked out by Emergency Stop. Inspection: DONE  •  Mechanical Repair: DONE.",
     breaker: "TRIPPED", breakerCls: "red", plc: "5/6 FAULT", plcCls: "red",
     pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 14.2, wakePct: 0.0, rpmRatio: 0.0, pitch: 89.5,
-    yawAz: 255, windDir: 255, yawErr: 0.0, twist: 0.15, yawState: "Parked", yawTarget: "PARKED", cmdYaw: null, yawMode: "ESTOP",
+    yawAz: 255, windDir: 255, yawErr: 0.0, twist: 0.15, yawState: "Locked", yawTarget: "LOCKED", cmdYaw: null, yawMode: "ESTOP",
     yawPadMm: 10.1, yawMotC: 48.2, drvtC: 74.6, convC: 59.0, ambC: 24.0, ctDt: 3.1,
     lastSvc: "Day 140", compDue: "Day 170 (28d)", yawSvcDue: "Day 198 (56d)", yawDueDays: 56,
     alarms: [
@@ -1440,7 +1450,7 @@ const SCENARIOS = {
   hwrt: {
     label: "HWRT RAMPING", stateCls: "info", hdrCls: "",
     bannerBadge: "HWRT ACTIVE", bannerCls: "info",
-    bannerMsg: "High-wind ride-through engaged at 27.6 m/s (above 25.0 m/s cut-out). Output tapered to 54% rated.",
+    bannerMsg: "High-wind ride-through active (27.6 m/s). Generating {mw} / {rated} MW, blades pitched to 24.5°.",
     breaker: "CLOSED", breakerCls: "nominal", plc: "6/6 OK", plcCls: "nominal",
     pwrRatio: 0.54, mvarRatio: 0.22, pf: 0.928, wind: 27.6, wakePct: 1.8, rpmRatio: 0.72, pitch: 24.5,
     yawAz: 286, windDir: 288, yawErr: -2.0, twist: -0.35, yawState: "Moving", yawTarget: "MOVING", cmdYaw: 294, yawMode: "NORMAL",
@@ -1516,26 +1526,22 @@ function computeLive(m, sc) {
   return { mw, mvar, rpm, wind: sc.wind, ctDt, drvtC, convC, htcOn };
 }
 
-/* Static SVG Yaw Compass with outer inward-pointing anemometer wind arrow pip (Position tab) */
+/* Static SVG Yaw Compass — Yellow outer wind pip, Blue inner commanded pip, Green nacelle (Position tab) */
 function buildYawCompassSvg(m, sc, cmdYawDeg) {
   const cx = 120, cy = 114, r = 74;
-  const col = sc.yawMode === "OVERHEAT" ? "var(--amber)" :
-              sc.yawMode === "UNTWIST"  ? "var(--accent)" :
-              sc.yawMode === "LOTO"     ? "var(--loto)" :
-              sc.yawMode === "ESTOP"    ? "var(--red)" :
-              sc.yawState === "Moving"  ? "var(--accent)" : "var(--nominal)";
-  // Outer wind arrow pip pointing INWARD at turbine anemometer heading
+  // 1) Outer wind direction arrow pip pointing INWARD — YELLOW
   const windPip = `<g transform="translate(${cx},${cy}) rotate(${sc.windDir})">
-      <line x1="0" y1="${-(r + 16)}" x2="0" y2="${-(r + 2)}" stroke="var(--accent)" stroke-width="2" />
-      <polygon points="0,${-(r + 1)} -6,${-(r + 13)} 6,${-(r + 13)}" fill="var(--accent)" />
+      <line x1="0" y1="${-(r + 16)}" x2="0" y2="${-(r + 2)}" stroke="var(--wind-pip)" stroke-width="2" />
+      <polygon points="0,${-(r + 1)} -6,${-(r + 13)} 6,${-(r + 13)}" fill="var(--wind-pip)" />
     </g>`;
-  // Commanded yaw heading marker tick on ring (if actively commanded)
+  // 2) Inner commanded yaw position arrow pip pointing inward on inner ring — BLUE
   const cmdMarker = (cmdYawDeg !== null && cmdYawDeg !== undefined)
     ? `<g transform="translate(${cx},${cy}) rotate(${cmdYawDeg})">
-         <line x1="0" y1="${-(r - 1)}" x2="0" y2="${-(r - 14)}" stroke="var(--amber)" stroke-width="2" stroke-dasharray="2 2" />
-         <polygon points="0,${-(r - 14)} -4,${-(r - 8)} 4,${-(r - 8)}" fill="var(--amber)" />
+         <line x1="0" y1="${-(r - 1)}" x2="0" y2="${-(r - 13)}" stroke="var(--accent)" stroke-width="2" />
+         <polygon points="0,${-(r - 15)} -5,${-(r - 6)} 5,${-(r - 6)}" fill="var(--accent)" />
        </g>`
     : "";
+  // 3) Current nacelle position — GREEN
   return `<svg viewBox="0 0 240 232" style="width:228px;height:220px;display:block;margin:0 auto;">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="var(--border)" stroke-width="1.3" />
     <circle cx="${cx}" cy="${cy}" r="${r - 18}" fill="none" stroke="var(--border-minor)" stroke-dasharray="3 3" />
@@ -1545,15 +1551,14 @@ function buildYawCompassSvg(m, sc, cmdYawDeg) {
     <text x="22" y="${cy + 3}" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="var(--secondary)">W 270°</text>
     ${windPip}
     ${cmdMarker}
-    <!-- Nacelle Heading -->
+    <!-- Current Nacelle Heading (Green) -->
     <g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
-      <rect x="-8" y="-38" width="16" height="50" fill="${col}" opacity="0.28" stroke="${col}" stroke-width="1.5" />
-      <line x1="-22" y1="-38" x2="22" y2="-38" stroke="${col}" stroke-width="3" />
-      <polygon points="0,-48 -5,-38 5,-38" fill="${col}" />
+      <rect x="-8" y="-38" width="16" height="50" fill="var(--nominal)" opacity="0.28" stroke="var(--nominal)" stroke-width="1.5" />
+      <line x1="-22" y1="-38" x2="22" y2="-38" stroke="var(--nominal)" stroke-width="3" />
+      <polygon points="0,-48 -5,-38 5,-38" fill="var(--nominal)" />
     </g>
-    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--panel)" stroke="${col}" stroke-width="1.5" />
-    <rect x="6" y="218" width="228" height="12" fill="transparent" />
-    <text x="${cx}" y="228" text-anchor="middle" font-family="Consolas,monospace" font-size="9" font-weight="700" fill="var(--accent)">${m.uid} ANEMOMETER: ${sc.windDir}° · ${sc.wind.toFixed(1)} m/s</text>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--panel)" stroke="var(--nominal)" stroke-width="1.5" />
+    <text x="${cx}" y="228" text-anchor="middle" font-family="Consolas,monospace" font-size="9" font-weight="700" fill="var(--wind-pip)">${m.uid} ANEMOMETER: ${sc.windDir}° · ${sc.wind.toFixed(1)} m/s</text>
   </svg>`;
 }
 
@@ -1790,17 +1795,15 @@ function renderSubpage(m, sc) {
     const cmdYawDeg = sc.cmdYaw !== null ? ((sc.cmdYaw + (sc.yawMode === "NORMAL" ? st.wakeDeg : 0) + 360) % 360) : null;
     const cmdYawDisplay = sc.yawMode === "UNTWIST"
       ? `0.00t → ${cmdYawDeg}°`
-      : sc.yawMode === "LOTO"
-        ? "— (Frozen)"
+      : (sc.yawMode === "LOTO" || sc.yawMode === "ESTOP")
+        ? "— (Locked)"
         : sc.yawMode === "OVERHEAT"
           ? "— (Thermal Hold)"
-          : sc.yawMode === "ESTOP"
-            ? "— (Parked)"
-            : (st.wakeDeg !== 0 ? `${cmdYawDeg}° (${st.wakeDeg > 0 ? '+' : ''}${st.wakeDeg}° wake)` : `${cmdYawDeg}°`);
+          : (st.wakeDeg !== 0 ? `${cmdYawDeg}° (${st.wakeDeg > 0 ? '+' : ''}${st.wakeDeg}° wake)` : `${cmdYawDeg}°`);
     const yawStatePillCls = sc.yawState === "Thermal Hold" ? "amber" :
                             (sc.yawState === "Moving" || sc.yawState === "Untwisting") ? "info" :
-                            sc.yawState === "Locked (LOTO)" ? "loto" :
-                            sc.yawState === "Parked" ? "red" : "nominal";
+                            sc.yawMode === "ESTOP" ? "red" :
+                            sc.yawState === "Locked" ? "loto" : "nominal";
     html = `
       <div class="grid-2">
         <div class="card ${sc.yawMode === 'OVERHEAT' ? 'warn' : sc.yawMode === 'LOTO' ? 'loto' : ''}">
@@ -1810,8 +1813,8 @@ function renderSubpage(m, sc) {
           </div>
           ${buildYawCompassSvg(m, sc, cmdYawDeg)}
           <div style="display:flex;justify-content:center;gap:12px;font-size:9.5px;color:var(--secondary);margin:2px 0 6px;">
-            <span><strong style="color:var(--accent);">▼</strong> Wind In (${sc.windDir}°)</span>
-            ${cmdYawDeg !== null ? `<span><strong style="color:var(--amber);">▲</strong> Commanded (${cmdYawDeg}°)</span>` : ""}
+            <span><strong style="color:var(--wind-pip);">▼</strong> Wind In (${sc.windDir}°)</span>
+            ${cmdYawDeg !== null ? `<span><strong style="color:var(--accent);">▼</strong> Commanded (${cmdYawDeg}°)</span>` : ""}
             <span><strong style="color:var(--nominal);">■</strong> Nacelle (${sc.yawAz}°)</span>
           </div>
           <div class="grid-2">
@@ -2313,10 +2316,16 @@ function renderAll() {
   pill.textContent = `${sc.alarms.length} ACTIVE ${sc.alarms.length === 1 ? "ALARM" : "ALARMS"}`;
   pill.className = "alarm-pill mono" + (sc.stateCls === "crit" ? " crit" : sc.stateCls === "warn" ? " warn" : "");
 
+  const live = computeLive(m, sc);
+  const formattedMsg = sc.bannerMsg
+    .replace("{mw}", live.mw.toFixed(2))
+    .replace("{rated}", m.mw.toFixed(1))
+    .replace("{rpm}", live.rpm.toFixed(1))
+    .replace("{pitch}", sc.pitch.toFixed(1));
   const sb = document.getElementById("statusBanner");
   sb.className = "status-banner" + (sc.bannerCls ? " " + sc.bannerCls : "");
   document.getElementById("statusBannerBadge").textContent = sc.bannerBadge;
-  document.getElementById("statusBannerMsg").textContent = sc.bannerMsg;
+  document.getElementById("statusBannerMsg").textContent = formattedMsg;
 
   // Fix #4: Exact live ACTION_BTN stateful markers on Park / Run / LOTO ON / LOTO OFF / E-Stop
   const bPark = document.getElementById("btnPark");
