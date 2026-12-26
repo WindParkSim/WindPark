@@ -22,9 +22,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (1)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | `BL-093` ✅, `BL-135` ✅, `BL-141` ✅ |
 
 ---
 
@@ -32,6 +34,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-156`](docs/backlog/BL-156.md) | 🔵 Medium | Medium | **Standardize Existing Tier-4 Sensor Display Names to Format A** | Deps: `BL-094` |
 | [`BL-155`](docs/backlog/BL-155.md) | ⚪ Low | Medium | **Dynamic ATS / Station Auxiliary Bus Load Aggregation (HVAC, Heaters, Cooling & Float Charge)** | — |
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** | — |
 | [`BL-152`](docs/backlog/BL-152.md) | 🔵 Medium | High | **Refactor Save Slot & Map Selection Menu (Unified Flow, 2.5D/State Iconography, Full-Buildout Field Preview & Save Management)** | — |
@@ -52,7 +55,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` |
-| [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` ✅, `BL-135` ✅, `BL-141` ✅ |
 | [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Medium | **Revisit Hover Tooltip Design, Placement & Contextual Help Concepts** | — |
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` |

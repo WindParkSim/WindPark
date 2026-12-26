@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA - SensorDetailWindow Mock-Up (BL-094 Rev 1)</title>
+<style>
+  :root {
+    --bg: #0B1016;
+    --panel: #131B24;
+    --panel-alt: #1A2430;
+    --recessed: #0E151E;
+    --menu-bg: #101720;
+    --border: #263445;
+    --border-minor: #1F2C3B;
+    --btn-bg: #1E2A38;
+    --btn-border: #33465C;
+    --btn-hover-bg: #29394C;
+    --btn-hover-border: #4B637E;
+    --text: #E6EDF3;
+    --text-bright: #F8FAFC;
+    --muted: #8B9EB0;
+    --muted-dim: #64748B;
+    --teal: #2DD4BF;
+    --teal-bg: #142F36;
+    --teal-band: rgba(34, 197, 94, 0.14);
+    --amber: #F59E0B;
+    --amber-bg: #2B210B;
+    --amber-band: rgba(245, 158, 11, 0.16);
+    --red: #F43F5E;
+    --red-bg: #2E141B;
+    --red-band: rgba(244, 63, 94, 0.18);
+    --sky: #38BDF8;
+    --sky-bg: #0E2A3F;
+    --loto: #9CA3AF;
+    --loto-bg: #20252D;
+    --purple: #A855F7;
+    --grid-line: rgba(139, 158, 176, 0.16);
+    --backdrop: #06090D;
+  }
+
+  body.light-theme {
+    --bg: #EEF2F6;
+    --panel: #FFFFFF;
+    --panel-alt: #F4F7FA;
+    --recessed: #E5EBF2;
+    --menu-bg: #F8FAFC;
+    --border: #CBD5E1;
+    --border-minor: #DCE3EC;
+    --btn-bg: #F1F5F9;
+    --btn-border: #B6C4D4;
+    --btn-hover-bg: #E2E8F0;
+    --btn-hover-border: #64748B;
+    --text: #0F172A;
+    --text-bright: #020617;
+    --muted: #475569;
+    --muted-dim: #64748B;
+    --teal: #0F766E;
+    --teal-bg: #CCFBF1;
+    --teal-band: rgba(16, 185, 129, 0.14);
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+    --amber-band: rgba(245, 158, 11, 0.16);
+    --red: #BE123C;
+    --red-bg: #FFE4E6;
+    --red-band: rgba(244, 63, 94, 0.14);
+    --sky: #0369A1;
+    --sky-bg: #E0F2FE;
+    --loto: #4B5563;
+    --loto-bg: #E5E7EB;
+    --purple: #7E22CE;
+    --grid-line: rgba(71, 85, 105, 0.16);
+    --backdrop: #CBD5E1;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--backdrop);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .mono {
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* External mock-up review toolbar */
+  .mockup-bar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    background: #0A0F16;
+    border-bottom: 1px solid #263445;
+    padding: 9px 18px;
+    color: #E6EDF3;
+  }
+  .mockup-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 7px;
+  }
+  .mockup-title { font-size: 13px; font-weight: 700; color: #F8FAFC; letter-spacing: 0.3px; }
+  .mockup-subtitle { font-size: 11px; color: #8B9EB0; }
+  .scenario-strip { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .scenario-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #8B9EB0;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+  }
+  .mock-btn {
+    background: #1E2A38;
+    border: 1px solid #33465C;
+    color: #E6EDF3;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .mock-btn:hover { background: #29394C; border-color: #4B637E; }
+  .mock-btn.active { border: 1.5px solid #2DD4BF; background: #142F36; color: #F8FAFC; }
+
+  /* Canvas stage holding the 1020x686 simulated window */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 14px 36px;
+    gap: 12px;
+  }
+  .win-frame {
+    width: 1020px;
+    height: 686px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Simulated OS title bar */
+  .os-titlebar {
+    height: 26px;
+    background: #0D141C;
+    border-bottom: 1px solid var(--border-minor);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 0 10px;
+    font-size: 11px;
+    color: #CBD5E1;
+    flex-shrink: 0;
+  }
+  body.light-theme .os-titlebar { background: #E2E8F0; color: #0F172A; }
+  .os-win-controls { display: flex; gap: 10px; font-size: 11px; color: var(--muted); }
+
+  /* SCADA Menu bar */
+  .menubar {
+    height: 24px;
+    background: var(--menu-bg);
+    border-bottom: 1px solid var(--border-minor);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .menubar span { cursor: default; padding: 2px 4px; }
+  .menubar span:hover { background: var(--btn-hover-bg); }
+  .menubar .menu-meta { margin-left: auto; font-size: 10px; color: var(--muted); }
+
+  /* 3-Row Window Shell */
+  .win-body-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 10px;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  /* Header Card */
+  .header-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 8px 11px;
+    display: grid;
+    grid-template-columns: 108px 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .status-box {
+    border: 1.5px solid var(--teal);
+    background: var(--teal-bg);
+    color: var(--teal);
+    padding: 7px 6px;
+    text-align: center;
+    font-family: "Consolas", monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .status-box.warn { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
+  .status-box.crit { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+  .status-box.comms { border-color: var(--sky); background: var(--sky-bg); color: var(--sky); }
+  .status-box.loto { border-color: var(--loto); background: var(--loto-bg); color: var(--loto); }
+
+  .hdr-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .hdr-name { font-size: 15px; font-weight: 700; color: var(--text-bright); }
+  .hdr-format-tag {
+    font-size: 9.5px;
+    font-family: "Consolas", monospace;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    background: var(--recessed);
+    color: var(--muted);
+  }
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+  }
+  .crumb-btn {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 1px 6px;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .crumb-btn:hover { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); }
+  .crumb-btn.ctrl-warn { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
+  .crumb-btn.ctrl-crit { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+  .crumb-btn.ctrl-comms { border-color: var(--sky); color: var(--sky); background: var(--sky-bg); }
+  .crumb-sep { color: var(--muted-dim); font-size: 11px; user-select: none; }
+  .crumb-leaf {
+    padding: 1px 6px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .hdr-reading {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    text-align: right;
+    min-width: 112px;
+  }
+  .hdr-reading .k { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
+  .hdr-reading .v { font-size: 15px; font-weight: 700; color: var(--text-bright); }
+  .hdr-reading .v.warn { color: var(--amber); }
+  .hdr-reading .v.crit { color: var(--red); }
+  .hdr-reading .v.comms { color: var(--sky); }
+
+  /* Buttons */
+  .btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.selected { border: 1.5px solid var(--teal); background: var(--teal-bg); color: var(--text-bright); }
+  .btn.cadence { padding: 3px 8px; font-family: "Consolas", monospace; font-size: 10.5px; min-width: 34px; }
+  .btn.caps { text-transform: uppercase; letter-spacing: 0.4px; }
+  .btn.small { padding: 2px 7px; font-size: 10px; }
+
+  /* Flush Tab Strip */
+  .tabs-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  .tab-btn {
+    background: var(--menu-bg);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 14px;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .tab-btn:hover { background: var(--btn-hover-bg); color: var(--text); }
+  .tab-btn.active {
+    background: var(--panel);
+    color: var(--text-bright);
+    border-top: 2px solid var(--teal);
+    padding-top: 5px;
+    margin-bottom: -1px;
+    padding-bottom: 7px;
+  }
+  .tab-panel {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: 9px 10px;
+    overflow-y: auto;
+    min-height: 0;
+    display: none;
+  }
+  .tab-panel.active { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Thin dark scrollbar */
+  .tab-panel::-webkit-scrollbar { width: 8px; }
+  .tab-panel::-webkit-scrollbar-track { background: var(--bg); }
+  .tab-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* 4-Card Hero Strip inside Tab 1 */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .hero-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    min-width: 0;
+  }
+  .hero-card.warn { border-color: var(--amber); background: linear-gradient(0deg, var(--amber-bg), var(--panel)); }
+  .hero-card.crit { border-color: var(--red); background: linear-gradient(0deg, var(--red-bg), var(--panel)); }
+  .hero-card.comms { border-color: var(--sky); background: linear-gradient(0deg, var(--sky-bg), var(--panel)); }
+  .hero-k {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero-v {
+    font-family: "Consolas", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero-v.warn { color: var(--amber); }
+  .hero-v.crit { color: var(--red); }
+  .hero-v.comms { color: var(--sky); }
+  .hero-v.teal { color: var(--teal); }
+  .hero-sub {
+    font-family: "Consolas", monospace;
+    font-size: 9.8px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Primary Card */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .card-hdr {
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .card-sub { font-size: 10.5px; color: var(--muted); margin-top: -3px; }
+
+  /* Chart Controls Bar */
+  .chart-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 5px 8px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 4px; }
+  .ctrl-label { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-right: 3px; letter-spacing: 0.35px; }
+  .span-pill {
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding-left: 6px;
+    border-left: 1px solid var(--border);
+    margin-left: 4px;
+  }
+  .chk-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 2px 5px;
+    border: 1px solid transparent;
+    user-select: none;
+  }
+  .chk-toggle:hover { background: var(--panel-alt); border-color: var(--border); }
+  .chk-toggle input { accent-color: var(--teal); margin: 0; cursor: pointer; }
+  .swatch { display: inline-block; width: 10px; height: 6px; }
+  .swatch.band { background: rgba(245, 158, 11, 0.55); border: 1px solid var(--amber); }
+  .swatch.oem { border-top: 2px dashed var(--red); height: 0; width: 12px; }
+  .swatch.usr { border-top: 2px dotted var(--sky); height: 0; width: 12px; }
+
+  /* Chart well + legend */
+  .chart-well {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    height: 222px;
+    position: relative;
+  }
+  .chart-well svg { width: 100%; height: 100%; display: block; }
+  .chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: #0B1016;
+    border: 1px solid var(--teal);
+    padding: 4px 7px;
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    color: #E6EDF3;
+    display: none;
+    white-space: nowrap;
+    z-index: 20;
+  }
+  body.light-theme .chart-tooltip { background: #FFFFFF; color: #0F172A; }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .legend-items { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .legend-chip { display: inline-flex; align-items: center; gap: 4px; }
+  .dot-sq { width: 9px; height: 9px; display: inline-block; border: 1px solid rgba(255,255,255,0.2); }
+  .dot-sq.nom { background: var(--teal-band); border-color: #22C55E; }
+  .dot-sq.warn { background: var(--amber-band); border-color: var(--amber); }
+  .dot-sq.crit { background: var(--red-band); border-color: var(--red); }
+
+  /* 6-Stat Strip */
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .stat-box {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 5px 8px;
+  }
+  .stat-box .sk { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.35px; }
+  .stat-box .sv { font-family: "Consolas", monospace; font-size: 12.5px; font-weight: 700; color: var(--text-bright); margin-top: 1px; }
+  .stat-box .sv.warn { color: var(--amber); }
+  .stat-box .sv.crit { color: var(--red); }
+  .stat-box .sv.teal { color: var(--teal); }
+  .stat-box .ss { font-family: "Consolas", monospace; font-size: 9.2px; color: var(--muted); margin-top: 1px; }
+
+  /* Diagnostic Banner */
+  .diag-banner {
+    background: var(--recessed);
+    border: 1px solid var(--teal);
+    padding: 7px 10px;
+    font-size: 11.2px;
+    color: var(--text);
+  }
+  .diag-banner.warn { border-color: var(--amber); background: var(--amber-bg); }
+  .diag-banner.crit { border-color: var(--red); background: var(--red-bg); }
+  .diag-banner.comms { border-color: var(--sky); background: var(--sky-bg); }
+  .diag-banner strong { font-family: "Consolas", monospace; }
+
+  /* Tab 2 Tables & Rows */
+  .thresh-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .thresh-cell {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 7px 9px;
+  }
+  .thresh-cell.nom { border-left: 3px solid #22C55E; }
+  .thresh-cell.warn { border-left: 3px solid var(--amber); }
+  .thresh-cell.crit { border-left: 3px solid var(--red); }
+  .thresh-cell .tk { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .thresh-cell .tv { font-family: "Consolas", monospace; font-size: 13px; font-weight: 700; color: var(--text-bright); margin-top: 2px; }
+  .thresh-cell .ts { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .rule-row {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 6px 9px;
+    display: grid;
+    grid-template-columns: 74px 104px 72px 1fr auto;
+    gap: 8px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .rule-row.silenced { border-color: var(--amber); opacity: 0.85; }
+  .rule-form {
+    display: grid;
+    grid-template-columns: 142px 76px 46px 98px 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .rule-form select, .rule-form input {
+    background: var(--recessed);
+    color: var(--text);
+    border: 1px solid var(--btn-border);
+    padding: 4px 6px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    border-radius: 0;
+  }
+  .empty-note {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 9px 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Tab 3 Unified BL-093 Long Alarm Cards */
+  .alarm-card {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--amber);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .alarm-card.crit { border-left-color: var(--red); background: var(--red-bg); }
+  .alarm-card.warn { border-left-color: var(--amber); background: var(--amber-bg); }
+  .alarm-card.info { border-left-color: var(--sky); }
+  .alarm-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    gap: 8px;
+  }
+  .alarm-code { font-weight: 700; }
+  .alarm-summary { font-size: 11.5px; color: var(--text); }
+  .alarm-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .pill {
+    font-family: "Consolas", monospace;
+    font-size: 9.8px;
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .pill.link { color: var(--text); cursor: pointer; }
+  .pill.link:hover { border-color: var(--btn-hover-border); background: var(--btn-hover-bg); }
+
+  /* Pinned Footer */
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+  .footer-msg {
+    flex: 1;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Toast for clickable 4-tier breadcrumb preview */
+  .toast {
+    position: absolute;
+    bottom: 52px;
+    right: 16px;
+    background: #0F172A;
+    border: 1px solid var(--teal);
+    color: #F8FAFC;
+    padding: 7px 11px;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    max-width: 460px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    display: none;
+    z-index: 50;
+  }
+  .design-notes {
+    width: 1020px;
+    background: #101720;
+    border: 1px solid #263445;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: #8B9EB0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .design-notes strong { color: #2DD4BF; font-family: "Consolas", monospace; font-size: 10.5px; }
+</style>
+</head>
+<body>
+
+<div class="mockup-bar">
+  <div class="mockup-bar-top">
+    <div>
+      <div class="mockup-title">WindPark SCADA &mdash; SensorDetailWindow Interactive Mock-Up (BL-094 Rev 1)</div>
+      <div class="mockup-subtitle">Locked 1020&times;686 modeless console &bull; Option B (Hero Strip in Tab 1) &bull; Format A sensor naming &bull; Source of truth pending approval</div>
+    </div>
+    <button class="mock-btn" id="themeBtn" type="button">Theme: Dark</button>
+  </div>
+  <div class="scenario-strip" id="scenarioStrip">
+    <span class="scenario-label">Scenarios:</span>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="win-frame" id="winFrame">
+    <div class="os-titlebar">
+      <span>WindPark SCADA - Sensor Diagnostics &amp; Telemetry</span>
+      <div class="os-win-controls"><span>&minus;</span><span>&square;</span><span>&times;</span></div>
+    </div>
+    <div class="menubar">
+      <span><u>F</u>ile</span>
+      <span><u>T</u>abs</span>
+      <span><u>H</u>elp</span>
+      <span class="menu-meta mono" id="windowModeMeta">Modeless &bull; 1020 &times; 686 &bull; Walkthrough: sensor-detail</span>
+    </div>
+
+    <div class="win-body-shell">
+      <!-- COMPACT PINNED HEADER WITH CLICKABLE 4-TIER OT BREADCRUMB -->
+      <div class="header-card">
+        <div class="status-box" id="hdrStatus">ONLINE</div>
+        <div style="min-width:0;">
+          <div class="hdr-title-row">
+            <span class="hdr-name" id="hdrName">BESS Rack #1 Glycol Coolant Flow Sensor</span>
+            <span class="hdr-format-tag" id="hdrFormatTag">Format A</span>
+          </div>
+          <div class="breadcrumb" id="breadcrumb"></div>
+        </div>
+        <div class="hdr-reading">
+          <div class="k">READING</div>
+          <div class="v mono" id="hdrReading">59.4%</div>
+        </div>
+        <button class="btn" id="watchBtn" type="button">&#9734; Watch Sensor</button>
+      </div>
+
+      <!-- 3 FLUSH TABS -->
+      <div class="tabs-wrap">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="0" type="button">Telemetry</button>
+          <button class="tab-btn" data-tab="1" type="button">Monitors &amp; Thresholds</button>
+          <button class="tab-btn" data-tab="2" type="button">Alerts History</button>
+        </div>
+
+        <!-- TAB 0: TELEMETRY -->
+        <div class="tab-panel active" id="tab-0">
+          <div class="hero-grid" id="heroGrid"></div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div class="card-hdr">Telemetry History (64-Point Ring Buffer)</div>
+              </div>
+              <div class="mono" style="font-size:10px;color:var(--muted);" id="pollMeta">POLL: 126 ms &bull; DEFAULT CADENCE: 15m</div>
+            </div>
+
+            <div class="chart-toolbar">
+              <div class="ctrl-group">
+                <span class="ctrl-label">Cadence:</span>
+                <div id="cadenceStrip" style="display:flex;gap:3px;"></div>
+                <span class="span-pill" id="windowSpan">64 pts &bull; ~16.0 hr</span>
+              </div>
+              <div class="ctrl-group">
+                <label class="chk-toggle"><input type="checkbox" id="chkBands" checked /><span class="swatch band"></span>Status Bands</label>
+                <label class="chk-toggle"><input type="checkbox" id="chkOem" checked /><span class="swatch oem"></span>OEM Alerts</label>
+                <label class="chk-toggle"><input type="checkbox" id="chkUsr" checked /><span class="swatch usr"></span>USR Rules</label>
+                <button class="btn small" id="yAxisModeBtn" type="button" style="margin-left:4px;">Y-Axis: Show All Thresholds</button>
+              </div>
+            </div>
+
+            <div class="chart-well" id="chartWell">
+              <svg id="chartSvg" viewBox="0 0 960 222" preserveAspectRatio="none"></svg>
+              <div class="chart-tooltip" id="chartTooltip"></div>
+            </div>
+
+            <div class="legend-row">
+              <div class="legend-items" id="bandLegend"></div>
+              <div id="overlayLegend" class="legend-items"></div>
+            </div>
+
+            <div class="stat-strip" id="statStrip"></div>
+          </div>
+
+          <div class="diag-banner" id="diagBanner"></div>
+        </div>
+
+        <!-- TAB 1: MONITORS & THRESHOLDS -->
+        <div class="tab-panel" id="tab-1">
+          <div class="card">
+            <div class="card-hdr">Built-In Sensor Status Thresholds</div>
+            <div class="card-sub">Factory status bands drive the sensor health badge and shaded chart regions. These thresholds do <strong>not</strong> raise SCADA alarms by themselves.</div>
+            <div class="thresh-grid" id="builtInGrid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">Pre-Defined OEM SCADA Monitors</div>
+            <div class="card-sub">1:1 factory telemetry alarms bound to this sensor. Silencing suppresses future SCADA alarm entries and 1X slowdowns for this monitor only.</div>
+            <div id="oemList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">Custom User SCADA Alerts (USR-Sensor)</div>
+            <div class="card-sub">Create operator-defined threshold alerts raised as USR-N in SCADA Alarms and plotted as dotted sky-blue lines on the Telemetry chart.</div>
+            <div class="rule-form">
+              <select id="usrOp">
+                <option value="GTE">GREATER_OR_EQUAL (&gt;=)</option>
+                <option value="LTE">LESS_OR_EQUAL (&lt;=)</option>
+              </select>
+              <input id="usrVal" type="number" step="0.1" value="50.0" />
+              <span class="mono" style="font-size:10.5px;color:var(--muted);" id="usrUnit">%</span>
+              <select id="usrSev">
+                <option value="INFO">INFO</option>
+                <option value="WARNING" selected>WARNING</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+              <input id="usrLabel" type="text" placeholder="Optional operator note" />
+              <button class="btn" id="usrAddBtn" type="button">+ Add Alert</button>
+            </div>
+            <div id="usrList" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ALERTS HISTORY -->
+        <div class="tab-panel" id="tab-2">
+          <div class="card" style="flex:1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div class="card-hdr">Sensor Alerts History</div>
+                <div class="card-sub">Chronological SCADA alerts &amp; telemetry events recorded for this sensor (unified BL-093 Long cards, max 50).</div>
+              </div>
+              <div class="pill mono" id="alertCountBadge">0 ALERTS</div>
+            </div>
+            <div id="alertList" style="display:flex;flex-direction:column;gap:7px;margin-top:4px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PINNED FOOTER -->
+      <div class="footer">
+        <button class="btn" id="rebootBtn" type="button">Reboot Sensor</button>
+        <button class="btn" id="inspectBtn" type="button">Inspect / Replace Sensor...</button>
+        <div class="footer-msg" id="footerMsg">Click any breadcrumb segment above to preview modeless side-by-side navigation.</div>
+        <button class="btn caps" id="closeBtn" type="button">CLOSE</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="design-notes">
+    <div><strong>BL-094 UI Parity</strong><br/>Matches BessControlsWindow 1020&times;686 shell, dark-board HMI borders, Teal active choices, Consolas tabular numerals, and pinned 3-row footer.</div>
+    <div><strong>Threshold Clarity</strong><br/>Shaded green/amber/red bands come directly from Built-In Status Thresholds. OEM &amp; USR overlays toggle independently with labeled code pills.</div>
+    <div><strong>Try Interactions</strong><br/>Switch scenarios above, change cadence (1m&ndash;4h), hover the chart, toggle overlays / Y-axis scale, click breadcrumb pills, or add a USR rule in Tab 2.</div>
+  </div>
+</div>
+
+<script>
+const CADENCES = [
+  { ticks: 1, label: "1m", span: "~1.1 hr" },
+  { ticks: 5, label: "5m", span: "~5.3 hr" },
+  { ticks: 15, label: "15m", span: "~16.0 hr" },
+  { ticks: 30, label: "30m", span: "~1.3 d" },
+  { ticks: 60, label: "1h", span: "~2.7 d" },
+  { ticks: 240, label: "4h", span: "~10.7 d" }
+];
+
+const SCENARIOS = {
+  standby_nominal: {
+    label: "1. Standby Nominal (COOL-FLW)",
+    sensorId: "BES-101-COOL-FLW",
+    name: "BESS Rack #1 Glycol Coolant Flow Sensor",
+    unit: "%",
+    decimals: 1,
+    category: "Safety",
+    status: "ONLINE",
+    statusCls: "",
+    tier2: { id: "BES-101", label: "BES-101 BESS Rack #1", target: "BessControlsWindow (Modeless)" },
+    tier3: { id: "BES-101-IO-CELL", label: "BES-101-IO-CELL", state: "ONLINE", cls: "" },
+    reading: 59.4,
+    latency: "126 ms",
+    defaultCadence: 15,
+    criticalControl: false,
+    installText: "Day 1 (Never Inspected)",
+    installSub: "Factory Install • PM every 180d",
+    nextPmText: "Due Day 181",
+    nextPmSub: "172d remaining",
+    nextPmCls: "teal",
+    thresholdMode: "LOWER",
+    warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
+    oemAlerts: [],
+    usrRules: [],
+    alerts: [],
+    diagCls: "",
+    diagHtml: "<strong>NOMINAL:</strong> Reading 59.4% is comfortably above the built-in warning threshold (&lt;= 45.0%). Healthy BESS STANDBY flow ranges 58.2% to 60.0%. Poll latency 126 ms.",
+    series: [59.8,59.6,59.5,59.2,59.4,59.6,59.7,59.3,59.4,59.1,59.5,59.8,59.6,59.4,59.2,59.0,59.4,59.6,59.7,59.5,59.4,59.3,59.1,59.4,59.5,59.8,59.6,59.4,59.2,59.3,59.5,59.6,59.4,59.2,59.1,59.4,59.5,59.7,59.6,59.4,59.3,59.5,59.4,59.2,59.0,59.3,59.4,59.6,59.5,59.4,59.2,59.4,59.5,59.7,59.4,59.3,59.1,59.4,59.5,59.6,59.4,59.3,59.4,59.4]
+  },
+  warn_no_oem: {
+    label: "2. Threshold Warn, No OEM",
+    sensorId: "BES-101-COOL-FLW",
+    name: "BESS Rack #1 Glycol Coolant Flow Sensor",
+    unit: "%",
+    decimals: 1,
+    category: "Safety",
+    status: "WARNING",
+    statusCls: "warn",
+    tier2: { id: "BES-101", label: "BES-101 BESS Rack #1", target: "BessControlsWindow (Modeless)" },
+    tier3: { id: "BES-101-IO-CELL", label: "BES-101-IO-CELL", state: "ONLINE", cls: "" },
+    reading: 42.0,
+    latency: "132 ms",
+    defaultCadence: 15,
+    criticalControl: false,
+    installText: "Day 1 (Never Inspected)",
+    installSub: "Factory Install • PM every 180d",
+    nextPmText: "Due Day 181",
+    nextPmSub: "159d remaining",
+    nextPmCls: "teal",
+    thresholdMode: "LOWER",
+    warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
+    oemAlerts: [],
+    usrRules: [
+      { id: "USR-1", op: "LTE", value: 48.0, sev: "INFO", label: "Early pump drag watch", enabled: true, triggered: true }
+    ],
+    alerts: [
+      { code: "USR-1", sev: "INFO", time: "Day 22 14:15", summary: "BESS Rack #1 Glycol Coolant Flow Sensor at 47.6% (rule <= 48.0%): Early pump drag watch.", wo: "" }
+    ],
+    diagCls: "warn",
+    diagHtml: "<strong>WARNING THRESHOLD BREACHED:</strong> Reading 42.0% is 3.0% below the built-in lower warning limit (&lt;= 45.0%). No pre-defined OEM alarm is attached to this sensor; verify thermal loop pump status.",
+    series: [59.4,59.2,59.0,58.8,58.5,58.2,57.9,57.6,57.3,57.1,56.8,56.4,56.0,55.8,55.4,55.0,54.8,54.5,54.2,53.9,53.5,53.1,52.8,52.4,52.1,51.8,51.5,51.2,50.9,50.6,50.2,49.8,49.5,49.2,48.8,48.5,48.1,47.8,47.6,47.3,47.0,46.8,46.5,46.2,45.9,45.6,45.3,45.1,44.8,44.5,44.2,44.0,43.8,43.5,43.3,43.1,42.9,42.7,42.5,42.4,42.2,42.1,42.0,42.0]
+  },
+  crit_oem_usr: {
+    label: "3. Critical + OEM & USR (TUR-001)",
+    sensorId: "TUR-001-GEAR-OIL-T",
+    name: "Gearbox Oil Temperature RTD",
+    unit: "°C",
+    decimals: 1,
+    category: "Drivetrain",
+    status: "WARNING",
+    statusCls: "warn",
+    tier2: { id: "TUR-001", label: "TUR-001 Geared DFIG 3 MW", target: "TurbineDetailWindow (TUR-001, Modeless)" },
+    tier3: { id: "TUR-001-IO-DRIVE", label: "TUR-001-IO-DRIVE", state: "ONLINE", cls: "" },
+    reading: 89.4,
+    latency: "98 ms",
+    defaultCadence: 15,
+    criticalControl: true,
+    installText: "Day 38 • Plant Crew",
+    installSub: "Calibrated 4 days ago (Installed Day 1)",
+    nextPmText: "Due Day 218",
+    nextPmSub: "176d remaining",
+    nextPmCls: "teal",
+    thresholdMode: "UPPER",
+    warnLow: null, critLow: null, warnHigh: 82, critHigh: 95,
+    oemAlerts: [
+      { code: "GEAR-201", sev: "WARNING", op: "GTE", value: 85.0, cond: ">= 85.0 °C", desc: "Gearbox sump oil temperature elevated above normal rating.", silenced: false },
+      { code: "GEAR-401", sev: "CRITICAL", op: "GTE", value: 95.0, cond: ">= 95.0 °C", desc: "Gearbox oil over-temperature trip. Immediate shutdown initiated.", silenced: false }
+    ],
+    usrRules: [
+      { id: "USR-2", op: "GTE", value: 80.0, sev: "INFO", label: "Summer bearing watch", enabled: true, triggered: true }
+    ],
+    alerts: [
+      { code: "GEAR-201", sev: "WARNING", time: "Day 42 15:40", summary: "Gearbox Oil Temperature RTD reached 85.2 °C (>= 85.0 °C). Inspect oil cooler fan and bypass valve.", wo: "WO-1042" },
+      { code: "USR-2", sev: "INFO", time: "Day 42 13:10", summary: "Gearbox Oil Temperature RTD at 80.3 °C (rule >= 80.0 °C): Summer bearing watch.", wo: "" }
+    ],
+    diagCls: "warn",
+    diagHtml: "<strong>WARNING THRESHOLD BREACHED:</strong> Reading 89.4 °C is 7.4 °C above built-in warning (&gt;= 82.0 °C) and 5.6 °C below critical trip (&gt;= 95.0 °C). Active OEM alarm GEAR-201 is latched; dispatch inspection recommended.",
+    series: [66.2,66.5,66.8,67.1,67.0,67.3,67.6,68.0,68.4,68.9,69.2,69.5,69.8,70.2,70.6,71.0,71.4,71.9,72.4,72.8,73.1,73.6,74.0,74.4,74.9,75.3,75.8,76.2,76.6,77.1,77.5,78.0,78.4,78.9,79.3,79.8,80.3,80.8,81.2,81.7,82.1,82.6,83.0,83.4,83.9,84.3,84.8,85.2,85.6,86.0,86.3,86.7,87.0,87.3,87.6,87.9,88.2,88.4,88.7,88.9,89.1,89.2,89.3,89.4]
+  },
+  two_sided_band: {
+    label: "4. Two-Sided Band (POI Bus V)",
+    sensorId: "SUB-001-POI-V",
+    name: "138 kV POI Bus Voltage Sensor",
+    unit: "p.u.",
+    decimals: 3,
+    category: "Grid / BESS",
+    status: "ONLINE",
+    statusCls: "",
+    tier2: { id: "SUB-001", label: "SUB-001 Main 138 kV Substation", target: "BessGridControlWindow (Switchyard, Modeless)" },
+    tier3: { id: "SUB-001-IED-POI", label: "SUB-001-IED-POI", state: "ONLINE", cls: "" },
+    reading: 1.042,
+    latency: "64 ms",
+    defaultCadence: 5,
+    criticalControl: true,
+    installText: "Day 64 • Contractor",
+    installSub: "NETA Relay Test (Installed Day 1)",
+    nextPmText: "Due Day 429",
+    nextPmSub: "350d remaining",
+    nextPmCls: "teal",
+    thresholdMode: "BAND",
+    warnLow: 0.95, critLow: 0.90, warnHigh: 1.05, critHigh: 1.10,
+    oemAlerts: [
+      { code: "GRID-205", sev: "WARNING", op: "GTE", value: 1.05, cond: ">= 1.050 p.u.", desc: "POI bus voltage approaching upper interconnection limit.", silenced: false },
+      { code: "GRID-206", sev: "WARNING", op: "LTE", value: 0.95, cond: "<= 0.950 p.u.", desc: "POI bus voltage approaching undervoltage limit.", silenced: false }
+    ],
+    usrRules: [],
+    alerts: [],
+    diagCls: "",
+    diagHtml: "<strong>NOMINAL (TWO-SIDED BAND):</strong> Reading 1.042 p.u. is within the nominal 0.950 to 1.050 p.u. window, with 0.008 p.u. margin to the upper warning limit.",
+    series: [1.001,1.003,1.000,0.998,0.996,0.995,0.998,1.002,1.005,1.008,1.004,1.001,0.999,0.997,1.002,1.006,1.010,1.012,1.009,1.014,1.018,1.021,1.019,1.023,1.026,1.024,1.027,1.030,1.028,1.031,1.034,1.032,1.035,1.038,1.036,1.039,1.041,1.038,1.035,1.033,1.036,1.039,1.041,1.044,1.042,1.040,1.038,1.037,1.039,1.041,1.043,1.045,1.044,1.041,1.039,1.040,1.042,1.044,1.043,1.041,1.042,1.043,1.042,1.042]
+  },
+  comms_loss: {
+    label: "5. Controller COMMS_LOSS",
+    sensorId: "BES-101-COOL-FLW",
+    name: "BESS Rack #1 Glycol Coolant Flow Sensor",
+    unit: "%",
+    decimals: 1,
+    category: "Safety",
+    status: "COMMS LOSS",
+    statusCls: "comms",
+    tier2: { id: "BES-101", label: "BES-101 BESS Rack #1", target: "BessControlsWindow (Modeless)" },
+    tier3: { id: "BES-101-IO-CELL", label: "BES-101-IO-CELL", state: "COMMS_LOSS", cls: "ctrl-comms" },
+    reading: 59.1,
+    latency: "TIMEOUT",
+    defaultCadence: 15,
+    criticalControl: false,
+    installText: "Day 1 (Never Inspected)",
+    installSub: "Factory Install • PM every 180d",
+    nextPmText: "Due Day 181",
+    nextPmSub: "160d remaining",
+    nextPmCls: "teal",
+    thresholdMode: "LOWER",
+    warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
+    oemAlerts: [],
+    usrRules: [],
+    alerts: [
+      { code: "SYS-301", sev: "CRITICAL", time: "Day 21 09:12", summary: "Parent OT controller BES-101-IO-CELL entered COMMS_LOSS. All 12 child rack sensors frozen.", wo: "WO-1039" }
+    ],
+    diagCls: "comms",
+    diagHtml: "<strong>CONTROLLER COMMS LOSS:</strong> Parent Tier-3 controller BES-101-IO-CELL is not responding. Telemetry is frozen at the last valid reading (59.1%). Click BES-101-IO-CELL in the breadcrumb to inspect controller diagnostics.",
+    series: [59.3,59.4,59.2,59.5,59.4,59.1,59.3,59.6,59.4,59.2,59.5,59.3,59.1,59.2,59.4,59.3,59.1,59.2,59.4,59.6,59.3,59.2,59.1,59.4,59.3,59.2,59.1,59.2,59.0,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1]
+  },
+  discrete_contact: {
+    label: "6. Discrete Contact (Gate)",
+    sensorId: "GATE-S-DOOR",
+    name: "South Entry Gate Position Contact",
+    unit: "state",
+    decimals: 0,
+    category: "Security",
+    status: "ONLINE",
+    statusCls: "",
+    tier2: { id: "GATE-SOUTH", label: "GATE-SOUTH Entry Gate", target: "MainWindow SCADA Sensors (filtered: GATE-SOUTH)" },
+    tier3: { id: "PACS-PANEL-GATES", label: "PACS-PANEL-GATES", state: "ONLINE", cls: "" },
+    reading: 0,
+    readingText: "CLOSED",
+    latency: "82 ms",
+    defaultCadence: 5,
+    criticalControl: false,
+    installText: "Day 1 (Never Inspected)",
+    installSub: "Factory Install • PM every 365d",
+    nextPmText: "Due Day 366",
+    nextPmSub: "340d remaining",
+    nextPmCls: "teal",
+    thresholdMode: "DISCRETE",
+    warnLow: null, critLow: null, warnHigh: null, critHigh: null,
+    oemAlerts: [
+      { code: "SEC-202", sev: "WARNING", op: "GTE", value: 1, cond: "STATE = OPEN", desc: "Unscheduled gate opening detected outside active crew access window.", silenced: false }
+    ],
+    usrRules: [],
+    alerts: [],
+    diagCls: "",
+    diagHtml: "<strong>DISCRETE CONTACT NOMINAL:</strong> Contact reports CLOSED (0). No analog threshold bands apply; state transitions are evaluated directly against the PACS schedule.",
+    series: [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  }
+};
+
+let currentKey = "standby_nominal";
+let currentCadence = 15;
+let showBands = true;
+let showOem = true;
+let showUsr = true;
+let fitDataY = false;
+let watched = false;
+let nextUsrSeq = 10;
+
+function activeScenario() { return SCENARIOS[currentKey]; }
+
+function fmtVal(s, v) {
+  if (s.thresholdMode === "DISCRETE") return v >= 0.5 ? "OPEN" : "CLOSED";
+  return `${Number(v).toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  document.getElementById("footerMsg").textContent = msg;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => { t.style.display = "none"; }, 3400);
+}
+
+function computeStats(s) {
+  const arr = s.series;
+  if (s.thresholdMode === "DISCRETE") {
+    const opens = arr.filter(v => v >= 0.5).length;
+    return { discrete: true, opens, pctOpen: (opens / arr.length) * 100 };
+  }
+  const n = arr.length;
+  const min = Math.min(...arr);
+  const max = Math.max(...arr);
+  const avg = arr.reduce((a, b) => a + b, 0) / n;
+  const variance = arr.reduce((a, b) => a + (b - avg) ** 2, 0) / n;
+  const std = Math.sqrt(variance);
+  const totalHours = Math.max(0.01, ((n - 1) * currentCadence) / 60);
+  const trendPerHr = (arr[n - 1] - arr[0]) / totalHours;
+  const cur = arr[n - 1];
+
+  let margin = null;
+  let marginLabel = "N/A";
+  let warnCount = 0;
+  for (const v of arr) {
+    if (s.thresholdMode === "LOWER" && v <= s.warnLow) warnCount++;
+    else if (s.thresholdMode === "UPPER" && v >= s.warnHigh) warnCount++;
+    else if (s.thresholdMode === "BAND" && (v <= s.warnLow || v >= s.warnHigh)) warnCount++;
+  }
+  const pctWarn = (warnCount / n) * 100;
+
+  if (s.thresholdMode === "LOWER") {
+    margin = cur - s.warnLow;
+    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
+  } else if (s.thresholdMode === "UPPER") {
+    margin = s.warnHigh - cur;
+    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
+  } else if (s.thresholdMode === "BAND") {
+    const mLow = cur - s.warnLow;
+    const mHigh = s.warnHigh - cur;
+    margin = Math.min(mLow, mHigh);
+    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)} p.u.`;
+  }
+  return { discrete: false, min, max, avg, std, trendPerHr, margin, marginLabel, pctWarn };
+}
+
+function renderAll() {
+  const s = activeScenario();
+  const stats = computeStats(s);
+
+  // Header
+  const hs = document.getElementById("hdrStatus");
+  hs.textContent = s.status;
+  hs.className = "status-box " + s.statusCls;
+  document.getElementById("hdrName").textContent = s.name;
+  const hr = document.getElementById("hdrReading");
+  hr.textContent = s.readingText || fmtVal(s, s.reading);
+  hr.className = "v mono " + s.statusCls;
+
+  const wb = document.getElementById("watchBtn");
+  wb.textContent = watched ? "★ Watching" : "☆ Watch Sensor";
+  wb.className = watched ? "btn selected" : "btn";
+
+  // Breadcrumb
+  const bc = document.getElementById("breadcrumb");
+  bc.innerHTML = "";
+  const makeCrumb = (text, tip, cls = "") => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "crumb-btn " + cls;
+    b.textContent = text;
+    b.title = tip;
+    b.onclick = () => showToast(tip);
+    return b;
+  };
+  const sep = () => { const sp = document.createElement("span"); sp.className = "crumb-sep"; sp.textContent = "›"; return sp; };
+  bc.appendChild(makeCrumb("WindPark Plant", "Navigates MainWindow to SCADA Sensors tab (cleared filter). Sensor window stays open."));
+  bc.appendChild(sep());
+  bc.appendChild(makeCrumb(s.tier2.label, `Opens ${s.tier2.target}. Sensor window stays open side-by-side.`));
+  bc.appendChild(sep());
+  bc.appendChild(makeCrumb(`${s.tier3.id} [${s.tier3.state}]`, `Opens & focuses OtControllersWindow on ${s.tier3.id}. Sensor window stays open.`, s.tier3.cls));
+  bc.appendChild(sep());
+  const leaf = document.createElement("span");
+  leaf.className = "crumb-leaf";
+  leaf.textContent = s.sensorId;
+  bc.appendChild(leaf);
+
+  // Hero Grid (inside Tab 1)
+  let card1Sub = "No analog thresholds";
+  if (s.thresholdMode === "LOWER") card1Sub = `Warn <= ${s.warnLow}% • Crit <= ${s.critLow}%`;
+  else if (s.thresholdMode === "UPPER") card1Sub = `Warn >= ${s.warnHigh} ${s.unit} • Crit >= ${s.critHigh} ${s.unit}`;
+  else if (s.thresholdMode === "BAND") card1Sub = `Nom ${s.warnLow.toFixed(2)}–${s.warnHigh.toFixed(2)} ${s.unit}`;
+
+  const trendText = stats.discrete
+    ? `${stats.opens} transitions`
+    : `${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(s.decimals === 3 ? 3 : 2)} ${s.unit}/hr`;
+  const trendSub = stats.discrete
+    ? `${stats.pctOpen.toFixed(1)}% window OPEN`
+    : `σ ${stats.std.toFixed(s.decimals === 3 ? 3 : 2)} • Margin ${stats.marginLabel}`;
+  const card2Cls = (!stats.discrete && stats.margin !== null && stats.margin < 0) ? "warn" : "";
+
+  document.getElementById("heroGrid").innerHTML = `
+    <div class="hero-card ${s.statusCls}">
+      <div class="hero-k">Live Reading &amp; Status</div>
+      <div class="hero-v ${s.statusCls}">${s.readingText || fmtVal(s, s.reading)}</div>
+      <div class="hero-sub">${card1Sub}</div>
+    </div>
+    <div class="hero-card ${card2Cls}">
+      <div class="hero-k">Trend &amp; Early Warning</div>
+      <div class="hero-v ${card2Cls}">${trendText}</div>
+      <div class="hero-sub">${trendSub}</div>
+    </div>
+    <div class="hero-card">
+      <div class="hero-k">Service &amp; Install</div>
+      <div class="hero-v">${s.installText}</div>
+      <div class="hero-sub">${s.installSub} • ${s.nextPmText}</div>
+    </div>
+    <div class="hero-card ${s.tier3.cls ? 'comms' : ''}">
+      <div class="hero-k">Controller &amp; Telemetry</div>
+      <div class="hero-v ${s.tier3.cls ? 'comms' : ''}">${s.tier3.id}</div>
+      <div class="hero-sub">Poll: ${s.latency} • ${s.criticalControl ? "Critical Control" : "Telemetry"}</div>
+    </div>
+  `;
+
+  // Poll meta & cadence strip
+  const defCad = CADENCES.find(c => c.ticks === s.defaultCadence) || CADENCES[2];
+  document.getElementById("pollMeta").textContent = `POLL: ${s.latency} • DEFAULT CADENCE: ${defCad.label} • CATEGORY: ${s.category.toUpperCase()}`;
+  const cadStrip = document.getElementById("cadenceStrip");
+  cadStrip.innerHTML = "";
+  for (const c of CADENCES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn cadence" + (c.ticks === currentCadence ? " selected" : "");
+    b.textContent = c.label;
+    b.onclick = () => {
+      currentCadence = c.ticks;
+      showToast(`Sampling cadence for ${s.sensorId} set to ${c.label} (${c.span} across 64 pts). Persisted in save.`);
+      renderAll();
+    };
+    cadStrip.appendChild(b);
+  }
+  const activeCad = CADENCES.find(c => c.ticks === currentCadence);
+  document.getElementById("windowSpan").textContent = `64 pts • ${activeCad.span}`;
+  document.getElementById("yAxisModeBtn").textContent = fitDataY ? "Y-Axis: Fit Data" : "Y-Axis: Show All Thresholds";
+
+  // Stat Strip
+  const statStrip = document.getElementById("statStrip");
+  if (stats.discrete) {
+    statStrip.innerHTML = `
+      <div class="stat-box"><div class="sk">Current</div><div class="sv">CLOSED</div><div class="ss">Contact 0</div></div>
+      <div class="stat-box"><div class="sk">Transitions</div><div class="sv">${stats.opens}</div><div class="ss">Samples OPEN</div></div>
+      <div class="stat-box"><div class="sk">Time Open</div><div class="sv">${stats.pctOpen.toFixed(1)}%</div><div class="ss">Last 64 pts</div></div>
+      <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">N/A</div><div class="ss">Discrete signal</div></div>
+      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv">N/A</div><div class="ss">Discrete signal</div></div>
+      <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv teal">State</div><div class="ss">Event-driven</div></div>
+    `;
+  } else {
+    const mCls = stats.margin < 0 ? "warn" : "teal";
+    statStrip.innerHTML = `
+      <div class="stat-box"><div class="sk">Min</div><div class="sv">${fmtVal(s, stats.min)}</div><div class="ss">Window low</div></div>
+      <div class="stat-box"><div class="sk">Avg</div><div class="sv">${fmtVal(s, stats.avg)}</div><div class="ss">Mean of 64 pts</div></div>
+      <div class="stat-box"><div class="sk">Max</div><div class="sv">${fmtVal(s, stats.max)}</div><div class="ss">Window peak</div></div>
+      <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">${stats.std.toFixed(s.decimals === 3 ? 3 : 2)}</div><div class="ss">Noise / spread</div></div>
+      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv ${Math.abs(stats.trendPerHr) > 1.5 ? 'warn' : ''}">${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(s.decimals === 3 ? 3 : 2)}</div><div class="ss">Linear slope</div></div>
+      <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv ${mCls}">${stats.marginLabel}</div><div class="ss">${stats.pctWarn.toFixed(0)}% pts in Warn+</div></div>
+    `;
+  }
+
+  // Diagnostic Banner
+  const db = document.getElementById("diagBanner");
+  db.className = "diag-banner " + s.diagCls;
+  db.innerHTML = s.diagHtml;
+
+  // Legends
+  const bl = document.getElementById("bandLegend");
+  if (s.thresholdMode === "LOWER") {
+    bl.innerHTML = `<span class="legend-chip"><span class="dot-sq nom"></span>Nom &gt; ${s.warnLow}%</span>
+      <span class="legend-chip"><span class="dot-sq warn"></span>Warn &le; ${s.warnLow}%</span>
+      <span class="legend-chip"><span class="dot-sq crit"></span>Crit &le; ${s.critLow}%</span>`;
+  } else if (s.thresholdMode === "UPPER") {
+    bl.innerHTML = `<span class="legend-chip"><span class="dot-sq nom"></span>Nom &lt; ${s.warnHigh} ${s.unit}</span>
+      <span class="legend-chip"><span class="dot-sq warn"></span>Warn &ge; ${s.warnHigh} ${s.unit}</span>
+      <span class="legend-chip"><span class="dot-sq crit"></span>Crit &ge; ${s.critHigh} ${s.unit}</span>`;
+  } else if (s.thresholdMode === "BAND") {
+    bl.innerHTML = `<span class="legend-chip"><span class="dot-sq nom"></span>Nom ${s.warnLow}–${s.warnHigh}</span>
+      <span class="legend-chip"><span class="dot-sq warn"></span>Warn &le;${s.warnLow} / &ge;${s.warnHigh}</span>
+      <span class="legend-chip"><span class="dot-sq crit"></span>Crit &le;${s.critLow} / &ge;${s.critHigh}</span>`;
+  } else {
+    bl.innerHTML = `<span>Discrete Contact: 0 = CLOSED, 1 = OPEN (no analog status bands)</span>`;
+  }
+  const ol = document.getElementById("overlayLegend");
+  ol.innerHTML = `<span class="legend-chip"><span class="swatch oem"></span>OEM (${s.oemAlerts.length})</span>
+    <span class="legend-chip"><span class="swatch usr"></span>USR (${s.usrRules.filter(r => r.enabled).length})</span>`;
+
+  renderChart(s);
+  renderMonitorsTab(s);
+  renderAlertsTab(s);
+}
+
+function renderChart(s) {
+  const svg = document.getElementById("chartSvg");
+  const W = 960, H = 222;
+  const padL = 56, padR = 86, padT = 14, padB = 22;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const data = s.series;
+
+  let minY, maxY;
+  if (s.thresholdMode === "DISCRETE") {
+    minY = -0.2; maxY = 1.2;
+  } else {
+    minY = Math.min(...data);
+    maxY = Math.max(...data);
+    if (!fitDataY) {
+      const refs = [];
+      if (s.warnLow !== null) refs.push(s.warnLow);
+      if (s.critLow !== null) refs.push(s.critLow);
+      if (s.warnHigh !== null) refs.push(s.warnHigh);
+      if (s.critHigh !== null) refs.push(s.critHigh);
+      if (showOem) for (const o of s.oemAlerts) refs.push(o.value);
+      if (showUsr) for (const u of s.usrRules) if (u.enabled) refs.push(u.value);
+      for (const r of refs) { minY = Math.min(minY, r); maxY = Math.max(maxY, r); }
+      if (s.thresholdMode === "LOWER") { minY = Math.min(minY, 0); maxY = Math.max(maxY, 75); }
+    }
+    const pad = Math.max((maxY - minY) * 0.12, s.decimals === 3 ? 0.015 : 3);
+    minY -= pad; maxY += pad;
+  }
+
+  const mapX = i => padL + (i / Math.max(1, data.length - 1)) * plotW;
+  const mapY = v => {
+    const t = (v - minY) / Math.max(1e-6, maxY - minY);
+    return padT + (1 - Math.max(0, Math.min(1, t))) * plotH;
+  };
+  const bandRect = (v1, v2, fill) => {
+    const y1 = mapY(v1), y2 = mapY(v2);
+    const top = Math.min(y1, y2), h = Math.max(0, Math.abs(y2 - y1));
+    return `<rect x="${padL}" y="${top.toFixed(1)}" width="${plotW}" height="${h.toFixed(1)}" fill="${fill}" />`;
+  };
+
+  let out = "";
+  const isLight = document.body.classList.contains("light-theme");
+  const nomFill = isLight ? "rgba(16,185,129,0.12)" : "rgba(34,197,94,0.12)";
+  const warnFill = isLight ? "rgba(245,158,11,0.16)" : "rgba(245,158,11,0.15)";
+  const critFill = isLight ? "rgba(244,63,94,0.16)" : "rgba(244,63,94,0.18)";
+  const strokeMain = s.statusCls === "comms" ? (isLight ? "#0369A1" : "#38BDF8")
+    : s.statusCls === "warn" ? (isLight ? "#B45309" : "#F59E0B")
+    : (isLight ? "#0F766E" : "#2DD4BF");
+
+  // Status Bands
+  if (showBands && s.thresholdMode !== "DISCRETE") {
+    if (s.thresholdMode === "LOWER") {
+      out += bandRect(maxY, s.warnLow, nomFill);
+      out += bandRect(s.warnLow, s.critLow, warnFill);
+      out += bandRect(s.critLow, minY, critFill);
+    } else if (s.thresholdMode === "UPPER") {
+      out += bandRect(maxY, s.critHigh, critFill);
+      out += bandRect(s.critHigh, s.warnHigh, warnFill);
+      out += bandRect(s.warnHigh, minY, nomFill);
+    } else if (s.thresholdMode === "BAND") {
+      out += bandRect(maxY, s.critHigh, critFill);
+      out += bandRect(s.critHigh, s.warnHigh, warnFill);
+      out += bandRect(s.warnHigh, s.warnLow, nomFill);
+      out += bandRect(s.warnLow, s.critLow, warnFill);
+      out += bandRect(s.critLow, minY, critFill);
+    }
+  }
+
+  // Horizontal Y-axis grid ticks
+  const textCol = isLight ? "#475569" : "#8B9EB0";
+  const gridCol = isLight ? "rgba(71,85,105,0.18)" : "rgba(139,158,176,0.16)";
+  if (s.thresholdMode === "DISCRETE") {
+    for (const tick of [{ v: 1, lbl: "OPEN" }, { v: 0, lbl: "CLOSED" }]) {
+      const y = mapY(tick.v);
+      out += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="${gridCol}" stroke-dasharray="3,4" />`;
+      out += `<text x="${padL - 8}" y="${y + 3}" fill="${textCol}" font-family="Consolas" font-size="10" text-anchor="end">${tick.lbl}</text>`;
+    }
+  } else {
+    for (let i = 0; i <= 4; i++) {
+      const v = minY + ((maxY - minY) * i) / 4;
+      const y = mapY(v);
+      out += `<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="${gridCol}" stroke-dasharray="3,4" />`;
+      out += `<text x="${padL - 8}" y="${y + 3}" fill="${textCol}" font-family="Consolas" font-size="10" text-anchor="end">${v.toFixed(s.decimals)}</text>`;
+    }
+  }
+
+  // Threshold marker helper
+  const drawMarker = (val, color, label, dash) => {
+    if (val < minY || val > maxY) return;
+    const y = mapY(val);
+    out += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + plotW}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="1.3" stroke-dasharray="${dash}" />`;
+    out += `<rect x="${padL + plotW + 4}" y="${(y - 7).toFixed(1)}" width="78" height="14" fill="${isLight ? '#FFFFFF' : '#0B1016'}" stroke="${color}" stroke-width="1" />`;
+    out += `<text x="${padL + plotW + 8}" y="${(y + 3).toFixed(1)}" fill="${color}" font-family="Consolas" font-size="9.5" font-weight="700">${label}</text>`;
+  };
+
+  if (showBands && s.thresholdMode !== "DISCRETE") {
+    if (s.warnLow !== null) drawMarker(s.warnLow, "#F59E0B", `WARN ${s.warnLow}`, "2,3");
+    if (s.critLow !== null) drawMarker(s.critLow, "#F43F5E", `CRIT ${s.critLow}`, "2,3");
+    if (s.warnHigh !== null) drawMarker(s.warnHigh, "#F59E0B", `WARN ${s.warnHigh}`, "2,3");
+    if (s.critHigh !== null) drawMarker(s.critHigh, "#F43F5E", `CRIT ${s.critHigh}`, "2,3");
+  }
+  if (showOem && s.thresholdMode !== "DISCRETE") {
+    for (const o of s.oemAlerts) {
+      if (o.silenced) continue;
+      drawMarker(o.value, o.sev === "CRITICAL" ? "#F43F5E" : "#FB923C", o.code, "6,4");
+    }
+  }
+  if (showUsr && s.thresholdMode !== "DISCRETE") {
+    for (const u of s.usrRules) {
+      if (!u.enabled) continue;
+      drawMarker(u.value, "#38BDF8", `${u.id} ${u.value}`, "2,2");
+    }
+  }
+
+  // Data trace
+  let pts = "";
+  if (s.thresholdMode === "DISCRETE") {
+    const d = [];
+    data.forEach((v, i) => {
+      const x = mapX(i), y = mapY(v);
+      if (i === 0) d.push(`M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      else {
+        const py = mapY(data[i - 1]);
+        d.push(`L ${x.toFixed(1)} ${py.toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)}`);
+      }
+    });
+    out += `<path d="${d.join(" ")}" fill="none" stroke="${strokeMain}" stroke-width="2" />`;
+  } else {
+    pts = data.map((v, i) => `${mapX(i).toFixed(1)},${mapY(v).toFixed(1)}`).join(" ");
+    out += `<polyline points="${pts}" fill="none" stroke="${strokeMain}" stroke-width="2" stroke-linejoin="round" />`;
+  }
+  const lx = mapX(data.length - 1), ly = mapY(data[data.length - 1]);
+  out += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="${strokeMain}" stroke="${isLight ? '#FFF' : '#0B1016'}" stroke-width="1.5" />`;
+
+  // X-axis labels
+  const activeCad = CADENCES.find(c => c.ticks === currentCadence);
+  out += `<text x="${padL}" y="${H - 6}" fill="${textCol}" font-family="Consolas" font-size="9.5">-${activeCad.span}</text>`;
+  out += `<text x="${padL + plotW / 2}" y="${H - 6}" fill="${textCol}" font-family="Consolas" font-size="9.5" text-anchor="middle">64-point ring buffer (${activeCad.label} interval)</text>`;
+  out += `<text x="${padL + plotW}" y="${H - 6}" fill="${textCol}" font-family="Consolas" font-size="9.5" text-anchor="end">Now</text>`;
+
+  // Hover crosshair layer
+  out += `<line id="hoverLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="${textCol}" stroke-dasharray="2,2" visibility="hidden" />`;
+  out += `<circle id="hoverDot" cx="0" cy="0" r="3.5" fill="#F8FAFC" stroke="${strokeMain}" stroke-width="1.5" visibility="hidden" />`;
+
+  svg.innerHTML = out;
+
+  // Bind hover tooltip
+  svg.onmousemove = (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const sx = ((ev.clientX - rect.left) / rect.width) * W;
+    if (sx < padL || sx > padL + plotW) { svg.onmouseleave(); return; }
+    const idx = Math.round(((sx - padL) / plotW) * (data.length - 1));
+    const cx = mapX(idx), cy = mapY(data[idx]);
+    const hl = svg.querySelector("#hoverLine"), hd = svg.querySelector("#hoverDot");
+    hl.setAttribute("x1", cx); hl.setAttribute("x2", cx); hl.setAttribute("visibility", "visible");
+    hd.setAttribute("cx", cx); hd.setAttribute("cy", cy); hd.setAttribute("visibility", "visible");
+    const minsAgo = (data.length - 1 - idx) * currentCadence;
+    const tip = document.getElementById("chartTooltip");
+    tip.textContent = `${minsAgo === 0 ? "Now" : `-${minsAgo}m`} • ${fmtVal(s, data[idx])}`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(rect.width - 130, Math.max(8, ev.clientX - rect.left + 12)) + "px";
+    tip.style.top = Math.max(6, ev.clientY - rect.top - 26) + "px";
+  };
+  svg.onmouseleave = () => {
+    const hl = svg.querySelector("#hoverLine"), hd = svg.querySelector("#hoverDot");
+    if (hl) hl.setAttribute("visibility", "hidden");
+    if (hd) hd.setAttribute("visibility", "hidden");
+    document.getElementById("chartTooltip").style.display = "none";
+  };
+}
+
+function renderMonitorsTab(s) {
+  const bg = document.getElementById("builtInGrid");
+  if (s.thresholdMode === "LOWER") {
+    bg.innerHTML = `
+      <div class="thresh-cell nom"><div class="tk">Nominal (ONLINE)</div><div class="tv">&gt; ${s.warnLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Healthy operating range</div></div>
+      <div class="thresh-cell warn"><div class="tk">Warning</div><div class="tv">&lt;= ${s.warnLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Badge turns Amber (no alarm raised)</div></div>
+      <div class="thresh-cell crit"><div class="tk">Critical</div><div class="tv">&lt;= ${s.critLow.toFixed(s.decimals)}${s.unit}</div><div class="ts">Badge turns Red (check HVAC / aux)</div></div>`;
+  } else if (s.thresholdMode === "UPPER") {
+    bg.innerHTML = `
+      <div class="thresh-cell nom"><div class="tk">Nominal (ONLINE)</div><div class="tv">&lt; ${s.warnHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Healthy operating range</div></div>
+      <div class="thresh-cell warn"><div class="tk">Warning</div><div class="tv">&gt;= ${s.warnHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Badge turns Amber</div></div>
+      <div class="thresh-cell crit"><div class="tk">Critical</div><div class="tv">&gt;= ${s.critHigh.toFixed(s.decimals)} ${s.unit}</div><div class="ts">Badge turns Red</div></div>`;
+  } else if (s.thresholdMode === "BAND") {
+    bg.innerHTML = `
+      <div class="thresh-cell nom"><div class="tk">Nominal Band</div><div class="tv">${s.warnLow.toFixed(2)} to ${s.warnHigh.toFixed(2)} ${s.unit}</div><div class="ts">Inside interconnection deadband</div></div>
+      <div class="thresh-cell warn"><div class="tk">Warning Band</div><div class="tv">&le; ${s.warnLow.toFixed(2)} or &ge; ${s.warnHigh.toFixed(2)}</div><div class="ts">Voltage regulation caution</div></div>
+      <div class="thresh-cell crit"><div class="tk">Critical Band</div><div class="tv">&le; ${s.critLow.toFixed(2)} or &ge; ${s.critHigh.toFixed(2)}</div><div class="ts">Relay protection boundary</div></div>`;
+  } else {
+    bg.innerHTML = `
+      <div class="thresh-cell nom" style="grid-column:1 / -1;"><div class="tk">Discrete Contact</div><div class="tv">STATE = CLOSED (0) / OPEN (1)</div><div class="ts">No analog threshold range; state changes evaluated by PACS schedule and OEM monitors.</div></div>`;
+  }
+
+  const ol = document.getElementById("oemList");
+  if (s.oemAlerts.length === 0) {
+    ol.innerHTML = `<div class="empty-note">This sensor includes no pre-defined OEM monitors. Built-in status thresholds above still drive its ONLINE / WARNING / CRITICAL badge. Add custom USR-* alerts below if you want SCADA alarm entries.</div>`;
+  } else {
+    ol.innerHTML = "";
+    s.oemAlerts.forEach(o => {
+      const row = document.createElement("div");
+      row.className = "rule-row" + (o.silenced ? " silenced" : "");
+      const sevCol = o.sev === "CRITICAL" ? "var(--red)" : "var(--amber)";
+      row.innerHTML = `<span class="mono" style="font-weight:700;color:${o.silenced ? 'var(--muted)' : sevCol};">${o.code}</span>
+        <span class="mono">${o.cond}</span>
+        <span class="mono" style="font-weight:700;color:${o.silenced ? 'var(--amber)' : 'var(--teal)'};">${o.silenced ? "SILENCED" : "ACTIVE"}</span>
+        <span>${o.desc}</span>
+        <button class="btn small" type="button">${o.silenced ? "Re-Enable" : "Silence"}</button>`;
+      row.querySelector("button").onclick = () => {
+        o.silenced = !o.silenced;
+        showToast(`${o.code} ${o.silenced ? "silenced" : "re-enabled"} on ${s.sensorId}. Chart overlay updated.`);
+        renderAll();
+      };
+      ol.appendChild(row);
+    });
+  }
+
+  document.getElementById("usrUnit").textContent = s.unit;
+  const ul = document.getElementById("usrList");
+  if (s.usrRules.length === 0) {
+    ul.innerHTML = `<div class="empty-note">No custom USR-* alerts configured on this sensor yet.</div>`;
+  } else {
+    ul.innerHTML = "";
+    s.usrRules.forEach((u, idx) => {
+      const row = document.createElement("div");
+      row.className = "rule-row";
+      const opStr = u.op === "GTE" ? ">=" : "<=";
+      const sevCol = u.sev === "CRITICAL" ? "var(--red)" : (u.sev === "WARNING" ? "var(--amber)" : "var(--sky)");
+      row.innerHTML = `<span class="mono" style="font-weight:700;color:${sevCol};">${u.id}</span>
+        <span class="mono">${opStr} ${u.value.toFixed(s.decimals)} ${s.unit}</span>
+        <span class="mono" style="font-weight:700;color:${!u.enabled ? 'var(--muted)' : (u.triggered ? 'var(--amber)' : 'var(--teal)')};">${!u.enabled ? "DISABLED" : (u.triggered ? "TRIGGERED" : "ARMED")}</span>
+        <span style="color:var(--muted);">${u.label || "(No custom note)"}</span>
+        <span style="display:flex;gap:4px;">
+          <button class="btn small" data-act="tog" type="button">Toggle</button>
+          <button class="btn small" data-act="cpy" type="button">Copy to All</button>
+          <button class="btn small" data-act="del" type="button">&times;</button>
+        </span>`;
+      row.querySelector("[data-act='tog']").onclick = () => { u.enabled = !u.enabled; renderAll(); };
+      row.querySelector("[data-act='cpy']").onclick = () => showToast(`Copied ${u.id} rule to all similar sensors across the plant.`);
+      row.querySelector("[data-act='del']").onclick = () => { s.usrRules.splice(idx, 1); renderAll(); };
+      ul.appendChild(row);
+    });
+  }
+}
+
+function renderAlertsTab(s) {
+  const badge = document.getElementById("alertCountBadge");
+  badge.textContent = s.alerts.length === 1 ? "1 ALERT" : `${s.alerts.length} ALERTS`;
+  const al = document.getElementById("alertList");
+  if (s.alerts.length === 0) {
+    al.innerHTML = `<div class="empty-note">No SCADA alarms recorded for ${s.sensorId}.</div>`;
+    return;
+  }
+  al.innerHTML = s.alerts.map(a => {
+    const cls = a.sev === "CRITICAL" ? "crit" : (a.sev === "WARNING" ? "warn" : "info");
+    return `<div class="alarm-card ${cls}">
+      <div class="alarm-top">
+        <span class="alarm-code">${a.code} &bull; ${a.sev}</span>
+        <span style="color:var(--muted);">${a.time}</span>
+      </div>
+      <div class="alarm-summary">${a.summary}</div>
+      <div class="alarm-pills">
+        <span class="pill link" onclick="showToast('Opens ${s.tier2.target}')">${s.tier2.id}</span>
+        <span class="pill link" onclick="showToast('Focuses OtControllersWindow on ${s.tier3.id}')">${s.tier3.id}</span>
+        ${a.wo ? `<span class="pill link" onclick="showToast('Opens WorkOrderDetailWindow (${a.wo})')">${a.wo}</span>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// Wire controls
+const scenarioStrip = document.getElementById("scenarioStrip");
+Object.entries(SCENARIOS).forEach(([k, v]) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "mock-btn" + (k === currentKey ? " active" : "");
+  b.textContent = v.label;
+  b.onclick = () => {
+    currentKey = k;
+    currentCadence = v.defaultCadence;
+    document.querySelectorAll("#scenarioStrip .mock-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    renderAll();
+  };
+  scenarioStrip.appendChild(b);
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  };
+});
+
+document.getElementById("chkBands").onchange = e => { showBands = e.target.checked; renderAll(); };
+document.getElementById("chkOem").onchange = e => { showOem = e.target.checked; renderAll(); };
+document.getElementById("chkUsr").onchange = e => { showUsr = e.target.checked; renderAll(); };
+document.getElementById("yAxisModeBtn").onclick = () => { fitDataY = !fitDataY; renderAll(); };
+document.getElementById("watchBtn").onclick = () => { watched = !watched; renderAll(); };
+document.getElementById("themeBtn").onclick = e => {
+  document.body.classList.toggle("light-theme");
+  e.target.textContent = document.body.classList.contains("light-theme") ? "Theme: Light" : "Theme: Dark";
+  renderAll();
+};
+document.getElementById("usrAddBtn").onclick = () => {
+  const s = activeScenario();
+  const val = parseFloat(document.getElementById("usrVal").value);
+  if (Number.isNaN(val)) { showToast("Enter a valid numeric threshold value."); return; }
+  const op = document.getElementById("usrOp").value;
+  const sev = document.getElementById("usrSev").value;
+  const label = document.getElementById("usrLabel").value.trim();
+  const code = `USR-${nextUsrSeq++}`;
+  s.usrRules.push({ id: code, op, value: val, sev, label, enabled: true, triggered: false });
+  document.getElementById("usrLabel").value = "";
+  showToast(`Added ${code} on ${s.sensorId}. Switch to Telemetry tab to see dotted sky-blue overlay.`);
+  renderAll();
+};
+document.getElementById("rebootBtn").onclick = () => showToast(`Remote power-cycle queued for ${activeScenario().sensorId}.`);
+document.getElementById("inspectBtn").onclick = () => showToast(`Opens DispatchOrderWindow pre-populated for ${activeScenario().sensorId}.`);
+document.getElementById("closeBtn").onclick = () => showToast("Closes this modeless SensorDetailWindow instance.");
+
+renderAll();
+</script>
+</body>
+</html>
