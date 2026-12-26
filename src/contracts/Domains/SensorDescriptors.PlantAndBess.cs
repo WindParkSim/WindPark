@@ -80,7 +80,9 @@ public readonly record struct BessRackSensorContext(
 public static class PlantAndBessSensorDescriptors
 {
     public const double MainXfmrTopOilWarningC = 82.0;
+    public const double MainXfmrThermalDerateC = 95.0;
     public const double MainXfmrTopOilCriticalC = 98.0;
+    public const double MainXfmrTopOilTripC = 105.0;
     public const double MainXfmrDgaWarningPpm = 120.0;
     public const double MainXfmrDgaCriticalPpm = 300.0;
     public const double BessHvacWarningC = 34.0;
@@ -576,7 +578,7 @@ public static class PlantAndBessSensorDescriptors
             OemAlerts =
             [
                 new("XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer top-oil temperature elevated"),
-                new("XFMR-401", AlarmSeverity.CRITICAL, ">= 95.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
+                new("XFMR-401", AlarmSeverity.CRITICAL, ">= 105.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
             ]
         },
 

@@ -212,4 +212,60 @@ public sealed class Wave3ThermalCoolingAndSmokeTests
         Assert.Equal(22.0, subTelClean.MainXfmrDgaH2Ppm);
         Assert.False(subTelClean.MainXfmrThermalDerateActive);
     }
+
+    [Fact]
+    public async Task SubstationTransformer_OnafCooling_ReducesEquilibriumBy8C_AndKeepsDerateAndAlertsAlignedWithSensor()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 12.0);
+        var spinningTurbines = baseWorld.TurbineFleet.Turbines.Select(t => t with { ActivePowerMw = 3.0 }).ToList();
+        baseWorld = baseWorld with
+        {
+            WeatherSite = baseWorld.WeatherSite with
+            {
+                AmbientTempC = 38.0,
+                DustStormIntensityRatio = 0.0,
+                SmokePlumeDensityRatio = 0.0
+            },
+            TurbineFleet = baseWorld.TurbineFleet with { Turbines = spinningTurbines }
+        };
+
+        var worldWithoutOnaf = baseWorld;
+        var worldWithOnaf = baseWorld with
+        {
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                InstalledPlantUpgrades = ["SUB_TX_ONAF_COOLING"]
+            }
+        };
+
+        var plantEngine = new PlantBessGridEngine(
+            economyProfile: bundle.Map.EconomyProfile,
+            marketProfile: bundle.Map.SafeMarketProfile);
+
+        for (int t = 1; t <= 40; t++)
+        {
+            var outBase = await plantEngine.ExecuteTickAsync(
+                new EngineTickInput(t, 10, worldWithoutOnaf, [], [], new DeterministicRng(910001UL, "plant-bess-grid", t)),
+                CancellationToken.None);
+            worldWithoutOnaf = outBase.StatePatch!(worldWithoutOnaf);
+
+            var outOnaf = await plantEngine.ExecuteTickAsync(
+                new EngineTickInput(t, 10, worldWithOnaf, [], [], new DeterministicRng(910001UL, "plant-bess-grid", t)),
+                CancellationToken.None);
+            worldWithOnaf = outOnaf.StatePatch!(worldWithOnaf);
+
+            var onafSub = worldWithOnaf.PlantBessGrid.SafeSubstationTelemetry;
+            Assert.Equal(onafSub.MainXfmrTopOilTempC >= PlantAndBessSensorDescriptors.MainXfmrThermalDerateC, onafSub.MainXfmrThermalDerateActive);
+            if (outOnaf.EmittedEvents.Any(static e => e.AlarmCode == "XFMR-201"))
+            {
+                Assert.True(onafSub.MainXfmrTopOilTempC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC);
+            }
+        }
+
+        double diffC = worldWithoutOnaf.PlantBessGrid.SafeSubstationTelemetry.MainXfmrTopOilTempC
+            - worldWithOnaf.PlantBessGrid.SafeSubstationTelemetry.MainXfmrTopOilTempC;
+        Assert.InRange(diffC, 7.5, 8.5);
+    }
 }

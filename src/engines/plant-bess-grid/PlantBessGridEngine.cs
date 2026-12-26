@@ -3025,6 +3025,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             market: _market,
             seasonStartDayOfYear: seasonStartDoy);
 
+        bool hasSubTxOnafCooling = currentUpgrades.Contains("SUB_TX_ONAF_COOLING", StringComparer.OrdinalIgnoreCase)
+            || input.IncomingEvents.Any(static ev =>
+                string.Equals(ev.EventType, "PLANT_UPGRADE_COMMISSIONED", StringComparison.Ordinal)
+                && ev.Metadata is not null
+                && ev.Metadata.TryGetValue("upgradeId", out string? uid)
+                && string.Equals(uid?.Trim(), "SUB_TX_ONAF_COOLING", StringComparison.OrdinalIgnoreCase));
+
         var telResult = EvaluatePlantTelemetryAndSecurity(new PlantTelemetryInputs(
             Input: input,
             Prev: prev,
@@ -3073,7 +3080,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             BessOneWayEff: bessOneWayEff,
             ThermalLoopState: thermalLoopOut.State,
             ThermalLoopBaselineTempC: thermalLoopOut.TargetBaselineTempC,
-            ThermalLoopCoolantFlowPct: thermalLoopOut.CoolantFlowPct));
+            ThermalLoopCoolantFlowPct: thermalLoopOut.CoolantFlowPct,
+            HasSubTxOnafCooling: hasSubTxOnafCooling));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -3084,10 +3092,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         {
             PoiDynamicLineRatingMw = nextInstalledUpgrades.Contains("INF_TX_LINE_UPRATE", StringComparer.OrdinalIgnoreCase)
                 ? Math.Round(effectiveTxCap, 1)
-                : 0.0,
-            MainXfmrTopOilTempC = nextInstalledUpgrades.Contains("SUB_TX_ONAF_COOLING", StringComparer.OrdinalIgnoreCase)
-                ? Math.Round(Math.Max(22.0, telResult.NextSubTelemetry.MainXfmrTopOilTempC - 8.0), 1)
-                : telResult.NextSubTelemetry.MainXfmrTopOilTempC
+                : 0.0
         };
         var nextRacks = telResult.NextRacks;
         double effectiveSoc = telResult.EffectiveSoc;

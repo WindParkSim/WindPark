@@ -1338,4 +1338,40 @@ public sealed class PlantGridMimicTests
         Assert.False(ma.AuxBus.BessToAtsStandbyFlow);
         Assert.Contains("ISLANDED BLACK-START", ma.Bess.ModeDetailText);
     }
+
+    [Fact]
+    public void MimicModel_SubstationThermalWarning_AlignsWithSensorWarningAndDerateThresholds()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+
+        ScadaSnapshot WithOil(double tempC, bool derateActive) => baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                BessSubstationTelemetry = baseSnap.PlantBessGrid.SafeSubstationTelemetry with
+                {
+                    MainXfmrTopOilTempC = tempC,
+                    MainXfmrThermalDerateActive = derateActive
+                }
+            }
+        };
+
+        // Below 82.0 C warning limit -> no mimic thermal warning or banner override.
+        foreach (double nominalOilC in new[] { 75.0, 81.9 })
+        {
+            var m = PlantGridMimicModelBuilder.Build(WithOil(nominalOilC, derateActive: false));
+            Assert.False(m.Substation.IsThermalWarning);
+            Assert.Null(m.Substation.BannerOverrideText);
+        }
+
+        // At 82.0 C warning threshold without active derate -> top-oil high warning banner.
+        var warnModel = PlantGridMimicModelBuilder.Build(WithOil(82.0, derateActive: false));
+        Assert.True(warnModel.Substation.IsThermalWarning);
+        Assert.Equal("XFMR TOP-OIL TEMP HIGH", warnModel.Substation.BannerOverrideText);
+
+        // At 95.0 C with thermal derate active -> active thermal derate banner.
+        var derateModel = PlantGridMimicModelBuilder.Build(WithOil(95.0, derateActive: true));
+        Assert.True(derateModel.Substation.IsThermalWarning);
+        Assert.Equal("XFMR THERMAL DERATE ACTIVE", derateModel.Substation.BannerOverrideText);
+    }
 }
