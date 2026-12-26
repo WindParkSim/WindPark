@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 6)</title>
+<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Locked Reference)</title>
 <style>
   /* Exact live Graphite Dark tokens from src/ui/Theme/ScadaTheme.Dark.xaml */
   :root {
@@ -1025,8 +1025,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 6)</div>
-      <div class="mockup-subtitle">Neutral telemetry panels (alerts strictly in ScadaStatusBar &amp; Alarms) · Larger <strong>N</strong>-only yaw compass · Clean dash readouts · Toggleable turn-direction arrows.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Locked Reference)</div>
+      <div class="mockup-subtitle">Confirmed Wave 1 baseline (Rev 6 Final) · Turn arrows shown strictly on <strong>Untwist</strong> or <strong>Moving</strong> · Neutral telemetry panels · Single canonical ScadaStatusBar.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -1114,7 +1114,7 @@
           <button class="menu-item" onclick="closeMenus(); showToast('Open Operator Handbook (F1)')"><span></span><span>Operator Handbook &amp; Quick Reference</span><span class="menu-shortcut">F1</span></button>
           <button class="menu-item" onclick="closeMenus(); showToast('Replay Screen Walkthrough')"><span></span><span>Replay Screen Walkthrough</span><span class="menu-shortcut"></span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up Rev 6 (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
+          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up — Wave 1 Locked Reference (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
         </div>
       </div>
     </div>
@@ -1177,7 +1177,7 @@
 
       <!-- Pinned Footer -->
       <footer class="win-footer">
-        <div class="footer-hint mono" id="footerHint">Rev 6 layout: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Clean neutral telemetry panels</div>
+        <div class="footer-hint mono" id="footerHint">Wave 1 Locked Reference: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Clean neutral telemetry panels</div>
         <div class="footer-actions">
           <button class="btn" onclick="showToast('Open DispatchOrderWindow for selected turbine (mock-up)')">Open Dispatch...</button>
           <button class="btn" onclick="showToast('Open FarmExpansionWindow / Repower (mock-up)')">Repower / Upgrade...</button>
@@ -1530,9 +1530,10 @@ function computeLive(m, sc) {
   return { mw, mvar, rpm, wind: sc.wind, ctDt, drvtC, convC, htcOn };
 }
 
-/* Resolve static turn-direction arrow for yaw compass (auto / ccw / cw) */
+/* Resolve static turn-direction arrow for yaw compass — ONLY shown when state is Untwist or Moving */
 function resolveTurnDirection(sc, cmdYawDeg) {
   if (!state.showTurnArrows) return null;
+  if (sc.yawState !== "Untwist" && sc.yawState !== "Moving") return null;
   if (state.turnArrowPreview === "cw" || state.turnArrowPreview === "ccw") return state.turnArrowPreview;
   if (sc.yawState === "Untwist") return sc.twist >= 0 ? "ccw" : "cw";
   if (cmdYawDeg !== null && cmdYawDeg !== undefined) {
