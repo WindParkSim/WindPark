@@ -37,6 +37,8 @@ public partial class SensorDetailWindow : Window
     private Line? _hoverLineV;
     private Line? _hoverLineH;
     private Ellipse? _hoverDot;
+    private Point? _lastHoverPos;
+    private bool _tooltipFlippedLeft;
 
     public SensorDetailWindow(ISimulationSessionHost session, string sensorId, bool debugUiEnabled = false)
     {
@@ -316,7 +318,14 @@ public partial class SensorDetailWindow : Window
 
     private void WatchSensorButton_Click(object sender, RoutedEventArgs e) => _viewModel.ToggleWatched();
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
-    private void HistoryCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderHistoryGraph();
+    private void HistoryCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!WP_SENSDET_HIST_CANVAS.IsMouseOver)
+        {
+            _lastHoverPos = null;
+        }
+        RenderHistoryGraph();
+    }
 
     private void RenderHistoryGraph()
     {
@@ -614,8 +623,44 @@ public partial class SensorDetailWindow : Window
             DrawValidSegment(canvas, points, segStart, points.Count - 1, isDiscrete, MapX, MapY, lineBrush, pal.BgWell, hollowEnd: false);
         }
 
+        // 5b. Subtle empty/single-sample watermarks inside the plot well
+        if (points.Count == 0)
+        {
+            var wm = new TextBlock
+            {
+                Text = "AWAITING FIRST SAMPLE (0/64)",
+                FontFamily = mono,
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = pal.TextSecondary,
+                Opacity = 0.65,
+                IsHitTestVisible = false
+            };
+            wm.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(wm, _plotPadL + Math.Max(0, (_plotW - wm.DesiredSize.Width) * 0.5));
+            Canvas.SetTop(wm, _plotPadT + Math.Max(0, (_plotH - wm.DesiredSize.Height) * 0.5));
+            canvas.Children.Add(wm);
+        }
+        else if (points.Count == 1 && points[0].HasValue)
+        {
+            var wm = new TextBlock
+            {
+                Text = "1/64 SAMPLE RECORDED (AT NOW)",
+                FontFamily = mono,
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Foreground = pal.TextSecondary,
+                Opacity = 0.65,
+                IsHitTestVisible = false
+            };
+            wm.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(wm, _plotPadL + Math.Max(6, ((_plotW - 28) - wm.DesiredSize.Width) * 0.5));
+            Canvas.SetTop(wm, _plotPadT + Math.Max(0, (_plotH - wm.DesiredSize.Height) * 0.5));
+            canvas.Children.Add(wm);
+        }
+
         // 6. X-axis labels
-        string spanLabel = points.Count <= 1 ? "Reset" : SensorDetailViewModel.FormatIntervalSpan(_viewModel.ActiveSampleIntervalTicks);
+        string spanLabel = FormatElapsedSpanLabel(points.Count, _viewModel.ActiveSampleIntervalTicks);
         AddAxisText(canvas, _plotPadL, h - 16, spanLabel, pal.TextSecondary, mono);
         AddAxisText(canvas, _plotPadL + _plotW - 22, h - 16, "Now", pal.TextSecondary, mono);
         AddAxisText(canvas, _plotPadL + (_plotW * 0.5) - 56, h - 16, $"{points.Count}/64 points ({SensorDetailViewModel.FormatIntervalLabel(_viewModel.ActiveSampleIntervalTicks)})", pal.TextSecondary, mono);
@@ -627,6 +672,27 @@ public partial class SensorDetailWindow : Window
         canvas.Children.Add(_hoverLineV);
         canvas.Children.Add(_hoverLineH);
         canvas.Children.Add(_hoverDot);
+
+        if (_lastHoverPos is { } savedPos)
+        {
+            UpdateHistoryHoverAt(savedPos);
+        }
+    }
+
+    private static string FormatElapsedSpanLabel(int pointCount, int intervalTicks)
+    {
+        if (pointCount <= 0) return "Waiting";
+        if (pointCount == 1) return "Start";
+        if (pointCount >= SensorHistoryStore.MaxSamplesPerSensor)
+        {
+            return SensorDetailViewModel.FormatIntervalSpan(intervalTicks);
+        }
+
+        int totalMinutes = (pointCount - 1) * intervalTicks;
+        if (totalMinutes < 60) return $"-{totalMinutes}m";
+        double hours = totalMinutes / 60.0;
+        if (hours < 24.0) return $"-{hours:F1} hr";
+        return $"-{hours / 24.0:F1} d";
     }
 
     private void DrawNoDataGap(Canvas canvas, int sIdx, int eIdx, int totalCount, Func<int, double> mapX, FontFamily mono)
@@ -724,8 +790,7 @@ public partial class SensorDetailWindow : Window
 
     public void UpdateHistoryHoverAt(Point pos)
     {
-        var points = _viewModel.HistoryPoints;
-        if (points.Count == 0 || _hoverLineV is null || _hoverLineH is null || _hoverDot is null) return;
+        if (_hoverLineV is null || _hoverLineH is null || _hoverDot is null) return;
 
         if (pos.X < _plotPadL || pos.X > _plotPadL + _plotW || pos.Y < _plotPadT || pos.Y > _plotPadT + _plotH)
         {
@@ -733,60 +798,115 @@ public partial class SensorDetailWindow : Window
             return;
         }
 
-        int idx = points.Count <= 1 ? 0 : (int)Math.Round(((pos.X - _plotPadL) / _plotW) * (points.Count - 1));
-        idx = Math.Clamp(idx, 0, points.Count - 1);
-        double cx = points.Count <= 1 ? _plotPadL + _plotW : _plotPadL + ((idx / (double)(points.Count - 1)) * _plotW);
-
-        _hoverLineV.X1 = cx;
-        _hoverLineV.X2 = cx;
-        _hoverLineV.Visibility = Visibility.Visible;
+        _lastHoverPos = pos;
+        var points = _viewModel.HistoryPoints;
+        var pal = ScadaThemeManager.CurrentPalette;
 
         _hoverLineH.Y1 = pos.Y;
         _hoverLineH.Y2 = pos.Y;
         _hoverLineH.Visibility = Visibility.Visible;
 
-        var pt = points[idx];
         double ratio = 1.0 - Math.Clamp((pos.Y - _plotPadT) / Math.Max(1.0, _plotH), 0.0, 1.0);
         double cursorVal = _plotMinY + (ratio * (_plotMaxY - _plotMinY));
-        int minsAgo = (points.Count - 1 - idx) * _viewModel.ActiveSampleIntervalTicks;
-        string timeTag = minsAgo == 0 ? "Now" : $"-{minsAgo}m";
 
-        if (pt.HasValue)
+        if (points.Count == 0)
         {
-            double cy = _plotPadT + ((1.0 - Math.Clamp((pt.Value - _plotMinY) / Math.Max(1e-6, _plotMaxY - _plotMinY), 0.0, 1.0)) * _plotH);
-            Canvas.SetLeft(_hoverDot, cx - 3.5);
-            Canvas.SetTop(_hoverDot, cy - 3.5);
-            _hoverDot.Visibility = Visibility.Visible;
-            WP_SENSDET_TOOLTIP_SAMPLE.Text = $"Sample ({timeTag}): {_viewModel.FormatNumericValue(pt.Value)}";
+            _hoverLineV.Visibility = Visibility.Collapsed;
+            _hoverDot.Visibility = Visibility.Collapsed;
+            WP_SENSDET_TOOLTIP_SAMPLE.Foreground = pal.TextSecondary;
+            WP_SENSDET_TOOLTIP_SAMPLE.Text = "Sample: No samples recorded";
+        }
+        else if (points.Count == 1)
+        {
+            double cx = _plotPadL + _plotW;
+            if (Math.Abs(pos.X - cx) <= 28.0)
+            {
+                _hoverLineV.X1 = cx;
+                _hoverLineV.X2 = cx;
+                _hoverLineV.Visibility = Visibility.Visible;
+
+                var pt = points[0];
+                WP_SENSDET_TOOLTIP_SAMPLE.Foreground = pal.TextPrimary;
+                if (pt.HasValue)
+                {
+                    double cy = _plotPadT + ((1.0 - Math.Clamp((pt.Value - _plotMinY) / Math.Max(1e-6, _plotMaxY - _plotMinY), 0.0, 1.0)) * _plotH);
+                    Canvas.SetLeft(_hoverDot, cx - 3.5);
+                    Canvas.SetTop(_hoverDot, cy - 3.5);
+                    _hoverDot.Visibility = Visibility.Visible;
+                    WP_SENSDET_TOOLTIP_SAMPLE.Text = $"Sample (Now): {_viewModel.FormatNumericValue(pt.Value)}";
+                }
+                else
+                {
+                    _hoverDot.Visibility = Visibility.Collapsed;
+                    WP_SENSDET_TOOLTIP_SAMPLE.Text = "Sample (Now): UNKN (No Data)";
+                }
+            }
+            else
+            {
+                _hoverLineV.Visibility = Visibility.Collapsed;
+                _hoverDot.Visibility = Visibility.Collapsed;
+                WP_SENSDET_TOOLTIP_SAMPLE.Foreground = pal.TextSecondary;
+                WP_SENSDET_TOOLTIP_SAMPLE.Text = "Sample: -- (1/64 at Now)";
+            }
         }
         else
         {
-            _hoverDot.Visibility = Visibility.Collapsed;
-            WP_SENSDET_TOOLTIP_SAMPLE.Text = $"Sample ({timeTag}): UNKN (No Data)";
+            int idx = (int)Math.Round(((pos.X - _plotPadL) / _plotW) * (points.Count - 1));
+            idx = Math.Clamp(idx, 0, points.Count - 1);
+            double cx = _plotPadL + ((idx / (double)(points.Count - 1)) * _plotW);
+
+            _hoverLineV.X1 = cx;
+            _hoverLineV.X2 = cx;
+            _hoverLineV.Visibility = Visibility.Visible;
+
+            var pt = points[idx];
+            int minsAgo = (points.Count - 1 - idx) * _viewModel.ActiveSampleIntervalTicks;
+            string timeTag = minsAgo == 0 ? "Now" : $"-{minsAgo}m";
+
+            WP_SENSDET_TOOLTIP_SAMPLE.Foreground = pal.TextPrimary;
+            if (pt.HasValue)
+            {
+                double cy = _plotPadT + ((1.0 - Math.Clamp((pt.Value - _plotMinY) / Math.Max(1e-6, _plotMaxY - _plotMinY), 0.0, 1.0)) * _plotH);
+                Canvas.SetLeft(_hoverDot, cx - 3.5);
+                Canvas.SetTop(_hoverDot, cy - 3.5);
+                _hoverDot.Visibility = Visibility.Visible;
+                WP_SENSDET_TOOLTIP_SAMPLE.Text = $"Sample ({timeTag}): {_viewModel.FormatNumericValue(pt.Value)}";
+            }
+            else
+            {
+                _hoverDot.Visibility = Visibility.Collapsed;
+                WP_SENSDET_TOOLTIP_SAMPLE.Text = $"Sample ({timeTag}): UNKN (No Data)";
+            }
         }
 
         WP_SENSDET_TOOLTIP_CURSOR.Text = _viewModel.IsDiscreteSensor
             ? $"Cursor (Y): {(cursorVal >= 0.5 ? "OPEN (1)" : "CLOSED (0)")}"
             : $"Cursor (Y): {_viewModel.FormatNumericValue(cursorVal)}";
 
+        WP_SENSDET_TOOLTIP.Visibility = Visibility.Visible;
         WP_SENSDET_TOOLTIP.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double tipW = WP_SENSDET_TOOLTIP.DesiredSize.Width > 0 ? WP_SENSDET_TOOLTIP.DesiredSize.Width : 210;
-        double tipH = WP_SENSDET_TOOLTIP.DesiredSize.Height > 0 ? WP_SENSDET_TOOLTIP.DesiredSize.Height : 38;
+        double tipW = Math.Max(140, WP_SENSDET_TOOLTIP.DesiredSize.Width);
+        double tipH = Math.Max(26, WP_SENSDET_TOOLTIP.DesiredSize.Height);
         double canvasW = WP_SENSDET_HIST_CANVAS.ActualWidth;
         double canvasH = WP_SENSDET_HIST_CANVAS.ActualHeight;
 
-        double tipLeft = (pos.X + 12 + tipW <= canvasW - 8)
-            ? pos.X + 12
-            : pos.X - tipW - 12;
+        if (!_tooltipFlippedLeft && pos.X + 14 + tipW > canvasW - 8)
+        {
+            _tooltipFlippedLeft = true;
+        }
+        else if (_tooltipFlippedLeft && pos.X + 14 + tipW < canvasW - 32)
+        {
+            _tooltipFlippedLeft = false;
+        }
+
+        double tipLeft = _tooltipFlippedLeft ? pos.X - tipW - 14 : pos.X + 14;
         tipLeft = Math.Clamp(tipLeft, 8, Math.Max(8, canvasW - tipW - 8));
 
-        double tipTop = (pos.Y - tipH - 6 >= 6)
-            ? pos.Y - tipH - 6
-            : pos.Y + 10;
+        double tipTop = (pos.Y - tipH - 10 >= 6) ? pos.Y - tipH - 10 : pos.Y + 12;
         tipTop = Math.Clamp(tipTop, 6, Math.Max(6, canvasH - tipH - 6));
 
-        WP_SENSDET_TOOLTIP.Margin = new Thickness(tipLeft, tipTop, 0, 0);
-        WP_SENSDET_TOOLTIP.Visibility = Visibility.Visible;
+        Canvas.SetLeft(WP_SENSDET_TOOLTIP, tipLeft);
+        Canvas.SetTop(WP_SENSDET_TOOLTIP, tipTop);
     }
 
     private void HistoryCanvas_MouseLeave(object sender, MouseEventArgs e)
@@ -796,6 +916,8 @@ public partial class SensorDetailWindow : Window
 
     private void ClearHistoryHover()
     {
+        _lastHoverPos = null;
+        _tooltipFlippedLeft = false;
         if (_hoverLineV is not null) _hoverLineV.Visibility = Visibility.Collapsed;
         if (_hoverLineH is not null) _hoverLineH.Visibility = Visibility.Collapsed;
         if (_hoverDot is not null) _hoverDot.Visibility = Visibility.Collapsed;

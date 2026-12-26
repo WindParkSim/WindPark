@@ -325,20 +325,20 @@
                                                 MouseLeave="HistoryCanvas_MouseLeave"
                                                 Cursor="Cross"
                                                 debug:DebugTag.Info="[WP-SENSDET-HIST-CANVAS] Telemetry Sparkline With Dual-Metric Hover Guides" />
-                                        <Border x:Name="WP_SENSDET_TOOLTIP"
-                                                Visibility="Collapsed"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Top"
-                                                IsHitTestVisible="False"
-                                                Background="{DynamicResource ScadaBgBrush}"
-                                                BorderBrush="{DynamicResource ScadaNominalBrush}"
-                                                BorderThickness="1"
-                                                Padding="7,4">
-                                            <StackPanel>
-                                                <TextBlock x:Name="WP_SENSDET_TOOLTIP_SAMPLE" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaTextBrush}" />
-                                                <TextBlock x:Name="WP_SENSDET_TOOLTIP_CURSOR" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{DynamicResource ScadaInfoAccentBrush}" />
-                                            </StackPanel>
-                                        </Border>
+                                        <Canvas x:Name="WP_SENSDET_TOOLTIP_LAYER" IsHitTestVisible="False">
+                                            <Border x:Name="WP_SENSDET_TOOLTIP"
+                                                    Visibility="Collapsed"
+                                                    IsHitTestVisible="False"
+                                                    Background="{DynamicResource ScadaBgBrush}"
+                                                    BorderBrush="{DynamicResource ScadaNominalBrush}"
+                                                    BorderThickness="1"
+                                                    Padding="7,4">
+                                                <StackPanel>
+                                                    <TextBlock x:Name="WP_SENSDET_TOOLTIP_SAMPLE" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <TextBlock x:Name="WP_SENSDET_TOOLTIP_CURSOR" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{DynamicResource ScadaInfoAccentBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Canvas>
                                     </Grid>
                                 </Border>
 

@@ -179,6 +179,29 @@ public sealed class SensorDetailBl094VisualTests
                 Assert.NotEqual(cursorTextAtY1, cursor0.Text);
                 Assert.StartsWith("Cursor (Y):", cursor0.Text);
 
+                // Anti-jitter stability across 10 consecutive 1px horizontal steps
+                double prevLeft = double.NaN;
+                double firstTop = double.NaN;
+                for (int step = 0; step < 10; step++)
+                {
+                    double x = hoverX + step;
+                    win.UpdateHistoryHoverAt(new Point(x, hoverY1));
+                    Assert.Equal(new Thickness(0), tooltip0.Margin);
+                    double left = Canvas.GetLeft(tooltip0);
+                    double top = Canvas.GetTop(tooltip0);
+                    Assert.InRange(left, x + 10.0, x + 18.0);
+                    if (step == 0)
+                    {
+                        firstTop = top;
+                    }
+                    else
+                    {
+                        Assert.InRange(Math.Abs((left - prevLeft) - 1.0), 0.0, 1.0);
+                        Assert.InRange(Math.Abs(top - firstTop), 0.0, 1.0);
+                    }
+                    prevLeft = left;
+                }
+
                 win.SelectTab(1);
                 var rtb1 = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-sensor-monitors-dark.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb1, "SensorDetailWindow Tab 1 Monitors Dark");
@@ -298,6 +321,62 @@ public sealed class SensorDetailBl094VisualTests
             {
                 lightWin.Close();
                 ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark);
+            }
+
+            // 6. Zero-point (empty ring buffer) chart & hover state
+            var emptySession = new RichSensorFakeSession(baseSnap);
+            emptySession.SeedHistory(rpmId, Array.Empty<SensorHistoryPoint>());
+            var emptyWin = new SensorDetailWindow(emptySession, rpmId);
+            try
+            {
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(emptyWin);
+                var canvasE = (Canvas)emptyWin.FindName("WP_SENSDET_HIST_CANVAS");
+                var tooltipE = (Border)emptyWin.FindName("WP_SENSDET_TOOLTIP");
+                var sampleE = (TextBlock)emptyWin.FindName("WP_SENSDET_TOOLTIP_SAMPLE");
+                var cursorE = (TextBlock)emptyWin.FindName("WP_SENSDET_TOOLTIP_CURSOR");
+                emptyWin.UpdateHistoryHoverAt(new Point(canvasE.ActualWidth * 0.45, canvasE.ActualHeight * 0.35));
+                Assert.Equal(Visibility.Visible, tooltipE.Visibility);
+                Assert.Equal("Sample: No samples recorded", sampleE.Text);
+                Assert.StartsWith("Cursor (Y):", cursorE.Text);
+                Assert.Contains("RPM", cursorE.Text);
+                var rtbE = WpfVisualCaptureHelper.CaptureRenderedWindow(emptyWin, Out("10-sensor-zero-points-hover-dark.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbE, "SensorDetailWindow Zero Points Hover Dark");
+            }
+            finally
+            {
+                emptyWin.Close();
+            }
+
+            // 7. One-point chart & hover state (far from Now vs near Now)
+            var onePtSession = new RichSensorFakeSession(baseSnap);
+            onePtSession.SeedHistory(rpmId, [new SensorHistoryPoint(200, 18, 685, 1490f)]);
+            var onePtWin = new SensorDetailWindow(onePtSession, rpmId);
+            try
+            {
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(onePtWin);
+                var canvasO = (Canvas)onePtWin.FindName("WP_SENSDET_HIST_CANVAS");
+                var tooltipO = (Border)onePtWin.FindName("WP_SENSDET_TOOLTIP");
+                var sampleO = (TextBlock)onePtWin.FindName("WP_SENSDET_TOOLTIP_SAMPLE");
+                var cursorO = (TextBlock)onePtWin.FindName("WP_SENSDET_TOOLTIP_CURSOR");
+
+                onePtWin.UpdateHistoryHoverAt(new Point(canvasO.ActualWidth * 0.40, canvasO.ActualHeight * 0.35));
+                Assert.Equal(Visibility.Visible, tooltipO.Visibility);
+                Assert.Equal("Sample: -- (1/64 at Now)", sampleO.Text);
+                Assert.StartsWith("Cursor (Y):", cursorO.Text);
+                Assert.Contains("RPM", cursorO.Text);
+
+                onePtWin.UpdateHistoryHoverAt(new Point(canvasO.ActualWidth - 98.0, canvasO.ActualHeight * 0.35));
+                Assert.Equal(Visibility.Visible, tooltipO.Visibility);
+                Assert.Equal("Sample (Now): 1490 RPM", sampleO.Text);
+                Assert.StartsWith("Cursor (Y):", cursorO.Text);
+                Assert.Contains("RPM", cursorO.Text);
+
+                var rtbO = WpfVisualCaptureHelper.CaptureRenderedWindow(onePtWin, Out("11-sensor-one-point-hover-dark.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbO, "SensorDetailWindow One Point Hover Dark");
+            }
+            finally
+            {
+                onePtWin.Close();
             }
         });
     }
