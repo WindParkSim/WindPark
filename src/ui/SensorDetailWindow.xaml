@@ -336,7 +336,7 @@
                                                 Padding="7,4">
                                             <StackPanel>
                                                 <TextBlock x:Name="WP_SENSDET_TOOLTIP_SAMPLE" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaTextBrush}" />
-                                                <TextBlock x:Name="WP_SENSDET_TOOLTIP_CURSOR" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaInfoBrush}" />
+                                                <TextBlock x:Name="WP_SENSDET_TOOLTIP_CURSOR" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{DynamicResource ScadaInfoAccentBrush}" />
                                             </StackPanel>
                                         </Border>
                                     </Grid>

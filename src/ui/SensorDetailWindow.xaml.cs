@@ -542,7 +542,8 @@ public partial class SensorDetailWindow : Window
                 Y2 = m.LineY,
                 Stroke = m.Color,
                 StrokeThickness = 1.2,
-                StrokeDashArray = m.Dash
+                StrokeDashArray = m.Dash,
+                IsHitTestVisible = false
             });
             var pill = new Border
             {
@@ -551,6 +552,7 @@ public partial class SensorDetailWindow : Window
                 Background = pal.BgCanvas,
                 BorderBrush = m.Color,
                 BorderThickness = new Thickness(1),
+                IsHitTestVisible = false,
                 Child = new TextBlock
                 {
                     Text = m.Label,
@@ -641,7 +643,8 @@ public partial class SensorDetailWindow : Window
             Fill = new SolidColorBrush(Color.FromArgb(28, 56, 189, 248)),
             Stroke = new SolidColorBrush(Color.FromArgb(115, 56, 189, 248)),
             StrokeThickness = 0.8,
-            StrokeDashArray = new DoubleCollection { 2, 3 }
+            StrokeDashArray = new DoubleCollection { 2, 3 },
+            IsHitTestVisible = false
         };
         Canvas.SetLeft(rect, x1);
         Canvas.SetTop(rect, _plotPadT);
@@ -655,7 +658,8 @@ public partial class SensorDetailWindow : Window
                 FontFamily = mono,
                 FontSize = 9.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248))
+                Foreground = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
+                IsHitTestVisible = false
             };
             Canvas.SetLeft(tb, x1 + (gw * 0.5) - 22);
             Canvas.SetTop(tb, _plotPadT + (_plotH * 0.5) - 6);
@@ -681,7 +685,8 @@ public partial class SensorDetailWindow : Window
             {
                 Stroke = stroke,
                 StrokeThickness = 2.0,
-                StrokeLineJoin = PenLineJoin.Round
+                StrokeLineJoin = PenLineJoin.Round,
+                IsHitTestVisible = false
             };
             for (int i = sIdx; i <= eIdx; i++)
             {
@@ -704,7 +709,8 @@ public partial class SensorDetailWindow : Window
             Height = hollowEnd ? 6.5 : 8,
             Fill = hollowEnd ? bgWell : stroke,
             Stroke = hollowEnd ? stroke : bgWell,
-            StrokeThickness = 1.6
+            StrokeThickness = 1.6,
+            IsHitTestVisible = false
         };
         Canvas.SetLeft(dot, ex - (dot.Width * 0.5));
         Canvas.SetTop(dot, ey - (dot.Height * 0.5));
@@ -713,13 +719,17 @@ public partial class SensorDetailWindow : Window
 
     private void HistoryCanvas_MouseMove(object sender, MouseEventArgs e)
     {
+        UpdateHistoryHoverAt(e.GetPosition(WP_SENSDET_HIST_CANVAS));
+    }
+
+    public void UpdateHistoryHoverAt(Point pos)
+    {
         var points = _viewModel.HistoryPoints;
         if (points.Count == 0 || _hoverLineV is null || _hoverLineH is null || _hoverDot is null) return;
 
-        var pos = e.GetPosition(WP_SENSDET_HIST_CANVAS);
         if (pos.X < _plotPadL || pos.X > _plotPadL + _plotW || pos.Y < _plotPadT || pos.Y > _plotPadT + _plotH)
         {
-            HistoryCanvas_MouseLeave(sender, e);
+            ClearHistoryHover();
             return;
         }
 
@@ -756,16 +766,35 @@ public partial class SensorDetailWindow : Window
         }
 
         WP_SENSDET_TOOLTIP_CURSOR.Text = _viewModel.IsDiscreteSensor
-            ? $"Cursor: {(cursorVal >= 0.5 ? "OPEN (1)" : "CLOSED (0)")}"
-            : $"Cursor: {_viewModel.FormatNumericValue(cursorVal)}";
+            ? $"Cursor (Y): {(cursorVal >= 0.5 ? "OPEN (1)" : "CLOSED (0)")}"
+            : $"Cursor (Y): {_viewModel.FormatNumericValue(cursorVal)}";
 
-        double tipLeft = Math.Min(Math.Max(8, WP_SENSDET_HIST_CANVAS.ActualWidth - 180), Math.Max(8, pos.X + 12));
-        double tipTop = Math.Max(6, pos.Y - 40);
+        WP_SENSDET_TOOLTIP.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double tipW = WP_SENSDET_TOOLTIP.DesiredSize.Width > 0 ? WP_SENSDET_TOOLTIP.DesiredSize.Width : 210;
+        double tipH = WP_SENSDET_TOOLTIP.DesiredSize.Height > 0 ? WP_SENSDET_TOOLTIP.DesiredSize.Height : 38;
+        double canvasW = WP_SENSDET_HIST_CANVAS.ActualWidth;
+        double canvasH = WP_SENSDET_HIST_CANVAS.ActualHeight;
+
+        double tipLeft = (pos.X + 12 + tipW <= canvasW - 8)
+            ? pos.X + 12
+            : pos.X - tipW - 12;
+        tipLeft = Math.Clamp(tipLeft, 8, Math.Max(8, canvasW - tipW - 8));
+
+        double tipTop = (pos.Y - tipH - 6 >= 6)
+            ? pos.Y - tipH - 6
+            : pos.Y + 10;
+        tipTop = Math.Clamp(tipTop, 6, Math.Max(6, canvasH - tipH - 6));
+
         WP_SENSDET_TOOLTIP.Margin = new Thickness(tipLeft, tipTop, 0, 0);
         WP_SENSDET_TOOLTIP.Visibility = Visibility.Visible;
     }
 
     private void HistoryCanvas_MouseLeave(object sender, MouseEventArgs e)
+    {
+        ClearHistoryHover();
+    }
+
+    private void ClearHistoryHover()
     {
         if (_hoverLineV is not null) _hoverLineV.Visibility = Visibility.Collapsed;
         if (_hoverLineH is not null) _hoverLineH.Visibility = Visibility.Collapsed;
@@ -783,7 +812,8 @@ public partial class SensorDetailWindow : Window
             Y2 = gy,
             Stroke = gridBrush,
             StrokeThickness = 1,
-            StrokeDashArray = new DoubleCollection { 3, 4 }
+            StrokeDashArray = new DoubleCollection { 3, 4 },
+            IsHitTestVisible = false
         });
         var tb = new TextBlock
         {
@@ -792,7 +822,8 @@ public partial class SensorDetailWindow : Window
             FontSize = 9.5,
             Foreground = textBrush,
             TextAlignment = TextAlignment.Right,
-            Width = _plotPadL - 8
+            Width = _plotPadL - 8,
+            IsHitTestVisible = false
         };
         Canvas.SetLeft(tb, 2);
         Canvas.SetTop(tb, gy - 6);
@@ -801,7 +832,7 @@ public partial class SensorDetailWindow : Window
 
     private static void AddAxisText(Canvas canvas, double x, double y, string text, Brush brush, FontFamily mono)
     {
-        var tb = new TextBlock { Text = text, FontFamily = mono, FontSize = 9.5, Foreground = brush };
+        var tb = new TextBlock { Text = text, FontFamily = mono, FontSize = 9.5, Foreground = brush, IsHitTestVisible = false };
         Canvas.SetLeft(tb, x);
         Canvas.SetTop(tb, y);
         canvas.Children.Add(tb);
@@ -813,7 +844,7 @@ public partial class SensorDetailWindow : Window
         double height = Math.Abs(yBottom - yTop);
         if (height <= 0.5) return;
 
-        var rect = new Rectangle { Width = width, Height = height, Fill = new SolidColorBrush(color) };
+        var rect = new Rectangle { Width = width, Height = height, Fill = new SolidColorBrush(color), IsHitTestVisible = false };
         Canvas.SetLeft(rect, x);
         Canvas.SetTop(rect, top);
         canvas.Children.Add(rect);

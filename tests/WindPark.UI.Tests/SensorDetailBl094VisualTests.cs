@@ -1,4 +1,7 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using WindPark.Adapters.CommandRouter;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
@@ -143,6 +146,39 @@ public sealed class SensorDetailBl094VisualTests
                 var rtb0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("01-sensor-telemetry-rpm-dark.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb0, "SensorDetailWindow Tab 0 Gusty RPM Dark");
 
+                // Hover tooltip verification (Dark theme): sample + Cursor (Y) both visible and opaque
+                var canvas0 = (Canvas)win.FindName("WP_SENSDET_HIST_CANVAS");
+                var tooltip0 = (Border)win.FindName("WP_SENSDET_TOOLTIP");
+                var sample0 = (TextBlock)win.FindName("WP_SENSDET_TOOLTIP_SAMPLE");
+                var cursor0 = (TextBlock)win.FindName("WP_SENSDET_TOOLTIP_CURSOR");
+                Assert.NotNull(canvas0);
+                Assert.NotNull(tooltip0);
+                Assert.NotNull(sample0);
+                Assert.NotNull(cursor0);
+
+                double hoverX = canvas0.ActualWidth * 0.50;
+                double hoverY1 = canvas0.ActualHeight * 0.25;
+                double hoverY2 = canvas0.ActualHeight * 0.72;
+                win.UpdateHistoryHoverAt(new Point(hoverX, hoverY1));
+                Assert.Equal(Visibility.Visible, tooltip0.Visibility);
+                Assert.StartsWith("Sample (", sample0.Text);
+                Assert.Contains("RPM", sample0.Text);
+                Assert.StartsWith("Cursor (Y):", cursor0.Text);
+                Assert.Contains("RPM", cursor0.Text);
+                var sampleBrushDark = Assert.IsType<SolidColorBrush>(sample0.Foreground);
+                var cursorBrushDark = Assert.IsType<SolidColorBrush>(cursor0.Foreground);
+                Assert.Equal(255, sampleBrushDark.Color.A);
+                Assert.Equal(255, cursorBrushDark.Color.A);
+                string sampleTextAtY1 = sample0.Text;
+                string cursorTextAtY1 = cursor0.Text;
+
+                WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("08-sensor-telemetry-tooltip-hover-dark.png"));
+
+                win.UpdateHistoryHoverAt(new Point(hoverX, hoverY2));
+                Assert.Equal(sampleTextAtY1, sample0.Text);
+                Assert.NotEqual(cursorTextAtY1, cursor0.Text);
+                Assert.StartsWith("Cursor (Y):", cursor0.Text);
+
                 win.SelectTab(1);
                 var rtb1 = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-sensor-monitors-dark.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb1, "SensorDetailWindow Tab 1 Monitors Dark");
@@ -177,6 +213,15 @@ public sealed class SensorDetailBl094VisualTests
             {
                 var rtbC = WpfVisualCaptureHelper.ShowAndCaptureWindow(commsWin, Out("04-sensor-comms-loss-gaps-dark.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbC, "SensorDetailWindow COMMS_LOSS NO DATA Gaps");
+
+                // Hover inside trailing NO DATA gap: Sample shows UNKN (No Data), Cursor (Y) still shows numeric value
+                var canvasC = (Canvas)commsWin.FindName("WP_SENSDET_HIST_CANVAS");
+                var sampleC = (TextBlock)commsWin.FindName("WP_SENSDET_TOOLTIP_SAMPLE");
+                var cursorC = (TextBlock)commsWin.FindName("WP_SENSDET_TOOLTIP_CURSOR");
+                commsWin.UpdateHistoryHoverAt(new Point(canvasC.ActualWidth * 0.78, canvasC.ActualHeight * 0.40));
+                Assert.Contains("UNKN (No Data)", sampleC.Text);
+                Assert.StartsWith("Cursor (Y):", cursorC.Text);
+                Assert.DoesNotContain("UNKN", cursorC.Text);
             }
             finally
             {
@@ -233,6 +278,21 @@ public sealed class SensorDetailBl094VisualTests
             try
             {
                 WpfVisualCaptureHelper.ShowAndCaptureWindow(lightWin, Out("07-sensor-telemetry-rpm-light.png"));
+
+                // Hover tooltip verification (Light theme)
+                var canvasL = (Canvas)lightWin.FindName("WP_SENSDET_HIST_CANVAS");
+                var tooltipL = (Border)lightWin.FindName("WP_SENSDET_TOOLTIP");
+                var sampleL = (TextBlock)lightWin.FindName("WP_SENSDET_TOOLTIP_SAMPLE");
+                var cursorL = (TextBlock)lightWin.FindName("WP_SENSDET_TOOLTIP_CURSOR");
+                lightWin.UpdateHistoryHoverAt(new Point(canvasL.ActualWidth * 0.50, canvasL.ActualHeight * 0.25));
+                Assert.Equal(Visibility.Visible, tooltipL.Visibility);
+                Assert.StartsWith("Cursor (Y):", cursorL.Text);
+                Assert.Contains("RPM", cursorL.Text);
+                var sampleBrushLight = Assert.IsType<SolidColorBrush>(sampleL.Foreground);
+                var cursorBrushLight = Assert.IsType<SolidColorBrush>(cursorL.Foreground);
+                Assert.Equal(255, sampleBrushLight.Color.A);
+                Assert.Equal(255, cursorBrushLight.Color.A);
+                WpfVisualCaptureHelper.CaptureRenderedWindow(lightWin, Out("09-sensor-telemetry-tooltip-hover-light.png"));
             }
             finally
             {
