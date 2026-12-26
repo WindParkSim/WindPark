@@ -36,7 +36,7 @@ public sealed class UiWalkthroughTests
     public void Catalog_AllNineSurfacesTargetRealXamlElements_AndFollowInstructionalCopyRules()
     {
         string uiDir = LocateUiSourceDir();
-        Assert.Equal(10, UiWalkthroughCatalog.AllSurfaces.Count);
+        Assert.Equal(11, UiWalkthroughCatalog.AllSurfaces.Count);
 
         foreach (var surface in UiWalkthroughCatalog.AllSurfaces)
         {
@@ -133,13 +133,13 @@ public sealed class UiWalkthroughTests
 
                 // Settings reset clears all completion flags and re-enables walkthroughs!
                 var plantSettings = new PlantSettingsViewModel(null, _ => { }, store);
-                Assert.Contains("2 of 10", plantSettings.WalkthroughProgressHint);
+                Assert.Contains("2 of 11", plantSettings.WalkthroughProgressHint);
                 plantSettings.EnableUiWalkthroughs = false;
                 Assert.False(UiWalkthroughCoordinator.ShouldStart(UiWalkthroughCatalog.MainConsoleSurfaceId, store));
 
                 plantSettings.ResetWalkthroughsCommand.Execute(null);
                 Assert.True(plantSettings.EnableUiWalkthroughs);
-                Assert.Contains("0 of 10", plantSettings.WalkthroughProgressHint);
+                Assert.Contains("0 of 11", plantSettings.WalkthroughProgressHint);
                 Assert.True(UiWalkthroughCoordinator.ShouldStart(def.SurfaceId, store));
 
                 // CLI suppression blocks launch cleanly.

@@ -28,7 +28,8 @@ public sealed record SaveSessionBuffers(
     IReadOnlyDictionary<string, List<CrewJobHistoryEntry>>? CrewJobHistory = null,
     IReadOnlyList<CrewDailyUtilizationRecord>? CrewDailyUtilization = null,
     IReadOnlyDictionary<string, CrewSpendRecord>? CrewSpendTotals = null,
-    double AuthorityFinesTotalUsd = 0.0);
+    double AuthorityFinesTotalUsd = 0.0,
+    IReadOnlyDictionary<string, int>? SensorSampleIntervals = null);
 
 /// <summary>
 /// Canonical versioned save-slot document aligned with schemas/runtime/save-game.schema.json (0.4.0 clean break, BL-046).

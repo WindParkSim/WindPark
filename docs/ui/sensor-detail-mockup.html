@@ -1492,8 +1492,6 @@ function renderAll() {
     return b;
   };
   const sep = () => { const sp = document.createElement("span"); sp.className = "crumb-sep"; sp.textContent = "›"; return sp; };
-  bc.appendChild(makeCrumb("WindPark Plant", "Preview: MainWindow → SCADA Sensors tab (cleared filter)."));
-  bc.appendChild(sep());
   bc.appendChild(makeCrumb(s.tier2.label, `Preview: Opens ${s.tier2.target} side-by-side.`, s.tier2.cls || ""));
   bc.appendChild(sep());
   bc.appendChild(makeCrumb(`${s.tier3.id} [${s.tier3.state}]`, `Preview: Opens & focuses OtControllersWindow on ${s.tier3.id}.`, s.tier3.cls));

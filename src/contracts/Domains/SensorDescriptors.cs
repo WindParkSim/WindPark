@@ -205,9 +205,74 @@ public abstract class SensorDescriptorBase
     public int RecommendedServiceIntervalDays { get; init; } = 180;
 
     /// <summary>
-    /// Default telemetry historian sampling interval in simulation ticks (extensible slot for BL-094 / BL-099).
+    /// Default telemetry historian sampling interval in simulation ticks (1 = use sensor-class smart default).
+    /// Valid selectable cadences: 1, 5, 15, 30, 60, 240 ticks (1 tick = 1 simulated minute).
     /// </summary>
     public int DefaultSampleIntervalTicks { get; init; } = 1;
+
+    /// <summary>
+    /// Resolves the smart per-sensor-class sampling cadence in simulation ticks:
+    /// 5m (fast/safety/protection/discrete/tachometer/vibration/off-gas/POI freq &amp; voltage),
+    /// 30m (slow weather/environmental/cycle counters/runtime hours), or 15m (standard thermal/electrical/rack).
+    /// </summary>
+    public int EffectiveDefaultSampleIntervalTicks
+    {
+        get
+        {
+            if (DefaultSampleIntervalTicks > 1)
+            {
+                return DefaultSampleIntervalTicks;
+            }
+
+            if (Thresholds.Mode == SensorThresholdMode.DISCRETE_STATUS)
+            {
+                return 5;
+            }
+
+            string k = Key.ToUpperInvariant();
+            if (k.Contains("OFFGAS", StringComparison.Ordinal)
+                || k.Contains("SMOKE", StringComparison.Ordinal)
+                || k.Contains("FIRE", StringComparison.Ordinal)
+                || k.Contains("RPM", StringComparison.Ordinal)
+                || k.Contains("SPD", StringComparison.Ordinal)
+                || k.Contains("VIB", StringComparison.Ordinal)
+                || k.Contains("FREQ", StringComparison.Ordinal)
+                || k.Contains("POI-V", StringComparison.Ordinal)
+                || k.Contains("SYNC", StringComparison.Ordinal)
+                || k.Contains("BRK", StringComparison.Ordinal)
+                || k.Contains("LOTO", StringComparison.Ordinal)
+                || k.Contains("DOOR", StringComparison.Ordinal)
+                || k.Contains("HATCH", StringComparison.Ordinal)
+                || k.Contains("MOTION", StringComparison.Ordinal)
+                || k.Contains("PIR", StringComparison.Ordinal)
+                || k.Contains("PIDS", StringComparison.Ordinal)
+                || k.Contains("SEIS", StringComparison.Ordinal)
+                || k.Contains("RADAR", StringComparison.Ordinal)
+                || k.Contains("GLASS", StringComparison.Ordinal)
+                || k.Contains("IDS", StringComparison.Ordinal))
+            {
+                return 5;
+            }
+
+            if (k.Contains("CYCLES", StringComparison.Ordinal)
+                || k.Contains("HRS", StringComparison.Ordinal)
+                || k.Contains("SOH", StringComparison.Ordinal)
+                || k.Contains("CELL-HLTH", StringComparison.Ordinal)
+                || k.Contains("DENS", StringComparison.Ordinal)
+                || k.Contains("BARO", StringComparison.Ordinal)
+                || k.Contains("HUM", StringComparison.Ordinal)
+                || k.Contains("RAIN", StringComparison.Ordinal)
+                || k.Contains("AMB", StringComparison.Ordinal)
+                || k.Contains("TEMP-AIR", StringComparison.Ordinal)
+                || k.Contains("STRIKE", StringComparison.Ordinal)
+                || k.Contains("CLV-", StringComparison.Ordinal))
+            {
+                return 30;
+            }
+
+            return IsCriticalControlSensor ? 5 : 15;
+        }
+    }
 
     public int BaseLatencyMs { get; init; } = 100;
     public int JitterLatencyMs { get; init; } = 15;
@@ -355,7 +420,10 @@ public sealed class SensorDescriptor<TEntity, TContext> : SensorDescriptorBase
             StrainDescription: StrainDescription,
             RecommendedServiceIntervalDays: RecommendedServiceIntervalDays,
             ComponentKey: ComponentKey,
-            ControllerModuleId: GetControllerModuleId(entity, context));
+            ControllerModuleId: GetControllerModuleId(entity, context),
+            InstalledDay: startDay,
+            LastServiceType: SensorServiceType.FACTORY_INSTALL,
+            LastServiceAction: SensorServiceAction.NONE);
     }
 
     public static string FormatDefaultStatusLabel(SensorThresholdSeverity severity) => severity switch

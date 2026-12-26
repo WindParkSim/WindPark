@@ -405,6 +405,7 @@ public sealed class FlatHmiStage4And5Tests
         string[] excluded =
         [
             "ConfirmActionDialog.xaml",
+            "CopyUserRulePreviewDialog.xaml",
             "ScadaMessageDialog.xaml",
             "AuthorityFineDialog.xaml",
             "AlarmStickyNoteWindow.xaml"
@@ -432,7 +433,7 @@ public sealed class FlatHmiStage4And5Tests
             }
         }
 
-        Assert.Equal(4, withoutMenu);
+        Assert.Equal(5, withoutMenu);
         Assert.True(withMenu >= 26, $"Expected >= 26 windows with top menubars (MainWindow + sub-windows + OtControllersWindow), got {withMenu}.");
     }
 

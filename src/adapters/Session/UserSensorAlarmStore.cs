@@ -155,6 +155,42 @@ public sealed class UserSensorAlarmStore
         }
     }
 
+    /// <summary>
+    /// Builds a preview of copying an existing user alarm rule onto each target sensor without mutating state.
+    /// </summary>
+    public (UserSensorAlarmRule? SourceRule, IReadOnlyList<(string SensorId, bool AlreadyExists)> Targets) PreviewCopyRuleToSensors(
+        string ruleId,
+        IEnumerable<string> targetSensorIds)
+    {
+        lock (_lock)
+        {
+            var source = _rules.FirstOrDefault(r => string.Equals(r.RuleId, ruleId, StringComparison.OrdinalIgnoreCase));
+            if (source is null)
+            {
+                return (null, Array.Empty<(string, bool)>());
+            }
+
+            var list = new List<(string SensorId, bool AlreadyExists)>();
+            var seenTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { source.SensorId };
+
+            foreach (string rawTarget in targetSensorIds)
+            {
+                if (string.IsNullOrWhiteSpace(rawTarget)) continue;
+                string canonical = ScadaSensorStatusBuilder.NormalizeSensorId(rawTarget.Trim());
+                if (!seenTargets.Add(canonical)) continue;
+
+                bool alreadyExists = _rules.Any(r =>
+                    string.Equals(r.SensorId, canonical, StringComparison.OrdinalIgnoreCase)
+                    && r.ComparisonOp == source.ComparisonOp
+                    && Math.Abs(r.ThresholdValue - source.ThresholdValue) < 0.0005
+                    && r.Severity == source.Severity);
+                list.Add((canonical, alreadyExists));
+            }
+
+            return (source, list);
+        }
+    }
+
     public (int NextSequence, IReadOnlyList<UserSensorAlarmRule> Rules) ExportState()
     {
         lock (_lock)
@@ -200,8 +236,7 @@ public sealed class UserSensorAlarmStore
                 return Array.Empty<EventEnvelope>();
             }
 
-            var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot)
-                .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, ScadaSensorStatusItem?>? evaluatedCache = null;
 
             for (int i = 0; i < _rules.Count; i++)
             {
@@ -215,7 +250,13 @@ public sealed class UserSensorAlarmStore
                     continue;
                 }
 
-                if (!sensors.TryGetValue(rule.SensorId, out var sensor))
+                evaluatedCache ??= new Dictionary<string, ScadaSensorStatusItem?>(StringComparer.OrdinalIgnoreCase);
+                if (!evaluatedCache.TryGetValue(rule.SensorId, out var sensor))
+                {
+                    ScadaSensorStatusBuilder.TryBuildSingleSensor(snapshot, rule.SensorId, out sensor);
+                    evaluatedCache[rule.SensorId] = sensor;
+                }
+                if (sensor is null)
                 {
                     continue;
                 }

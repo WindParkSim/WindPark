@@ -160,7 +160,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     }
                 }
             }
-            _sensorHistory.RestoreState(restoredBuffers.SensorHistory, orchestrator.CurrentState.Tick);
+            _sensorHistory.RestoreState(
+                restoredBuffers.SensorHistory,
+                orchestrator.CurrentState.Tick,
+                restoredBuffers.SensorSampleIntervals);
             _sensorAlertHistory.RestoreState(restoredBuffers.SensorAlerts);
             _financialLedger.Restore(
                 restoredBuffers.DailyFinancials,
@@ -288,7 +291,23 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     }
 
     public IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId) =>
-        _sensorHistory.GetHistory(sensorId);
+        _sensorHistory.GetHistory(sensorId, CurrentSnapshot);
+
+    public int GetSensorSampleIntervalTicks(string sensorId, int defaultIntervalTicks = SensorHistoryStore.SampleIntervalTicks) =>
+        _sensorHistory.GetSampleIntervalTicks(sensorId, defaultIntervalTicks);
+
+    public bool SetSensorSampleIntervalTicks(string sensorId, int intervalTicks)
+    {
+        bool ok = _sensorHistory.SetSampleIntervalTicks(sensorId, intervalTicks, CurrentSnapshot);
+        if (ok) SensorSampleIntervalChanged?.Invoke();
+        return ok;
+    }
+
+    public void ClearSensorHistory(string sensorId)
+    {
+        _sensorHistory.ClearHistory(sensorId, CurrentSnapshot);
+        SensorHistoryReset?.Invoke(ScadaSensorStatusBuilder.NormalizeSensorId(sensorId));
+    }
 
     public IReadOnlyList<HistorianSample> GetPlantHistorian(int horizonHours)
     {
@@ -568,6 +587,35 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         bool ok = _userAlarms.DeleteRule(ruleId);
         if (ok) UserAlarmRulesChanged?.Invoke();
         return ok;
+    }
+
+    public (UserSensorAlarmRule? SourceRule, IReadOnlyList<(string SensorId, string SensorName, bool AlreadyExists)> Targets) PreviewCopyUserAlarmRuleToSimilarSensors(string ruleId)
+    {
+        var source = _userAlarms.GetRules().FirstOrDefault(r => string.Equals(r.RuleId, ruleId, StringComparison.OrdinalIgnoreCase));
+        if (source is null)
+        {
+            return (null, Array.Empty<(string, string, bool)>());
+        }
+
+        var snap = CurrentSnapshot;
+        var similarIds = ScadaSensorStatusBuilder.FindSimilarSensorIds(snap, source.SensorId);
+        var (previewSource, rawTargets) = _userAlarms.PreviewCopyRuleToSensors(ruleId, similarIds);
+        if (previewSource is null || rawTargets.Count == 0)
+        {
+            return (previewSource, Array.Empty<(string, string, bool)>());
+        }
+
+        var results = new List<(string SensorId, string SensorName, bool AlreadyExists)>(rawTargets.Count);
+        for (int i = 0; i < rawTargets.Count; i++)
+        {
+            var (sid, exists) = rawTargets[i];
+            string name = ScadaSensorStatusBuilder.TryBuildSingleSensor(snap, sid, out var info) && info is not null
+                ? info.SensorName
+                : sid;
+            results.Add((sid, name, exists));
+        }
+
+        return (previewSource, results);
     }
 
     public (int CopiedCount, int SkippedExistingCount, int TotalSimilarSensors, string AlarmCode) CopyUserAlarmRuleToSimilarSensors(string ruleId)
@@ -888,6 +936,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public event Action? WatchedSensorsChanged;
     public event Action? UserAlarmRulesChanged;
     public event Action? SilencedSensorAlertsChanged;
+    public event Action? SensorSampleIntervalChanged;
+    public event Action<string>? SensorHistoryReset;
     public event Action? CustomInspectionTrackersChanged;
     public event Action<string>? SessionSaved;
     public event Action<bool>? DebugUiEnabledChanged;
@@ -936,7 +986,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 CrewJobHistory: crewHistory,
                 CrewDailyUtilization: crewDailyUtil,
                 CrewSpendTotals: crewSpend,
-                AuthorityFinesTotalUsd: authFinesTotal);
+                AuthorityFinesTotalUsd: authFinesTotal,
+                SensorSampleIntervals: _sensorHistory.ExportSampleIntervals());
         }
 
         var syncedWorld = world with

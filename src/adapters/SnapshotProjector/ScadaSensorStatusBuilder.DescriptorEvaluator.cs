@@ -44,7 +44,8 @@ public static partial class ScadaSensorStatusBuilder
         IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
         DrivetrainArchetype turbineArchetype = DrivetrainArchetype.GEARED_DFIG,
-        int defaultLastServicedDay = 1)
+        int defaultLastServicedDay = 1,
+        bool parentAssetLotoLocked = false)
     {
         for (int i = 0; i < descriptors.Length; i++)
         {
@@ -79,7 +80,100 @@ public static partial class ScadaSensorStatusBuilder
                 systemHealthMap: systemHealthMap,
                 forceTimeout: eval.ForceTimeout,
                 archetype: turbineArchetype,
-                defaultLastServicedDay: defaultLastServicedDay));
+                defaultLastServicedDay: defaultLastServicedDay,
+                parentAssetLotoLocked: parentAssetLotoLocked));
+        }
+    }
+
+    private static ScadaSensorStatusItem EvaluateSingleDescriptor<TEntity, TContext>(
+        SensorDescriptor<TEntity, TContext> descriptor,
+        TEntity entity,
+        TContext context,
+        long tick,
+        IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
+        IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
+        DrivetrainArchetype turbineArchetype = DrivetrainArchetype.GEARED_DFIG,
+        int defaultLastServicedDay = 1,
+        bool parentAssetLotoLocked = false)
+    {
+        string sensorId = descriptor.GetSensorId(entity, context);
+        string hostEntityId = descriptor.GetHostEntityId(entity, context);
+        string displayName = descriptor.GetDisplayName(entity, context);
+        double numericValue = descriptor.ReadValue(entity, context);
+        var eval = descriptor.EvaluateReading(entity, context, numericValue);
+        string valueDisplay = descriptor.FormatReading(entity, context, numericValue, in eval);
+        var (baseMs, jitterMs) = descriptor.GetLatency(entity, context);
+
+        return MakeSensorFromDescriptor(
+            descriptor: descriptor,
+            sensorId: sensorId,
+            displayName: displayName,
+            hostEntityId: hostEntityId,
+            controllerModuleId: descriptor.GetControllerModuleId(entity, context),
+            level: MapThresholdSeverity(eval.Severity),
+            statusLabel: eval.StatusLabel,
+            baseMs: baseMs,
+            jitterMs: jitterMs,
+            tick: tick,
+            numericVal: numericValue,
+            valDisplay: valueDisplay,
+            healthMap: healthMap,
+            systemHealthMap: systemHealthMap,
+            forceTimeout: eval.ForceTimeout,
+            archetype: turbineArchetype,
+            defaultLastServicedDay: defaultLastServicedDay,
+            parentAssetLotoLocked: parentAssetLotoLocked);
+    }
+
+    private static void SampleDescriptors<TEntity, TContext>(
+        SensorDescriptor<TEntity, TContext>[] descriptors,
+        TEntity entity,
+        TContext context,
+        IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
+        IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
+        DrivetrainArchetype turbineArchetype,
+        Func<string, int, bool> shouldSample,
+        Action<string, float> onSample)
+    {
+        for (int i = 0; i < descriptors.Length; i++)
+        {
+            var descriptor = descriptors[i];
+            if (!descriptor.CheckInstalled(entity, context))
+            {
+                continue;
+            }
+
+            string sensorId = descriptor.GetSensorId(entity, context);
+            int defaultCadence = descriptor.EffectiveDefaultSampleIntervalTicks;
+            if (!shouldSample(sensorId, defaultCadence))
+            {
+                continue;
+            }
+
+            healthMap.TryGetValue(sensorId, out var hr);
+            bool rebooting = (hr?.RebootTicksRemaining ?? 0) > 0;
+            bool hardFault = (hr?.HardwareFaultActive ?? false) || (hr is not null && hr.HealthPct <= 0.0);
+            bool softGlitch = hr?.SoftGlitchActive ?? false;
+
+            if (rebooting || hardFault || softGlitch)
+            {
+                onSample(sensorId, float.NaN);
+                continue;
+            }
+
+            string resolvedControllerId = !string.IsNullOrWhiteSpace(hr?.ControllerModuleId)
+                ? hr.ControllerModuleId
+                : descriptor.GetControllerModuleId(entity, context);
+            var controllerDef = ControllerModuleCatalog.ResolveByModuleId(resolvedControllerId, turbineArchetype);
+            var controllerHealth = ResolveControllerHealth(systemHealthMap, controllerDef, resolvedControllerId);
+            if (controllerHealth is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT)
+            {
+                onSample(sensorId, float.NaN);
+                continue;
+            }
+
+            double numericVal = descriptor.ReadValue(entity, context);
+            onSample(sensorId, double.IsFinite(numericVal) ? (float)numericVal : float.NaN);
         }
     }
 
@@ -109,7 +203,8 @@ public static partial class ScadaSensorStatusBuilder
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
         bool forceTimeout,
         DrivetrainArchetype archetype,
-        int defaultLastServicedDay)
+        int defaultLastServicedDay,
+        bool parentAssetLotoLocked = false)
     {
         healthMap.TryGetValue(sensorId, out var hr);
 
@@ -117,6 +212,9 @@ public static partial class ScadaSensorStatusBuilder
         double healthPct = hr?.HealthPct ?? descriptor.DefaultHealthPct;
         int lifespanDays = hr?.ExpectedLifespanDays ?? descriptor.ExpectedLifespanDays;
         int lastServicedDay = hr?.LastServicedDay ?? defaultLastServicedDay;
+        int installedDay = hr is not null ? hr.EffectiveInstalledDay : defaultLastServicedDay;
+        SensorServiceType lastServiceType = hr?.LastServiceType ?? SensorServiceType.FACTORY_INSTALL;
+        SensorServiceAction lastServiceAction = hr?.LastServiceAction ?? SensorServiceAction.NONE;
         bool softGlitch = hr?.SoftGlitchActive ?? false;
         bool hardFault = hr?.HardwareFaultActive ?? false;
         int rebootRem = hr?.RebootTicksRemaining ?? 0;
@@ -232,6 +330,16 @@ public static partial class ScadaSensorStatusBuilder
             ComponentDisplay: componentDisplay,
             ControllerModuleId: resolvedControllerId,
             ControllerDisplayName: controllerDisplayName,
-            ControllerHealthState: controllerHealth);
+            ControllerHealthState: controllerHealth,
+            ThresholdMode: catThresholds.Mode,
+            WarningLowThreshold: catThresholds.WarningLow,
+            CriticalLowThreshold: catThresholds.CriticalLow,
+            HasLowerCritical: catThresholds.HasLowerCritical,
+            HasUpperCritical: catThresholds.HasUpperCritical,
+            InstalledDay: installedDay,
+            LastServiceType: lastServiceType,
+            LastServiceAction: lastServiceAction,
+            DefaultSampleIntervalTicks: descriptor.EffectiveDefaultSampleIntervalTicks,
+            ParentAssetLotoLocked: parentAssetLotoLocked);
     }
 }

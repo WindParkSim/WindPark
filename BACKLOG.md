@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `101` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `102` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -22,11 +22,9 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (1)
+## 🔄 In-progress (0)
 
-| ID | Priority | Effort | Title | Deps |
-| :--- | :--- | :--- | :--- | :--- |
-| [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | `BL-093` ✅, `BL-135` ✅, `BL-141` ✅ |
+*(None currently active.)*
 
 ---
 
@@ -34,7 +32,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-156`](docs/backlog/BL-156.md) | 🔵 Medium | Medium | **Standardize Existing Tier-4 Sensor Display Names to Format A** | Deps: `BL-094` |
+| [`BL-156`](docs/backlog/BL-156.md) | 🔵 Medium | Medium | **Standardize Existing Tier-4 Sensor Display Names to Format A** | Deps: `BL-094` ✅ |
 | [`BL-155`](docs/backlog/BL-155.md) | ⚪ Low | Medium | **Dynamic ATS / Station Auxiliary Bus Load Aggregation (HVAC, Heaters, Cooling & Float Charge)** | — |
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** | — |
 | [`BL-152`](docs/backlog/BL-152.md) | 🔵 Medium | High | **Refactor Save Slot & Map Selection Menu (Unified Flow, 2.5D/State Iconography, Full-Buildout Field Preview & Save Management)** | — |
@@ -54,7 +52,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
-| [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` |
+| [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` ✅ |
 | [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Medium | **Revisit Hover Tooltip Design, Placement & Contextual Help Concepts** | — |
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` |
@@ -96,14 +94,14 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-126`](docs/backlog/BL-126.md) | 🟠 High | High | **Missing Physical Tier-4 Sensors Audit & 1:1 Alarm Hardware Parity (HVAC, Damper, Ice, Yaw, POI Voltage & Diesel OEM)** |
 | [`BL-125`](docs/backlog/BL-125.md) | 🟠 High | Low | **Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug** |
 | [`BL-124`](docs/backlog/BL-124.md) | 🔴 Critical | Low | **Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID** |
-| [`BL-123`](docs/backlog/BL-123.md) | 🟠 High | Medium | **Plant & Grid Mimic 30 FPS Animation Engine Optimization & True Sustained-Speed Stress-Test Mode** |
 | [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** |
 | [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** |
 | [`BL-118`](docs/backlog/BL-118.md) | ⚪ Low | Medium | **On-Demand CPU & Memory Performance Profiling Workflow for Live WindPark Instances** |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** |
+| [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** |
 | [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** |
 
-> **Archived History:** `101` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `102` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

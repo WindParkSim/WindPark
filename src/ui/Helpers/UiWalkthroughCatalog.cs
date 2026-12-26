@@ -32,6 +32,7 @@ public static class UiWalkthroughCatalog
     public const string FinancialReportSurfaceId = "financial-report";
     public const string AlertsManagementSurfaceId = "alerts-management";
     public const string CrewStatusSurfaceId = "crew-status";
+    public const string SensorDetailSurfaceId = "sensor-detail";
 
     public const string ActionSelectWelcomeAlarm = "SELECT_WELCOME_ALARM";
     public const string ActionShowSiteOverviewTab = "SHOW_SITE_OVERVIEW_TAB";
@@ -292,6 +293,26 @@ public static class UiWalkthroughCatalog
                     "WP_CREW_HIRE_BTN",
                     "Hiring, Quick Work Orders & Crew Details",
                     "Hire or dismiss plant crews here, single-click any WO tag in the tabs below to open that work order, or double-click any row to rename plant crews, review spend, order 24-hour rest, and inspect job history.")
+            ]),
+
+        new(
+            SurfaceId: SensorDetailSurfaceId,
+            DisplayName: "Sensor Diagnostics & Telemetry",
+            TargetXamlFile: "SensorDetailWindow.xaml",
+            Steps:
+            [
+                new(
+                    "WP_SENSDET_BREADCRUMB",
+                    "OT Hierarchy Breadcrumb",
+                    "Follow the sensor back to its parent asset/location or Tier-3 PLC/RTU/IED controller. Clicking opens the linked console side-by-side while keeping this sensor window open."),
+                new(
+                    "WP_SENSDET_CADENCE_STRIP",
+                    "64-Point History & Overlays",
+                    "Pick a sampling interval from 1m through 4h, toggle Factory Bands, OEM Alerts, and USR Rules, or switch Y-axis scaling. Hover across the chart to inspect both the sample value and exact cursor Y-value."),
+                new(
+                    "WP_SENSDET_RESET_HIST_BTN",
+                    "Reset History & Field Dispatch",
+                    "Use Reset History to clear the 64-point buffer and recalculate statistics from the next reading. Launch Inspect, Test, or Service work orders directly from the footer buttons.")
             ])
     ];
 

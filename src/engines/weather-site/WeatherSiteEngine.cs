@@ -858,10 +858,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             .Where(static s => !string.IsNullOrWhiteSpace(s))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var servicedSensorIds = input.IncomingEvents
-            .Where(static e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata is not null && e.Metadata.ContainsKey("targetSensorId"))
-            .Select(static e => e.Metadata!["targetSensorId"])
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
 
         var debugSensorActions = input.Commands
             .Where(static c => c.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
@@ -898,6 +895,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 stress *= 0.60;
             }
 
+            bool hasWork = completedSensorWork.TryGetValue(rec.SensorId, out var workInfo);
             wxSensorHealth[s] = SensorCatalog.AdvanceSensor(
                 rec,
                 EngineId.WEATHER_SITE,
@@ -906,9 +904,11 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 stepMinutes,
                 stress,
                 rebootRequested: rebootSensorIds.Contains(rec.SensorId),
-                servicedCompleted: servicedSensorIds.Contains(rec.SensorId),
+                servicedCompleted: hasWork,
                 glitchRoll01: wxSensorRng.NextUnitDouble(),
-                emitted);
+                emitted,
+                completedAction: hasWork ? workInfo.Action : SensorServiceAction.SERVICED,
+                completedTeamType: hasWork ? workInfo.TeamType : SensorServiceType.PLANT_CREW);
         }
 
         // Reflect hardware faults, soft glitches, and reboots into live WeatherSensors telemetry cards.

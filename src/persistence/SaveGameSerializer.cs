@@ -182,7 +182,14 @@ internal sealed class SensorHistoryDictionaryJsonConverter
             for (int i = 0; i < count; i++)
             {
                 float v = list![i].Value;
-                writer.WriteNumberValue(float.IsFinite(v) ? v : 0f);
+                if (float.IsFinite(v))
+                {
+                    writer.WriteNumberValue(v);
+                }
+                else
+                {
+                    writer.WriteNullValue();
+                }
             }
             writer.WriteEndArray();
 
@@ -243,8 +250,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
                 }
                 else if (string.Equals(prop, "value", StringComparison.OrdinalIgnoreCase))
                 {
-                    float raw = ReadFloatValue(ref reader);
-                    val = float.IsFinite(raw) ? raw : 0f;
+                    val = ReadNullableFloatValue(ref reader);
                 }
                 else
                 {
@@ -283,7 +289,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
                         ticks[i],
                         Math.Max(1, days[i]),
                         Math.Clamp(mins[i], 0, 1439),
-                        float.IsFinite(vals[i]) ? vals[i] : 0f));
+                        float.IsFinite(vals[i]) ? vals[i] : float.NaN));
                 }
                 return result;
             }
@@ -368,7 +374,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
         while (reader.Read())
         {
             if (reader.TokenType == JsonTokenType.EndArray) return list;
-            list.Add(ReadFloatValue(ref reader));
+            list.Add(ReadNullableFloatValue(ref reader));
         }
         throw new JsonException("Unexpected end of JSON in compact sensorHistory 'v' array.");
     }
@@ -383,10 +389,18 @@ internal sealed class SensorHistoryDictionaryJsonConverter
             ? v
             : throw new JsonException($"Expected Int32 number in sensorHistory, got {reader.TokenType}.");
 
-    private static float ReadFloatValue(ref Utf8JsonReader reader) =>
-        reader.TokenType == JsonTokenType.Number && reader.TryGetSingle(out float v)
-            ? v
-            : throw new JsonException($"Expected Single number in sensorHistory, got {reader.TokenType}.");
+    private static float ReadNullableFloatValue(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+        {
+            return float.NaN;
+        }
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetSingle(out float v))
+        {
+            return float.IsFinite(v) ? v : float.NaN;
+        }
+        throw new JsonException($"Expected Single number or null in sensorHistory, got {reader.TokenType}.");
+    }
 
     private static List<SensorHistoryPoint> TrimTrailing(List<SensorHistoryPoint> points)
     {

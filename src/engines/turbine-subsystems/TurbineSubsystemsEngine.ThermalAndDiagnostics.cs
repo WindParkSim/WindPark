@@ -429,10 +429,7 @@ public sealed partial class TurbineSubsystemsEngine
             .Where(static s => !string.IsNullOrWhiteSpace(s))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var servicedSensorIds = input.IncomingEvents
-            .Where(static e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata is not null && e.Metadata.ContainsKey("targetSensorId"))
-            .Select(static e => e.Metadata!["targetSensorId"])
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
 
         double windFactor = 0.8 + Math.Clamp(localWind.EffectiveWindSpeedMps / 12.0, 0.2, 2.2);
         double exposureFactor = turbine.WindExposureTier switch
@@ -470,6 +467,7 @@ public sealed partial class TurbineSubsystemsEngine
                 stress *= 3.0;
             }
 
+            bool hasWork = completedSensorWork.TryGetValue(rec.SensorId, out var workInfo);
             sensors[i] = SensorCatalog.AdvanceSensor(
                 rec,
                 EngineId.TURBINE_SUBSYSTEMS,
@@ -478,9 +476,11 @@ public sealed partial class TurbineSubsystemsEngine
                 stepMinutes,
                 stress,
                 rebootRequested: rebootSensorIds.Contains(rec.SensorId),
-                servicedCompleted: servicedSensorIds.Contains(rec.SensorId),
+                servicedCompleted: hasWork,
                 glitchRoll01: rng.NextUnitDouble(),
-                events);
+                events,
+                completedAction: hasWork ? workInfo.Action : SensorServiceAction.SERVICED,
+                completedTeamType: hasWork ? workInfo.TeamType : SensorServiceType.PLANT_CREW);
         }
 
         return turbine with { Sensors = sensors };

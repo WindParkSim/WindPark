@@ -169,6 +169,51 @@ public static partial class SensorCatalog
     }
 
     /// <summary>
+    /// Extracts completed single-sensor work orders from incoming events, resolving both action type
+    /// (<c>INSPECTED</c>, <c>TESTED</c>, or <c>SERVICED</c>) and servicing team provenance
+    /// (<c>PLANT_CREW</c> vs <c>CONTRACTOR</c>).
+    /// </summary>
+    public static Dictionary<string, (SensorServiceAction Action, SensorServiceType TeamType)> ExtractSensorWorkCompletions(
+        IReadOnlyList<EventEnvelope> incomingEvents)
+    {
+        var map = new Dictionary<string, (SensorServiceAction Action, SensorServiceType TeamType)>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < incomingEvents.Count; i++)
+        {
+            var e = incomingEvents[i];
+            if (e.EventType != "WORK_ORDER_COMPLETED"
+                || e.Metadata is null
+                || !e.Metadata.TryGetValue("targetSensorId", out var sensorId)
+                || string.IsNullOrWhiteSpace(sensorId))
+            {
+                continue;
+            }
+
+            SensorServiceAction action = SensorServiceAction.SERVICED;
+            if (e.Metadata.TryGetValue("templateId", out var tpl))
+            {
+                if (string.Equals(tpl, "pw-sensor-inspect", StringComparison.OrdinalIgnoreCase))
+                {
+                    action = SensorServiceAction.INSPECTED;
+                }
+                else if (string.Equals(tpl, "pw-sensor-test", StringComparison.OrdinalIgnoreCase))
+                {
+                    action = SensorServiceAction.TESTED;
+                }
+            }
+
+            SensorServiceType teamType = SensorServiceType.PLANT_CREW;
+            if (e.Metadata.TryGetValue("resourceType", out var rt)
+                && string.Equals(rt, nameof(DispatchResourceType.EXTERNAL_CONTRACTOR), StringComparison.OrdinalIgnoreCase))
+            {
+                teamType = SensorServiceType.CONTRACTOR;
+            }
+
+            map[sensorId] = (action, teamType);
+        }
+        return map;
+    }
+
+    /// <summary>
     /// Deterministically advances a single sensor's health, soft glitches, reboot timer, and hardware failure events.
     /// </summary>
     public static SensorHealthRecord AdvanceSensor(
@@ -181,11 +226,75 @@ public static partial class SensorCatalog
         bool rebootRequested,
         bool servicedCompleted,
         double glitchRoll01,
-        List<EventEnvelope> emitted)
+        List<EventEnvelope> emitted,
+        SensorServiceAction completedAction = SensorServiceAction.SERVICED,
+        SensorServiceType completedTeamType = SensorServiceType.PLANT_CREW)
     {
-        // 1. Field crew inspection / replacement restores sensor to 100% factory health!
+        int effectiveInstalledDay = sensor.EffectiveInstalledDay;
+
+        // 1. Field crew work order completion (Inspect / Test / Service)
         if (servicedCompleted)
         {
+            string teamLabel = completedTeamType == SensorServiceType.CONTRACTOR ? "Contractor" : "Plant crew";
+            if (completedAction == SensorServiceAction.INSPECTED)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"sens-inspected-{sensor.SensorId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: ownerEngine,
+                    TargetEntityId: sensor.HostEntityId,
+                    EventType: "SENSOR_INSPECTED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "SENS-104",
+                    Summary: $"{sensor.HostEntityId}: {teamLabel} visually inspected {sensor.DisplayName} ({sensor.SensorId}). {(sensor.HardwareFaultActive || sensor.HealthPct <= 0.0 ? "Hardware fault present." : (sensor.SoftGlitchActive ? "Comms timeout present." : "Housing and wiring intact."))}",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
+                        ["sensorId"] = sensor.SensorId
+                    }));
+
+                return sensor with
+                {
+                    InstalledDay = effectiveInstalledDay,
+                    LastServicedDay = currentDay,
+                    LastServiceType = completedTeamType,
+                    LastServiceAction = SensorServiceAction.INSPECTED
+                };
+            }
+
+            if (completedAction == SensorServiceAction.TESTED)
+            {
+                bool hardFaultPersists = sensor.HardwareFaultActive || sensor.HealthPct <= 0.0;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"sens-tested-{sensor.SensorId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: ownerEngine,
+                    TargetEntityId: sensor.HostEntityId,
+                    EventType: "SENSOR_TESTED",
+                    Severity: hardFaultPersists ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: hardFaultPersists ? "SENS-202" : "SENS-105",
+                    Summary: hardFaultPersists
+                        ? $"{sensor.HostEntityId}: {teamLabel} loop-tested {sensor.DisplayName} ({sensor.SensorId}). Hardware fault persists."
+                        : $"{sensor.HostEntityId}: {teamLabel} loop-tested {sensor.DisplayName} ({sensor.SensorId}). Signal polling verified.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
+                        ["sensorId"] = sensor.SensorId
+                    }));
+
+                return sensor with
+                {
+                    InstalledDay = effectiveInstalledDay,
+                    LastServicedDay = currentDay,
+                    LastServiceType = completedTeamType,
+                    LastServiceAction = SensorServiceAction.TESTED,
+                    SoftGlitchActive = false,
+                    RebootTicksRemaining = 0
+                };
+            }
+
             emitted.Add(new EventEnvelope(
                 EventId: $"sens-replaced-{sensor.SensorId}-t{tick}",
                 Tick: tick,
@@ -195,7 +304,7 @@ public static partial class SensorCatalog
                 Severity: AlarmSeverity.INFO,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "SENS-103",
-                Summary: $"{sensor.HostEntityId}: Field crew calibrated/replaced {sensor.DisplayName} ({sensor.SensorId}). Service interval reset and telemetry verified nominal.",
+                Summary: $"{sensor.HostEntityId}: {teamLabel} calibrated/replaced {sensor.DisplayName} ({sensor.SensorId}). Service interval reset and telemetry verified nominal.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
@@ -205,7 +314,10 @@ public static partial class SensorCatalog
             return sensor with
             {
                 HealthPct = 100.0,
+                InstalledDay = effectiveInstalledDay,
                 LastServicedDay = currentDay,
+                LastServiceType = completedTeamType,
+                LastServiceAction = SensorServiceAction.SERVICED,
                 SoftGlitchActive = false,
                 HardwareFaultActive = false,
                 RebootTicksRemaining = 0

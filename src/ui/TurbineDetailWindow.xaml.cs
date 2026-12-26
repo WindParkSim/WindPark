@@ -80,11 +80,12 @@ public partial class TurbineDetailWindow : Window
     private void OpenSensorDetail(string sensorId)
     {
         if (string.IsNullOrWhiteSpace(sensorId)) return;
-        var dialog = new SensorDetailWindow(_session, sensorId, _session.DebugUiEnabled)
+        var win = new SensorDetailWindow(_session, sensorId, _session.DebugUiEnabled)
         {
-            Owner = this
+            Owner = this,
+            OpenAlarmEntityRequested = Owner is MainWindow main ? main.HandleAlarmEntityNavigation : null
         };
-        dialog.ShowDialog();
+        win.Show();
     }
 
     private void OpenWorkOrderDetail(string workOrderId)
