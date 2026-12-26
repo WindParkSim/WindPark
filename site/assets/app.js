@@ -61,9 +61,9 @@
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({
         event: "download_windows_zip",
-        release_version: "v0.7.3-playtest",
+        release_version: "v0.8.0-playtest",
         link_location: el.getAttribute("data-download-location") || "unknown",
-        file_name: "WindPark-v0.7.3-playtest-win-x64.zip"
+        file_name: "WindPark-v0.8.0-playtest-win-x64.zip"
       });
     });
   });
