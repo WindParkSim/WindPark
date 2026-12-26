@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Locked Reference)</title>
+<style>
+  /* Exact live Graphite Dark tokens from src/ui/Theme/ScadaTheme.Dark.xaml */
+  :root {
+    --bg: #121519;               /* ScadaCanvasBrush */
+    --panel: #171B20;            /* ScadaPanelBrush */
+    --panel-alt: #1E2329;        /* ScadaPanelAltBrush */
+    --chrome: #1B1F24;           /* ScadaChromeBrush */
+    --menu-bg: #22272E;          /* ScadaMenuBarBrush */
+    --section-hdr: #252B33;      /* ScadaSectionHdrBrush */
+    --recessed: #0E1114;         /* ScadaWellBrush */
+    --table-hdr: #20262D;        /* ScadaTableHdrBrush */
+    --panel-zebra: #161A20;      /* ScadaTableZebraBrush */
+    --row-hover: #202A34;        /* ScadaRowHoverBrush */
+    --row-sel: #1B354B;          /* ScadaRowSelectedBrush */
+    --border: #414B56;           /* ScadaBorderMajorBrush */
+    --border-minor: #2C343D;     /* ScadaBorderMinorBrush */
+    --border-grid: #222830;      /* ScadaBorderGridBrush */
+    --btn-bg: #262D35;           /* ScadaNeutralButtonBgBrush */
+    --btn-border: #414B56;       /* ScadaNeutralButtonBorderBrush */
+    --btn-hover-bg: #303842;     /* ScadaHoverBgBrush */
+    --btn-hover-border: #5D6B7B; /* ScadaHoverBorderBrush */
+    --text: #D5DCE3;             /* ScadaTextBrush */
+    --text-bright: #EFF6FC;      /* Bright foreground */
+    --secondary: #94A1AE;        /* ScadaSecondaryTextBrush */
+    --muted: #707E8C;            /* ScadaMutedBrush */
+    --hdr-text: #C8D2DC;         /* ScadaHeaderTextBrush */
+    --accent: #58A4D6;           /* ScadaSteelAccentBrush / ScadaSelectionAccentBrush */
+    --accent-bg: #183044;        /* ScadaSteelAccentBgBrush */
+    --nominal: #4EAD73;          /* ScadaNominalBrush */
+    --nominal-bg: #162D20;       /* ScadaNominalBgBrush */
+    --amber: #E09A2B;            /* ScadaWarningBrush */
+    --amber-bar: #D98A16;        /* ScadaWarningBarBrush */
+    --amber-bg: #2D2312;         /* ScadaWarningBgBrush */
+    --red: #E55960;              /* ScadaCriticalBrush */
+    --red-bar: #CF343C;          /* ScadaCriticalBarBrush */
+    --red-bg: #301619;           /* ScadaCriticalBgBrush */
+    --estop-bg: #871A20;         /* ScadaEstopBgBrush */
+    --estop-hover: #A32028;      /* ScadaEstopHoverBrush */
+    --estop-border: #C93840;     /* ScadaEstopBorderBrush */
+    --estop-text: #F5F7F9;       /* ScadaEstopTextBrush */
+    --red-soft-text: #FDA4AF;    /* ScadaSoftDangerTextBrush */
+    --red-locked-bg: #38121A;
+    --red-locked-border: #88273A;
+    --red-locked-text: #D48896;
+    --loto: #A2ADB8;             /* ScadaLotoBrush */
+    --loto-bar: #7E8B98;         /* ScadaLotoBarBrush */
+    --loto-bg: #242930;          /* ScadaLotoBgBrush */
+    --purple: #A855F7;           /* ScadaProceedBorderBrush */
+    --wind-pip: #EAB308;         /* Outer wind direction pip (yellow) */
+    --backdrop: #0A0D10;
+  }
+
+  /* Exact live WinCC Light tokens from src/ui/Theme/ScadaTheme.Light.xaml */
+  body.light-theme {
+    --bg: #F5F7F8;
+    --panel: #E7EBEF;
+    --panel-alt: #DFE4E9;
+    --chrome: #CFD5DB;
+    --menu-bg: #DFE4E9;
+    --section-hdr: #C7CFD7;
+    --recessed: #FFFFFF;
+    --table-hdr: #D9DFE5;
+    --panel-zebra: #EDF0F3;
+    --row-hover: #DCE6EF;
+    --row-sel: #C5DCF0;
+    --border: #85919E;
+    --border-minor: #BEC6CF;
+    --border-grid: #D2D8DF;
+    --btn-bg: #E1E6EB;
+    --btn-border: #85919E;
+    --btn-hover-bg: #EEF2F6;
+    --btn-hover-border: #5F6D7B;
+    --text: #151A1F;
+    --text-bright: #0E2436;
+    --secondary: #47535E;
+    --muted: #63707C;
+    --hdr-text: #1B242D;
+    --accent: #185A87;
+    --accent-bg: #D6E7F5;
+    --nominal: #1E6B3E;
+    --nominal-bg: #DFEEE5;
+    --amber: #9C5600;
+    --amber-bar: #D68100;
+    --amber-bg: #FAEDD4;
+    --red: #A61B22;
+    --red-bar: #C9242D;
+    --red-bg: #F8DFDF;
+    --estop-bg: #9E1C22;
+    --estop-hover: #B52229;
+    --estop-border: #691015;
+    --estop-text: #FFFFFF;
+    --red-soft-text: #A61B22;
+    --red-locked-bg: #FECDD3;
+    --red-locked-border: #A61B22;
+    --red-locked-text: #691015;
+    --loto: #4F5964;
+    --loto-bar: #6E7A86;
+    --loto-bg: #DFE4E8;
+    --purple: #7E22CE;
+    --wind-pip: #CA8A04;
+    --backdrop: #B8C2CC;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--backdrop);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .mono {
+    font-family: "Consolas", "Cascadia Mono", "SFMono-Regular", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* External Sticky Review Toolbar (outside simulated WPF window) */
+  .mockup-bar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    background: #1B1F24;
+    border-bottom: 1px solid #414B56;
+    padding: 8px 14px;
+    color: #D5DCE3;
+  }
+  .mockup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .mockup-row:last-child { margin-bottom: 0; }
+  .mockup-title { font-size: 12.5px; font-weight: 700; color: #EFF6FC; letter-spacing: 0.25px; }
+  .mockup-subtitle { font-size: 10.5px; color: #94A1AE; }
+  .ctrl-strip { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .strip-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #94A1AE;
+    letter-spacing: 0.45px;
+    margin-right: 2px;
+  }
+  .mock-btn {
+    background: #262D35;
+    border: 1px solid #414B56;
+    color: #D5DCE3;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    cursor: pointer;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .mock-btn:hover { background: #303842; border-color: #5D6B7B; }
+  .mock-btn.active { border: 1.5px solid #58A4D6; background: #183044; color: #EFF6FC; padding: 2px 7px; }
+  .mock-select {
+    background: #0E1114;
+    border: 1px solid #414B56;
+    color: #EFF6FC;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 0;
+    min-width: 280px;
+  }
+  .mock-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #171B20;
+    border: 1px solid #2C343D;
+    padding: 2px 7px;
+    font-size: 10px;
+    color: #D5DCE3;
+    cursor: pointer;
+    user-select: none;
+  }
+  .mock-chk input { margin: 0; accent-color: #58A4D6; }
+  .mock-chk.disabled { opacity: 0.40; cursor: not-allowed; }
+  .mock-ro-badge {
+    display: inline-flex;
+    align-items: center;
+    background: #0E1114;
+    border: 1px solid #2C343D;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-family: "Consolas", monospace;
+    color: #707E8C;
+  }
+  .mock-ro-badge.on { border-color: #4EAD73; color: #4EAD73; }
+
+  /* Stage */
+  .stage {
+    padding: 14px 12px 32px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  /* Simulated WPF Window — Default 1280x800 */
+  .win-frame {
+    width: 1280px;
+    height: 800px;
+    max-width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .win-frame.size-1280 { width: 1280px; height: 800px; }
+  .win-frame.size-1440 { width: 1440px; height: 860px; }
+  .win-frame.size-1600 { width: 1600px; height: 920px; }
+
+  .os-titlebar {
+    height: 24px;
+    background: var(--chrome);
+    border-bottom: 1px solid var(--border-minor);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--secondary);
+    flex-shrink: 0;
+  }
+  .os-win-controls { display: flex; gap: 12px; font-size: 11px; }
+
+  /* ScadaWindowMenuBar (4 menus: File, View, Settings, Help) */
+  .menubar {
+    height: 26px;
+    background: var(--menu-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 4px;
+    display: flex;
+    align-items: stretch;
+    font-size: 11.5px;
+    color: var(--text);
+    position: relative;
+    z-index: 40;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .menu-root { position: relative; display: flex; align-items: stretch; }
+  .menu-trigger {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 0 11px;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .menu-trigger:hover, .menu-root.open .menu-trigger {
+    background: var(--row-sel);
+    border-color: var(--border);
+    color: var(--text-bright);
+  }
+  .menu-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 280px;
+    max-height: 620px;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    padding: 3px 0;
+    z-index: 60;
+  }
+  .menu-root.open .menu-dropdown { display: block; }
+  .menu-section-lbl {
+    padding: 5px 10px 3px 26px;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--muted);
+  }
+  .menu-item {
+    display: grid;
+    grid-template-columns: 18px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 4.5px 10px 4.5px 7px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .menu-item:hover:not(:disabled) {
+    background: var(--row-sel);
+    border-color: var(--accent);
+    color: var(--text-bright);
+  }
+  .menu-item:disabled { opacity: 0.42; cursor: not-allowed; }
+  .radio-ring {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.3px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+  }
+  .radio-ring.checked { border-color: var(--accent); }
+  .radio-ring.checked::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: block;
+  }
+  .check-box {
+    width: 11px;
+    height: 11px;
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    font-size: 9px;
+    line-height: 1;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .check-box.checked { background: var(--accent-bg); border-color: var(--accent); }
+  .menu-shortcut { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); padding-left: 12px; }
+  .menu-sep { height: 1px; background: var(--border-minor); margin: 3px 6px; }
+
+  /* 3-Row Window Shell */
+  .win-body-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px 8px;
+    gap: 7px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Standard SCADA Buttons + Exact ScadaTheme.xaml ACTION_BTN Lifecycle States */
+  .btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    cursor: pointer;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* CONFIRMED_SELECTED — stays enabled, 1.5px Steel Blue outline + ScadaSteelAccentBgBrush fill */
+  .btn.active-choice,
+  .btn.confirmed-selected {
+    background: var(--accent-bg);
+    border: 1.5px solid var(--accent);
+    color: var(--text-bright);
+    opacity: 1;
+    padding: 3px 9px;
+  }
+  /* EXECUTING — accent tint fill, quiet border (NO bright outline) */
+  .btn.executing {
+    background: var(--accent-bg);
+    border: 1px solid var(--border);
+    color: var(--text-bright);
+    opacity: 1;
+  }
+  /* Tier-1 Solid Red E-Stop (ScadaDangerButtonStyle) */
+  .btn.danger-solid {
+    background: var(--estop-bg);
+    border: 1.5px solid var(--estop-border);
+    color: var(--estop-text);
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    min-width: 144px;
+    padding: 5px 12px;
+  }
+  .btn.danger-solid:hover:not(:disabled) { background: var(--estop-hover); }
+  /* SYS ARM (ScadaSysArmButtonStyle — exact hexes from ScadaTheme.xaml L1220) */
+  .btn.danger-sysarm {
+    background: #5C1622;
+    border: 1.5px solid #F43F5E;
+    color: #FFE4E6;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    min-width: 144px;
+    padding: 5px 12px;
+  }
+  /* LOCKED_RED (Dimmed Red at Opacity 1.0, NEVER grey!) */
+  .btn.danger-locked {
+    background: var(--red-locked-bg);
+    border: 1.5px solid var(--red-locked-border);
+    color: var(--red-locked-text);
+    opacity: 1;
+    cursor: not-allowed;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    min-width: 144px;
+    padding: 5px 12px;
+  }
+  .btn-sensors { font-size: 11px; padding: 4px 10px; min-width: 68px; }
+
+  /* Unit Header Card — Always quiet neutral border (status lives in ScadaStatusBar + Alarms only) */
+  .header-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hdr-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .fleet-nav { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .fleet-pos {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 3px 6px;
+    font-size: 10.5px;
+    color: var(--secondary);
+  }
+  .hdr-titles { min-width: 0; }
+  .hdr-title-line { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+  .hdr-prefix { font-size: 14.5px; font-weight: 700; color: var(--accent); }
+  .hdr-name { font-size: 14.5px; font-weight: 700; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-sub { font-size: 10px; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .alarm-pill {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--secondary);
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .alarm-pill:hover { background: var(--btn-hover-bg); }
+  .alarm-pill.warn { border-color: var(--amber-bar); background: var(--amber-bg); color: var(--amber); }
+  .alarm-pill.crit { border-color: var(--red-bar); background: var(--red-bg); color: var(--red); }
+
+  /* Exact Live In-Game ScadaStatusBar (TwoLineBanner, Height=48, BadgeWidth=128)
+     Outer background stays ScadaPanelBrush (NEVER solid-flooded); Border & badge follow ActiveCommandBrush */
+  .status-banner {
+    height: 48px;
+    background: var(--panel);
+    border: 1px solid var(--nominal);
+    display: flex;
+    align-items: center;
+    padding: 4px 7px;
+    gap: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .status-banner.info { border-color: var(--accent); }
+  .status-banner.warn { border-color: var(--amber); }
+  .status-banner.crit { border-color: var(--red); }
+  .status-banner.loto { border-color: var(--loto-bar); }
+  .status-banner-badge {
+    width: 128px;
+    flex-shrink: 0;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    text-align: center;
+    background: var(--nominal-bg);
+    border: 1px solid var(--nominal);
+    color: var(--nominal);
+  }
+  .status-banner.info .status-banner-badge { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .status-banner.warn .status-banner-badge { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .status-banner.crit .status-banner-badge { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .status-banner.loto .status-banner-badge { background: var(--loto-bg); border-color: var(--loto-bar); color: var(--loto-bar); }
+  .status-banner-msg {
+    flex: 1;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.32;
+    overflow: hidden;
+  }
+
+  /* Persistent 1-Row Supervisory Command Strip */
+  .actions-strip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 5px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .actions-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .strip-sep { width: 1px; height: 20px; background: var(--border-minor); margin: 0 2px; }
+
+  /* Split Workspace: 8 Horizontal Tabs + Right Status Readout Rail */
+  .workspace {
+    flex: 1;
+    display: flex;
+    gap: 7px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .workspace.rail-right { flex-direction: row-reverse; }
+
+  /* Persistent Status Readout Rail */
+  .gauge-rail {
+    width: 248px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 7px;
+    gap: 5px;
+  }
+  .gauge-rail::-webkit-scrollbar,
+  .subpage-body::-webkit-scrollbar { width: 7px; }
+  .gauge-rail::-webkit-scrollbar-track,
+  .subpage-body::-webkit-scrollbar-track { background: var(--recessed); }
+  .gauge-rail::-webkit-scrollbar-thumb,
+  .subpage-body::-webkit-scrollbar-thumb { background: var(--btn-border); }
+
+  .rail-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border-minor);
+  }
+  .card-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--hdr-text);
+    margin: 0;
+  }
+  .rail-group-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin: 2px 0 0;
+  }
+  .gauge-tile {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 5px 7px;
+  }
+  .gauge-tile.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
+  .gauge-tile.crit { border-color: var(--red-bar); background: var(--red-bg); }
+  .gauge-tile.info { border-color: var(--accent); background: var(--accent-bg); }
+  .gauge-tile.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .gauge-tile.placeholder { border-style: dashed; border-color: var(--accent); }
+  .g-top { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; }
+  .g-lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.35px; color: var(--secondary); }
+  .g-val { font-size: 12px; font-weight: 700; color: var(--text-bright); }
+  .g-val.nominal { color: var(--nominal); }
+  .g-val.amber { color: var(--amber); }
+  .g-val.red { color: var(--red); }
+  .g-val.info { color: var(--accent); }
+  .g-val.loto { color: var(--loto); }
+  .g-sub { font-size: 9.5px; color: var(--secondary); margin-top: 1px; display: flex; justify-content: space-between; }
+  .g-bar {
+    height: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border-minor);
+    margin-top: 3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .g-bar-fill { height: 100%; background: var(--accent); }
+  .g-bar-fill.nominal { background: var(--nominal); }
+  .g-bar-fill.amber { background: var(--amber-bar); }
+  .g-bar-fill.red { background: var(--red-bar); }
+  .g-bar-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+  .g-bar-bi { position: absolute; top: 0; bottom: 0; background: var(--accent); }
+  .g-bar-bi.amber { background: var(--amber-bar); }
+  .g-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+
+  /* Main Sub-Page Console Area */
+  .console-shell {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .console-shell.nav-vertical { flex-direction: row; }
+
+  .tab-strip {
+    display: flex;
+    gap: 1px;
+    background: var(--menu-bg);
+    padding: 4px 4px 0;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: var(--panel-alt);
+    border: 1px solid var(--border-minor);
+    border-bottom: 1px solid var(--border);
+    color: var(--secondary);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text-bright); background: var(--btn-bg); }
+  .tab-btn.active {
+    background: var(--bg);
+    color: var(--text-bright);
+    border-color: var(--border);
+    border-top: 2px solid var(--accent);
+    border-bottom: 1px solid var(--bg);
+    padding-top: 5px;
+  }
+  .console-shell.nav-vertical .tab-strip {
+    flex-direction: column;
+    width: 168px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    padding: 6px 0 6px 4px;
+    gap: 2px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .console-shell.nav-vertical .tab-btn {
+    top: 0;
+    text-align: left;
+    border: 1px solid transparent;
+    border-right: none;
+    padding: 7px 10px;
+  }
+  .console-shell.nav-vertical .tab-btn.active {
+    border-color: var(--border);
+    border-left: 2.5px solid var(--accent);
+    border-top: 1px solid var(--border);
+    border-right: none;
+  }
+
+  .subpage-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 9px 10px;
+    flex-shrink: 0;
+  }
+  .card.recessed { background: var(--recessed); border-color: var(--border-minor); }
+  .card.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
+  .card.crit { border-color: var(--red-bar); background: var(--red-bg); }
+  .card.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .card.placeholder { background: var(--recessed); border: 1px dashed var(--accent); }
+  .card-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .card-sub { font-size: 10.5px; color: var(--secondary); margin: 0 0 7px 0; }
+  .ph-tag {
+    display: inline-block;
+    background: var(--accent-bg);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: "Consolas", monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .pill {
+    display: inline-block;
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    white-space: nowrap;
+  }
+  .pill.nominal { border-color: var(--nominal); color: var(--nominal); background: var(--nominal-bg); }
+  .pill.amber { border-color: var(--amber-bar); color: var(--amber); background: var(--amber-bg); }
+  .pill.red { border-color: var(--red-bar); color: var(--red); background: var(--red-bg); }
+  .pill.info { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .pill.loto { border-color: var(--loto-bar); color: var(--loto); background: var(--loto-bg); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+  /* Placeholder Stage (Overview 2.5D Mimic & Power Curve) */
+  .ph-stage {
+    flex: 1;
+    min-height: 280px;
+    background: var(--recessed);
+    border: 1px dashed var(--accent);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ph-stage.compact { min-height: 175px; flex: none; }
+  .ph-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 7px;
+    padding: 8px;
+  }
+  .ph-title { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; color: var(--hdr-text); }
+  .ph-desc { max-width: 560px; font-size: 11px; color: var(--secondary); }
+  .ph-grid {
+    width: 100%;
+    max-width: 680px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    text-align: left;
+    margin-top: 4px;
+  }
+  .ph-cell { background: var(--panel); border: 1px solid var(--border-minor); padding: 6px 8px; }
+  .hotspot-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-minor);
+  }
+  .hw-strip { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+  /* EXACT BESS CONTROLLERS TAB MATCH (src/ui/BessControlsWindow.xaml L500-730) */
+  .bess-master-row {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .bess-master-row.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
+  .bess-master-row.crit { border-color: var(--red-bar); background: var(--red-bg); }
+  .bess-master-row.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .bess-ctrl-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-right: 8px; }
+  .bess-badge-inline { font-family: "Consolas", monospace; font-size: 10.5px; font-weight: 700; }
+  .bess-status-nominal { color: var(--nominal); }
+  .bess-status-warn { color: var(--amber); }
+  .bess-status-crit { color: var(--red); }
+  .bess-status-loto { color: var(--loto); }
+  .bess-status-info { color: var(--accent); }
+  .ats-strip { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .ats-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.35px; margin-right: 2px; }
+  .ats-chip {
+    background: var(--panel);
+    border: 1px solid var(--border-minor);
+    color: var(--muted);
+    padding: 2px 7px;
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .ats-chip.lit-nominal { border-color: var(--nominal); background: var(--row-sel); color: var(--nominal); }
+  .ats-chip.lit-info { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+  .ats-chip.lit-amber { border-color: var(--amber-bar); background: var(--amber-bg); color: var(--amber); }
+  .bess-metrics-line { font-family: "Consolas", monospace; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .bess-yard-card {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .bess-yard-card.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
+  .bess-yard-card.crit { border-color: var(--red-bar); background: var(--red-bg); }
+  .bess-yard-card.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .bess-yard-title { font-size: 11.5px; font-weight: 700; color: var(--text); margin-right: 6px; }
+  .bess-yard-detail { font-family: "Consolas", monospace; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+  .bess-sub-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 10px 0 6px;
+    gap: 8px;
+  }
+  /* 3-Column Subsystem Controller Row (matches WP_BESS_RACKS_LIST) */
+  .bess-rack-row {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    margin-bottom: 7px;
+    display: grid;
+    grid-template-columns: 168px 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .bess-rack-row:last-child { margin-bottom: 0; }
+  .bess-rack-row.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
+  .bess-rack-row.crit { border-color: var(--red-bar); background: var(--red-bg); }
+  .bess-rack-row.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .bess-rack-id-col {
+    border-right: 1px solid var(--border-minor);
+    padding-right: 10px;
+  }
+  .bess-rack-code { font-family: "Consolas", monospace; font-size: 13px; font-weight: 700; color: var(--text); }
+  .bess-rack-status { font-family: "Consolas", monospace; font-size: 10.5px; font-weight: 700; margin-top: 2px; }
+  .bess-rack-ctrl { font-family: "Consolas", monospace; font-size: 9.5px; color: var(--muted); margin-top: 3px; }
+  .bess-rack-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 14px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+  }
+
+  /* MainWindow-style Section Header & DataGrid (Maintenance Tab) */
+  .mw-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .mw-section-hdr {
+    background: var(--section-hdr);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mw-hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .mw-sub { font-size: 10px; color: var(--secondary); margin-top: 1px; }
+  .mw-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .count-badge {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--nominal);
+    white-space: nowrap;
+  }
+  .search-wrap { display: flex; align-items: center; gap: 3px; }
+  .search-input, .scada-select {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 0;
+  }
+  .search-input { width: 170px; }
+  .search-input:focus, .scada-select:focus { outline: none; border-color: var(--accent); }
+  table.scada-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.scada-grid th {
+    background: var(--table-hdr);
+    color: var(--secondary);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 10.5px;
+    text-align: left;
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border-grid);
+    white-space: nowrap;
+  }
+  table.scada-grid td {
+    padding: 4.5px 7px;
+    border-bottom: 1px solid var(--border-grid);
+    border-right: 1px solid var(--border-grid);
+    color: var(--text);
+    background: var(--panel);
+  }
+  table.scada-grid tr:nth-child(even) td { background: var(--panel-zebra); }
+  table.scada-grid tbody tr:hover td { background: var(--row-hover); }
+  table.scada-grid tr.sel td { background: var(--row-sel); color: var(--text-bright); }
+  table.scada-grid tbody tr { cursor: pointer; }
+  .grid-empty { padding: 14px; text-align: center; font-size: 11px; color: var(--secondary); background: var(--bg); }
+  .insp-footer-strip { display: flex; justify-content: flex-end; padding: 5px 8px; background: var(--panel); border-top: 1px solid var(--border-minor); }
+
+  /* Alarm Rows */
+  .list-row {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    padding: 7px 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .list-row:last-child { margin-bottom: 0; }
+  .list-row.warn { border-color: var(--amber-bar); background: var(--amber-bg); }
+  .list-row.crit { border-color: var(--red-bar); background: var(--red-bg); }
+  .list-row.loto { border-color: var(--loto-bar); background: var(--loto-bg); }
+  .list-row.info { border-left-color: var(--accent); }
+
+  .kv-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 2px 0; border-bottom: 1px solid var(--border-grid); }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-k { color: var(--secondary); }
+  .kv-v { color: var(--text-bright); font-weight: 600; }
+
+  /* Pinned Footer */
+  .win-footer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .footer-hint { font-size: 10.5px; color: var(--secondary); }
+  .footer-actions { display: flex; gap: 6px; align-items: center; }
+
+  /* All 14 Models Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(10, 13, 16, 0.84);
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .modal-backdrop.open { display: block; }
+  .modal-sheet {
+    max-width: 1260px;
+    margin: 0 auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-head {
+    background: var(--section-hdr);
+    border-bottom: 1px solid var(--border);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- EXTERNAL REVIEW TOOLBAR -->
+<div class="mockup-bar">
+  <div class="mockup-row">
+    <div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Locked Reference)</div>
+      <div class="mockup-subtitle">Confirmed Wave 1 baseline (Rev 6 Final) · Turn arrows shown strictly on <strong>Untwist</strong> or <strong>Moving</strong> · Neutral telemetry panels · Single canonical ScadaStatusBar.</div>
+    </div>
+    <div class="ctrl-strip">
+      <span class="strip-label">Theme:</span>
+      <button class="mock-btn active" id="btnThemeDark" onclick="setTheme('dark')">Graphite Dark</button>
+      <button class="mock-btn" id="btnThemeLight" onclick="setTheme('light')">WinCC Light</button>
+      <span class="strip-label" style="margin-left:5px;">Status Readout:</span>
+      <button class="mock-btn" id="btnRailLeft" onclick="setRailSide('left')">Left</button>
+      <button class="mock-btn active" id="btnRailRight" onclick="setRailSide('right')">Right</button>
+      <span class="strip-label" style="margin-left:5px;">Nav:</span>
+      <button class="mock-btn active" id="btnNavHoriz" onclick="setNavLayout('horiz')">Horizontal Tabs</button>
+      <button class="mock-btn" id="btnNavVert" onclick="setNavLayout('vert')">Vertical Nav</button>
+      <span class="strip-label" style="margin-left:5px;">Size:</span>
+      <button class="mock-btn active" id="btnSz1280" onclick="setWinSize('1280')">1280×800</button>
+      <button class="mock-btn" id="btnSz1440" onclick="setWinSize('1440')">1440×860</button>
+      <button class="mock-btn" id="btnSz1600" onclick="setWinSize('1600')">1600×920</button>
+      <button class="mock-btn" style="border-color:#A855F7;margin-left:4px;" onclick="openGallery()">All 14 Models...</button>
+    </div>
+  </div>
+  <div class="mockup-row">
+    <div class="ctrl-strip">
+      <span class="strip-label">Model:</span>
+      <select class="mock-select" id="modelSelect" onchange="selectModelById(this.value)"></select>
+    </div>
+    <div class="ctrl-strip">
+      <span class="strip-label">Scenario:</span>
+      <button class="mock-btn active" data-sc="nominal" onclick="setScenario('nominal')">Nominal</button>
+      <button class="mock-btn" data-sc="yaw_align" onclick="setScenario('yaw_align')">Yaw Untwist (BL-134)</button>
+      <button class="mock-btn" data-sc="yaw_fault" onclick="setScenario('yaw_fault')">Yaw Brake / Overheat (BL-111)</button>
+      <button class="mock-btn" data-sc="loto" onclick="setScenario('loto')">LOTO Isolated</button>
+      <button class="mock-btn" data-sc="estop" onclick="setScenario('estop')">Emergency / SYS ARM</button>
+      <button class="mock-btn" data-sc="hwrt" onclick="setScenario('hwrt')">Offshore HWRT</button>
+    </div>
+  </div>
+  <div class="mockup-row">
+    <div class="ctrl-strip">
+      <span class="strip-label">Retrofits:</span>
+      <label class="mock-chk" id="lblRetHTC"><input type="checkbox" id="chkRetHTC" onchange="toggleRetrofit('HIGH_TEMP_COOLING', this.checked)" />HIGH_TEMP_COOLING</label>
+      <label class="mock-chk" id="lblRetRAS"><input type="checkbox" id="chkRetRAS" onchange="toggleRetrofit('RADAR_AVIATION_STROBE', this.checked)" />RADAR_AVIATION_STROBE</label>
+      <label class="mock-chk" id="lblRetSER"><input type="checkbox" id="chkRetSER" onchange="toggleRetrofit('SERRATED_BLADES', this.checked)" />SERRATED_BLADES</label>
+      <label class="mock-chk" id="lblRetLEP"><input type="checkbox" id="chkRetLEP" onchange="toggleRetrofit('PROBLADE_LEP', this.checked)" />PROBLADE_LEP</label>
+      <label class="mock-chk" id="lblRetBAT"><input type="checkbox" id="chkRetBAT" onchange="toggleRetrofit('ULTRASONIC_BAT', this.checked)" />ULTRASONIC_BAT</label>
+      <label class="mock-chk" id="lblRetYBB"><input type="checkbox" id="chkRetYBB" onchange="toggleRetrofit('YAW_BACKUP_BATTERY', this.checked)" />YAW_BACKUP_BATTERY</label>
+      <label class="mock-chk" id="lblRetCMS"><input type="checkbox" id="chkRetCMS" onchange="toggleRetrofit('OIL_DEBRIS_CMS', this.checked)" />OIL_DEBRIS_CMS</label>
+    </div>
+    <div class="ctrl-strip">
+      <span class="strip-label">Factory:</span>
+      <span class="mock-ro-badge" id="roCoolerTop">CoolerTop: NO</span>
+      <span class="mock-ro-badge" id="roBladeIce">Anti-Ice: YES</span>
+      <span class="mock-ro-badge" id="roOilCms">Oil CMS: YES</span>
+      <span class="strip-label" style="margin-left:8px;">Compass Turn Arrows:</span>
+      <label class="mock-chk"><input type="checkbox" id="chkTurnArrows" checked onchange="state.showTurnArrows=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />Show</label>
+      <button class="mock-btn active" data-tdir="auto" onclick="setTurnArrowPreview('auto')">Auto</button>
+      <button class="mock-btn" data-tdir="ccw" onclick="setTurnArrowPreview('ccw')">Left (CCW)</button>
+      <button class="mock-btn" data-tdir="cw" onclick="setTurnArrowPreview('cw')">Right (CW)</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATED WPF WINDOW -->
+<div class="stage">
+  <div class="win-frame size-1280" id="winFrame">
+    <!-- OS Titlebar -->
+    <div class="os-titlebar">
+      <span id="osTitle">WindPark SCADA — Turbine Detail Console [WTG-005]</span>
+      <div class="os-win-controls"><span>─</span><span>□</span><span>✕</span></div>
+    </div>
+
+    <!-- ScadaWindowMenuBar (File, View, Settings, Help) -->
+    <div class="menubar" id="menuBar">
+      <div class="menu-root" id="menuFile">
+        <button class="menu-trigger" onclick="toggleMenu('menuFile', event)">File</button>
+        <div class="menu-dropdown" id="fileMenuDropdown"></div>
+      </div>
+      <div class="menu-root" id="menuView">
+        <button class="menu-trigger" onclick="toggleMenu('menuView', event)">View</button>
+        <div class="menu-dropdown" id="viewMenuDropdown"></div>
+      </div>
+      <div class="menu-root" id="menuSettings">
+        <button class="menu-trigger" onclick="toggleMenu('menuSettings', event)">Settings</button>
+        <div class="menu-dropdown" id="settingsMenuDropdown"></div>
+      </div>
+      <div class="menu-root" id="menuHelp">
+        <button class="menu-trigger" onclick="toggleMenu('menuHelp', event)">Help</button>
+        <div class="menu-dropdown">
+          <button class="menu-item" onclick="closeMenus(); showToast('Open Operator Handbook (F1)')"><span></span><span>Operator Handbook &amp; Quick Reference</span><span class="menu-shortcut">F1</span></button>
+          <button class="menu-item" onclick="closeMenus(); showToast('Replay Screen Walkthrough')"><span></span><span>Replay Screen Walkthrough</span><span class="menu-shortcut"></span></button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up — Wave 1 Locked Reference (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Row Window Shell -->
+    <div class="win-body-shell">
+      <!-- Compact Pinned Header Card + Single Canonical 48px Status Bar (No inline Rename button!) -->
+      <div class="header-card" id="unitHeaderCard">
+        <div class="header-top">
+          <div class="hdr-left">
+            <div class="fleet-nav">
+              <button class="btn" style="padding:3px 7px;" onclick="stepModel(-1)" title="Previous Turbine">←</button>
+              <span class="fleet-pos mono" id="fleetPos">05 / 14</span>
+              <button class="btn" style="padding:3px 7px;" onclick="stepModel(1)" title="Next Turbine">→</button>
+            </div>
+            <div class="hdr-titles">
+              <div class="hdr-title-line">
+                <span class="hdr-prefix mono" id="hdrUid">WTG-005</span>
+                <span class="hdr-name" id="hdrName">Vestas V136-3.6 Cold-Climate</span>
+              </div>
+              <div class="hdr-sub mono" id="hdrSub">cold-climate-dfig-3p6mw · GEARED_DFIG · ONSHORE · 3.6 MW · H 105 m / R 136 m</div>
+            </div>
+          </div>
+          <div class="hdr-right">
+            <button class="alarm-pill mono" id="alarmPill" onclick="selectTab('alarms')">0 ACTIVE ALARMS</button>
+          </div>
+        </div>
+        <!-- Single Canonical Fixed-Height 48px ScadaStatusBar -->
+        <div class="status-banner" id="statusBanner">
+          <div class="status-banner-badge mono" id="statusBannerBadge">NOMINAL</div>
+          <div class="status-banner-msg" id="statusBannerMsg">Unit operating within OEM wind and thermal envelope. All 6 Tier-3 OT controllers online.</div>
+        </div>
+      </div>
+
+      <!-- Persistent 1-Row Supervisory Command Strip (Exact live ACTION_BTN stateful markers!) -->
+      <div class="actions-strip" id="actionsStrip">
+        <div class="actions-left">
+          <button class="btn" id="btnPark" onclick="showToast('ACTION_BTN:TURBINE:SPIN_DOWN_PARK (mock-up)')">Spin-Down / Park</button>
+          <button class="btn" id="btnRun" onclick="showToast('ACTION_BTN:TURBINE:SPIN_UP_RUN (mock-up)')">Spin-Up / Run</button>
+          <span class="strip-sep"></span>
+          <button class="btn" id="btnLotoOn" onclick="showToast('ACTION_BTN:TURBINE:LOTO:ON (mock-up)')">LOTO ON</button>
+          <button class="btn" id="btnLotoOff" onclick="showToast('ACTION_BTN:TURBINE:LOTO:OFF (mock-up)')">LOTO OFF</button>
+          <span class="strip-sep"></span>
+          <button class="btn" id="btnRebootPlc" onclick="showToast('ACTION_BTN:TURBINE:REBOOT_PLC (mock-up)')">Reboot PLC</button>
+        </div>
+        <div>
+          <button class="btn danger-solid" id="btnUnitEmergency" onclick="showToast('ACTION_BTN:TURBINE:UNIT_EMERGENCY (mock-up)')">UNIT EMERGENCY</button>
+          <button class="btn danger-sysarm" id="btnSysArm" style="display:none;" onclick="showToast('ACTION_BTN:TURBINE:UNIT_SYS_ARM (mock-up)')">SYS ARM</button>
+        </div>
+      </div>
+
+      <!-- Main Split Workspace: Default Right Status Readout Rail + 8 Horizontal Tabs -->
+      <div class="workspace rail-right" id="workspace">
+        <aside class="gauge-rail" id="gaugeRail" aria-label="Status Readout"></aside>
+        <section class="console-shell" id="consoleShell">
+          <nav class="tab-strip" id="tabStrip"></nav>
+          <div class="subpage-body" id="subpageBody"></div>
+        </section>
+      </div>
+
+      <!-- Pinned Footer -->
+      <footer class="win-footer">
+        <div class="footer-hint mono" id="footerHint">Wave 1 Locked Reference: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Clean neutral telemetry panels</div>
+        <div class="footer-actions">
+          <button class="btn" onclick="showToast('Open DispatchOrderWindow for selected turbine (mock-up)')">Open Dispatch...</button>
+          <button class="btn" onclick="showToast('Open FarmExpansionWindow / Repower (mock-up)')">Repower / Upgrade...</button>
+          <button class="btn" style="min-width:96px;" onclick="showToast('CLOSE console (mock-up)')">CLOSE</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- ALL 14 MODELS CAPABILITY REFERENCE MODAL -->
+<div class="modal-backdrop" id="galleryModal" onclick="if (event.target === this) closeGallery()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div>
+        <div class="card-header" style="font-size:12px;">ALL 14 MODELED TURBINES — CAPABILITY &amp; COOLERTOP MATRIX</div>
+        <div class="card-sub" style="margin:2px 0 0;">2.5D silhouette artwork is deferred to a dedicated visual design pass. Click any row to load that turbine into the console.</div>
+      </div>
+      <button class="btn" style="min-width:96px;" onclick="closeGallery()">CLOSE</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="scada-grid" id="galleryTable"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+// Exact 14-model dataset mirrored from data/turbines/*.json + BL-137 verified CoolerTop matrix
+const MODELS = [
+  {
+    id: "compact-starter-0p85mw", uid: "WTG-001", name: "Vestas V52-850 kW",
+    oem: "Vestas", env: "ONSHORE", arch: "GEARED_DFIG",
+    mw: 0.85, hub: 55, rotor: 52, cool: "PASSIVE_VENT",
+    factoryCoolerTop: false, coolerTopLabel: "None (pre-CoolerTop)",
+    bladeIce: false, oilCms: false,
+    cutIn: 4.0, rated: 14.0, cutOut: 25.0, hwrt: false, maxRpm: 31.4,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "RADAR_AVIATION_STROBE"]
+  },
+  {
+    id: "legacy-geared-1p5mw", uid: "WTG-002", name: "GE 1.5sle (1.5 MW)",
+    oem: "GE", env: "ONSHORE", arch: "GEARED_DFIG",
+    mw: 1.5, hub: 75, rotor: 82, cool: "FORCED_AIR_FANS",
+    factoryCoolerTop: false, coolerTopLabel: "None (internal fans)",
+    bladeIce: false, oilCms: false,
+    cutIn: 3.5, rated: 12.0, cutOut: 25.0, hwrt: false, maxRpm: 20.0,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "RADAR_AVIATION_STROBE", "OIL_DEBRIS_CMS"]
+  },
+  {
+    id: "starter-low-wind-2p2mw", uid: "WTG-003", name: "Vestas V110-2.2 MW",
+    oem: "Vestas", env: "ONSHORE", arch: "GEARED_DFIG",
+    mw: 2.2, hub: 80, rotor: 110, cool: "FORCED_AIR_FANS",
+    factoryCoolerTop: true, coolerTopLabel: "Vestas CoolerTop®",
+    bladeIce: true, oilCms: true,
+    cutIn: 3.0, rated: 11.5, cutOut: 20.0, hwrt: true, maxRpm: 16.0,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "geared-dfig-3mw", uid: "WTG-004", name: "GE 3.0-127 (3.0 MW)",
+    oem: "GE", env: "ONSHORE", arch: "GEARED_DFIG",
+    mw: 3.0, hub: 89, rotor: 127, cool: "FORCED_AIR_FANS",
+    factoryCoolerTop: false, coolerTopLabel: "None (integrated)",
+    bladeIce: true, oilCms: true,
+    cutIn: 3.0, rated: 11.0, cutOut: 25.0, hwrt: true, maxRpm: 13.8,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "cold-climate-dfig-3p6mw", uid: "WTG-005", name: "Vestas V136-3.6 Cold-Climate",
+    oem: "Vestas", env: "ONSHORE", arch: "GEARED_DFIG",
+    mw: 3.6, hub: 105, rotor: 136, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: true, coolerTopLabel: "Vestas CoolerTop®",
+    bladeIce: true, oilCms: true,
+    cutIn: 3.0, rated: 11.0, cutOut: 22.5, hwrt: true, maxRpm: 12.6,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "desert-high-temp-4mw", uid: "WTG-006", name: "Siemens Gamesa SG 4.0-142 Desert",
+    oem: "Siemens Gamesa", env: "ONSHORE", arch: "GEARED_FULL_CONVERTER",
+    mw: 4.0, hub: 110, rotor: 142, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: false, coolerTopLabel: "None (desert shroud)",
+    bladeIce: true, oilCms: true,
+    cutIn: 3.0, rated: 11.5, cutOut: 25.0, hwrt: true, maxRpm: 12.1,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "high-wind-class1-4p2mw", uid: "WTG-007", name: "Vestas V126-4.2 Class IA",
+    oem: "Vestas", env: "ONSHORE", arch: "GEARED_FULL_CONVERTER",
+    mw: 4.2, hub: 95, rotor: 126, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: true, coolerTopLabel: "Vestas CoolerTop®",
+    bladeIce: true, oilCms: true,
+    cutIn: 3.0, rated: 12.0, cutOut: 25.0, hwrt: true, maxRpm: 13.5,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "mega-onshore-7p5mw", uid: "WTG-008", name: "Vestas V172-7.5 MW Mega",
+    oem: "Vestas", env: "ONSHORE", arch: "GEARED_FULL_CONVERTER",
+    mw: 7.5, hub: 125, rotor: 172, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: true, coolerTopLabel: "EnVentus CoolerTop®",
+    bladeIce: true, oilCms: true,
+    cutIn: 3.0, rated: 11.5, cutOut: 25.0, hwrt: true, maxRpm: 10.6,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "direct-drive-6mw", uid: "WTG-009", name: "GE Cypress 6.1-158 (6.1 MW)",
+    oem: "GE", env: "ONSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS",
+    mw: 6.1, hub: 117, rotor: 158, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: true, coolerTopLabel: "External Top Radiator",
+    bladeIce: true, oilCms: false,
+    cutIn: 3.0, rated: 11.0, cutOut: 25.0, hwrt: true, maxRpm: 11.4,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "mega-onshore-9mw", uid: "WTG-010", name: "GE 9.0-185 Plains Mega",
+    oem: "GE", env: "ONSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS",
+    mw: 9.0, hub: 132, rotor: 185, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: false, coolerTopLabel: "None (internal DD)",
+    bladeIce: true, oilCms: false,
+    cutIn: 3.0, rated: 11.5, cutOut: 25.0, hwrt: true, maxRpm: 9.8,
+    retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "offshore-starter-6mw", uid: "OSW-001", name: "Siemens Gamesa SG 6.0-154 Offshore",
+    oem: "Siemens Gamesa", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS",
+    mw: 6.0, hub: 108, rotor: 154, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: true, coolerTopLabel: "LiquidLink® Radiator",
+    bladeIce: true, oilCms: false,
+    cutIn: 3.0, rated: 12.0, cutOut: 25.0, hwrt: true, maxRpm: 11.8,
+    retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "offshore-direct-drive-10mw", uid: "OSW-002", name: "MHI Vestas V164-10.0 MW Offshore",
+    oem: "MHI Vestas", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS",
+    mw: 10.0, hub: 115, rotor: 164, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: false, coolerTopLabel: "Enclosed Marine HVAC",
+    bladeIce: true, oilCms: false,
+    cutIn: 3.5, rated: 13.0, cutOut: 25.0, hwrt: true, maxRpm: 10.5,
+    retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "offshore-mega-15mw", uid: "OSW-003", name: "GE Haliade-X 15.0 MW Offshore Mega",
+    oem: "GE", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS",
+    mw: 15.0, hub: 150, rotor: 220, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: false, coolerTopLabel: "Internal Heatex",
+    bladeIce: true, oilCms: false,
+    cutIn: 3.0, rated: 11.5, cutOut: 25.0, hwrt: true, maxRpm: 8.6,
+    retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  },
+  {
+    id: "offshore-mega-18mw", uid: "OSW-004", name: "Siemens Gamesa SG 18-260 Offshore Mega",
+    oem: "Siemens Gamesa", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS",
+    mw: 18.0, hub: 165, rotor: 260, cool: "ACTIVE_HVAC_CHILLER",
+    factoryCoolerTop: true, coolerTopLabel: "SG DD External Radiator",
+    bladeIce: true, oilCms: false,
+    cutIn: 3.0, rated: 11.5, cutOut: 25.0, hwrt: true, maxRpm: 7.4,
+    retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
+  }
+];
+
+const TABS = [
+  { id: "overview",    label: "Overview",              key: "Ctrl+1" },
+  { id: "power",       label: "Power & Aero",          key: "Ctrl+2" },
+  { id: "position",    label: "Position",              key: "Ctrl+3" },
+  { id: "cooling",     label: "Cooling & Thermal",     key: "Ctrl+4" },
+  { id: "drivetrain",  label: "Drivetrain & Bearings", key: "Ctrl+5" },
+  { id: "controllers", label: "Controllers",           key: "Ctrl+6" },
+  { id: "maintenance", label: "Maintenance",           key: "Ctrl+7" },
+  { id: "alarms",      label: "Alarms",                key: "Ctrl+8" }
+];
+
+// Exact per-scenario ACTION_BTN states matching TurbineDetailViewModel.SnapshotAndDiagnostics.cs
+const SCENARIOS = {
+  nominal: {
+    label: "GENERATING", stateCls: "", hdrCls: "",
+    bannerBadge: "NOMINAL", bannerCls: "",
+    bannerMsg: "Generating {mw} / {rated} MW ({rpm} RPM, Pitch {pitch}°). Breaker closed, interlocks clear.",
+    breaker: "CLOSED", breakerCls: "nominal", plc: "6/6 OK", plcCls: "nominal",
+    pwrRatio: 0.84, mvarRatio: 0.08, pf: 0.996, wind: 10.6, wakePct: 4.2, rpmRatio: 0.92, pitch: 1.8,
+    yawAz: 242, windDir: 245, yawErr: -3.0, twist: 0.42, yawState: "Holding", yawTarget: "HOLDING", cmdYaw: 245, yawMode: "NORMAL",
+    yawPadMm: 14.2, yawMotC: 52.4, drvtC: 61.8, convC: 48.2, ambC: 21.5, ctDt: 14.8,
+    lastSvc: "Day 142", compDue: "Day 172 (30d)", yawSvcDue: "Day 248 (106d)", yawDueDays: 106,
+    alarms: [], wos: [],
+    // Running: Park IDLE (en), Run CONFIRMED_SELECTED (en), LOTO ON dis, LOTO OFF CONFIRMED_SELECTED (en), E-Stop armed red
+    park: { en: true, st: "" },
+    run: { en: true, st: "confirmed-selected" },
+    lotoOn: { en: false, st: "" },
+    lotoOff: { en: true, st: "confirmed-selected" },
+    rebootEn: true, eStopMode: "ready"
+  },
+  yaw_align: {
+    label: "YAW UNTWIST", stateCls: "info", hdrCls: "",
+    bannerBadge: "YAW UNTWIST", bannerCls: "",
+    bannerMsg: "Down-tower cable untwist active (+1.18 turns → 0.00, ~15 min left). Breaker open, rotor parked. Yaw PLC auto-realigns into wind before parking.",
+    breaker: "OPEN (SEQ)", breakerCls: "info", plc: "6/6 OK", plcCls: "nominal",
+    pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 9.2, wakePct: 0.0, rpmRatio: 0.0, pitch: 88.0,
+    yawAz: 308, windDir: 256, yawErr: 52.0, twist: 1.18, yawState: "Untwist", yawTarget: "UNTWIST", cmdYaw: null, yawMode: "UNTWIST",
+    yawPadMm: 12.6, yawMotC: 66.8, drvtC: 44.2, convC: 37.5, ambC: 19.0, ctDt: 7.4,
+    lastSvc: "Day 142", compDue: "Day 172 (30d)", yawSvcDue: "Day 214 (72d)", yawDueDays: 72,
+    alarms: [
+      { id: "YAW-103", sev: "info", text: "Automatic down-tower cable untwist active (+2.85 → 0.00 turns, followed by PLC wind re-alignment).", ts: "Day 142 14:18" }
+    ],
+    wos: [],
+    park: { en: true, st: "confirmed-selected" },
+    run: { en: false, st: "" },
+    lotoOn: { en: false, st: "" },
+    lotoOff: { en: true, st: "confirmed-selected" },
+    rebootEn: true, eStopMode: "ready"
+  },
+  yaw_fault: {
+    label: "YAW HOLD", stateCls: "warn", hdrCls: "state-warn",
+    bannerBadge: "YAW THERMAL HOLD", bannerCls: "warn",
+    bannerMsg: "Yaw motor 98.6 °C (tracking paused for cooldown). Yaw brake pad 3.4 mm (≤ 4.5 mm warning).",
+    breaker: "CLOSED", breakerCls: "nominal", plc: "6/6 OK", plcCls: "nominal",
+    pwrRatio: 0.62, mvarRatio: 0.05, pf: 0.994, wind: 11.4, wakePct: 6.1, rpmRatio: 0.85, pitch: 3.6,
+    yawAz: 218, windDir: 249, yawErr: -31.0, twist: -0.94, yawState: "Thermal Hold", yawTarget: "THERMAL HOLD", cmdYaw: null, yawMode: "OVERHEAT",
+    yawPadMm: 3.4, yawMotC: 98.6, drvtC: 68.4, convC: 53.1, ambC: 31.2, ctDt: 11.2,
+    lastSvc: "Day 118", compDue: "Day 148 (6d)", yawSvcDue: "OVERDUE (-14d)", yawDueDays: -14,
+    alarms: [
+      { id: "YAW-207", sev: "warn", text: "Yaw Motor Temperature High (98.6 °C ≥ 85.0 °C). Active yaw tracking paused.", ts: "Day 142 13:52" },
+      { id: "YAW-206", sev: "warn", text: "Yaw Brake Pad Depth Low (3.4 mm ≤ 4.5 mm).", ts: "Day 141 09:14" }
+    ],
+    wos: [
+      { id: "WO-1042", res: "PLT", pri: "NORMAL", unit: "PLT-01", status: "En route — Yaw Brake & Caliper Service", eta: "18m", work: "2h 15m", done: false, cls: "amber" }
+    ],
+    park: { en: true, st: "" },
+    run: { en: true, st: "confirmed-selected" },
+    lotoOn: { en: false, st: "" },
+    lotoOff: { en: true, st: "confirmed-selected" },
+    rebootEn: true, eStopMode: "ready"
+  },
+  loto: {
+    label: "LOTO ISOLATED", stateCls: "loto", hdrCls: "state-loto",
+    bannerBadge: "LOTO LOCKED", bannerCls: "loto",
+    bannerMsg: "LOTO engaged. Breaker open, holding brake set.",
+    breaker: "OPEN (LOTO)", breakerCls: "loto", plc: "6/6 OK", plcCls: "nominal",
+    pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 8.1, wakePct: 0.0, rpmRatio: 0.0, pitch: 88.0,
+    yawAz: 196, windDir: 240, yawErr: -44.0, twist: 0.65, yawState: "Locked", yawTarget: "LOCKED", cmdYaw: null, yawMode: "LOTO",
+    yawPadMm: 11.8, yawMotC: 24.5, drvtC: 26.1, convC: 23.0, ambC: 20.4, ctDt: 0.0,
+    lastSvc: "Day 142", compDue: "Day 172 (30d)", yawSvcDue: "Day 230 (88d)", yawDueDays: 88,
+    alarms: [
+      { id: "SYS-010", sev: "loto", text: "Unit locked out and tagged out (LOTO).", ts: "Day 142 08:00" }
+    ],
+    wos: [
+      { id: "WO-1039", res: "PLT", pri: "SCHEDULE", unit: "PLT-02", status: "In progress — Routine 30-Day Compliance (LOTO held)", eta: "—", work: "1h 10m", done: false, cls: "loto" }
+    ],
+    park: { en: true, st: "confirmed-selected" },
+    run: { en: false, st: "" },
+    lotoOn: { en: true, st: "confirmed-selected" },
+    lotoOff: { en: true, st: "" },
+    rebootEn: true, eStopMode: "locked"
+  },
+  estop: {
+    label: "E-STOP TRIPPED", stateCls: "crit", hdrCls: "state-crit",
+    bannerBadge: "E-STOP LOCKOUT", bannerCls: "crit",
+    bannerMsg: "Unit locked out by Emergency Stop. Inspection: DONE  •  Mechanical Repair: DONE.",
+    breaker: "TRIPPED", breakerCls: "red", plc: "5/6 FAULT", plcCls: "red",
+    pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 14.2, wakePct: 0.0, rpmRatio: 0.0, pitch: 89.5,
+    yawAz: 255, windDir: 255, yawErr: 0.0, twist: 0.15, yawState: "Locked", yawTarget: "LOCKED", cmdYaw: null, yawMode: "ESTOP",
+    yawPadMm: 10.1, yawMotC: 48.2, drvtC: 74.6, convC: 59.0, ambC: 24.0, ctDt: 3.1,
+    lastSvc: "Day 140", compDue: "Day 170 (28d)", yawSvcDue: "Day 198 (56d)", yawDueDays: 56,
+    alarms: [
+      { id: "SAFE-401", sev: "crit", text: "Unit Emergency Stop latched. MV breaker tripped open.", ts: "Day 142 14:21" },
+      { id: "CONV-402", sev: "crit", text: "Converter DC-link contactor opened on safety chain trip.", ts: "Day 142 14:21" }
+    ],
+    wos: [
+      { id: "WO-1044", res: "PLT", pri: "EMERGENCY", unit: "Pending", status: "Awaiting crew — Post-E-Stop Safety Inspection", eta: "—", work: "1h 30m", done: false, cls: "red" }
+    ],
+    park: { en: true, st: "confirmed-selected" },
+    run: { en: false, st: "" },
+    lotoOn: { en: true, st: "" },
+    lotoOff: { en: true, st: "confirmed-selected" },
+    rebootEn: true, eStopMode: "sysarm"
+  },
+  hwrt: {
+    label: "HWRT RAMPING", stateCls: "info", hdrCls: "",
+    bannerBadge: "HWRT ACTIVE", bannerCls: "info",
+    bannerMsg: "High-wind ride-through active (27.6 m/s). Generating {mw} / {rated} MW, blades pitched to 24.5°.",
+    breaker: "CLOSED", breakerCls: "nominal", plc: "6/6 OK", plcCls: "nominal",
+    pwrRatio: 0.54, mvarRatio: 0.22, pf: 0.928, wind: 27.6, wakePct: 1.8, rpmRatio: 0.72, pitch: 24.5,
+    yawAz: 286, windDir: 288, yawErr: -2.0, twist: -0.35, yawState: "Moving", yawTarget: "MOVING", cmdYaw: 294, yawMode: "NORMAL",
+    yawPadMm: 9.8, yawMotC: 71.4, drvtC: 66.2, convC: 54.0, ambC: 11.5, ctDt: 22.6,
+    lastSvc: "Day 138", compDue: "Day 168 (26d)", yawSvcDue: "Day 205 (63d)", yawDueDays: 63,
+    alarms: [
+      { id: "AERO-108", sev: "info", text: "High-Wind Ride-Through active (27.6 m/s).", ts: "Day 142 14:15" }
+    ],
+    wos: [],
+    park: { en: true, st: "" },
+    run: { en: true, st: "confirmed-selected" },
+    lotoOn: { en: false, st: "" },
+    lotoOff: { en: true, st: "confirmed-selected" },
+    rebootEn: true, eStopMode: "ready"
+  }
+};
+
+const state = {
+  modelIdx: 4, // Vestas V136-3.6 Cold-Climate
+  customNames: {},
+  scenario: "nominal",
+  tab: "overview",
+  theme: "dark",
+  railSide: "right",
+  navLayout: "horiz",
+  winSize: "1280",
+  showPlaceholders: true,
+  showTurnArrows: true,
+  turnArrowPreview: "auto", // auto | ccw | cw
+  woHideCompleted: true,
+  woFilter: "",
+  woSelectedIdx: 0,
+  inspType: "All",
+  inspDueSoon: false,
+  inspFilter: "",
+  inspSelectedIdx: 0,
+  hideHistoryAlarms: false,
+  // Live non-LOTO remote settings synchronized between Settings dropdown & sub-pages
+  settings: {
+    acoustic: "STD",     // STD | LOW_NOISE | FLICKER
+    antiIce: "AUTO",     // AUTO | FORCE_ON | OFF
+    damper: "FRESH",     // FRESH | RECIRC
+    hvac: "AUTO",        // AUTO | ECO
+    statcom: "PF_AUTO",  // PF_AUTO | Q_INJECT | STATCOM
+    hwrtEnabled: true,
+    wakeDeg: 0           // -10 | 0 | 10
+  },
+  retrofits: {
+    HIGH_TEMP_COOLING: false,
+    RADAR_AVIATION_STROBE: true,
+    SERRATED_BLADES: false,
+    PROBLADE_LEP: true,
+    ULTRASONIC_BAT: false,
+    YAW_BACKUP_BATTERY: false,
+    OIL_DEBRIS_CMS: false
+  }
+};
+
+function currentModel() { return MODELS[state.modelIdx]; }
+function displayNameFor(m) { return state.customNames[m.id] || m.name; }
+function hasRetrofit(key) {
+  const m = currentModel();
+  return Boolean(state.retrofits[key] && m.retrofits.indexOf(key) !== -1);
+}
+function isGeared(m) { return m.arch !== "DIRECT_DRIVE_SYNCHRONOUS"; }
+
+function computeLive(m, sc) {
+  const mw = Number((m.mw * sc.pwrRatio).toFixed(2));
+  const mvar = Number((m.mw * sc.mvarRatio).toFixed(2));
+  const rpm = Number((m.maxRpm * sc.rpmRatio).toFixed(1));
+  const htcOn = Boolean(state.retrofits.HIGH_TEMP_COOLING && m.retrofits.indexOf("HIGH_TEMP_COOLING") !== -1);
+  const ctDt = m.factoryCoolerTop ? Number((sc.ctDt * (htcOn ? 1.28 : 1.0)).toFixed(1)) : null;
+  const drvtC = Number((sc.drvtC - (htcOn ? 4.2 : 0)).toFixed(1));
+  const convC = Number((sc.convC - (htcOn ? 3.5 : 0)).toFixed(1));
+  return { mw, mvar, rpm, wind: sc.wind, ctDt, drvtC, convC, htcOn };
+}
+
+/* Resolve static turn-direction arrow for yaw compass — ONLY shown when state is Untwist or Moving */
+function resolveTurnDirection(sc, cmdYawDeg) {
+  if (!state.showTurnArrows) return null;
+  if (sc.yawState !== "Untwist" && sc.yawState !== "Moving") return null;
+  if (state.turnArrowPreview === "cw" || state.turnArrowPreview === "ccw") return state.turnArrowPreview;
+  if (sc.yawState === "Untwist") return sc.twist >= 0 ? "ccw" : "cw";
+  if (cmdYawDeg !== null && cmdYawDeg !== undefined) {
+    const delta = ((cmdYawDeg - sc.yawAz + 540) % 360) - 180;
+    if (delta > 1) return "cw";
+    if (delta < -1) return "ccw";
+  }
+  return null;
+}
+
+/* Static SVG Yaw Compass — Enlarged N-only bezel, graduation ticks, yellow outer wind pip,
+   blue inner commanded pip, green nacelle, and optional static curved turn-direction arrow */
+function buildYawCompassSvg(sc, cmdYawDeg, turnDir) {
+  const cx = 132, cy = 128, r = 88, ri = 68;
+
+  // Degree graduation ticks (10° minor, 30° medium, 90° cardinal)
+  let ticks = "";
+  for (let deg = 0; deg < 360; deg += 10) {
+    const isCard = deg % 90 === 0;
+    const isMaj = deg % 30 === 0;
+    const len = isCard ? 9 : (isMaj ? 6.5 : 3.5);
+    const col = isCard ? "var(--secondary)" : (isMaj ? "var(--border)" : "var(--border-minor)");
+    const sw = isCard ? 1.4 : (isMaj ? 1.0 : 0.75);
+    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - len)}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${col}" stroke-width="${sw}" />`;
+  }
+
+  // 1) Outer wind direction arrow pip pointing INWARD — YELLOW
+  const windPip = `<g transform="translate(${cx},${cy}) rotate(${sc.windDir})">
+      <line x1="0" y1="${-(r + 18)}" x2="0" y2="${-(r + 4)}" stroke="var(--wind-pip)" stroke-width="2.2" />
+      <polygon points="0,${-(r + 1)} -6.5,${-(r + 13)} 6.5,${-(r + 13)}" fill="var(--wind-pip)" />
+    </g>`;
+
+  // 2) Inner commanded yaw position arrow pip — BLUE (only when commanded target exists)
+  const cmdMarker = (cmdYawDeg !== null && cmdYawDeg !== undefined)
+    ? `<g transform="translate(${cx},${cy}) rotate(${cmdYawDeg})">
+         <line x1="0" y1="${-(ri + 10)}" x2="0" y2="${-(ri + 2)}" stroke="var(--accent)" stroke-width="2" />
+         <polygon points="0,${-(ri - 4)} -5.5,${-(ri + 6)} 5.5,${-(ri + 6)}" fill="var(--accent)" />
+       </g>`
+    : "";
+
+  // Optional static curved turn-direction arrow around nacelle pivot (Zero animations)
+  let turnArrowSvg = "";
+  if (turnDir === "cw" || turnDir === "ccw") {
+    const ar = 57;
+    const s = turnDir === "cw" ? 1 : -1;
+    const toPt = deg => {
+      const rad = deg * Math.PI / 180;
+      return `${(ar * Math.sin(rad)).toFixed(1)},${(-ar * Math.cos(rad)).toFixed(1)}`;
+    };
+    const sweep = turnDir === "cw" ? 1 : 0;
+    const tipTri = turnDir === "cw"
+      ? `6,${-ar} -4,${-ar - 4.5} -4,${-ar + 4.5}`
+      : `-6,${-ar} 4,${-ar - 4.5} 4,${-ar + 4.5}`;
+    turnArrowSvg = `<g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
+      <path d="M ${toPt(s * 14)} A ${ar} ${ar} 0 0 ${sweep} ${toPt(s * 40)}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="3.5 2.5" opacity="0.72" />
+      <path d="M ${toPt(s * 40)} A ${ar} ${ar} 0 0 ${sweep} ${toPt(s * 64)}" fill="none" stroke="var(--accent)" stroke-width="2.4" />
+      <polygon points="${tipTri}" transform="rotate(${s * 64})" fill="var(--accent)" />
+    </g>`;
+  }
+
+  return `<svg viewBox="0 0 264 252" style="width:260px;height:248px;display:block;margin:0 auto;">
+    <circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="none" stroke="var(--border-minor)" stroke-width="1" />
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="var(--border)" stroke-width="1.4" />
+    <circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="3 3" />
+    <line x1="${cx}" y1="${cy - ri}" x2="${cx}" y2="${cy + ri}" stroke="var(--border-grid)" stroke-width="0.8" />
+    <line x1="${cx - ri}" y1="${cy}" x2="${cx + ri}" y2="${cy}" stroke="var(--border-grid)" stroke-width="0.8" />
+    ${ticks}
+    <text x="${cx}" y="17" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="var(--hdr-text)">N 0°</text>
+    ${windPip}
+    ${cmdMarker}
+    ${turnArrowSvg}
+    <!-- Current Nacelle Heading (Green) -->
+    <g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
+      <polygon points="-9,-34 9,-34 7,12 -7,12" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.6" />
+      <line x1="-26" y1="-34" x2="26" y2="-34" stroke="var(--nominal)" stroke-width="3.2" stroke-linecap="square" />
+      <polygon points="0,-46 -6,-34 6,-34" fill="var(--nominal)" />
+      <line x1="0" y1="-26" x2="0" y2="5" stroke="var(--nominal)" stroke-width="1" opacity="0.6" />
+    </g>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--panel)" stroke="var(--nominal)" stroke-width="1.5" />
+  </svg>`;
+}
+
+/* Render Persistent Status Readout Rail — strictly neutral tiles (alerts belong in Status Bar & SCADA Alarms) */
+function renderGaugeRail(m, sc) {
+  const live = computeLive(m, sc);
+  const pwrPct = Math.round(sc.pwrRatio * 100);
+  const yawErrPct = Math.min(50, Math.abs(sc.yawErr) / 90 * 50);
+  const yawErrLeft = sc.yawErr < 0 ? (50 - yawErrPct) : 50;
+  const yawPadPct = Math.max(0, Math.min(100, (sc.yawPadMm / 18.0) * 100));
+
+  document.getElementById("gaugeRail").innerHTML = `
+    <div class="rail-title-row">
+      <span class="card-header">STATUS READOUT</span>
+      <span class="mono" style="font-size:9px;color:var(--muted);">PINNED</span>
+    </div>
+
+    <div class="rail-group-label">Electrical</div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Active Power</span><span class="g-val mono">${live.mw.toFixed(2)} MW</span></div>
+      <div class="g-bar"><div class="g-bar-fill" style="width:${pwrPct}%"></div></div>
+      <div class="g-sub mono"><span>${pwrPct}% rated</span><span>Max ${m.mw.toFixed(2)} MW</span></div>
+    </div>
+    <div class="g-pair">
+      <div class="gauge-tile">
+        <div class="g-lbl">Reactive</div>
+        <div class="g-val mono" style="font-size:11px;">${live.mvar.toFixed(2)} MVAr</div>
+      </div>
+      <div class="gauge-tile">
+        <div class="g-lbl">Power Factor</div>
+        <div class="g-val mono" style="font-size:11px;">${sc.pf.toFixed(3)}</div>
+      </div>
+    </div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Breaker / PLC</span><span class="g-val mono" style="font-size:10.5px;">${sc.breaker}</span></div>
+      <div class="g-sub mono"><span>OT Controllers</span><span>${sc.plc}</span></div>
+    </div>
+
+    <div class="rail-group-label">Wind &amp; Aerodynamics</div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Local Wind</span><span class="g-val mono">${live.wind.toFixed(1)} m/s</span></div>
+      <div class="g-sub mono"><span>Dir ${sc.windDir}°</span><span>Wake −${sc.wakePct.toFixed(1)}%</span></div>
+    </div>
+    <div class="g-pair">
+      <div class="gauge-tile">
+        <div class="g-lbl">Rotor Speed</div>
+        <div class="g-val mono" style="font-size:11px;">${live.rpm.toFixed(1)} RPM</div>
+      </div>
+      <div class="gauge-tile">
+        <div class="g-lbl">Blade Pitch</div>
+        <div class="g-val mono" style="font-size:11px;">${sc.pitch.toFixed(1)}°</div>
+      </div>
+    </div>
+
+    <div class="rail-group-label">Position &amp; Yaw</div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Yaw Error</span><span class="g-val mono">${sc.yawErr > 0 ? '+' : ''}${sc.yawErr.toFixed(1)}°</span></div>
+      <div class="g-bar">
+        <div class="g-bar-center"></div>
+        <div class="g-bar-bi" style="left:${yawErrLeft.toFixed(1)}%;width:${yawErrPct.toFixed(1)}%;"></div>
+      </div>
+      <div class="g-sub mono"><span>Az ${sc.yawAz}°</span><span>Twist ${sc.twist > 0 ? '+' : ''}${sc.twist.toFixed(2)}t</span></div>
+    </div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Yaw Brake Pad</span><span class="g-val mono">${sc.yawPadMm.toFixed(1)} mm</span></div>
+      <div class="g-bar"><div class="g-bar-fill" style="width:${yawPadPct.toFixed(1)}%"></div></div>
+      <div class="g-sub mono"><span>Warn ≤4.5</span><span>New 18.0 mm</span></div>
+    </div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Yaw Motor Temp</span><span class="g-val mono">${sc.yawMotC.toFixed(1)} °C</span></div>
+      <div class="g-bar"><div class="g-bar-fill" style="width:${Math.min(100, (sc.yawMotC / 120) * 100).toFixed(1)}%"></div></div>
+      <div class="g-sub mono"><span>Warn ≥85 °C</span><span>${sc.yawState}</span></div>
+    </div>
+
+    <div class="rail-group-label">Thermal</div>
+    <div class="g-pair">
+      <div class="gauge-tile">
+        <div class="g-lbl">${isGeared(m) ? 'Drivetrain' : 'Gen Stator'}</div>
+        <div class="g-val mono" style="font-size:11px;">${live.drvtC.toFixed(1)} °C</div>
+      </div>
+      <div class="gauge-tile">
+        <div class="g-lbl">Converter</div>
+        <div class="g-val mono" style="font-size:11px;">${live.convC.toFixed(1)} °C</div>
+      </div>
+    </div>
+    ${(m.factoryCoolerTop && state.showPlaceholders) ? `
+      <div class="gauge-tile placeholder">
+        <div class="g-top"><span class="g-lbl">CoolerTop ΔT</span><span class="g-val mono" style="font-size:11px;">${live.ctDt.toFixed(1)} °C</span></div>
+        <div class="g-sub mono"><span>[BL-137 PH]</span><span>${live.htcOn ? 'EXTENDED' : 'STD'}</span></div>
+      </div>` : ""}
+
+    <div class="rail-group-label">Compliance</div>
+    <div class="gauge-tile">
+      <div class="g-sub mono" style="margin-top:0;"><span>Last Service</span><strong style="color:var(--text);">${sc.lastSvc}</strong></div>
+      <div class="g-sub mono"><span>30d Comply</span><strong style="color:var(--text);">${sc.compDue}</strong></div>
+      <div class="g-sub mono"><span>180d Yaw Brk</span><strong style="color:var(--text);">${sc.yawSvcDue}</strong></div>
+    </div>
+  `;
+}
+
+function buildWorkOrderRows(m, sc) {
+  const base = [
+    { id: "WO-1031", res: "PLT", pri: "SCHEDULE", unit: "PLT-01", status: "Completed — Routine 30-Day Compliance Inspection", eta: "—", work: "0m", done: true, cls: "nominal" },
+    { id: "WO-0988", res: "PLT", pri: "SCHEDULE", unit: "PLT-02", status: "Completed — Yaw Brake & Caliper Check (14.6 mm)", eta: "—", work: "0m", done: true, cls: "nominal" },
+    { id: "WO-0941", res: "PLT", pri: "NORMAL",   unit: "PLT-01", status: "Completed — Nacelle Intake Filter Clean", eta: "—", work: "0m", done: true, cls: "nominal" }
+  ];
+  return sc.wos.concat(base).map(w => ({
+    id: w.id, loc: m.uid, res: w.res, pri: w.pri, unit: w.unit,
+    status: w.status, eta: w.eta, work: w.work, done: w.done, cls: w.cls
+  }));
+}
+
+function buildInspectionRows(m, sc) {
+  const geared = isGeared(m);
+  const rows = [
+    { loc: m.uid, desc: "30-Day Routine Compliance & Visual Inspection", type: "Safety", last: sc.lastSvc, due: sc.compDue, dueSoon: sc.compDue.indexOf("6d") !== -1, cls: sc.compDue.indexOf("6d") !== -1 ? "amber" : "nominal" },
+    { loc: m.uid, desc: "Yaw Brake & Caliper Maintenance (180-day cycle · BL-111)", type: "Maintenance", last: sc.yawDueDays < 0 ? "194d ago" : `${180 - sc.yawDueDays}d ago`, due: sc.yawSvcDue, dueSoon: sc.yawDueDays <= 14, cls: sc.yawDueDays < 0 ? "amber" : "nominal" },
+    { loc: m.uid, desc: "Pitch Bearing Full-Stroke Exercise Cycle [BL-114 PH]", type: "Maintenance", last: "68d ago", due: "Day 164 (22d)", dueSoon: false, cls: "info" }
+  ];
+  if (geared) {
+    rows.push({ loc: m.uid, desc: `Gearbox Full Oil Change (${m.oilCms ? "24m CMS-Ext" : "12m Std"} · BL-114 PH)`, type: "Maintenance", last: "142d ago", due: m.oilCms ? "Day 578 (436d)" : "Day 360 (218d)", dueSoon: false, cls: "info" });
+  }
+  return rows;
+}
+
+/* Render Active Sub-Page */
+function renderSubpage(m, sc) {
+  const body = document.getElementById("subpageBody");
+  const live = computeLive(m, sc);
+  const geared = isGeared(m);
+  const st = state.settings;
+  let html = "";
+
+  if (state.tab === "overview") {
+    const installedPills = [];
+    if (m.factoryCoolerTop) installedPills.push(`<span class="pill nominal">${m.coolerTopLabel}${live.htcOn ? ' [EXTENDED]' : ''}</span>`);
+    else if (live.htcOn) installedPills.push(`<span class="pill nominal">Internal High-Temp Cooling</span>`);
+    if (m.bladeIce) installedPills.push(`<span class="pill amber">Factory Blade Anti-Icing</span>`);
+    if (m.oilCms) installedPills.push(`<span class="pill nominal">Factory Oil Debris CMS</span>`);
+    if (hasRetrofit("RADAR_AVIATION_STROBE")) installedPills.push(`<span class="pill info">RADAR_AVIATION_STROBE</span>`);
+    if (hasRetrofit("PROBLADE_LEP")) installedPills.push(`<span class="pill info">PROBLADE_LEP</span>`);
+    if (hasRetrofit("SERRATED_BLADES") && m.env === "ONSHORE") installedPills.push(`<span class="pill nominal">SERRATED_BLADES</span>`);
+    if (hasRetrofit("ULTRASONIC_BAT") && m.env === "ONSHORE") installedPills.push(`<span class="pill nominal">ULTRASONIC_BAT</span>`);
+    if (hasRetrofit("YAW_BACKUP_BATTERY")) installedPills.push(`<span class="pill nominal">YAW_BACKUP_BATTERY</span>`);
+    if (hasRetrofit("OIL_DEBRIS_CMS") && !m.oilCms) installedPills.push(`<span class="pill nominal">OIL_DEBRIS_CMS (Retrofit)</span>`);
+
+    html = `
+      <div class="ph-stage">
+        <div class="card-head-row" style="margin-bottom:0;">
+          <span class="card-header">2.5D TURBINE MIMIC</span>
+          <span class="ph-tag">ARTWORK PLACEHOLDER — REFINE SEPARATELY</span>
+        </div>
+        <div class="ph-center">
+          <div class="ph-title mono">[ ${m.uid} · ${displayNameFor(m).toUpperCase()} ]</div>
+          <div class="ph-desc">2.5D drawing artwork deferred to a dedicated visual design pass. Console layout, Status Readout rail, BESS-matched Controllers tab, combined Maintenance tab, and Settings menu are live for sign-off.</div>
+          <div class="ph-grid">
+            <div class="ph-cell"><div class="g-lbl">OEM / Model</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${m.oem} · ${m.mw.toFixed(2)} MW</div></div>
+            <div class="ph-cell"><div class="g-lbl">Foundation / Site</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${m.env} · H ${m.hub}m / R ${m.rotor}m</div></div>
+            <div class="ph-cell"><div class="g-lbl">Drivetrain</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${m.arch}</div></div>
+            <div class="ph-cell"><div class="g-lbl">CoolerTop® Status</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${m.factoryCoolerTop ? m.coolerTopLabel : 'Excluded'}</div></div>
+            <div class="ph-cell"><div class="g-lbl">Active Output</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${live.mw.toFixed(2)} MW · CB ${sc.breaker}</div></div>
+            <div class="ph-cell"><div class="g-lbl">Yaw Alignment</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${sc.yawAz}° (Err ${sc.yawErr > 0 ? '+' : ''}${sc.yawErr.toFixed(1)}°)</div></div>
+          </div>
+        </div>
+        <div class="hotspot-bar">
+          <span class="g-lbl" style="margin-right:4px;">Subsystem Drill-Down:</span>
+          <button class="btn" onclick="selectTab('power')">Power &amp; Aero →</button>
+          <button class="btn" onclick="selectTab('position')">Position →</button>
+          <button class="btn" onclick="selectTab('cooling')">Cooling &amp; Thermal →</button>
+          <button class="btn" onclick="selectTab('drivetrain')">Drivetrain &amp; Bearings →</button>
+          <button class="btn" onclick="selectTab('controllers')">Controllers →</button>
+          <button class="btn" onclick="selectTab('maintenance')">Maintenance →</button>
+        </div>
+      </div>
+      <div class="card" style="padding:8px 10px;">
+        <div class="card-head-row" style="margin-bottom:4px;">
+          <span class="card-header" style="font-size:10.5px;">EQUIPPED HARDWARE &amp; RETROFITS</span>
+          <button class="btn" style="font-size:10px;padding:2px 8px;" onclick="openGallery()">All 14 Models Matrix...</button>
+        </div>
+        <div class="hw-strip">${installedPills.length ? installedPills.join("") : '<span class="pill">Base OEM Configuration</span>'}</div>
+      </div>`;
+  } else if (state.tab === "power") {
+    // Fix #1: Reuse existing live OEM power curve chart placeholder
+    html = `
+      <div class="card">
+        <div class="card-head-row">
+          <span class="card-header">LIVE OEM POWER CURVE &amp; OPERATING ENVELOPE</span>
+          <span class="pill info mono">LIVE: ${live.wind.toFixed(1)} m/s → ${live.mw.toFixed(2)} MW</span>
+        </div>
+        <div class="ph-stage compact">
+          <div class="ph-center">
+            <span class="ph-tag">PLACEHOLDER — REUSE EXISTING WPF POWER CURVE CHART</span>
+            <div class="ph-desc">Embeds the existing live OEM power curve control from <code>TurbineDetailWindow.xaml</code> without redesign.</div>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-top:8px;">
+          <div class="card recessed" style="padding:6px 8px;"><div class="g-lbl">Cut-In</div><div class="mono" style="font-size:11.5px;font-weight:700;">${m.cutIn.toFixed(1)} m/s</div></div>
+          <div class="card recessed" style="padding:6px 8px;"><div class="g-lbl">Rated Wind</div><div class="mono" style="font-size:11.5px;font-weight:700;">${m.rated.toFixed(1)} m/s</div></div>
+          <div class="card recessed" style="padding:6px 8px;"><div class="g-lbl">Cut-Out</div><div class="mono" style="font-size:11.5px;font-weight:700;">${m.cutOut.toFixed(1)} m/s</div></div>
+          <div class="card recessed" style="padding:6px 8px;"><div class="g-lbl">HWRT</div><div class="mono" style="font-size:11.5px;font-weight:700;">${m.hwrt ? '30 m/s' : 'N/A'}</div></div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header">FLEXIBLE POWER RATING (BL-070)</div>
+          <p class="card-sub">Remote derate / power boost setpoint.</p>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn">70%</button><button class="btn">85%</button><button class="btn confirmed-selected">100%</button><button class="btn">105%</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">HIGH-WIND RIDE-THROUGH (BL-071)</div>
+          <p class="card-sub">Storm pitch taper &amp; re-cut-in hysteresis.</p>
+          <div style="display:flex;gap:5px;">
+            <button class="btn ${m.hwrt && st.hwrtEnabled ? 'confirmed-selected' : ''}" ${m.hwrt ? '' : 'disabled'} onclick="setSetting('hwrtEnabled', true)">ENABLE</button>
+            <button class="btn ${m.hwrt && !st.hwrtEnabled ? 'confirmed-selected' : ''}" ${m.hwrt ? '' : 'disabled'} onclick="setSetting('hwrtEnabled', false)">DISABLE</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">REACTIVE / STATCOM (BL-072)</div>
+          <p class="card-sub">Synced with Settings dropdown.</p>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn ${st.statcom === 'PF_AUTO' ? 'confirmed-selected' : ''}" onclick="setSetting('statcom', 'PF_AUTO')">PF Auto</button>
+            <button class="btn ${st.statcom === 'Q_INJECT' ? 'confirmed-selected' : ''}" onclick="setSetting('statcom', 'Q_INJECT')">Q Inject</button>
+            <button class="btn ${st.statcom === 'STATCOM' ? 'confirmed-selected' : ''}" onclick="setSetting('statcom', 'STATCOM')">STATCOM</button>
+          </div>
+        </div>
+      </div>`;
+  } else if (state.tab === "position") {
+    // Rev 6: Quiet neutral cards, enlarged N-only compass, clean "—" commanded yaw, Untwist state, toggleable turn arrows
+    const cmdYawDeg = sc.cmdYaw !== null ? ((sc.cmdYaw + (sc.yawMode === "NORMAL" ? st.wakeDeg : 0) + 360) % 360) : null;
+    const cmdYawDisplay = cmdYawDeg === null
+      ? "—"
+      : (st.wakeDeg !== 0 && sc.yawMode === "NORMAL" ? `${cmdYawDeg}° (${st.wakeDeg > 0 ? '+' : ''}${st.wakeDeg}° wake)` : `${cmdYawDeg}°`);
+    const turnDir = resolveTurnDirection(sc, cmdYawDeg);
+    html = `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head-row">
+            <span class="card-header">YAW COMPASS &amp; ANEMOMETER</span>
+            <span class="pill">${sc.yawState.toUpperCase()}</span>
+          </div>
+          ${buildYawCompassSvg(sc, cmdYawDeg, turnDir)}
+          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:9.5px;color:var(--secondary);margin:2px 0 7px;">
+            <span><strong style="color:var(--wind-pip);">▼</strong> Wind In</span>
+            ${cmdYawDeg !== null ? `<span><strong style="color:var(--accent);">▼</strong> Commanded</span>` : ""}
+            <span><strong style="color:var(--nominal);">■</strong> Nacelle</span>
+            ${turnDir ? `<span><strong style="color:var(--accent);">${turnDir === "cw" ? "↻" : "↺"}</strong> ${turnDir === "cw" ? "Yaw Right (CW)" : "Yaw Left (CCW)"}</span>` : ""}
+          </div>
+          <div class="grid-2">
+            <div class="card recessed" style="padding:6px 8px;">
+              <div class="kv-row"><span class="kv-k">Yaw System State</span><span class="kv-v mono">${sc.yawState}</span></div>
+              <div class="kv-row"><span class="kv-k">Current Yaw Position</span><span class="kv-v mono">${sc.yawAz}°</span></div>
+              <div class="kv-row"><span class="kv-k">Commanded Yaw Position</span><span class="kv-v mono">${cmdYawDisplay}</span></div>
+            </div>
+            <div class="card recessed" style="padding:6px 8px;">
+              <div class="kv-row"><span class="kv-k">Anemometer Wind</span><span class="kv-v mono">${sc.windDir}° · ${sc.wind.toFixed(1)} m/s</span></div>
+              <div class="kv-row"><span class="kv-k">Yaw Error</span><span class="kv-v mono">${sc.yawErr > 0 ? '+' : ''}${sc.yawErr.toFixed(1)}°</span></div>
+              <div class="kv-row"><span class="kv-k">Cable Twist</span><span class="kv-v mono">${sc.twist > 0 ? '+' : ''}${sc.twist.toFixed(2)} turns</span></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="card">
+            <div class="card-head-row">
+              <span class="card-header">YAW BRAKE &amp; YAW MOTOR (BL-111)</span>
+              <span class="bess-badge-inline" style="color:var(--muted);">[${m.uid}-PLC-YAWN]</span>
+            </div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-YAW-BRK-DEP</span><span class="kv-v mono">${sc.yawPadMm.toFixed(1)} / 18.0 mm</span></div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-YAW-MOT-TMP</span><span class="kv-v mono">${sc.yawMotC.toFixed(1)} °C</span></div>
+            <div class="kv-row"><span class="kv-k">Max Slew Rate</span><span class="kv-v mono">28.0 deg/min</span></div>
+            <div class="kv-row"><span class="kv-k">180d Caliper Service</span><span class="kv-v mono">${sc.yawSvcDue}</span></div>
+            <div class="kv-row"><span class="kv-k">Yaw Backup Battery</span><span class="kv-v mono">${hasRetrofit('YAW_BACKUP_BATTERY') ? 'INSTALLED' : 'NONE'}</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header">WAKE STEERING &amp; MANUAL CABLE UNTWIST</div>
+            <p class="card-sub">Unwinds to 0.00 turns neutral, then auto-realigns into wind before entering Parked. Offset synced with Settings menu.</p>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <button class="btn ${st.wakeDeg === -10 ? 'confirmed-selected' : ''}" onclick="setSetting('wakeDeg', -10)">−10°</button>
+              <button class="btn ${st.wakeDeg === 0 ? 'confirmed-selected' : ''}" onclick="setSetting('wakeDeg', 0)">0°</button>
+              <button class="btn ${st.wakeDeg === 10 ? 'confirmed-selected' : ''}" onclick="setSetting('wakeDeg', 10)">+10°</button>
+              <span class="strip-sep"></span>
+              <button class="btn" onclick="showToast('Start Manual Cable Untwist (mock-up)')">Start Untwist</button>
+            </div>
+          </div>
+          ${state.showPlaceholders ? `
+          <div class="card placeholder">
+            <div class="card-head-row" style="margin-bottom:3px;">
+              <span class="card-header">ROTOR, FEATHERING &amp; INDEX CONTROLS</span>
+              <span class="ph-tag">FUTURE PLACEHOLDER</span>
+            </div>
+            <p class="card-sub" style="margin:0;">Reserved for future position additions: blade feathering angle overrides, rotor lock/pin status, and indexing details.</p>
+          </div>` : ""}
+        </div>
+      </div>`;
+  } else if (state.tab === "cooling") {
+    html = `
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header">BLADE ANTI-ICING</div>
+          <p class="card-sub">${m.bladeIce ? 'Electro-thermal leading-edge heating. Synced with Settings.' : 'Not installed on this model.'}</p>
+          <div style="display:flex;gap:4px;">
+            <button class="btn ${m.bladeIce && st.antiIce === 'AUTO' ? 'confirmed-selected' : ''}" ${m.bladeIce ? '' : 'disabled'} onclick="setSetting('antiIce', 'AUTO')">AUTO</button>
+            <button class="btn ${m.bladeIce && st.antiIce === 'FORCE_ON' ? 'confirmed-selected' : ''}" ${m.bladeIce ? '' : 'disabled'} onclick="setSetting('antiIce', 'FORCE_ON')">ON</button>
+            <button class="btn ${m.bladeIce && st.antiIce === 'OFF' ? 'confirmed-selected' : ''}" ${m.bladeIce ? '' : 'disabled'} onclick="setSetting('antiIce', 'OFF')">OFF</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">NACELLE HVAC &amp; DAMPER</div>
+          <p class="card-sub">Class: <span class="mono">${m.cool}</span>. Synced with Settings.</p>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn ${st.damper === 'FRESH' ? 'confirmed-selected' : ''}" onclick="setSetting('damper', 'FRESH')">FRESH</button>
+            <button class="btn ${st.damper === 'RECIRC' ? 'confirmed-selected' : ''}" onclick="setSetting('damper', 'RECIRC')">RECIRC</button>
+            <button class="btn ${st.hvac === 'AUTO' ? 'confirmed-selected' : ''}" onclick="setSetting('hvac', 'AUTO')">AUTO</button>
+            <button class="btn ${st.hvac === 'ECO' ? 'confirmed-selected' : ''}" onclick="setSetting('hvac', 'ECO')">ECO</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">ACOUSTIC &amp; ENV (BL-075)</div>
+          <p class="card-sub">Noise-reduced &amp; curtailment modes. Synced with Settings.</p>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn ${st.acoustic === 'STD' ? 'confirmed-selected' : ''}" onclick="setSetting('acoustic', 'STD')">Std</button>
+            <button class="btn ${st.acoustic === 'LOW_NOISE' ? 'confirmed-selected' : ''}" onclick="setSetting('acoustic', 'LOW_NOISE')">Low-Noise</button>
+            <button class="btn ${st.acoustic === 'FLICKER' ? 'confirmed-selected' : ''}" onclick="setSetting('acoustic', 'FLICKER')">Flicker</button>
+          </div>
+        </div>
+      </div>
+      ${state.showPlaceholders ? `
+      <div class="card placeholder">
+        <div class="card-head-row">
+          <span class="card-header">MULTI-LOOP COOLING SUBCOMPONENTS</span>
+          <span class="ph-tag">PLACEHOLDER — BL-137</span>
+        </div>
+        <div class="grid-2">
+          ${geared ? `<div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:11px;">GEARBOX OIL LOOP</strong><span class="mono" style="font-size:9.5px;color:var(--muted);">[IO-DRVT]</span></div>
+            <div class="kv-row"><span class="kv-k">Pump State</span><span class="kv-v mono">PRI RUN · STBY READY</span></div>
+            <div class="kv-row"><span class="kv-k">Flow / Temp</span><span class="kv-v mono">42.1 L/min · 58.2 °C</span></div>
+            <div style="display:flex;gap:4px;margin-top:6px;"><button class="btn confirmed-selected" disabled>AUTO</button><button class="btn" disabled>BOOST</button><button class="btn" disabled>STBY PUMP</button></div>
+          </div>` : `<div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:11px;">GEARBOX OIL LOOP</strong><span class="pill loto">N/A · DD</span></div>
+            <p class="card-sub" style="margin:4px 0 0;">Direct-drive turbine — excluded.</p>
+          </div>`}
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:11px;">CONVERTER GLYCOL LOOP</strong><span class="mono" style="font-size:9.5px;color:var(--muted);">[PLC-CONV]</span></div>
+            <div class="kv-row"><span class="kv-k">Pressure / Temp</span><span class="kv-v mono">2.4 bar · ${live.convC.toFixed(1)} °C</span></div>
+            <div class="kv-row"><span class="kv-k">Pump Mode</span><span class="kv-v mono">PRI RUN (AUTO)</span></div>
+            <div style="display:flex;gap:4px;margin-top:6px;"><button class="btn confirmed-selected" disabled>AUTO</button><button class="btn" disabled>BOOST</button><button class="btn" disabled>STBY PUMP</button></div>
+          </div>
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:11px;">GENERATOR COOLING</strong><span class="mono" style="font-size:9.5px;color:var(--muted);">[IO-GENR]</span></div>
+            <div class="kv-row"><span class="kv-k">Architecture</span><span class="kv-v mono">${m.factoryCoolerTop ? 'CoolerTop / Glycol' : 'Internal Air / HX'}</span></div>
+            <div class="kv-row"><span class="kv-k">Status</span><span class="kv-v mono">RUNNING · NOMINAL</span></div>
+          </div>
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:11px;">EXTERNAL COOLERTOP®</strong><span class="pill ${m.factoryCoolerTop ? 'nominal' : 'loto'}">${m.factoryCoolerTop ? 'VERIFIED OEM' : 'EXCLUDED'}</span></div>
+            <div class="kv-row"><span class="kv-k">Hardware</span><span class="kv-v mono">${m.coolerTopLabel}</span></div>
+            <div class="kv-row"><span class="kv-k">Rejection ΔT</span><span class="kv-v mono">${m.factoryCoolerTop ? `${live.ctDt.toFixed(1)} °C` : '—'}</span></div>
+          </div>
+        </div>
+      </div>` : ""}`;
+  } else if (state.tab === "drivetrain") {
+    html = state.showPlaceholders ? `
+      <div class="card placeholder">
+        <div class="card-head-row">
+          <span class="card-header">5-BEARING HYBRID HEALTH &amp; DRIVETRAIN</span>
+          <span class="ph-tag">PLACEHOLDER — BL-114</span>
+        </div>
+        <p class="card-sub">Internal bearing fatigue remains hidden. Surfaced through Tier-4 RTD/CMS sensors and physical inspection findings.</p>
+        <div class="grid-3">
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:10.5px;">MAIN SHAFT BEARING</strong><span class="pill">CRANE</span></div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-MBRG-RTD</span><span class="kv-v mono">${(live.drvtC - 7.4).toFixed(1)} °C</span></div>
+            <div class="kv-row"><span class="kv-k">CMS Vibration</span><span class="kv-v mono">1.8 mm/s</span></div>
+          </div>
+          ${geared ? `<div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:10.5px;">GEARBOX BEARINGS</strong><span class="pill info">SHIFT WO</span></div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-OIL-DEBRIS</span><span class="kv-v mono">14 ppm</span></div>
+            <div class="kv-row"><span class="kv-k">Full Oil Change</span><span class="kv-v mono">${m.oilCms ? '24m CMS Ext' : '12m Std'}</span></div>
+          </div>` : `<div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:10.5px;">GEARBOX BEARINGS</strong><span class="pill loto">N/A · DD</span></div>
+            <p class="card-sub" style="margin:4px 0 0;">Direct-drive — excluded.</p>
+          </div>`}
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:10.5px;">GENERATOR DE/NDE</strong><span class="pill info">SHIFT WO</span></div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-GBRG-RTD</span><span class="kv-v mono">${(live.drvtC + 3.2).toFixed(1)} °C</span></div>
+            <div class="kv-row"><span class="kv-k">Grounding Brush</span><span class="kv-v mono">OK</span></div>
+          </div>
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:10.5px;">PITCH BEARINGS</strong><span class="pill">CRANE</span></div>
+            <div class="kv-row"><span class="kv-k">Exercise Due</span><span class="kv-v mono">22d</span></div>
+            <button class="btn" style="margin-top:6px;width:100%;" disabled>Pitch Exercise</button>
+          </div>
+          <div class="card recessed">
+            <div class="card-head-row"><strong class="mono" style="font-size:10.5px;">YAW BEARING</strong><span class="pill">CRANE</span></div>
+            <div class="kv-row"><span class="kv-k">Yaw Motor Cue</span><span class="kv-v mono">${sc.yawMotC.toFixed(1)} °C</span></div>
+            <div class="kv-row"><span class="kv-k">Seal / Grease</span><span class="kv-v mono">NOMINAL</span></div>
+          </div>
+        </div>
+      </div>` : `<div class="card recessed mono" style="color:var(--secondary);">Future placeholder cards hidden via View menu.</div>`;
+  } else if (state.tab === "controllers") {
+    // Fix #3: EXACT visual & structural match to src/ui/BessControlsWindow.xaml L500-730 (ZERO purple text!)
+    const mainStatusCls = sc.stateCls === "crit" ? "bess-status-crit" : sc.stateCls === "loto" ? "bess-status-loto" : sc.stateCls === "warn" ? "bess-status-warn" : "bess-status-nominal";
+    const mainRowCls = "";
+    const convStatus = sc.eStopMode === "sysarm" ? "TRIPPED" : sc.breaker.indexOf("LOTO") !== -1 ? "ISOLATED" : "ONLINE";
+    const convCls = "";
+    const convTextCls = convCls === "crit" ? "bess-status-crit" : convCls === "loto" ? "bess-status-loto" : "bess-status-nominal";
+
+    const subsystems = [
+      {
+        code: "YAW", comp: "yaw", ctrl: `${m.uid}-PLC-YAWN`,
+        status: sc.yawMode === "OVERHEAT" ? "ALARM" : sc.yawMode === "LOTO" ? "FROZEN" : "ONLINE",
+        rowCls: "",
+        stCls: sc.yawMode === "OVERHEAT" ? "bess-status-warn" : sc.yawMode === "LOTO" ? "bess-status-loto" : "bess-status-nominal",
+        lines: [
+          [`Azimuth / Wind: ${sc.yawAz}° / ${sc.windDir}°`, "var(--text)", 600],
+          [`Yaw Error: ${sc.yawErr > 0 ? '+' : ''}${sc.yawErr.toFixed(1)}°`, Math.abs(sc.yawErr) > 25 ? "var(--amber)" : "var(--text)", 600],
+          [`Cable Twist: ${sc.twist > 0 ? '+' : ''}${sc.twist.toFixed(2)} turns`, "var(--muted)", 400],
+          [`Yaw Brake Pad: ${sc.yawPadMm.toFixed(1)} mm`, sc.yawPadMm <= 4.5 ? "var(--amber)" : "var(--text)", 600],
+          [`Yaw Motor Temp: ${sc.yawMotC.toFixed(1)} °C`, sc.yawMotC >= 85 ? "var(--amber)" : "var(--nominal)", 400],
+          [`Target: ${sc.yawTarget}`, "var(--muted)", 400]
+        ]
+      },
+      {
+        code: "PITCH", comp: "pitch", ctrl: `${m.uid}-PLC-PTCH`,
+        status: "ONLINE", rowCls: "", stCls: "bess-status-nominal",
+        lines: [
+          [`Blade Pitch: ${sc.pitch.toFixed(1)}°`, "var(--text)", 600],
+          [`Rotor Speed: ${live.rpm.toFixed(1)} RPM`, "var(--text)", 600],
+          [`HWRT Mode: ${m.hwrt ? (st.hwrtEnabled ? 'ENABLED' : 'DISABLED') : 'N/A'}`, "var(--muted)", 400],
+          [`Blade Anti-Ice: ${m.bladeIce ? st.antiIce : 'NONE'}`, "var(--text)", 600],
+          [`Wake Offset: ${st.wakeDeg > 0 ? '+' : ''}${st.wakeDeg}°`, "var(--nominal)", 400],
+          [`Acoustic Policy: ${st.acoustic}`, "var(--muted)", 400]
+        ]
+      },
+      {
+        code: geared ? "DRIVETRAIN" : "MAIN HUB", comp: "drivetrain", ctrl: `${m.uid}-IO-DRVT`,
+        status: "ONLINE", rowCls: "", stCls: "bess-status-nominal",
+        lines: geared ? [
+          [`Main Bearing RTD: ${(live.drvtC - 7.4).toFixed(1)} °C`, "var(--text)", 600],
+          [`Gearbox Oil Temp: ${live.drvtC.toFixed(1)} °C`, "var(--text)", 600],
+          [`Oil Debris CMS: ${m.oilCms ? '14 ppm' : 'Not fitted'}`, "var(--muted)", 400],
+          [`CMS Vibration: 1.8 mm/s`, "var(--text)", 600],
+          [`Rotor Brake: ${sc.eStopMode === 'sysarm' ? 'CLAMPED' : 'RELEASED'}`, "var(--nominal)", 400],
+          [`Oil Change Cycle: ${m.oilCms ? '24m Ext' : '12m Std'}`, "var(--muted)", 400]
+        ] : [
+          [`Main Bearing RTD: ${(live.drvtC - 7.4).toFixed(1)} °C`, "var(--text)", 600],
+          [`Hub Vibration: 1.6 mm/s`, "var(--text)", 600],
+          [`Gearbox Sensors: N/A (Direct-Drive)`, "var(--muted)", 400],
+          [`Rotor Brake: ${sc.eStopMode === 'sysarm' ? 'CLAMPED' : 'RELEASED'}`, "var(--text)", 600],
+          [`Archetype: DIRECT_DRIVE`, "var(--nominal)", 400],
+          [`Oil Change: Excluded`, "var(--muted)", 400]
+        ]
+      },
+      {
+        code: "GENERATOR", comp: "generator", ctrl: `${m.uid}-IO-GENR`,
+        status: "ONLINE", rowCls: "", stCls: "bess-status-nominal",
+        lines: [
+          [`Active Output: ${live.mw.toFixed(2)} MW`, "var(--text)", 600],
+          [`Reactive / PF: ${live.mvar.toFixed(2)} MVAr (${sc.pf.toFixed(3)})`, "var(--text)", 600],
+          [`Stator Temp: ${live.drvtC.toFixed(1)} °C`, "var(--muted)", 400],
+          [`Cooling Flow: NOMINAL`, "var(--text)", 600],
+          [`STATCOM Mode: ${st.statcom}`, "var(--nominal)", 400],
+          [`Rated Power: ${m.mw.toFixed(2)} MW`, "var(--muted)", 400]
+        ]
+      }
+    ];
+
+    html = `<div class="card">
+      <div class="card-head-row" style="margin-bottom:8px;">
+        <span class="card-header">TURBINE MASTER CONTROLLERS &amp; SUBSYSTEM MODULES</span>
+        <span class="mono" style="font-size:10px;color:var(--muted);">4-Tier OT/SCADA: ${m.uid} → Tier-3 Controllers → Sensors</span>
+      </div>
+
+      <!-- PINNED ROW 0: MASTER SUPERVISORY PLC (matches WP_BESS_MASTER_BMS_ROW) -->
+      <div class="bess-master-row ${mainRowCls}">
+        <div>
+          <div style="display:flex;align-items:center;flex-wrap:wrap;">
+            <span class="bess-ctrl-title">Turbine Master Supervisory PLC</span>
+            <span class="bess-badge-inline ${mainStatusCls}">[${m.uid}-PLC-MAIN • ${sc.plc}]</span>
+          </div>
+          <div class="ats-strip">
+            <span class="ats-label">Supervisory Interlocks &amp; Bus:</span>
+            <span class="ats-chip ${sc.breaker === 'CLOSED' ? 'lit-nominal' : ''}">GRID SYNC</span>
+            <span class="ats-chip ${sc.breaker.indexOf('LOTO') === -1 ? 'lit-info' : ''}">AUX POWER</span>
+            <span class="ats-chip ${hasRetrofit('YAW_BACKUP_BATTERY') ? 'lit-info' : ''}">YAW BACKUP</span>
+            <span class="ats-chip ${sc.eStopMode === 'ready' ? 'lit-nominal' : 'lit-amber'}">SAFETY CHAIN</span>
+          </div>
+          <div class="bess-metrics-line">State: ${sc.label} • Output: ${live.mw.toFixed(2)} MW • Wind: ${live.wind.toFixed(1)} m/s • MV Breaker: ${sc.breaker}</div>
+        </div>
+        <button class="btn btn-sensors" onclick="showToast('MainWindow.OpenFilteredSensors(${m.uid}, all) — mock-up')">Sensors</button>
+      </div>
+
+      <!-- ROW 1: COMPACT 2-COLUMN STRIP (matches BESS Yard Controllers) -->
+      <div class="grid-2" style="margin-bottom:4px;">
+        <div class="bess-yard-card ${convCls}">
+          <div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;">
+              <span class="bess-yard-title">Converter &amp; MV Breaker PLC</span>
+              <span class="bess-badge-inline ${convTextCls}" style="font-size:10px;">[${m.uid}-PLC-CONV • ${convStatus}]</span>
+            </div>
+            <div class="bess-yard-detail">CB ${sc.breaker} • Coolant ${live.convC.toFixed(1)} °C • DC-Link ${sc.eStopMode === 'sysarm' ? 'OPEN' : 'CHARGED'}</div>
+          </div>
+          <button class="btn btn-sensors" onclick="showToast('MainWindow.OpenFilteredSensors(${m.uid}, converter) — mock-up')">Sensors</button>
+        </div>
+        <div class="bess-yard-card">
+          <div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;">
+              <span class="bess-yard-title">Nacelle Env &amp; Met I/O</span>
+              <span class="bess-badge-inline bess-status-nominal" style="font-size:10px;">[${m.uid}-IO-NENV • ONLINE]</span>
+            </div>
+            <div class="bess-yard-detail">Amb ${sc.ambC.toFixed(1)} °C • Damper ${st.damper} • HVAC ${st.hvac}${m.factoryCoolerTop ? ` • CT ΔT ${live.ctDt.toFixed(1)} °C` : ''}</div>
+          </div>
+          <button class="btn btn-sensors" onclick="showToast('MainWindow.OpenFilteredSensors(${m.uid}, nacelle) — mock-up')">Sensors</button>
+        </div>
+      </div>
+
+      <!-- ROWS 2..N: FULL-WIDTH 3-COLUMN SUBSYSTEM CONTROLLERS (matches WP_BESS_RACKS_LIST) -->
+      <div class="bess-sub-hdr">
+        <span style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:0.35px;">SUPERVISED SUBSYSTEM CONTROLLERS (4 ACTIVE)</span>
+        <span class="mono" style="font-size:10px;color:var(--muted);">Click Sensors to open MainWindow Sensor Matrix filtered to this module</span>
+      </div>
+      ${subsystems.map(s => `
+        <div class="bess-rack-row ${s.rowCls}">
+          <div class="bess-rack-id-col">
+            <div class="bess-rack-code">${s.code}</div>
+            <div class="bess-rack-status ${s.stCls}">${s.status}</div>
+            <div class="bess-rack-ctrl">${s.ctrl}</div>
+          </div>
+          <div class="bess-rack-metrics">
+            ${s.lines.map(([txt, col, wt]) => `<div style="color:${col};font-weight:${wt};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${txt}</div>`).join("")}
+          </div>
+          <button class="btn btn-sensors" onclick="showToast('MainWindow.OpenFilteredSensors(${m.uid}, ${s.comp}) — mock-up')">Sensors</button>
+        </div>`).join("")}
+    </div>`;
+  } else if (state.tab === "maintenance") {
+    const allWos = buildWorkOrderRows(m, sc);
+    const woQ = state.woFilter.trim().toLowerCase();
+    const filtWos = allWos.filter(w => {
+      if (state.woHideCompleted && w.done) return false;
+      if (!woQ) return true;
+      return `${w.id} ${w.loc} ${w.res} ${w.pri} ${w.unit} ${w.status}`.toLowerCase().indexOf(woQ) !== -1;
+    });
+
+    const allInsp = buildInspectionRows(m, sc);
+    const inspQ = state.inspFilter.trim().toLowerCase();
+    const filtInsp = allInsp.filter(r => {
+      if (state.inspType !== "All" && r.type !== state.inspType) return false;
+      if (state.inspDueSoon && !r.dueSoon) return false;
+      if (!inspQ) return true;
+      return `${r.loc} ${r.desc} ${r.type} ${r.due}`.toLowerCase().indexOf(inspQ) !== -1;
+    });
+
+    html = `
+      <div class="mw-card">
+        <div class="mw-section-hdr">
+          <div class="mw-hdr-top">
+            <div>
+              <div class="card-header">WORK ORDERS &amp; MODULAR DISPATCH QUEUE (${m.uid})</div>
+              <div class="mw-sub">Newest orders on top. Double-click any row for full scope, cost, priority edit, or cancellation.</div>
+            </div>
+            <div class="mw-filters">
+              <label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" ${state.woHideCompleted ? "checked" : ""} onchange="state.woHideCompleted=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
+                Hide Completed
+              </label>
+              <div class="search-wrap">
+                <input class="search-input" placeholder="Filter ID, unit, status..." value="${state.woFilter.replace(/"/g, '&quot;')}" oninput="state.woFilter=this.value;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
+                <button class="btn" style="padding:2px 6px;" onclick="state.woFilter='';renderSubpage(currentModel(),SCENARIOS[state.scenario]);">×</button>
+              </div>
+              <span class="count-badge mono">Showing ${filtWos.length} / ${allWos.length}</span>
+            </div>
+          </div>
+        </div>
+        ${filtWos.length ? `
+          <table class="scada-grid">
+            <thead><tr><th>WO-ID</th><th>Location</th><th>Resource</th><th>Priority</th><th>Assigned Unit</th><th>Status</th><th>ETA</th><th>Work</th></tr></thead>
+            <tbody>
+              ${filtWos.map((w, i) => `<tr class="${i === state.woSelectedIdx ? 'sel' : ''}" onclick="state.woSelectedIdx=${i};renderSubpage(currentModel(),SCENARIOS[state.scenario]);" ondblclick="showToast('Open WorkOrderDetailWindow ${w.id} (mock-up)')">
+                <td>${w.id}</td><td>${w.loc}</td><td>${w.res}</td>
+                <td style="font-weight:700;color:${w.pri === 'EMERGENCY' ? 'var(--red)' : w.pri === 'NORMAL' ? 'var(--amber)' : 'var(--secondary)'};">${w.pri}</td>
+                <td>${w.unit}</td>
+                <td style="font-family:'Segoe UI',sans-serif;color:${w.cls === 'amber' ? 'var(--amber)' : w.cls === 'red' ? 'var(--red)' : w.cls === 'nominal' ? 'var(--nominal)' : 'var(--text)'};">${w.status}</td>
+                <td>${w.eta}</td><td>${w.work}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>` : `<div class="grid-empty">No open work orders match the active filter for ${m.uid}. Uncheck Hide Completed to inspect recent history.</div>`}
+      </div>
+
+      <div class="mw-card">
+        <div class="mw-section-hdr">
+          <div class="mw-hdr-top">
+            <div>
+              <div class="card-header">EQUIPMENT INSPECTIONS, SAFETY COMPLIANCE &amp; MAINTENANCE TRACKER (${m.uid})</div>
+              <div class="mw-sub">Operator tracking logbook (generates no alarms). Double-click any row for details, completion log, or crew dispatch.</div>
+            </div>
+            <span class="count-badge mono">Showing ${filtInsp.length} / ${allInsp.length}</span>
+          </div>
+          <div class="mw-filters">
+            <select id="inspTypeSel" class="scada-select" onchange="state.inspType=this.value;renderSubpage(currentModel(),SCENARIOS[state.scenario]);">
+              <option value="All" ${state.inspType === "All" ? "selected" : ""}>All Types</option>
+              <option value="Safety" ${state.inspType === "Safety" ? "selected" : ""}>Safety</option>
+              <option value="Maintenance" ${state.inspType === "Maintenance" ? "selected" : ""}>Maintenance</option>
+              <option value="Other" ${state.inspType === "Other" ? "selected" : ""}>Other</option>
+            </select>
+            <label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" ${state.inspDueSoon ? "checked" : ""} onchange="state.inspDueSoon=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
+              Due Soon Only
+            </label>
+            <div class="search-wrap">
+              <input class="search-input" placeholder="Filter description, due..." value="${state.inspFilter.replace(/"/g, '&quot;')}" oninput="state.inspFilter=this.value;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
+              <button class="btn" style="padding:2px 6px;" onclick="state.inspFilter='';renderSubpage(currentModel(),SCENARIOS[state.scenario]);">×</button>
+            </div>
+          </div>
+        </div>
+        ${filtInsp.length ? `
+          <table class="scada-grid">
+            <thead><tr><th>Location</th><th>Description</th><th>Type</th><th>Last Test</th><th>Due</th></tr></thead>
+            <tbody>
+              ${filtInsp.map((r, i) => `<tr class="${i === state.inspSelectedIdx ? 'sel' : ''}" onclick="state.inspSelectedIdx=${i};renderSubpage(currentModel(),SCENARIOS[state.scenario]);" ondblclick="showToast('Open Inspection Tracker Details (mock-up)')">
+                <td>${r.loc}</td>
+                <td style="font-family:'Segoe UI',sans-serif;">${r.desc}</td>
+                <td style="color:${r.type === 'Safety' ? 'var(--amber)' : 'var(--accent)'};font-weight:600;">${r.type}</td>
+                <td>${r.last}</td>
+                <td style="font-weight:700;color:${r.cls === 'amber' ? 'var(--amber)' : r.cls === 'info' ? 'var(--accent)' : 'var(--nominal)'};">${r.due}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>` : `<div class="grid-empty">No tracked inspection items match the active filter for ${m.uid}.</div>`}
+        <div class="insp-footer-strip">
+          <button class="btn" style="width:28px;height:26px;padding:0;font-size:15px;font-weight:700;" title="Add Custom Unit Tracker" onclick="showToast('Add Custom Inspection Tracker for ${m.uid} (mock-up)')">+</button>
+        </div>
+      </div>`;
+  } else if (state.tab === "alarms") {
+    const visibleAlarms = sc.alarms.filter(a => !(state.hideHistoryAlarms && a.sev === "info"));
+    html = `<div class="card">
+      <div class="card-head-row">
+        <span class="card-header">ACTIVE UNIT ALARMS (${visibleAlarms.length})</span>
+        <label style="font-size:11px;display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" ${state.hideHistoryAlarms ? "checked" : ""} onchange="state.hideHistoryAlarms=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
+          Hide Info / History
+        </label>
+      </div>
+      ${visibleAlarms.length
+        ? visibleAlarms.map(a => `<div class="list-row ${a.sev}"><div><strong class="mono">${a.id}</strong> — ${a.text}</div><span class="mono" style="font-size:10px;color:var(--secondary);">${a.ts}</span></div>`).join("")
+        : '<div class="card recessed mono" style="color:var(--secondary);">No active alarms for this unit.</div>'}
+    </div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+/* Build Comprehensive Menus (Fixes #5 & #6) */
+function renderMenus(m) {
+  const st = state.settings;
+  document.getElementById("fileMenuDropdown").innerHTML = `
+    <button class="menu-item" onclick="closeMenus(); promptRename()"><span></span><span>Rename Turbine...</span><span class="menu-shortcut">F2</span></button>
+    <button class="menu-item" onclick="closeMenus(); showToast('Copied ${m.uid} ID & telemetry summary (mock-up)')"><span></span><span>Copy Unit ID &amp; Telemetry Summary</span><span class="menu-shortcut">Ctrl+C</span></button>
+    <button class="menu-item" onclick="closeMenus(); showToast('Exported ${m.uid} telemetry snapshot (mock-up)')"><span></span><span>Export Unit Telemetry Snapshot...</span><span class="menu-shortcut"></span></button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" onclick="closeMenus(); showToast('Open DispatchOrderWindow for ${m.uid} (mock-up)')"><span></span><span>Open Dispatch Console...</span><span class="menu-shortcut">Ctrl+D</span></button>
+    <button class="menu-item" onclick="closeMenus(); showToast('Open Repower / Upgrade for ${m.uid} (mock-up)')"><span></span><span>Repower / Upgrade Unit...</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="closeMenus(); openGallery()"><span></span><span>All 14 Turbine Models Reference...</span><span class="menu-shortcut"></span></button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" onclick="closeMenus(); showToast('Close Console (Esc)')"><span></span><span>Close Window</span><span class="menu-shortcut">Esc</span></button>`;
+
+  document.getElementById("viewMenuDropdown").innerHTML = `
+    <button class="menu-item" onclick="setTheme('dark');closeMenus();"><span class="radio-ring ${state.theme === 'dark' ? 'checked' : ''}"></span><span>Theme: Graphite Dark</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setTheme('light');closeMenus();"><span class="radio-ring ${state.theme === 'light' ? 'checked' : ''}"></span><span>Theme: WinCC Light</span><span class="menu-shortcut"></span></button>
+    <div class="menu-sep"></div>
+    ${TABS.map(t => `<button class="menu-item" onclick="selectTab('${t.id}');closeMenus();"><span class="radio-ring ${state.tab === t.id ? 'checked' : ''}"></span><span>${t.label}</span><span class="menu-shortcut">${t.key}</span></button>`).join("")}
+    <div class="menu-sep"></div>
+    <button class="menu-item" onclick="setRailSide('right');closeMenus();"><span class="radio-ring ${state.railSide === 'right' ? 'checked' : ''}"></span><span>Status Readout: Right Rail</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setRailSide('left');closeMenus();"><span class="radio-ring ${state.railSide === 'left' ? 'checked' : ''}"></span><span>Status Readout: Left Rail</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="state.showPlaceholders=!state.showPlaceholders;renderAll();closeMenus();"><span class="check-box ${state.showPlaceholders ? 'checked' : ''}">${state.showPlaceholders ? '✓' : ''}</span><span>Show Future Placeholder Cards</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setWinSize('1280');closeMenus();"><span></span><span>Reset Window Size (1280×800)</span><span class="menu-shortcut"></span></button>`;
+
+  document.getElementById("settingsMenuDropdown").innerHTML = `
+    <div class="menu-section-lbl">Environmental &amp; Acoustic (No LOTO)</div>
+    <button class="menu-item" onclick="setSetting('acoustic','STD');closeMenus();"><span class="radio-ring ${st.acoustic === 'STD' ? 'checked' : ''}"></span><span>Acoustic Mode: Standard</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('acoustic','LOW_NOISE');closeMenus();"><span class="radio-ring ${st.acoustic === 'LOW_NOISE' ? 'checked' : ''}"></span><span>Acoustic Mode: Low-Noise Night</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('acoustic','FLICKER');closeMenus();"><span class="radio-ring ${st.acoustic === 'FLICKER' ? 'checked' : ''}"></span><span>Acoustic Mode: Shadow Flicker</span><span class="menu-shortcut"></span></button>
+    <div class="menu-sep"></div>
+    <div class="menu-section-lbl">Thermal &amp; Anti-Icing (No LOTO)</div>
+    <button class="menu-item" ${m.bladeIce ? '' : 'disabled'} onclick="setSetting('antiIce','AUTO');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === 'AUTO' ? 'checked' : ''}"></span><span>Blade Anti-Icing: Auto</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${m.bladeIce ? '' : 'disabled'} onclick="setSetting('antiIce','FORCE_ON');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === 'FORCE_ON' ? 'checked' : ''}"></span><span>Blade Anti-Icing: Force On</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${m.bladeIce ? '' : 'disabled'} onclick="setSetting('antiIce','OFF');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === 'OFF' ? 'checked' : ''}"></span><span>Blade Anti-Icing: Off</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('damper','FRESH');closeMenus();"><span class="radio-ring ${st.damper === 'FRESH' ? 'checked' : ''}"></span><span>Intake Damper: Fresh Air</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('damper','RECIRC');closeMenus();"><span class="radio-ring ${st.damper === 'RECIRC' ? 'checked' : ''}"></span><span>Intake Damper: Smoke Recirculation</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('hvac','AUTO');closeMenus();"><span class="radio-ring ${st.hvac === 'AUTO' ? 'checked' : ''}"></span><span>Nacelle HVAC Chiller: Auto</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('hvac','ECO');closeMenus();"><span class="radio-ring ${st.hvac === 'ECO' ? 'checked' : ''}"></span><span>Nacelle HVAC Chiller: Eco-Off</span><span class="menu-shortcut"></span></button>
+    <div class="menu-sep"></div>
+    <div class="menu-section-lbl">Grid &amp; Aerodynamic Policies (No LOTO)</div>
+    <button class="menu-item" onclick="setSetting('statcom','PF_AUTO');closeMenus();"><span class="radio-ring ${st.statcom === 'PF_AUTO' ? 'checked' : ''}"></span><span>Reactive Power: PF Auto</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('statcom','Q_INJECT');closeMenus();"><span class="radio-ring ${st.statcom === 'Q_INJECT' ? 'checked' : ''}"></span><span>Reactive Power: Q Inject</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('statcom','STATCOM');closeMenus();"><span class="radio-ring ${st.statcom === 'STATCOM' ? 'checked' : ''}"></span><span>Reactive Power: Stopped STATCOM</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${m.hwrt ? '' : 'disabled'} onclick="setSetting('hwrtEnabled', ${!st.hwrtEnabled});closeMenus();"><span class="check-box ${m.hwrt && st.hwrtEnabled ? 'checked' : ''}">${m.hwrt && st.hwrtEnabled ? '✓' : ''}</span><span>High-Wind Ride-Through (HWRT)</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('wakeDeg',-10);closeMenus();"><span class="radio-ring ${st.wakeDeg === -10 ? 'checked' : ''}"></span><span>Wake Steering Offset: −10°</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('wakeDeg',0);closeMenus();"><span class="radio-ring ${st.wakeDeg === 0 ? 'checked' : ''}"></span><span>Wake Steering Offset: 0° (Aligned)</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('wakeDeg',10);closeMenus();"><span class="radio-ring ${st.wakeDeg === 10 ? 'checked' : ''}"></span><span>Wake Steering Offset: +10°</span><span class="menu-shortcut"></span></button>
+    <div class="menu-sep"></div>
+    <button class="menu-item" onclick="closeMenus(); showToast('MainWindow.OpenFilteredSensors(${m.uid}, all) — mock-up')"><span></span><span>Open Filtered Sensors (All Unit Channels)</span><span class="menu-shortcut"></span></button>`;
+}
+
+/* Shell Sync */
+function renderAll() {
+  const m = currentModel();
+  const sc = SCENARIOS[state.scenario];
+
+  document.getElementById("modelSelect").value = m.id;
+  const retMap = [
+    ["HIGH_TEMP_COOLING", "chkRetHTC", "lblRetHTC"],
+    ["RADAR_AVIATION_STROBE", "chkRetRAS", "lblRetRAS"],
+    ["SERRATED_BLADES", "chkRetSER", "lblRetSER"],
+    ["PROBLADE_LEP", "chkRetLEP", "lblRetLEP"],
+    ["ULTRASONIC_BAT", "chkRetBAT", "lblRetBAT"],
+    ["YAW_BACKUP_BATTERY", "chkRetYBB", "lblRetYBB"],
+    ["OIL_DEBRIS_CMS", "chkRetCMS", "lblRetCMS"]
+  ];
+  retMap.forEach(([key, chkId, lblId]) => {
+    const eligible = m.retrofits.indexOf(key) !== -1;
+    const chk = document.getElementById(chkId);
+    const lbl = document.getElementById(lblId);
+    chk.disabled = !eligible;
+    chk.checked = eligible && Boolean(state.retrofits[key]);
+    lbl.classList.toggle("disabled", !eligible);
+  });
+  const roCt = document.getElementById("roCoolerTop");
+  roCt.textContent = m.factoryCoolerTop ? "CoolerTop: YES" : "CoolerTop: NO";
+  roCt.classList.toggle("on", m.factoryCoolerTop);
+  const roIce = document.getElementById("roBladeIce");
+  roIce.textContent = `Anti-Ice: ${m.bladeIce ? "YES" : "NO"}`;
+  roIce.classList.toggle("on", m.bladeIce);
+  const roCms = document.getElementById("roOilCms");
+  roCms.textContent = `Oil CMS: ${m.oilCms ? "YES" : "NO"}`;
+  roCms.classList.toggle("on", m.oilCms);
+
+  // Header + Single Canonical 48px Status Bar
+  document.getElementById("osTitle").textContent = `WindPark SCADA — Turbine Detail Console [${m.uid}]`;
+  document.getElementById("fleetPos").textContent = `${String(state.modelIdx + 1).padStart(2, "0")} / ${MODELS.length}`;
+  document.getElementById("hdrUid").textContent = m.uid;
+  document.getElementById("hdrName").textContent = displayNameFor(m);
+  document.getElementById("hdrSub").textContent = `${m.id} · ${m.arch} · ${m.env} · ${m.mw.toFixed(2)} MW · H ${m.hub} m / R ${m.rotor} m`;
+
+  document.getElementById("unitHeaderCard").className = "header-card";
+  const pill = document.getElementById("alarmPill");
+  pill.textContent = `${sc.alarms.length} ACTIVE ${sc.alarms.length === 1 ? "ALARM" : "ALARMS"}`;
+  pill.className = "alarm-pill mono" + (sc.stateCls === "crit" ? " crit" : sc.stateCls === "warn" ? " warn" : "");
+
+  const live = computeLive(m, sc);
+  const formattedMsg = sc.bannerMsg
+    .replace("{mw}", live.mw.toFixed(2))
+    .replace("{rated}", m.mw.toFixed(1))
+    .replace("{rpm}", live.rpm.toFixed(1))
+    .replace("{pitch}", sc.pitch.toFixed(1));
+  const sb = document.getElementById("statusBanner");
+  sb.className = "status-banner" + (sc.bannerCls ? " " + sc.bannerCls : "");
+  document.getElementById("statusBannerBadge").textContent = sc.bannerBadge;
+  document.getElementById("statusBannerMsg").textContent = formattedMsg;
+
+  // Fix #4: Exact live ACTION_BTN stateful markers on Park / Run / LOTO ON / LOTO OFF / E-Stop
+  const bPark = document.getElementById("btnPark");
+  const bRun = document.getElementById("btnRun");
+  const bLotoOn = document.getElementById("btnLotoOn");
+  const bLotoOff = document.getElementById("btnLotoOff");
+  bPark.disabled = !sc.park.en;
+  bPark.className = "btn" + (sc.park.st ? " " + sc.park.st : "");
+  bRun.disabled = !sc.run.en;
+  bRun.className = "btn" + (sc.run.st ? " " + sc.run.st : "");
+  bLotoOn.disabled = !sc.lotoOn.en;
+  bLotoOn.className = "btn" + (sc.lotoOn.st ? " " + sc.lotoOn.st : "");
+  bLotoOff.disabled = !sc.lotoOff.en;
+  bLotoOff.className = "btn" + (sc.lotoOff.st ? " " + sc.lotoOff.st : "");
+  document.getElementById("btnRebootPlc").disabled = !sc.rebootEn;
+
+  const eBtn = document.getElementById("btnUnitEmergency");
+  const sBtn = document.getElementById("btnSysArm");
+  if (sc.eStopMode === "sysarm") {
+    eBtn.style.display = "none";
+    sBtn.style.display = "inline-block";
+  } else {
+    eBtn.style.display = "inline-block";
+    sBtn.style.display = "none";
+    eBtn.className = sc.eStopMode === "locked" ? "btn danger-locked" : "btn danger-solid";
+    eBtn.textContent = sc.eStopMode === "locked" ? "LOCKED OUT" : "UNIT EMERGENCY";
+    eBtn.disabled = sc.eStopMode === "locked";
+  }
+
+  document.getElementById("tabStrip").innerHTML = TABS.map(t =>
+    `<button class="tab-btn ${state.tab === t.id ? "active" : ""}" onclick="selectTab('${t.id}')">${t.label}</button>`
+  ).join("");
+
+  renderMenus(m);
+  renderGaugeRail(m, sc);
+  renderSubpage(m, sc);
+}
+
+function populateModelSelect() {
+  const sel = document.getElementById("modelSelect");
+  const groups = [
+    ["Onshore Geared (8)", MODELS.filter(x => x.env === "ONSHORE" && isGeared(x))],
+    ["Onshore Direct-Drive (2)", MODELS.filter(x => x.env === "ONSHORE" && !isGeared(x))],
+    ["Offshore Direct-Drive (4)", MODELS.filter(x => x.env === "OFFSHORE")]
+  ];
+  sel.innerHTML = groups.map(([lbl, list]) =>
+    `<optgroup label="${lbl}">${list.map(m => `<option value="${m.id}">${m.uid} — ${m.name} (${m.mw} MW)</option>`).join("")}</optgroup>`
+  ).join("");
+}
+
+function setSetting(key, val) {
+  state.settings[key] = val;
+  renderAll();
+  showToast(`Setting updated: ${key} = ${val} (no LOTO required)`);
+}
+function promptRename() {
+  const m = currentModel();
+  const next = window.prompt(`Rename turbine ${m.uid}:`, displayNameFor(m));
+  if (next !== null) {
+    const trimmed = next.trim();
+    if (trimmed) state.customNames[m.id] = trimmed;
+    else delete state.customNames[m.id];
+    renderAll();
+    showToast(`Turbine ${m.uid} renamed to "${displayNameFor(m)}"`);
+  }
+}
+function selectModelById(id) {
+  const idx = MODELS.findIndex(m => m.id === id);
+  if (idx >= 0) { state.modelIdx = idx; renderAll(); }
+}
+function stepModel(delta) {
+  state.modelIdx = (state.modelIdx + delta + MODELS.length) % MODELS.length;
+  renderAll();
+}
+function setScenario(scKey) {
+  state.scenario = scKey;
+  document.querySelectorAll("[data-sc]").forEach(b => b.classList.toggle("active", b.getAttribute("data-sc") === scKey));
+  if (scKey === "hwrt" && currentModel().env !== "OFFSHORE") {
+    state.modelIdx = MODELS.findIndex(m => m.id === "offshore-mega-15mw");
+  }
+  renderAll();
+}
+function selectTab(id) { state.tab = id; renderAll(); }
+function toggleRetrofit(key, val) { state.retrofits[key] = val; renderAll(); }
+function setTheme(t) {
+  state.theme = t;
+  document.body.classList.toggle("light-theme", t === "light");
+  document.getElementById("btnThemeDark").classList.toggle("active", t === "dark");
+  document.getElementById("btnThemeLight").classList.toggle("active", t === "light");
+  renderAll();
+}
+function setRailSide(side) {
+  state.railSide = side;
+  document.getElementById("workspace").classList.toggle("rail-right", side === "right");
+  document.getElementById("btnRailLeft").classList.toggle("active", side === "left");
+  document.getElementById("btnRailRight").classList.toggle("active", side === "right");
+  renderAll();
+}
+function setTurnArrowPreview(dir) {
+  state.turnArrowPreview = dir;
+  document.querySelectorAll("[data-tdir]").forEach(b => b.classList.toggle("active", b.getAttribute("data-tdir") === dir));
+  renderSubpage(currentModel(), SCENARIOS[state.scenario]);
+}
+function setNavLayout(layout) {
+  state.navLayout = layout;
+  document.getElementById("consoleShell").classList.toggle("nav-vertical", layout === "vert");
+  document.getElementById("btnNavHoriz").classList.toggle("active", layout === "horiz");
+  document.getElementById("btnNavVert").classList.toggle("active", layout === "vert");
+}
+function setWinSize(sz) {
+  state.winSize = sz;
+  document.getElementById("winFrame").className = `win-frame size-${sz}`;
+  ["1280", "1440", "1600"].forEach(k => document.getElementById("btnSz" + k).classList.toggle("active", k === sz));
+}
+function openGallery() {
+  document.getElementById("galleryTable").innerHTML = `
+    <thead><tr><th>Unit</th><th>Model</th><th>OEM</th><th>Env</th><th>Archetype</th><th>MW</th><th>H / R (m)</th><th>CoolerTop®</th><th>Anti-Ice</th><th>Oil CMS</th><th>Eligible Retrofits</th></tr></thead>
+    <tbody>
+      ${MODELS.map((m, idx) => `<tr class="${idx === state.modelIdx ? 'sel' : ''}" onclick="state.modelIdx=${idx};closeGallery();renderAll();">
+        <td>${m.uid}</td>
+        <td style="font-family:'Segoe UI',sans-serif;font-weight:600;">${m.name}</td>
+        <td>${m.oem}</td>
+        <td>${m.env}</td>
+        <td>${m.arch}</td>
+        <td style="text-align:right;">${m.mw.toFixed(2)}</td>
+        <td>${m.hub} / ${m.rotor}</td>
+        <td style="color:${m.factoryCoolerTop ? 'var(--nominal)' : 'var(--secondary)'};">${m.factoryCoolerTop ? m.coolerTopLabel : 'Excluded'}</td>
+        <td>${m.bladeIce ? 'YES' : 'NO'}</td>
+        <td>${m.oilCms ? 'YES' : 'NO'}</td>
+        <td style="font-size:9.5px;">${m.retrofits.join(", ")}</td>
+      </tr>`).join("")}
+    </tbody>`;
+  document.getElementById("galleryModal").classList.add("open");
+}
+function closeGallery() { document.getElementById("galleryModal").classList.remove("open"); }
+function toggleMenu(id, ev) {
+  ev.stopPropagation();
+  const el = document.getElementById(id);
+  const wasOpen = el.classList.contains("open");
+  closeMenus();
+  if (!wasOpen) el.classList.add("open");
+}
+function closeMenus() { document.querySelectorAll(".menu-root.open").forEach(m => m.classList.remove("open")); }
+function showToast(msg) { document.getElementById("footerHint").textContent = msg; }
+document.addEventListener("click", closeMenus);
+
+populateModelSelect();
+renderAll();
+</script>
+</body>
+</html>
