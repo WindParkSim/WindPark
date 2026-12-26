@@ -35,6 +35,20 @@ public partial class MapSelectorDialog : Window
     public string SelectedMapId => _viewModel.SelectedMap?.MapId ?? "texas-high-plains";
     public ulong SelectedWorldSeed { get; private set; }
 
+    internal void SelectMapForCapture(string? mapId)
+    {
+        string targetId = string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId.Trim();
+        var match = _viewModel.Maps.FirstOrDefault(m => string.Equals(m.MapId, targetId, StringComparison.OrdinalIgnoreCase))
+            ?? _viewModel.Maps.FirstOrDefault(m => string.Equals(m.MapId, "texas-high-plains", StringComparison.OrdinalIgnoreCase))
+            ?? _viewModel.Maps.FirstOrDefault();
+        if (match is not null)
+        {
+            _viewModel.SelectedMap = match;
+            UpdateLayout();
+            RedrawPreview();
+        }
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MapSelectorViewModel.SelectedMap))

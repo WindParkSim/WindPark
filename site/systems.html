@@ -63,10 +63,11 @@
         </div>
         <a class="nav-link" href="regions.html">Regions</a>
         <a class="nav-link" href="learn.html">Field Guide</a>
-        <a class="nav-link" href="features.html">Spec Index</a>
+        <a class="nav-link" href="features.html">All Features</a>
         <a class="nav-link" href="about.html">About</a>
       </nav>
       <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
         <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
         <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
@@ -80,14 +81,15 @@
           <div class="mobile-drawer-label">Explore WindPark</div>
           <a href="systems.html" aria-current="page">Systems Detail</a>
           <a href="operations.html">Resource Management</a>
-          <a href="troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="troubleshooting.html">Troubleshooting</a>
           <a href="more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">More</div>
           <a href="regions.html">8 US Operating Regions</a>
           <a href="learn.html">Wind &amp; SCADA Field Guide</a>
-          <a href="features.html">System Spec Index</a>
+          <a href="features.html">All Features</a>
           <a href="about.html">About &amp; Security</a>
           <a href="download.html">Install &amp; Verification Guide</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
           <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.7.3-playtest)</a>
@@ -96,21 +98,37 @@
     </div>
   </header>
 
+  <nav class="explore-subnav" aria-label="Explore sections">
+    <div class="container explore-subnav-inner">
+      <span class="explore-subnav-label">Explore</span>
+      <a class="explore-tab" href="systems.html" aria-current="page">Systems Detail</a>
+      <a class="explore-tab" href="operations.html">Resource Management</a>
+      <a class="explore-tab" href="troubleshooting.html">Troubleshooting</a>
+      <a class="explore-tab" href="more.html">Control Room &amp; More</a>
+    </div>
+  </nav>
+
   <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="index.html">WindPark</a><span aria-hidden="true">/</span><span>Systems Detail</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Physical Power-Generation Architecture</span></div>
+    <section class="section-hero-photo band--dark">
+      <img
+        class="hero-bg-img"
+        src="assets/images/photo-hero-systems-nacelle.webp"
+        alt="2.5D X-ray cutaway drawing of a utility-scale wind turbine nacelle showing pitch actuators, main bearing, planetary gearbox, generator, converter cabinet, yaw drive, and sensor nodes."
+        width="1344"
+        height="756"
+        fetchpriority="high"
+      >
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="container section-hero-inner">
+        <p class="meta-label" style="color: #8cc4eb; margin: 0 0 12px;">Explore &bull; Physical Power-Generation Architecture</p>
         <h1>Every Kilowatt Travels Through Real Engineered Systems.</h1>
         <p class="page-lead">
-          Behind the clean flat gauges of a modern wind power plant sit spinning multi-ton drivetrains, chemical battery racks, medium-voltage collector feeders, and backup power buses built to survive blackouts. Explore the three core hardware layers you operate inside WindPark.
+          Behind the clean flat gauges of a modern wind power plant sit spinning multi-ton drivetrains, chemical battery racks, medium-voltage collector feeders, and backup power buses built to survive blackouts.
         </p>
         <div class="jump-bar">
-          <a class="jump-pill" href="#turbines">01 // Turbine Systems</a>
-          <a class="jump-pill" href="#bess">02 // Battery Energy Storage (BESS)</a>
-          <a class="jump-pill" href="#switchyard">03 // Switchyard &amp; Auxiliary Power</a>
+          <a class="jump-pill" href="#turbines">Turbine Systems</a>
+          <a class="jump-pill" href="#bess">Battery Energy Storage</a>
+          <a class="jump-pill" href="#switchyard">Switchyard &amp; Aux Power</a>
         </div>
       </div>
     </section>
@@ -120,16 +138,12 @@
       <div class="container">
         <div class="narrative-row">
           <div class="narrative-media">
-            <div class="shot-frame">
-              <div class="shot-bar">
-                <span class="shot-bar-label"><span class="pill pill--nominal">TURBINE</span><span>TUR-004 // OEM POWER CURVE &amp; SUBSYSTEMS</span></span>
-                <span>Click to zoom</span>
-              </div>
+            <figure class="shot-frame" style="margin: 0;">
               <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-turbine-detail.webp" data-lightbox-title="Turbine Detail Inspection Console" data-lightbox-caption="Live OEM power curve, supervisory derate/park/LOTO controls, blade heaters, HVAC, PLC reboot, and seven pluggable turbine subsystems.">
                 <img src="assets/images/dialog-turbine-detail.webp" alt="WindPark Turbine Detail console displaying OEM power curve, supervisory commands, and subsystem diagnostics." width="1084" height="781">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
-            </div>
+            </figure>
           </div>
 
           <div class="narrative-copy">
@@ -139,38 +153,34 @@
               A utility wind turbine does far more than catch a breeze. Inside every nacelle, seven distinct subsystems coordinate continuously: rotor and blade pitch hydraulics, drivetrain gearbox or direct-drive generator, power converter electronics, yaw steering and cable untwist, mechanical brakes, nacelle cooling and HVAC, and cold-climate blade heating.
             </p>
             <p>
-              In WindPark, you can inspect any unit against its live Original Equipment Manufacturer (OEM) power curve to spot subtle underperformance caused by ice buildup, soiled blades, upstream turbine wakes, or rising oil temperatures. When weather turns severe or crews need to climb, supervisory commands let you derate output, park safely, engage Lock-Out / Tag-Out (LOTO) isolation, or reboot a hung PLC remotely.
+              In WindPark, you inspect each unit against its live Original Equipment Manufacturer (OEM) power curve to spot subtle underperformance caused by ice buildup, soiled blades, upstream turbine wakes, or rising oil temperatures. When weather turns severe or crews need to climb, supervisory commands let you derate output, park safely, engage Lock-Out / Tag-Out (LOTO) isolation, or reboot a hung PLC remotely.
             </p>
             <div class="edu-note">
               <strong>Real-World Engineering Note: Why Blades Feather</strong>
-              When gusts surge past high-wind cut-out limits, turbines do not simply rely on mechanical brakes. Hydraulic or electric pitch motors rotate every blade edge-on into the wind ("pitch-to-feather"), dumping aerodynamic torque safely so the rotor slows to a controlled idle without overheating brake discs.
+              When gusts surge past high-wind cut-out limits, hydraulic or electric pitch motors rotate every blade edge-on into the wind ("pitch-to-feather"), dumping aerodynamic torque safely so the rotor slows to a controlled idle without overheating brake discs.
             </div>
           </div>
         </div>
 
         <div class="narrative-row narrative-row--reverse" style="margin-top: 52px;">
           <div class="narrative-media">
-            <div class="shot-frame">
-              <div class="shot-bar">
-                <span class="shot-bar-label"><span class="pill pill--accent">FLEET POLICY</span><span>GLOBAL FEATHERING &amp; SUPERVISORY CONTROLS</span></span>
-                <span>Click to zoom</span>
-              </div>
+            <figure class="shot-frame" style="margin: 0;">
               <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-fleet-feathering.webp" data-lightbox-title="Fleet Policies & Blade Pitch Manager" data-lightbox-caption="Coordinate fleet-wide derates, parking, LOTO engagement, PLC reboots, and storm feathering profiles across every turbine in one place.">
                 <img src="assets/images/dialog-fleet-feathering.webp" alt="WindPark Fleet Policies and Blade Pitch Manager console." width="1084" height="781" loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
-            </div>
+            </figure>
           </div>
 
           <div class="narrative-copy">
             <h3>Fleet-Wide Protection When the Forecast Turns</h3>
             <p>
-              Managing one turbine is straightforward. Commanding dozens during an approaching Plains squall line, wildfire smoke event, or spring raptor migration requires coordinated fleet policy. The Fleet Policies &amp; Blade Pitch Manager pairs eight interlocked fleet commands with automated feathering profiles and economic curtailment rules.
+              Commanding dozens of turbines during an approaching Plains squall line, wildfire smoke event, or spring raptor migration requires coordinated fleet policy. The Fleet Policies &amp; Blade Pitch Manager pairs eight interlocked fleet commands with automated feathering profiles and economic curtailment rules.
             </p>
             <ul class="check-list">
               <li><strong>Unified Control Lockouts:</strong> Equipment respects real operational gates during spin-down, incomplete spin-up, and active LOTO isolation.</li>
               <li><strong>Archetype Diversity:</strong> Operate legacy stall-regulated units, geared DFIG workhorses, and massive offshore direct-drive turbines with unique failure signatures.</li>
-              <li><strong>Wake Awareness:</strong> Toggle wake cones on the site map to understand why downwind rows deliver less megawatt output at the same regional wind speed.</li>
+              <li><strong>Wake Awareness:</strong> Toggle wake cones on the site map to understand why downwind rows deliver less output at the same regional wind speed.</li>
             </ul>
           </div>
         </div>
@@ -182,16 +192,12 @@
       <div class="container">
         <div class="narrative-row">
           <div class="narrative-media">
-            <div class="shot-frame">
-              <div class="shot-bar">
-                <span class="shot-bar-label"><span class="pill pill--accent">BESS EMS</span><span>PCS MODES, ARBITRAGE &amp; MODULAR LFP RACKS</span></span>
-                <span>Click to zoom</span>
-              </div>
+            <figure class="shot-frame" style="margin: 0;">
               <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-bess-controls.webp" data-lightbox-title="BESS Controls & Arbitrage Console" data-lightbox-caption="Set Power Conversion System (PCS) operating modes, Energy Management System (EMS) wholesale arbitrage thresholds, reserve state of charge, and POI export caps.">
                 <img src="assets/images/dialog-bess-controls.webp" alt="WindPark BESS Controls and Arbitrage window displaying PCS modes and EMS price thresholds." width="1084" height="781" loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
-            </div>
+            </figure>
           </div>
 
           <div class="narrative-copy">
@@ -204,21 +210,21 @@
               Through the dedicated BESS Controls console, you configure Power Conversion System (PCS) operating modes, Energy Management System (EMS) charge and discharge price triggers, reserve state-of-charge floors, and automatic internal charge-source selection between substation export and backup diesel.
             </p>
             <div class="edu-note">
-              <strong>Real-World Safety Note: Thermal Discipline Matters</strong>
-              Pushing lithium-iron-phosphate (LFP) racks hard in extreme desert heat without healthy HVAC cooling accelerates cell aging and can trip Battery Management System (BMS) thermal lockouts or hydrogen/carbon-monoxide off-gas alarms.
+              <strong>Thermal Discipline Matters</strong>
+              Pushing lithium-iron-phosphate (LFP) racks hard in extreme desert heat without healthy HVAC cooling accelerates cell aging and can trip Battery Management System (BMS) thermal lockouts or off-gas alarms.
             </div>
           </div>
         </div>
 
-        <div class="photo-card" style="margin-top: 38px;">
+        <figure class="photo-card" style="margin: 38px 0 0;">
           <div class="photo-card-media" style="aspect-ratio: 21 / 8;">
-            <img src="assets/images/photo-region-nevada.webp" alt="Mojave high desert greenfield utility substation and white modular Battery Energy Storage System containers at sunset." width="1400" height="600" loading="lazy">
-            <span class="photo-overlay-chip photo-overlay-chip--blue">Nevada Mojave // Greenfield Substation &amp; BESS Yard</span>
+            <img src="assets/images/photo-region-nevada.webp" alt="Mojave high desert greenfield utility substation and white modular Battery Energy Storage System containers at sunset." width="1344" height="756" loading="lazy">
           </div>
           <div class="photo-card-body">
+            <h3>Greenfield Substation &amp; BESS Yard (Nevada Mojave)</h3>
             <p>On the Nevada Mojave challenge map, you start with a freshly energized substation and modular BESS yard before a single turbine stands. Plan your buildout to capture solar-fade evening price spikes across the desert grid.</p>
           </div>
-        </div>
+        </figure>
       </div>
     </section>
 
@@ -227,23 +233,19 @@
       <div class="container">
         <div class="narrative-row">
           <div class="narrative-media">
-            <div class="shot-frame">
-              <div class="shot-bar">
-                <span class="shot-bar-label"><span class="pill pill--nominal">138 kV POI</span><span>SWITCHYARD &amp; AUXILIARY ONE-LINE</span></span>
-                <span>Click to zoom</span>
-              </div>
+            <figure class="shot-frame" style="margin: 0;">
               <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Interactive electrical one-line diagram with directional power-flow pips, 6 ATS transfer modes, 3-mode UPS and diesel generator controls, and sensor-verified breaker control power lamps.">
                 <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power Console with interactive one-line diagram." width="1084" height="781" loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
-            </div>
+            </figure>
           </div>
 
           <div class="narrative-copy">
             <span class="section-index">03 // Switchyard &amp; Auxiliary Power</span>
             <h2>The Heartbeat Behind Every High-Voltage Breaker</h2>
             <p>
-              Turbines do not plug directly into a city. Medium-voltage collector feeders gather power from turbine strings into the plant substation, where main step-up transformers boost voltage to the 138 kV Point of Interconnection (POI). Even quieter, yet critical during emergencies, sits the 480 V station auxiliary bus that powers SCADA servers, battery chillers, yaw heaters, and breaker trip coils.
+              Medium-voltage collector feeders gather power from turbine strings into the plant substation, where main step-up transformers boost voltage to the 138 kV Point of Interconnection (POI). Quietly beside it sits the 480 V station auxiliary bus that powers SCADA servers, battery chillers, yaw heaters, and breaker trip coils.
             </p>
             <p>
               In WindPark, you can build, isolate, and operate your Automatic Transfer Switch (<code>ATS-001</code>), 125 V DC station UPS (<code>UPS-001</code>), and backup diesel generator (<code>GEN-001</code>). Indicator lamps reflect live sensor-verified control power, so if the station loses DC control voltage during a dark blackout, remote breaker switches truly refuse to actuate until power is restored.
@@ -256,13 +258,16 @@
           </div>
         </div>
 
-        <div class="next-page-bar" style="margin-top: 48px;">
-          <div>
-            <span>Next Chapter</span>
-            <strong>Resource Management: Dispatch, Crews, Work Orders, Construction &amp; Markets</strong>
-          </div>
-          <a class="btn btn-primary" href="operations.html">Continue to Operations &rarr;</a>
-        </div>
+        <nav class="pager-bar" aria-label="Page navigation">
+          <a class="pager-link" href="index.html">
+            <span class="pager-dir">&larr; Previous</span>
+            <span class="pager-title">Home Overview</span>
+          </a>
+          <a class="pager-link pager-link--next" href="operations.html">
+            <span class="pager-dir">Next &rarr;</span>
+            <span class="pager-title">Resource Management</span>
+          </a>
+        </nav>
       </div>
     </section>
   </main>
@@ -271,50 +276,14 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand" href="index.html">
-            <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
-            <span class="brand-title">WINDPARK</span>
-            <span class="brand-tag">SCADA SIM</span>
-          </a>
+          <a class="brand" href="index.html"><img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28"><span class="brand-title">WINDPARK</span><span class="brand-tag">SCADA SIM</span></a>
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
           <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
-        <div class="footer-col">
-          <h3>Explore</h3>
-          <ul>
-            <li><a href="index.html">Home Overview</a></li>
-            <li><a href="systems.html">Systems Detail</a></li>
-            <li><a href="operations.html">Resource Management</a></li>
-            <li><a href="troubleshooting.html">Troubleshooting &amp; Events</a></li>
-            <li><a href="more.html">Control Room &amp; More</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h3>Learn &amp; Specs</h3>
-          <ul>
-            <li><a href="regions.html">8 US Operating Regions</a></li>
-            <li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li>
-            <li><a href="features.html">System Spec Index</a></li>
-            <li><a href="download.html">Install &amp; Quick Start</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h3>Project &amp; Safety</h3>
-          <ul>
-            <li><a href="about.html">About WindPark</a></li>
-            <li><a href="about.html#security">Safety &amp; Security</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h3>Community</h3>
-          <ul>
-            <li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li>
-            <li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li>
-          </ul>
-        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="index.html">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
       </div>
       <div class="footer-bottom">
         <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>

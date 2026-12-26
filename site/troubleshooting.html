@@ -11,7 +11,7 @@
     gtag('js', new Date());
   </script>
   <title>Troubleshooting | Sensors, Inspections, Alarms &amp; Events | WindPark</title>
-  <meta name="description" content="Explore WindPark troubleshooting: 4-tier OT controllers, single-value physical sensors, recurring compliance inspections, severity-coded SCADA alarms, and realistic wildfire, police, and BESS emergency response incidents.">
+  <meta name="description" content="Explore WindPark troubleshooting: 4-tier OT controllers, single-value physical sensors, compliance inspections, severity-coded SCADA alarms, wildfire response, security investigations, and high-angle SAR rescues.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WindPark">
@@ -63,10 +63,11 @@
         </div>
         <a class="nav-link" href="regions.html">Regions</a>
         <a class="nav-link" href="learn.html">Field Guide</a>
-        <a class="nav-link" href="features.html">Spec Index</a>
+        <a class="nav-link" href="features.html">All Features</a>
         <a class="nav-link" href="about.html">About</a>
       </nav>
       <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
         <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
         <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
@@ -80,14 +81,15 @@
           <div class="mobile-drawer-label">Explore WindPark</div>
           <a href="systems.html">Systems Detail</a>
           <a href="operations.html">Resource Management</a>
-          <a href="troubleshooting.html" aria-current="page">Troubleshooting &amp; Events</a>
+          <a href="troubleshooting.html" aria-current="page">Troubleshooting</a>
           <a href="more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">More</div>
           <a href="regions.html">8 US Operating Regions</a>
           <a href="learn.html">Wind &amp; SCADA Field Guide</a>
-          <a href="features.html">System Spec Index</a>
+          <a href="features.html">All Features</a>
           <a href="about.html">About &amp; Security</a>
           <a href="download.html">Install &amp; Verification Guide</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
           <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.7.3-playtest)</a>
@@ -96,62 +98,138 @@
     </div>
   </header>
 
+  <nav class="explore-subnav" aria-label="Explore sections">
+    <div class="container explore-subnav-inner">
+      <span class="explore-subnav-label">Explore</span>
+      <a class="explore-tab" href="systems.html">Systems Detail</a>
+      <a class="explore-tab" href="operations.html">Resource Management</a>
+      <a class="explore-tab" href="troubleshooting.html" aria-current="page">Troubleshooting</a>
+      <a class="explore-tab" href="more.html">Control Room &amp; More</a>
+    </div>
+  </nav>
+
   <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="index.html">WindPark</a><span aria-hidden="true">/</span><span>Troubleshooting</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Diagnostics, Compliance &amp; Incident Response</span></div>
-        <h1>Not Every Alarm Tells the Whole Story.</h1>
+    <!-- Emotional Wildfire First-Responders Hero -->
+    <section class="section-hero-photo band--dark">
+      <img
+        class="hero-bg-img"
+        src="assets/images/photo-incident-wildfire.webp"
+        alt="Two county wildland fire engines and firefighters standing on a gravel turbine access road watching a distant wildfire on dry hills beneath stationary wind turbines at twilight."
+        width="1200"
+        height="675"
+        fetchpriority="high"
+      >
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="container section-hero-inner">
+        <p class="meta-label" style="color: #8cc4eb; margin: 0 0 12px;">Explore &bull; Diagnostics, Compliance &amp; Emergency Response</p>
+        <h1>When Real Life Hits the Fence Line, Every Call Counts.</h1>
         <p class="page-lead">
-          Great control-room operators do not just clear red lights. They trace symptoms back through real OT hardware, keep preventive inspections ahead of wear, read weather and crew clues together, and coordinate first responders when real emergencies unfold at the fence line or battery yard.
+          When dry ridge winds push a wildfire toward your turbines, or ten sensors drop offline on a single tower at once, great operators stay calm. Read the real hardware clues, protect the people on site, and coordinate emergency responders before small problems escalate.
         </p>
         <div class="jump-bar">
-          <a class="jump-pill" href="#sensors">01 // Sensors &amp; 4-Tier OT</a>
-          <a class="jump-pill" href="#inspections">02 // Inspections</a>
-          <a class="jump-pill" href="#alarms">03 // SCADA Alarms</a>
-          <a class="jump-pill" href="#events">04 // Real-World Events &amp; Emergency Response</a>
+          <a class="jump-pill" href="#events">Real-World Events</a>
+          <a class="jump-pill" href="#sensors">Sensors &amp; 4-Tier OT</a>
+          <a class="jump-pill" href="#inspections">Inspections</a>
+          <a class="jump-pill" href="#alarms">SCADA Alarms</a>
         </div>
       </div>
     </section>
 
-    <!-- Sensors & 4-Tier OT (Light) -->
-    <section class="section band--light" id="sensors">
+    <!-- Real-World Events & Emergency Response (Light) -->
+    <section class="section band--light" id="events">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-index">01 // Real-World Events &amp; Emergency Response</span>
+          <h2>When More Than Weather Tests Your Plant.</h2>
+          <p>
+            Utility energy sites share real land, highways, skies, and coastlines with the surrounding world. WindPark models authentic environmental, security, electrical, offshore, and safety scenarios that sometimes call for local fire, police, EMS, or specialized Search and Rescue teams.
+          </p>
+        </div>
+
+        <div class="photo-grid-2">
+          <article class="photo-card">
+            <div class="photo-card-media">
+              <img src="assets/images/photo-incident-police.webp" alt="Two county sheriff patrol SUVs with flashing lights outside an open wind power plant substation gate while officers inspect the perimeter at dusk." width="1200" height="675" loading="lazy">
+            </div>
+            <div class="photo-card-body">
+              <h3>Security &amp; Investigation</h3>
+              <p class="photo-sub">Perimeter Security &bull; Police Response</p>
+              <p>Towering wind turbines can be seen from miles away, and sometimes draw curious visitors from the public. Keep guests safe and your site secure with realistic perimeter alerts, local police response, and field investigation.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
+            <div class="photo-card-media">
+              <img src="assets/images/photo-incident-high-angle-rescue.webp" alt="Specialized technical Search and Rescue team performing a rope-access lowering rescue from the nacelle of a tall white wind turbine with a rescue truck parked below." width="1200" height="675" loading="lazy">
+            </div>
+            <div class="photo-card-body">
+              <h3>High-Angle Rescue Scenarios</h3>
+              <p class="photo-sub">Life Safety &bull; Specialized SAR Units</p>
+              <p>What do you do when a worker gets trapped at height in their harness? Call in specialized Search and Rescue (SAR) units to coordinate rope-access extraction, emergency staging on the turbine pad, and rapid medical care.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="card-grid-4" style="margin-top: 22px;">
+          <article class="info-card">
+            <h3>Wildfire &amp; Smoke</h3>
+            <p>Dry chaparral fronts, ridge lightning, curtailment safety zones, and county wildland fire staging.</p>
+          </article>
+          <article class="info-card">
+            <h3>Severe Weather</h3>
+            <p>Derecho squall lines, freezing rain, rime icing, canyon microbursts, dust haboobs, and extreme heat domes.</p>
+          </article>
+          <article class="info-card">
+            <h3>Grid Disturbances</h3>
+            <p>Negative pricing waves, utility safety shutoffs, nuclear or thermal unit trips, and regional grid blackouts.</p>
+          </article>
+          <article class="info-card">
+            <h3>Wildlife &amp; Marine</h3>
+            <p>Migratory raptor windows, FAA lighting audits, Atlantic nor'easters, and vessel exclusion breaches.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technical Section: PLC Multimeter + 4-Tier OT & Sensors (Dark) -->
+    <section class="section band--dark" id="sensors">
       <div class="container">
         <div class="narrative-row">
           <div class="narrative-media">
-            <div class="shot-frame">
-              <div class="shot-bar">
-                <span class="shot-bar-label"><span class="pill pill--purple">TIER-3 OT</span><span>CONTROLLERS &amp; SUPERVISION CONSOLE</span></span>
-                <span>Click to zoom</span>
-              </div>
-              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-ot-controllers.webp" data-lightbox-title="Tier-3 OT Controllers & Supervision Console" data-lightbox-caption="Monitor every PLC, RTU, IED, I/O module, PIDS/PACS security panel, and OT gateway wired to plant field sensors.">
-                <img src="assets/images/dialog-ot-controllers.webp" alt="WindPark Tier-3 OT Controllers console showing supervised PLCs, RTUs, IEDs, and gateways." width="1084" height="781">
-                <span class="shot-zoom-hint">Click to zoom</span>
-              </button>
-            </div>
+            <figure class="shot-frame" style="margin: 0;">
+              <img src="assets/images/photo-tech-plc-multimeter.webp" alt="Wind power plant controls technician wearing a hard hat and safety gloves probing terminal blocks beneath PLC controllers inside a turbine tower base with a digital multimeter." width="1200" height="675" loading="lazy">
+            </figure>
           </div>
 
           <div class="narrative-copy">
-            <span class="section-index">01 // Sensors &amp; 4-Tier OT Hardware</span>
+            <span class="section-index">02 // Sensors &amp; 4-Tier OT Hardware</span>
             <h2>Follow the Chain From Facility to Single-Value Probe</h2>
             <p>
               In real industrial plants, sensors do not magically appear on a screen. Every reading follows a rigid four-tier path: <strong>Facility &rarr; Asset or Location &rarr; Supervised Tier-3 OT Controller &rarr; Single-Value Tier-4 Physical Sensor</strong>.
             </p>
             <p>
-              That matters the moment something breaks. If one shared Programmable Logic Controller (PLC), Remote Terminal Unit (RTU), or Intelligent Electronic Device (IED) loses power or network comms, every sensor wired behind it drops simultaneously. Learning to check the parent controller first saves costly wasted dispatches to healthy machinery.
+              If one shared Programmable Logic Controller (PLC), Remote Terminal Unit (RTU), or Intelligent Electronic Device (IED) loses power or network comms, every sensor wired behind it drops simultaneously. Learning to check the parent controller first saves costly wasted dispatches to healthy machinery.
             </p>
             <div class="edu-note">
               <strong>One Instrument, One Truth</strong>
-              WindPark prohibits vague "multi-value" catch-all gauges. Gearbox sump oil temperature, nacelle vibration, ambient air temperature, blade icing, and H2 off-gas each belong to their own dedicated physical sensor with polling latency, calibration status, and optional remote reboot.
+              Gearbox sump oil temperature, nacelle vibration, ambient air temperature, blade icing, and yaw heading error each belong to their own dedicated physical sensor with live polling latency and optional remote reboot.
             </div>
           </div>
         </div>
 
-        <div class="photo-grid-2" style="margin-top: 38px;">
+        <div class="photo-grid-3" style="margin-top: 38px;">
           <article class="photo-card">
-            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--accent">MATRIX</span><span>PLANT-WIDE SENSORS TAB</span></span></div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-ot-controllers.webp" data-lightbox-title="Tier-3 OT Controllers & Supervision Console" data-lightbox-caption="Monitor every PLC, RTU, IED, I/O module, PIDS/PACS security panel, and OT gateway wired to plant field sensors.">
+              <img src="assets/images/dialog-ot-controllers.webp" alt="WindPark Tier-3 OT Controllers console showing supervised PLCs, RTUs, IEDs, and gateways." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>OT Controllers Console</h3>
+              <p>Inspect live comms health, host assets, and child sensor counts across every PLC, RTU, IED, and gateway.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
             <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-sensors-matrix.webp" data-lightbox-title="Plant-Wide 4-Tier Physical Sensors Matrix" data-lightbox-caption="Search hundreds to over a thousand single-value sensors by Sensor ID, category, location, component, or abnormal state.">
               <img src="assets/images/ui-bottom-sensors-matrix.webp" alt="WindPark Sensors Matrix tab displaying full Sensor ID column, filters, and live polling status." width="1160" height="437" loading="lazy">
               <span class="shot-zoom-hint">Click to zoom</span>
@@ -163,7 +241,6 @@
           </article>
 
           <article class="photo-card">
-            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--nominal">DETAIL</span><span>INDIVIDUAL SENSOR INSPECTOR</span></span></div>
             <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-sensor-detail.webp" data-lightbox-title="Physical Sensor Detail & Telemetry Trend" data-lightbox-caption="Inspect live reading, polling latency, parent OT controller health, historical sparkline, Watchlist pinning, and remote reboot.">
               <img src="assets/images/dialog-sensor-detail.webp" alt="WindPark Sensor Detail dialog with live reading, parent controller status, and trend chart." width="744" height="661" loading="lazy">
               <span class="shot-zoom-hint">Click to zoom</span>
@@ -177,25 +254,21 @@
       </div>
     </section>
 
-    <!-- Inspections (Dark) -->
-    <section class="section band--dark" id="inspections">
+    <!-- Inspections (Light) -->
+    <section class="section band--light" id="inspections">
       <div class="container">
         <div class="narrative-row narrative-row--reverse">
           <div class="narrative-media">
-            <div class="shot-frame">
-              <div class="shot-bar">
-                <span class="shot-bar-label"><span class="pill pill--nominal">COMPLIANCE</span><span>RECURRING INSPECTIONS TRACKER</span></span>
-                <span>Click to zoom</span>
-              </div>
+            <figure class="shot-frame" style="margin: 0;">
               <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-inspections-tab.webp" data-lightbox-title="Inspections Compliance & Maintenance Tracker" data-lightbox-caption="Manage capability-gated recurring inspections, drone blade sweeps, fleet checklists, and custom operator trackers.">
                 <img src="assets/images/ui-bottom-inspections-tab.webp" alt="WindPark Inspections Compliance and Maintenance Tracker tab." width="1160" height="437" loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
-            </div>
+            </figure>
           </div>
 
           <div class="narrative-copy">
-            <span class="section-index">02 // Compliance &amp; Preventive Inspections</span>
+            <span class="section-index">03 // Compliance &amp; Preventive Inspections</span>
             <h2>Catch Small Defects Before They Become Major Outages</h2>
             <p>
               Wait for a sensor to scream red and you are already paying for downtime. Scheduled inspections across towers, foundations, oil systems, transformer cooling, aviation obstruction lights, and perimeter fences let crews spot developing wear early.
@@ -210,11 +283,11 @@
       </div>
     </section>
 
-    <!-- SCADA Alarms (Light) -->
-    <section class="section band--light" id="alarms">
+    <!-- SCADA Alarms (Dark) -->
+    <section class="section band--dark" id="alarms">
       <div class="container">
         <div class="section-header">
-          <span class="section-index">03 // SCADA Alarms &amp; Annunciator Triage</span>
+          <span class="section-index">04 // SCADA Alarms &amp; Annunciator Triage</span>
           <h2>Calm, Factual Annunciation Built for Busy Shifts.</h2>
           <p>
             When weather shifts or faults cascade, every second of clarity counts. WindPark's five-tier annunciator keeps Critical, Warning, Advisory, Info, and LOTO notices crisp, scannable, and linked straight to the underlying equipment.
@@ -223,7 +296,6 @@
 
         <div class="photo-grid-3">
           <article class="photo-card">
-            <div class="shot-bar"><span class="pill pill--critical">CRISIS SHIFT</span><span style="margin-left:6px;">ALTAMONT RIDGE</span></div>
             <button type="button" class="shot-trigger" data-lightbox-src="assets/images/crisis-california-alarms.webp" data-lightbox-title="California Crisis Shift: Active Alarm Cascade" data-lightbox-caption="Triage simultaneous alarms, active LOTO isolations, and dispatched CMMS work orders across an aging coastal fleet.">
               <img src="assets/images/crisis-california-alarms.webp" alt="WindPark California crisis shift console with active alarms, LOTO unit, and work orders." width="1904" height="1041" loading="lazy">
               <span class="shot-zoom-hint">Click to zoom</span>
@@ -235,7 +307,6 @@
           </article>
 
           <article class="photo-card">
-            <div class="shot-bar"><span class="pill pill--warning">ANNUNCIATOR</span><span style="margin-left:6px;">LEFT RAIL</span></div>
             <button type="button" class="shot-trigger" style="background: #121519; padding: 8px 0;" data-lightbox-src="assets/images/ui-scada-alarms-rail.webp" data-lightbox-title="Left-Rail SCADA Alarm Annunciator" data-lightbox-caption="Compact five-tier severity counters, unread-to-read tracking, ACK ALARMS, horn Silence, and clickable entity links.">
               <img src="assets/images/ui-scada-alarms-rail.webp" alt="WindPark left-rail SCADA alarm annunciator with severity counters and alarm rows." width="310" height="932" loading="lazy" style="max-height:240px; width:auto; margin:0 auto;">
               <span class="shot-zoom-hint">Click to zoom</span>
@@ -247,7 +318,6 @@
           </article>
 
           <article class="photo-card">
-            <div class="shot-bar"><span class="pill pill--accent">ARCHIVE</span><span style="margin-left:6px;">ALARMS HISTORY</span></div>
             <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-alarms-history.webp" data-lightbox-title="Alarms History Archive" data-lightbox-caption="Review full-width alarm cards chronologically with clickable Asset, Sensor, and Work Order shortcuts.">
               <img src="assets/images/ui-bottom-alarms-history.webp" alt="WindPark Alarms History tab showing full-width severity-coded alarm cards." width="1160" height="437" loading="lazy">
               <span class="shot-zoom-hint">Click to zoom</span>
@@ -258,84 +328,17 @@
             </div>
           </article>
         </div>
-      </div>
-    </section>
 
-    <!-- Real-World Events & Emergency Response (Dark) -->
-    <section class="section band--dark" id="events">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-index">04 // Real-World Events &amp; Emergency Response</span>
-          <h2>When More Than Weather Tests Your Plant.</h2>
-          <p>
-            Utility energy sites share real land, highways, skies, and coastlines with the surrounding world. WindPark models dozens of authentic environmental, electrical, mechanical, offshore, and security scenarios that sometimes demand local fire, EMS, police, or marine responders.
-          </p>
-        </div>
-
-        <div class="photo-grid-3">
-          <article class="photo-card">
-            <div class="photo-card-media">
-              <img src="assets/images/photo-incident-wildfire.webp" alt="Two county wildland fire engines and firefighters on a California wind power plant road watching a distant ridge brush fire at twilight." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip photo-overlay-chip--red">Fire // Brush Wildfire Front</span>
-            </div>
-            <div class="photo-card-body">
-              <h3>Wildfire &amp; Smoke Fronts</h3>
-              <p class="photo-sub">Environmental Hazard &bull; Onshore</p>
-              <p>Dry chaparral winds, lightning strikes, or hot nacelle debris can ignite hillside brush. Curtail turbines, keep field crews clear of smoke plumes, and stage county wildland fire engines along your access roads.</p>
-            </div>
-          </article>
-
-          <article class="photo-card">
-            <div class="photo-card-media">
-              <img src="assets/images/photo-incident-police.webp" alt="Two county sheriff patrol SUVs with flashing red and blue lights outside an open wind power plant substation gate while officers inspect the fence at dusk." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip photo-overlay-chip--blue">Police // Perimeter Gate Breach</span>
-            </div>
-            <div class="photo-card-body">
-              <h3>Security &amp; Copper Theft</h3>
-              <p class="photo-sub">Perimeter Security &bull; Nighttime</p>
-              <p>Unmonitored fence lines invite opportunistic copper thieves targeting grounding grids and collector boxes. Keep PIDS/PACS panels healthy and dispatch local law enforcement when gate sensors trip after dark.</p>
-            </div>
-          </article>
-
-          <article class="photo-card">
-            <div class="photo-card-media">
-              <img src="assets/images/photo-incident-bess-fire.webp" alt="Municipal fire engine and rescue squad staged outside a utility-scale BESS container yard at twilight as firefighters scan a venting container with a thermal camera." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip photo-overlay-chip--amber">Hazmat // BESS Thermal Alarm</span>
-            </div>
-            <div class="photo-card-body">
-              <h3>BESS Thermal Incidents</h3>
-              <p class="photo-sub">Electrical &amp; Cooling &bull; Universal</p>
-              <p>When chiller degradation meets heavy battery cycling in summer heat, cell temperatures diverge and off-gas probes trip. Isolate the breaker with electrical LOTO early, or stage fire/hazmat crews at safe standoff distance.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="card-grid-4" style="margin-top: 22px;">
-          <article class="info-card">
-            <h3>Severe Weather</h3>
-            <p>Derecho squall lines, freezing rain, rime icing, canyon microbursts, dust haboobs, and extreme heat domes.</p>
-          </article>
-          <article class="info-card">
-            <h3>Grid Disturbances</h3>
-            <p>Negative pricing waves, utility safety shutoffs, nuclear or thermal unit trips, and regional grid blackouts.</p>
-          </article>
-          <article class="info-card">
-            <h3>Wildlife &amp; Community</h3>
-            <p>Seasonal migratory raptor windows, acoustic noise limits, FAA lighting audits, and community trust challenges.</p>
-          </article>
-          <article class="info-card">
-            <h3>Offshore Marine</h3>
-            <p>Atlantic nor'easters, subsea export cable anchor drags, coastal advisories, and vessel exclusion breaches.</p>
-          </article>
-        </div>
-
-        <div class="next-page-bar" style="margin-top: 42px;">
-          <div>
-            <span>Next Chapter</span>
-            <strong>Control Room &amp; More: Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</strong>
-          </div>
-          <a class="btn btn-primary" href="more.html">Continue to Control Room &amp; More &rarr;</a>
-        </div>
+        <nav class="pager-bar" aria-label="Page navigation">
+          <a class="pager-link" href="operations.html">
+            <span class="pager-dir">&larr; Previous</span>
+            <span class="pager-title">Resource Management</span>
+          </a>
+          <a class="pager-link pager-link--next" href="more.html">
+            <span class="pager-dir">Next &rarr;</span>
+            <span class="pager-title">Control Room &amp; More</span>
+          </a>
+        </nav>
       </div>
     </section>
   </main>
@@ -344,16 +347,12 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand" href="index.html">
-            <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
-            <span class="brand-title">WINDPARK</span>
-            <span class="brand-tag">SCADA SIM</span>
-          </a>
+          <a class="brand" href="index.html"><img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28"><span class="brand-title">WINDPARK</span><span class="brand-tag">SCADA SIM</span></a>
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
           <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
-        <div class="footer-col"><h3>Explore</h3><ul><li><a href="index.html">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting &amp; Events</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
-        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">System Spec Index</a></li><li><a href="download.html">Install &amp; Quick Start</a></li></ul></div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="index.html">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li></ul></div>
         <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
         <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
       </div>

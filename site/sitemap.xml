@@ -6,7 +6,7 @@
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <image:image><image:loc>https://windparksim.com/assets/images/photo-region-texas.webp</image:loc><image:title>West Texas High Plains Wind Power Plant</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-region-texas.webp</image:loc><image:title>Mega-Scale West Texas High Plains Wind Turbine</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/hero-scada-overview.webp</image:loc><image:title>WindPark Main SCADA Console (Graphite Dark)</image:title></image:image>
   </url>
   <url>
@@ -14,8 +14,8 @@
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-hero-systems-nacelle.webp</image:loc><image:title>2.5D X-Ray Cutaway of a Utility Wind Turbine Nacelle</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/dialog-turbine-detail.webp</image:loc><image:title>Turbine Detail &amp; OEM Power Curve</image:title></image:image>
-    <image:image><image:loc>https://windparksim.com/assets/images/dialog-bess-controls.webp</image:loc><image:title>BESS Controls &amp; Arbitrage Console</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/dialog-bess-switchgear.webp</image:loc><image:title>Switchyard &amp; Auxiliary Power Console</image:title></image:image>
   </url>
   <url>
@@ -23,8 +23,8 @@
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-hero-operations-bay.webp</image:loc><image:title>Wind Power Plant Maintenance Bay and Technician Staging</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/dialog-dispatch-cmms.webp</image:loc><image:title>CMMS Dispatch &amp; Ticketing Console</image:title></image:image>
-    <image:image><image:loc>https://windparksim.com/assets/images/dialog-crew-status.webp</image:loc><image:title>Crew &amp; Emergency Resource Status</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/market-24h-forecast.webp</image:loc><image:title>24-Hour Grid Market &amp; Negative Pricing Forecast</image:title></image:image>
   </url>
   <url>
@@ -32,16 +32,18 @@
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <image:image><image:loc>https://windparksim.com/assets/images/dialog-ot-controllers.webp</image:loc><image:title>Tier-3 OT Controllers &amp; Supervision Console</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-incident-wildfire.webp</image:loc><image:title>Wildland Fire Response at a Wind Power Plant</image:title></image:image>
-    <image:image><image:loc>https://windparksim.com/assets/images/photo-incident-police.webp</image:loc><image:title>Law Enforcement Response at a Wind Substation Gate</image:title></image:image>
-    <image:image><image:loc>https://windparksim.com/assets/images/photo-incident-bess-fire.webp</image:loc><image:title>Fire and Hazmat Staging at a BESS Yard</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-incident-police.webp</image:loc><image:title>Law Enforcement Response and Investigation at a Wind Substation Gate</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-incident-high-angle-rescue.webp</image:loc><image:title>High-Angle Search and Rescue Rope Extraction on a Wind Turbine</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-tech-plc-multimeter.webp</image:loc><image:title>Technician Diagnosing a Wind Turbine PLC Cabinet With a Multimeter</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/dialog-ot-controllers.webp</image:loc><image:title>Tier-3 OT Controllers &amp; Supervision Console</image:title></image:image>
   </url>
   <url>
     <loc>https://windparksim.com/more.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-hero-control-room.webp</image:loc><image:title>Wind Power Plant Operations Control Room</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/overview-plant-mimic.webp</image:loc><image:title>Plant &amp; Consumer Grid Mimic</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/hero-scada-overview-light.webp</image:loc><image:title>WindPark Main SCADA Console (Daylight Light Mode)</image:title></image:image>
   </url>
@@ -53,33 +55,14 @@
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-nebraska.webp</image:loc><image:title>Nebraska Great Plains Wind Power Plant</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-nevada.webp</image:loc><image:title>Nevada Mojave Desert Substation and BESS Yard</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-colorado.webp</image:loc><image:title>Colorado Front Range Alpine Wind Power Plant</image:title></image:image>
-    <image:image><image:loc>https://windparksim.com/assets/images/photo-region-utah.webp</image:loc><image:title>Utah Redrock Canyon Wind Power Plant</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-region-utah.webp</image:loc><image:title>Utah Redrock Canyon Mouth Wind Power Plant</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-michigan.webp</image:loc><image:title>Michigan Upper Peninsula Winter Wind Power Plant</image:title></image:image>
-    <image:image><image:loc>https://windparksim.com/assets/images/photo-region-virginia.webp</image:loc><image:title>Virginia Atlantic Offshore Wind Array</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/photo-region-virginia.webp</image:loc><image:title>Virginia Atlantic Offshore Blade-Service Vessel and Wind Array</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-california.webp</image:loc><image:title>California Coastal Basin Wind Power Plant</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/dialog-map-selector.webp</image:loc><image:title>WindPark Map Selector With Texas Details</image:title></image:image>
   </url>
-  <url>
-    <loc>https://windparksim.com/learn.html</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://windparksim.com/features.html</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://windparksim.com/about.html</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://windparksim.com/download.html</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
-  </url>
+  <url><loc>https://windparksim.com/learn.html</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/features.html</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://windparksim.com/about.html</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/download.html</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>
 </urlset>

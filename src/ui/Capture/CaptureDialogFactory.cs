@@ -88,7 +88,7 @@ public static class CaptureDialogFactory
             "LOGISTICS_STATUS" => new LogisticsStatusWindow(session),
             "SETTINGS" => new SettingsWindow(audioService, initialSectionId: setup?.DialogSubTab ?? setup?.DialogTargetId, activeSession: session),
             "GAME_MENU" => new GameMenuWindow(saveRepo ?? new SaveSlotRepository(), activeSlotId: null, isStartupLaunch: true, audioService: audioService),
-            "MAP_SELECTOR" => new MapSelectorDialog(MapPresetLoader.DiscoverAllMaps(dataDir)),
+            "MAP_SELECTOR" => CreateMapSelectorForCapture(dataDir, setup?.DialogTargetId),
             "CONTROL_ROOM_HELP" => new ControlRoomHelpWindow(),
             "CONFIRM_ACTION" => new ConfirmActionDialog(
                 title: "CONFIRM SUPERVISORY COMMAND",
@@ -130,6 +130,13 @@ public static class CaptureDialogFactory
                 tabControl.SelectedIndex = idx;
             }
         }
+    }
+
+    private static MapSelectorDialog CreateMapSelectorForCapture(string dataDir, string? mapId)
+    {
+        var dialog = new MapSelectorDialog(MapPresetLoader.DiscoverAllMaps(dataDir));
+        dialog.SelectMapForCapture(mapId ?? "texas-high-plains");
+        return dialog;
     }
 
     private static DispatchPrepopulateRequest? BuildDispatchPrepopulate(string? dialogTargetId, string defaultTurbineId)

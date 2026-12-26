@@ -200,7 +200,8 @@
       "dialogKey": "MAP_SELECTOR",
       "windowSetup": {
         "width": 1920,
-        "height": 1080
+        "height": 1080,
+        "dialogTargetId": "texas-high-plains"
       },
       "description": "8-Map US-State Career Selector showcasing West Texas (Beginner default), Nebraska Great Plains, California Coastal Basin, Nevada Mojave, Colorado Front Range, Utah Redrock Canyon, Michigan Upper Peninsula, and Virginia Atlantic Offshore.",
       "featuredControls": [

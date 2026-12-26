@@ -106,31 +106,20 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="explore-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="systems.html">
-              <strong>Systems Detail</strong>
-              <span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span>
-            </a>
-            <a class="nav-drop-item" href="operations.html">
-              <strong>Resource Management</strong>
-              <span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span>
-            </a>
-            <a class="nav-drop-item" href="troubleshooting.html">
-              <strong>Troubleshooting</strong>
-              <span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span>
-            </a>
-            <a class="nav-drop-item" href="more.html">
-              <strong>Control Room &amp; More</strong>
-              <span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span>
-            </a>
+            <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
           </div>
         </div>
         <a class="nav-link" href="regions.html">Regions</a>
         <a class="nav-link" href="learn.html">Field Guide</a>
-        <a class="nav-link" href="features.html">Spec Index</a>
+        <a class="nav-link" href="features.html">All Features</a>
         <a class="nav-link" href="about.html">About</a>
       </nav>
 
       <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer" aria-label="Join the WindPark Reddit community">Reddit</a>
         <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="header">
           <svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 1a.75.75 0 0 1 .75.75v7.69l2.47-2.47a.75.75 0 1 1 1.06 1.06l-3.75 3.75a.75.75 0 0 1-1.06 0L3.72 8.03a.75.75 0 1 1 1.06-1.06l2.47 2.47V1.75A.75.75 0 0 1 8 1ZM2.75 13a.75.75 0 0 0 0 1.5h10.5a.75.75 0 0 0 0-1.5H2.75Z"/></svg>
@@ -153,9 +142,10 @@
           <div class="mobile-drawer-label">More</div>
           <a href="regions.html">8 US Operating Regions</a>
           <a href="learn.html">Wind &amp; SCADA Field Guide</a>
-          <a href="features.html">System Spec Index</a>
+          <a href="features.html">All Features</a>
           <a href="about.html">About &amp; Security</a>
           <a href="download.html">Install &amp; Verification Guide</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
           <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.7.3-playtest)</a>
@@ -166,23 +156,20 @@
   </header>
 
   <main id="main-content">
-    <!-- Band 1: Dark Full-Bleed Photo Hero -->
+    <!-- Band 1: Mega-Scale West Texas Photo Backdrop + Main SCADA UI Hero Shot -->
     <section class="hero-photo band--dark">
       <img
         class="hero-bg-img"
         src="assets/images/photo-region-texas.webp"
-        alt="Golden-hour view of white three-blade utility-scale wind turbines across the wide-open West Texas High Plains."
-        width="1600"
-        height="900"
+        alt="Low-angle golden-hour view of a towering mega-scale utility wind turbine dwarfing a white pickup truck on the West Texas High Plains."
+        width="1344"
+        height="756"
         fetchpriority="high"
       >
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>Windows 11 SCADA Simulation Game &bull; Free Open Playtest</span>
-          </div>
+          <p class="meta-label" style="color: #8cc4eb; margin: 0 0 14px;">Windows 11 SCADA Simulation Game &bull; Free Open Playtest</p>
           <h1>Industrial SCADA Craft, Built to Explore and Play.</h1>
           <p class="hero-lead">
             Ever wondered what really happens inside the control room of a utility-scale wind power plant? WindPark is a hands-on desktop simulation game built with real engineering rigor, inviting you to monitor live turbines, balance battery storage and volatile power markets, protect field crews, and learn how modern energy grids stay online.
@@ -203,53 +190,28 @@
           </div>
         </div>
 
-        <aside class="hero-telemetry-card" aria-label="Illustrative control-room status snapshot">
-          <div class="htc-head">
-            <span>AMARILLO HIGH PLAINS // SHIFT 03</span>
-            <span class="htc-pill">SIMULATION ONLINE</span>
-          </div>
-          <div class="htc-body">
-            <div class="htc-kpis">
-              <div class="htc-kpi">
-                <span class="htc-kpi-label">Active Wind Export</span>
-                <span class="htc-kpi-val htc-kpi-val--nominal">43.6 MW</span>
-              </div>
-              <div class="htc-kpi">
-                <span class="htc-kpi-label">Hub Wind Speed</span>
-                <span class="htc-kpi-val htc-kpi-val--accent">10.6 m/s</span>
-              </div>
-              <div class="htc-kpi">
-                <span class="htc-kpi-label">Plant Availability</span>
-                <span class="htc-kpi-val">100.0%</span>
-              </div>
-              <div class="htc-kpi">
-                <span class="htc-kpi-label">Wholesale LMP Spot</span>
-                <span class="htc-kpi-val">$58.1</span>
-              </div>
-            </div>
-            <div class="htc-timeline-label">
-              <span>24-HOUR PLANT OPERATIONS TIMELINE</span>
-              <span>DAY 03 &bull; 12:31</span>
-            </div>
-            <div class="htc-timeline" aria-hidden="true">
-              <span class="htc-seg--run" style="width: 58%;"></span>
-              <span class="htc-seg--curtail" style="width: 17%;"></span>
-              <span class="htc-seg--run" style="width: 16%;"></span>
-              <span class="htc-seg--maint" style="width: 6%;"></span>
-              <span class="htc-seg--alarm" style="width: 3%;"></span>
-            </div>
-            <div class="htc-legend">
-              <span><i style="background:#2c8a56;"></i>Online Generation</span>
-              <span><i style="background:#185a87;"></i>BESS / Curtail</span>
-              <span><i style="background:#d68100;"></i>LOTO Maint</span>
-              <span><i style="background:#c9242d;"></i>Alarm Triage</span>
-            </div>
-            <div class="htc-foot">
-              <span>Illustrative SCADA readout from the Texas beginner map.</span>
-              <a href="regions.html">8 Regions &rarr;</a>
-            </div>
-          </div>
-        </aside>
+        <div>
+          <figure class="hero-ui-frame" style="margin: 0;">
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/hero-scada-overview.webp"
+              data-lightbox-title="WindPark Main SCADA Console (Graphite Dark)"
+              data-lightbox-caption="Live West Texas control room displaying directional wake cones, historian trend strip, turbine fleet matrix, alarm annunciator, and plant-wide power balance."
+              aria-label="Inspect WindPark Main SCADA Console screenshot at full resolution"
+            >
+              <img
+                src="assets/images/hero-scada-overview.webp"
+                alt="WindPark main SCADA control room interface displaying the Amarillo High Plains Wind Station with wake cones, alarm rail, turbine fleet matrix, and live power balance."
+                width="1904"
+                height="1041"
+                fetchpriority="high"
+              >
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+          <p class="hero-ui-caption">Main SCADA control room running the West Texas starter map. Click screenshot to inspect full resolution.</p>
+        </div>
       </div>
     </section>
 
@@ -281,7 +243,7 @@
       </div>
     </section>
 
-    <!-- Band 3: Dark Interactive 5-Stage Horizontal Plant Stepper (Vention Signature) -->
+    <!-- Band 3: Dark Interactive 5-Stage Horizontal Plant Stepper -->
     <section class="section band--dark" id="how-it-works">
       <div class="container">
         <div class="section-header">
@@ -319,20 +281,20 @@
           <div class="stepper-panel" role="tabpanel" id="step-panel-1" aria-labelledby="step-tab-1">
             <div class="stepper-stage">
               <div class="stepper-visual">
-                <button type="button" class="shot-trigger" data-lightbox-src="assets/images/hero-scada-overview.webp" data-lightbox-title="WindPark Main SCADA Console (Graphite Dark)" data-lightbox-caption="Flat clinical Graphite Dark control room displaying live wind wake cones, historian trend strip, turbine fleet matrix, and plant-wide power balance.">
-                  <img src="assets/images/hero-scada-overview.webp" alt="WindPark main SCADA control room showing Amarillo High Plains Wind Station with wake cones and turbine fleet matrix." width="1904" height="1041">
+                <button type="button" class="shot-trigger" data-lightbox-src="assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Consumer Grid Mimic" data-lightbox-caption="Map-adaptive single-line diagram showing feeder-grouped turbines, BESS yard, substation bus, and downstream grid consumers.">
+                  <img src="assets/images/overview-plant-mimic.webp" alt="WindPark animated Plant and Consumer Grid Mimic diagram." width="1904" height="1041">
                   <span class="shot-zoom-hint">Click to zoom</span>
                 </button>
               </div>
               <div class="stepper-copy">
                 <div>
-                  <div class="stepper-kicker">Layer 01 // Site Overview &amp; Wakes</div>
-                  <h3>Watch the Wind Shape Every Turbine</h3>
-                  <p>As wind turns, upstream turbines cast turbulent wakes that reduce output downstream. Track live site weather, directional wake cones, and fleet availability from one unified clinical console.</p>
+                  <div class="stepper-kicker">Layer 01 // Mimic &amp; Site Overview</div>
+                  <h3>Watch Power Flow Live Across the Plant</h3>
+                  <p>As wind turns, upstream turbines cast turbulent wakes that reduce output downstream. Follow live generation from feeder-grouped towers through the substation bus out to homes and industry.</p>
                   <ul class="check-list">
                     <li><strong>Flat Clinical Dual-Theme HMI:</strong> Built for long shifts in Graphite Dark or Daylight Light Mode.</li>
-                    <li><strong>Live Historian Strip:</strong> Spot gusts, ramps, and cut-out bands before alarms cascade.</li>
-                    <li><strong>Zero-Latency Navigation:</strong> Jump straight from any turbine marker to its diagnostics.</li>
+                    <li><strong>Animated 30 FPS One-Line:</strong> Spot feeder flows, battery cycling, and demand balance instantly.</li>
+                    <li><strong>Zero-Latency Navigation:</strong> Jump straight from any asset marker to its diagnostics.</li>
                   </ul>
                 </div>
                 <div class="stepper-foot">
@@ -454,76 +416,50 @@
       </div>
     </section>
 
-    <!-- Band 4: Light Narrative Sub-Page Directory (Replacing the Old Feature Wall) -->
+    <!-- Band 4: Light Narrative Sub-Page Directory -->
     <section class="section band--light">
       <div class="container">
         <div class="section-header">
-          <span class="section-index">02 // Deep-Dive Documentation &amp; Tour</span>
-          <h2>One Calm Entry Point. Four Deep Narrative Guides.</h2>
-          <p>
-            Instead of burying you under an endless checklist, WindPark breaks the plant into four readable chapters. Browse whichever layer sparks your curiosity first.
-          </p>
+          <span class="section-index">02 // Explore Every Layer</span>
+          <h2>Four Focused Guides Instead of One Endless Wall.</h2>
+          <p>Browse whichever side of the plant sparks your curiosity first, or read the complete <a href="features.html">All Features</a> page for a full searchable rundown.</p>
         </div>
 
         <div class="portal-grid">
           <article class="portal-card">
             <div>
-              <div class="portal-kicker">Chapter 01 // Physical Assets</div>
+              <div class="portal-kicker">Physical Assets</div>
               <h3>Systems Detail</h3>
               <p>Walk through utility wind turbines, modular lithium-iron-phosphate battery storage, high-voltage switchgear, Automatic Transfer Switches, station UPS, and black-start diesel backup.</p>
-              <div class="portal-tags">
-                <span class="portal-tag">Turbine Systems</span>
-                <span class="portal-tag">BESS &amp; Arbitrage</span>
-                <span class="portal-tag">Switchyard</span>
-                <span class="portal-tag">Aux Power</span>
-              </div>
             </div>
-            <a class="arrow-link" href="systems.html">Read Systems Detail &rarr;</a>
+            <a class="arrow-link" href="systems.html">Open Systems Detail &rarr;</a>
           </article>
 
           <article class="portal-card">
             <div>
-              <div class="portal-kicker">Chapter 02 // Daily Operations</div>
+              <div class="portal-kicker">Daily Operations</div>
               <h3>Resource Management</h3>
               <p>See how dispatch ticketing, fatigued field crews, cranes and spare parts, substation expansions, daily P&amp;L ledgers, and 24-hour electricity market forecasts connect on every shift.</p>
-              <div class="portal-tags">
-                <span class="portal-tag">Dispatch &amp; CMMS</span>
-                <span class="portal-tag">Crews &amp; Logistics</span>
-                <span class="portal-tag">Construction</span>
-                <span class="portal-tag">Market Forecast</span>
-              </div>
             </div>
-            <a class="arrow-link" href="operations.html">Read Resource Management &rarr;</a>
+            <a class="arrow-link" href="operations.html">Open Resource Management &rarr;</a>
           </article>
 
           <article class="portal-card">
             <div>
-              <div class="portal-kicker">Chapter 03 // Diagnostics &amp; Incidents</div>
-              <h3>Troubleshooting &amp; Events</h3>
-              <p>Discover how 4-tier OT controllers, single-value sensors, compliance inspections, severity-coded SCADA alarms, wildfires, perimeter security breaches, and BESS thermal incidents play out.</p>
-              <div class="portal-tags">
-                <span class="portal-tag">OT Controllers</span>
-                <span class="portal-tag">Inspections</span>
-                <span class="portal-tag">SCADA Alarms</span>
-                <span class="portal-tag">Fire &amp; Police</span>
-              </div>
+              <div class="portal-kicker">Diagnostics &amp; Incidents</div>
+              <h3>Troubleshooting</h3>
+              <p>Discover how 4-tier OT controllers, single-value sensors, compliance inspections, severity-coded SCADA alarms, wildfires, visitor security responses, and high-angle SAR rescues unfold.</p>
             </div>
-            <a class="arrow-link" href="troubleshooting.html">Read Troubleshooting &rarr;</a>
+            <a class="arrow-link" href="troubleshooting.html">Open Troubleshooting &rarr;</a>
           </article>
 
           <article class="portal-card">
             <div>
-              <div class="portal-kicker">Chapter 04 // Interface &amp; Tools</div>
+              <div class="portal-kicker">Interface &amp; Tools</div>
               <h3>Control Room &amp; More</h3>
               <p>Explore the animated Plant &amp; Grid Mimic, multi-monitor fullscreen wallboard, interactive Graphite Dark vs. Light Mode comparison, custom alert rules, audio packs, and offline diagnostics.</p>
-              <div class="portal-tags">
-                <span class="portal-tag">Plant Mimic</span>
-                <span class="portal-tag">Dual Themes</span>
-                <span class="portal-tag">Audio Packs</span>
-                <span class="portal-tag">Analytics</span>
-              </div>
             </div>
-            <a class="arrow-link" href="more.html">Read Control Room &amp; More &rarr;</a>
+            <a class="arrow-link" href="more.html">Open Control Room &amp; More &rarr;</a>
           </article>
         </div>
       </div>
@@ -536,52 +472,40 @@
           <span class="section-index">03 // Eight Distinct US Wind Corridors</span>
           <h2>Geography Changes Every Decision.</h2>
           <p>
-            Start in steady West Texas plains, fight lake-effect blade icing in Michigan, manage wildfire risk along aging California ridges, or run crew transfer vessels offshore off Virginia.
+            Start in steady West Texas plains, fight lake-effect blade icing in Michigan, manage wildfire risk along aging California ridges, or dispatch blade-service vessels offshore off Virginia.
           </p>
         </div>
 
         <div class="photo-grid-4">
           <article class="photo-card">
             <div class="photo-card-media">
-              <img src="assets/images/photo-region-texas.webp" alt="West Texas Southern High Plains wind power plant at golden hour." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip">TX // Onshore</span>
+              <img src="assets/images/photo-region-texas.webp" alt="Mega-scale West Texas wind turbine towering over a utility pickup truck at golden hour." width="1344" height="756" loading="lazy">
             </div>
             <div class="photo-card-body">
-              <div class="photo-card-head">
-                <h3>Texas</h3>
-                <span class="pill pill--nominal">Beginner</span>
-              </div>
-              <p class="photo-sub">Southern High Plains</p>
+              <div class="photo-card-head"><h3>Texas</h3><span class="meta-label">Beginner</span></div>
+              <p class="photo-sub">Southern High Plains &bull; Onshore</p>
               <p>Steady corridors and wide horizons make West Texas the welcoming home base for learning your first shift.</p>
             </div>
           </article>
 
           <article class="photo-card">
             <div class="photo-card-media">
-              <img src="assets/images/photo-region-virginia.webp" alt="Virginia Atlantic offshore wind turbines with yellow transition pieces and a crew transfer vessel." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip photo-overlay-chip--blue">VA // Offshore</span>
+              <img src="assets/images/photo-region-virginia.webp" alt="Virginia Atlantic offshore wind turbines and a large service vessel carrying three giant white turbine blades on deck." width="1200" height="675" loading="lazy">
             </div>
             <div class="photo-card-body">
-              <div class="photo-card-head">
-                <h3>Virginia</h3>
-                <span class="pill pill--critical">Extreme</span>
-              </div>
-              <p class="photo-sub">Atlantic Offshore Array</p>
-              <p>Mega-class offshore rotors, subsea export cables, and wave-height windows for crew vessels and jack-ups.</p>
+              <div class="photo-card-head"><h3>Virginia</h3><span class="meta-label">Extreme</span></div>
+              <p class="photo-sub">Atlantic Coast &bull; Offshore</p>
+              <p>Mega-class offshore rotors, subsea export cables, and specialized blade-service vessels riding Atlantic swells.</p>
             </div>
           </article>
 
           <article class="photo-card">
             <div class="photo-card-media">
               <img src="assets/images/photo-region-california.webp" alt="California Coastal Basin dry chaparral hills with mixed legacy and modern wind turbines." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip photo-overlay-chip--amber">CA // Legacy</span>
             </div>
             <div class="photo-card-body">
-              <div class="photo-card-head">
-                <h3>California</h3>
-                <span class="pill pill--critical">Extreme</span>
-              </div>
-              <p class="photo-sub">Coastal Pass Basin</p>
+              <div class="photo-card-head"><h3>California</h3><span class="meta-label">Extreme</span></div>
+              <p class="photo-sub">Coastal Pass &bull; Legacy Fleet</p>
               <p>Aging turbines, steep evening pricing, dry brush wildfire threats, and watchful neighboring communities.</p>
             </div>
           </article>
@@ -589,14 +513,10 @@
           <article class="photo-card">
             <div class="photo-card-media">
               <img src="assets/images/photo-region-michigan.webp" alt="Michigan Upper Peninsula snowy pine shoreline with wind turbines facing Lake Superior winter clouds." width="1200" height="675" loading="lazy">
-              <span class="photo-overlay-chip photo-overlay-chip--blue">MI // Cold Climate</span>
             </div>
             <div class="photo-card-body">
-              <div class="photo-card-head">
-                <h3>Michigan</h3>
-                <span class="pill pill--warning">Challenge</span>
-              </div>
-              <p class="photo-sub">Upper Peninsula</p>
+              <div class="photo-card-head"><h3>Michigan</h3><span class="meta-label">Challenge</span></div>
+              <p class="photo-sub">Upper Peninsula &bull; Onshore</p>
               <p>Dense Lake Superior air packs strong output alongside blade icing, blizzards, and spring road weight bans.</p>
             </div>
           </article>
@@ -608,20 +528,14 @@
       </div>
     </section>
 
-    <!-- Band 6: Light Educational Hook & Real-World Incidents -->
+    <!-- Band 6: Light Educational Hook -->
     <section class="section band--light">
       <div class="container">
         <div class="narrative-row">
           <div class="narrative-media">
-            <div class="photo-card" style="box-shadow: var(--shadow-frame-light);">
-              <div class="photo-card-media">
-                <img src="assets/images/photo-incident-wildfire.webp" alt="Rural wildland fire engines staged on a gravel turbine road watching a distant brush fire at twilight." width="1200" height="675" loading="lazy">
-                <span class="photo-overlay-chip photo-overlay-chip--red">Incident // Brush Wildfire Front</span>
-              </div>
-              <div class="photo-card-body">
-                <p style="font-size:0.84rem;">When dry ridge winds turn a small fault or lightning strike into a fire front, shutting down turbines and staging county fire crews comes before megawatt revenue.</p>
-              </div>
-            </div>
+            <figure class="shot-frame" style="margin: 0;">
+              <img src="assets/images/photo-incident-wildfire.webp" alt="Two county wildland fire engines and firefighters on a California wind power plant road watching a distant ridge brush fire at twilight." width="1200" height="675" loading="lazy">
+            </figure>
           </div>
 
           <div class="narrative-copy">
@@ -678,58 +592,14 @@
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation designed for curious operators, engineers, and simulation players.</p>
           <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
-
-        <div class="footer-col">
-          <h3>Explore</h3>
-          <ul>
-            <li><a href="index.html">Home Overview</a></li>
-            <li><a href="systems.html">Systems Detail</a></li>
-            <li><a href="operations.html">Resource Management</a></li>
-            <li><a href="troubleshooting.html">Troubleshooting &amp; Events</a></li>
-            <li><a href="more.html">Control Room &amp; More</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h3>Learn &amp; Specs</h3>
-          <ul>
-            <li><a href="regions.html">8 US Operating Regions</a></li>
-            <li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li>
-            <li><a href="features.html">System Spec Index</a></li>
-            <li><a href="download.html">Install &amp; Quick Start</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h3>Project &amp; Safety</h3>
-          <ul>
-            <li><a href="about.html">About WindPark</a></li>
-            <li><a href="about.html#security">Safety &amp; Security</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/docs/release/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h3>Community</h3>
-          <ul>
-            <li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li>
-            <li><a href="https://github.com/WindParkSim/WindPark/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Feedback</a></li>
-            <li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li>
-          </ul>
-        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="index.html">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/docs/release/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://github.com/WindParkSim/WindPark/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Feedback</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
       </div>
-
       <div class="footer-bottom">
         <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
-        <div class="footer-badges">
-          <span class="footer-badge">Windows 11 x64</span>
-          <span class="footer-badge">100% Offline App</span>
-          <span class="footer-badge">Defender Scanned</span>
-          <span class="footer-badge">SLSA Provenance</span>
-        </div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
       </div>
     </div>
   </footer>
@@ -737,10 +607,7 @@
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
     <div class="lightbox-dialog">
       <div class="lightbox-header">
-        <div>
-          <h2 id="lightbox-title" class="lightbox-title">WindPark Screenshot</h2>
-          <p id="lightbox-caption" class="lightbox-caption"></p>
-        </div>
+        <div><h2 id="lightbox-title" class="lightbox-title">WindPark Screenshot</h2><p id="lightbox-caption" class="lightbox-caption"></p></div>
         <div class="lightbox-controls">
           <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
           <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
@@ -748,12 +615,9 @@
           <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
         </div>
       </div>
-      <div class="lightbox-body">
-        <img id="lightbox-img" src="" alt="">
-      </div>
+      <div class="lightbox-body"><img id="lightbox-img" src="" alt=""></div>
     </div>
   </div>
-
   <script src="assets/app.js" defer></script>
 </body>
 </html>
