@@ -18,6 +18,7 @@ namespace WindPark.UI.Tests;
 /// Compact B 3-step New Project Walkthrough (embedding unmodified WorkTicketView), dedicated 52-item
 /// Catalog Browser, and TurbineDetailWindow Tab 6 read-only consolidation.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class Bl100ConstructionUiTests
 {
     private static SimulationSessionHost CreateSession(

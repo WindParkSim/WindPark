@@ -1180,14 +1180,53 @@ public sealed record PlantBessSubstationTelemetry(
     public IReadOnlyList<BessRackTelemetry> SafeRacks => BessRacks ?? DefaultRacks;
 }
 
+public enum BessAutoChargePriority
+{
+    PLANT_WIND_FIRST,
+    GRID_OVERRIDE,
+    WIND_ONLY
+}
+
+public enum BessChargeSource
+{
+    NONE,
+    PLANT_WIND,
+    GRID_IMPORT,
+    WIND_AND_GRID,
+    DIESEL_MANUAL
+}
+
+public enum BessThermalLoopMode
+{
+    MAXIMUM,
+    AUTO_RUN,
+    IDLE_OFF
+}
+
+public enum BessThermalLoopState
+{
+    OFF,
+    STANDBY,
+    COOLING,
+    HEATING,
+    FAULT
+}
+
 /// <summary>
-/// Operator-configurable BESS EMS Auto-Arbitrage rules (BL-005).
+/// Operator-configurable BESS EMS Arbitrage, Charge Priority &amp; Bidirectional Thermal Management rules.
 /// </summary>
 public sealed record BessEmsRules(
     bool AutoArbitrageEnabled = false,
-    double ChargeBelowUsdPerMwh = 35.0,
-    double DischargeAboveUsdPerMwh = 65.0,
-    double ReserveSocFloorPct = 20.0)
+    double ChargeBelowUsdPerMwh = 6.0,
+    double DischargeAboveUsdPerMwh = 70.0,
+    double ReserveSocFloorPct = 20.0,
+    double MaxAutoSocPct = 90.0,
+    BessAutoChargePriority ChargeSourcePriority = BessAutoChargePriority.PLANT_WIND_FIRST,
+    bool ThermalManagementEnabled = true,
+    double MaxChargePowerPct = 100.0,
+    double MaxDischargePowerPct = 100.0,
+    double ThermalAutoPauseTempC = 40.0,
+    BessThermalLoopMode ThermalLoopMode = BessThermalLoopMode.AUTO_RUN)
 {
     public static readonly BessEmsRules Default = new();
 }
@@ -1332,7 +1371,14 @@ public sealed record PlantBessGridState(
     double UpsOutputVoltageV = 125.0,
     double DieselOutputVoltageV = 0.0,
     double AtsBusVoltageV = 480.0,
-    double StationAuxLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw)
+    double StationAuxLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw,
+    double BessNetPowerMw = 0.0,
+    BessChargeSource BessActiveChargeSource = BessChargeSource.NONE,
+    double BessRoundTripEfficiencyRatio = 0.90,
+    bool BessThermalAutoPaused = false,
+    bool BessColdChargeLockoutActive = false,
+    BessThermalLoopState BessThermalLoopState = BessThermalLoopState.STANDBY,
+    double BessThermalLoopLoadKw = 0.0)
 {
     [JsonIgnore]
     public double SystemAvgTempC

@@ -6,29 +6,38 @@
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - BESS Energy Storage &amp; Arbitrage Console"
-        Width="940"
-        Height="680"
-        MinWidth="820"
-        MinHeight="560"
+        Width="1020"
+        Height="686"
+        ResizeMode="CanMinimize"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource ScadaBgBrush}"
         Foreground="{DynamicResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-BESS-CTRL-WINDOW] Dedicated BESS Energy Storage, EMS Auto-Arbitrage, LFP Racks &amp; Controllers Console">
-    
-    <DockPanel LastChildFill="True">
-        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
-    <Grid Margin="14">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+        debug:DebugTag.Info="[WP-BESS-CTRL-WINDOW] Dedicated Tabbed BESS Charge Control, Thermal &amp; Controllers Console">
+    <Window.Resources>
+        <Style x:Key="AtsChipBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ScadaCanvasBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMinorBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Margin" Value="0,0,5,0" />
+        </Style>
+    </Window.Resources>
 
-        <!-- HEADER + 4 HERO METRICS -->
-        <Border x:Name="WP_BESS_CTRL_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
-                debug:DebugTag.Info="[WP-BESS-CTRL-HEADER] BESS Capacity, SoC/SoH, Mode &amp; Thermal Hero Metrics">
-            <StackPanel>
-                <Grid Margin="0,0,0,9">
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar x:Name="WP_BESS_CTRL_MENUBAR" DockPanel.Dock="Top" WalkthroughSurfaceId="bess-controls" />
+
+        <Grid Margin="14,8,14,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- COMPACT PINNED HEADER -->
+            <Border x:Name="WP_BESS_CTRL_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,7" Margin="0,0,0,6"
+                    debug:DebugTag.Info="[WP-BESS-CTRL-HEADER] Compact BESS Console Title &amp; Status Pill">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
@@ -36,191 +45,708 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="BESS ENERGY STORAGE &amp; ARBITRAGE CONSOLE" Style="{StaticResource ScadaWindowTitleTextStyle}" />
-                        <TextBlock Text="Dedicated BESS EMS arbitrage rules, LFP rack health, converter temperatures &amp; Tier-3 controllers."
+                        <TextBlock Text="Master PCS modes, EMS arbitrage rules, bidirectional thermal management, and unified LFP rack controllers."
                                    FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding BessHeaderStatusPillBorder}" BorderThickness="1" CornerRadius="0" Padding="8,4" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding BessHeaderStatusPillText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding BessHeaderStatusPillForeground}" />
+                    <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding BessHeaderStatusPillBorder}" BorderThickness="1" Padding="9,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BessHeaderStatusPillText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding BessHeaderStatusPillForeground}" />
                     </Border>
                 </Grid>
+            </Border>
 
-                <UniformGrid Columns="4" Margin="-4,0,-4,0">
-                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaRowHoverBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
-                        <StackPanel>
-                            <TextBlock Text="RATED CAPACITY" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding BessHeroCapacityValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding BessHeroCapacitySub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding BessHeroSocBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
-                        <StackPanel>
-                            <TextBlock Text="SOC / SOH" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding BessHeroSocValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding BessHeroSocSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaRowHoverBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
-                        <StackPanel>
-                            <TextBlock Text="PCS MODE &amp; FLOW" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding BessHeroModeValue}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding BessHeroModeSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Border>
-                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding BessHeroThermalBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="4,0">
-                        <StackPanel>
-                            <TextBlock Text="THERMAL &amp; SAFETY" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding BessHeroThermalValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding BessHeroThermalValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding BessHeroThermalSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-            </StackPanel>
-        </Border>
+            <!-- CONDITIONAL FACT-ONLY STATUS BANNER -->
+            <Border x:Name="WP_BESS_ISOLATION_BANNER" Grid.Row="1" Visibility="{Binding BessIsolationBannerVisibility}"
+                    Background="{Binding BessIsolationBannerBackgroundBrush}"
+                    BorderBrush="{Binding BessIsolationBannerBorderBrush}"
+                    BorderThickness="1" Padding="10,4" Margin="0,0,0,6"
+                    debug:DebugTag.Info="[WP-BESS-ISOLATION-BANNER] Fact-Only BESS Isolation, Blackout, Thermal Pause, or Cold Lockout Status">
+                <TextBlock Text="{Binding BessIsolationBannerText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding BessIsolationBannerForegroundBrush}" TextWrapping="Wrap" />
+            </Border>
 
-        <!-- SCROLLABLE MAIN CONTENT -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-            <StackPanel>
-                <!-- BESS ISOLATION BANNER -->
-                <Border x:Name="WP_BESS_ISOLATION_BANNER" Visibility="{Binding BessIsolationBannerVisibility}"
-                        Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaWarningBrush}" BorderThickness="1" CornerRadius="0" Padding="10,7" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-ISOLATION-BANNER] BES-001 &amp; BES-AUX Electrical Isolation Status Warning">
-                    <TextBlock Text="{Binding BessIsolationBannerText}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaWarningBrush}" TextWrapping="Wrap" />
-                </Border>
+            <!-- 3 CLEAN TABS (ZERO BADGES, LOCKED WINDOW HEIGHT; INTERNAL SCROLL ON THERMAL & CONTROLLERS) -->
+            <TabControl x:Name="WP_BESS_TABS" Grid.Row="2" SelectionChanged="BessTabs_SelectionChanged"
+                        Background="{DynamicResource ScadaBgBrush}"
+                        debug:DebugTag.Info="[WP-BESS-TABS] BESS Console Tab Control (Charge Control, Thermal, Controllers)">
 
-                <!-- EMS AUTO-ARBITRAGE RULES -->
-                <Border x:Name="WP_BESS_EMS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-EMS-CARD] EMS Automatic Price-Threshold Arbitrage Rules">
-                    <StackPanel>
-                        <TextBlock Text="EMS AUTO-ARBITRAGE RULES (89% ROUND-TRIP EFFICIENCY)" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,3" />
-                        <TextBlock Text="Automatically charge BESS below the low-price threshold and discharge above the peak threshold while honoring reserve SoC floor."
-                                   FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                        <WrapPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6" VerticalAlignment="Center">
-                                <TextBlock Text="Auto-Arbitrage:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                <Button x:Name="WP_BESS_EMS_ENABLE_BTN" Content="ENABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="true"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageEnableActionState}"
-                                        FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0"
-                                        debug:DebugTag.Info="[WP-BESS-EMS-ENABLE-BTN] Enable Automatic BESS Price Arbitrage" />
-                                <Button x:Name="WP_BESS_EMS_DISABLE_BTN" Content="DISABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="false"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageDisableActionState}"
-                                        FontWeight="SemiBold" FontSize="11" Padding="10,4"
-                                        debug:DebugTag.Info="[WP-BESS-EMS-DISABLE-BTN] Disable Automatic BESS Price Arbitrage" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <TextBlock Text="Charge &lt;= $/MWh:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_EMS_CHARGE_BOX" Text="{Binding ChargeBelowUsdPerMwh, UpdateSourceTrigger=PropertyChanged}" Width="64" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-EMS-CHARGE-BOX] Spot Price Threshold To Automatically Charge BESS" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <TextBlock Text="Discharge &gt;= $/MWh:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_EMS_DISCHARGE_BOX" Text="{Binding DischargeAboveUsdPerMwh, UpdateSourceTrigger=PropertyChanged}" Width="64" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-EMS-DISCHARGE-BOX] Spot Price Threshold To Automatically Discharge BESS" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <TextBlock Text="Reserve SoC Floor %:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_EMS_FLOOR_BOX" Text="{Binding ReserveSocFloorPct, UpdateSourceTrigger=PropertyChanged}" Width="54" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-EMS-FLOOR-BOX] Minimum BESS Reserve State-Of-Charge Floor (%)" />
-                            </StackPanel>
-                            <Button x:Name="WP_BESS_EMS_APPLY_BTN" Content="Apply EMS Rules" Command="{Binding ApplyEmsRulesCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:APPLY_EMS_RULES" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEmsRulesActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,8,6"
-                                    debug:DebugTag.Info="[WP-BESS-EMS-APPLY-BTN] Submit Updated EMS Auto-Arbitrage Rules" />
-                            <Button x:Name="WP_BESS_AUTO_BALANCE_BTN" Content="Mode: Auto Plant Balance" Command="{Binding SetAutoPlantBalanceCommand}" IsEnabled="{Binding CanEnableAutoPlantBalance}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPlantBalanceActionState}" Padding="10,5" Margin="0,0,0,6"
-                                    debug:DebugTag.PlayerTip="Engage automatic plant-demand balance mode (disabled while BESS Islanded PCS energizes the station auxiliary bus)"
-                                    debug:DebugTag.Info="[WP-BESS-AUTO-BALANCE-BTN] Engage BESS AUTO_PLANT_BALANCE Demand-Following Mode (BL-042)" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
+                <!-- ==================== TAB 1: CHARGE CONTROL ==================== -->
+                <TabItem Header="Charge Control">
+                    <StackPanel Margin="0,6,0,0">
+                        <!-- 4 REORDERED HERO METRICS -->
+                        <UniformGrid Columns="4" Margin="-4,0,-4,7">
+                            <Border Background="{Binding BessHeroEnergyBgBrush}" BorderBrush="{Binding BessHeroEnergyBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                <StackPanel>
+                                    <TextBlock Text="STORED ENERGY / CAPACITY" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroCapacityValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroCapacitySub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{Binding BessHeroRateBgBrush}" BorderBrush="{Binding BessHeroRateBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                <StackPanel>
+                                    <TextBlock Text="CHARGE STATE / RATE / SOURCE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroSocValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroSocSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{Binding BessHeroThermalBgBrush}" BorderBrush="{Binding BessHeroThermalBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                <StackPanel>
+                                    <TextBlock Text="THERMAL &amp; LOOP STATE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroThermalValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding BessHeroThermalValueBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroThermalSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{Binding BessHeroSafetyBgBrush}" BorderBrush="{Binding BessHeroSafetyBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                <StackPanel>
+                                    <TextBlock Text="SAFETY &amp; OFF-GASSING" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroSafetyValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding BessHeroSafetyValueBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding BessHeroSafetySub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
 
-                <!-- COMMISSIONED BESS RACKS -->
-                <Border x:Name="WP_BESS_RACKS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-RACKS-CARD] Commissioned BESS LFP Racks (Health, Cycles &amp; Converter Temps)">
-                    <StackPanel>
-                        <TextBlock Text="COMMISSIONED BESS LFP RACKS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
-                        <ItemsControl x:Name="WP_BESS_RACKS_LIST" ItemsSource="{Binding Racks}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7" Margin="0,0,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="106" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding RackId}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                                <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                                <TextBlock Text="{Binding CapacityLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding ElectricalThermalLine}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding HealthCycleLine}" FontFamily="Consolas" FontSize="10" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </Grid>
+                        <!-- MASTER PCS OPERATING MODE -->
+                        <Border x:Name="WP_BESS_PCS_MODE_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,7"
+                                debug:DebugTag.Info="[WP-BESS-PCS-MODE-CARD] Master 5-Mode BESS PCS Operating Selector">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="BESS MASTER PCS OPERATING MODE" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding ModeSpotReadout}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                </Grid>
+                                <WrapPanel>
+                                    <Button x:Name="WP_BESS_MODE_AUTO_BTN" Content="Auto" Command="{Binding SetBessModeCommand}" CommandParameter="AUTO_PLANT_BALANCE"
+                                            IsEnabled="{Binding CanCommandBessNormalModes}"
+                                            Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BessModeAutoActionState}"
+                                            Padding="13,6" Margin="0,0,6,0" FontSize="11.5" FontWeight="SemiBold"
+                                            debug:DebugTag.Info="[WP-BESS-MODE-AUTO-BTN] Unified Auto Mode (Arbitrage Rules or Surplus Capture)" />
+                                    <Button x:Name="WP_BESS_MODE_IDLE_BTN" Content="Standby Idle" Command="{Binding SetBessModeCommand}" CommandParameter="IDLE"
+                                            IsEnabled="{Binding CanCommandBessEmergencyCapableModes}"
+                                            Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:IDLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BessModeIdleActionState}"
+                                            Padding="13,6" Margin="0,0,6,0" FontSize="11.5" FontWeight="SemiBold"
+                                            debug:DebugTag.Info="[WP-BESS-MODE-IDLE-BTN] Standby Idle Override" />
+                                    <Button x:Name="WP_BESS_MODE_CHG_BTN" Content="Manual Charge" Command="{Binding SetBessModeCommand}" CommandParameter="CHARGE_ARBITRAGE"
+                                            IsEnabled="{Binding CanCommandBessEmergencyCapableModes}"
+                                            Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:CHARGE_ARBITRAGE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BessModeChargeActionState}"
+                                            Padding="13,6" Margin="0,0,6,0" FontSize="11.5" FontWeight="SemiBold"
+                                            debug:DebugTag.Info="[WP-BESS-MODE-CHG-BTN] Manual Charge (Sole Mode Allowed to Draw GEN-001)" />
+                                    <Button x:Name="WP_BESS_MODE_DIS_BTN" Content="Manual Discharge" Command="{Binding SetBessModeCommand}" CommandParameter="DISCHARGE_FIRM"
+                                            IsEnabled="{Binding CanCommandBessNormalModes}"
+                                            Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:DISCHARGE_FIRM" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BessModeDischargeActionState}"
+                                            Padding="13,6" Margin="0,0,6,0" FontSize="11.5" FontWeight="SemiBold"
+                                            debug:DebugTag.Info="[WP-BESS-MODE-DIS-BTN] Manual Discharge Override" />
+                                    <Button x:Name="WP_BESS_MODE_BLK_BTN" Content="Islanded Black-Start" Command="{Binding SetBessModeCommand}" CommandParameter="ISLANDED_BLACK_START"
+                                            IsEnabled="{Binding CanCommandBess}"
+                                            Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:ISLANDED_BLACK_START" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BessModeBlackStartActionState}"
+                                            Padding="13,6" FontSize="11.5" FontWeight="SemiBold"
+                                            debug:DebugTag.Info="[WP-BESS-MODE-BLK-BTN] Islanded Black-Start Station Auxiliary Feed" />
+                                </WrapPanel>
+                                <TextBlock Text="Manual modes override Arbitrage. Only Manual Charge may draw from GEN-001 via BES-AUX."
+                                           FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- EMS ARBITRAGE & AUTO CHARGE RULES -->
+                        <Border x:Name="WP_BESS_EMS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
+                                debug:DebugTag.Info="[WP-BESS-EMS-CARD] EMS Arbitrage Rules, Charge Priority &amp; Upper/Lower Threshold Bands">
+                            <StackPanel>
+                                <TextBlock Text="EMS ARBITRAGE &amp; AUTO CHARGE RULES" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,2" />
+                                <TextBlock Text="Active when PCS Mode is Auto. Rate limits and thermal loop controls live on the Thermal tab."
+                                           FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,6" />
+
+                                <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,6" Margin="0,0,0,7">
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,20,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Arbitrage:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            <Button x:Name="WP_BESS_EMS_ENABLE_BTN" Content="ENABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="true"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageEnableActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_BESS_EMS_DISABLE_BTN" Content="DISABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="false"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageDisableActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Charge Source Priority:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            <Button x:Name="WP_BESS_PRIO_WIND_BTN" Content="Plant Wind First" Command="{Binding SetChargeSourcePriorityCommand}" CommandParameter="PLANT_WIND_FIRST"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding PrioWindFirstActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_BESS_PRIO_GRID_BTN" Content="Grid Override" Command="{Binding SetChargeSourcePriorityCommand}" CommandParameter="GRID_OVERRIDE"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding PrioGridOverrideActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_BESS_PRIO_ONLY_BTN" Content="Wind Only" Command="{Binding SetChargeSourcePriorityCommand}" CommandParameter="WIND_ONLY"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding PrioWindOnlyActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                </Border>
+
+                                <!-- CLEAN 2-COL STACKED UPPER / LOWER PARAMETER GRID -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="10,7">
+                                        <StackPanel>
+                                            <TextBlock Text="AUTO SOC BAND" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,5" />
+                                            <Grid Margin="0,0,0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}">
+                                                    <Run Text="Max Auto SOC % " /><Run Text="(Upper)" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                </TextBlock>
+                                                <TextBox x:Name="WP_BESS_EMS_MAX_SOC_BOX" Grid.Column="1" Text="{Binding MaxAutoSocPct, UpdateSourceTrigger=PropertyChanged}"
+                                                         IsEnabled="{Binding CanModifyBessSettings}" Width="78" FontFamily="Consolas" FontSize="12" TextAlignment="Right" Padding="6,3" />
+                                            </Grid>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}">
+                                                    <Run Text="Min Auto SOC % " /><Run Text="(Lower)" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                </TextBlock>
+                                                <TextBox x:Name="WP_BESS_EMS_FLOOR_BOX" Grid.Column="1" Text="{Binding ReserveSocFloorPct, UpdateSourceTrigger=PropertyChanged}"
+                                                         IsEnabled="{Binding CanModifyBessSettings}" Width="78" FontFamily="Consolas" FontSize="12" TextAlignment="Right" Padding="6,3" />
+                                            </Grid>
+                                        </StackPanel>
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Border x:Name="WP_BESS_RACKS_EMPTY" Visibility="{Binding BessRacksEmptyVisibility}"
-                                Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="12,10"
-                                debug:DebugTag.Info="[WP-BESS-RACKS-EMPTY] Empty-State Notice When Zero BESS Racks Are Commissioned">
-                            <TextBlock Text="No BESS racks commissioned yet. Commission Tier 1 Substation, then order sequential LFP racks under Construction... -> BESS."
-                                       FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
+
+                                    <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="10,7">
+                                        <StackPanel>
+                                            <TextBlock Text="SPOT PRICE TRIGGERS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,5" />
+                                            <Grid Margin="0,0,0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}">
+                                                    <Run Text="Discharge &gt;= $/MWh " /><Run Text="(Upper)" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                </TextBlock>
+                                                <TextBox x:Name="WP_BESS_EMS_DISCHARGE_BOX" Grid.Column="1" Text="{Binding DischargeAboveUsdPerMwh, UpdateSourceTrigger=PropertyChanged}"
+                                                         IsEnabled="{Binding CanModifyBessSettings}" Width="78" FontFamily="Consolas" FontSize="12" TextAlignment="Right" Padding="6,3" />
+                                            </Grid>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}">
+                                                    <Run Text="Charge &lt;= $/MWh " /><Run Text="(Lower)" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                </TextBlock>
+                                                <TextBox x:Name="WP_BESS_EMS_CHARGE_BOX" Grid.Column="1" Text="{Binding ChargeBelowUsdPerMwh, UpdateSourceTrigger=PropertyChanged}"
+                                                         IsEnabled="{Binding CanModifyBessSettings}" Width="78" FontFamily="Consolas" FontSize="12" TextAlignment="Right" Padding="6,3" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,6,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding EmsFooterReadout}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <Button x:Name="WP_BESS_EMS_APPLY_BTN" Grid.Column="2" Content="Update Rules" Command="{Binding ApplyEmsRulesCommand}"
+                                                IsEnabled="{Binding CanModifyBessSettings}"
+                                                Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:APPLY_EMS_RULES" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEmsRulesActionState}"
+                                                FontWeight="SemiBold" Padding="14,5"
+                                                debug:DebugTag.Info="[WP-BESS-EMS-APPLY-BTN] Update EMS Arbitrage Rules" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
-                </Border>
+                </TabItem>
 
-                <!-- RIGID 4-TIER OT/SCADA: BESS CONTROLLERS -->
-                <Border x:Name="WP_BESS_CONTROLLERS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12"
-                        debug:DebugTag.Info="[WP-BESS-CONTROLLERS-CARD] Tracked Tier-3 BESS PLCs, RTUs &amp; Rack I/O Modules">
-                    <StackPanel>
-                        <TextBlock Text="COMPONENTS DETAIL, PLCs, RTUs" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
-                        <ItemsControl x:Name="WP_BESS_CONTROLLERS_LIST" ItemsSource="{Binding BessControllers}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="1" CornerRadius="0" Padding="8,6" Margin="0,0,0,6">
+                <!-- ==================== TAB 2: THERMAL (INTERNAL SCROLL) ==================== -->
+                <TabItem Header="Thermal">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,6,6,0">
+                        <StackPanel>
+                            <!-- 4 DEDICATED THERMAL HERO METRICS -->
+                            <UniformGrid Columns="4" Margin="-4,0,-4,7">
+                                <Border Background="{Binding ThermalHeroTempBgBrush}" BorderBrush="{Binding ThermalHeroTempBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="PEAK / AVG RACK TEMP" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroTempValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroTempSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{Binding ThermalHeroLoopBgBrush}" BorderBrush="{Binding ThermalHeroLoopBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="THERMAL LOOP &amp; MODE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroLoopValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroLoopSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{Binding ThermalHeroRteBgBrush}" BorderBrush="{Binding ThermalHeroRteBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="LIVE THERMAL RTE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroRteValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroRteSub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{Binding ThermalHeroSafetyBgBrush}" BorderBrush="{Binding ThermalHeroSafetyBorderBrush}" BorderThickness="1" Padding="9,5" Margin="4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="SAFETY &amp; OFF-GASSING" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroSafetyValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding BessHeroSafetyValueBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ThermalHeroSafetySub}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <!-- CONSOLIDATED THERMAL MANAGEMENT, RATE LIMITS & LOOP MODE -->
+                            <Border x:Name="WP_BESS_THERMAL_MGMT_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,7"
+                                    debug:DebugTag.Info="[WP-BESS-THERMAL-MGMT-CARD] Consolidated Thermal Management, Charge/Discharge Caps, Pause &amp; Loop Mode">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="THERMAL MANAGEMENT &amp; RATE LIMITS" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Thermal Management:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            <Button x:Name="WP_BESS_TM_ENABLE_BTN" Content="ENABLE" Command="{Binding SetThermalManagementEnabledCommand}" CommandParameter="true"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ThermalMgmtEnableActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_BESS_TM_DISABLE_BTN" Content="DISABLE" Command="{Binding SetThermalManagementEnabledCommand}" CommandParameter="false"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ThermalMgmtDisableActionState}"
+                                                    FontWeight="SemiBold" FontSize="11" Padding="10,4" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="When enabled, Charge/Discharge caps and Thermal Auto-Pause apply across Auto, Manual Charge, and Manual Discharge (Islanded Black-Start exempt from soft pause). Cold-Charge Lockout (&lt; 5 °C) and hard BMS lockout (55 °C) always protect hardware."
+                                               FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="12,9">
+                                            <StackPanel>
+                                                <TextBlock Text="INDEPENDENT RATE LIMITS (C-RATE CAP)" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,7" />
+                                                <Grid Margin="0,0,0,7">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}">
+                                                        <Run Text="Max Charge Rate " /><Run Text="(Upper)" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    </TextBlock>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                        <Button Content="25%" Command="{Binding SetMaxChargePowerPctCommand}" CommandParameter="25" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ChgCap25ActionState}" Padding="7,3" FontSize="11" Margin="0,0,3,0" />
+                                                        <Button Content="50%" Command="{Binding SetMaxChargePowerPctCommand}" CommandParameter="50" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ChgCap50ActionState}" Padding="7,3" FontSize="11" Margin="0,0,3,0" />
+                                                        <Button Content="75%" Command="{Binding SetMaxChargePowerPctCommand}" CommandParameter="75" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ChgCap75ActionState}" Padding="7,3" FontSize="11" Margin="0,0,3,0" />
+                                                        <Button Content="100%" Command="{Binding SetMaxChargePowerPctCommand}" CommandParameter="100" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ChgCap100ActionState}" Padding="7,3" FontSize="11" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}">
+                                                        <Run Text="Max Discharge Rate " /><Run Text="(Lower)" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    </TextBlock>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                        <Button Content="25%" Command="{Binding SetMaxDischargePowerPctCommand}" CommandParameter="25" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DisCap25ActionState}" Padding="7,3" FontSize="11" Margin="0,0,3,0" />
+                                                        <Button Content="50%" Command="{Binding SetMaxDischargePowerPctCommand}" CommandParameter="50" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DisCap50ActionState}" Padding="7,3" FontSize="11" Margin="0,0,3,0" />
+                                                        <Button Content="75%" Command="{Binding SetMaxDischargePowerPctCommand}" CommandParameter="75" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DisCap75ActionState}" Padding="7,3" FontSize="11" Margin="0,0,3,0" />
+                                                        <Button Content="100%" Command="{Binding SetMaxDischargePowerPctCommand}" CommandParameter="100" IsEnabled="{Binding CanModifyBessSettings}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DisCap100ActionState}" Padding="7,3" FontSize="11" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="12,9">
+                                            <StackPanel>
+                                                <TextBlock Text="THERMAL PAUSE &amp; SAFETY BOUNDS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,7" />
+                                                <Grid Margin="0,0,0,7">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Text="Thermal Auto-Pause °C" />
+                                                    <TextBox x:Name="WP_BESS_THERM_PAUSE_BOX" Grid.Column="1" Text="{Binding ThermalAutoPauseTempC, UpdateSourceTrigger=PropertyChanged}"
+                                                             IsEnabled="{Binding CanModifyBessSettings}" Width="78" FontFamily="Consolas" FontSize="12" TextAlignment="Right" Padding="6,3" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Text="Resume / Cold / Hard Lock:" />
+                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Text="{Binding ThermalResumeBoundsText}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- CONSOLIDATED BESS THERMAL LOOP MODE SUB-ROW (ZERO EXPLANATORY MODE NOTES) -->
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="10,6" Margin="0,7,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="BESS THERMAL LOOP MODE:" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <Button x:Name="WP_BESS_LOOP_MAX_BTN" Content="Maximum" Command="{Binding SetThermalLoopModeCommand}" CommandParameter="MAXIMUM"
+                                                        IsEnabled="{Binding CanModifyBessSettings}"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LoopModeMaxActionState}"
+                                                        FontWeight="SemiBold" FontSize="11" Padding="11,4" Margin="0,0,5,0" />
+                                                <Button x:Name="WP_BESS_LOOP_AUTO_BTN" Content="Auto / Run" Command="{Binding SetThermalLoopModeCommand}" CommandParameter="AUTO_RUN"
+                                                        IsEnabled="{Binding CanModifyBessSettings}"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LoopModeAutoActionState}"
+                                                        FontWeight="SemiBold" FontSize="11" Padding="11,4" Margin="0,0,5,0" />
+                                                <Button x:Name="WP_BESS_LOOP_OFF_BTN" Content="Idle / Off" Command="{Binding SetThermalLoopModeCommand}" CommandParameter="IDLE_OFF"
+                                                        IsEnabled="{Binding CanModifyBessSettings}"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LoopModeOffActionState}"
+                                                        FontWeight="SemiBold" FontSize="11" Padding="11,4" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding ThermalLoopAuxReadout}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,6,0,0">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="12" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding ThermalFooterReadout}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <Button x:Name="WP_BESS_THERM_APPLY_BTN" Grid.Column="2" Content="Update Thermal Rules" Command="{Binding ApplyThermalRulesCommand}"
+                                                    IsEnabled="{Binding CanModifyBessSettings}"
+                                                    Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="14,5"
+                                                    debug:DebugTag.Info="[WP-BESS-THERM-APPLY-BTN] Update BESS Thermal Management &amp; Loop Rules" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SCALABLE LIVE RACK THERMAL MONITOR (ONE FULL-WIDTH ROW PER RACK) -->
+                            <Border x:Name="WP_BESS_THERMAL_RACKS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12"
+                                    debug:DebugTag.Info="[WP-BESS-THERMAL-RACKS-CARD] Scalable Per-Rack Thermal Monitor Rows">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="LIVE RACK THERMAL MONITOR" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="One row per commissioned rack • Electrical &amp; health on Controllers tab" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ItemsControl x:Name="WP_BESS_THERMAL_RACKS_LIST" ItemsSource="{Binding ThermalRacks}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1" Padding="11,9" Margin="0,0,0,7">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="168" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="12" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="0,0,10,0" VerticalAlignment="Center">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding RackId}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                                <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" />
+                                                                <TextBlock Text="{Binding ControllerBadgeText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <UniformGrid Grid.Column="1" Columns="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis"><Run Text="Rack Temp: " /><Run Text="{Binding RackTempText, Mode=OneWay}" Foreground="{Binding RackTempBrush}" FontWeight="Bold" /></TextBlock>
+                                                            <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis"><Run Text="Peak / Min: " /><Run Text="{Binding PeakMinText, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" FontWeight="SemiBold" /></TextBlock>
+                                                            <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis"><Run Text="Rise (ΔT): " /><Run Text="{Binding RiseDeltaText, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" FontWeight="SemiBold" /></TextBlock>
+                                                            <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis"><Run Text="Loop: " /><Run Text="{Binding LoopStatusText, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" FontWeight="SemiBold" /></TextBlock>
+                                                            <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis"><Run Text="DC/AC Inverter: " /><Run Text="{Binding InverterTempText, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" FontWeight="SemiBold" /></TextBlock>
+                                                            <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis"><Run Text="AC/DC Charger: " /><Run Text="{Binding ChargerTempText, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" FontWeight="SemiBold" /></TextBlock>
+                                                        </UniformGrid>
+                                                        <Button Grid.Column="3" Content="Sensors" Tag="{Binding}" Click="ThermalRackSensorsButton_Click"
+                                                                Style="{StaticResource ScadaButtonStyle}" MinWidth="68" Padding="10,4" VerticalAlignment="Center"
+                                                                debug:DebugTag.Info="[WP-BESS-THERM-RACK-SENSORS-BTN] Jump To Filtered Sensors For This BESS Rack" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border Visibility="{Binding BessRacksEmptyVisibility}" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="12,10">
+                                        <TextBlock Text="No BESS racks commissioned yet." FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ==================== TAB 3: CONTROLLERS (INTERNAL SCROLL) ==================== -->
+                <TabItem Header="Controllers">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,8,6,0">
+                        <Border x:Name="WP_BESS_RACKS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12"
+                                debug:DebugTag.Info="[WP-BESS-RACKS-CARD] Unified Master BMS PLC, Yard Controllers &amp; Commissioned LFP Racks">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="BESS MASTER CONTROLLERS &amp; COMMISSIONED LFP RACKS" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="4-Tier OT/SCADA: BES-001 → Tier-3 Controllers → Sensors" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <!-- PINNED ROW 0: MASTER BMS PLC WITH INTERNAL CHARGE SOURCE ATS -->
+                                <Border x:Name="WP_BESS_MASTER_BMS_ROW" DataContext="{Binding MasterBmsItem}"
+                                        Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1" Padding="12,9" Margin="0,0,0,8"
+                                        debug:DebugTag.Info="[WP-BESS-MASTER-BMS-ROW] Pinned Master BMS PLC Row With Internal Charge Source ATS">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <WrapPanel>
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,8,0" />
+                                                <TextBlock Text="{Binding BadgeText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding BadgeBrush}" VerticalAlignment="Center" />
+                                            </WrapPanel>
+                                            <WrapPanel Margin="0,6,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="INTERNAL CHARGE SOURCE ATS:" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <Border>
+                                                    <Border.Style>
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AtsChipBorderStyle}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding AtsWindLit}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="PLANT WIND" FontFamily="Consolas" FontSize="10" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding AtsWindLit}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                                <Border>
+                                                    <Border.Style>
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AtsChipBorderStyle}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding AtsGridLit}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
+                                                                    <Setter Property="Background" Value="#0E2A3F" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="GRID IMPORT" FontFamily="Consolas" FontSize="10" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding AtsGridLit}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                                <Border>
+                                                    <Border.Style>
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AtsChipBorderStyle}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding AtsDieselLit}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaWarningBrush}" />
+                                                                    <Setter Property="Background" Value="#2B210B" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="DIESEL (MANUAL)" FontFamily="Consolas" FontSize="10" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding AtsDieselLit}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaWarningBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                                <Border>
+                                                    <Border.Style>
+                                                        <Style TargetType="Border" BasedOn="{StaticResource AtsChipBorderStyle}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding AtsStandbyLit}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="STANDBY" FontFamily="Consolas" FontSize="10" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding AtsStandbyLit}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding MetricsSummary}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Sensors" Tag="{Binding}" Click="MasterBmsSensorsButton_Click"
+                                                Style="{StaticResource ScadaButtonStyle}" MinWidth="68" Padding="10,4" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- ROW 1: COMPACT 2-COLUMN YARD CONTROLLERS STRIP -->
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" DataContext="{Binding BessPcsControllerItem}" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="10,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0">
                                                 <WrapPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,8,0" />
-                                                    <TextBlock Text="{Binding BadgeText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding BadgeBrush}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding BadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding BadgeBrush}" VerticalAlignment="Center" />
                                                 </WrapPanel>
                                                 <TextBlock Text="{Binding DetailLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                                             </StackPanel>
                                             <Button Grid.Column="2" Content="Sensors" Tag="{Binding}" Click="ControllerSensorsButton_Click"
-                                                    Style="{StaticResource ScadaButtonStyle}" Padding="10,4" VerticalAlignment="Center"
-                                                    debug:DebugTag.Info="[WP-BESS-CTRL-SENSORS-BTN] Jump To Filtered WP-TAB-SENSORS For This Tracked BESS OT Controller" />
+                                                    Style="{StaticResource ScadaButtonStyle}" MinWidth="68" Padding="10,4" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Border x:Name="WP_BESS_CONTROLLERS_EMPTY" Visibility="{Binding BessControllersEmptyVisibility}"
-                                Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="12,10">
-                            <TextBlock Text="No BESS controllers installed." FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
-                        </Border>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                                    <Border Grid.Column="2" DataContext="{Binding BessSafetyControllerItem}" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="10,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding BadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding BadgeBrush}" VerticalAlignment="Center" />
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding DetailLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="Sensors" Tag="{Binding}" Click="ControllerSensorsButton_Click"
+                                                    Style="{StaticResource ScadaButtonStyle}" MinWidth="68" Padding="10,4" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
 
-        <!-- FOOTER -->
-        <Border x:Name="WP_BESS_CTRL_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,10,0,0"
-                debug:DebugTag.Info="[WP-BESS-CTRL-FOOTER] BESS Console Command Status Feedback &amp; Close">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <controls:ScadaStatusBar x:Name="WP_BESS_CTRL_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" MessageForegroundOverride="{Binding StatusBrush}" VerticalAlignment="Center"
-                                         debug:DebugTag.Info="[WP-BESS-CTRL-STATUS-BAR] BESS Energy Storage Live Command Status Bar" />
-                <Button x:Name="WP_BESS_CTRL_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
-                        debug:DebugTag.Info="[WP-BESS-CTRL-CLOSE-BTN] Close BESS Energy Storage &amp; Arbitrage Console" />
-            </Grid>
-        </Border>
-    </Grid>
+                                <!-- ROWS 2..N: COMMISSIONED LFP RACKS (ELECTRICAL, HEALTH, EFFICIENCY + SINGLE CURRENT TEMP) -->
+                                <Grid Margin="0,2,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding CommissionedRacksHeaderLabel}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    <TextBlock Grid.Column="1" Text="Usable Energy Reflects Cell-Health Fade (Full Life: 6,000 Thermal Cycles)" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                </Grid>
+                                <ItemsControl x:Name="WP_BESS_RACKS_LIST" ItemsSource="{Binding Racks}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1" Padding="11,9" Margin="0,0,0,7">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="168" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="12" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="0,0,10,0" VerticalAlignment="Center">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding RackId}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                            <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding ControllerBadgeText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <UniformGrid Grid.Column="1" Columns="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding RateLine}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding EnergyLine}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding BusAndRteLine}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding TempLine}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding HealthCycleLine}" FontFamily="Consolas" FontSize="11.5" Foreground="{Binding StatusBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding DeltaMvLine}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2" TextTrimming="CharacterEllipsis" />
+                                                    </UniformGrid>
+                                                    <Button Grid.Column="3" Content="Sensors" Tag="{Binding}" Click="RackSensorsButton_Click"
+                                                            Style="{StaticResource ScadaButtonStyle}" MinWidth="68" Padding="10,4" VerticalAlignment="Center"
+                                                            debug:DebugTag.Info="[WP-BESS-CTRL-SENSORS-BTN] Jump To Filtered WP-TAB-SENSORS For This BESS Rack" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border x:Name="WP_BESS_RACKS_EMPTY" Visibility="{Binding BessRacksEmptyVisibility}"
+                                        Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="12,10">
+                                    <TextBlock Text="No BESS racks commissioned yet. Commission Tier 1 Substation, then order sequential LFP racks under Construction... -> BESS."
+                                               FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+
+            <!-- FOOTER -->
+            <Border x:Name="WP_BESS_CTRL_FOOTER" Grid.Row="3" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,6" Margin="0,6,0,0"
+                    debug:DebugTag.Info="[WP-BESS-CTRL-FOOTER] BESS Console Command Status Feedback &amp; Close">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <controls:ScadaStatusBar x:Name="WP_BESS_CTRL_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" MessageForegroundOverride="{Binding StatusBrush}" VerticalAlignment="Center"
+                                             debug:DebugTag.Info="[WP-BESS-CTRL-STATUS-BAR] BESS Energy Storage Live Command Status Bar" />
+                    <Button x:Name="WP_BESS_CTRL_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
+                            debug:DebugTag.Info="[WP-BESS-CTRL-CLOSE-BTN] Close BESS Energy Storage &amp; Arbitrage Console" />
+                </Grid>
+            </Border>
+        </Grid>
     </DockPanel>
 </Window>

@@ -14,6 +14,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class Bl149UiSyncAndGatingTests
 {
     private static async Task<SimulationSessionHost> CreateSessionAsync(string mapId = "texas-high-plains", ulong seed = 149001UL)

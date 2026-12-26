@@ -77,7 +77,11 @@ public sealed class Wave3MarketDemandCurtailmentTests
             bessSocPct: 40.0,
             minutesPerTick: 10);
 
-        // Enable EMS Auto-Arbitrage with charge threshold at $5/MWh so negative prices immediately route wind to BESS.
+        // Enable unified Auto mode and EMS Arbitrage rules with charge threshold at $5/MWh so negative prices immediately route wind to BESS.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "cmd-neg-mode", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.SET_BESS_PCS_MODE,
+            new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.AUTO_PLANT_BALANCE) }));
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-neg-ems", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
             CommandType.SET_BESS_EMS_RULES,
@@ -102,7 +106,8 @@ public sealed class Wave3MarketDemandCurtailmentTests
 
         var endPlant = orch.CurrentState.PlantBessGrid;
         Assert.True(endPlant.SpotPriceUsdPerMwh < 0.0, $"Expected negative overnight SPP spot price, got ${endPlant.SpotPriceUsdPerMwh:F2}/MWh");
-        Assert.Equal(BessPcsMode.CHARGE_ARBITRAGE, endPlant.BessPcsMode);
+        Assert.Equal(BessPcsMode.AUTO_PLANT_BALANCE, endPlant.BessPcsMode);
+        Assert.Equal(BessAutoBalanceSubState.CHARGING, endPlant.AutoBalanceSubState);
         Assert.True(endPlant.BessSocPct > initialSoc + 2.0, $"Expected BESS to charge during negative-price wind surge ({initialSoc:F1}% -> {endPlant.BessSocPct:F1}%)");
         Assert.True(endPlant.BessSohPct < initialSoh, "Expected cycling SoH wear from BESS charge operation");
         Assert.Equal(24, endPlant.SafeForecast24h.Count);
@@ -181,6 +186,10 @@ public sealed class Wave3MarketDemandCurtailmentTests
             bessSocPct: 35.0,
             minutesPerTick: 10);
 
+        orch.EnqueueCommand(new CommandEnvelope(
+            "cmd-ems-cap-mode", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.SET_BESS_PCS_MODE,
+            new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.AUTO_PLANT_BALANCE) }));
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-ems-cap", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
             CommandType.SET_BESS_EMS_RULES,

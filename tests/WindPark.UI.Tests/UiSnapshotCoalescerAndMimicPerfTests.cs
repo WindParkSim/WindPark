@@ -21,6 +21,7 @@ using Xunit.Abstractions;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class UiSnapshotCoalescerAndMimicPerfTests
 {
     private readonly ITestOutputHelper _output;

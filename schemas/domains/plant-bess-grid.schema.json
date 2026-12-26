@@ -117,13 +117,41 @@
         "isolated": { "type": "boolean" },
         "lotoLocked": { "type": "boolean" },
         "autoArbitrageEnabled": { "type": "boolean" },
-        "chargeBelowUsdPerMwh": { "type": "number" },
-        "dischargeAboveUsdPerMwh": { "type": "number" },
+        "chargeBelowUsdPerMwh": { "type": "number", "default": 6.0 },
+        "dischargeAboveUsdPerMwh": { "type": "number", "default": 70.0 },
         "reserveSocFloorPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "maxAutoSocPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "default": 90.0 },
+        "autoChargeSourcePriority": {
+          "type": "string",
+          "enum": ["PLANT_WIND_FIRST", "GRID_OVERRIDE", "WIND_ONLY"],
+          "default": "PLANT_WIND_FIRST"
+        },
+        "thermalManagementEnabled": { "type": "boolean", "default": true },
+        "maxChargePowerPct": { "type": "number", "minimum": 25, "maximum": 100, "default": 100 },
+        "maxDischargePowerPct": { "type": "number", "minimum": 25, "maximum": 100, "default": 100 },
+        "thermalAutoPauseTempC": { "type": "number", "minimum": 28, "maximum": 50, "default": 40 },
+        "thermalLoopMode": {
+          "type": "string",
+          "enum": ["MAXIMUM", "AUTO_RUN", "IDLE_OFF"],
+          "default": "AUTO_RUN"
+        },
+        "thermalLoopState": {
+          "type": "string",
+          "enum": ["OFF", "STANDBY", "COOLING", "HEATING", "FAULT"],
+          "default": "STANDBY"
+        },
+        "thermalLoopLoadKw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "default": 0 },
+        "thermalAutoPaused": { "type": "boolean", "default": false },
+        "coldChargeLockoutActive": { "type": "boolean", "default": false },
+        "activeChargeSource": {
+          "type": "string",
+          "enum": ["NONE", "PLANT_WIND", "GRID_IMPORT", "WIND_AND_GRID", "DIESEL_MANUAL"],
+          "default": "NONE"
+        },
         "hvacFaulted": { "type": "boolean" },
         "thermalLockoutActive": { "type": "boolean" },
         "offGasDetected": { "type": "boolean" },
-        "roundTripEfficiencyRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "roundTripEfficiencyRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio", "description": "Live symmetric temperature-dependent BESS round-trip efficiency ratio (0.90 in 18-25 °C sweet spot down to 0.85 at <= 0 °C or >= 48 °C; +0.02 additive bonus with BESS_PCS_EFFICIENCY)." },
         "containerCount": { "type": "integer", "minimum": 0 },
         "unitEnergyMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "footprintAcres": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },

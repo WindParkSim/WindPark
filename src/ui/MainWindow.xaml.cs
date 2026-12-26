@@ -1160,6 +1160,12 @@ public partial class MainWindow : Window
             Owner = this
         };
         ControlRoomKeyboardShortcuts.AttachToChildWindow(_bessControlsWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        UiWalkthroughCoordinator.AttachOnFirstOpen(
+            _bessControlsWindow,
+            UiWalkthroughCatalog.BessControlsSurfaceId,
+            _session,
+            _audioService.SettingsStore,
+            onBeforeStepDisplay: _bessControlsWindow.ApplyWalkthroughStepAction);
         _bessControlsWindow.Closed += (_, _) => _bessControlsWindow = null;
         _bessControlsWindow.Show();
     }

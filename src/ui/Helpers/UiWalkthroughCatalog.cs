@@ -25,6 +25,7 @@ public static class UiWalkthroughCatalog
     public const string MainConsoleSurfaceId = "main-console";
     public const string TurbineDetailSurfaceId = "turbine-detail";
     public const string BessSwitchyardSurfaceId = "bess-switchyard";
+    public const string BessControlsSurfaceId = "bess-controls";
     public const string DispatchConsoleSurfaceId = "dispatch-console";
     public const string FarmExpansionSurfaceId = "farm-expansion";
     public const string FleetPoliciesSurfaceId = "fleet-policies";
@@ -39,6 +40,9 @@ public static class UiWalkthroughCatalog
     public const string ActionShowFeatherPoliciesTab = "SHOW_GFEATH_POLICIES_TAB";
     public const string ActionShowFeatherProfilesTab = "SHOW_GFEATH_PROFILES_TAB";
     public const string ActionShowFeatherMatrixTab = "SHOW_GFEATH_MATRIX_TAB";
+    public const string ActionShowBessChargeControlTab = "SHOW_BESS_CHARGE_CONTROL_TAB";
+    public const string ActionShowBessThermalTab = "SHOW_BESS_THERMAL_TAB";
+    public const string ActionShowBessControllersTab = "SHOW_BESS_CONTROLLERS_TAB";
 
     public const string WelcomeAlarmEventId = "scada-welcome-online";
     public const string WelcomeAlarmCode = "SCADA-100";
@@ -155,6 +159,29 @@ public static class UiWalkthroughCatalog
                     "WP_BESS_SWITCHYARD_CARD",
                     "Breakers, Control-Power Lamps, 3-Mode Units & LOTO",
                     "Each LED lamp confirms sensor-verified closing coil power before a breaker can close. Use the 3-mode selector on UPS-001 and GEN-001, open breakers before engaging LOTO, and click Sensors on any row to inspect its controller readings.")
+            ]),
+
+        new(
+            SurfaceId: BessControlsSurfaceId,
+            DisplayName: "BESS Energy Storage Console",
+            TargetXamlFile: "BessControlsWindow.xaml",
+            Steps:
+            [
+                new(
+                    "WP_BESS_EMS_CARD",
+                    "PCS Mode & Arbitrage Rules",
+                    "Choose Auto to run your arbitrage rules or wind-surplus capture. Set charge source priority, upper and lower SoC band, and spot price triggers ($6 charge / $70 discharge default), then click Update Rules.",
+                    StepActionId: ActionShowBessChargeControlTab),
+                new(
+                    "WP_BESS_THERMAL_MGMT_CARD",
+                    "Thermal Loop, Heating & Rate Limits",
+                    "Thermal Management defaults enabled on Auto and Manual modes. Set Charge and Discharge caps, the pause ceiling, and Thermal Loop Mode (Maximum, Auto / Run, or Idle / Off) for active cooling and winter heating.",
+                    StepActionId: ActionShowBessThermalTab),
+                new(
+                    "WP_BESS_RACKS_CARD",
+                    "Master BMS, Charge ATS & LFP Racks",
+                    "Check the Master BMS row to verify the active internal charge source and live round-trip efficiency. Review each commissioned rack below and click Sensors on any controller or rack to inspect its instrumentation.",
+                    StepActionId: ActionShowBessControllersTab)
             ]),
 
         new(

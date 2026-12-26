@@ -34,7 +34,11 @@ public sealed class Wave2BessBlackStartTests
 
         await using var orch = new SimulationOrchestrator(50101UL, 10, world, engines, enforceWallClockWatchdog: false);
 
-        // Enable EMS Auto-Arbitrage with wide charge threshold so current spot price triggers CHARGE_ARBITRAGE.
+        // Enable unified Auto mode and EMS Arbitrage rules with wide charge threshold so current spot price triggers charging.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "cmd-mode-auto", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.SET_BESS_PCS_MODE,
+            new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.AUTO_PLANT_BALANCE) }));
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-ems-1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
             CommandType.SET_BESS_EMS_RULES,
@@ -52,10 +56,11 @@ public sealed class Wave2BessBlackStartTests
             await orch.StepTickAsync();
         }
 
-        Assert.Equal(BessPcsMode.CHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(BessPcsMode.AUTO_PLANT_BALANCE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(BessAutoBalanceSubState.CHARGING, orch.CurrentState.PlantBessGrid.AutoBalanceSubState);
         Assert.True(orch.CurrentState.PlantBessGrid.BessSocPct > startSoc, "Expected EMS Auto-Arbitrage to charge BESS below threshold");
 
-        // Now lower discharge threshold below current spot price -> switches automatically to DISCHARGE_ARBITRAGE!
+        // Now lower discharge threshold below current spot price -> switches automatically to discharging!
         double chargedSoc = orch.CurrentState.PlantBessGrid.BessSocPct;
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-ems-2", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
@@ -73,7 +78,8 @@ public sealed class Wave2BessBlackStartTests
             await orch.StepTickAsync();
         }
 
-        Assert.Equal(BessPcsMode.DISCHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(BessPcsMode.AUTO_PLANT_BALANCE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(BessAutoBalanceSubState.DISCHARGING, orch.CurrentState.PlantBessGrid.AutoBalanceSubState);
         Assert.True(orch.CurrentState.PlantBessGrid.BessSocPct < chargedSoc, "Expected EMS Auto-Arbitrage to discharge BESS above threshold");
     }
 

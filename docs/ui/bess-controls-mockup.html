@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA - BESS Master Controls, Thermal &amp; Controllers Mock-Up (Rev 4)</title>
+<style>
+  :root {
+    --bg: #0B1016;
+    --panel: #131B24;
+    --panel-alt: #1A2430;
+    --recessed: #0E151E;
+    --menu-bg: #101720;
+    --menu-drop: #141D28;
+    --border: #263445;
+    --border-minor: #1F2C3B;
+    --btn-bg: #1E2A38;
+    --btn-border: #33465C;
+    --btn-hover-bg: #29394C;
+    --btn-hover-border: #4B637E;
+    --text: #E6EDF3;
+    --text-bright: #F8FAFC;
+    --muted: #8B9EB0;
+    --muted-dim: #64748B;
+    --teal: #2DD4BF;
+    --teal-bg: #164E56;
+    --amber: #F59E0B;
+    --amber-bg: #2B210B;
+    --red: #F43F5E;
+    --red-bg: #2E141B;
+    --sky: #38BDF8;
+    --sky-bg: #0E2A3F;
+    --loto: #9CA3AF;
+    --loto-bg: #20252D;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #06090D;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .mono {
+    font-family: "Consolas", "Cascadia Mono", "SFMono-Regular", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Mock-up toolbar (outside simulated SCADA windows) */
+  .mockup-bar {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    background: #0A0F16;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  .mockup-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .mockup-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: 0.4px;
+  }
+  .mockup-subtitle { font-size: 11px; color: var(--muted); }
+  .scenario-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .scenario-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-right: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  /* SCADA Button Taxonomy */
+  .btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    cursor: pointer;
+    border-radius: 0;
+    transition: background 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn.active-choice {
+    border-color: var(--teal);
+    border-width: 1.5px;
+    background: #142F36;
+    color: var(--text-bright);
+  }
+  .btn.active-amber {
+    border-color: var(--amber);
+    border-width: 1.5px;
+    background: var(--amber-bg);
+    color: #FDE68A;
+  }
+  .btn.active-sky {
+    border-color: var(--sky);
+    border-width: 1.5px;
+    background: var(--sky-bg);
+    color: #E0F2FE;
+  }
+  .btn.active-loto {
+    border-color: var(--loto);
+    border-width: 1.5px;
+    background: var(--loto-bg);
+    color: #CBD5E1;
+  }
+  .btn-compact { font-size: 11px; padding: 4px 10px; }
+  .btn-sensors { font-size: 11px; padding: 4px 10px; min-width: 68px; }
+  .btn-close { min-width: 100px; padding: 6px 14px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; }
+
+  /* Layout stage */
+  .stage {
+    padding: 18px 20px 42px;
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .surface-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .surface-caption {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .surface-caption span.dim {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--muted-dim);
+  }
+
+  /* Simulated WPF Window */
+  .wpf-window {
+    width: 1020px;
+    max-width: 100%;
+    background: var(--bg);
+    border: 1px solid #33465C;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  }
+  .wpf-titlebar {
+    height: 28px;
+    background: #0E141C;
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* ScadaWindowMenuBar (File, View, Help — Tabs live inside View) */
+  .wpf-menubar {
+    height: 28px;
+    background: var(--menu-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 4px;
+    display: flex;
+    align-items: stretch;
+    font-size: 11.5px;
+    color: var(--text);
+    position: relative;
+    z-index: 40;
+    user-select: none;
+  }
+  .menu-root { position: relative; display: flex; align-items: stretch; }
+  .menu-trigger {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11.5px;
+    padding: 0 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+  .menu-trigger:hover,
+  .menu-root.open .menu-trigger {
+    background: var(--btn-bg);
+    border-color: var(--btn-border);
+    color: var(--text-bright);
+  }
+  .menu-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 244px;
+    background: var(--menu-drop);
+    border: 1px solid #33465C;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
+    padding: 3px 0;
+    z-index: 60;
+  }
+  .menu-root.open .menu-dropdown { display: block; }
+  .menu-item {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11.5px;
+    padding: 6px 10px 6px 7px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .menu-item:hover { background: var(--teal-bg); color: var(--text-bright); }
+  .menu-gutter { display: flex; align-items: center; justify-content: center; width: 18px; height: 16px; font-size: 11px; color: var(--muted); }
+  .radio-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); display: inline-block; }
+  .radio-ring { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--muted-dim); display: inline-block; }
+  .menu-shortcut { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); padding-left: 16px; }
+  .menu-sep { height: 1px; background: var(--border); margin: 3px 0; }
+
+  .wpf-body {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Compact Pinned Header */
+  .compact-header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .win-title { font-size: 14.5px; font-weight: 700; color: var(--text-bright); letter-spacing: 0.4px; margin: 0; }
+  .win-subtitle { font-size: 10.5px; color: var(--muted); margin: 2px 0 0; }
+  .status-pill {
+    background: var(--recessed);
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    padding: 4px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .status-pill.warn { border-color: var(--amber); color: var(--amber); }
+  .status-pill.sky { border-color: var(--sky); color: var(--sky); }
+  .status-pill.loto { border-color: var(--loto); color: var(--loto); }
+
+  /* Reserved Fixed-Height Banner Slot (prevents window jump when toggling warnings) */
+  .isolation-banner {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--amber);
+    padding: 7px 10px;
+    font-size: 10.5px;
+    color: var(--amber);
+  }
+  .isolation-banner.visible { display: block; }
+  .isolation-banner.sky { border-color: var(--sky); color: #BAE6FD; background: var(--sky-bg); }
+  .isolation-banner.loto { border-color: var(--loto); color: #CBD5E1; background: var(--loto-bg); }
+
+  /* Tab Strip (Zero Badges) */
+  .tab-strip {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--border);
+    background: #0D141C;
+    padding: 4px 4px 0;
+  }
+  .tab-btn {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    color: var(--muted);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 18px;
+    cursor: pointer;
+    position: relative;
+    top: 1px;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--btn-bg); }
+  .tab-btn.active {
+    background: var(--panel);
+    color: var(--teal);
+    border-color: var(--border);
+    border-top: 2px solid var(--teal);
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+
+  /* Locked Viewport Height matching Charge Control Tab (other tabs scroll inside) */
+  .tab-viewport {
+    height: 446px;
+    position: relative;
+  }
+  .tab-panel {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .tab-panel.active { display: flex; }
+  .tab-panel.no-scroll { overflow-y: hidden; padding-right: 0; }
+  .tab-panel::-webkit-scrollbar { width: 8px; }
+  .tab-panel::-webkit-scrollbar-track { background: #0C1219; border: 1px solid var(--border-minor); }
+  .tab-panel::-webkit-scrollbar-thumb { background: #2A3A4E; border: 1px solid #3A4F68; }
+  .tab-panel::-webkit-scrollbar-thumb:hover { background: #3A4F68; }
+
+  /* Card Styles (exception-only outer borders) */
+  .card { background: var(--panel); border: 1px solid var(--border); padding: 12px; flex-shrink: 0; }
+  .card.warn-border { border-color: var(--amber); background: #181713; }
+  .card.loto-border { border-color: var(--loto); background: #171B21; }
+  .card-header {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--teal);
+    margin: 0 0 3px 0;
+  }
+  .card-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .card-sub { font-size: 10.5px; color: var(--muted); margin: 0 0 9px 0; }
+
+  /* 4-Tile Hero Grid (per-tab) */
+  .hero-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex-shrink: 0; }
+  .hero-tile {
+    background: var(--recessed);
+    border: 1px solid #29394C;
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .hero-tile.warn { border-color: var(--amber); background: var(--amber-bg); }
+  .hero-tile.crit { border-color: var(--red); background: var(--red-bg); }
+  .hero-tile.loto { border-color: var(--loto); background: var(--loto-bg); }
+  .hero-tile.sky { border-color: var(--sky); background: var(--sky-bg); }
+  .hero-label { font-size: 9.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero-value { font-size: 13.5px; font-weight: 700; color: var(--text); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero-sub { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* PCS Mode Bar */
+  .mode-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .mode-btn { padding: 6px 13px; font-size: 11.5px; }
+  .mode-note { font-size: 10.5px; color: var(--muted); margin-top: 6px; }
+
+  /* Parameter Boxes (2-col stacked Upper/Lower) */
+  .ems-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-minor);
+    margin-bottom: 10px;
+  }
+  .control-group { display: flex; align-items: center; gap: 6px; }
+  .control-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .params-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .param-box { background: var(--recessed); border: 1px solid var(--border-minor); padding: 9px 12px; }
+  .param-box-title { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; color: var(--muted); margin-bottom: 7px; }
+  .param-stack { display: flex; flex-direction: column; gap: 7px; }
+  .param-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .param-row label { font-size: 11.5px; color: var(--text); white-space: nowrap; }
+  .param-row label span.tag { font-size: 9.5px; color: var(--muted-dim); margin-left: 3px; }
+  .scada-input {
+    width: 78px;
+    background: var(--bg);
+    border: 1px solid #33465C;
+    color: var(--text);
+    padding: 3px 7px;
+    font-size: 12px;
+    text-align: right;
+    border-radius: 0;
+  }
+  .scada-input:focus { outline: none; border-color: var(--teal); }
+  .scada-input:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pwr-pills { display: flex; gap: 4px; }
+  .pwr-pills .btn { padding: 3px 8px; font-size: 11px; min-width: 44px; }
+
+  /* Sub-row for BESS THERMAL LOOP MODE inside Thermal Management card */
+  .loop-mode-subrow {
+    margin-top: 10px;
+    padding: 9px 12px;
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .loop-mode-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-right: 8px;
+  }
+
+  .card-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border-minor);
+    flex-wrap: wrap;
+  }
+  .readout-line { font-size: 11px; color: var(--muted); }
+  .readout-line strong { color: var(--text); }
+  .readout-line .warn-txt { color: var(--amber); font-weight: 700; }
+
+  /* Thermal 4-Column Rack Monitor */
+  .thermal-racks-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .t-rack-tile { background: var(--recessed); border: 1px solid var(--border); padding: 8px 10px; font-size: 10.5px; }
+  .t-rack-tile.warn { border-color: var(--amber); background: var(--amber-bg); }
+  .t-rack-tile.sky { border-color: var(--sky); background: var(--sky-bg); }
+  .t-rack-tile.loto { border-color: var(--loto); background: var(--loto-bg); }
+  .t-rack-tile .tr-head { display: flex; justify-content: space-between; font-weight: 700; color: var(--text-bright); margin-bottom: 4px; font-size: 11.5px; }
+  .t-rack-tile .tr-row { display: flex; justify-content: space-between; color: var(--muted); margin-top: 2px; }
+  .t-rack-tile .tr-row strong { color: var(--text); }
+
+  /* Controllers Tab */
+  .bms-master-row { background: var(--recessed); border: 1px solid #2D3F54; padding: 10px 12px; margin-bottom: 8px; }
+  .bms-master-row.warn { border-color: var(--amber); background: var(--amber-bg); }
+  .bms-master-row.loto { border-color: var(--loto); background: var(--loto-bg); }
+  .ctrl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ctrl-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ctrl-name { font-size: 12.5px; font-weight: 700; color: var(--text-bright); }
+  .ctrl-badge { font-size: 10.5px; font-weight: 700; color: var(--teal); }
+  .ctrl-badge.warn { color: var(--amber); }
+  .ctrl-badge.loto { color: var(--loto); }
+
+  .ats-strip { display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+  .ats-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; text-transform: uppercase; margin-right: 4px; }
+  .ats-chip { background: #101720; border: 1px solid var(--border-minor); color: var(--muted-dim); padding: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.35px; }
+  .ats-chip.lit-teal { border-color: var(--teal); background: #0F3435; color: var(--teal); }
+  .ats-chip.lit-sky { border-color: var(--sky); background: var(--sky-bg); color: var(--sky); }
+  .ats-chip.lit-amber { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
+  .bms-metrics-line { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .bms-metrics-line strong { color: var(--text); }
+
+  .yard-ctrl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .yard-ctrl-card { background: var(--recessed); border: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .yard-ctrl-card.warn { border-color: var(--amber); background: var(--amber-bg); }
+  .yard-ctrl-detail { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+
+  .rack-section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); margin: 4px 0 6px; display: flex; justify-content: space-between; }
+  .rack-card {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    margin-bottom: 7px;
+    display: grid;
+    grid-template-columns: 122px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .rack-card:last-child { margin-bottom: 0; }
+  .rack-card.warn { border-color: var(--amber); background: #19160E; }
+  .rack-card.sky { border-color: var(--sky); background: #0E1F2E; }
+  .rack-card.loto { border-color: var(--loto); background: var(--loto-bg); }
+  .rack-id-col { border-right: 1px solid var(--border-minor); padding-right: 10px; }
+  .rack-id { font-size: 13.5px; font-weight: 700; color: var(--text-bright); }
+  .rack-status { font-size: 10.5px; font-weight: 700; margin-top: 2px; }
+  .rack-status.nominal { color: var(--teal); }
+  .rack-status.sky { color: var(--sky); }
+  .rack-status.warn { color: var(--amber); }
+  .rack-status.loto { color: var(--loto); }
+  .rack-ctrl-tag { font-size: 9.5px; color: var(--muted); margin-top: 4px; word-break: break-word; }
+  .rack-metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; font-size: 11.5px; }
+  .rack-metric-line { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rack-metric-line strong { color: var(--text); font-weight: 600; }
+  .rack-metric-line .hl-amber { color: var(--amber); font-weight: 700; }
+  .rack-metric-line .hl-sky { color: var(--sky); font-weight: 700; }
+
+  /* Footer */
+  .wpf-footer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .status-bar {
+    flex: 1;
+    height: 30px;
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    border-left: 3px solid var(--teal);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    color: var(--teal);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status-bar.warn { border-left-color: var(--amber); color: var(--amber); }
+
+  /* Surface 2: MainWindow Right Panel Preview (452px) */
+  .rail-window {
+    width: 452px;
+    max-width: 100%;
+    background: var(--panel);
+    border: 1px solid #33465C;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  }
+  .rail-section-bar { background: #101720; border-bottom: 1px solid var(--border); padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; }
+  .rail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--recessed); }
+  .rail-cell { padding: 7px 9px; border-bottom: 1px solid var(--border-minor); min-width: 0; }
+  .rail-cell:nth-child(odd) { border-right: 1px solid var(--border-minor); }
+  .rail-cell-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.35px; text-transform: uppercase; }
+  .rail-cell-val { font-size: 14px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rail-cell-sub { font-size: 11px; color: #B6C3D1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rail-btn-row { background: var(--panel); padding: 6px 8px 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .rail-btn { min-height: 33px; font-size: 12px; text-align: center; width: 100%; }
+
+  /* Walkthrough Preview Card */
+  .wt-box { width: 452px; max-width: 100%; background: var(--panel); border: 1px solid var(--border); padding: 12px; }
+  .wt-step { background: var(--recessed); border: 1px solid var(--border-minor); padding: 8px 10px; margin-top: 8px; cursor: pointer; }
+  .wt-step.active-wt { border-color: var(--teal); background: #10252A; }
+  .wt-eyebrow { font-size: 9.5px; font-weight: 700; color: var(--teal); letter-spacing: 0.4px; text-transform: uppercase; }
+  .wt-title { font-size: 12px; font-weight: 700; color: var(--text-bright); margin: 2px 0 3px; }
+  .wt-body { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .wt-highlight { outline: 2.5px solid var(--teal); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(45, 212, 191, 0.25); }
+
+  .callout-note {
+    width: 452px;
+    max-width: 100%;
+    background: #0F161F;
+    border: 1px solid var(--border-minor);
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .callout-note h4 { margin: 0 0 5px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text); }
+  .callout-note ul { margin: 0; padding-left: 16px; }
+  .callout-note li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<div class="mockup-bar">
+  <div class="mockup-bar-top">
+    <div>
+      <div class="mockup-title">WindPark SCADA - Interactive Mock-Up (Rev 4): Locked Tabbed BESS Console, Bidirectional Thermal Loop &amp; Controllers</div>
+      <div class="mockup-subtitle">Design approval draft prior to Phase 2 implementation. Open <strong>View</strong> to switch tabs or themes, and test all 8 live scenarios below.</div>
+    </div>
+    <button class="btn btn-compact" onclick="setWalkthroughStep(-1)">Clear Walkthrough Highlight</button>
+  </div>
+  <div class="scenario-strip">
+    <span class="scenario-label">Scenario:</span>
+    <button class="btn btn-compact active-choice" data-sc="tx-wind" onclick="applyScenario('tx-wind')">1. Texas Default: Auto (Wind)</button>
+    <button class="btn btn-compact" data-sc="grid-neg" onclick="applyScenario('grid-neg')">2. Grid Override: Neg LMP</button>
+    <button class="btn btn-compact" data-sc="discharge" onclick="applyScenario('discharge')">3. Peak Discharge ($78)</button>
+    <button class="btn btn-compact" data-sc="max-cool" onclick="applyScenario('max-cool')">4. Summer Max Cooling</button>
+    <button class="btn btn-compact" data-sc="thermal-pause" onclick="applyScenario('thermal-pause')">5. Thermal Pause (40 °C)</button>
+    <button class="btn btn-compact" data-sc="mi-heating" onclick="applyScenario('mi-heating')">6. Michigan Winter (Heating)</button>
+    <button class="btn btn-compact" data-sc="cold-lock" onclick="applyScenario('cold-lock')">7. Cold-Charge Lockout (3 °C)</button>
+    <button class="btn btn-compact" data-sc="diesel-man" onclick="applyScenario('diesel-man')">8. Blackout Manual Charge</button>
+    <button class="btn btn-compact" data-sc="loto" onclick="applyScenario('loto')">9. BES-001 LOTO Locked</button>
+  </div>
+</div>
+
+<div class="stage">
+  <!-- SURFACE 1: BESS CONTROLS WINDOW (1020px, locked height) -->
+  <div class="surface-wrap">
+    <div class="surface-caption">
+      <span>Surface 1: BessControlsWindow (Locked Tabbed Height)</span>
+      <span class="dim">Height locked to Charge Control tab; other tabs scroll internally</span>
+    </div>
+
+    <div class="wpf-window">
+      <div class="wpf-titlebar">
+        <span>WindPark SCADA - BESS Energy Storage &amp; Arbitrage Console</span>
+        <span class="mono" style="font-size:10px;">— □ ×</span>
+      </div>
+
+      <!-- REAL SCADA WINDOW MENU BAR (File, View [Themes + Tabs], Help) -->
+      <div class="wpf-menubar" id="menuBar">
+        <div class="menu-root" data-menu="file">
+          <button class="menu-trigger" onclick="toggleMenu(event, 'file')"><u>F</u>ile</button>
+          <div class="menu-dropdown">
+            <button class="menu-item" onclick="closeMenus(); fakeClose();">
+              <span class="menu-gutter">✕</span>
+              <span>Close Window</span>
+              <span class="menu-shortcut">Esc</span>
+            </button>
+          </div>
+        </div>
+        <div class="menu-root" data-menu="view">
+          <button class="menu-trigger" onclick="toggleMenu(event, 'view')"><u>V</u>iew</button>
+          <div class="menu-dropdown">
+            <button class="menu-item" onclick="closeMenus(); setStatus('Theme: Graphite Dark active.', '');">
+              <span class="menu-gutter"><span class="radio-dot"></span></span>
+              <span>Theme: Graphite Dark</span>
+              <span class="menu-shortcut"></span>
+            </button>
+            <button class="menu-item" onclick="closeMenus(); setStatus('Theme: WinCC Light supported via ScadaThemeManager.', '');">
+              <span class="menu-gutter"><span class="radio-ring"></span></span>
+              <span>Theme: WinCC Light</span>
+              <span class="menu-shortcut"></span>
+            </button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" onclick="closeMenus(); switchTab('charge');">
+              <span class="menu-gutter"><span id="menuDotCharge" class="radio-dot"></span></span>
+              <span>Charge Control</span>
+              <span class="menu-shortcut">Ctrl+1</span>
+            </button>
+            <button class="menu-item" onclick="closeMenus(); switchTab('thermal');">
+              <span class="menu-gutter"><span id="menuDotThermal" class="radio-ring"></span></span>
+              <span>Thermal</span>
+              <span class="menu-shortcut">Ctrl+2</span>
+            </button>
+            <button class="menu-item" onclick="closeMenus(); switchTab('controllers');">
+              <span class="menu-gutter"><span id="menuDotControllers" class="radio-ring"></span></span>
+              <span>Controllers</span>
+              <span class="menu-shortcut">Ctrl+3</span>
+            </button>
+          </div>
+        </div>
+        <div class="menu-root" data-menu="help">
+          <button class="menu-trigger" onclick="toggleMenu(event, 'help')"><u>H</u>elp</button>
+          <div class="menu-dropdown">
+            <button class="menu-item" onclick="closeMenus(); setStatus('Opens Operator Handbook &amp; Quick Reference.', '');">
+              <span class="menu-gutter">?</span>
+              <span>Operator Handbook &amp; Quick Reference</span>
+              <span class="menu-shortcut">F1</span>
+            </button>
+            <div class="menu-sep"></div>
+            <button class="menu-item" onclick="closeMenus(); setWalkthroughStep(0);">
+              <span class="menu-gutter">▸</span>
+              <span>Replay Screen Walkthrough</span>
+              <span class="menu-shortcut"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wpf-body">
+        <!-- COMPACT PINNED HEADER -->
+        <div class="compact-header">
+          <div>
+            <h1 class="win-title">BESS ENERGY STORAGE &amp; ARBITRAGE CONSOLE</h1>
+            <div class="win-subtitle">Master PCS modes, EMS arbitrage rules, bidirectional thermal management, and unified LFP rack controllers.</div>
+          </div>
+          <div class="status-pill mono" id="headerPill">BES-001 CLOSED</div>
+        </div>
+
+        <!-- CONDITIONAL FACT-ONLY STATUS BANNER -->
+        <div class="isolation-banner mono" id="isolationBanner"></div>
+
+        <!-- 3-TAB STRIP (ZERO BADGES) -->
+        <div class="tab-strip">
+          <button class="tab-btn active" id="tabBtnCharge" onclick="switchTab('charge')">Charge Control</button>
+          <button class="tab-btn" id="tabBtnThermal" onclick="switchTab('thermal')">Thermal</button>
+          <button class="tab-btn" id="tabBtnControllers" onclick="switchTab('controllers')">Controllers</button>
+        </div>
+
+        <!-- LOCKED VIEWPORT MATCHING CHARGE CONTROL TAB -->
+        <div class="tab-viewport">
+          <!-- ==================== TAB 1: CHARGE CONTROL (NO SCROLL) ==================== -->
+          <div class="tab-panel active no-scroll" id="tabPanelCharge">
+            <div class="hero-grid">
+              <div class="hero-tile" id="heroTile1">
+                <div class="hero-label">STORED ENERGY / CAPACITY</div>
+                <div class="hero-value mono" id="heroEnergyVal"></div>
+                <div class="hero-sub mono" id="heroEnergySub"></div>
+              </div>
+              <div class="hero-tile" id="heroTile2">
+                <div class="hero-label">CHARGE STATE / RATE / SOURCE</div>
+                <div class="hero-value mono" id="heroRateVal"></div>
+                <div class="hero-sub mono" id="heroRateSub"></div>
+              </div>
+              <div class="hero-tile" id="heroTile3">
+                <div class="hero-label">THERMAL &amp; LOOP STATE</div>
+                <div class="hero-value mono" id="heroThermVal"></div>
+                <div class="hero-sub mono" id="heroThermSub"></div>
+              </div>
+              <div class="hero-tile" id="heroTile4">
+                <div class="hero-label">SAFETY &amp; OFF-GASSING</div>
+                <div class="hero-value mono" id="heroSafeVal"></div>
+                <div class="hero-sub mono" id="heroSafeSub"></div>
+              </div>
+            </div>
+
+            <div class="card" id="secModes">
+              <div class="card-header-row" style="margin-bottom:4px;">
+                <div class="card-header" style="margin:0;">BESS MASTER PCS OPERATING MODE</div>
+                <div class="mono" style="font-size:10.5px;color:var(--muted);" id="modeSpotReadout"></div>
+              </div>
+              <div class="mode-bar">
+                <button class="btn mode-btn active-choice" data-mode="AUTO" onclick="selectMode('AUTO')">Auto</button>
+                <button class="btn mode-btn" data-mode="IDLE" onclick="selectMode('IDLE')">Standby Idle</button>
+                <button class="btn mode-btn" data-mode="MANUAL_CHARGE" onclick="selectMode('MANUAL_CHARGE')">Manual Charge</button>
+                <button class="btn mode-btn" data-mode="MANUAL_DISCHARGE" onclick="selectMode('MANUAL_DISCHARGE')">Manual Discharge</button>
+                <button class="btn mode-btn" data-mode="BLACK_START" onclick="selectMode('BLACK_START')">Islanded Black-Start</button>
+              </div>
+              <div class="mode-note">
+                Manual modes override Arbitrage. Only Manual Charge may draw from GEN-001 via BES-AUX.
+              </div>
+            </div>
+
+            <div class="card" id="secEms">
+              <div class="card-header">EMS ARBITRAGE &amp; AUTO CHARGE RULES</div>
+              <div class="card-sub">Active when PCS Mode is Auto. Rate limits and thermal loop controls live on the Thermal tab.</div>
+
+              <div class="ems-top-row">
+                <div class="control-group">
+                  <span class="control-label">Arbitrage:</span>
+                  <button class="btn btn-compact active-choice" id="arbEnableBtn" onclick="setArbEnabled(true)">ENABLE</button>
+                  <button class="btn btn-compact" id="arbDisableBtn" onclick="setArbEnabled(false)">DISABLE</button>
+                </div>
+                <div class="control-group">
+                  <span class="control-label">Charge Source Priority:</span>
+                  <button class="btn btn-compact active-choice" data-prio="PLANT_WIND_FIRST" onclick="setPriority('PLANT_WIND_FIRST')">Plant Wind First</button>
+                  <button class="btn btn-compact" data-prio="GRID_OVERRIDE" onclick="setPriority('GRID_OVERRIDE')">Grid Override</button>
+                  <button class="btn btn-compact" data-prio="WIND_ONLY" onclick="setPriority('WIND_ONLY')">Wind Only</button>
+                </div>
+              </div>
+
+              <div class="params-grid-2">
+                <div class="param-box">
+                  <div class="param-box-title">Auto SoC Band</div>
+                  <div class="param-stack">
+                    <div class="param-row">
+                      <label for="maxSocInput">Max Auto SOC % <span class="tag">(Upper)</span></label>
+                      <input id="maxSocInput" class="scada-input mono" type="number" min="15" max="100" value="90" />
+                    </div>
+                    <div class="param-row">
+                      <label for="minSocInput">Min Auto SOC % <span class="tag">(Lower)</span></label>
+                      <input id="minSocInput" class="scada-input mono" type="number" min="10" max="90" value="20" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="param-box">
+                  <div class="param-box-title">Spot Price Triggers</div>
+                  <div class="param-stack">
+                    <div class="param-row">
+                      <label for="disPriceInput">Discharge &gt;= $/MWh <span class="tag">(Upper)</span></label>
+                      <input id="disPriceInput" class="scada-input mono" type="number" min="-99" max="400" value="70" />
+                    </div>
+                    <div class="param-row">
+                      <label for="chgPriceInput">Charge &lt;= $/MWh <span class="tag">(Lower)</span></label>
+                      <input id="chgPriceInput" class="scada-input mono" type="number" min="-100" max="250" value="6" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-footer-row">
+                <div class="readout-line mono" id="emsFooterReadout"></div>
+                <button class="btn" id="updateRulesBtn" onclick="updateRules()">Update Rules</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 2: THERMAL (INTERNAL SCROLL) ==================== -->
+          <div class="tab-panel" id="tabPanelThermal">
+            <!-- 1. 4 DEDICATED THERMAL HERO METRICS -->
+            <div class="hero-grid">
+              <div class="hero-tile" id="thTile1">
+                <div class="hero-label">PEAK / AVG RACK TEMP</div>
+                <div class="hero-value mono" id="thTempVal"></div>
+                <div class="hero-sub mono" id="thTempSub"></div>
+              </div>
+              <div class="hero-tile" id="thTile2">
+                <div class="hero-label">THERMAL LOOP &amp; MODE</div>
+                <div class="hero-value mono" id="thCoolVal"></div>
+                <div class="hero-sub mono" id="thCoolSub"></div>
+              </div>
+              <div class="hero-tile" id="thTile3">
+                <div class="hero-label">LIVE THERMAL RTE</div>
+                <div class="hero-value mono" id="thRteVal"></div>
+                <div class="hero-sub mono" id="thRteSub"></div>
+              </div>
+              <div class="hero-tile" id="thTile4">
+                <div class="hero-label">SAFETY &amp; OFF-GASSING</div>
+                <div class="hero-value mono" id="thSafeVal"></div>
+                <div class="hero-sub mono" id="thSafeSub"></div>
+              </div>
+            </div>
+
+            <!-- 2. CONSOLIDATED THERMAL MANAGEMENT, RATE LIMITS & LOOP MODE (PINNED ABOVE SCALING RACK LIST) -->
+            <div class="card" id="secThermMgmt">
+              <div class="card-header-row" style="margin-bottom:4px;">
+                <div class="card-header" style="margin:0;">THERMAL MANAGEMENT &amp; RATE LIMITS</div>
+                <div class="control-group">
+                  <span class="control-label">Thermal Management:</span>
+                  <button class="btn btn-compact active-choice" id="tmEnableBtn" onclick="setThermalMgmtEnabled(true)">ENABLE</button>
+                  <button class="btn btn-compact" id="tmDisableBtn" onclick="setThermalMgmtEnabled(false)">DISABLE</button>
+                </div>
+              </div>
+              <div class="card-sub">
+                When enabled, Charge/Discharge caps and Thermal Auto-Pause apply across Auto, Manual Charge, and Manual Discharge (Islanded Black-Start exempt from soft pause). Cold-Charge Lockout (&lt; 5 °C) and hard BMS lockout (55 °C) always protect hardware.
+              </div>
+
+              <div class="params-grid-2">
+                <div class="param-box">
+                  <div class="param-box-title">Independent Rate Limits (C-Rate Cap)</div>
+                  <div class="param-stack">
+                    <div class="param-row">
+                      <label>Max Charge Rate <span class="tag">(Upper)</span></label>
+                      <div class="pwr-pills">
+                        <button class="btn" data-chg-pwr="25" onclick="setChgLimit(25)">25%</button>
+                        <button class="btn" data-chg-pwr="50" onclick="setChgLimit(50)">50%</button>
+                        <button class="btn" data-chg-pwr="75" onclick="setChgLimit(75)">75%</button>
+                        <button class="btn active-choice" data-chg-pwr="100" onclick="setChgLimit(100)">100%</button>
+                      </div>
+                    </div>
+                    <div class="param-row">
+                      <label>Max Discharge Rate <span class="tag">(Lower)</span></label>
+                      <div class="pwr-pills">
+                        <button class="btn" data-dis-pwr="25" onclick="setDisLimit(25)">25%</button>
+                        <button class="btn" data-dis-pwr="50" onclick="setDisLimit(50)">50%</button>
+                        <button class="btn" data-dis-pwr="75" onclick="setDisLimit(75)">75%</button>
+                        <button class="btn active-choice" data-dis-pwr="100" onclick="setDisLimit(100)">100%</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="param-box">
+                  <div class="param-box-title">Thermal Pause &amp; Safety Bounds</div>
+                  <div class="param-stack">
+                    <div class="param-row">
+                      <label for="thermPauseInput">Thermal Auto-Pause °C</label>
+                      <input id="thermPauseInput" class="scada-input mono" type="number" min="28" max="50" value="40" oninput="syncHysteresisLabel()" />
+                    </div>
+                    <div class="param-row">
+                      <span style="font-size:10.5px;color:var(--muted);">Resume / Cold / Hard Lock:</span>
+                      <span class="mono" style="font-size:10.5px;color:var(--text);font-weight:700;" id="hystResumeText">38.0 °C • &lt;5.0 °C • 55.0 °C</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CONSOLIDATED BESS THERMAL LOOP MODE SUB-ROW (NO EXPLANATORY NOTES) -->
+              <div class="loop-mode-subrow" id="loopModeRow">
+                <div class="control-group" style="flex-wrap:wrap;">
+                  <span class="loop-mode-label">BESS Thermal Loop Mode:</span>
+                  <button class="btn btn-compact" data-cool="MAXIMUM" onclick="setCoolingMode('MAXIMUM')">Maximum</button>
+                  <button class="btn btn-compact active-choice" data-cool="AUTO_RUN" onclick="setCoolingMode('AUTO_RUN')">Auto / Run</button>
+                  <button class="btn btn-compact" data-cool="IDLE_OFF" onclick="setCoolingMode('IDLE_OFF')">Idle / Off</button>
+                </div>
+                <div class="mono" style="font-size:10.5px;color:var(--muted);" id="coolAuxReadout"></div>
+              </div>
+
+              <div class="card-footer-row">
+                <div class="readout-line mono" id="tmFooterReadout"></div>
+                <button class="btn" id="updateThermalBtn" onclick="updateThermalRules()">Update Thermal Rules</button>
+              </div>
+            </div>
+
+            <!-- 3. LIVE RACK THERMAL MONITOR (SCALABLE FULL-WIDTH ROWS BELOW CONTROLS, WITH SENSORS BUTTONS) -->
+            <div class="card">
+              <div class="card-header-row">
+                <div class="card-header" style="margin:0;">LIVE RACK THERMAL MONITOR</div>
+                <span class="mono" style="font-size:10px;color:var(--muted);">One row per commissioned rack • Electrical &amp; health on Controllers tab</span>
+              </div>
+              <div id="thermalRacksList"></div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 3: CONTROLLERS (INTERNAL SCROLL) ==================== -->
+          <div class="tab-panel" id="tabPanelControllers">
+            <div class="card" id="secRacks">
+              <div class="card-header-row">
+                <div class="card-header" style="margin:0;">BESS MASTER CONTROLLERS &amp; COMMISSIONED LFP RACKS</div>
+                <div class="mono" style="font-size:10.5px;color:var(--muted);">4-Tier OT/SCADA: BES-001 → Tier-3 Controllers → Sensors</div>
+              </div>
+
+              <div class="bms-master-row" id="bmsMasterRow">
+                <div class="ctrl-top">
+                  <div>
+                    <div class="ctrl-title-line">
+                      <span class="ctrl-name">BESS Master BMS PLC</span>
+                      <span class="ctrl-badge mono" id="bmsBadge">[BES-001-PLC-BMS • ONLINE]</span>
+                    </div>
+                    <div class="ats-strip">
+                      <span class="ats-label">Internal Charge Source ATS:</span>
+                      <span class="ats-chip mono lit-teal" id="atsWind">PLANT WIND</span>
+                      <span class="ats-chip mono" id="atsGrid">GRID IMPORT</span>
+                      <span class="ats-chip mono" id="atsDiesel">DIESEL (MANUAL)</span>
+                      <span class="ats-chip mono" id="atsStandby">STANDBY</span>
+                    </div>
+                    <div class="bms-metrics-line mono" id="bmsMetrics"></div>
+                  </div>
+                  <button class="btn btn-sensors" onclick="fakeSensors('BES-001 / bess-bank')">Sensors</button>
+                </div>
+              </div>
+
+              <div class="yard-ctrl-grid">
+                <div class="yard-ctrl-card" id="pcsCtrlCard">
+                  <div>
+                    <div class="ctrl-title-line">
+                      <span class="ctrl-name" style="font-size:11.5px;">BESS PCS &amp; Isolation PLC</span>
+                      <span class="ctrl-badge mono" id="pcsBadge" style="font-size:10px;">[BES-001-PLC-PCS • ONLINE]</span>
+                    </div>
+                    <div class="yard-ctrl-detail mono" id="pcsDetail"></div>
+                  </div>
+                  <button class="btn btn-sensors" onclick="fakeSensors('BES-001 / bess-pcs')">Sensors</button>
+                </div>
+                <div class="yard-ctrl-card" id="safeCtrlCard">
+                  <div>
+                    <div class="ctrl-title-line">
+                      <span class="ctrl-name" style="font-size:11.5px;">BESS Thermal &amp; Off-Gas RTU</span>
+                      <span class="ctrl-badge mono" id="safeBadge" style="font-size:10px;">[BES-001-RTU-SAFE • ONLINE]</span>
+                    </div>
+                    <div class="yard-ctrl-detail mono" id="safeDetail"></div>
+                  </div>
+                  <button class="btn btn-sensors" onclick="fakeSensors('BES-001 / bess-safety')">Sensors</button>
+                </div>
+              </div>
+
+              <div class="rack-section-label">
+                <span>Commissioned LFP Racks (4 Active)</span>
+                <span class="mono" style="font-weight:400;">Usable Energy Reflects Cell-Health Fade (Full Life: 6,000 Thermal Cycles)</span>
+              </div>
+              <div id="racksContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="wpf-footer">
+          <div class="status-bar mono" id="statusBar"></div>
+          <button class="btn btn-close" onclick="fakeClose()">CLOSE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: MAINWINDOW RIGHT PANEL PREVIEW + WALKTHROUGH PREVIEW -->
+  <div class="surface-wrap">
+    <div class="surface-caption">
+      <span>Surface 2: MainWindow Right Panel</span>
+      <span class="dim">Exact 452px rail width (no duplicate BESS text)</span>
+    </div>
+
+    <div class="rail-window">
+      <div class="rail-section-bar">
+        <span class="card-header" style="margin:0;">SWITCHYARD &amp; AUXILIARY POWER</span>
+        <span class="mono" style="font-size:10px;color:var(--muted);">WP_SYS_SWITCHYARD_CARD</span>
+      </div>
+      <div class="rail-grid">
+        <div class="rail-cell">
+          <div class="rail-cell-label">138KV POI / BREAKERS</div>
+          <div class="rail-cell-val mono" id="railPoiVal" style="color:var(--teal);">CLOSED</div>
+          <div class="rail-cell-sub mono" id="railPoiSub">CB 4/4 • 18.2 MW</div>
+        </div>
+        <div class="rail-cell">
+          <div class="rail-cell-label">AUXILIARY BUS</div>
+          <div class="rail-cell-val mono" id="railAuxVal" style="color:var(--teal);">GRID 480V</div>
+          <div class="rail-cell-sub mono" id="railAuxSub">ATS AUTO • 378 kW</div>
+        </div>
+        <div class="rail-cell">
+          <div class="rail-cell-label">BESS STORED / CAPACITY</div>
+          <div class="rail-cell-val mono" id="railBessEnergyVal" style="color:var(--text);">9.6 / 16.0 MWh</div>
+          <div class="rail-cell-sub mono" id="railBessEnergySub">60% SoC • SoH 99.8%</div>
+        </div>
+        <div class="rail-cell">
+          <div class="rail-cell-label">BESS RATE / SOURCE</div>
+          <div class="rail-cell-val mono" id="railBessRateVal" style="color:var(--teal);">CHG +3.2 MW</div>
+          <div class="rail-cell-sub mono" id="railBessRateSub">PLANT WIND • AUTO</div>
+        </div>
+      </div>
+      <div class="rail-btn-row">
+        <button class="btn rail-btn">Switchyard &amp; Aux Power...</button>
+        <button class="btn rail-btn">BESS Controls...</button>
+      </div>
+    </div>
+
+    <div class="wt-box">
+      <div class="card-header" style="margin-bottom:2px;">PROPOSED WALKTHROUGH: bess-controls (3 Steps)</div>
+      <div class="card-sub" style="margin-bottom:4px;">Click a step below to switch tabs and preview the spotlight highlight.</div>
+
+      <div class="wt-step" id="wtStep0" onclick="setWalkthroughStep(0)">
+        <div class="wt-eyebrow mono">Step 1 of 3 • Tab: Charge Control • WP_BESS_EMS_CARD</div>
+        <div class="wt-title">PCS Mode &amp; Arbitrage Rules</div>
+        <div class="wt-body">Choose Auto to run your arbitrage rules (or wind-surplus capture when disabled). Set charge source priority, upper/lower SoC band, and spot price triggers ($6 charge / $70 discharge default), then click Update Rules.</div>
+      </div>
+      <div class="wt-step" id="wtStep1" onclick="setWalkthroughStep(1)">
+        <div class="wt-eyebrow mono">Step 2 of 3 • Tab: Thermal • WP_BESS_THERMAL_MGMT_CARD</div>
+        <div class="wt-title">Thermal Loop, Heating &amp; Rate Limits</div>
+        <div class="wt-body">Thermal Management defaults enabled across Auto and Manual modes (Islanded Black-Start stays exempt from soft pause). Set independent Charge and Discharge caps, the thermal pause ceiling, and BESS Thermal Loop Mode (Maximum, Auto / Run, or Idle / Off) for active cooling and cold-climate heating.</div>
+      </div>
+      <div class="wt-step" id="wtStep2" onclick="setWalkthroughStep(2)">
+        <div class="wt-eyebrow mono">Step 3 of 3 • Tab: Controllers • WP_BESS_RACKS_CARD</div>
+        <div class="wt-title">Master BMS, Charge ATS &amp; LFP Racks</div>
+        <div class="wt-body">Check the Master BMS row to verify the active internal charge source and live temperature-adjusted round-trip efficiency. Review each commissioned rack below and click Sensors on any controller or rack to inspect its instrumentation.</div>
+      </div>
+    </div>
+
+    <div class="callout-note">
+      <h4>Rev 4 Changes Applied</h4>
+      <ul>
+        <li><strong>Scalable Thermal Rows:</strong> <code>LIVE RACK THERMAL MONITOR</code> moved below Thermal Management controls; one full-width row per rack (matching Sensors/Controllers style) with thermal-only metrics and a <code>Sensors</code> button.</li>
+        <li><strong>Focused Controllers Rows:</strong> Rack cards on <code>Controllers</code> focus on power/current, SoC/usable kWh, bus voltage, live RTE %, cell health, cycles, ΔV, and a single current <code>Temp: XX.X °C</code> readout.</li>
+        <li><strong>All Rev 3 Items Retained:</strong> Clean tabs (no badges), <code>View</code> menu tab switcher, locked height with internal scrolling, consolidated <code>BESS THERMAL LOOP MODE</code>, bidirectional winter heating + Cold-Charge Lockout, full LOTO lockout, and fact-only banners.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SCENARIOS = {
+    "tx-wind": {
+      pill: "BES-001 CLOSED", pillCls: "",
+      mode: "AUTO", arb: true, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 100, disLim: 100, thermPause: 40, coolMode: "AUTO_RUN",
+      loopState: "COOLING • 28 kW • 1.0x Wear",
+      spot: "$4.50/MWh", headroom: "148.0 MW", rte: 89.6,
+      hero: [
+        { v: "9.6 / 16.0 MWh (60.0%)", s: "4.0 MW Rated • SoH 99.8% • 4 Racks", cls: "" },
+        { v: "CHARGING +3.2 MW", s: "PLANT WIND • Auto (Arb ON) • RTE 89.6%", cls: "" },
+        { v: "Peak 25.1 °C / Avg 23.8 °C", s: "COOLING (AUTO/RUN) • 96% Flow", cls: "" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 485 MΩ • Cam 25.1 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 25.1 °C / Avg 23.8 °C", s: "Ambient 22.0 °C • Rise +1.8 °C", cls: "" },
+        { v: "COOLING • AUTO / RUN", s: "96% Flow • Chiller 28 kW", cls: "" },
+        { v: "89.6% (10.4% Loss)", s: "Sweet Spot 18–25 °C (90% base)", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 485 MΩ • Cam 25.1 °C", cls: "" }
+      ],
+      banner: "", bannerCls: "",
+      ats: "WIND",
+      bmsCls: "", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "",
+      bmsMetrics: `Bank DC: <strong>1,344 V / +2,381 A</strong> • SoC <strong>60.0%</strong> / SoH <strong>99.8%</strong> • Live RTE: <strong>89.6%</strong> • Peak <strong>25.1 °C</strong> (Avg <strong>23.8 °C</strong>) • Band: <strong>20%–90%</strong>`,
+      pcsDetail: "Mode: AUTO_PLANT_BALANCE • IGBT: 42.6 °C • Cap: 100% / 100%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 485 MΩ • Cam: 25.1 °C", safeCls: "",
+      rail: { poi: "CLOSED", poiSub: "CB 4/4 • 18.2 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 378 kW", auxClr: "var(--teal)", e: "9.6 / 16.0 MWh", eSub: "60% SoC • SoH 99.8%", r: "CHG +3.2 MW", rSub: "PLANT WIND • AUTO", rClr: "var(--teal)" },
+      status: "Texas High Plains: Auto mode, Arbitrage ENABLED ($6/$70, 20%-90% SoC), Thermal Mgmt ENABLED.", statusCls: "",
+      racks: [
+        { id: "BES-101", st: "CHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-101-IO-RACK • ONLINE", rate: "+0.80 MW • +595 A Chg (0 A Dis)", soc: "2,400 / 3,992 kWh (60.1% SoC • Nom 4,000)", temp: "24.2 °C • Inv 34.1 °C • Chgr 41.2 °C", cool: "Coolant 96% • 1,344 V DC", hlth: "Cell Health 99.8% • Cycles 14 / 6,000", dv: "Cell ΔV: 10.2 mV • Peak 25.1 °C", rt: "24.2 °C", rp: "25.1 °C", dt: "+2.2 °C", cf: "96%", ci: "34.1 / 41.2 °C" },
+        { id: "BES-102", st: "CHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-102-IO-RACK • ONLINE", rate: "+0.80 MW • +594 A Chg (0 A Dis)", soc: "2,395 / 3,992 kWh (60.0% SoC • Nom 4,000)", temp: "23.9 °C • Inv 33.8 °C • Chgr 40.8 °C", cool: "Coolant 95% • 1,346 V DC", hlth: "Cell Health 99.8% • Cycles 13 / 6,000", dv: "Cell ΔV: 9.8 mV • Peak 24.8 °C", rt: "23.9 °C", rp: "24.8 °C", dt: "+1.9 °C", cf: "95%", ci: "33.8 / 40.8 °C" },
+        { id: "BES-103", st: "CHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-103-IO-RACK • ONLINE", rate: "+0.80 MW • +596 A Chg (0 A Dis)", soc: "2,404 / 3,988 kWh (60.3% SoC • Nom 4,000)", temp: "23.6 °C • Inv 33.2 °C • Chgr 40.4 °C", cool: "Coolant 97% • 1,343 V DC", hlth: "Cell Health 99.7% • Cycles 18 / 6,000", dv: "Cell ΔV: 10.5 mV • Peak 24.5 °C", rt: "23.6 °C", rp: "24.5 °C", dt: "+1.6 °C", cf: "97%", ci: "33.2 / 40.4 °C" },
+        { id: "BES-104", st: "CHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-104-IO-RACK • ONLINE", rate: "+0.80 MW • +596 A Chg (0 A Dis)", soc: "2,388 / 3,996 kWh (59.8% SoC • Nom 4,000)", temp: "23.5 °C • Inv 33.5 °C • Chgr 40.1 °C", cool: "Coolant 96% • 1,343 V DC", hlth: "Cell Health 99.9% • Cycles 9 / 6,000", dv: "Cell ΔV: 9.1 mV • Peak 24.4 °C", rt: "23.5 °C", rp: "24.4 °C", dt: "+1.5 °C", cf: "96%", ci: "33.5 / 40.1 °C" }
+      ]
+    },
+    "grid-neg": {
+      pill: "BES-001 CLOSED", pillCls: "",
+      mode: "AUTO", arb: true, prio: "GRID_OVERRIDE",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 100, disLim: 100, thermPause: 40, coolMode: "AUTO_RUN",
+      loopState: "COOLING • 38 kW • 1.0x Wear",
+      spot: "-$14.00/MWh (NEG LMP)", headroom: "155.0 MW", rte: 89.2,
+      hero: [
+        { v: "11.2 / 16.0 MWh (70.0%)", s: "4.0 MW Rated • SoH 99.4% • 4 Racks", cls: "" },
+        { v: "CHARGING +4.0 MW", s: "GRID IMPORT (+$56/hr) • RTE 89.2%", cls: "" },
+        { v: "Peak 29.8 °C / Avg 28.4 °C", s: "COOLING (AUTO/RUN) • 99% Flow", cls: "" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 482 MΩ • Cam 29.8 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 29.8 °C / Avg 28.4 °C", s: "Ambient 24.0 °C • Rise +4.4 °C", cls: "" },
+        { v: "COOLING • AUTO / RUN", s: "99% Flow • Chiller 38 kW", cls: "" },
+        { v: "89.2% (10.8% Loss)", s: "High-temp slope (> 25 °C)", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 482 MΩ • Cam 29.8 °C", cls: "" }
+      ],
+      banner: "", bannerCls: "",
+      ats: "GRID",
+      bmsCls: "", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "",
+      bmsMetrics: `Bank DC: <strong>1,366 V / +2,928 A</strong> • SoC <strong>70.0%</strong> / SoH <strong>99.4%</strong> • Live RTE: <strong>89.2%</strong> • Peak <strong>29.8 °C</strong> (Avg <strong>28.4 °C</strong>) • Neg-LMP: <strong>+$56/hr</strong>`,
+      pcsDetail: "Mode: AUTO_PLANT_BALANCE • IGBT: 51.4 °C • Cap: 100% / 100%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 482 MΩ • Cam: 29.8 °C", safeCls: "",
+      rail: { poi: "IMPORT 4.0", poiSub: "CB 4/4 • -$14/MWh", poiClr: "var(--sky)", aux: "GRID 480V", auxSub: "ATS AUTO • 388 kW", auxClr: "var(--teal)", e: "11.2 / 16.0 MWh", eSub: "70% SoC • SoH 99.4%", r: "CHG +4.0 MW", rSub: "GRID IMPORT • +$56/h", rClr: "var(--sky)" },
+      status: "Grid Override: negative spot price (-$14.00/MWh). Importing 4.0 MW (+$56/hr).", statusCls: "",
+      racks: [
+        { id: "BES-101", st: "CHARGING", stCls: "sky", rowCls: "", ctrl: "BES-101-IO-RACK • ONLINE", rate: "+1.00 MW • +732 A Chg (0 A Dis)", soc: "2,800 / 3,992 kWh (70.1% SoC • Nom 4,000)", temp: "28.8 °C • Inv 35.1 °C • Chgr 48.2 °C", cool: "Coolant 99% • 1,366 V DC", hlth: "Cell Health 99.5% • Cycles 32 / 6,000", dv: "Cell ΔV: 11.0 mV • Peak 29.8 °C", rt: "28.8 °C", rp: "29.8 °C", dt: "+4.8 °C", cf: "99%", ci: "35.1 / 48.2 °C" },
+        { id: "BES-102", st: "CHARGING", stCls: "sky", rowCls: "", ctrl: "BES-102-IO-RACK • ONLINE", rate: "+1.00 MW • +731 A Chg (0 A Dis)", soc: "2,796 / 3,992 kWh (70.0% SoC • Nom 4,000)", temp: "28.5 °C • Inv 34.8 °C • Chgr 47.9 °C", cool: "Coolant 99% • 1,367 V DC", hlth: "Cell Health 99.4% • Cycles 35 / 6,000", dv: "Cell ΔV: 10.6 mV • Peak 29.4 °C", rt: "28.5 °C", rp: "29.4 °C", dt: "+4.5 °C", cf: "99%", ci: "34.8 / 47.9 °C" },
+        { id: "BES-103", st: "CHARGING", stCls: "sky", rowCls: "", ctrl: "BES-103-IO-RACK • ONLINE", rate: "+1.00 MW • +733 A Chg (0 A Dis)", soc: "2,798 / 3,988 kWh (70.2% SoC • Nom 4,000)", temp: "28.2 °C • Inv 34.5 °C • Chgr 47.4 °C", cool: "Coolant 100% • 1,364 V DC", hlth: "Cell Health 99.2% • Cycles 44 / 6,000", dv: "Cell ΔV: 11.8 mV • Peak 29.1 °C", rt: "28.2 °C", rp: "29.1 °C", dt: "+4.2 °C", cf: "100%", ci: "34.5 / 47.4 °C" },
+        { id: "BES-104", st: "CHARGING", stCls: "sky", rowCls: "", ctrl: "BES-104-IO-RACK • ONLINE", rate: "+1.00 MW • +732 A Chg (0 A Dis)", soc: "2,792 / 3,996 kWh (69.9% SoC • Nom 4,000)", temp: "28.1 °C • Inv 34.6 °C • Chgr 47.1 °C", cool: "Coolant 99% • 1,366 V DC", hlth: "Cell Health 99.6% • Cycles 28 / 6,000", dv: "Cell ΔV: 10.1 mV • Peak 29.0 °C", rt: "28.1 °C", rp: "29.0 °C", dt: "+4.1 °C", cf: "99%", ci: "34.6 / 47.1 °C" }
+      ]
+    },
+    "discharge": {
+      pill: "BES-001 CLOSED", pillCls: "",
+      mode: "AUTO", arb: true, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 100, disLim: 75, thermPause: 40, coolMode: "AUTO_RUN",
+      loopState: "COOLING • 44 kW • 1.0x Wear",
+      spot: "$78.50/MWh (PEAK)", headroom: "132.0 MW", rte: 88.5,
+      hero: [
+        { v: "7.8 / 16.0 MWh (48.8%)", s: "4.0 MW Rated • SoH 99.1% • 4 Racks", cls: "" },
+        { v: "DISCHARGING -3.0 MW", s: "DIS CAP 75% • Auto (Arb ON) • RTE 88.5%", cls: "" },
+        { v: "Peak 33.4 °C / Avg 32.1 °C", s: "COOLING (AUTO/RUN) • 100% Flow", cls: "" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 479 MΩ • Cam 33.4 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 33.4 °C / Avg 32.1 °C", s: "Ambient 31.0 °C • Rise +4.9 °C", cls: "" },
+        { v: "COOLING • AUTO / RUN", s: "100% Flow • Chiller 44 kW", cls: "" },
+        { v: "88.5% (11.5% Loss)", s: "High-temp slope (> 25 °C)", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 479 MΩ • Cam 33.4 °C", cls: "" }
+      ],
+      banner: "", bannerCls: "",
+      ats: "STANDBY",
+      bmsCls: "", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "",
+      bmsMetrics: `Bank DC: <strong>1,320 V / -2,273 A</strong> • SoC <strong>48.8%</strong> / SoH <strong>99.1%</strong> • Live RTE: <strong>88.5%</strong> • Peak <strong>33.4 °C</strong> (Avg <strong>32.1 °C</strong>) • Dis Cap: <strong>75%</strong>`,
+      pcsDetail: "Mode: AUTO_PLANT_BALANCE • IGBT: 54.8 °C • Cap: 100% / 75%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 479 MΩ • Cam: 33.4 °C", safeCls: "",
+      rail: { poi: "CLOSED", poiSub: "CB 4/4 • 26.0 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 394 kW", auxClr: "var(--teal)", e: "7.8 / 16.0 MWh", eSub: "49% SoC • SoH 99.1%", r: "DIS -3.0 MW", rSub: "PEAK ARB • AUTO", rClr: "var(--teal)" },
+      status: "Peak spot price $78.50/MWh >= $70.00. Discharging 3.0 MW (75% cap).", statusCls: "",
+      racks: [
+        { id: "BES-101", st: "DISCHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-101-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-568 A Dis)", soc: "1,950 / 3,990 kWh (48.9% SoC • Nom 4,000)", temp: "32.4 °C • Inv 51.6 °C • Chgr 34.2 °C", cool: "Coolant 100% • 1,320 V DC", hlth: "Cell Health 99.2% • Cycles 52 / 6,000", dv: "Cell ΔV: 11.4 mV • Peak 33.4 °C", rt: "32.4 °C", rp: "33.4 °C", dt: "+5.1 °C", cf: "100%", ci: "51.6 / 34.2 °C" },
+        { id: "BES-102", st: "DISCHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-102-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-568 A Dis)", soc: "1,945 / 3,990 kWh (48.7% SoC • Nom 4,000)", temp: "32.0 °C • Inv 50.9 °C • Chgr 33.9 °C", cool: "Coolant 100% • 1,321 V DC", hlth: "Cell Health 99.1% • Cycles 55 / 6,000", dv: "Cell ΔV: 11.2 mV • Peak 33.0 °C", rt: "32.0 °C", rp: "33.0 °C", dt: "+4.7 °C", cf: "100%", ci: "50.9 / 33.9 °C" },
+        { id: "BES-103", st: "DISCHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-103-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-569 A Dis)", soc: "1,948 / 3,986 kWh (48.9% SoC • Nom 4,000)", temp: "32.1 °C • Inv 51.1 °C • Chgr 33.8 °C", cool: "Coolant 100% • 1,319 V DC", hlth: "Cell Health 98.9% • Cycles 64 / 6,000", dv: "Cell ΔV: 12.1 mV • Peak 33.1 °C", rt: "32.1 °C", rp: "33.1 °C", dt: "+4.8 °C", cf: "100%", ci: "51.1 / 33.8 °C" },
+        { id: "BES-104", st: "DISCHARGING", stCls: "nominal", rowCls: "", ctrl: "BES-104-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-568 A Dis)", soc: "1,949 / 3,992 kWh (48.8% SoC • Nom 4,000)", temp: "31.9 °C • Inv 50.7 °C • Chgr 33.6 °C", cool: "Coolant 100% • 1,320 V DC", hlth: "Cell Health 99.3% • Cycles 46 / 6,000", dv: "Cell ΔV: 10.7 mV • Peak 32.8 °C", rt: "31.9 °C", rp: "32.8 °C", dt: "+4.6 °C", cf: "100%", ci: "50.7 / 33.6 °C" }
+      ]
+    },
+    "max-cool": {
+      pill: "MAX COOLING", pillCls: "sky",
+      mode: "AUTO", arb: true, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 75, disLim: 75, thermPause: 40, coolMode: "MAXIMUM",
+      loopState: "COOLING • 78 kW • 1.6x Wear",
+      spot: "$82.00/MWh", headroom: "120.0 MW", rte: 89.3,
+      hero: [
+        { v: "10.4 / 16.0 MWh (65.0%)", s: "4.0 MW Rated • SoH 98.7% • 4 Racks", cls: "" },
+        { v: "DISCHARGING -3.0 MW", s: "DIS CAP 75% • Auto (Arb ON) • RTE 89.3%", cls: "" },
+        { v: "Peak 29.4 °C / Avg 28.0 °C", s: "COOLING (MAX) • 100% • 78 kW", cls: "sky" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 477 MΩ • Cam 29.4 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 29.4 °C / Avg 28.0 °C", s: "Ambient 39.0 °C • -5.5 °C Loop Offset", cls: "sky" },
+        { v: "COOLING • MAXIMUM", s: "100% Forced • Chiller 78 kW • 1.6x Wear", cls: "sky" },
+        { v: "89.3% (10.7% Loss)", s: "High-temp slope (> 25 °C)", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 477 MΩ • Cam 29.4 °C", cls: "" }
+      ],
+      banner: "", bannerCls: "",
+      ats: "STANDBY",
+      bmsCls: "", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "",
+      bmsMetrics: `Bank DC: <strong>1,354 V / -2,216 A</strong> • SoC <strong>65.0%</strong> / SoH <strong>98.7%</strong> • Live RTE: <strong>89.3%</strong> • Loop: <strong>MAXIMUM (COOLING)</strong>`,
+      pcsDetail: "Mode: AUTO_PLANT_BALANCE • IGBT: 49.2 °C • Cap: 75% / 75%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 477 MΩ • Cam: 29.4 °C", safeCls: "",
+      rail: { poi: "CLOSED", poiSub: "CB 4/4 • 29.0 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 428 kW", auxClr: "var(--teal)", e: "10.4 / 16.0 MWh", eSub: "65% SoC • SoH 98.7%", r: "DIS -3.0 MW", rSub: "MAX COOL • AUTO", rClr: "var(--sky)" },
+      status: "Thermal loop mode: MAXIMUM (forced cooling, 78 kW aux load).", statusCls: "",
+      racks: [
+        { id: "BES-101", st: "DISCHARGING", stCls: "sky", rowCls: "", ctrl: "BES-101-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-554 A Dis)", soc: "2,602 / 3,988 kWh (65.2% SoC • Nom 4,000)", temp: "28.3 °C • Inv 45.2 °C • Chgr 30.8 °C", cool: "Coolant 100% • 1,354 V DC", hlth: "Cell Health 98.8% • Cycles 88 / 6,000", dv: "Cell ΔV: 11.7 mV • Peak 29.4 °C", rt: "28.3 °C", rp: "29.4 °C", dt: "+2.6 °C", cf: "100%", ci: "45.2 / 30.8 °C" },
+        { id: "BES-102", st: "DISCHARGING", stCls: "sky", rowCls: "", ctrl: "BES-102-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-553 A Dis)", soc: "2,598 / 3,986 kWh (65.2% SoC • Nom 4,000)", temp: "28.0 °C • Inv 44.7 °C • Chgr 30.4 °C", cool: "Coolant 100% • 1,355 V DC", hlth: "Cell Health 98.7% • Cycles 92 / 6,000", dv: "Cell ΔV: 11.5 mV • Peak 29.0 °C", rt: "28.0 °C", rp: "29.0 °C", dt: "+2.3 °C", cf: "100%", ci: "44.7 / 30.4 °C" },
+        { id: "BES-103", st: "DISCHARGING", stCls: "sky", rowCls: "", ctrl: "BES-103-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-555 A Dis)", soc: "2,594 / 3,984 kWh (65.1% SoC • Nom 4,000)", temp: "27.9 °C • Inv 44.9 °C • Chgr 30.5 °C", cool: "Coolant 100% • 1,353 V DC", hlth: "Cell Health 98.5% • Cycles 104 / 6,000", dv: "Cell ΔV: 12.2 mV • Peak 28.9 °C", rt: "27.9 °C", rp: "28.9 °C", dt: "+2.2 °C", cf: "100%", ci: "44.9 / 30.5 °C" },
+        { id: "BES-104", st: "DISCHARGING", stCls: "sky", rowCls: "", ctrl: "BES-104-IO-RACK • ONLINE", rate: "-0.75 MW • 0 A Chg (-554 A Dis)", soc: "2,606 / 3,990 kWh (65.3% SoC • Nom 4,000)", temp: "27.8 °C • Inv 44.5 °C • Chgr 30.2 °C", cool: "Coolant 100% • 1,354 V DC", hlth: "Cell Health 98.9% • Cycles 79 / 6,000", dv: "Cell ΔV: 11.0 mV • Peak 28.7 °C", rt: "27.8 °C", rp: "28.7 °C", dt: "+2.1 °C", cf: "100%", ci: "44.5 / 30.2 °C" }
+      ]
+    },
+    "thermal-pause": {
+      pill: "THERMAL PAUSE", pillCls: "warn",
+      mode: "AUTO", arb: true, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 50, disLim: 50, thermPause: 40, coolMode: "IDLE_OFF",
+      loopState: "IDLE / OFF • 0 kW • 0.0x Wear",
+      spot: "$74.00/MWh", headroom: "140.0 MW", rte: 86.6,
+      hero: [
+        { v: "8.4 / 16.0 MWh (52.5%)", s: "4.0 MW Rated • SoH 96.4% • 4 Racks", cls: "" },
+        { v: "PAUSED 0.0 MW", s: "THERMAL PAUSE • RTE 86.6%", cls: "warn" },
+        { v: "Peak 40.6 °C / Avg 39.2 °C", s: "IDLE / OFF • 0% Flow • 0 kW", cls: "warn" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 471 MΩ • Cam 40.6 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 40.6 °C / Avg 39.2 °C", s: "Ambient 34.0 °C • Rise +12.2 °C", cls: "warn" },
+        { v: "OFF • IDLE / OFF", s: "0% Flow • 0 kW", cls: "warn" },
+        { v: "86.6% (13.4% Loss)", s: "High-temp penalty active", cls: "warn" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 471 MΩ • Cam 40.6 °C", cls: "" }
+      ],
+      banner: "THERMAL AUTO-PAUSE: Cycling paused at thermal ceiling.", bannerCls: "visible",
+      ats: "STANDBY",
+      bmsCls: "warn", bmsBadge: "[BES-001-PLC-BMS • DEGRADED]", bmsBadgeCls: "warn",
+      bmsMetrics: `Bank DC: <strong>1,328 V / 0 A</strong> • SoC <strong>52.5%</strong> / SoH <strong>96.4%</strong> • Live RTE: <strong style="color:var(--amber);">86.6%</strong> • Peak <strong style="color:var(--amber);">40.6 °C</strong>`,
+      pcsDetail: "Mode: AUTO_PLANT_BALANCE (PAUSED) • IGBT: 46.2 °C • Cap: 50% / 50%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 471 MΩ • Cam: 40.6 °C", safeCls: "warn",
+      rail: { poi: "CLOSED", poiSub: "CB 4/4 • 15.0 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 350 kW", auxClr: "var(--teal)", e: "8.4 / 16.0 MWh", eSub: "53% SoC • SoH 96.4%", r: "PAUSED 0.0 MW", rSub: "THERMAL 40.6°C", rClr: "var(--amber)" },
+      status: "THERMAL AUTO-PAUSE: Cycling paused at thermal ceiling.", statusCls: "warn",
+      racks: [
+        { id: "BES-101", st: "PAUSED", stCls: "warn", rowCls: "warn", ctrl: "BES-101-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,110 / 3,960 kWh (53.3% SoC • Nom 4,000)", temp: "39.4 °C • Inv 40.1 °C • Chgr 39.8 °C", cool: "Coolant 0% • 1,329 V DC", hlth: "Cell Health 96.8% • Cycles 210 / 6,000", dv: "Cell ΔV: 14.5 mV • Peak 40.1 °C", rt: "39.4 °C", rp: "40.1 °C", dt: "+12.1 °C", cf: "0%", ci: "40.1 / 39.8 °C" },
+        { id: "BES-102", st: "PAUSED", stCls: "warn", rowCls: "warn", ctrl: "BES-102-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,095 / 3,955 kWh (53.0% SoC • Nom 4,000)", temp: "38.9 °C • Inv 39.7 °C • Chgr 39.1 °C", cool: "Coolant 0% • 1,328 V DC", hlth: "Cell Health 96.5% • Cycles 224 / 6,000", dv: "Cell ΔV: 15.1 mV • Peak 39.6 °C", rt: "38.9 °C", rp: "39.6 °C", dt: "+11.6 °C", cf: "0%", ci: "39.7 / 39.1 °C" },
+        { id: "BES-103", st: "HOT / PAUSE", stCls: "warn", rowCls: "warn", ctrl: "BES-103-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,090 / 3,940 kWh (53.0% SoC • Nom 4,000)", temp: "39.8 °C • Inv 41.2 °C • Chgr 40.4 °C", cool: "Coolant 0% • 1,327 V DC", hlth: "Cell Health 95.8% • Cycles 268 / 6,000", dv: "Cell ΔV: 17.4 mV • Peak 40.6 °C", rt: "39.8 °C", rp: "40.6 °C", dt: "+12.8 °C", cf: "0%", ci: "41.2 / 40.4 °C" },
+        { id: "BES-104", st: "PAUSED", stCls: "warn", rowCls: "warn", ctrl: "BES-104-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,105 / 3,962 kWh (53.1% SoC • Nom 4,000)", temp: "38.7 °C • Inv 39.4 °C • Chgr 38.9 °C", cool: "Coolant 0% • 1,328 V DC", hlth: "Cell Health 96.6% • Cycles 218 / 6,000", dv: "Cell ΔV: 14.8 mV • Peak 39.4 °C", rt: "38.7 °C", rp: "39.4 °C", dt: "+11.4 °C", cf: "0%", ci: "39.4 / 38.9 °C" }
+      ]
+    },
+    "mi-heating": {
+      pill: "HEATING ACTIVE", pillCls: "sky",
+      mode: "IDLE", arb: false, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 100, disLim: 100, thermPause: 40, coolMode: "AUTO_RUN",
+      loopState: "HEATING • 46 kW • 1.0x Wear",
+      spot: "$38.00/MWh", headroom: "145.0 MW", rte: 90.0,
+      hero: [
+        { v: "8.0 / 16.0 MWh (50.0%)", s: "4.0 MW Rated • SoH 99.7% • 4 Racks", cls: "" },
+        { v: "STANDBY 0.0 MW", s: "IDLE • Arbitrage OFF • RTE 90.0%", cls: "" },
+        { v: "Peak 21.1 °C / Avg 20.5 °C", s: "HEATING (AUTO/RUN) • 46 kW Heater", cls: "sky" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 492 MΩ • Cam 21.1 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 21.1 °C / Avg 20.5 °C", s: "Ambient -14.0 °C • Loop +34.5 °C", cls: "sky" },
+        { v: "HEATING • AUTO / RUN", s: "84% Flow • Glycol Heater 46 kW", cls: "sky" },
+        { v: "90.0% (10.0% Loss)", s: "Sweet Spot 18–25 °C maintained", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 492 MΩ • Cam 21.1 °C", cls: "" }
+      ],
+      banner: "", bannerCls: "",
+      ats: "STANDBY",
+      bmsCls: "", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "",
+      bmsMetrics: `Bank DC: <strong>1,322 V / 0 A</strong> • SoC <strong>50.0%</strong> / SoH <strong>99.7%</strong> • Live RTE: <strong>90.0%</strong> • Loop: <strong>HEATING (46 kW)</strong> • Ambient: <strong>-14.0 °C</strong>`,
+      pcsDetail: "Mode: IDLE • IGBT: 21.8 °C • Cap: 100% / 100%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 492 MΩ • Cam: 21.1 °C", safeCls: "",
+      rail: { poi: "CLOSED", poiSub: "CB 4/4 • 16.4 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 396 kW", auxClr: "var(--teal)", e: "8.0 / 16.0 MWh", eSub: "50% SoC • SoH 99.7%", r: "IDLE 0.0 MW", rSub: "HEATING 46 kW", rClr: "var(--sky)" },
+      status: "Michigan winter (-14.0 °C ambient): Thermal loop actively HEATING racks to 20.5 °C avg (46 kW).", statusCls: "",
+      racks: [
+        { id: "BES-101", st: "HEATING", stCls: "sky", rowCls: "sky", ctrl: "BES-101-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,000 / 3,994 kWh (50.1% SoC • Nom 4,000)", temp: "20.8 °C • Inv 21.4 °C • Chgr 21.1 °C", cool: "Loop 84% (Heat) • 1,322 V DC", hlth: "Cell Health 99.7% • Cycles 18 / 6,000", dv: "Cell ΔV: 10.1 mV • Peak 21.1 °C", rt: "20.8 °C", rp: "21.1 °C", dt: "+0.3 °C", cf: "84%", ci: "21.4 / 21.1 °C" },
+        { id: "BES-102", st: "HEATING", stCls: "sky", rowCls: "sky", ctrl: "BES-102-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "1,996 / 3,994 kWh (50.0% SoC • Nom 4,000)", temp: "20.5 °C • Inv 21.1 °C • Chgr 20.9 °C", cool: "Loop 84% (Heat) • 1,323 V DC", hlth: "Cell Health 99.7% • Cycles 17 / 6,000", dv: "Cell ΔV: 9.9 mV • Peak 20.9 °C", rt: "20.5 °C", rp: "20.9 °C", dt: "+0.2 °C", cf: "84%", ci: "21.1 / 20.9 °C" },
+        { id: "BES-103", st: "HEATING", stCls: "sky", rowCls: "sky", ctrl: "BES-103-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "1,994 / 3,990 kWh (50.0% SoC • Nom 4,000)", temp: "20.4 °C • Inv 20.9 °C • Chgr 20.7 °C", cool: "Loop 84% (Heat) • 1,321 V DC", hlth: "Cell Health 99.6% • Cycles 21 / 6,000", dv: "Cell ΔV: 10.4 mV • Peak 20.7 °C", rt: "20.4 °C", rp: "20.7 °C", dt: "+0.1 °C", cf: "84%", ci: "20.9 / 20.7 °C" },
+        { id: "BES-104", st: "HEATING", stCls: "sky", rowCls: "sky", ctrl: "BES-104-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "1,998 / 3,996 kWh (50.0% SoC • Nom 4,000)", temp: "20.3 °C • Inv 21.0 °C • Chgr 20.8 °C", cool: "Loop 84% (Heat) • 1,322 V DC", hlth: "Cell Health 99.8% • Cycles 14 / 6,000", dv: "Cell ΔV: 9.4 mV • Peak 20.6 °C", rt: "20.3 °C", rp: "20.6 °C", dt: "+0.1 °C", cf: "84%", ci: "21.0 / 20.8 °C" }
+      ]
+    },
+    "cold-lock": {
+      pill: "COLD-CHG LOCK", pillCls: "sky",
+      mode: "MANUAL_CHARGE", arb: false, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 100, disLim: 100, thermPause: 40, coolMode: "IDLE_OFF",
+      loopState: "IDLE / OFF • 0 kW • 0.0x Wear",
+      spot: "$2.00/MWh", headroom: "145.0 MW", rte: 85.8,
+      hero: [
+        { v: "8.0 / 16.0 MWh (50.0%)", s: "4.0 MW Rated • SoH 99.7% • 4 Racks", cls: "" },
+        { v: "CHG LOCKED 0.0 MW", s: "COLD LOCK (< 5 °C) • RTE 85.8%", cls: "sky" },
+        { v: "Peak 3.6 °C / Avg 3.1 °C", s: "IDLE / OFF • 0% Flow • 0 kW", cls: "sky" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 495 MΩ • Cam 3.6 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 3.6 °C / Avg 3.1 °C", s: "Ambient -14.0 °C • Drifting Cold", cls: "sky" },
+        { v: "OFF • IDLE / OFF", s: "0% Flow • 0 kW", cls: "warn" },
+        { v: "85.8% (14.2% Loss)", s: "Cold-cell resistance penalty", cls: "warn" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 495 MΩ • Cam 3.6 °C", cls: "" }
+      ],
+      banner: "COLD-CHARGE LOCKOUT: Rack temperature below 5.0 °C. Charging inhibited.", bannerCls: "visible sky",
+      ats: "STANDBY",
+      bmsCls: "warn", bmsBadge: "[BES-001-PLC-BMS • DEGRADED]", bmsBadgeCls: "warn",
+      bmsMetrics: `Bank DC: <strong>1,302 V / 0 A</strong> • SoC <strong>50.0%</strong> / SoH <strong>99.7%</strong> • Live RTE: <strong style="color:var(--amber);">85.8%</strong> • Cold Lock: <strong>&lt;5.0 °C (Resume 8.0 °C)</strong>`,
+      pcsDetail: "Mode: CHARGE_ARBITRAGE (COLD LOCK) • IGBT: 6.4 °C • Dis OK",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 495 MΩ • Cam: 3.6 °C", safeCls: "",
+      rail: { poi: "CLOSED", poiSub: "CB 4/4 • 16.4 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 350 kW", auxClr: "var(--teal)", e: "8.0 / 16.0 MWh", eSub: "50% SoC • SoH 99.7%", r: "LOCKED 0.0 MW", rSub: "COLD 3.1 °C", rClr: "var(--sky)" },
+      status: "COLD-CHARGE LOCKOUT: Rack temperature below 5.0 °C. Charging inhibited.", statusCls: "warn",
+      racks: [
+        { id: "BES-101", st: "COLD LOCK", stCls: "sky", rowCls: "sky", ctrl: "BES-101-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,000 / 3,994 kWh (50.1% SoC • Nom 4,000)", temp: "3.3 °C • Inv 5.2 °C • Chgr 4.8 °C", cool: "Loop 0% (Off) • 1,302 V DC", hlth: "Cell Health 99.7% • Cycles 18 / 6,000", dv: "Cell ΔV: 13.8 mV • Peak 3.6 °C", rt: "3.3 °C", rp: "3.6 °C", dt: "-17.2 °C", cf: "0%", ci: "5.2 / 4.8 °C" },
+        { id: "BES-102", st: "COLD LOCK", stCls: "sky", rowCls: "sky", ctrl: "BES-102-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "1,996 / 3,994 kWh (50.0% SoC • Nom 4,000)", temp: "3.1 °C • Inv 5.0 °C • Chgr 4.6 °C", cool: "Loop 0% (Off) • 1,301 V DC", hlth: "Cell Health 99.7% • Cycles 17 / 6,000", dv: "Cell ΔV: 13.6 mV • Peak 3.4 °C", rt: "3.1 °C", rp: "3.4 °C", dt: "-17.4 °C", cf: "0%", ci: "5.0 / 4.6 °C" },
+        { id: "BES-103", st: "COLD LOCK", stCls: "sky", rowCls: "sky", ctrl: "BES-103-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "1,994 / 3,990 kWh (50.0% SoC • Nom 4,000)", temp: "3.0 °C • Inv 4.8 °C • Chgr 4.5 °C", cool: "Loop 0% (Off) • 1,300 V DC", hlth: "Cell Health 99.6% • Cycles 21 / 6,000", dv: "Cell ΔV: 14.1 mV • Peak 3.3 °C", rt: "3.0 °C", rp: "3.3 °C", dt: "-17.5 °C", cf: "0%", ci: "4.8 / 4.5 °C" },
+        { id: "BES-104", st: "COLD LOCK", stCls: "sky", rowCls: "sky", ctrl: "BES-104-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "1,998 / 3,996 kWh (50.0% SoC • Nom 4,000)", temp: "2.9 °C • Inv 4.9 °C • Chgr 4.4 °C", cool: "Loop 0% (Off) • 1,301 V DC", hlth: "Cell Health 99.8% • Cycles 14 / 6,000", dv: "Cell ΔV: 13.1 mV • Peak 3.2 °C", rt: "2.9 °C", rp: "3.2 °C", dt: "-17.6 °C", cf: "0%", ci: "4.9 / 4.4 °C" }
+      ]
+    },
+    "diesel-man": {
+      pill: "BES-AUX MANUAL", pillCls: "warn",
+      mode: "MANUAL_CHARGE", arb: false, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: true, chgLim: 100, disLim: 100, thermPause: 40, coolMode: "AUTO_RUN",
+      loopState: "COOLING • 24 kW • 1.0x Wear",
+      spot: "BLACKOUT (0 V POI)", headroom: "0.0 MW", rte: 89.6,
+      hero: [
+        { v: "3.4 / 16.0 MWh (21.3%)", s: "4.0 MW Rated • SoH 99.6% • 4 Racks", cls: "" },
+        { v: "CHARGING +1.1 MW", s: "DIESEL (MANUAL) • RTE 89.6%", cls: "warn" },
+        { v: "Peak 25.9 °C / Avg 24.8 °C", s: "COOLING (AUTO/RUN) • 91% Flow", cls: "" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 486 MΩ • Cam 25.9 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 25.9 °C / Avg 24.8 °C", s: "Ambient 21.0 °C • Rise +2.1 °C", cls: "" },
+        { v: "COOLING • AUTO / RUN", s: "91% Flow • Chiller 24 kW", cls: "" },
+        { v: "89.6% (10.4% Loss)", s: "Sweet Spot 18–25 °C (90% base)", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 486 MΩ • Cam 25.9 °C", cls: "" }
+      ],
+      banner: "PLANT BLACKOUT: Manual charge set. Charging via auxiliary bus.", bannerCls: "visible",
+      ats: "DIESEL",
+      bmsCls: "warn", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "",
+      bmsMetrics: `Bank DC: <strong>1,261 V / +896 A</strong> • SoC <strong>21.3%</strong> / SoH <strong>99.6%</strong> • Live RTE: <strong>89.6%</strong> • Source: <strong>GEN-001 (AUX BUS)</strong>`,
+      pcsDetail: "Mode: CHARGE_ARBITRAGE (MANUAL) • IGBT: 37.9 °C • Cap: 100% / 100%",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 486 MΩ • Cam: 25.9 °C", safeCls: "",
+      rail: { poi: "BLACKOUT", poiSub: "CB 2/4 • 0.0 MW", poiClr: "var(--red)", aux: "DIESEL 480V", auxSub: "GEN-001 • 1.50 MW", auxClr: "var(--amber)", e: "3.4 / 16.0 MWh", eSub: "21% SoC • SoH 99.6%", r: "CHG +1.1 MW", rSub: "DIESEL • MANUAL", rClr: "var(--amber)" },
+      status: "PLANT BLACKOUT: Manual charge set. Charging via auxiliary bus.", statusCls: "warn",
+      racks: [
+        { id: "BES-101", st: "MANUAL CHG", stCls: "warn", rowCls: "", ctrl: "BES-101-IO-RACK • ONLINE", rate: "+0.28 MW • +224 A Chg (0 A Dis)", soc: "852 / 3,992 kWh (21.3% SoC • Nom 4,000)", temp: "25.0 °C • Inv 30.2 °C • Chgr 35.8 °C", cool: "Coolant 91% • 1,261 V DC", hlth: "Cell Health 99.6% • Cycles 24 / 6,000", dv: "Cell ΔV: 10.6 mV • Peak 25.9 °C", rt: "25.0 °C", rp: "25.9 °C", dt: "+2.3 °C", cf: "91%", ci: "30.2 / 35.8 °C" },
+        { id: "BES-102", st: "MANUAL CHG", stCls: "warn", rowCls: "", ctrl: "BES-102-IO-RACK • ONLINE", rate: "+0.28 MW • +224 A Chg (0 A Dis)", soc: "850 / 3,992 kWh (21.3% SoC • Nom 4,000)", temp: "24.8 °C • Inv 30.0 °C • Chgr 35.5 °C", cool: "Coolant 91% • 1,262 V DC", hlth: "Cell Health 99.6% • Cycles 22 / 6,000", dv: "Cell ΔV: 10.3 mV • Peak 25.6 °C", rt: "24.8 °C", rp: "25.6 °C", dt: "+2.1 °C", cf: "91%", ci: "30.0 / 35.5 °C" },
+        { id: "BES-103", st: "MANUAL CHG", stCls: "warn", rowCls: "", ctrl: "BES-103-IO-RACK • ONLINE", rate: "+0.28 MW • +224 A Chg (0 A Dis)", soc: "848 / 3,988 kWh (21.3% SoC • Nom 4,000)", temp: "24.7 °C • Inv 29.8 °C • Chgr 35.2 °C", cool: "Coolant 92% • 1,260 V DC", hlth: "Cell Health 99.5% • Cycles 27 / 6,000", dv: "Cell ΔV: 10.9 mV • Peak 25.5 °C", rt: "24.7 °C", rp: "25.5 °C", dt: "+2.0 °C", cf: "92%", ci: "29.8 / 35.2 °C" },
+        { id: "BES-104", st: "MANUAL CHG", stCls: "warn", rowCls: "", ctrl: "BES-104-IO-RACK • ONLINE", rate: "+0.28 MW • +224 A Chg (0 A Dis)", soc: "850 / 3,996 kWh (21.3% SoC • Nom 4,000)", temp: "24.6 °C • Inv 29.9 °C • Chgr 35.1 °C", cool: "Coolant 91% • 1,261 V DC", hlth: "Cell Health 99.7% • Cycles 19 / 6,000", dv: "Cell ΔV: 9.8 mV • Peak 25.4 °C", rt: "24.6 °C", rp: "25.4 °C", dt: "+1.9 °C", cf: "91%", ci: "29.9 / 35.1 °C" }
+      ]
+    },
+    "loto": {
+      pill: "BES-001 LOTO", pillCls: "loto",
+      mode: "IDLE", arb: false, prio: "PLANT_WIND_FIRST",
+      maxSoc: 90, minSoc: 20, disPrice: 70, chgPrice: 6,
+      tmEnabled: false, chgLim: 100, disLim: 100, thermPause: 40, coolMode: "IDLE_OFF",
+      loopState: "OFF (LOTO LOCKED) • 0 kW",
+      spot: "$48.00/MWh", headroom: "145.0 MW", rte: 90.0,
+      hero: [
+        { v: "9.6 / 16.0 MWh (60.0%)", s: "4.0 MW Rated • SoH 99.8% • 4 Racks", cls: "loto" },
+        { v: "ISOLATED 0.0 MW", s: "BES-001 LOTO • RTE 90.0%", cls: "loto" },
+        { v: "Peak 22.8 °C / Avg 22.2 °C", s: "IDLE / OFF (LOTO) • 0% Flow", cls: "loto" },
+        { v: "NOMINAL • 0.0 ppm", s: "CO 0.0 ppm • IMD 490 MΩ • Cam 22.8 °C", cls: "" }
+      ],
+      thHero: [
+        { v: "Peak 22.8 °C / Avg 22.2 °C", s: "Ambient 20.0 °C • Loop Off", cls: "loto" },
+        { v: "OFF • LOTO LOCKED", s: "0% Flow • 0 kW", cls: "loto" },
+        { v: "90.0% (10.0% Loss)", s: "Sweet Spot 18–25 °C", cls: "" },
+        { v: "NOMINAL • 0.0 ppm H2", s: "CO 0.0 ppm • IMD 490 MΩ • Cam 22.8 °C", cls: "" }
+      ],
+      banner: "BES-001 ISOLATED: Electrical LOTO engaged. Controls locked out.", bannerCls: "visible loto",
+      ats: "STANDBY",
+      bmsCls: "loto", bmsBadge: "[BES-001-PLC-BMS • ONLINE]", bmsBadgeCls: "loto",
+      bmsMetrics: `Bank DC: <strong>1,344 V / 0 A</strong> • SoC <strong>60.0%</strong> / SoH <strong>99.8%</strong> • Live RTE: <strong>90.0%</strong> • Breakers: <strong>BES-001 LOTO / BES-AUX OPEN</strong>`,
+      pcsDetail: "Mode: IDLE (LOTO LOCKED) • IGBT: 26.4 °C • Rated: 4.0 MW",
+      safeDetail: "H2: 0.0 ppm • CO: 0.0 ppm • IMD: 490 MΩ • Cam: 22.8 °C", safeCls: "",
+      rail: { poi: "CLOSED", poiSub: "CB 3/4 • 14.5 MW", poiClr: "var(--teal)", aux: "GRID 480V", auxSub: "ATS AUTO • 350 kW", auxClr: "var(--teal)", e: "9.6 / 16.0 MWh", eSub: "60% SoC • BES-001 LOTO", r: "LOTO 0.0 MW", rSub: "ISOLATED", rClr: "var(--loto)" },
+      status: "BES-001 ISOLATED: Electrical LOTO engaged. Controls locked out.", statusCls: "warn",
+      racks: [
+        { id: "BES-101", st: "LOTO ISOL", stCls: "loto", rowCls: "loto", ctrl: "BES-101-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,400 / 3,992 kWh (60.1% SoC • Nom 4,000)", temp: "22.4 °C • Inv 25.1 °C • Chgr 24.8 °C", cool: "Loop 0% (Off) • 1,344 V DC", hlth: "Cell Health 99.8% • Cycles 14 / 6,000", dv: "Cell ΔV: 9.8 mV • Peak 22.8 °C", rt: "22.4 °C", rp: "22.8 °C", dt: "+0.6 °C", cf: "0%", ci: "25.1 / 24.8 °C" },
+        { id: "BES-102", st: "LOTO ISOL", stCls: "loto", rowCls: "loto", ctrl: "BES-102-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,395 / 3,992 kWh (60.0% SoC • Nom 4,000)", temp: "22.2 °C • Inv 24.9 °C • Chgr 24.5 °C", cool: "Loop 0% (Off) • 1,345 V DC", hlth: "Cell Health 99.8% • Cycles 13 / 6,000", dv: "Cell ΔV: 9.5 mV • Peak 22.6 °C", rt: "22.2 °C", rp: "22.6 °C", dt: "+0.4 °C", cf: "0%", ci: "24.9 / 24.5 °C" },
+        { id: "BES-103", st: "LOTO ISOL", stCls: "loto", rowCls: "loto", ctrl: "BES-103-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,404 / 3,988 kWh (60.3% SoC • Nom 4,000)", temp: "22.1 °C • Inv 24.7 °C • Chgr 24.4 °C", cool: "Loop 0% (Off) • 1,343 V DC", hlth: "Cell Health 99.7% • Cycles 18 / 6,000", dv: "Cell ΔV: 10.1 mV • Peak 22.5 °C", rt: "22.1 °C", rp: "22.5 °C", dt: "+0.3 °C", cf: "0%", ci: "24.7 / 24.4 °C" },
+        { id: "BES-104", st: "LOTO ISOL", stCls: "loto", rowCls: "loto", ctrl: "BES-104-IO-RACK • ONLINE", rate: "0.00 MW • 0 A Chg (0 A Dis)", soc: "2,388 / 3,996 kWh (59.8% SoC • Nom 4,000)", temp: "22.0 °C • Inv 24.8 °C • Chgr 24.3 °C", cool: "Loop 0% (Off) • 1,343 V DC", hlth: "Cell Health 99.9% • Cycles 9 / 6,000", dv: "Cell ΔV: 9.0 mV • Peak 22.4 °C", rt: "22.0 °C", rp: "22.4 °C", dt: "+0.2 °C", cf: "0%", ci: "24.8 / 24.3 °C" }
+      ]
+    }
+  };
+
+  let cur = { sc: "tx-wind", tab: "charge", mode: "AUTO", arb: true, prio: "PLANT_WIND_FIRST", tmEnabled: true, chgLim: 100, disLim: 100, coolMode: "AUTO_RUN", rte: 89.6 };
+
+  function toggleMenu(ev, id) {
+    ev.stopPropagation();
+    const target = document.querySelector(`.menu-root[data-menu="${id}"]`);
+    const wasOpen = target.classList.contains("open");
+    closeMenus();
+    if (!wasOpen) target.classList.add("open");
+  }
+  function closeMenus() { document.querySelectorAll(".menu-root.open").forEach(el => el.classList.remove("open")); }
+  document.addEventListener("click", closeMenus);
+
+  function switchTab(tab) {
+    cur.tab = tab;
+    const map = { charge: "Charge", thermal: "Thermal", controllers: "Controllers" };
+    Object.keys(map).forEach(k => {
+      document.getElementById("tabBtn" + map[k]).classList.toggle("active", k === tab);
+      document.getElementById("tabPanel" + map[k]).classList.toggle("active", k === tab);
+      document.getElementById("menuDot" + map[k]).className = (k === tab) ? "radio-dot" : "radio-ring";
+    });
+  }
+
+  function applyScenario(id) {
+    const s = SCENARIOS[id];
+    const isLoto = id === "loto";
+    cur = { ...cur, sc: id, mode: s.mode, arb: s.arb, prio: s.prio, tmEnabled: s.tmEnabled, chgLim: s.chgLim, disLim: s.disLim, coolMode: s.coolMode, rte: s.rte };
+
+    document.querySelectorAll("[data-sc]").forEach(b => b.classList.toggle("active-choice", b.dataset.sc === id));
+
+    const pill = document.getElementById("headerPill");
+    pill.textContent = s.pill;
+    pill.className = "status-pill mono " + s.pillCls;
+
+    document.getElementById("modeSpotReadout").textContent = `Spot LMP: ${s.spot} • POI Cap Headroom: ${s.headroom}`;
+
+    [["heroTile1","heroEnergyVal","heroEnergySub"],["heroTile2","heroRateVal","heroRateSub"],["heroTile3","heroThermVal","heroThermSub"],["heroTile4","heroSafeVal","heroSafeSub"]].forEach((t,i) => {
+      document.getElementById(t[0]).className = "hero-tile " + s.hero[i].cls;
+      document.getElementById(t[1]).textContent = s.hero[i].v;
+      document.getElementById(t[2]).textContent = s.hero[i].s;
+    });
+
+    [["thTile1","thTempVal","thTempSub"],["thTile2","thCoolVal","thCoolSub"],["thTile3","thRteVal","thRteSub"],["thTile4","thSafeVal","thSafeSub"]].forEach((t,i) => {
+      document.getElementById(t[0]).className = "hero-tile " + s.thHero[i].cls;
+      document.getElementById(t[1]).textContent = s.thHero[i].v;
+      document.getElementById(t[2]).textContent = s.thHero[i].s;
+    });
+
+    const banner = document.getElementById("isolationBanner");
+    banner.textContent = s.banner;
+    banner.className = "isolation-banner mono " + s.bannerCls;
+
+    // Lock out ALL controls when BES-001 LOTO is engaged
+    document.querySelectorAll("[data-mode]").forEach(b => {
+      b.disabled = isLoto;
+      b.classList.toggle("active-choice", b.dataset.mode === s.mode && !isLoto);
+      b.classList.toggle("active-loto", b.dataset.mode === s.mode && isLoto);
+    });
+
+    ["maxSocInput", "minSocInput", "disPriceInput", "chgPriceInput", "thermPauseInput"].forEach(inp => {
+      document.getElementById(inp).disabled = isLoto;
+    });
+    ["arbEnableBtn", "arbDisableBtn", "updateRulesBtn", "tmEnableBtn", "tmDisableBtn", "updateThermalBtn"].forEach(bid => {
+      document.getElementById(bid).disabled = isLoto;
+    });
+    document.querySelectorAll("[data-prio], [data-chg-pwr], [data-dis-pwr], [data-cool]").forEach(b => {
+      b.disabled = isLoto;
+    });
+
+    document.getElementById("maxSocInput").value = s.maxSoc;
+    document.getElementById("minSocInput").value = s.minSoc;
+    document.getElementById("disPriceInput").value = s.disPrice;
+    document.getElementById("chgPriceInput").value = s.chgPrice;
+    document.getElementById("thermPauseInput").value = s.thermPause;
+    syncHysteresisLabel();
+
+    setArbEnabled(s.arb, true, isLoto);
+    setPriority(s.prio, true, isLoto);
+    setThermalMgmtEnabled(s.tmEnabled, true, isLoto);
+    setChgLimit(s.chgLim, true, isLoto);
+    setDisLimit(s.disLim, true, isLoto);
+    setCoolingMode(s.coolMode, true, isLoto);
+    document.getElementById("coolAuxReadout").textContent = s.loopState;
+
+    updateFooterSummaries();
+
+    document.getElementById("bmsMasterRow").className = "bms-master-row " + s.bmsCls;
+    const bmsBadge = document.getElementById("bmsBadge");
+    bmsBadge.textContent = s.bmsBadge;
+    bmsBadge.className = "ctrl-badge mono " + s.bmsBadgeCls;
+    document.getElementById("bmsMetrics").innerHTML = s.bmsMetrics;
+
+    document.getElementById("atsWind").className = "ats-chip mono " + (s.ats === "WIND" ? "lit-teal" : "");
+    document.getElementById("atsGrid").className = "ats-chip mono " + (s.ats === "GRID" ? "lit-sky" : "");
+    document.getElementById("atsDiesel").className = "ats-chip mono " + (s.ats === "DIESEL" ? "lit-amber" : "");
+    document.getElementById("atsStandby").className = "ats-chip mono " + (s.ats === "STANDBY" ? "lit-teal" : "");
+
+    document.getElementById("pcsDetail").textContent = s.pcsDetail;
+    document.getElementById("safeDetail").textContent = s.safeDetail;
+    document.getElementById("safeCtrlCard").className = "yard-ctrl-card " + s.safeCls;
+
+    const loopVerb = s.loopState.split("•")[0].trim();
+    const parseBusV = (coolStr) => {
+      const m = coolStr.match(/[\d,]+\s*V\s*DC/);
+      return m ? m[0] : "—";
+    };
+    const parseInvChgr = (ciStr) => {
+      const parts = ciStr.split("/");
+      return {
+        inv: (parts[0] || "—").replace("°C", "").trim() + " °C",
+        chgr: (parts[1] || "—").replace("°C", "").trim() + " °C"
+      };
+    };
+
+    document.getElementById("racksContainer").innerHTML = s.racks.map(r => `
+      <div class="rack-card ${r.rowCls}">
+        <div class="rack-id-col">
+          <div class="rack-id mono">${r.id}</div>
+          <div class="rack-status mono ${r.stCls}">${r.st}</div>
+          <div class="rack-ctrl-tag mono">[${r.ctrl}]</div>
+        </div>
+        <div class="rack-metrics-grid mono">
+          <div class="rack-metric-line"><strong class="${r.stCls === 'warn' ? 'hl-amber' : (r.stCls === 'sky' ? 'hl-sky' : '')}">${r.rate}</strong></div>
+          <div class="rack-metric-line"><strong>${r.soc}</strong></div>
+          <div class="rack-metric-line">Bus: <strong>${parseBusV(r.cool)}</strong> • Live RTE: <strong>${s.rte.toFixed(1)}%</strong></div>
+          <div class="rack-metric-line">Temp: <strong>${r.rt}</strong></div>
+          <div class="rack-metric-line">${r.hlth}</div>
+          <div class="rack-metric-line">Cell ΔV: <strong>${r.dv.split("•")[0].replace("Cell ΔV:", "").trim()}</strong></div>
+        </div>
+        <button class="btn btn-sensors" onclick="fakeSensors('${r.id} / bess-racks')">Sensors</button>
+      </div>
+    `).join("");
+
+    document.getElementById("thermalRacksList").innerHTML = s.racks.map(r => {
+      const ic = parseInvChgr(r.ci);
+      const tStatus = r.rowCls === "loto" ? "LOTO ISOL" : (r.st === "HEATING" ? "HEATING" : (r.st === "COLD LOCK" ? "COLD LOCK" : (r.rowCls === "warn" ? "HOT / PAUSE" : "NOMINAL")));
+      const minEst = (parseFloat(r.rt) - 0.8).toFixed(1) + " °C";
+      return `
+      <div class="rack-card ${r.rowCls}">
+        <div class="rack-id-col">
+          <div class="rack-id mono">${r.id}</div>
+          <div class="rack-status mono ${r.stCls}">${tStatus}</div>
+          <div class="rack-ctrl-tag mono">[${r.ctrl}]</div>
+        </div>
+        <div class="rack-metrics-grid mono">
+          <div class="rack-metric-line">Rack Temp: <strong class="${r.stCls === 'warn' ? 'hl-amber' : (r.stCls === 'sky' ? 'hl-sky' : '')}">${r.rt}</strong></div>
+          <div class="rack-metric-line">Peak / Min: <strong>${r.rp}</strong> / <strong>${minEst}</strong></div>
+          <div class="rack-metric-line">Rise (ΔT): <strong>${r.dt}</strong> vs. baseline</div>
+          <div class="rack-metric-line">Loop: <strong>${r.cf}</strong> • <strong>${loopVerb}</strong></div>
+          <div class="rack-metric-line">DC/AC Inverter: <strong>${ic.inv}</strong></div>
+          <div class="rack-metric-line">AC/DC Charger: <strong>${ic.chgr}</strong></div>
+        </div>
+        <button class="btn btn-sensors" onclick="fakeSensors('${r.id} / bess-racks')">Sensors</button>
+      </div>`;
+    }).join("");
+
+    const rp = s.rail;
+    const setRail = (vid, sid, v, sub, clr) => {
+      const ve = document.getElementById(vid);
+      ve.textContent = v; ve.style.color = clr || "var(--text)";
+      document.getElementById(sid).textContent = sub;
+    };
+    setRail("railPoiVal", "railPoiSub", rp.poi, rp.poiSub, rp.poiClr);
+    setRail("railAuxVal", "railAuxSub", rp.aux, rp.auxSub, rp.auxClr);
+    setRail("railBessEnergyVal", "railBessEnergySub", rp.e, rp.eSub, "var(--text)");
+    setRail("railBessRateVal", "railBessRateSub", rp.r, rp.rSub, rp.rClr);
+
+    setStatus(s.status, s.statusCls);
+  }
+
+  function selectMode(m) {
+    if (cur.sc === "loto") return;
+    cur.mode = m;
+    document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active-choice", b.dataset.mode === m));
+    setStatus(`PCS mode set to ${m.replaceAll("_", " ")}.`, "");
+  }
+
+  function setArbEnabled(enabled, silent, loto) {
+    cur.arb = enabled;
+    document.getElementById("arbEnableBtn").className = "btn btn-compact" + (enabled ? (loto ? " active-loto" : " active-choice") : "");
+    document.getElementById("arbDisableBtn").className = "btn btn-compact" + (!enabled ? (loto ? " active-loto" : " active-choice") : "");
+    if (!silent) setStatus(`Arbitrage ${enabled ? "ENABLED" : "DISABLED"}. Click Update Rules to apply.`, "");
+  }
+
+  function setPriority(prio, silent, loto) {
+    cur.prio = prio;
+    document.querySelectorAll("[data-prio]").forEach(b => {
+      b.className = "btn btn-compact" + (b.dataset.prio === prio ? (loto ? " active-loto" : " active-choice") : "");
+    });
+    if (!silent) setStatus(`Charge Source Priority: ${prio.replaceAll("_", " ")}.`, "");
+  }
+
+  function setThermalMgmtEnabled(enabled, silent, loto) {
+    cur.tmEnabled = enabled;
+    document.getElementById("tmEnableBtn").className = "btn btn-compact" + (enabled ? (loto ? " active-loto" : " active-choice") : "");
+    document.getElementById("tmDisableBtn").className = "btn btn-compact" + (!enabled ? (loto ? " active-loto" : " active-choice") : "");
+    updateFooterSummaries();
+    if (!silent) setStatus(`Thermal Management ${enabled ? "ENABLED" : "DISABLED"}.`, enabled ? "" : "warn");
+  }
+
+  function setChgLimit(pct, silent, loto) {
+    cur.chgLim = pct;
+    document.querySelectorAll("[data-chg-pwr]").forEach(b => {
+      b.className = "btn" + (Number(b.dataset.chgPwr) === pct ? (loto ? " active-loto" : " active-choice") : "");
+    });
+    updateFooterSummaries();
+    if (!silent) setStatus(`Max Charge Rate: ${pct}% (${(4.0 * pct / 100).toFixed(2)} MW).`, "");
+  }
+
+  function setDisLimit(pct, silent, loto) {
+    cur.disLim = pct;
+    document.querySelectorAll("[data-dis-pwr]").forEach(b => {
+      b.className = "btn" + (Number(b.dataset.disPwr) === pct ? (loto ? " active-loto" : " active-choice") : "");
+    });
+    updateFooterSummaries();
+    if (!silent) setStatus(`Max Discharge Rate: ${pct}% (${(4.0 * pct / 100).toFixed(2)} MW).`, "");
+  }
+
+  function setCoolingMode(mode, silent, loto) {
+    cur.coolMode = mode;
+    document.querySelectorAll("[data-cool]").forEach(b => {
+      let cls = "btn btn-compact";
+      if (b.dataset.cool === mode) {
+        cls += loto ? " active-loto" : (mode === "MAXIMUM" ? " active-sky" : (mode === "IDLE_OFF" ? " active-amber" : " active-choice"));
+      }
+      b.className = cls;
+    });
+    if (!silent) {
+      const info = { MAXIMUM: "MAXIMUM • 78 kW • 1.6x Wear", AUTO_RUN: "AUTO / RUN • 28 kW • 1.0x Wear", IDLE_OFF: "IDLE / OFF • 0 kW • 0.0x Wear" };
+      document.getElementById("coolAuxReadout").textContent = info[mode];
+      setStatus(`BESS Thermal Loop Mode: ${mode.replace("_", " / ")}.`, mode === "IDLE_OFF" ? "warn" : "");
+    }
+  }
+
+  function syncHysteresisLabel() {
+    const tp = Number(document.getElementById("thermPauseInput").value || 40);
+    document.getElementById("hystResumeText").textContent = `${(tp - 2).toFixed(1)} °C • <5.0 °C • 55.0 °C`;
+    updateFooterSummaries();
+  }
+
+  function updateFooterSummaries() {
+    const loss = (100 - cur.rte).toFixed(1);
+    const tp = Number(document.getElementById("thermPauseInput").value || 40);
+    const tmTxt = cur.tmEnabled ? `ON (Chg ${cur.chgLim}% / Dis ${cur.disLim}% / Pause ${tp} °C)` : `OFF (Cold/Hard Locks Active)`;
+    document.getElementById("emsFooterReadout").innerHTML =
+      `Live RTE: <strong class="${cur.rte < 87 ? 'warn-txt' : ''}">${cur.rte.toFixed(1)}%</strong> (${loss}% loss) • Thermal Mgmt: <strong>${tmTxt}</strong>`;
+    document.getElementById("tmFooterReadout").innerHTML =
+      `Thermal Wear Threshold: <strong>+3.5 °C</strong> above baseline • Active Cap: <strong>Chg ${(4.0 * cur.chgLim / 100).toFixed(2)} MW / Dis ${(4.0 * cur.disLim / 100).toFixed(2)} MW</strong>`;
+  }
+
+  function updateRules() {
+    const hi = document.getElementById("maxSocInput").value;
+    const lo = document.getElementById("minSocInput").value;
+    const dp = document.getElementById("disPriceInput").value;
+    const cp = document.getElementById("chgPriceInput").value;
+    setStatus(`Rules updated: Arbitrage ${cur.arb ? "ENABLED" : "DISABLED"} • ${cur.prio.replaceAll("_", " ")} • SoC ${lo}%-${hi}% • $${cp}/$${dp}.`, "");
+  }
+
+  function updateThermalRules() {
+    const tp = document.getElementById("thermPauseInput").value;
+    setStatus(`Thermal rules updated: ${cur.tmEnabled ? "ON" : "OFF"} • Chg ${cur.chgLim}% / Dis ${cur.disLim}% • Pause ${tp} °C • Loop ${cur.coolMode.replace("_", " / ")}.`, "");
+  }
+
+  function fakeSensors(target) { setStatus(`Opens filtered Sensors tab for ${target}.`, ""); }
+  function fakeClose() { setStatus("Closes BessControlsWindow.", ""); }
+  function setStatus(msg, cls) {
+    const bar = document.getElementById("statusBar");
+    bar.textContent = msg;
+    bar.className = "status-bar mono " + (cls || "");
+  }
+
+  function setWalkthroughStep(idx) {
+    const steps = [
+      { tab: "charge", targets: ["secEms"] },
+      { tab: "thermal", targets: ["secThermMgmt"] },
+      { tab: "controllers", targets: ["secRacks"] }
+    ];
+    ["secModes", "secEms", "secThermMgmt", "secRacks"].forEach(id => {
+      document.getElementById(id).classList.remove("wt-highlight");
+    });
+    [0, 1, 2].forEach(i => document.getElementById("wtStep" + i).classList.toggle("active-wt", i === idx));
+    if (idx >= 0) {
+      switchTab(steps[idx].tab);
+      steps[idx].targets.forEach(id => document.getElementById(id).classList.add("wt-highlight"));
+      document.getElementById(steps[idx].targets[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  applyScenario("tx-wind");
+</script>
+</body>
+</html>

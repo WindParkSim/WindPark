@@ -39,10 +39,26 @@ public sealed class BessGridControlViewModelTests
         Assert.Contains("Ramp-In: Queued", vm.BlackStartSummary, StringComparison.OrdinalIgnoreCase);
 
         Assert.NotEmpty(vm.Racks);
+        Assert.NotEmpty(vm.ThermalRacks);
+        Assert.NotNull(vm.MasterBmsItem);
+        Assert.NotNull(vm.BessPcsControllerItem);
+        Assert.NotNull(vm.BessSafetyControllerItem);
         Assert.Contains("LFP Containers", vm.BessSizingSummary, StringComparison.OrdinalIgnoreCase);
 
         vm.SetAutoPlantBalanceCommand.Execute(null);
         Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_PCS_MODE && c.Payload["mode"] == "AUTO_PLANT_BALANCE");
+
+        vm.SetChargeSourcePriorityCommand.Execute("GRID_OVERRIDE");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_EMS_RULES && c.Payload["chargeSourcePriority"] == "GRID_OVERRIDE");
+
+        vm.SetThermalLoopModeCommand.Execute("MAXIMUM");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_EMS_RULES && c.Payload["thermalLoopMode"] == "MAXIMUM");
+
+        vm.SetMaxChargePowerPctCommand.Execute("50");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_EMS_RULES && c.Payload["maxChargePowerPct"] == "50");
+
+        vm.SetMaxDischargePowerPctCommand.Execute("75");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_EMS_RULES && c.Payload["maxDischargePowerPct"] == "75");
     }
 
     [Fact]
@@ -631,7 +647,9 @@ public sealed class BessGridControlViewModelTests
         vm.RefreshFromSnapshot(besLotoSnap);
         Assert.False(vm.Feeders.Single(f => f.AssetId == "BES-AUX").CanToggleBreaker);
         Assert.Equal(System.Windows.Visibility.Visible, vm.BessIsolationBannerVisibility);
-        Assert.Contains("BES-001", vm.BessIsolationBannerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("BES-001 ISOLATED: Electrical LOTO engaged. Controls locked out.", vm.BessIsolationBannerText);
+        Assert.False(vm.CanModifyBessSettings);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.LoopModeOffActionState);
 
         // ATS-001-BUS-V COMMS_LOSS sets downstream lamps to SENSOR_FAULT (Amber FLT) and blocks remote CLOSE
         var sensorFaultSnap = session.CurrentSnapshot with

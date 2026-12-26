@@ -763,8 +763,14 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private string _switchyardPoiSubDisplay = "138 kV POI";
     private Brush _switchyardPoiBrush = NominalBrush;
     private string _switchyardAuxDisplay = "GRID 480V";
-    private string _switchyardAuxSubDisplay = "BESS STANDBY";
+    private string _switchyardAuxSubDisplay = "ATS AUTO • 350 kW";
     private Brush _switchyardAuxBrush = NominalBrush;
+    private string _rightPanelBessEnergyDisplay = "0.0 / 0.0 MWh";
+    private string _rightPanelBessEnergySubDisplay = "No BESS";
+    private Brush _rightPanelBessEnergyBrush = MutedTickBrush;
+    private string _rightPanelBessRateDisplay = "OFFLINE";
+    private string _rightPanelBessRateSubDisplay = "Not Installed";
+    private Brush _rightPanelBessRateBrush = MutedTickBrush;
 
     private Brush _speedPauseBorderBrush = SpeedDefaultBorderBrush;
     private Thickness _speedPauseBorderThickness = SpeedDefaultThickness;
@@ -1390,6 +1396,12 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public string SwitchyardAuxDisplay { get => _switchyardAuxDisplay; private set => SetProperty(ref _switchyardAuxDisplay, value); }
     public string SwitchyardAuxSubDisplay { get => _switchyardAuxSubDisplay; private set => SetProperty(ref _switchyardAuxSubDisplay, value); }
     public Brush SwitchyardAuxBrush { get => _switchyardAuxBrush; private set => SetProperty(ref _switchyardAuxBrush, value); }
+    public string RightPanelBessEnergyDisplay { get => _rightPanelBessEnergyDisplay; private set => SetProperty(ref _rightPanelBessEnergyDisplay, value); }
+    public string RightPanelBessEnergySubDisplay { get => _rightPanelBessEnergySubDisplay; private set => SetProperty(ref _rightPanelBessEnergySubDisplay, value); }
+    public Brush RightPanelBessEnergyBrush { get => _rightPanelBessEnergyBrush; private set => SetProperty(ref _rightPanelBessEnergyBrush, value); }
+    public string RightPanelBessRateDisplay { get => _rightPanelBessRateDisplay; private set => SetProperty(ref _rightPanelBessRateDisplay, value); }
+    public string RightPanelBessRateSubDisplay { get => _rightPanelBessRateSubDisplay; private set => SetProperty(ref _rightPanelBessRateSubDisplay, value); }
+    public Brush RightPanelBessRateBrush { get => _rightPanelBessRateBrush; private set => SetProperty(ref _rightPanelBessRateBrush, value); }
 
     public string PostureShortLabel => _session.IsStandbyMode
         ? "STANDBY"

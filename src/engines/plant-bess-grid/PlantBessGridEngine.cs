@@ -248,6 +248,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double nextRackTempC = prev.BessRackTempC;
         bool nextHvacFaulted = prev.BessHvacFaulted;
         bool nextThermalLockout = prev.BessThermalLockoutActive;
+        bool nextThermalAutoPaused = prev.BessThermalAutoPaused;
+        bool nextColdChargeLockout = prev.BessColdChargeLockoutActive;
         bool nextOffGasDetected = prev.BessOffGasDetected;
         bool nextUtilityBlackout = prev.UtilityBlackoutActive;
         double nextDieselFuelPct = prev.DieselFuelReservePct;
@@ -1062,23 +1064,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
             else if (cmd.CommandType == CommandType.SET_BESS_EMS_RULES)
             {
-                bool autoEnabled = cmd.Payload.TryGetValue("autoArbitrageEnabled", out var rawAuto)
-                    ? string.Equals(rawAuto, "true", StringComparison.OrdinalIgnoreCase)
-                    : emsRules.AutoArbitrageEnabled;
-                double chargeBelow = cmd.Payload.TryGetValue("chargeBelowUsdPerMwh", out var rawCharge)
-                    && double.TryParse(rawCharge, CultureInfo.InvariantCulture, out var parsedCharge)
-                    ? Math.Clamp(parsedCharge, -100.0, 250.0)
-                    : emsRules.ChargeBelowUsdPerMwh;
-                double dischargeAbove = cmd.Payload.TryGetValue("dischargeAboveUsdPerMwh", out var rawDis)
-                    && double.TryParse(rawDis, CultureInfo.InvariantCulture, out var parsedDis)
-                    ? Math.Clamp(parsedDis, chargeBelow + 1.0, 400.0)
-                    : emsRules.DischargeAboveUsdPerMwh;
-                double reserveFloor = cmd.Payload.TryGetValue("reserveSocFloorPct", out var rawFloor)
-                    && double.TryParse(rawFloor, CultureInfo.InvariantCulture, out var parsedFloor)
-                    ? Math.Clamp(parsedFloor, 10.0, 80.0)
-                    : emsRules.ReserveSocFloorPct;
+                if (bessAssetPre is { LotoLocked: true })
+                {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED,
+                        "BES-001 ISOLATED: Electrical LOTO engaged. Controls locked out."));
+                    continue;
+                }
 
-                emsRules = new BessEmsRules(autoEnabled, chargeBelow, dischargeAbove, reserveFloor);
+                emsRules = ParseBessEmsRulesCommand(cmd, emsRules);
                 emitted.Add(new EventEnvelope(
                     EventId: $"bess-ems-rules-t{input.Tick}",
                     Tick: input.Tick,
@@ -1088,8 +1082,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "BESS-102",
-                    Summary: $"BES-001: EMS Auto-Arbitrage {(autoEnabled ? "ENABLED" : "DISABLED")} (Charge <= ${chargeBelow:F0}/MWh, Discharge >= ${dischargeAbove:F0}/MWh, Reserve {reserveFloor:F0}%).",
+                    Summary: $"BES-001: Rules updated (Arbitrage {(emsRules.AutoArbitrageEnabled ? "ON" : "OFF")}, {emsRules.ChargeSourcePriority}, SoC {emsRules.ReserveSocFloorPct:F0}%-{emsRules.MaxAutoSocPct:F0}%, ${emsRules.ChargeBelowUsdPerMwh:F0}/${emsRules.DischargeAboveUsdPerMwh:F0}, Thermal {(emsRules.ThermalManagementEnabled ? "ON" : "OFF")} {emsRules.MaxChargePowerPct:F0}%/{emsRules.MaxDischargePowerPct:F0}% Pause {emsRules.ThermalAutoPauseTempC:F0}°C, Loop {emsRules.ThermalLoopMode}).",
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED,
+                    "BES-001: Rules updated."));
             }
             else if (cmd.CommandType == CommandType.SET_AUX_UNIT_MODE)
             {
@@ -2035,37 +2032,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        // Apply EMS Auto-Arbitrage & Curtailment Capture rules when enabled and BESS is healthy & grid-connected (BL-005 / BL-047).
+        // Unified Auto mode (AUTO_PLANT_BALANCE) evaluates Arbitrage rules internally; manual modes are pure overrides.
         bool bessHealthyForCycling = bessMode != BessPcsMode.FAULT_ISOLATED
             && !nextThermalLockout
             && !nextUtilityBlackout
             && !substationOpen;
         double surplusAboveCapMw = Math.Max(0.0, preBessFarmMw - maxExportMw);
-        if (emsRules.AutoArbitrageEnabled
-            && bessHealthyForCycling
-            && bessMode is not (BessPcsMode.ISLANDED_BLACK_START or BessPcsMode.AUTO_PLANT_BALANCE))
-        {
-            if ((surplusAboveCapMw > 0.05 || nextSpotPrice <= emsRules.ChargeBelowUsdPerMwh) && nextBessSocPct < 99.999)
-            {
-                bessMode = surplusAboveCapMw > 0.05 ? BessPcsMode.CHARGE_CURTAILMENT : BessPcsMode.CHARGE_ARBITRAGE;
-            }
-            else if (nextSpotPrice >= emsRules.DischargeAboveUsdPerMwh && nextBessSocPct > emsRules.ReserveSocFloorPct && maxExportMw > 0.05)
-            {
-                bessMode = BessPcsMode.DISCHARGE_ARBITRAGE;
-            }
-            else
-            {
-                bool autoIdleDueToFullCharge = bessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
-                    && nextBessSocPct >= 99.999;
-                var prevAutoChargeMode = bessMode;
-                bessMode = BessPcsMode.IDLE;
-                if (autoIdleDueToFullCharge)
-                {
-                    nextBessSocPct = 100.0;
-                    EmitBessFullChargeAutoIdleAlarm(emitted, input.Tick, prevAutoChargeMode);
-                }
-            }
-        }
 
         // Derive active (non-EOL-isolated) BESS rack totals BEFORE charge/discharge physics so EOL racks drop offline automatically.
         var activeWorkingRacks = workingRacks.Where(static r => !r.IsEolIsolated).ToList();
@@ -2087,16 +2059,69 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             nextBessSocPct = 0.0;
         }
 
-        // Apply live Map-sized / modular-expanded BESS PCS charge/discharge/black-start physics (~89% round-trip efficiency, SoC strictly clamped [0, 100]).
+        // Evaluate symmetric temperature-dependent RTE (90% at 18-25 °C -> 85% at <= 0 °C or >= 48 °C; +2% with BESS_PCS_EFFICIENCY).
         bool hasInstalledBess = activeWorkingRacks.Count > 0 && nextBessRatedPowerMw > 0.01 && nextBessCapacityMwh > 0.01;
         if (!hasInstalledBess)
         {
             bessMode = BessPcsMode.IDLE;
         }
-        double bessOneWayEff = ComputeBessOneWayEfficiency(currentUpgrades);
+        double avgActiveRackTempC = activeWorkingRacks.Count > 0
+            ? activeWorkingRacks.Average(static r => r.RackTempC)
+            : nextRackTempC;
+        double minActiveRackTempC = activeWorkingRacks.Count > 0
+            ? activeWorkingRacks.Min(static r => r.RackTempC)
+            : nextRackTempC;
+        double peakActiveRackTempC = activeWorkingRacks.Count > 0
+            ? Math.Max(nextRackTempC, activeWorkingRacks.Max(static r => r.MaxTempC))
+            : nextRackTempC;
+        double bessLiveRte = ComputeBessRoundTripEfficiency(avgActiveRackTempC, currentUpgrades);
+        double bessOneWayEff = Math.Sqrt(bessLiveRte);
         double dieselBurnScale = ComputeDieselFuelBurnScale(currentUpgrades);
         double bessMaxPowerMw = hasInstalledBess ? nextBessRatedPowerMw : 0.0;
         double bessCapacityMwh = hasInstalledBess ? Math.Max(0.1, nextBessCapacityMwh) : 1.0;
+
+        // Cold-Charge Lockout (< 5.0 °C inhibits charging; >= 8.0 °C resumes). Always active for lithium-plating safety.
+        if (hasInstalledBess)
+        {
+            if (!nextColdChargeLockout && minActiveRackTempC < BessColdChargeLockoutC)
+            {
+                nextColdChargeLockout = true;
+            }
+            else if (nextColdChargeLockout && minActiveRackTempC >= BessColdChargeResumeC)
+            {
+                nextColdChargeLockout = false;
+            }
+
+            // Thermal Auto-Pause (enforced across Auto + Manual Charge/Discharge when Thermal Management is enabled; exempts Islanded Black-Start).
+            if (emsRules.ThermalManagementEnabled)
+            {
+                if (!nextThermalAutoPaused && peakActiveRackTempC >= emsRules.ThermalAutoPauseTempC)
+                {
+                    nextThermalAutoPaused = true;
+                }
+                else if (nextThermalAutoPaused && peakActiveRackTempC <= emsRules.ThermalAutoPauseTempC - BessThermalPauseHysteresisC)
+                {
+                    nextThermalAutoPaused = false;
+                }
+            }
+            else
+            {
+                nextThermalAutoPaused = false;
+            }
+        }
+        else
+        {
+            nextColdChargeLockout = false;
+            nextThermalAutoPaused = false;
+        }
+
+        double effectiveMaxChargeMw = emsRules.ThermalManagementEnabled
+            ? bessMaxPowerMw * Math.Clamp(emsRules.MaxChargePowerPct / 100.0, 0.25, 1.0)
+            : bessMaxPowerMw;
+        double effectiveMaxDischargeMw = emsRules.ThermalManagementEnabled
+            ? bessMaxPowerMw * Math.Clamp(emsRules.MaxDischargePowerPct / 100.0, 0.25, 1.0)
+            : bessMaxPowerMw;
+
         double activeBessCycledMw = 0.0;
         double bessChargeMw = 0.0;
         double farmUsedForBessMw = 0.0;
@@ -2104,9 +2129,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double bessGridImportMw = 0.0;
         double bessDischargeMw = 0.0;
         double bessCapturedCurtailMwh = 0.0;
-        double minDischargeSoc = (emsRules.AutoArbitrageEnabled || bessMode == BessPcsMode.AUTO_PLANT_BALANCE)
+        double minDischargeSoc = bessMode == BessPcsMode.AUTO_PLANT_BALANCE
             ? Math.Max(5.0, emsRules.ReserveSocFloorPct)
             : 5.0;
+        double maxAutoChargeSoc = Math.Clamp(emsRules.MaxAutoSocPct, Math.Min(100.0, minDischargeSoc + 5.0), 100.0);
         double prevSocForDod = nextBessSocPct;
         BessAutoBalanceSubState autoBalanceSubState = BessAutoBalanceSubState.IDLE;
 
@@ -2156,7 +2182,19 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ref nextDieselAtsStartDelayTicks, ref nextDieselSpoolUpTicks,
             ref justEnteredUpsThisTick);
 
-        // Compute centralized ATS-owned auxiliary bus load once per tick (0 kW when DE_ENERGIZED; base 350 kW + 25 kW UPS float charge).
+        // Compute centralized ATS-owned auxiliary bus load once per tick (0 kW when DE_ENERGIZED; base 350 kW + UPS float + BESS thermal loop).
+        var thermalLoopOut = EvaluateBessThermalLoop(
+            emsRules: emsRules,
+            racks: workingRacks,
+            fallbackRackTempC: nextRackTempC,
+            ambientTempC: input.ReadOnlyWorld.WeatherSite.AmbientTempC,
+            recentLoadMw: prev.BessNetPowerMw,
+            bessCapacityMwh: bessCapacityMwh,
+            hasInstalledBess: hasInstalledBess,
+            isBesLotoLocked: bessAsset is { LotoLocked: true },
+            isAuxDeEnergized: auxBusSource == AuxBusSource.DE_ENERGIZED,
+            hvacFaulted: nextHvacFaulted,
+            installedUpgrades: currentUpgrades);
         bool upsActivelyFloatCharging = auxBusSource is AuxBusSource.GRID_STATION_SERVICE
                 or AuxBusSource.BESS_ISLANDED_PCS
                 or AuxBusSource.BACKUP_DIESEL_GENERATOR
@@ -2167,7 +2205,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double atsBaseLoadKw = auxBusSource == AuxBusSource.DE_ENERGIZED
             ? 0.0
             : DispatchPricingPolicy.StationAuxBaseLoadKw
-                + (upsActivelyFloatCharging ? DispatchPricingPolicy.UpsFloatChargeLoadKw : 0.0);
+                + (upsActivelyFloatCharging ? DispatchPricingPolicy.UpsFloatChargeLoadKw : 0.0)
+                + thermalLoopOut.LoadKw;
 
         // Dynamic Diesel-to-BESS charging headroom scales automatically with ATS demand (never exceeds 1.50 MW genset rating).
         // Internal BESS charge controller auto-selects Substation (Wind/Grid) first; Diesel via ATS -> BES-AUX only when Substation is unavailable.
@@ -2181,7 +2220,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
         if (bessMode == BessPcsMode.AUTO_PLANT_BALANCE)
         {
-            // BL-042: Gate AUTO_PLANT_BALANCE on complete healthy BESS-to-POI continuity & tracked PLC/IED health.
+            // Unified Auto mode: runs Arbitrage rules when enabled, or simple wind-surplus capture when disabled.
+            // Never draws from GEN-001 diesel automatically.
             bool criticalControllerFaulted = (prev.SensorHealth ?? Array.Empty<SensorHealthRecord>()).Any(static s =>
                 s.HardwareFaultActive
                 && s.ControllerModuleId is "BES-001-PLC-BMS" or "BES-001-PLC-PCS" or "SUB-001-IED-POI");
@@ -2191,6 +2231,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && subAsset.BreakerClosed && !subAsset.LotoLocked && !subAsset.Faulted && !subAsset.FireActive && !subAsset.EmergencyLockout
                 && !nextUtilityBlackout
                 && !nextThermalLockout
+                && !nextThermalAutoPaused
                 && !criticalControllerFaulted;
 
             if (!bessToGridPathHealthy)
@@ -2205,43 +2246,56 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     nextDieselAtsStartDelayTicks = 0;
                 }
                 double deliverableDemandMw = Math.Min(nextDemandMw, maxExportMw);
-                double excessGenMw = Math.Max(0.0, preBessFarmMw - deliverableDemandMw);
+                double excessWindMw = Math.Max(0.0, preBessFarmMw - deliverableDemandMw);
                 double deficitDemandMw = Math.Max(0.0, deliverableDemandMw - preBessFarmMw);
+                double maxChargeToCeilMw = nextBessSocPct < maxAutoChargeSoc
+                    ? ((maxAutoChargeSoc - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * bessOneWayEff)
+                    : 0.0;
+                double chargeCeilingMw = Math.Min(effectiveMaxChargeMw, Math.Max(0.0, maxChargeToCeilMw));
 
-                if (excessGenMw > 0.05 && nextBessSocPct < 95.0)
+                if (emsRules.AutoArbitrageEnabled)
                 {
-                    double maxChargeTo95Mw = ((95.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * bessOneWayEff);
-                    double chargeMw = Math.Min(bessMaxPowerMw, Math.Min(excessGenMw, Math.Max(0.0, maxChargeTo95Mw)));
-                    if (chargeMw > 0.0)
+                    bool gridPriceMet = nextSpotPrice <= emsRules.ChargeBelowUsdPerMwh;
+                    bool dischargePriceMet = nextSpotPrice >= emsRules.DischargeAboveUsdPerMwh;
+                    bool canChargeNow = !nextColdChargeLockout && nextBessSocPct < maxAutoChargeSoc && chargeCeilingMw > 0.0;
+
+                    var (plannedWindMw, plannedGridMw) = ComputeAutoArbitrageChargePlan(
+                        emsRules.ChargeSourcePriority,
+                        canChargeNow,
+                        gridPriceMet,
+                        chargeCeilingMw,
+                        preBessFarmMw,
+                        excessWindMw);
+
+                    double totalPlannedChargeMw = plannedWindMw + plannedGridMw;
+                    if (totalPlannedChargeMw > 0.05)
                     {
-                        bessChargeMw = chargeMw;
-                        farmUsedForBessMw = chargeMw;
-                        activeBessCycledMw = chargeMw;
-                        double deltaSoc = ((chargeMw * tickHours * bessOneWayEff) / bessCapacityMwh) * 100.0;
-                        nextBessSocPct = Math.Clamp(nextBessSocPct + deltaSoc, 0.0, 100.0);
-                        bessCapturedCurtailMwh = Math.Min(surplusAboveCapMw, chargeMw) * tickHours;
+                        bessChargeMw = totalPlannedChargeMw;
+                        farmUsedForBessMw = plannedWindMw;
+                        bessGridImportMw = plannedGridMw;
+                        activeBessCycledMw = totalPlannedChargeMw;
+                        double deltaSoc = ((totalPlannedChargeMw * tickHours * bessOneWayEff) / bessCapacityMwh) * 100.0;
+                        nextBessSocPct = Math.Clamp(nextBessSocPct + deltaSoc, 0.0, maxAutoChargeSoc);
+                        bessCapturedCurtailMwh = Math.Min(surplusAboveCapMw, farmUsedForBessMw) * tickHours;
                         autoBalanceSubState = BessAutoBalanceSubState.CHARGING;
                     }
-                    else
+                    else if (dischargePriceMet && nextBessSocPct > minDischargeSoc && maxExportMw > 0.05)
                     {
-                        autoBalanceSubState = BessAutoBalanceSubState.IDLE;
-                    }
-                }
-                else if (excessGenMw > 0.05 && nextBessSocPct >= 95.0)
-                {
-                    autoBalanceSubState = BessAutoBalanceSubState.IDLE;
-                }
-                else if (deficitDemandMw > 0.05 && nextBessSocPct > minDischargeSoc)
-                {
-                    double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * bessOneWayEff / Math.Max(1e-6, tickHours);
-                    double dischargeMw = Math.Min(bessMaxPowerMw, Math.Min(deficitDemandMw, Math.Max(0.0, maxDischargeToFloorMw)));
-                    if (dischargeMw > 0.0)
-                    {
-                        bessDischargeMw = dischargeMw;
-                        activeBessCycledMw = dischargeMw;
-                        double deltaSoc = ((dischargeMw * tickHours / bessOneWayEff) / bessCapacityMwh) * 100.0;
-                        nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, minDischargeSoc, 100.0);
-                        autoBalanceSubState = BessAutoBalanceSubState.DISCHARGING;
+                        double exportHeadroomMw = Math.Max(0.0, maxExportMw - preBessFarmMw);
+                        double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * bessOneWayEff / Math.Max(1e-6, tickHours);
+                        double dischargeMw = Math.Min(effectiveMaxDischargeMw, Math.Min(exportHeadroomMw, Math.Max(0.0, maxDischargeToFloorMw)));
+                        if (dischargeMw > 0.0)
+                        {
+                            bessDischargeMw = dischargeMw;
+                            activeBessCycledMw = dischargeMw;
+                            double deltaSoc = ((dischargeMw * tickHours / bessOneWayEff) / bessCapacityMwh) * 100.0;
+                            nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, minDischargeSoc, 100.0);
+                            autoBalanceSubState = BessAutoBalanceSubState.DISCHARGING;
+                        }
+                        else
+                        {
+                            autoBalanceSubState = BessAutoBalanceSubState.IDLE;
+                        }
                     }
                     else
                     {
@@ -2250,22 +2304,65 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
                 else
                 {
-                    autoBalanceSubState = BessAutoBalanceSubState.IDLE;
+                    if (!nextColdChargeLockout && excessWindMw > 0.05 && nextBessSocPct < maxAutoChargeSoc)
+                    {
+                        double chargeMw = Math.Min(chargeCeilingMw, excessWindMw);
+                        if (chargeMw > 0.0)
+                        {
+                            bessChargeMw = chargeMw;
+                            farmUsedForBessMw = chargeMw;
+                            activeBessCycledMw = chargeMw;
+                            double deltaSoc = ((chargeMw * tickHours * bessOneWayEff) / bessCapacityMwh) * 100.0;
+                            nextBessSocPct = Math.Clamp(nextBessSocPct + deltaSoc, 0.0, maxAutoChargeSoc);
+                            bessCapturedCurtailMwh = Math.Min(surplusAboveCapMw, chargeMw) * tickHours;
+                            autoBalanceSubState = BessAutoBalanceSubState.CHARGING;
+                        }
+                        else
+                        {
+                            autoBalanceSubState = BessAutoBalanceSubState.IDLE;
+                        }
+                    }
+                    else if (deficitDemandMw > 0.05 && nextBessSocPct > minDischargeSoc)
+                    {
+                        double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * bessOneWayEff / Math.Max(1e-6, tickHours);
+                        double dischargeMw = Math.Min(effectiveMaxDischargeMw, Math.Min(deficitDemandMw, Math.Max(0.0, maxDischargeToFloorMw)));
+                        if (dischargeMw > 0.0)
+                        {
+                            bessDischargeMw = dischargeMw;
+                            activeBessCycledMw = dischargeMw;
+                            double deltaSoc = ((dischargeMw * tickHours / bessOneWayEff) / bessCapacityMwh) * 100.0;
+                            nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, minDischargeSoc, 100.0);
+                            autoBalanceSubState = BessAutoBalanceSubState.DISCHARGING;
+                        }
+                        else
+                        {
+                            autoBalanceSubState = BessAutoBalanceSubState.IDLE;
+                        }
+                    }
+                    else
+                    {
+                        autoBalanceSubState = BessAutoBalanceSubState.IDLE;
+                    }
                 }
             }
         }
         else if (bessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
             && auxBusSource != AuxBusSource.BESS_ISLANDED_PCS)
         {
-            var previousChargeMode = bessMode;
-            if (nextBessSocPct >= 99.999)
+            if (nextColdChargeLockout || nextThermalAutoPaused)
             {
+                // Keep manual mode selected while safety/thermal inhibit blocks active charging power flow.
+            }
+            else if (nextBessSocPct >= 99.999)
+            {
+                var previousChargeMode = bessMode;
                 nextBessSocPct = 100.0;
                 bessMode = BessPcsMode.IDLE;
                 EmitBessFullChargeAutoIdleAlarm(emitted, input.Tick, previousChargeMode);
             }
             else
             {
+                var previousChargeMode = bessMode;
                 bool bessPathHealthy = bessAsset is not null
                     && bessAsset.BreakerClosed && !bessAsset.LotoLocked && !bessAsset.Faulted && !bessAsset.FireActive && !bessAsset.EmergencyLockout;
                 bool canImportFromGrid = bessMode == BessPcsMode.CHARGE_ARBITRAGE
@@ -2273,9 +2370,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     && substationChargePathAvailable;
                 double maxChargeToFullMw = ((100.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * bessOneWayEff);
                 double availableSupplyMw = substationChargePathAvailable
-                    ? (canImportFromGrid ? bessMaxPowerMw : Math.Max(0.0, preBessFarmMw))
+                    ? (canImportFromGrid ? effectiveMaxChargeMw : Math.Max(0.0, preBessFarmMw))
                     : (bessPathHealthy ? dieselBessChargeSupplyMw : 0.0);
-                double chargeMw = Math.Min(bessMaxPowerMw, Math.Min(availableSupplyMw, Math.Max(0.0, maxChargeToFullMw)));
+                double chargeMw = Math.Min(effectiveMaxChargeMw, Math.Min(availableSupplyMw, Math.Max(0.0, maxChargeToFullMw)));
                 if (chargeMw > 0.0)
                 {
                     bessChargeMw = chargeMw;
@@ -2306,7 +2403,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         }
         else if (bessMode is BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE)
         {
-            if (nextBessSocPct <= minDischargeSoc)
+            if (nextThermalAutoPaused)
+            {
+                // Keep manual mode selected while soft Thermal Auto-Pause inhibits discharging.
+            }
+            else if (nextBessSocPct <= minDischargeSoc)
             {
                 bessMode = BessPcsMode.IDLE;
             }
@@ -2314,7 +2415,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             {
                 double headroomMw = Math.Max(0.0, maxExportMw - preBessFarmMw);
                 double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * bessOneWayEff / Math.Max(1e-6, tickHours);
-                double dischargeMw = Math.Min(bessMaxPowerMw, Math.Min(headroomMw > 0.0 || activeCurtailmentCause == CurtailmentCause.NONE ? Math.Max(0.0, maxExportMw - Math.Min(preBessFarmMw, maxExportMw)) : 0.0, Math.Max(0.0, maxDischargeToFloorMw)));
+                double dischargeMw = Math.Min(effectiveMaxDischargeMw, Math.Min(headroomMw > 0.0 || activeCurtailmentCause == CurtailmentCause.NONE ? Math.Max(0.0, maxExportMw - Math.Min(preBessFarmMw, maxExportMw)) : 0.0, Math.Max(0.0, maxDischargeToFloorMw)));
                 if (dischargeMw > 0.0)
                 {
                     bessDischargeMw = dischargeMw;
@@ -2968,7 +3069,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             PlantEmergencyActive: plantEmergencyActive,
             DieselManualRunLive: genManualRunLive && nextDieselFuelPct > 0.5 && !nextDieselLocked,
             BessAuxDrawMw: bessAuxDrawMw,
-            StationAuxLoadKw: atsBaseLoadKw));
+            StationAuxLoadKw: atsBaseLoadKw,
+            BessOneWayEff: bessOneWayEff,
+            ThermalLoopState: thermalLoopOut.State,
+            ThermalLoopBaselineTempC: thermalLoopOut.TargetBaselineTempC,
+            ThermalLoopCoolantFlowPct: thermalLoopOut.CoolantFlowPct));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -3039,6 +3144,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             DieselOutputVoltageV = nextDieselOutputV,
             AtsBusVoltageV = nextAtsBusV,
             StationAuxLoadKw = Math.Round(atsBaseLoadKw, 1),
+            BessNetPowerMw = Math.Round(bessDischargeMw + bessAuxDrawMw - bessChargeMw, 3),
+            BessActiveChargeSource = ClassifyChargeSource(farmUsedForBessMw, bessGridImportMw, dieselUsedForBessMw),
+            BessRoundTripEfficiencyRatio = bessLiveRte,
+            BessThermalAutoPaused = nextThermalAutoPaused,
+            BessColdChargeLockoutActive = nextColdChargeLockout,
+            BessThermalLoopState = thermalLoopOut.State,
+            BessThermalLoopLoadKw = thermalLoopOut.LoadKw,
             BessPcsMode = bessMode,
             BessSocPct = Math.Round(effectiveSoc, 2),
             BessSohPct = Math.Round(nextBessSohPct, 4),

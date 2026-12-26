@@ -173,6 +173,45 @@ public static class SaveGameMigrator
             };
         }
 
+        // Normalize expanded BESS EMS Arbitrage & Thermal Management rules on legacy saves.
+        var emsPlant = nextState.PlantBessGrid;
+        var rawEms = emsPlant.SafeEmsRules;
+        bool isLegacyZeroEms = rawEms.MaxAutoSocPct <= 0.0
+            || rawEms.MaxChargePowerPct <= 0.0
+            || rawEms.MaxDischargePowerPct <= 0.0
+            || rawEms.ThermalAutoPauseTempC <= 0.0;
+        double normFloorSoc = Math.Clamp(rawEms.ReserveSocFloorPct, 10.0, 90.0);
+        double normMaxSoc = rawEms.MaxAutoSocPct <= 0.0
+            ? Math.Max(90.0, Math.Min(100.0, normFloorSoc + 5.0))
+            : Math.Clamp(rawEms.MaxAutoSocPct, Math.Min(100.0, normFloorSoc + 5.0), 100.0);
+        double normMaxChgPct = rawEms.MaxChargePowerPct <= 0.0 ? 100.0 : Math.Clamp(rawEms.MaxChargePowerPct, 25.0, 100.0);
+        double normMaxDisPct = rawEms.MaxDischargePowerPct <= 0.0 ? 100.0 : Math.Clamp(rawEms.MaxDischargePowerPct, 25.0, 100.0);
+        double normPauseC = rawEms.ThermalAutoPauseTempC <= 0.0 ? 40.0 : Math.Clamp(rawEms.ThermalAutoPauseTempC, 28.0, 50.0);
+        bool normTmEnabled = isLegacyZeroEms ? true : rawEms.ThermalManagementEnabled;
+        var normLoopMode = isLegacyZeroEms ? BessThermalLoopMode.AUTO_RUN : rawEms.ThermalLoopMode;
+        double normRte = emsPlant.BessRoundTripEfficiencyRatio <= 0.0 ? 0.90 : Math.Clamp(emsPlant.BessRoundTripEfficiencyRatio, 0.85, 0.92);
+        var normalizedEms = rawEms with
+        {
+            ReserveSocFloorPct = normFloorSoc,
+            MaxAutoSocPct = normMaxSoc,
+            ThermalManagementEnabled = normTmEnabled,
+            MaxChargePowerPct = normMaxChgPct,
+            MaxDischargePowerPct = normMaxDisPct,
+            ThermalAutoPauseTempC = normPauseC,
+            ThermalLoopMode = normLoopMode
+        };
+        if (normalizedEms != emsPlant.EmsArbitrageRules || Math.Abs(normRte - emsPlant.BessRoundTripEfficiencyRatio) > 1e-6)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = emsPlant with
+                {
+                    EmsArbitrageRules = normalizedEms,
+                    BessRoundTripEfficiencyRatio = normRte
+                }
+            };
+        }
+
         // BL-104 & BL-116: Normalize cumulative backup diesel lifespan & starting battery voltage on legacy saves cleanly.
         var dieselPlant = nextState.PlantBessGrid;
         double rawDieselLifespan = nextState.DomainInternal?.PlantBessGrid?.DieselLifespanPct ?? 100.0;

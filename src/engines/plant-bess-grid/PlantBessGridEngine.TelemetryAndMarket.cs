@@ -59,7 +59,11 @@ public sealed partial class PlantBessGridEngine
         bool PlantEmergencyActive,
         bool DieselManualRunLive = false,
         double BessAuxDrawMw = 0.0,
-        double StationAuxLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw);
+        double StationAuxLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw,
+        double BessOneWayEff = 0.9487,
+        BessThermalLoopState ThermalLoopState = BessThermalLoopState.STANDBY,
+        double ThermalLoopBaselineTempC = 21.5,
+        double ThermalLoopCoolantFlowPct = 88.0);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -219,7 +223,10 @@ public sealed partial class PlantBessGridEngine
 
         // Dynamic per-rack LFP electrical, thermal-inrush cycle aging, 20% capacity fade & auto-EOL isolation physics.
         var nextRacks = new List<BessRackTelemetry>(workingRacks.Count);
-        double restingBaselineC = Math.Round(Math.Clamp(21.5 + Math.Max(0.0, (ambTempC - 22.0) * 0.18), 18.0, 34.0), 1);
+        bool loopActive = p.ThermalLoopState is BessThermalLoopState.COOLING or BessThermalLoopState.HEATING or BessThermalLoopState.STANDBY;
+        double restingBaselineC = loopActive
+            ? Math.Round(Math.Clamp(p.ThermalLoopBaselineTempC, -30.0, 38.0), 1)
+            : Math.Round(Math.Clamp(ambTempC, -30.0, 50.0), 1);
         double thermalAlpha = Math.Clamp(1.0 - Math.Pow(1.0 - 0.12, stepMinutes), 0.12, 0.85);
         double convAlpha = Math.Min(0.45, thermalAlpha * 1.8);
         double totalActiveDischargeMw = bessDischargeMw + p.BessAuxDrawMw;
@@ -240,7 +247,7 @@ public sealed partial class PlantBessGridEngine
                     RackVoltageV = isoVoltV,
                     RackTempC = coolRackT,
                     RestingBaselineTempC = restingBaselineC,
-                    MinTempC = Math.Round(Math.Max(16.0, coolRackT - 1.0), 1),
+                    MinTempC = Math.Round(coolRackT - 1.0, 1),
                     MaxTempC = Math.Round(coolRackT + 1.0, 1),
                     EffectiveCapacityKwh = isoEffCap,
                     StoredEnergyKwh = Math.Round(isoEffCap * (isoSoc / 100.0), 1),
@@ -266,7 +273,8 @@ public sealed partial class PlantBessGridEngine
             }
             else
             {
-                double dSoc = (((rackChargeMw * tickHours * 0.943) - (rackDischargeMw * tickHours / 0.943)) / rackEffCapMwh) * 100.0;
+                double eff = Math.Clamp(p.BessOneWayEff, 0.90, 0.97);
+                double dSoc = (((rackChargeMw * tickHours * eff) - (rackDischargeMw * tickHours / eff)) / rackEffCapMwh) * 100.0;
                 rackSocPct = Math.Clamp(r.RackSocPct + dSoc, 0.0, 100.0);
             }
 
@@ -279,15 +287,17 @@ public sealed partial class PlantBessGridEngine
                 : 0.0;
 
             double rackCRate = Math.Max(rackChargeMw, rackDischargeMw) / rackEffCapMwh;
-            double coolantFlowPct = nextHvacFaulted
-                ? 22.0
-                : Math.Round(Math.Clamp(88.0 + (rackCRate * 12.0) - ((ri % 4) * 0.6), 70.0, 100.0), 1);
+            double coolantFlowPct = p.ThermalLoopState == BessThermalLoopState.OFF
+                ? 0.0
+                : (nextHvacFaulted
+                    ? 22.0
+                    : Math.Round(Math.Clamp(p.ThermalLoopCoolantFlowPct - ((ri % 4) * 0.6), 0.0, 100.0), 1));
             double coolingFactor = Math.Clamp(coolantFlowPct / 100.0, 0.15, 1.0);
 
             double heatLoadC = (rackCRate * 18.0) / coolingFactor;
             double rackTempTargetC = Math.Clamp(
                 restingBaselineC + heatLoadC + (bessAsset?.FireActive == true ? 52.0 : 0.0),
-                16.0,
+                -30.0,
                 95.0);
             double nextRackSingleTempC = Math.Round(r.RackTempC + ((rackTempTargetC - r.RackTempC) * thermalAlpha), 2);
             if (nextHvacFaulted)
@@ -298,13 +308,13 @@ public sealed partial class PlantBessGridEngine
 
             double invTargetC = Math.Clamp(
                 restingBaselineC + 3.5 + ((rackDischargeMw / Math.Max(0.25, r.NominalPowerMw)) * 34.0 / coolingFactor),
-                18.0,
+                -30.0,
                 96.0);
             double nextInvTempC = Math.Round(r.DcAcInverterTempC + ((invTargetC - r.DcAcInverterTempC) * convAlpha), 1);
 
             double chgrTargetC = Math.Clamp(
                 restingBaselineC + 3.5 + ((rackChargeMw / Math.Max(0.25, r.NominalPowerMw)) * 32.0 / coolingFactor),
-                18.0,
+                -30.0,
                 94.0);
             double nextChgrTempC = Math.Round(r.AcDcChargerTempC + ((chgrTargetC - r.AcDcChargerTempC) * convAlpha), 1);
 
@@ -316,7 +326,7 @@ public sealed partial class PlantBessGridEngine
             if (chargeCurrentA > 1.0 && tempRiseC >= BessRackTelemetry.ThermalWearDeltaThresholdC)
             {
                 double thermalMultiplier = tempRiseC >= 14.0 ? 3.0 : (tempRiseC >= 8.0 ? 1.75 : 1.0);
-                double chargedKwh = rackChargeMw * 1000.0 * tickHours * 0.943;
+                double chargedKwh = rackChargeMw * 1000.0 * tickHours * Math.Clamp(p.BessOneWayEff, 0.90, 0.97);
                 double rawCycleFraction = chargedKwh / Math.Max(1.0, r.EffectiveCapacityKwh);
                 cycleDelta += rawCycleFraction * thermalMultiplier;
             }
@@ -384,7 +394,7 @@ public sealed partial class PlantBessGridEngine
             double deltaMv = Math.Round(8.0 + (rackCRate * 14.0) + ((100.0 - nextCellHealthPct) * 0.45), 1);
             double minMv = Math.Round(baseCellMv - (deltaMv * 0.5), 1);
             double maxMv = Math.Round(minMv + deltaMv, 1);
-            double minT = Math.Round(Math.Max(16.0, nextRackSingleTempC - 1.4), 1);
+            double minT = Math.Round(nextRackSingleTempC - 1.4, 1);
             double maxT = Math.Round(nextRackSingleTempC + 1.4, 1);
 
             nextRacks.Add(r with

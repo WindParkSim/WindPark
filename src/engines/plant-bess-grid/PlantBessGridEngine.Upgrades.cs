@@ -95,9 +95,6 @@ public sealed partial class PlantBessGridEngine
     private static double ComputeBaseFixedOpexMultiplier(IReadOnlyList<string> installedUpgrades) =>
         installedUpgrades.Contains("HQ_CFO_OFFICE", StringComparer.OrdinalIgnoreCase) ? 0.88 : 1.0;
 
-    private static double ComputeBessOneWayEfficiency(IReadOnlyList<string> installedUpgrades) =>
-        installedUpgrades.Contains("BESS_PCS_EFFICIENCY", StringComparer.OrdinalIgnoreCase) ? 0.964 : 0.943;
-
     private static double ComputeBessChillerOffsetC(IReadOnlyList<string> installedUpgrades) =>
         installedUpgrades.Contains("BESS_CHILLER_LOOP", StringComparer.OrdinalIgnoreCase) ? -6.0 : 0.0;
 
