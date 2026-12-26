@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 5)</title>
+<title>WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 6)</title>
 <style>
   /* Exact live Graphite Dark tokens from src/ui/Theme/ScadaTheme.Dark.xaml */
   :root {
@@ -430,19 +430,16 @@
   }
   .btn-sensors { font-size: 11px; padding: 4px 10px; min-width: 68px; }
 
-  /* Unit Header Card + Single Canonical ScadaStatusBar */
+  /* Unit Header Card — Always quiet neutral border (status lives in ScadaStatusBar + Alarms only) */
   .header-card {
     background: var(--panel);
-    border: 1.5px solid var(--border);
+    border: 1px solid var(--border);
     padding: 7px 10px;
     display: flex;
     flex-direction: column;
     gap: 6px;
     flex-shrink: 0;
   }
-  .header-card.state-warn { border-color: var(--amber-bar); }
-  .header-card.state-crit { border-color: var(--red-bar); }
-  .header-card.state-loto { border-color: var(--loto-bar); }
   .header-top {
     display: flex;
     align-items: center;
@@ -1028,8 +1025,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 5)</div>
-      <div class="mockup-subtitle">Exact in-game <strong>ScadaStatusBar</strong> · Yellow / Blue / Green yaw compass pips · Unified <strong>Locked</strong> state (LOTO &amp; Emergency) · Graphite Dark &amp; WinCC Light.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-138 / BL-157 Wave 1 Rev 6)</div>
+      <div class="mockup-subtitle">Neutral telemetry panels (alerts strictly in ScadaStatusBar &amp; Alarms) · Larger <strong>N</strong>-only yaw compass · Clean dash readouts · Toggleable turn-direction arrows.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -1079,6 +1076,11 @@
       <span class="mock-ro-badge" id="roCoolerTop">CoolerTop: NO</span>
       <span class="mock-ro-badge" id="roBladeIce">Anti-Ice: YES</span>
       <span class="mock-ro-badge" id="roOilCms">Oil CMS: YES</span>
+      <span class="strip-label" style="margin-left:8px;">Compass Turn Arrows:</span>
+      <label class="mock-chk"><input type="checkbox" id="chkTurnArrows" checked onchange="state.showTurnArrows=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />Show</label>
+      <button class="mock-btn active" data-tdir="auto" onclick="setTurnArrowPreview('auto')">Auto</button>
+      <button class="mock-btn" data-tdir="ccw" onclick="setTurnArrowPreview('ccw')">Left (CCW)</button>
+      <button class="mock-btn" data-tdir="cw" onclick="setTurnArrowPreview('cw')">Right (CW)</button>
     </div>
   </div>
 </div>
@@ -1112,7 +1114,7 @@
           <button class="menu-item" onclick="closeMenus(); showToast('Open Operator Handbook (F1)')"><span></span><span>Operator Handbook &amp; Quick Reference</span><span class="menu-shortcut">F1</span></button>
           <button class="menu-item" onclick="closeMenus(); showToast('Replay Screen Walkthrough')"><span></span><span>Replay Screen Walkthrough</span><span class="menu-shortcut"></span></button>
           <div class="menu-sep"></div>
-          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up Rev 5 (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
+          <button class="menu-item" onclick="closeMenus(); showToast('Turbine Detail Console Mock-Up Rev 6 (BL-138 / BL-157)')"><span></span><span>About Turbine Detail Console (BL-138)</span><span class="menu-shortcut"></span></button>
         </div>
       </div>
     </div>
@@ -1175,7 +1177,7 @@
 
       <!-- Pinned Footer -->
       <footer class="win-footer">
-        <div class="footer-hint mono" id="footerHint">Rev 5 layout: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Exact in-game ScadaStatusBar</div>
+        <div class="footer-hint mono" id="footerHint">Rev 6 layout: 1280×800 · Right Status Readout · 8 Horizontal Tabs · Clean neutral telemetry panels</div>
         <div class="footer-actions">
           <button class="btn" onclick="showToast('Open DispatchOrderWindow for selected turbine (mock-up)')">Open Dispatch...</button>
           <button class="btn" onclick="showToast('Open FarmExpansionWindow / Repower (mock-up)')">Repower / Upgrade...</button>
@@ -1369,7 +1371,7 @@ const SCENARIOS = {
     bannerMsg: "Down-tower cable untwist active (+1.18 turns → 0.00, ~15 min left). Breaker open, rotor parked. Yaw PLC auto-realigns into wind before parking.",
     breaker: "OPEN (SEQ)", breakerCls: "info", plc: "6/6 OK", plcCls: "nominal",
     pwrRatio: 0.0, mvarRatio: 0.0, pf: 1.000, wind: 9.2, wakePct: 0.0, rpmRatio: 0.0, pitch: 88.0,
-    yawAz: 308, windDir: 256, yawErr: 52.0, twist: 1.18, yawState: "Untwisting", yawTarget: "UNTWISTING", cmdYaw: 256, yawMode: "UNTWIST",
+    yawAz: 308, windDir: 256, yawErr: 52.0, twist: 1.18, yawState: "Untwist", yawTarget: "UNTWIST", cmdYaw: null, yawMode: "UNTWIST",
     yawPadMm: 12.6, yawMotC: 66.8, drvtC: 44.2, convC: 37.5, ambC: 19.0, ctDt: 7.4,
     lastSvc: "Day 142", compDue: "Day 172 (30d)", yawSvcDue: "Day 214 (72d)", yawDueDays: 72,
     alarms: [
@@ -1478,6 +1480,8 @@ const state = {
   navLayout: "horiz",
   winSize: "1280",
   showPlaceholders: true,
+  showTurnArrows: true,
+  turnArrowPreview: "auto", // auto | ccw | cw
   woHideCompleted: true,
   woFilter: "",
   woSelectedIdx: 0,
@@ -1526,52 +1530,98 @@ function computeLive(m, sc) {
   return { mw, mvar, rpm, wind: sc.wind, ctDt, drvtC, convC, htcOn };
 }
 
-/* Static SVG Yaw Compass — Yellow outer wind pip, Blue inner commanded pip, Green nacelle (Position tab) */
-function buildYawCompassSvg(m, sc, cmdYawDeg) {
-  const cx = 120, cy = 114, r = 74;
+/* Resolve static turn-direction arrow for yaw compass (auto / ccw / cw) */
+function resolveTurnDirection(sc, cmdYawDeg) {
+  if (!state.showTurnArrows) return null;
+  if (state.turnArrowPreview === "cw" || state.turnArrowPreview === "ccw") return state.turnArrowPreview;
+  if (sc.yawState === "Untwist") return sc.twist >= 0 ? "ccw" : "cw";
+  if (cmdYawDeg !== null && cmdYawDeg !== undefined) {
+    const delta = ((cmdYawDeg - sc.yawAz + 540) % 360) - 180;
+    if (delta > 1) return "cw";
+    if (delta < -1) return "ccw";
+  }
+  return null;
+}
+
+/* Static SVG Yaw Compass — Enlarged N-only bezel, graduation ticks, yellow outer wind pip,
+   blue inner commanded pip, green nacelle, and optional static curved turn-direction arrow */
+function buildYawCompassSvg(sc, cmdYawDeg, turnDir) {
+  const cx = 132, cy = 128, r = 88, ri = 68;
+
+  // Degree graduation ticks (10° minor, 30° medium, 90° cardinal)
+  let ticks = "";
+  for (let deg = 0; deg < 360; deg += 10) {
+    const isCard = deg % 90 === 0;
+    const isMaj = deg % 30 === 0;
+    const len = isCard ? 9 : (isMaj ? 6.5 : 3.5);
+    const col = isCard ? "var(--secondary)" : (isMaj ? "var(--border)" : "var(--border-minor)");
+    const sw = isCard ? 1.4 : (isMaj ? 1.0 : 0.75);
+    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - len)}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${col}" stroke-width="${sw}" />`;
+  }
+
   // 1) Outer wind direction arrow pip pointing INWARD — YELLOW
   const windPip = `<g transform="translate(${cx},${cy}) rotate(${sc.windDir})">
-      <line x1="0" y1="${-(r + 16)}" x2="0" y2="${-(r + 2)}" stroke="var(--wind-pip)" stroke-width="2" />
-      <polygon points="0,${-(r + 1)} -6,${-(r + 13)} 6,${-(r + 13)}" fill="var(--wind-pip)" />
+      <line x1="0" y1="${-(r + 18)}" x2="0" y2="${-(r + 4)}" stroke="var(--wind-pip)" stroke-width="2.2" />
+      <polygon points="0,${-(r + 1)} -6.5,${-(r + 13)} 6.5,${-(r + 13)}" fill="var(--wind-pip)" />
     </g>`;
-  // 2) Inner commanded yaw position arrow pip pointing inward on inner ring — BLUE
+
+  // 2) Inner commanded yaw position arrow pip — BLUE (only when commanded target exists)
   const cmdMarker = (cmdYawDeg !== null && cmdYawDeg !== undefined)
     ? `<g transform="translate(${cx},${cy}) rotate(${cmdYawDeg})">
-         <line x1="0" y1="${-(r - 1)}" x2="0" y2="${-(r - 13)}" stroke="var(--accent)" stroke-width="2" />
-         <polygon points="0,${-(r - 15)} -5,${-(r - 6)} 5,${-(r - 6)}" fill="var(--accent)" />
+         <line x1="0" y1="${-(ri + 10)}" x2="0" y2="${-(ri + 2)}" stroke="var(--accent)" stroke-width="2" />
+         <polygon points="0,${-(ri - 4)} -5.5,${-(ri + 6)} 5.5,${-(ri + 6)}" fill="var(--accent)" />
        </g>`
     : "";
-  // 3) Current nacelle position — GREEN
-  return `<svg viewBox="0 0 240 232" style="width:228px;height:220px;display:block;margin:0 auto;">
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="var(--border)" stroke-width="1.3" />
-    <circle cx="${cx}" cy="${cy}" r="${r - 18}" fill="none" stroke="var(--border-minor)" stroke-dasharray="3 3" />
-    <text x="${cx}" y="18" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="var(--secondary)">N 0°</text>
-    <text x="218" y="${cy + 3}" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="var(--secondary)">E 90°</text>
-    <text x="${cx}" y="216" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="var(--secondary)">S 180°</text>
-    <text x="22" y="${cy + 3}" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="var(--secondary)">W 270°</text>
+
+  // Optional static curved turn-direction arrow around nacelle pivot (Zero animations)
+  let turnArrowSvg = "";
+  if (turnDir === "cw" || turnDir === "ccw") {
+    const ar = 57;
+    const s = turnDir === "cw" ? 1 : -1;
+    const toPt = deg => {
+      const rad = deg * Math.PI / 180;
+      return `${(ar * Math.sin(rad)).toFixed(1)},${(-ar * Math.cos(rad)).toFixed(1)}`;
+    };
+    const sweep = turnDir === "cw" ? 1 : 0;
+    const tipTri = turnDir === "cw"
+      ? `6,${-ar} -4,${-ar - 4.5} -4,${-ar + 4.5}`
+      : `-6,${-ar} 4,${-ar - 4.5} 4,${-ar + 4.5}`;
+    turnArrowSvg = `<g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
+      <path d="M ${toPt(s * 14)} A ${ar} ${ar} 0 0 ${sweep} ${toPt(s * 40)}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="3.5 2.5" opacity="0.72" />
+      <path d="M ${toPt(s * 40)} A ${ar} ${ar} 0 0 ${sweep} ${toPt(s * 64)}" fill="none" stroke="var(--accent)" stroke-width="2.4" />
+      <polygon points="${tipTri}" transform="rotate(${s * 64})" fill="var(--accent)" />
+    </g>`;
+  }
+
+  return `<svg viewBox="0 0 264 252" style="width:260px;height:248px;display:block;margin:0 auto;">
+    <circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="none" stroke="var(--border-minor)" stroke-width="1" />
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="var(--border)" stroke-width="1.4" />
+    <circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="3 3" />
+    <line x1="${cx}" y1="${cy - ri}" x2="${cx}" y2="${cy + ri}" stroke="var(--border-grid)" stroke-width="0.8" />
+    <line x1="${cx - ri}" y1="${cy}" x2="${cx + ri}" y2="${cy}" stroke="var(--border-grid)" stroke-width="0.8" />
+    ${ticks}
+    <text x="${cx}" y="17" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="var(--hdr-text)">N 0°</text>
     ${windPip}
     ${cmdMarker}
+    ${turnArrowSvg}
     <!-- Current Nacelle Heading (Green) -->
     <g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
-      <rect x="-8" y="-38" width="16" height="50" fill="var(--nominal)" opacity="0.28" stroke="var(--nominal)" stroke-width="1.5" />
-      <line x1="-22" y1="-38" x2="22" y2="-38" stroke="var(--nominal)" stroke-width="3" />
-      <polygon points="0,-48 -5,-38 5,-38" fill="var(--nominal)" />
+      <polygon points="-9,-34 9,-34 7,12 -7,12" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.6" />
+      <line x1="-26" y1="-34" x2="26" y2="-34" stroke="var(--nominal)" stroke-width="3.2" stroke-linecap="square" />
+      <polygon points="0,-46 -6,-34 6,-34" fill="var(--nominal)" />
+      <line x1="0" y1="-26" x2="0" y2="5" stroke="var(--nominal)" stroke-width="1" opacity="0.6" />
     </g>
     <circle cx="${cx}" cy="${cy}" r="5" fill="var(--panel)" stroke="var(--nominal)" stroke-width="1.5" />
-    <text x="${cx}" y="228" text-anchor="middle" font-family="Consolas,monospace" font-size="9" font-weight="700" fill="var(--wind-pip)">${m.uid} ANEMOMETER: ${sc.windDir}° · ${sc.wind.toFixed(1)} m/s</text>
   </svg>`;
 }
 
-/* Render Persistent Status Readout Rail (Default Right Rail) */
+/* Render Persistent Status Readout Rail — strictly neutral tiles (alerts belong in Status Bar & SCADA Alarms) */
 function renderGaugeRail(m, sc) {
   const live = computeLive(m, sc);
   const pwrPct = Math.round(sc.pwrRatio * 100);
   const yawErrPct = Math.min(50, Math.abs(sc.yawErr) / 90 * 50);
   const yawErrLeft = sc.yawErr < 0 ? (50 - yawErrPct) : 50;
   const yawPadPct = Math.max(0, Math.min(100, (sc.yawPadMm / 18.0) * 100));
-  const yawPadCls = sc.yawPadMm <= 2.0 ? "crit" : sc.yawPadMm <= 4.5 ? "warn" : "";
-  const yawMotCls = sc.yawMotC >= 105 ? "crit" : sc.yawMotC >= 85 ? "warn" : "";
-  const brkCls = sc.breakerCls === "red" ? "crit" : sc.breakerCls === "loto" ? "loto" : sc.breakerCls === "info" ? "info" : "";
 
   document.getElementById("gaugeRail").innerHTML = `
     <div class="rail-title-row">
@@ -1581,8 +1631,8 @@ function renderGaugeRail(m, sc) {
 
     <div class="rail-group-label">Electrical</div>
     <div class="gauge-tile">
-      <div class="g-top"><span class="g-lbl">Active Power</span><span class="g-val mono ${live.mw > 0 ? 'nominal' : ''}">${live.mw.toFixed(2)} MW</span></div>
-      <div class="g-bar"><div class="g-bar-fill nominal" style="width:${pwrPct}%"></div></div>
+      <div class="g-top"><span class="g-lbl">Active Power</span><span class="g-val mono">${live.mw.toFixed(2)} MW</span></div>
+      <div class="g-bar"><div class="g-bar-fill" style="width:${pwrPct}%"></div></div>
       <div class="g-sub mono"><span>${pwrPct}% rated</span><span>Max ${m.mw.toFixed(2)} MW</span></div>
     </div>
     <div class="g-pair">
@@ -1595,14 +1645,14 @@ function renderGaugeRail(m, sc) {
         <div class="g-val mono" style="font-size:11px;">${sc.pf.toFixed(3)}</div>
       </div>
     </div>
-    <div class="gauge-tile ${brkCls}">
-      <div class="g-top"><span class="g-lbl">Breaker / PLC</span><span class="g-val mono ${sc.breakerCls}" style="font-size:10.5px;">${sc.breaker}</span></div>
-      <div class="g-sub mono"><span>OT Controllers</span><span style="color:var(--${sc.plcCls === 'nominal' ? 'nominal' : 'red'});">${sc.plc}</span></div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Breaker / PLC</span><span class="g-val mono" style="font-size:10.5px;">${sc.breaker}</span></div>
+      <div class="g-sub mono"><span>OT Controllers</span><span>${sc.plc}</span></div>
     </div>
 
     <div class="rail-group-label">Wind &amp; Aerodynamics</div>
     <div class="gauge-tile">
-      <div class="g-top"><span class="g-lbl">Local Wind</span><span class="g-val mono info">${live.wind.toFixed(1)} m/s</span></div>
+      <div class="g-top"><span class="g-lbl">Local Wind</span><span class="g-val mono">${live.wind.toFixed(1)} m/s</span></div>
       <div class="g-sub mono"><span>Dir ${sc.windDir}°</span><span>Wake −${sc.wakePct.toFixed(1)}%</span></div>
     </div>
     <div class="g-pair">
@@ -1617,23 +1667,23 @@ function renderGaugeRail(m, sc) {
     </div>
 
     <div class="rail-group-label">Position &amp; Yaw</div>
-    <div class="gauge-tile ${Math.abs(sc.yawErr) > 25 ? 'warn' : ''}">
-      <div class="g-top"><span class="g-lbl">Yaw Error</span><span class="g-val mono ${Math.abs(sc.yawErr) > 25 ? 'amber' : ''}">${sc.yawErr > 0 ? '+' : ''}${sc.yawErr.toFixed(1)}°</span></div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Yaw Error</span><span class="g-val mono">${sc.yawErr > 0 ? '+' : ''}${sc.yawErr.toFixed(1)}°</span></div>
       <div class="g-bar">
         <div class="g-bar-center"></div>
-        <div class="g-bar-bi ${Math.abs(sc.yawErr) > 25 ? 'amber' : ''}" style="left:${yawErrLeft.toFixed(1)}%;width:${yawErrPct.toFixed(1)}%;"></div>
+        <div class="g-bar-bi" style="left:${yawErrLeft.toFixed(1)}%;width:${yawErrPct.toFixed(1)}%;"></div>
       </div>
       <div class="g-sub mono"><span>Az ${sc.yawAz}°</span><span>Twist ${sc.twist > 0 ? '+' : ''}${sc.twist.toFixed(2)}t</span></div>
     </div>
-    <div class="gauge-tile ${yawPadCls}">
-      <div class="g-top"><span class="g-lbl">Yaw Brake Pad</span><span class="g-val mono ${yawPadCls === 'warn' ? 'amber' : yawPadCls === 'crit' ? 'red' : ''}">${sc.yawPadMm.toFixed(1)} mm</span></div>
-      <div class="g-bar"><div class="g-bar-fill ${yawPadCls === 'warn' ? 'amber' : yawPadCls === 'crit' ? 'red' : ''}" style="width:${yawPadPct.toFixed(1)}%"></div></div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Yaw Brake Pad</span><span class="g-val mono">${sc.yawPadMm.toFixed(1)} mm</span></div>
+      <div class="g-bar"><div class="g-bar-fill" style="width:${yawPadPct.toFixed(1)}%"></div></div>
       <div class="g-sub mono"><span>Warn ≤4.5</span><span>New 18.0 mm</span></div>
     </div>
-    <div class="gauge-tile ${yawMotCls}">
-      <div class="g-top"><span class="g-lbl">Yaw Motor Temp</span><span class="g-val mono ${yawMotCls === 'warn' ? 'amber' : yawMotCls === 'crit' ? 'red' : ''}">${sc.yawMotC.toFixed(1)} °C</span></div>
-      <div class="g-bar"><div class="g-bar-fill ${yawMotCls === 'warn' ? 'amber' : yawMotCls === 'crit' ? 'red' : ''}" style="width:${Math.min(100, (sc.yawMotC / 120) * 100).toFixed(1)}%"></div></div>
-      <div class="g-sub mono"><span>Warn ≥85 °C</span><span>${sc.yawMode}</span></div>
+    <div class="gauge-tile">
+      <div class="g-top"><span class="g-lbl">Yaw Motor Temp</span><span class="g-val mono">${sc.yawMotC.toFixed(1)} °C</span></div>
+      <div class="g-bar"><div class="g-bar-fill" style="width:${Math.min(100, (sc.yawMotC / 120) * 100).toFixed(1)}%"></div></div>
+      <div class="g-sub mono"><span>Warn ≥85 °C</span><span>${sc.yawState}</span></div>
     </div>
 
     <div class="rail-group-label">Thermal</div>
@@ -1649,15 +1699,15 @@ function renderGaugeRail(m, sc) {
     </div>
     ${(m.factoryCoolerTop && state.showPlaceholders) ? `
       <div class="gauge-tile placeholder">
-        <div class="g-top"><span class="g-lbl">CoolerTop ΔT</span><span class="g-val mono info" style="font-size:11px;">${live.ctDt.toFixed(1)} °C</span></div>
+        <div class="g-top"><span class="g-lbl">CoolerTop ΔT</span><span class="g-val mono" style="font-size:11px;">${live.ctDt.toFixed(1)} °C</span></div>
         <div class="g-sub mono"><span>[BL-137 PH]</span><span>${live.htcOn ? 'EXTENDED' : 'STD'}</span></div>
       </div>` : ""}
 
     <div class="rail-group-label">Compliance</div>
     <div class="gauge-tile">
       <div class="g-sub mono" style="margin-top:0;"><span>Last Service</span><strong style="color:var(--text);">${sc.lastSvc}</strong></div>
-      <div class="g-sub mono"><span>30d Comply</span><strong style="color:var(--nominal);">${sc.compDue}</strong></div>
-      <div class="g-sub mono"><span>180d Yaw Brk</span><strong style="color:${sc.yawDueDays < 0 ? 'var(--amber)' : 'var(--text)'};">${sc.yawSvcDue}</strong></div>
+      <div class="g-sub mono"><span>30d Comply</span><strong style="color:var(--text);">${sc.compDue}</strong></div>
+      <div class="g-sub mono"><span>180d Yaw Brk</span><strong style="color:var(--text);">${sc.yawSvcDue}</strong></div>
     </div>
   `;
 }
@@ -1791,31 +1841,25 @@ function renderSubpage(m, sc) {
         </div>
       </div>`;
   } else if (state.tab === "position") {
-    // Fix #3 & #4: Renamed "Position", anemometer outer arrow pip + explicit Current/Commanded Yaw & Yaw System State
+    // Rev 6: Quiet neutral cards, enlarged N-only compass, clean "—" commanded yaw, Untwist state, toggleable turn arrows
     const cmdYawDeg = sc.cmdYaw !== null ? ((sc.cmdYaw + (sc.yawMode === "NORMAL" ? st.wakeDeg : 0) + 360) % 360) : null;
-    const cmdYawDisplay = sc.yawMode === "UNTWIST"
-      ? `0.00t → ${cmdYawDeg}°`
-      : (sc.yawMode === "LOTO" || sc.yawMode === "ESTOP")
-        ? "— (Locked)"
-        : sc.yawMode === "OVERHEAT"
-          ? "— (Thermal Hold)"
-          : (st.wakeDeg !== 0 ? `${cmdYawDeg}° (${st.wakeDeg > 0 ? '+' : ''}${st.wakeDeg}° wake)` : `${cmdYawDeg}°`);
-    const yawStatePillCls = sc.yawState === "Thermal Hold" ? "amber" :
-                            (sc.yawState === "Moving" || sc.yawState === "Untwisting") ? "info" :
-                            sc.yawMode === "ESTOP" ? "red" :
-                            sc.yawState === "Locked" ? "loto" : "nominal";
+    const cmdYawDisplay = cmdYawDeg === null
+      ? "—"
+      : (st.wakeDeg !== 0 && sc.yawMode === "NORMAL" ? `${cmdYawDeg}° (${st.wakeDeg > 0 ? '+' : ''}${st.wakeDeg}° wake)` : `${cmdYawDeg}°`);
+    const turnDir = resolveTurnDirection(sc, cmdYawDeg);
     html = `
       <div class="grid-2">
-        <div class="card ${sc.yawMode === 'OVERHEAT' ? 'warn' : sc.yawMode === 'LOTO' ? 'loto' : ''}">
+        <div class="card">
           <div class="card-head-row">
             <span class="card-header">YAW COMPASS &amp; ANEMOMETER</span>
-            <span class="pill ${yawStatePillCls}">${sc.yawState.toUpperCase()}</span>
+            <span class="pill">${sc.yawState.toUpperCase()}</span>
           </div>
-          ${buildYawCompassSvg(m, sc, cmdYawDeg)}
-          <div style="display:flex;justify-content:center;gap:12px;font-size:9.5px;color:var(--secondary);margin:2px 0 6px;">
-            <span><strong style="color:var(--wind-pip);">▼</strong> Wind In (${sc.windDir}°)</span>
-            ${cmdYawDeg !== null ? `<span><strong style="color:var(--accent);">▼</strong> Commanded (${cmdYawDeg}°)</span>` : ""}
-            <span><strong style="color:var(--nominal);">■</strong> Nacelle (${sc.yawAz}°)</span>
+          ${buildYawCompassSvg(sc, cmdYawDeg, turnDir)}
+          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:9.5px;color:var(--secondary);margin:2px 0 7px;">
+            <span><strong style="color:var(--wind-pip);">▼</strong> Wind In</span>
+            ${cmdYawDeg !== null ? `<span><strong style="color:var(--accent);">▼</strong> Commanded</span>` : ""}
+            <span><strong style="color:var(--nominal);">■</strong> Nacelle</span>
+            ${turnDir ? `<span><strong style="color:var(--accent);">${turnDir === "cw" ? "↻" : "↺"}</strong> ${turnDir === "cw" ? "Yaw Right (CW)" : "Yaw Left (CCW)"}</span>` : ""}
           </div>
           <div class="grid-2">
             <div class="card recessed" style="padding:6px 8px;">
@@ -1831,13 +1875,13 @@ function renderSubpage(m, sc) {
           </div>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="card ${sc.yawPadMm <= 4.5 ? 'warn' : ''}">
+          <div class="card">
             <div class="card-head-row">
               <span class="card-header">YAW BRAKE &amp; YAW MOTOR (BL-111)</span>
-              <span class="bess-badge-inline ${sc.yawMode === 'OVERHEAT' ? 'bess-status-warn' : sc.yawMode === 'LOTO' ? 'bess-status-loto' : 'bess-status-nominal'}">[${m.uid}-PLC-YAWN]</span>
+              <span class="bess-badge-inline" style="color:var(--muted);">[${m.uid}-PLC-YAWN]</span>
             </div>
-            <div class="kv-row"><span class="kv-k">${m.uid}-YAW-BRK-DEP</span><span class="kv-v mono" style="color:${sc.yawPadMm <= 4.5 ? 'var(--amber)' : 'var(--text-bright)'};">${sc.yawPadMm.toFixed(1)} / 18.0 mm</span></div>
-            <div class="kv-row"><span class="kv-k">${m.uid}-YAW-MOT-TMP</span><span class="kv-v mono" style="color:${sc.yawMotC >= 85 ? 'var(--amber)' : 'var(--text-bright)'};">${sc.yawMotC.toFixed(1)} °C (Warn 85)</span></div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-YAW-BRK-DEP</span><span class="kv-v mono">${sc.yawPadMm.toFixed(1)} / 18.0 mm</span></div>
+            <div class="kv-row"><span class="kv-k">${m.uid}-YAW-MOT-TMP</span><span class="kv-v mono">${sc.yawMotC.toFixed(1)} °C</span></div>
             <div class="kv-row"><span class="kv-k">Max Slew Rate</span><span class="kv-v mono">28.0 deg/min</span></div>
             <div class="kv-row"><span class="kv-k">180d Caliper Service</span><span class="kv-v mono">${sc.yawSvcDue}</span></div>
             <div class="kv-row"><span class="kv-k">Yaw Backup Battery</span><span class="kv-v mono">${hasRetrofit('YAW_BACKUP_BATTERY') ? 'INSTALLED' : 'NONE'}</span></div>
@@ -1971,16 +2015,16 @@ function renderSubpage(m, sc) {
   } else if (state.tab === "controllers") {
     // Fix #3: EXACT visual & structural match to src/ui/BessControlsWindow.xaml L500-730 (ZERO purple text!)
     const mainStatusCls = sc.stateCls === "crit" ? "bess-status-crit" : sc.stateCls === "loto" ? "bess-status-loto" : sc.stateCls === "warn" ? "bess-status-warn" : "bess-status-nominal";
-    const mainRowCls = sc.stateCls === "crit" ? "crit" : sc.stateCls === "loto" ? "loto" : sc.stateCls === "warn" ? "warn" : "";
+    const mainRowCls = "";
     const convStatus = sc.eStopMode === "sysarm" ? "TRIPPED" : sc.breaker.indexOf("LOTO") !== -1 ? "ISOLATED" : "ONLINE";
-    const convCls = sc.eStopMode === "sysarm" ? "crit" : sc.breaker.indexOf("LOTO") !== -1 ? "loto" : "";
+    const convCls = "";
     const convTextCls = convCls === "crit" ? "bess-status-crit" : convCls === "loto" ? "bess-status-loto" : "bess-status-nominal";
 
     const subsystems = [
       {
         code: "YAW", comp: "yaw", ctrl: `${m.uid}-PLC-YAWN`,
         status: sc.yawMode === "OVERHEAT" ? "ALARM" : sc.yawMode === "LOTO" ? "FROZEN" : "ONLINE",
-        rowCls: sc.yawMode === "OVERHEAT" ? "warn" : sc.yawMode === "LOTO" ? "loto" : "",
+        rowCls: "",
         stCls: sc.yawMode === "OVERHEAT" ? "bess-status-warn" : sc.yawMode === "LOTO" ? "bess-status-loto" : "bess-status-nominal",
         lines: [
           [`Azimuth / Wind: ${sc.yawAz}° / ${sc.windDir}°`, "var(--text)", 600],
@@ -2311,7 +2355,7 @@ function renderAll() {
   document.getElementById("hdrName").textContent = displayNameFor(m);
   document.getElementById("hdrSub").textContent = `${m.id} · ${m.arch} · ${m.env} · ${m.mw.toFixed(2)} MW · H ${m.hub} m / R ${m.rotor} m`;
 
-  document.getElementById("unitHeaderCard").className = "header-card" + (sc.hdrCls ? " " + sc.hdrCls : "");
+  document.getElementById("unitHeaderCard").className = "header-card";
   const pill = document.getElementById("alarmPill");
   pill.textContent = `${sc.alarms.length} ACTIVE ${sc.alarms.length === 1 ? "ALARM" : "ALARMS"}`;
   pill.className = "alarm-pill mono" + (sc.stateCls === "crit" ? " crit" : sc.stateCls === "warn" ? " warn" : "");
@@ -2423,6 +2467,11 @@ function setRailSide(side) {
   document.getElementById("btnRailLeft").classList.toggle("active", side === "left");
   document.getElementById("btnRailRight").classList.toggle("active", side === "right");
   renderAll();
+}
+function setTurnArrowPreview(dir) {
+  state.turnArrowPreview = dir;
+  document.querySelectorAll("[data-tdir]").forEach(b => b.classList.toggle("active", b.getAttribute("data-tdir") === dir));
+  renderSubpage(currentModel(), SCENARIOS[state.scenario]);
 }
 function setNavLayout(layout) {
   state.navLayout = layout;
