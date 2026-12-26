@@ -7,6 +7,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class ScadaStatusBarTests
 {
     [Fact]

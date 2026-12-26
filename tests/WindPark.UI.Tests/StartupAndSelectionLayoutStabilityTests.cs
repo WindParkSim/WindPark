@@ -24,6 +24,7 @@ namespace WindPark.UI.Tests;
 /// - Alarm unread -> read border/padding compensation,
 /// - Instant PlaybackStateChanged synchronization and in-place live tick collection updates.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class StartupAndSelectionLayoutStabilityTests
 {
     private static SimulationSessionHost CreateLiveSession(string mapId, ulong seed)

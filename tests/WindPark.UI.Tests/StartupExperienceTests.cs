@@ -18,6 +18,7 @@ namespace WindPark.UI.Tests;
 /// - STARTUP_CHIME synthesis &amp; PlayStartupChime honoring mute/master volume,
 /// - EnableStartupOnlineSequence persistence via PlantSettingsViewModel &amp; UserSettingsStore.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class StartupExperienceTests
 {
     private sealed class RecordingAudioBackend : IScadaAudioBackend

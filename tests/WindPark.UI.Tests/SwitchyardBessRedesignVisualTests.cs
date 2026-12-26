@@ -23,6 +23,7 @@ namespace WindPark.UI.Tests;
 /// Asserts AssertDarkScadaSurface on every screen in CI; writes PNGs only when
 /// WINDPARK_CAPTURE_VERIFY_DIR is set.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class SwitchyardBessRedesignVisualTests
 {
     private static string? Out(string? dir, string filename) =>

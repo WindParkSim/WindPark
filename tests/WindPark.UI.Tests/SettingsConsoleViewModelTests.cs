@@ -13,6 +13,7 @@ namespace WindPark.UI.Tests;
 /// BL-043 headless ViewModel &amp; persistence tests covering Plant &amp; Career Renaming,
 /// Configurable Periodic Autosave (3h / 6h / 12h / 24h) &amp; Save-on-Exit preferences.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class SettingsConsoleViewModelTests
 {
     [Fact]
