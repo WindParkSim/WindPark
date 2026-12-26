@@ -81,11 +81,10 @@ public static class UiWalkthroughCatalog
                     Body:
                         "Welcome to WindPark SCADA. This walkthrough introduces the key components of the console. You can skip or reset walkthroughs anytime in the Settings menu.\n\n" +
                         "As a wind power plant operator, it is your responsibility to keep the power flowing and the blades spinning. Do not expect anyone to hold your hand. You have full agency to take action.\n\n" +
-                        "It starts here, in the SCADA ALARMS list. Click any alert to inspect its details, like the sample INFO message selected below. Use the controls beneath the list to acknowledge or silence alerts, and review cleared alerts anytime in the \"Alarms History\" tab.",
-                    SecondaryTargetElementName: "WP_ALARMS_LIST",
+                        "It starts here, in the SCADA Alarm Annunciator. Select the alert count boxes above the list to quickly filter alert types, or click any alert to inspect its details (like the INFO message below). Acknowledge or silence alerts below, and view cleared alerts in \"Alarms History\".",
                     StepActionId: ActionSelectWelcomeAlarm),
                 new(
-                    TargetElementName: "WP_TOP_BAR",
+                    TargetElementName: "WP_TOP_HEADER_BAND",
                     Title: "Control Room Bar, Weather & Plant Status",
                     Body:
                         "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Monitor live wind, weather, and the permanent plant-wide status bar here."),
@@ -93,7 +92,7 @@ public static class UiWalkthroughCatalog
                     TargetElementName: "WP_MAP_CARD",
                     Title: "Site Overview Map",
                     Body:
-                        "The Site Overview shows the relative position of each wind turbine at your plant. Shaded cones indicate wake patterns, and color-coded markers give you immediate situational awareness. Click any turbine to inspect it.",
+                        "The Site Overview shows the relative position of each wind turbine at your plant. Shaded cones indicate wake patterns, blade planes help you quickly read each turbine's yaw direction relative to the wind, and color-coded markers give you immediate situational awareness. Click any turbine to inspect it.",
                     StepActionId: ActionShowSiteOverviewTab),
                 new(
                     TargetElementName: "WP_MAP_CARD",
@@ -105,7 +104,7 @@ public static class UiWalkthroughCatalog
                     TargetElementName: "WP_TABS_CARD",
                     Title: "Operational Reports & Queues",
                     Body:
-                        "Look here for live operational reports that help you gather important details quickly across your fleet, sensors, watchlist, work orders, and alarm history. Double-click any row in a grid to inspect or command individual elements and tasks."),
+                        "Explore detailed live operational reports organized on tabs to gather key information quickly across your fleet, sensors, watchlist, operational log, work orders, inspections, and alarm history. Double-click any row in a grid to inspect or command individual elements and tasks."),
                 new(
                     TargetElementName: "WP_TOP_HELP_MENU",
                     Title: "Help & Operator Handbook",
