@@ -23,6 +23,7 @@ public static partial class ScadaSensorStatusBuilder
 
         ElectricalAssetState? feederAAsset = null;
         ElectricalAssetState? feederBAsset = null;
+        bool isBesLotoLocked = false;
         var elecAssets = plant.ElectricalAssets;
         if (elecAssets is not null)
         {
@@ -36,6 +37,10 @@ public static partial class ScadaSensorStatusBuilder
                 else if (string.Equals(asset.AssetId, "FDR-002", StringComparison.OrdinalIgnoreCase))
                 {
                     feederBAsset = asset;
+                }
+                else if (string.Equals(asset.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase))
+                {
+                    isBesLotoLocked = asset.LotoLocked;
                 }
             }
         }
@@ -108,7 +113,11 @@ public static partial class ScadaSensorStatusBuilder
         for (int i = 0; i < racks.Count; i++)
         {
             var rack = racks[i];
-            var rackCtx = BessRackSensorContext.Create(rack.RackId);
+            var rackCtx = BessRackSensorContext.Create(
+                rack.RackId,
+                thermalLoopState: plant.BessThermalLoopState,
+                thermalLoopMode: plant.SafeEmsRules.ThermalLoopMode,
+                isBesLotoLocked: isBesLotoLocked);
             EvaluateDescriptors(
                 list,
                 PlantAndBessSensorDescriptors.BessRackSensors,

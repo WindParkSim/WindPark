@@ -32,9 +32,16 @@ public readonly record struct BessRackSensorContext(
     string RackLabel,
     string ControllerModuleId,
     int BaseRackMs,
-    int RackJitter)
+    int RackJitter,
+    BessThermalLoopState ThermalLoopState = BessThermalLoopState.STANDBY,
+    BessThermalLoopMode ThermalLoopMode = BessThermalLoopMode.AUTO_RUN,
+    bool IsBesLotoLocked = false)
 {
-    public static BessRackSensorContext Create(string rackId)
+    public static BessRackSensorContext Create(
+        string rackId,
+        BessThermalLoopState thermalLoopState = BessThermalLoopState.STANDBY,
+        BessThermalLoopMode thermalLoopMode = BessThermalLoopMode.AUTO_RUN,
+        bool isBesLotoLocked = false)
     {
         string rid = rackId.Trim().ToUpperInvariant();
         int rackNum = 1;
@@ -58,7 +65,10 @@ public readonly record struct BessRackSensorContext(
             RackLabel: rackLabel,
             ControllerModuleId: $"{rid}-IO-CELL",
             BaseRackMs: 120 + (rackNum * 6),
-            RackJitter: 12 + (rackNum % 5));
+            RackJitter: 12 + (rackNum % 5),
+            ThermalLoopState: thermalLoopState,
+            ThermalLoopMode: thermalLoopMode,
+            IsBesLotoLocked: isBesLotoLocked);
     }
 }
 
@@ -75,6 +85,8 @@ public static class PlantAndBessSensorDescriptors
     public const double MainXfmrDgaCriticalPpm = 300.0;
     public const double BessHvacWarningC = 34.0;
     public const double BessHvacCriticalC = 42.0;
+    public const double BessRackCoolantFlowWarningPct = 45.0;
+    public const double BessRackCoolantFlowCriticalPct = 25.0;
     public const double BessOffGasH2WarningPpm = 25.0;
     public const double BessOffGasH2CriticalPpm = 100.0;
     public const double BessOffGasCoWarningPpm = 35.0;
@@ -2038,7 +2050,7 @@ public static class PlantAndBessSensorDescriptors
             DefaultHealthPct = 98.0,
             ExpectedLifespanDays = 260,
             Unit = "%",
-            Thresholds = SensorThresholdSpec.Lower(60.0, 30.0),
+            Thresholds = SensorThresholdSpec.Lower(BessRackCoolantFlowWarningPct, BessRackCoolantFlowCriticalPct),
             StrainDescription = "Rack Cold-Plate Glycol Manifold Flow Sensor (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             NumericFormat = "F0",
@@ -2048,7 +2060,28 @@ public static class PlantAndBessSensorDescriptors
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Glycol Coolant Flow",
             ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 26, ctx.RackJitter),
-            ReadValue = static (rack, _) => rack.CoolantFlowPct
+            ReadValue = static (rack, _) => rack.CoolantFlowPct,
+            EvaluateStatus = static (rack, ctx, flowPct) =>
+            {
+                if (rack.IsEolIsolated)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ISOLATED");
+                }
+                if (ctx.IsBesLotoLocked)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "LOTO");
+                }
+                if (ctx.ThermalLoopMode == BessThermalLoopMode.IDLE_OFF && ctx.ThermalLoopState == BessThermalLoopState.OFF)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "OFF");
+                }
+                var sev = flowPct <= BessRackCoolantFlowCriticalPct
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (flowPct <= BessRackCoolantFlowWarningPct
+                        ? SensorThresholdSeverity.WARNING
+                        : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, SensorDescriptor<BessRackTelemetry, BessRackSensorContext>.FormatDefaultStatusLabel(sev));
+            }
         }
     ];
 

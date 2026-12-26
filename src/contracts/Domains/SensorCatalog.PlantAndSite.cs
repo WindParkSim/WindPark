@@ -78,7 +78,10 @@ public static partial class SensorCatalog
                 if (string.Equals(rec.SensorId, def.SensorId, StringComparison.Ordinal)
                     && string.Equals(rec.HostEntityId, def.HostEntityId, StringComparison.Ordinal)
                     && string.Equals(rec.ComponentKey, def.ComponentKey, StringComparison.Ordinal)
-                    && string.Equals(rec.ControllerModuleId, def.ControllerModuleId, StringComparison.Ordinal))
+                    && string.Equals(rec.ControllerModuleId, def.ControllerModuleId, StringComparison.Ordinal)
+                    && rec.WarningThreshold == def.WarningThreshold
+                    && rec.CriticalThreshold == def.CriticalThreshold
+                    && rec.ThresholdIsLowerBound == def.ThresholdIsLowerBound)
                 {
                     result.Add(rec);
                 }
@@ -89,7 +92,10 @@ public static partial class SensorCatalog
                         SensorId = def.SensorId,
                         HostEntityId = def.HostEntityId,
                         ComponentKey = def.ComponentKey,
-                        ControllerModuleId = def.ControllerModuleId
+                        ControllerModuleId = def.ControllerModuleId,
+                        WarningThreshold = def.WarningThreshold,
+                        CriticalThreshold = def.CriticalThreshold,
+                        ThresholdIsLowerBound = def.ThresholdIsLowerBound
                     });
                 }
             }
@@ -140,7 +146,10 @@ public static partial class SensorCatalog
                     SensorId = def.SensorId,
                     HostEntityId = def.HostEntityId,
                     ComponentKey = def.ComponentKey,
-                    ControllerModuleId = def.ControllerModuleId
+                    ControllerModuleId = def.ControllerModuleId,
+                    WarningThreshold = def.WarningThreshold,
+                    CriticalThreshold = def.CriticalThreshold,
+                    ThresholdIsLowerBound = def.ThresholdIsLowerBound
                 });
             }
             else
