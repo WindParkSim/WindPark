@@ -46,7 +46,17 @@ public sealed record ScadaSensorStatusItem(
     string ComponentDisplay = "",
     string ControllerModuleId = "",
     string ControllerDisplayName = "",
-    SupervisionHealthState ControllerHealthState = SupervisionHealthState.ONLINE);
+    SupervisionHealthState ControllerHealthState = SupervisionHealthState.ONLINE,
+    SensorThresholdMode ThresholdMode = SensorThresholdMode.NONE,
+    double WarningLowThreshold = 0.0,
+    double CriticalLowThreshold = 0.0,
+    bool HasLowerCritical = true,
+    bool HasUpperCritical = true,
+    int InstalledDay = 1,
+    SensorServiceType LastServiceType = SensorServiceType.FACTORY_INSTALL,
+    SensorServiceAction LastServiceAction = SensorServiceAction.NONE,
+    int DefaultSampleIntervalTicks = 15,
+    bool ParentAssetLotoLocked = false);
 
 /// <summary>
 /// Builds the live SCADA sensor health, numeric telemetry, and realistic real-world polling latency inventory
@@ -154,17 +164,84 @@ public static partial class ScadaSensorStatusBuilder
 
     public static ScadaSensorStatusItem? FindSensorById(ScadaSnapshot snapshot, string sensorId)
     {
-        if (string.IsNullOrWhiteSpace(sensorId)) return null;
+        if (snapshot is null || string.IsNullOrWhiteSpace(sensorId)) return null;
         string canonical = NormalizeSensorId(sensorId);
 
-        foreach (var item in BuildAllSensors(snapshot))
+        if (AllSensorsCache.TryGetValue(snapshot, out var cached))
         {
-            if (string.Equals(item.SensorId, canonical, StringComparison.OrdinalIgnoreCase))
+            for (int i = 0; i < cached.Count; i++)
             {
-                return item;
+                if (string.Equals(cached[i].SensorId, canonical, StringComparison.OrdinalIgnoreCase))
+                {
+                    return cached[i];
+                }
             }
+            return null;
         }
-        return null;
+
+        return TryBuildSingleSensor(snapshot, canonical, out var single) ? single : null;
+    }
+
+    /// <summary>
+    /// Evaluates a single Tier-4 sensor directly from its declarative descriptor without materializing
+    /// the full fleet sensor list (BL-094 hot-path optimization for live charts and USR-* alarm rules).
+    /// </summary>
+    public static bool TryBuildSingleSensor(
+        ScadaSnapshot snapshot,
+        string sensorId,
+        out ScadaSensorStatusItem? sensor)
+    {
+        sensor = null;
+        if (snapshot is null || string.IsNullOrWhiteSpace(sensorId))
+        {
+            return false;
+        }
+
+        string canonical = NormalizeSensorId(sensorId.Trim());
+        if (AllSensorsCache.TryGetValue(snapshot, out var cached))
+        {
+            for (int i = 0; i < cached.Count; i++)
+            {
+                if (string.Equals(cached[i].SensorId, canonical, StringComparison.OrdinalIgnoreCase))
+                {
+                    sensor = cached[i];
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        var systemHealthMap = BuildSystemHealthMap(snapshot);
+        if (canonical.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+        {
+            return TryBuildSingleTurbineSensor(snapshot, canonical, systemHealthMap, out sensor);
+        }
+
+        return TryBuildSinglePlantOrSiteSensor(snapshot, canonical, systemHealthMap, out sensor);
+    }
+
+    /// <summary>
+    /// Reads numeric telemetry directly from descriptors for only the sensors whose sampling cadence
+    /// elapsed on the current tick, emitting <see cref="float.NaN"/> when the sensor is in
+    /// <c>COMMS_LOSS</c>, <c>TIMEOUT</c>, <c>HW FAULT</c>, or <c>REBOOTING</c>.
+    /// </summary>
+    public static void SampleNumericReadings(
+        ScadaSnapshot snapshot,
+        Func<string, int, bool> shouldSample,
+        Action<string, float> onSample)
+    {
+        if (snapshot is null || shouldSample is null || onSample is null)
+        {
+            return;
+        }
+
+        var systemHealthMap = BuildSystemHealthMap(snapshot);
+        var turbines = snapshot.TurbineFleet.Turbines;
+        for (int i = 0; i < turbines.Count; i++)
+        {
+            SampleTurbineNumericReadings(snapshot, turbines[i], systemHealthMap, shouldSample, onSample);
+        }
+        SamplePlantAndSiteNumericReadings(snapshot, systemHealthMap, shouldSample, onSample);
     }
 
     /// <summary>

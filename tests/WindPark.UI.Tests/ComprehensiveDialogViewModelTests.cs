@@ -508,18 +508,18 @@ public sealed class ComprehensiveDialogViewModelTests
         // 3. OEM alert silence/re-enable on valid sensor monitor, reject core/unowned alarm
         Assert.NotEmpty(sensorVm.OemAlarmMonitors);
         string validCode = sensorVm.OemAlarmMonitors[0].AlarmCode;
-        Assert.True(sensorVm.SetOemAlertSilenced(validCode, true, out _));
+        Assert.True(sensorVm.SetOemAlertSilenced(validCode, true));
         Assert.True(sensorVm.FindOemAlertRow(validCode)!.IsSilenced);
-        Assert.True(sensorVm.SetOemAlertSilenced(validCode, false, out _));
+        Assert.True(sensorVm.SetOemAlertSilenced(validCode, false));
         Assert.False(sensorVm.FindOemAlertRow(validCode)!.IsSilenced);
-        Assert.False(sensorVm.SetOemAlertSilenced("GRID-401", true, out _));
+        Assert.False(sensorVm.SetOemAlertSilenced("GRID-401", true));
 
         // 4. Create custom USR-* alert in SensorDetailViewModel -> edit, toggle & delete in AlertsManagementViewModel
         sensorVm.NewRuleComparisonOp = SensorAlarmComparisonOp.GREATER_OR_EQUAL;
         sensorVm.NewRuleThresholdText = "82.5";
         sensorVm.NewRuleSeverity = AlarmSeverity.WARNING;
         sensorVm.NewRuleLabel = "Watch hot gearbox";
-        Assert.True(sensorVm.TryAddCustomRule(out _));
+        Assert.True(sensorVm.TryAddCustomRule());
         Assert.Single(sensorVm.UserAlarmRules);
 
         var alertsVm = new AlertsManagementViewModel(session);

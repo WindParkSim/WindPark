@@ -36,6 +36,8 @@ public interface ISimulationSessionHost : IAsyncDisposable
     event Action? WatchedSensorsChanged;
     event Action? UserAlarmRulesChanged;
     event Action? SilencedSensorAlertsChanged;
+    event Action? SensorSampleIntervalChanged { add { } remove { } }
+    event Action<string>? SensorHistoryReset { add { } remove { } }
     event Action? CustomInspectionTrackersChanged { add { } remove { } }
     event Action<string>? SessionSaved;
     event Action<string>? PlantNameChanged { add { } remove { } }
@@ -50,6 +52,9 @@ public interface ISimulationSessionHost : IAsyncDisposable
     EventEnvelope? TryInjectStartupWelcomeAlarm(EventEnvelope alarm) => null;
     bool SaveNow(string? overrideSlotId = null);
     IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId);
+    int GetSensorSampleIntervalTicks(string sensorId, int defaultIntervalTicks = 15) => defaultIntervalTicks;
+    bool SetSensorSampleIntervalTicks(string sensorId, int intervalTicks) => false;
+    void ClearSensorHistory(string sensorId) { }
     SensorAlertHistorySummary GetSensorAlertHistory(string sensorId);
     IReadOnlyDictionary<string, int> GetSensorAlertCounts() => EmptySensorAlertCounts;
     bool IsSensorWatched(string sensorId);
@@ -77,6 +82,8 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool UpdateUserAlarmRule(string ruleId, SensorAlarmComparisonOp comparisonOp, double thresholdValue, AlarmSeverity severity, string? customLabel, bool enabled);
     bool DeleteUserAlarmRule(string ruleId);
     (int CopiedCount, int SkippedExistingCount, int TotalSimilarSensors, string AlarmCode) CopyUserAlarmRuleToSimilarSensors(string ruleId);
+    (UserSensorAlarmRule? SourceRule, IReadOnlyList<(string SensorId, string SensorName, bool AlreadyExists)> Targets) PreviewCopyUserAlarmRuleToSimilarSensors(string ruleId) =>
+        (null, Array.Empty<(string, string, bool)>());
     bool IsOemSensorAlertSilenced(string sensorId, string alarmCode);
     bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced);
     IReadOnlySet<string> GetSilencedOemSensorAlertKeys();

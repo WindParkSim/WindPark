@@ -49,8 +49,12 @@ public partial class AlertsManagementWindow : Window
     private void RulesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (WP_ALRMGMT_GRID.SelectedItem is not UserSensorAlarmRowItem row) return;
-        var dlg = new SensorDetailWindow(_session, row.SensorId, _debugUiEnabled) { Owner = this };
-        dlg.ShowDialog();
+        var win = new SensorDetailWindow(_session, row.SensorId, _debugUiEnabled)
+        {
+            Owner = this,
+            OpenAlarmEntityRequested = Owner is MainWindow main ? main.HandleAlarmEntityNavigation : null
+        };
+        win.Show();
     }
 
     private void SaveEditButton_Click(object sender, RoutedEventArgs e) => _viewModel.SaveSelectedEdit();

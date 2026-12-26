@@ -189,7 +189,9 @@ public sealed record DispatchOrderTemplate(
         get
         {
             if (AllowedTiers is { Count: > 0 }) return AllowedTiers;
-            if (TemplateId.Equals("pw-sensor-service", StringComparison.OrdinalIgnoreCase)
+            if (TemplateId.Equals("pw-sensor-inspect", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-sensor-test", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-sensor-service", StringComparison.OrdinalIgnoreCase)
                 || TemplateId.Equals("pw-security-test-inspection", StringComparison.OrdinalIgnoreCase))
             {
                 return [DispatchTargetTier.ASSET_LOCATION, DispatchTargetTier.CONTROLLER_SUBSYSTEM, DispatchTargetTier.SENSOR];
@@ -402,7 +404,9 @@ public sealed record DispatchOrderTemplate(
                 "pw-nacelle-inspection" => "NACL",
                 "pw-routine-compliance" => "COMP",
                 "pw-emergency-safety-inspection" => "SAFE",
-                "pw-sensor-service" => "DIAG",
+                "pw-sensor-inspect" => "INSP",
+                "pw-sensor-test" => "TEST",
+                "pw-sensor-service" => "SERV",
                 "pw-cms-sensor-calibration" => "CMSL",
                 "pw-gearbox-oil-service" => "GEAR",
                 "pw-rotor-blade-service" => "ROTR",

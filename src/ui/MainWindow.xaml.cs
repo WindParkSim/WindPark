@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
@@ -63,6 +64,7 @@ public partial class MainWindow : Window
     private PlantMimicWindow? _plantMimicWindow;
     private ControlRoomHelpWindow? _helpWindow;
     private SensorDetailWindow? _stressSensorDetailWindow;
+    private readonly Dictionary<string, SensorDetailWindow> _openSensorDetailWindows = new(StringComparer.OrdinalIgnoreCase);
     private DispatchOrderWindow? _stressDispatchWindow;
     private readonly Dictionary<string, AlarmStickyNoteWindow> _alarmStickyNotes = new(StringComparer.OrdinalIgnoreCase);
     private int _stickyNoteCascadeIndex;
@@ -412,6 +414,11 @@ public partial class MainWindow : Window
         _plantMimicWindow?.Close();
         _helpWindow?.Close();
         _stressSensorDetailWindow?.Close();
+        foreach (var sensWin in _openSensorDetailWindows.Values.ToList())
+        {
+            sensWin.Close();
+        }
+        _openSensorDetailWindows.Clear();
         _stressDispatchWindow?.Close();
         foreach (var note in _alarmStickyNotes.Values.ToList())
         {
@@ -1018,16 +1025,24 @@ public partial class MainWindow : Window
 
     private void OpenSensorDetailDialog(string sensorId)
     {
-        var dialog = new SensorDetailWindow(_session, sensorId, _debugUiEnabled)
+        if (string.IsNullOrWhiteSpace(sensorId)) return;
+        string canonical = ScadaSensorStatusBuilder.NormalizeSensorId(sensorId);
+        if (_openSensorDetailWindows.TryGetValue(canonical, out var existing) && existing.IsLoaded)
+        {
+            existing.Activate();
+            return;
+        }
+
+        var win = new SensorDetailWindow(_session, canonical, _debugUiEnabled)
         {
             Owner = this,
             OpenAlarmEntityRequested = HandleAlarmEntityNavigation
         };
-        dialog.ShowDialog();
-        if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
-        {
-            _viewModel.SetStatusMessage(dialog.LastActionStatus);
-        }
+        _openSensorDetailWindows[canonical] = win;
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(win, CreateControlRoomShortcutActions(includeBootSkip: false));
+        UiWalkthroughCoordinator.AttachOnFirstOpen(win, UiWalkthroughCatalog.SensorDetailSurfaceId, _session, _audioService.SettingsStore);
+        win.Closed += (_, _) => _openSensorDetailWindows.Remove(canonical);
+        win.Show();
     }
 
     private void OpenWorkOrderDetailDialog(string workOrderId)
@@ -1105,16 +1120,17 @@ public partial class MainWindow : Window
                 {
                     OpenBessGridControlButton_Click(this, new RoutedEventArgs());
                 }
+                else
+                {
+                    OpenFilteredSensors(new SensorFilterNavigationRequest(HostEntityId: id));
+                }
                 break;
 
             case AlarmEntityLinkKind.CONTROLLER:
                 OpenFilteredSensors(new SensorFilterNavigationRequest(
                     HostEntityId: string.Empty,
                     ControllerModuleId: id));
-                if (_otControllersWindow is { IsLoaded: true })
-                {
-                    _otControllersWindow.FocusController(id);
-                }
+                OpenOtControllersWindow(initialControllerFilter: id);
                 break;
 
             case AlarmEntityLinkKind.SENSOR:

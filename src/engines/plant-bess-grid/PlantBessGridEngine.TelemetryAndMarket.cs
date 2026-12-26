@@ -160,10 +160,7 @@ public sealed partial class PlantBessGridEngine
             .Where(static s => !string.IsNullOrWhiteSpace(s))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var servicedSensorIds = input.IncomingEvents
-            .Where(static e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata is not null && e.Metadata.ContainsKey("targetSensorId"))
-            .Select(static e => e.Metadata!["targetSensorId"])
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
 
         var debugSensorActions = input.Commands
             .Where(static c => c.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
@@ -186,6 +183,7 @@ public sealed partial class PlantBessGridEngine
             }
 
             double stress = posture == PlantPosture.EMERGENCY_PLANT_TRIP ? 1.5 : 1.0;
+            bool hasWork = completedSensorWork.TryGetValue(rec.SensorId, out var workInfo);
             plantSensors[s] = SensorCatalog.AdvanceSensor(
                 rec,
                 EngineId.PLANT_BESS_GRID,
@@ -194,9 +192,11 @@ public sealed partial class PlantBessGridEngine
                 stepMinutes,
                 stress,
                 rebootRequested: rebootSensorIds.Contains(rec.SensorId),
-                servicedCompleted: servicedSensorIds.Contains(rec.SensorId),
+                servicedCompleted: hasWork,
                 glitchRoll01: sensorRng.NextUnitDouble(),
-                emitted);
+                emitted,
+                completedAction: hasWork ? workInfo.Action : SensorServiceAction.SERVICED,
+                completedTeamType: hasWork ? workInfo.TeamType : SensorServiceType.PLANT_CREW);
         }
 
         // Compute live physical BESS Bank/4-Rack, PCS, Substation XFMR/DGA/SF6 & Aux telemetry (BL-040 Phase 1).

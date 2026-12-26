@@ -4,6 +4,21 @@ using WindPark.Contracts.Presets;
 
 namespace WindPark.Contracts.Domains;
 
+public enum SensorServiceType
+{
+    FACTORY_INSTALL = 0,
+    PLANT_CREW = 1,
+    CONTRACTOR = 2
+}
+
+public enum SensorServiceAction
+{
+    NONE = 0,
+    INSPECTED = 1,
+    TESTED = 2,
+    SERVICED = 3
+}
+
 public sealed record SensorHealthRecord(
     string SensorId,
     string HostEntityId,
@@ -24,7 +39,13 @@ public sealed record SensorHealthRecord(
     string StrainDescription = "Standard Industrial Service Life",
     int RecommendedServiceIntervalDays = 180,
     string ComponentKey = "",
-    string ControllerModuleId = "");
+    string ControllerModuleId = "",
+    int InstalledDay = 0,
+    SensorServiceType LastServiceType = SensorServiceType.FACTORY_INSTALL,
+    SensorServiceAction LastServiceAction = SensorServiceAction.NONE)
+{
+    public int EffectiveInstalledDay => InstalledDay > 0 ? InstalledDay : Math.Max(1, LastServicedDay);
+}
 
 public sealed record SensorAlertRecord(
     string EventId,
@@ -81,7 +102,10 @@ public readonly record struct SensorHistoryPoint(
     long Tick,
     int DayNumber,
     int MinuteOfDay,
-    float Value);
+    float Value)
+{
+    public bool HasValue => float.IsFinite(Value);
+}
 
 public enum ControllerModuleKind
 {
