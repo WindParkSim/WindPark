@@ -30,7 +30,8 @@ public sealed record ScreenshotShotSpec(
     ScreenshotWindowSetup? WindowSetup = null,
     IReadOnlyList<ScreenshotAnnotationSpec>? Annotations = null,
     IReadOnlyList<string>? FeaturedControls = null,
-    string? ReadmeOutputPath = null);
+    string? ReadmeOutputPath = null,
+    string? SiteOutputPath = null);
 
 public sealed record ScreenshotWindowSetup(
     int Width = 1920,
@@ -42,7 +43,8 @@ public sealed record ScreenshotWindowSetup(
     int? SelectedAlarmIndex = null,
     string? DialogTargetId = null,
     string? DialogSubTab = null,
-    bool EnableDebugTags = false);
+    bool EnableDebugTags = false,
+    string? Theme = null);
 
 public sealed record ScreenshotAnnotationSpec(
     string TargetElement,

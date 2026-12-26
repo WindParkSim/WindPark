@@ -43,7 +43,8 @@ public static class CaptureDialogFactory
         "CONTROL_ROOM_HELP",
         "CONFIRM_ACTION",
         "ADD_LOG_NOTE",
-        "DEBUG_CONTROLS"
+        "DEBUG_CONTROLS",
+        "OT_CONTROLLERS"
     ];
 
     public static Window CreateDialog(
@@ -87,7 +88,7 @@ public static class CaptureDialogFactory
             "LOGISTICS_STATUS" => new LogisticsStatusWindow(session),
             "SETTINGS" => new SettingsWindow(audioService, initialSectionId: setup?.DialogSubTab ?? setup?.DialogTargetId, activeSession: session),
             "GAME_MENU" => new GameMenuWindow(saveRepo ?? new SaveSlotRepository(), activeSlotId: null, isStartupLaunch: true, audioService: audioService),
-            "MAP_SELECTOR" => new MapSelectorDialog(MapPresetLoader.DiscoverAllMaps(dataDir)),
+            "MAP_SELECTOR" => CreateMapSelectorForCapture(dataDir, setup?.DialogTargetId),
             "CONTROL_ROOM_HELP" => new ControlRoomHelpWindow(),
             "CONFIRM_ACTION" => new ConfirmActionDialog(
                 title: "CONFIRM SUPERVISORY COMMAND",
@@ -96,6 +97,7 @@ public static class CaptureDialogFactory
                 isHighRisk: true),
             "ADD_LOG_NOTE" => new AddLogNoteWindow(snap.TurbineFleet.Turbines, defaultTurbineId),
             "DEBUG_CONTROLS" => new DebugControlsWindow(session, mainViewModel),
+            "OT_CONTROLLERS" => new OtControllersWindow(session),
             _ => throw new ArgumentException($"Unsupported capture dialogKey '{dialogKey}'.")
         };
 
@@ -128,6 +130,13 @@ public static class CaptureDialogFactory
                 tabControl.SelectedIndex = idx;
             }
         }
+    }
+
+    private static MapSelectorDialog CreateMapSelectorForCapture(string dataDir, string? mapId)
+    {
+        var dialog = new MapSelectorDialog(MapPresetLoader.DiscoverAllMaps(dataDir));
+        dialog.SelectMapForCapture(mapId ?? "texas-high-plains");
+        return dialog;
     }
 
     private static DispatchPrepopulateRequest? BuildDispatchPrepopulate(string? dialogTargetId, string defaultTurbineId)

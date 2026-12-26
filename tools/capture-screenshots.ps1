@@ -42,6 +42,7 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipGenerate,
     [switch]$SyncReadme,
+    [switch]$SyncSite,
     [switch]$ListTargets
 )
 
@@ -114,6 +115,7 @@ Write-Host "  Filter (-Only): $(if ($Only) { $Only } else { '(all)' })"
 Write-Host "  Saves Dir     : $SavesDir"
 Write-Host "  Output Dir    : $OutDir"
 Write-Host "  Sync README   : $SyncReadme"
+Write-Host "  Sync Site     : $SyncSite"
 Write-Host ""
 
 # 1. Schema & manifest validation
@@ -240,6 +242,18 @@ if ($SyncReadme) {
     }
 
     Write-Host "    Synced $syncedCount README image(s)." -ForegroundColor Green
+}
+
+# 6. Optional website WebP/OG sync (site/assets/images/)
+if ($SyncSite) {
+    $SiteSyncScript = Join-Path $RepoRoot "tools\demo-screenshots\sync_site_images.py"
+    $UvCmd = Get-Command "uv" -ErrorAction SilentlyContinue
+    if ($UvCmd) {
+        Invoke-Checked -Label "Sync optimized WebP/OG screenshots into site/assets/images/" -Exe "uv" -Arguments @("run", "--with", "pillow", "python", $SiteSyncScript, $RepoRoot, $ManifestPath, $OutDir)
+    }
+    else {
+        Invoke-Checked -Label "Sync optimized WebP/OG screenshots into site/assets/images/" -Exe "python" -Arguments @($SiteSyncScript, $RepoRoot, $ManifestPath, $OutDir)
+    }
 }
 
 Write-Host ""

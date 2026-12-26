@@ -91,7 +91,8 @@
               "CONTROL_ROOM_HELP",
               "CONFIRM_ACTION",
               "ADD_LOG_NOTE",
-              "DEBUG_CONTROLS"
+              "DEBUG_CONTROLS",
+              "OT_CONTROLLERS"
             ]
           },
           "elementName": {
@@ -167,6 +168,13 @@
               },
               "enableDebugTags": {
                 "type": "boolean"
+              },
+              "theme": {
+                "type": "string",
+                "enum": [
+                  "DARK",
+                  "LIGHT"
+                ]
               }
             }
           },
@@ -249,6 +257,11 @@
             "type": "string",
             "pattern": "^docs/images/[a-z0-9][a-z0-9_-]*\\.(png|jpg)$",
             "description": "Optional README image destination synced only when --sync-readme is explicitly passed."
+          },
+          "siteOutputPath": {
+            "type": "string",
+            "pattern": "^site/assets/images/[a-z0-9][a-z0-9_-]*\\.(webp|png|jpg)$",
+            "description": "Optional website image destination synced when -SyncSite is explicitly passed."
           }
         }
       }
