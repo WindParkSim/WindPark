@@ -105,6 +105,8 @@ dotnet run -c Release --project src/headless/WindPark.Headless.csproj -- --gener
 | `tools/perf/analyze_perf.py` | Trace, counter, gcdump & stress report analyzer/diff CLI | `uv run tools/perf/analyze_perf.py compare --before <dirA> --after <dirB>` |
 | `tools/capture-screenshots.ps1` | Generates demo saves and captures release/promo/help screenshots | `powershell -ExecutionPolicy Bypass -File .\tools\capture-screenshots.ps1` |
 | `tools/Collect-WindParkDiagnostics.ps1` | Offline player diagnostic ZIP collector (shipped in releases) | `powershell -ExecutionPolicy Bypass -File .\tools\Collect-WindParkDiagnostics.ps1` |
+| `tools/Check-GitHygiene.ps1` | Audits working tree, local branches, and open GitHub PRs (`-ReleasePreflight`, `-PruneMerged`, `-NoFetch`) | `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-GitHygiene.ps1 -NoFetch` |
+| `tools/Watch-PrChecks.ps1` | Deterministic GitHub PR CI check watcher (`-FailFast`, `-Once`, `-Json`) exiting on pass, fail, or timeout | `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Watch-PrChecks.ps1 -PrNumber <N> -FailFast` |
 | `tools/publish-release.ps1` | Audited minimal Windows 11 release packager (Portable ZIP / SteamPipe) | `powershell -ExecutionPolicy Bypass -File .\tools\publish-release.ps1 -DryRun` |
 
 ---
