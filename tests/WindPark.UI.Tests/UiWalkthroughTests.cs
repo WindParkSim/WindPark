@@ -43,13 +43,20 @@ public sealed class UiWalkthroughTests
             {
                 Assert.Equal(7, surface.Steps.Count);
                 Assert.Equal(
-                    ["WP_ALARMS_PANEL", "WP_TOP_BAR", "WP_MAP_CARD", "WP_MAP_CARD", "WP_TABS_CARD", "WP_TOP_HELP_MENU", "WP_DETAIL_CARD"],
+                    ["WP_ALARMS_PANEL", "WP_TOP_HEADER_BAND", "WP_MAP_CARD", "WP_MAP_CARD", "WP_TABS_CARD", "WP_TOP_HELP_MENU", "WP_DETAIL_CARD"],
                     surface.Steps.Select(static s => s.TargetElementName).ToArray());
-                Assert.Equal("WP_ALARMS_LIST", surface.Steps[0].SecondaryTargetElementName);
+                Assert.Null(surface.Steps[0].SecondaryTargetElementName);
+                Assert.Contains("alert count boxes", surface.Steps[0].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("filter", surface.Steps[0].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal(UiWalkthroughCatalog.ActionSelectWelcomeAlarm, surface.Steps[0].StepActionId);
                 Assert.DoesNotContain("? for Help", surface.Steps[1].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("blade planes", surface.Steps[2].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("yaw", surface.Steps[2].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal(UiWalkthroughCatalog.ActionShowSiteOverviewTab, surface.Steps[2].StepActionId);
                 Assert.Equal(UiWalkthroughCatalog.ActionShowPlantMimicTab, surface.Steps[3].StepActionId);
+                Assert.DoesNotContain("Look here", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("Explore detailed", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("tabs", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal("WP_WO_DISPATCH_BTN", surface.Steps[6].SecondaryTargetElementName);
                 Assert.Equal(UiWalkthroughCatalog.ActionShowDispatchTab, surface.Steps[6].StepActionId);
             }
@@ -417,7 +424,7 @@ public sealed class UiWalkthroughTests
         Rect[] sampleTargets =
         [
             new(10, 96, 264, viewH - 140),              // WP_ALARMS_PANEL
-            new(10, 10, viewW - 20, 82),                // WP_TOP_BAR
+            new(10, 10, viewW - 20, 82),                // WP_TOP_HEADER_BAND
             new(282, 96, viewW * 0.42, viewH * 0.46),   // WP_MAP_CARD
             new(282, viewH * 0.56, viewW * 0.42, viewH * 0.36), // WP_TABS_CARD
             new(260, 0, 44, 24),                        // WP_TOP_HELP_MENU
@@ -441,6 +448,42 @@ public sealed class UiWalkthroughTests
             Assert.True(pos.X + cardW <= viewW - UiWalkthroughLayoutCalculator.ViewportMargin + 0.5, $"Right edge clipped on {viewW}x{viewH}");
             Assert.True(pos.Y + simulatedCardH <= viewH - UiWalkthroughLayoutCalculator.ViewportMargin + 0.5, $"Bottom edge clipped on {viewW}x{viewH}");
         }
+    }
+
+    [Fact]
+    public void MainWindow_TopHeaderBand_WrapsBothToolbarAndPlantStatusBarInSingleContainer()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var standbySession = new StandbySimulationSessionHost(debugUiEnabled: false);
+            using var silentAudio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var win = new WindPark.UI.MainWindow(standbySession, false, audioService: silentAudio)
+            {
+                Width = 1280,
+                Height = 760,
+                ShowInTaskbar = false,
+                Left = -10000,
+                Top = -10000
+            };
+            win.Show();
+            win.UpdateLayout();
+
+            try
+            {
+                var headerBand = Assert.IsType<System.Windows.Controls.Grid>(win.FindName("WP_TOP_HEADER_BAND"));
+                var topBar = Assert.IsType<System.Windows.Controls.Border>(win.FindName("WP_TOP_BAR"));
+                var plantStatusBar = Assert.IsType<WindPark.UI.Controls.ScadaStatusBar>(win.FindName("WP_TOP_PLANT_STATUS_BAR"));
+
+                Assert.True(headerBand.IsAncestorOf(topBar), "WP_TOP_BAR must be a descendant of WP_TOP_HEADER_BAND.");
+                Assert.True(headerBand.IsAncestorOf(plantStatusBar), "WP_TOP_PLANT_STATUS_BAR must be a descendant of WP_TOP_HEADER_BAND.");
+                Assert.Equal(69.0, headerBand.ActualHeight, 1);
+                Assert.True(headerBand.ActualHeight >= topBar.ActualHeight + plantStatusBar.ActualHeight - 1.0);
+            }
+            finally
+            {
+                win.Close();
+            }
+        });
     }
 
     private sealed class MinimalPauseSession : ISimulationSessionHost

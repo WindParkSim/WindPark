@@ -329,8 +329,16 @@
             </MenuItem>
         </Menu>
 
+        <!-- ROWS 1-2: CONTROL ROOM TOOLBAR + PERMANENT PLANT-WIDE STATUS STRIP -->
+        <Grid x:Name="WP_TOP_HEADER_BAND" Grid.Row="1" Grid.RowSpan="2"
+              debug:DebugTag.Info="[WP-TOP-HEADER-BAND] Combined Primary Toolbar and Permanent Plant-Wide Status Strip">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="38" />
+                <RowDefinition Height="31" />
+            </Grid.RowDefinitions>
+
         <!-- ROW 1: ULTRA-CLEAN PRIMARY TOOLBAR (BL-150 CLINICAL CLOCK, SPEED & WEATHER REGISTERS) -->
-        <Border x:Name="WP_TOP_BAR" Grid.Row="1"
+        <Border x:Name="WP_TOP_BAR" Grid.Row="0"
                 Background="{DynamicResource ScadaToolbarBrush}"
                 BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                 BorderThickness="0,0,0,1"
@@ -443,7 +451,7 @@
         </Border>
 
         <!-- ROW 2: PERMANENT PLANT-WIDE STATUS STRIP (Fixed Height=30, Zero Jitter) -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1">
+        <Border Grid.Row="1" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1">
             <controls:ScadaStatusBar x:Name="WP_TOP_PLANT_STATUS_BAR"
                                      Variant="CompactInline"
                                      Height="30"
@@ -454,6 +462,7 @@
                                      AccentText="{Binding TopPlantStatusAccentText}"
                                      debug:DebugTag.Info="[WP-TOP-PLANT-STATUS-BAR] Permanent Plant-Wide Status Bar (Zero Startup &amp; Emergency Vertical Jitter)" />
         </Border>
+        </Grid>
 
         <!-- ROW 3: MAIN 3-COLUMN ORTHOGONAL WORKSPACE -->
         <Grid x:Name="WP_MAIN_SPLIT" Grid.Row="3">
