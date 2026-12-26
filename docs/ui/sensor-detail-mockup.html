@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WindPark SCADA - SensorDetailWindow Mock-Up (BL-094 Rev 3)</title>
+<title>WindPark SCADA - SensorDetailWindow Mock-Up (BL-094 Rev 4)</title>
 <style>
   :root {
     --bg: #0B1016;
@@ -306,6 +306,7 @@
   .crumb-btn.ctrl-warn { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
   .crumb-btn.ctrl-crit { border-color: var(--red); color: var(--red); background: var(--red-bg); }
   .crumb-btn.ctrl-comms { border-color: var(--sky); color: var(--sky); background: var(--sky-bg); }
+  .crumb-btn.asset-loto { border-color: var(--loto); color: var(--loto); background: var(--loto-bg); }
   .crumb-sep { color: var(--muted-dim); font-size: 11px; user-select: none; }
   .crumb-leaf { padding: 1px 6px; color: var(--muted); font-weight: 600; }
 
@@ -321,6 +322,7 @@
   .hdr-reading .v.warn { color: var(--amber); }
   .hdr-reading .v.crit { color: var(--red); }
   .hdr-reading .v.comms { color: var(--sky); }
+  .hdr-reading .v.loto { color: var(--loto); }
 
   /* Buttons */
   .btn {
@@ -422,6 +424,7 @@
   .hero-card.warn { border-color: var(--amber); background: linear-gradient(0deg, var(--amber-bg), var(--panel)); }
   .hero-card.crit { border-color: var(--red); background: linear-gradient(0deg, var(--red-bg), var(--panel)); }
   .hero-card.comms { border-color: var(--sky); background: linear-gradient(0deg, var(--sky-bg), var(--panel)); }
+  .hero-card.loto { border-color: var(--loto); background: linear-gradient(0deg, var(--loto-bg), var(--panel)); }
   .hero-k {
     font-size: 9px;
     font-weight: 700;
@@ -446,6 +449,7 @@
   .hero-v.warn { color: var(--amber); }
   .hero-v.crit { color: var(--red); }
   .hero-v.comms { color: var(--sky); }
+  .hero-v.loto { color: var(--loto); }
   .hero-v.teal { color: var(--teal); }
   .hero-sub {
     font-family: "Consolas", monospace;
@@ -822,8 +826,8 @@
 <div class="mockup-bar">
   <div class="mockup-bar-top">
     <div>
-      <div class="mockup-title">WindPark SCADA &mdash; SensorDetailWindow Interactive Mock-Up (BL-094 Rev 3)</div>
-      <div class="mockup-subtitle">Locked 1020&times;720 modeless console &bull; File/View/Help menu bar &bull; Dual-metric chart cursor tooltip &bull; Reset History &bull; Scrollable Copy-to-All preview</div>
+      <div class="mockup-title">WindPark SCADA &mdash; SensorDetailWindow Interactive Mock-Up (BL-094 Rev 4)</div>
+      <div class="mockup-subtitle">Locked 1020&times;720 modeless console &bull; Parent LOTO state &bull; COMMS_LOSS UNKN + null ring-buffer gaps &bull; File/View/Help menu bar</div>
     </div>
     <button class="mock-btn" id="themeBtn" type="button">Theme: Dark</button>
   </div>
@@ -1031,9 +1035,9 @@
   </div>
 
   <div class="design-notes">
-    <div><strong>Rev 3 Updates</strong><br/>Removed &ldquo;Format A&rdquo; header badge and all bottom-row status text. Menu bar now matches BessControlsWindow (File / View with radio dots / Help, Ctrl+1&ndash;3).</div>
-    <div><strong>Chart &amp; History Tools</strong><br/>Hover shows dual metrics (Sample value + Cursor Y-value with horizontal guide). &ldquo;Reset History&rdquo; sits right of Reboot Sensor with CANCEL / Purple PROCEED confirmation.</div>
-    <div><strong>Fleet-Scale Copy Preview</strong><br/>Open Tab 2 and click &ldquo;Copy to All&rdquo; on any USR-* rule to preview the scrollable 3-row confirmation dialog (24 turbines on TUR-001 scenarios).</div>
+    <div><strong>Rev 4 Updates</strong><br/>Added Scenario 8 (Parent Asset LOTO in LOTO Grey with valid 0.0% polling). Upgraded Scenario 6 (COMMS_LOSS) with UNKN reading and real null gaps in the 64-pt ring buffer.</div>
+    <div><strong>Nullable Ring Buffer</strong><br/>Memory: float.NaN in SensorHistoryPoint (zero struct bloat). Disk: JSON null in compact &ldquo;v&rdquo; array. Stats ignore nulls; chart splits segments and shades NO DATA spans.</div>
+    <div><strong>Controls to Try</strong><br/>Compare Scenario 6 (broken line + NO DATA gaps + UNKN) vs Scenario 8 (valid 0.0% step-down under BES-001 LOTO). Click Reset History on Scenario 6 to see the all-UNKN state.</div>
   </div>
 </div>
 
@@ -1208,9 +1212,10 @@ const SCENARIOS = {
     category: "Safety",
     status: "COMMS LOSS",
     statusCls: "comms",
-    tier2: { id: "BES-101", label: "BES-101 BESS Rack #1", target: "BessControlsWindow (Modeless)" },
+    tier2: { id: "BES-101", label: "BES-101 BESS Rack #1", target: "BessControlsWindow (Modeless)", cls: "" },
     tier3: { id: "BES-101-IO-CELL", label: "BES-101-IO-CELL", state: "COMMS_LOSS", cls: "ctrl-comms" },
-    reading: 59.1,
+    reading: null,
+    readingText: "UNKN",
     latency: "TIMEOUT",
     defaultCadence: 15,
     criticalControl: false,
@@ -1224,7 +1229,14 @@ const SCENARIOS = {
     alerts: [
       { code: "SYS-301", sev: "CRITICAL", time: "Day 21 09:12", summary: "Parent OT controller BES-101-IO-CELL entered COMMS_LOSS. 12 child rack sensors offline.", wo: "WO-1039" }
     ],
-    series: [59.3,59.4,59.2,59.5,59.4,59.1,59.3,59.6,59.4,59.2,59.5,59.3,59.1,59.2,59.4,59.3,59.1,59.2,59.4,59.6,59.3,59.2,59.1,59.4,59.3,59.2,59.1,59.2,59.0,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1,59.1]
+    // Real null entries representing dropped/unknown samples (1 earlier 4-sample dropout + active 18-sample outage)
+    series: [
+      59.3,59.4,59.2,59.5,59.4,59.1,59.3,59.6,59.4,59.2,59.5,59.3,59.1,59.2,59.4,59.3,
+      59.1,59.2,59.4,59.6,
+      null,null,null,null,
+      59.3,59.2,59.1,59.4,59.3,59.2,59.1,59.2,59.0,59.1,59.3,59.2,59.4,59.1,59.0,59.2,59.3,59.1,59.2,59.4,59.1,59.1,
+      null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null
+    ]
   },
   discrete_contact: {
     label: "7. Discrete Contact (Gate)",
@@ -1235,7 +1247,7 @@ const SCENARIOS = {
     category: "Security",
     status: "ONLINE",
     statusCls: "",
-    tier2: { id: "GATE-SOUTH", label: "GATE-SOUTH Entry Gate", target: "MainWindow SCADA Sensors (filtered: GATE-SOUTH)" },
+    tier2: { id: "GATE-SOUTH", label: "GATE-SOUTH Entry Gate", target: "MainWindow SCADA Sensors (filtered: GATE-SOUTH)", cls: "" },
     tier3: { id: "PACS-PANEL-GATES", label: "PACS-PANEL-GATES", state: "ONLINE", cls: "" },
     reading: 0,
     readingText: "CLOSED",
@@ -1253,6 +1265,39 @@ const SCENARIOS = {
     usrRules: [],
     alerts: [],
     series: [0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  },
+  loto_parent: {
+    label: "8. Parent Asset LOTO (BES-001)",
+    sensorId: "BES-101-COOL-FLW",
+    name: "BESS Rack #1 Glycol Coolant Flow Sensor",
+    unit: "%",
+    decimals: 1,
+    category: "Safety",
+    status: "LOTO",
+    statusCls: "loto",
+    card1SubOverride: "Parent BES-001 LOTO • Loop OFF",
+    tier2: { id: "BES-101", label: "BES-101 BESS Rack #1 [LOTO]", target: "BessControlsWindow (Modeless, LOTO)", cls: "asset-loto" },
+    tier3: { id: "BES-101-IO-CELL", label: "BES-101-IO-CELL", state: "ONLINE", cls: "" },
+    reading: 0.0,
+    latency: "122 ms",
+    defaultCadence: 15,
+    criticalControl: false,
+    installText: "Day 1 (Never Inspected)",
+    installSub: "Factory Install • PM every 180d",
+    nextPmText: "Due Day 181",
+    thresholdMode: "LOWER",
+    warnLow: 45, critLow: 25, warnHigh: null, critHigh: null,
+    oemAlerts: [],
+    usrRules: [],
+    alerts: [
+      { code: "LOTO-101", sev: "INFO", time: "Day 24 08:00", summary: "BES-001 isolated and LOTO engaged. Thermal loop de-energized; rack sensors continue polling valid 0.0% flow.", wo: "WO-1051" }
+    ],
+    series: [
+      59.6,59.4,59.5,59.2,59.4,59.3,59.6,59.5,59.2,59.4,59.5,59.3,59.4,59.2,59.1,59.4,
+      59.5,59.3,59.6,59.4,59.2,59.5,59.4,59.3,59.1,59.4,59.2,59.3,59.0,59.2,59.1,59.0,
+      24.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,
+      0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+    ]
   }
 };
 
@@ -1301,43 +1346,60 @@ function closeMenus() {
 
 function computeStats(s) {
   const arr = s.series;
-  if (s.thresholdMode === "DISCRETE") {
-    const opens = arr.filter(v => v >= 0.5).length;
-    return { discrete: true, opens, pctOpen: (opens / Math.max(1, arr.length)) * 100 };
+  const total = arr.length;
+  const validPts = [];
+  for (let i = 0; i < total; i++) {
+    if (arr[i] !== null && Number.isFinite(arr[i])) validPts.push({ idx: i, val: arr[i] });
   }
-  const n = arr.length;
-  const min = Math.min(...arr);
-  const max = Math.max(...arr);
-  const avg = arr.reduce((a, b) => a + b, 0) / n;
-  const variance = arr.reduce((a, b) => a + (b - avg) ** 2, 0) / n;
+  const nullCount = total - validPts.length;
+
+  if (s.thresholdMode === "DISCRETE") {
+    const opens = validPts.filter(p => p.val >= 0.5).length;
+    return { discrete: true, n: validPts.length, total, nullCount, opens, pctOpen: (opens / Math.max(1, validPts.length)) * 100 };
+  }
+  if (validPts.length === 0) {
+    return { discrete: false, empty: true, n: 0, total, nullCount, min: null, max: null, avg: null, std: null, trendPerHr: null, margin: null, marginLabel: "UNKN", pctWarn: 0, lastValid: null };
+  }
+
+  const vals = validPts.map(p => p.val);
+  const n = vals.length;
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const avg = vals.reduce((a, b) => a + b, 0) / n;
+  const variance = vals.reduce((a, b) => a + (b - avg) ** 2, 0) / n;
   const std = Math.sqrt(variance);
-  const totalHours = n > 1 ? Math.max(0.01, ((n - 1) * currentCadence) / 60) : 0;
-  const trendPerHr = totalHours > 0 ? (arr[n - 1] - arr[0]) / totalHours : 0;
-  const cur = arr[n - 1];
+  const firstP = validPts[0];
+  const lastP = validPts[n - 1];
+  const totalHours = lastP.idx > firstP.idx ? Math.max(0.01, ((lastP.idx - firstP.idx) * currentCadence) / 60) : 0;
+  const trendPerHr = totalHours > 0 ? (lastP.val - firstP.val) / totalHours : 0;
+  const curIsNull = arr[total - 1] === null;
+  const cur = curIsNull ? null : lastP.val;
 
   let margin = null;
-  let marginLabel = "N/A";
+  let marginLabel = "UNKN";
   let warnCount = 0;
-  for (const v of arr) {
+  for (const v of vals) {
     if (s.thresholdMode === "LOWER" && v <= s.warnLow) warnCount++;
     else if (s.thresholdMode === "UPPER" && v >= s.warnHigh) warnCount++;
     else if (s.thresholdMode === "BAND" && (v <= s.warnLow || v >= s.warnHigh)) warnCount++;
   }
   const pctWarn = (warnCount / n) * 100;
 
-  if (s.thresholdMode === "LOWER") {
-    margin = cur - s.warnLow;
-    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
-  } else if (s.thresholdMode === "UPPER") {
-    margin = s.warnHigh - cur;
-    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)} ${s.unit}`;
-  } else if (s.thresholdMode === "BAND") {
-    const mLow = cur - s.warnLow;
-    const mHigh = s.warnHigh - cur;
-    margin = Math.min(mLow, mHigh);
-    marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)} p.u.`;
+  if (cur !== null) {
+    if (s.thresholdMode === "LOWER") {
+      margin = cur - s.warnLow;
+      marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)}${s.unit === "%" ? "%" : " " + s.unit}`;
+    } else if (s.thresholdMode === "UPPER") {
+      margin = s.warnHigh - cur;
+      marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)} ${s.unit}`;
+    } else if (s.thresholdMode === "BAND") {
+      const mLow = cur - s.warnLow;
+      const mHigh = s.warnHigh - cur;
+      margin = Math.min(mLow, mHigh);
+      marginLabel = `${margin >= 0 ? "+" : ""}${margin.toFixed(s.decimals)} p.u.`;
+    }
   }
-  return { discrete: false, n, min, max, avg, std, trendPerHr, margin, marginLabel, pctWarn };
+  return { discrete: false, empty: false, n, total, nullCount, min, max, avg, std, trendPerHr, margin, marginLabel, pctWarn, lastValid: lastP.val, curIsNull };
 }
 
 function buildFleetCopyTargets(s, rule) {
@@ -1432,7 +1494,7 @@ function renderAll() {
   const sep = () => { const sp = document.createElement("span"); sp.className = "crumb-sep"; sp.textContent = "›"; return sp; };
   bc.appendChild(makeCrumb("WindPark Plant", "Preview: MainWindow → SCADA Sensors tab (cleared filter)."));
   bc.appendChild(sep());
-  bc.appendChild(makeCrumb(s.tier2.label, `Preview: Opens ${s.tier2.target} side-by-side.`));
+  bc.appendChild(makeCrumb(s.tier2.label, `Preview: Opens ${s.tier2.target} side-by-side.`, s.tier2.cls || ""));
   bc.appendChild(sep());
   bc.appendChild(makeCrumb(`${s.tier3.id} [${s.tier3.state}]`, `Preview: Opens & focuses OtControllersWindow on ${s.tier3.id}.`, s.tier3.cls));
   bc.appendChild(sep());
@@ -1442,20 +1504,26 @@ function renderAll() {
   bc.appendChild(leaf);
 
   // Hero Grid (inside Tab 1)
-  let card1Sub = "No analog thresholds";
-  if (s.thresholdMode === "LOWER") card1Sub = `Warn <= ${s.warnLow}% • Crit <= ${s.critLow}%`;
-  else if (s.thresholdMode === "UPPER") card1Sub = `Warn >= ${s.warnHigh} ${s.unit} • Crit >= ${s.critHigh} ${s.unit}`;
-  else if (s.thresholdMode === "BAND") card1Sub = `Nom ${s.warnLow.toFixed(2)}–${s.warnHigh.toFixed(2)} ${s.unit}`;
+  let card1Sub = s.card1SubOverride || "No analog thresholds";
+  if (!s.card1SubOverride) {
+    if (s.reading === null) {
+      card1Sub = stats.lastValid !== null
+        ? `Last valid: ${fmtVal(s, stats.lastValid)} • ${stats.nullCount} UNKN`
+        : `${stats.nullCount} UNKN (no valid data)`;
+    } else if (s.thresholdMode === "LOWER") card1Sub = `Warn <= ${s.warnLow}% • Crit <= ${s.critLow}%`;
+    else if (s.thresholdMode === "UPPER") card1Sub = `Warn >= ${s.warnHigh} ${s.unit} • Crit >= ${s.critHigh} ${s.unit}`;
+    else if (s.thresholdMode === "BAND") card1Sub = `Nom ${s.warnLow.toFixed(2)}–${s.warnHigh.toFixed(2)} ${s.unit}`;
+  }
 
   const sdDec = s.decimals === 3 ? 3 : (s.decimals === 0 ? 0 : 2);
   const trDec = s.decimals === 3 ? 3 : (s.decimals === 0 ? 0 : 2);
   const trendText = stats.discrete
     ? `${stats.opens} transitions`
-    : `${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(trDec)} ${s.unit}/hr`;
+    : (stats.empty ? "--" : `${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(trDec)} ${s.unit}/hr`);
   const trendSub = stats.discrete
     ? `${stats.pctOpen.toFixed(1)}% window OPEN`
-    : `σ ${stats.std.toFixed(sdDec)} • Margin ${stats.marginLabel}`;
-  const card2Cls = (!stats.discrete && stats.margin !== null && stats.margin < 0) ? "warn" : "";
+    : (stats.empty ? "0 valid samples" : `σ ${stats.std.toFixed(sdDec)} • Margin ${stats.marginLabel}`);
+  const card2Cls = (!stats.discrete && !stats.empty && stats.margin !== null && stats.margin < 0 && s.statusCls !== "loto") ? "warn" : "";
 
   document.getElementById("heroGrid").innerHTML = `
     <div class="hero-card ${s.statusCls}">
@@ -1497,29 +1565,42 @@ function renderAll() {
     cadStrip.appendChild(b);
   }
   const activeCad = CADENCES.find(c => c.ticks === currentCadence);
-  document.getElementById("windowSpan").textContent = `${s.series.length}/64 pts • ${activeCad.span}`;
+  document.getElementById("windowSpan").textContent = stats.nullCount > 0
+    ? `${stats.n}/${stats.total} valid • ${stats.nullCount} UNKN`
+    : `${s.series.length}/64 pts • ${activeCad.span}`;
   document.getElementById("yAxisModeBtn").textContent = fitDataY ? "Y-Axis: Fit Data" : "Y-Axis: Show All Thresholds";
 
   // Stat Strip
   const statStrip = document.getElementById("statStrip");
   if (stats.discrete) {
     statStrip.innerHTML = `
-      <div class="stat-box"><div class="sk">Current</div><div class="sv">CLOSED</div><div class="ss">Contact 0</div></div>
+      <div class="stat-box"><div class="sk">Current</div><div class="sv">${s.readingText || "CLOSED"}</div><div class="ss">Contact 0</div></div>
       <div class="stat-box"><div class="sk">Transitions</div><div class="sv">${stats.opens}</div><div class="ss">Samples OPEN</div></div>
-      <div class="stat-box"><div class="sk">Time Open</div><div class="sv">${stats.pctOpen.toFixed(1)}%</div><div class="ss">Last ${s.series.length} pts</div></div>
+      <div class="stat-box"><div class="sk">Time Open</div><div class="sv">${stats.pctOpen.toFixed(1)}%</div><div class="ss">Last ${stats.n} valid</div></div>
       <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">N/A</div><div class="ss">Discrete signal</div></div>
       <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv">N/A</div><div class="ss">Discrete signal</div></div>
       <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv teal">State</div><div class="ss">Event-driven</div></div>
     `;
-  } else {
-    const mCls = stats.margin < 0 ? "warn" : "teal";
+  } else if (stats.empty) {
     statStrip.innerHTML = `
-      <div class="stat-box"><div class="sk">Min</div><div class="sv">${fmtVal(s, stats.min)}</div><div class="ss">Window low</div></div>
-      <div class="stat-box"><div class="sk">Avg</div><div class="sv">${fmtVal(s, stats.avg)}</div><div class="ss">Mean of ${stats.n} pts</div></div>
-      <div class="stat-box"><div class="sk">Max</div><div class="sv">${fmtVal(s, stats.max)}</div><div class="ss">Window peak</div></div>
+      <div class="stat-box"><div class="sk">Min</div><div class="sv">--</div><div class="ss">0 valid pts</div></div>
+      <div class="stat-box"><div class="sk">Avg</div><div class="sv">--</div><div class="ss">${stats.nullCount} UNKN</div></div>
+      <div class="stat-box"><div class="sk">Max</div><div class="sv">--</div><div class="ss">0 valid pts</div></div>
+      <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">--</div><div class="ss">No data</div></div>
+      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv">--</div><div class="ss">No data</div></div>
+      <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv" style="color:var(--sky);">UNKN</div><div class="ss">Comms loss</div></div>
+    `;
+  } else {
+    const mCls = stats.curIsNull ? "" : (s.statusCls === "loto" ? "" : (stats.margin < 0 ? "warn" : "teal"));
+    const mStyle = stats.curIsNull ? 'style="color:var(--sky);"' : (s.statusCls === "loto" ? 'style="color:var(--loto);"' : "");
+    const mSub = stats.curIsNull ? "Current UNKN" : (s.statusCls === "loto" ? "Asset isolated" : `${stats.pctWarn.toFixed(0)}% valid in Warn+`);
+    statStrip.innerHTML = `
+      <div class="stat-box"><div class="sk">Min</div><div class="sv">${fmtVal(s, stats.min)}</div><div class="ss">Valid low</div></div>
+      <div class="stat-box"><div class="sk">Avg</div><div class="sv">${fmtVal(s, stats.avg)}</div><div class="ss">Mean of ${stats.n} valid</div></div>
+      <div class="stat-box"><div class="sk">Max</div><div class="sv">${fmtVal(s, stats.max)}</div><div class="ss">Valid peak</div></div>
       <div class="stat-box"><div class="sk">Std Dev (&sigma;)</div><div class="sv">${stats.std.toFixed(sdDec)} ${s.unit}</div><div class="ss">Spread</div></div>
-      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv">${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(trDec)}</div><div class="ss">Window slope</div></div>
-      <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv ${mCls}">${stats.marginLabel}</div><div class="ss">${stats.pctWarn.toFixed(0)}% pts in Warn+</div></div>
+      <div class="stat-box"><div class="sk">Trend (&Delta;/hr)</div><div class="sv">${stats.trendPerHr >= 0 ? "+" : ""}${stats.trendPerHr.toFixed(trDec)}</div><div class="ss">Valid slope</div></div>
+      <div class="stat-box"><div class="sk">Margin to Warn</div><div class="sv ${mCls}" ${mStyle}>${stats.marginLabel}</div><div class="ss">${mSub}</div></div>
     `;
   }
 
@@ -1557,13 +1638,14 @@ function renderChart(s) {
   const plotH = H - padT - padB;
   const data = s.series;
 
+  const validValues = data.filter(v => v !== null && Number.isFinite(v));
   let minY, maxY;
   if (s.thresholdMode === "DISCRETE") {
     minY = -0.2; maxY = 1.2;
   } else {
-    minY = Math.min(...data);
-    maxY = Math.max(...data);
-    if (!fitDataY) {
+    minY = validValues.length > 0 ? Math.min(...validValues) : 0;
+    maxY = validValues.length > 0 ? Math.max(...validValues) : 100;
+    if (!fitDataY || validValues.length === 0) {
       const refs = [];
       if (s.warnLow !== null) refs.push(s.warnLow);
       if (s.critLow !== null) refs.push(s.critLow);
@@ -1599,6 +1681,7 @@ function renderChart(s) {
   const warnFill = isLight ? "rgba(245,158,11,0.16)" : "rgba(245,158,11,0.15)";
   const critFill = isLight ? "rgba(244,63,94,0.16)" : "rgba(244,63,94,0.18)";
   const strokeMain = s.statusCls === "comms" ? (isLight ? "#0369A1" : "#38BDF8")
+    : s.statusCls === "loto" ? (isLight ? "#4B5563" : "#9CA3AF")
     : s.statusCls === "warn" ? (isLight ? "#B45309" : "#F59E0B")
     : (isLight ? "#0F766E" : "#2DD4BF");
   const cursorCol = isLight ? "#0369A1" : "#38BDF8";
@@ -1672,25 +1755,64 @@ function renderChart(s) {
     out += `<text x="${padL + plotW + 8}" y="${(m.pillY + 3).toFixed(1)}" fill="${m.color}" font-family="Consolas" font-size="9.5" font-weight="700">${m.label}</text>`;
   }
 
-  if (data.length > 1) {
+  // Shade null (UNKN / NO DATA) gap spans so outages are visually unambiguous
+  let gStart = -1;
+  const gapFill = isLight ? "rgba(3,105,161,0.12)" : "rgba(56,189,248,0.11)";
+  const gapStroke = isLight ? "rgba(3,105,161,0.45)" : "rgba(56,189,248,0.45)";
+  const flushGap = (sIdx, eIdx) => {
+    const x1 = sIdx === 0 ? padL : mapX(sIdx) - (plotW / Math.max(1, data.length - 1)) * 0.35;
+    const x2 = eIdx === data.length - 1 ? padL + plotW : mapX(eIdx) + (plotW / Math.max(1, data.length - 1)) * 0.35;
+    const gw = Math.max(3, x2 - x1);
+    out += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${gw.toFixed(1)}" height="${plotH}" fill="${gapFill}" stroke="${gapStroke}" stroke-width="0.8" stroke-dasharray="2,3" />`;
+    if (gw >= 46) {
+      out += `<text x="${(x1 + gw / 2).toFixed(1)}" y="${padT + plotH / 2 + 3}" fill="${gapStroke}" font-family="Consolas" font-size="9.5" font-weight="700" text-anchor="middle">NO DATA</text>`;
+    }
+  };
+  for (let i = 0; i < data.length; i++) {
+    const isNull = data[i] === null || !Number.isFinite(data[i]);
+    if (isNull && gStart === -1) gStart = i;
+    else if (!isNull && gStart !== -1) { flushGap(gStart, i - 1); gStart = -1; }
+  }
+  if (gStart !== -1) flushGap(gStart, data.length - 1);
+
+  // Split data trace into contiguous valid segments (never draw a line across null gaps)
+  let segStart = -1;
+  const flushSeg = (sIdx, eIdx) => {
+    if (eIdx < sIdx) return;
+    if (sIdx === eIdx) {
+      const cx = mapX(sIdx), cy = mapY(data[sIdx]);
+      out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="${strokeMain}" stroke="${isLight ? '#FFF' : '#0B1016'}" stroke-width="1.5" />`;
+      return;
+    }
     if (s.thresholdMode === "DISCRETE") {
       const d = [];
-      data.forEach((v, i) => {
-        const x = mapX(i), y = mapY(v);
-        if (i === 0) d.push(`M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      for (let i = sIdx; i <= eIdx; i++) {
+        const x = mapX(i), y = mapY(data[i]);
+        if (i === sIdx) d.push(`M ${x.toFixed(1)} ${y.toFixed(1)}`);
         else {
           const py = mapY(data[i - 1]);
           d.push(`L ${x.toFixed(1)} ${py.toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)}`);
         }
-      });
+      }
       out += `<path d="${d.join(" ")}" fill="none" stroke="${strokeMain}" stroke-width="2" />`;
     } else {
-      const pts = data.map((v, i) => `${mapX(i).toFixed(1)},${mapY(v).toFixed(1)}`).join(" ");
-      out += `<polyline points="${pts}" fill="none" stroke="${strokeMain}" stroke-width="2" stroke-linejoin="round" />`;
+      const pts = [];
+      for (let i = sIdx; i <= eIdx; i++) pts.push(`${mapX(i).toFixed(1)},${mapY(data[i]).toFixed(1)}`);
+      out += `<polyline points="${pts.join(" ")}" fill="none" stroke="${strokeMain}" stroke-width="2" stroke-linejoin="round" />`;
     }
+    // Hollow endpoint ring before an outage gap; filled dot at live tail
+    if (eIdx < data.length - 1) {
+      out += `<circle cx="${mapX(eIdx).toFixed(1)}" cy="${mapY(data[eIdx]).toFixed(1)}" r="3.2" fill="${isLight ? '#FFF' : '#0B1016'}" stroke="${strokeMain}" stroke-width="1.6" />`;
+    } else {
+      out += `<circle cx="${mapX(eIdx).toFixed(1)}" cy="${mapY(data[eIdx]).toFixed(1)}" r="4" fill="${strokeMain}" stroke="${isLight ? '#FFF' : '#0B1016'}" stroke-width="1.5" />`;
+    }
+  };
+  for (let i = 0; i < data.length; i++) {
+    const isNull = data[i] === null || !Number.isFinite(data[i]);
+    if (!isNull && segStart === -1) segStart = i;
+    else if (isNull && segStart !== -1) { flushSeg(segStart, i - 1); segStart = -1; }
   }
-  const lx = mapX(data.length - 1), ly = mapY(data[data.length - 1]);
-  out += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="${strokeMain}" stroke="${isLight ? '#FFF' : '#0B1016'}" stroke-width="1.5" />`;
+  if (segStart !== -1) flushSeg(segStart, data.length - 1);
 
   const activeCad = CADENCES.find(c => c.ticks === currentCadence);
   out += `<text x="${padL}" y="${H - 6}" fill="${textCol}" font-family="Consolas" font-size="9.5">${data.length <= 1 ? "Reset" : `-${activeCad.span}`}</text>`;
@@ -1711,18 +1833,25 @@ function renderChart(s) {
     if (sx < padL || sx > padL + plotW || sy < padT || sy > padT + plotH) { svg.onmouseleave(); return; }
 
     const idx = data.length <= 1 ? 0 : Math.round(((sx - padL) / plotW) * (data.length - 1));
-    const cx = mapX(idx), cy = mapY(data[idx]);
+    const sampleVal = data[idx];
+    const sampleIsNull = sampleVal === null || !Number.isFinite(sampleVal);
+    const cx = mapX(idx);
     const hlV = svg.querySelector("#hoverLineV");
     const hlH = svg.querySelector("#hoverLineH");
     const hd = svg.querySelector("#hoverDot");
     hlV.setAttribute("x1", cx); hlV.setAttribute("x2", cx); hlV.setAttribute("visibility", "visible");
     hlH.setAttribute("y1", sy); hlH.setAttribute("y2", sy); hlH.setAttribute("visibility", "visible");
-    hd.setAttribute("cx", cx); hd.setAttribute("cy", cy); hd.setAttribute("visibility", "visible");
+    if (sampleIsNull) {
+      hd.setAttribute("visibility", "hidden");
+    } else {
+      hd.setAttribute("cx", cx); hd.setAttribute("cy", mapY(sampleVal)); hd.setAttribute("visibility", "visible");
+    }
 
     const minsAgo = (data.length - 1 - idx) * currentCadence;
     const cursorVal = invY(sy);
+    const sampleText = sampleIsNull ? "UNKN (No Data)" : fmtVal(s, sampleVal);
     const tip = document.getElementById("chartTooltip");
-    tip.innerHTML = `<div>Sample (${minsAgo === 0 ? "Now" : `-${minsAgo}m`}): <strong>${fmtVal(s, data[idx])}</strong></div>`
+    tip.innerHTML = `<div>Sample (${minsAgo === 0 ? "Now" : `-${minsAgo}m`}): <strong>${sampleText}</strong></div>`
       + (s.thresholdMode === "DISCRETE"
         ? `<div class="tt-cursor">Cursor: <strong>${cursorVal >= 0.5 ? "OPEN (1)" : "CLOSED (0)"}</strong></div>`
         : `<div class="tt-cursor">Cursor: <strong>${fmtVal(s, cursorVal)}</strong></div>`);
@@ -1925,7 +2054,7 @@ document.getElementById("resetCancelBtn").onclick = () => {
 };
 document.getElementById("resetProceedBtn").onclick = () => {
   const s = activeScenario();
-  s.series = [s.reading];
+  s.series = [s.reading === null ? null : s.reading];
   document.getElementById("resetModal").classList.remove("open");
   renderAll();
 };
