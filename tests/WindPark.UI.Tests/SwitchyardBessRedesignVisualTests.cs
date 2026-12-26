@@ -118,19 +118,57 @@ public sealed class SwitchyardBessRedesignVisualTests
                     swFault.Close();
                 }
 
-                // 05: BESS Controls Sub-Window Online
+                // 05: BESS Controls Sub-Window (All 3 Tabs: Charge Control, Thermal, Controllers)
                 var bessOnline = new BessControlsWindow(fullSession);
                 try
                 {
-                    var rtb05 = WpfVisualCaptureHelper.ShowAndCaptureWindow(bessOnline, Out(captureDir, "05-bess-controls-online.png"));
-                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb05, "05 BESS Controls Online");
+                    var rtb05a = WpfVisualCaptureHelper.ShowAndCaptureWindow(bessOnline, Out(captureDir, "05a-bess-charge-control.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb05a, "05a BESS Charge Control Tab");
+
+                    bessOnline.SelectTab(1);
+                    var rtb05b = WpfVisualCaptureHelper.CaptureRenderedWindow(bessOnline, Out(captureDir, "05b-bess-thermal.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb05b, "05b BESS Thermal Tab");
+
+                    bessOnline.SelectTab(2);
+                    var rtb05c = WpfVisualCaptureHelper.CaptureRenderedWindow(bessOnline, Out(captureDir, "05c-bess-controllers.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb05c, "05c BESS Controllers Tab");
                 }
                 finally
                 {
                     bessOnline.Close();
                 }
 
-                // 06: BESS Controls Sub-Window LOTO Isolation Banner
+                // 05d: BESS Controls Cold-Charge Lockout Banner (Michigan Winter -14 °C, Loop Off)
+                var coldRacks = baseSnap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks
+                    .Select(r => r with { RackTempC = 3.1, MinTempC = 2.4, MaxTempC = 3.6, RestingBaselineTempC = 20.5, CoolantFlowPct = 0.0 })
+                    .ToList();
+                var coldSnap = baseSnap with
+                {
+                    Tick = baseSnap.Tick + 2,
+                    WeatherSite = baseSnap.WeatherSite with { AmbientTempC = -14.0 },
+                    PlantBessGrid = baseSnap.PlantBessGrid with
+                    {
+                        Tick = baseSnap.Tick + 2,
+                        BessColdChargeLockoutActive = true,
+                        BessThermalLoopState = BessThermalLoopState.OFF,
+                        BessRoundTripEfficiencyRatio = 0.858,
+                        BessSubstationTelemetry = baseSnap.PlantBessGrid.SafeSubstationTelemetry with { BessRacks = coldRacks },
+                        EmsArbitrageRules = baseSnap.PlantBessGrid.SafeEmsRules with { ThermalLoopMode = BessThermalLoopMode.IDLE_OFF }
+                    }
+                };
+                var bessCold = new BessControlsWindow(new StaticSnapshotHost(fullSession, coldSnap));
+                try
+                {
+                    bessCold.SelectTab(1);
+                    var rtb05d = WpfVisualCaptureHelper.ShowAndCaptureWindow(bessCold, Out(captureDir, "05d-bess-cold-lockout.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb05d, "05d BESS Cold Lockout");
+                }
+                finally
+                {
+                    bessCold.Close();
+                }
+
+                // 06: BESS Controls Sub-Window LOTO Isolation Banner & Disabled Controls
                 var bessLoto = new BessControlsWindow(lotoFaultHost);
                 try
                 {

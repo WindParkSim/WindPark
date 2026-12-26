@@ -445,12 +445,20 @@ public static class MapPresetLoader
             DieselRunState = 0
         };
 
+        bool isTexasStarter = string.Equals(map.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase)
+            && !isFromScratch
+            && startBessCapMwh > 0.01;
+        var initialBessMode = isTexasStarter ? BessPcsMode.AUTO_PLANT_BALANCE : BessPcsMode.IDLE;
+        var initialEmsRules = isTexasStarter
+            ? BessEmsRules.Default with { AutoArbitrageEnabled = true }
+            : BessEmsRules.Default;
+
         var plant = new PlantBessGridState(
             SchemaVersion: "0.1.0",
             Tick: 0,
             PlantPosture: PlantPosture.NORMAL_AUTO_DISPATCH,
             AuxBusSource: isFromScratch ? AuxBusSource.DE_ENERGIZED : AuxBusSource.GRID_STATION_SERVICE,
-            BessPcsMode: BessPcsMode.IDLE,
+            BessPcsMode: initialBessMode,
             BessSocPct: startBessSocPct,
             BessSohPct: startBessSohPct,
             PoiExportMw: 0.0,
@@ -475,7 +483,7 @@ public static class MapPresetLoader
             BessSubstationTelemetry: initialSubTel,
             BessRatedPowerMw: startBessPowerMw,
             BessCapacityMwh: startBessCapMwh,
-            EmsArbitrageRules: BessEmsRules.Default,
+            EmsArbitrageRules: initialEmsRules,
             DieselFuelReservePct: initDieselFuelPct,
             SubstationTier: initialSubstationTier,
             MaxExportMw: market.TransmissionLineCapMw,

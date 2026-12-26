@@ -74,7 +74,8 @@ public sealed class DieselExpandedSensorsAndAtsTests
                 DieselStarterBatteryVoltageV = initialStarterBattV,
                 DieselAtsAutoStarted = dieselAtsAutoStarted,
                 DieselAtsRetransferTicksRemaining = 0,
-                ElectricalAssets = assets
+                ElectricalAssets = assets,
+                EmsArbitrageRules = world.PlantBessGrid.SafeEmsRules with { ThermalLoopMode = BessThermalLoopMode.IDLE_OFF }
             }
         };
 

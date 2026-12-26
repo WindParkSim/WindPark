@@ -1094,22 +1094,75 @@ public sealed partial class ScadaMainViewModel
                 : (sub?.LotoLocked == true ? LotoBrush : (sub?.BreakerClosed == false ? WarningBrush : NominalBrush)));
 
         SwitchyardAuxDisplay = auxRailShort;
-        SwitchyardAuxSubDisplay = !hasBess
-            ? "No BESS"
-            : $"BESS {plant.BessSocPct:F0}% • {plant.BessPcsMode switch
-            {
-                BessPcsMode.AUTO_PLANT_BALANCE => "AUTO",
-                BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "CHG",
-                BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "DIS",
-                BessPcsMode.ISLANDED_BLACK_START => "BLK-START",
-                BessPcsMode.FAULT_ISOLATED => "ISOL",
-                _ => "IDLE"
-            }}";
+        SwitchyardAuxSubDisplay = !plant.IsAtsBuilt
+            ? "Unbuilt"
+            : $"ATS {plant.AtsTransferMode} • {plant.StationAuxLoadKw:F0} kW";
         SwitchyardAuxBrush = railDeadAux
             ? CriticalBrush
             : (!plant.IsAtsBuilt
                 ? MutedTickBrush
                 : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush));
+
+        double rpStoredMwh = plant.SafeSubstationTelemetry.SafeRacks.Count > 0
+            ? plant.SafeSubstationTelemetry.SafeRacks.Sum(static r => r.StoredEnergyKwh) / 1000.0
+            : plant.BessCapacityMwh * (plant.BessSocPct / 100.0);
+        bool rpBesLoto = bess is { LotoLocked: true };
+        RightPanelBessEnergyDisplay = !hasBess ? "UNBUILT" : $"{rpStoredMwh:F1} / {plant.BessCapacityMwh:F1} MWh";
+        RightPanelBessEnergySubDisplay = !hasBess
+            ? "No BESS"
+            : rpBesLoto
+                ? $"{plant.BessSocPct:F0}% SoC • BES-001 LOTO"
+                : $"{plant.BessSocPct:F0}% SoC • SoH {plant.BessSohPct:F1}%";
+        RightPanelBessEnergyBrush = !hasBess ? MutedTickBrush : (rpBesLoto ? LotoBrush : (plant.BessSocPct <= 10.0 ? WarningBrush : PrimaryTextBrush));
+
+        double rpNetMw = plant.BessNetPowerMw;
+        string rpSrcShort = plant.BessActiveChargeSource switch
+        {
+            BessChargeSource.PLANT_WIND => "PLANT WIND",
+            BessChargeSource.GRID_IMPORT => "GRID IMPORT",
+            BessChargeSource.WIND_AND_GRID => "WIND + GRID",
+            BessChargeSource.DIESEL_MANUAL => "DIESEL",
+            _ => plant.BessThermalLoopState == BessThermalLoopState.HEATING ? $"HEATING {plant.BessThermalLoopLoadKw:F0} kW" : "STANDBY"
+        };
+        string rpModeShort = plant.BessPcsMode switch
+        {
+            BessPcsMode.AUTO_PLANT_BALANCE => "AUTO",
+            BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "MANUAL",
+            BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "MANUAL",
+            BessPcsMode.ISLANDED_BLACK_START => "BLK-START",
+            _ => "IDLE"
+        };
+        RightPanelBessRateDisplay = !hasBess
+            ? "OFFLINE"
+            : rpBesLoto
+                ? "LOTO 0.0 MW"
+                : plant.BessThermalAutoPaused
+                    ? "PAUSED 0.0 MW"
+                    : plant.BessColdChargeLockoutActive && plant.BessPcsMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
+                        ? "LOCKED 0.0 MW"
+                        : rpNetMw < -0.05
+                            ? $"CHG +{Math.Abs(rpNetMw):F1} MW"
+                            : rpNetMw > 0.05
+                                ? $"DIS -{rpNetMw:F1} MW"
+                                : "IDLE 0.0 MW";
+        RightPanelBessRateSubDisplay = !hasBess
+            ? "Not Installed"
+            : rpBesLoto
+                ? "ISOLATED"
+                : plant.BessThermalAutoPaused
+                    ? $"THERMAL {plant.BessRackTempC:F1}°C"
+                    : plant.BessColdChargeLockoutActive
+                        ? $"COLD {plant.SystemAvgTempC:F1}°C"
+                        : $"{rpSrcShort} • {rpModeShort}";
+        RightPanelBessRateBrush = !hasBess
+            ? MutedTickBrush
+            : rpBesLoto
+                ? LotoBrush
+                : plant.BessThermalAutoPaused || plant.BessActiveChargeSource == BessChargeSource.DIESEL_MANUAL
+                    ? WarningBrush
+                    : plant.BessActiveChargeSource == BessChargeSource.GRID_IMPORT || plant.BessColdChargeLockoutActive || plant.BessThermalLoopState == BessThermalLoopState.HEATING
+                        ? InfoAccentBrush
+                        : (Math.Abs(rpNetMw) > 0.05 ? NominalBrush : PrimaryTextBrush);
 
         BessSystemSummaryDisplay = !hasBess
             ? (plant.SubstationTier <= 0

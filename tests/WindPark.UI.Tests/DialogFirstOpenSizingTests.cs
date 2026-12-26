@@ -167,12 +167,15 @@ public sealed class DialogFirstOpenSizingTests
                 }
 
                 var bess = new BessControlsWindow(host);
-                Assert.Equal(940.0, bess.Width);
-                Assert.Equal(680.0, bess.Height);
+                Assert.Equal(1020.0, bess.Width);
+                Assert.Equal(686.0, bess.Height);
                 foreach (string name in new[]
                 {
-                    "WP_BESS_CTRL_WINDOW", "WP_BESS_CTRL_HEADER", "WP_BESS_EMS_CARD",
-                    "WP_BESS_RACKS_CARD", "WP_BESS_CONTROLLERS_CARD", "WP_BESS_CTRL_FOOTER", "WP_BESS_CTRL_CLOSE_BTN"
+                    "WP_BESS_CTRL_WINDOW", "WP_BESS_CTRL_HEADER", "WP_BESS_TABS",
+                    "WP_BESS_PCS_MODE_CARD", "WP_BESS_EMS_CARD",
+                    "WP_BESS_THERMAL_MGMT_CARD", "WP_BESS_THERMAL_RACKS_CARD",
+                    "WP_BESS_RACKS_CARD", "WP_BESS_MASTER_BMS_ROW",
+                    "WP_BESS_CTRL_FOOTER", "WP_BESS_CTRL_CLOSE_BTN"
                 })
                 {
                     var el = Assert.IsAssignableFrom<DependencyObject>(bess.FindName(name));

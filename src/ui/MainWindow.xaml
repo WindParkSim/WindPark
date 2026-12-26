@@ -258,7 +258,7 @@
                           Click="OpenBessControlsButton_Click" />
                 <MenuItem Header="BESS PCS Mode"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconInverter}">
-                    <MenuItem Header="Auto Balance"
+                    <MenuItem Header="Auto"
                               theme:ScadaMenu.SelectionKind="RadioDot"
                               IsChecked="{Binding IsBessModeAuto, Mode=OneWay}"
                               Command="{Binding SetBessModeCommand}" CommandParameter="AUTO_PLANT_BALANCE"
@@ -270,13 +270,13 @@
                               Command="{Binding SetBessModeCommand}" CommandParameter="IDLE"
                               IsEnabled="{Binding CanCommandBessEmergencyCapableModes}"
                               theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:IDLE" theme:ActionButton.Kind="STATEFUL" />
-                    <MenuItem Header="Charge Arbitrage"
+                    <MenuItem Header="Manual Charge"
                               theme:ScadaMenu.SelectionKind="RadioDot"
                               IsChecked="{Binding IsBessModeCharge, Mode=OneWay}"
                               Command="{Binding SetBessModeCommand}" CommandParameter="CHARGE_ARBITRAGE"
                               IsEnabled="{Binding CanCommandBessEmergencyCapableModes}"
                               theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:CHARGE_ARBITRAGE" theme:ActionButton.Kind="STATEFUL" />
-                    <MenuItem Header="Firm Discharge"
+                    <MenuItem Header="Manual Discharge"
                               theme:ScadaMenu.SelectionKind="RadioDot"
                               IsChecked="{Binding IsBessModeDischarge, Mode=OneWay}"
                               Command="{Binding SetBessModeCommand}" CommandParameter="DISCHARGE_FIRM"
@@ -2145,7 +2145,7 @@
                                             <ColumnDefinition Width="1.28*" />
                                         </Grid.ColumnDefinitions>
 
-                                        <Border x:Name="WP_PLANT_STAT_GEN" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,4" Cursor="Hand"
+                                        <Border x:Name="WP_PLANT_STAT_GEN" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,3" Cursor="Hand"
                                                 MouseLeftButtonUp="PlantStatGenCard_Click"
                                                 debug:DebugTag.PlayerTip="Live wind generation (MW). Click to open Generation dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-GEN] Clickable Hero Wind Generation Register">
@@ -2158,7 +2158,7 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border x:Name="WP_PLANT_STAT_DEMAND" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,4" Cursor="Hand"
+                                        <Border x:Name="WP_PLANT_STAT_DEMAND" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,3" Cursor="Hand"
                                                 MouseLeftButtonUp="PlantStatDemandCard_Click"
                                                 debug:DebugTag.PlayerTip="Live utility grid demand (MW). Click to open Demand &amp; BESS dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-DEMAND] Clickable Hero Grid Demand Register">
@@ -2171,7 +2171,7 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border x:Name="WP_PLANT_STAT_CASH" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,4" Cursor="Hand"
+                                        <Border x:Name="WP_PLANT_STAT_CASH" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,3" Cursor="Hand"
                                                 MouseLeftButtonUp="PlantStatCashCard_Click"
                                                 debug:DebugTag.PlayerTip="Cash balance and net hourly rate. Click to open Financial Ledger."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-CASH] Clickable Hero Cash Balance Register">
@@ -2188,7 +2188,7 @@
                                     </Grid>
 
                                     <!-- Live Power Balance Analog Bar -->
-                                    <Border x:Name="WP_PLANT_STAT_BALANCE" Background="{DynamicResource ScadaCanvasBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,4" Cursor="Hand"
+                                    <Border x:Name="WP_PLANT_STAT_BALANCE" Background="{DynamicResource ScadaCanvasBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,3" Cursor="Hand"
                                             MouseLeftButtonUp="PlantStatDemandCard_Click"
                                             debug:DebugTag.PlayerTip="Live balance between Plant Supply and Grid Demand. Click for Demand &amp; BESS history."
                                             debug:DebugTag.Info="[WP-PLANT-STAT-BALANCE] Clickable Live Power Balance Meter">
@@ -2210,7 +2210,7 @@
                                     </Border>
 
                                     <!-- Compact 1-Line Clickable LMP Spot Price Strip -->
-                                    <Border x:Name="WP_PLANT_STAT_MARKET" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,4" Cursor="Hand"
+                                    <Border x:Name="WP_PLANT_STAT_MARKET" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,3" Cursor="Hand"
                                             MouseLeftButtonUp="PlantStatMarketCard_Click"
                                             debug:DebugTag.PlayerTip="Live wholesale LMP spot price ($/MWh). Click to open Market Prices dashboard."
                                             debug:DebugTag.Info="[WP-PLANT-STAT-MARKET] Clickable Compact LMP Spot Price Strip">
@@ -2242,7 +2242,7 @@
                                                     Grid.Column="0"
                                                     Content="Construction..."
                                                     Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="32"
+                                                    MinHeight="28"
                                                     FontSize="13.5"
                                                     FontWeight="Bold"
                                                     Click="OpenFarmExpansionButton_Click"
@@ -2255,7 +2255,7 @@
                                                     Command="{Binding PlantEmergencyStopCommand}"
                                                     ToolTip="{Binding PlantEmergencyStopToolTip}"
                                                     ToolTipService.ShowOnDisabled="True"
-                                                    MinHeight="32"
+                                                    MinHeight="28"
                                                     FontSize="12"
                                                     Padding="6,4"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:EMERGENCY_STOP"
@@ -2325,7 +2325,7 @@
                                         </Border>
 
                                         <!-- Clickable Active Output vs Rated Progress Strip -->
-                                        <Border x:Name="WP_DETAIL_OUTPUT_CARD" Background="{DynamicResource ScadaCanvasBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,4" Cursor="Hand"
+                                        <Border x:Name="WP_DETAIL_OUTPUT_CARD" Background="{DynamicResource ScadaCanvasBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,3" Cursor="Hand"
                                                 MouseLeftButtonUp="ViewDetailsCard_Click"
                                                 debug:DebugTag.PlayerTip="Live active output vs. rated capacity. Click to open full Unit Details."
                                                 debug:DebugTag.Info="[WP-DETAIL-OUTPUT-CARD] Clickable Active Output vs Rated Bar">
@@ -2380,39 +2380,39 @@
                                                 <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
 
-                                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,1,1" Padding="9,5">
+                                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,1,1" Padding="9,3">
                                                 <StackPanel>
                                                     <TextBlock Text="LOCAL WIND" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                     <TextBlock Text="{Binding SelectedLocalWindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,1,1" Padding="9,5">
+                                            <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,1,1" Padding="9,3">
                                                 <StackPanel>
                                                     <TextBlock Text="ROTOR SPEED" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                     <TextBlock Text="{Binding SelectedRotorRpmDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,1" Padding="9,5">
+                                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,1" Padding="9,3">
                                                 <StackPanel>
                                                     <TextBlock Text="BLADE PITCH" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                     <TextBlock Text="{Binding SelectedBladePitchDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 </StackPanel>
                                             </Border>
 
-                                            <Border x:Name="WP_DETAIL_INTERLOCKS" Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5"
+                                            <Border x:Name="WP_DETAIL_INTERLOCKS" Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,3"
                                                     debug:DebugTag.Info="[WP-DETAIL-INTERLOCKS] Breaker, LOTO &amp; Controller Interlock Registers">
                                                 <StackPanel>
                                                     <TextBlock Text="BREAKER" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                     <TextBlock Text="{Binding SelectedBreakerPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedBreakerPillFg}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5">
+                                            <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,3">
                                                 <StackPanel>
                                                     <TextBlock Text="LOTO STATE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                     <TextBlock Text="{Binding SelectedLotoPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedLotoPillFg}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Border>
-                                            <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,5">
+                                            <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,3">
                                                 <StackPanel>
                                                     <TextBlock Text="CONTROLLER" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                     <TextBlock Text="{Binding SelectedPlcPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedPlcPillFg}" TextTrimming="CharacterEllipsis" />
@@ -2420,11 +2420,11 @@
                                             </Border>
                                         </Grid>
 
-                                        <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,3">
+                                        <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,2">
                                             <Button x:Name="WP_DETAIL_VIEW_DETAILS_BTN"
                                                     Content="Unit Details..."
                                                     Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="28"
+                                                    MinHeight="24"
                                                     FontSize="12"
                                                     Click="ViewDetailsButton_Click"
                                                     HorizontalAlignment="Stretch"
@@ -2446,35 +2446,73 @@
                                                    debug:DebugTag.Info="[WP-SYS-SWITCHYARD-LABEL] Switchyard &amp; Auxiliary Power Header" />
                                     </Border>
                                     <Grid Background="{DynamicResource ScadaWellBrush}">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5">
+                                        <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,2">
                                             <StackPanel>
                                                 <TextBlock Text="138KV POI / BREAKERS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                 <TextBlock Text="{Binding SwitchyardPoiDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding SwitchyardPoiBrush}" Margin="0,1,0,0" />
                                                 <TextBlock Text="{Binding SwitchyardPoiSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,5">
+                                        <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,2">
                                             <StackPanel>
-                                                <TextBlock Text="AUX BUS / BESS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="AUXILIARY BUS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                 <TextBlock Text="{Binding SwitchyardAuxDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding SwitchyardAuxBrush}" Margin="0,1,0,0" />
                                                 <TextBlock Text="{Binding SwitchyardAuxSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </Border>
+                                        <Border Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,2">
+                                            <StackPanel>
+                                                <TextBlock Text="BESS STORED / CAPACITY" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding RightPanelBessEnergyDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding RightPanelBessEnergyBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding RightPanelBessEnergySubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,2">
+                                            <StackPanel>
+                                                <TextBlock Text="BESS RATE / SOURCE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding RightPanelBessRateDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding RightPanelBessRateBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding RightPanelBessRateSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
                                     </Grid>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,3,8,4">
-                                        <Button x:Name="WP_SYS_SWITCHYARD_CONSOLE_BTN"
-                                                Content="Switchyard &amp; Aux Power..."
-                                                Style="{StaticResource ScadaDispatchButtonStyle}"
-                                                MinHeight="32"
-                                                FontSize="12.5"
-                                                Click="OpenBessGridControlButton_Click"
-                                                HorizontalAlignment="Stretch"
-                                                debug:DebugTag.PlayerTip="Open Switchyard one-line, black-start transfer, breakers &amp; Electrical LOTO console"
-                                                debug:DebugTag.Info="[WP-SYS-SWITCHYARD-CONSOLE-BTN] Open Switchyard &amp; Aux Power Console" />
+                                    <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,2,8,3">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="WP_SYS_SWITCHYARD_CONSOLE_BTN"
+                                                    Grid.Column="0"
+                                                    Content="Switchyard &amp; Aux Power..."
+                                                    Style="{StaticResource ScadaDispatchButtonStyle}"
+                                                    MinHeight="26"
+                                                    FontSize="11.5"
+                                                    Padding="6,2"
+                                                    Click="OpenBessGridControlButton_Click"
+                                                    HorizontalAlignment="Stretch"
+                                                    debug:DebugTag.PlayerTip="Open Switchyard one-line, black-start transfer, breakers &amp; Electrical LOTO console"
+                                                    debug:DebugTag.Info="[WP-SYS-SWITCHYARD-CONSOLE-BTN] Open Switchyard &amp; Aux Power Console" />
+                                            <Button x:Name="WP_SYS_BESS_CONSOLE_BTN"
+                                                    Grid.Column="2"
+                                                    Content="BESS Controls..."
+                                                    Style="{StaticResource ScadaDispatchButtonStyle}"
+                                                    MinHeight="26"
+                                                    FontSize="11.5"
+                                                    Padding="6,2"
+                                                    Click="OpenBessControlsButton_Click"
+                                                    HorizontalAlignment="Stretch"
+                                                    debug:DebugTag.PlayerTip="Open BESS Energy Storage, Arbitrage, Thermal &amp; Controllers Console"
+                                                    debug:DebugTag.Info="[WP-SYS-BESS-CONSOLE-BTN] Open BESS Energy Storage Console" />
+                                        </Grid>
                                     </Border>
                                 </StackPanel>
                             </Border>
@@ -2507,7 +2545,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5">
+                                <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,3">
                                     <StackPanel>
                                         <TextBlock Text="CREWS AVAILABLE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                         <TextBlock x:Name="WP_WO_CREW_SUMMARY" Text="{Binding CrewReadyDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding PlantCrewSummaryBrush}" Margin="0,1,0,0"
@@ -2515,7 +2553,7 @@
                                         <TextBlock Text="{Binding CrewStaminaSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,5">
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,3">
                                     <StackPanel>
                                         <TextBlock Text="ACTIVE TICKETS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                         <TextBlock Text="{Binding OpenWorkOrderCountDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,1,0,0" />
@@ -2525,12 +2563,12 @@
                             </Grid>
 
                             <!-- Prominent Bluish-Grey Primary Dispatch Action -->
-                            <Border Padding="8,7,8,3">
+                            <Border Padding="8,4,8,2">
                                 <Button x:Name="WP_WO_DISPATCH_BTN"
                                         Content="DISPATCH &amp; TICKETING... (Ctrl+D)"
                                         Style="{StaticResource ScadaDispatchButtonStyle}"
-                                        MinHeight="38"
-                                        FontSize="13"
+                                        MinHeight="34"
+                                        FontSize="12.5"
                                         HorizontalAlignment="Stretch"
                                         Click="OpenDispatchConsoleButton_Click"
                                         debug:DebugTag.PlayerTip="Open Dispatch &amp; CMMS Ticketing for Plant Workforce, Contractors, or Emergency Services (Ctrl+D)"
@@ -2538,12 +2576,12 @@
                             </Border>
 
                             <!-- Full-Width Bottom Emergency Services (911) Control -->
-                            <Border Padding="8,3,8,8">
+                            <Border Padding="8,2,8,4">
                                 <Button x:Name="WP_WO_EMERGENCY_911_BTN"
                                         Content="EMERGENCY SERVICES (911)"
                                         Style="{StaticResource ScadaSoftDangerButtonStyle}"
-                                        MinHeight="33"
-                                        FontSize="12"
+                                        MinHeight="28"
+                                        FontSize="11.5"
                                         HorizontalAlignment="Stretch"
                                         Click="OpenEmergencyDispatchButton_Click"
                                         debug:DebugTag.PlayerTip="Open Emergency Services dispatch (Police, Fire, EMS, SAR, USCG)"

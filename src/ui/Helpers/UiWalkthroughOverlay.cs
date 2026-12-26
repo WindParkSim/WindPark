@@ -173,14 +173,15 @@ public static class UiWalkthroughCoordinator
         Window window,
         string surfaceId,
         ISimulationSessionHost? session,
-        UserSettingsStore? settingsStore)
+        UserSettingsStore? settingsStore,
+        Action<UiWalkthroughStep>? onBeforeStepDisplay = null)
     {
         if (IsSuppressed || settingsStore is null) return;
 
         void OnRendered(object? sender, EventArgs args)
         {
             window.ContentRendered -= OnRendered;
-            TryStart(window, surfaceId, session, settingsStore);
+            TryStart(window, surfaceId, session, settingsStore, onBeforeStepDisplay);
         }
 
         window.ContentRendered += OnRendered;
