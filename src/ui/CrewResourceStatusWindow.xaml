@@ -161,7 +161,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="PLANT READINESS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="PLANT READINESS" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
                                 <Border Grid.Column="1" Background="{Binding AvgStaminaBadgeBg}" BorderBrush="{Binding AvgStaminaBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding AvgStaminaBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding AvgStaminaBadgeBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
@@ -186,7 +186,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="7-DAY CREW LOAD" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="7-DAY CREW LOAD" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
                                 <Border Grid.Column="1" Background="{Binding Load7DayBadgeBg}" BorderBrush="{Binding Load7DayBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding Load7DayBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Load7DayBadgeBrush}" />
                                 </Border>
@@ -198,7 +198,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
                                     <TextBlock Text="{Binding Load7DayHeroDisplay}" FontFamily="Consolas" FontSize="17.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock Text="Rolling 7d active" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                                    <TextBlock Text="7-day active" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <ItemsControl Grid.Column="1"
                                               ItemsSource="{Binding SevenDayLoadBars}"
@@ -229,7 +229,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="ACTIVE DISPATCHES" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="ACTIVE DISPATCHES" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
                                 <Border Grid.Column="1" Background="{Binding QueuedBadgeBg}" BorderBrush="{Binding QueuedBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding QueuedBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding QueuedBadgeBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
@@ -254,14 +254,14 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="30-DAY 911 &amp; OSHA" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="30-DAY 911 &amp; OSHA" Style="{StaticResource ScadaFieldLabelTextStyle}" VerticalAlignment="Center" />
                                 <Border Grid.Column="1" Background="{Binding RecordBadgeBg}" BorderBrush="{Binding RecordBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                                     <TextBlock Text="{Binding RecordBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding RecordBadgeBrush}" />
                                 </Border>
                             </Grid>
                             <TextBlock Text="{Binding RecordHeroDisplay}" FontFamily="Consolas" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" Margin="0,3,0,0" />
                             <TextBlock Text="{Binding RecordSubDisplay}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
-                            <Border BorderBrush="{DynamicResource ScadaRowHoverBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="0,3,0,0">
+                            <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="0,3,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -282,7 +282,7 @@
                     Grid.Row="1"
                     SelectedIndex="{Binding SelectedTabIndex}"
                     Background="{DynamicResource ScadaWellBrush}"
-                    BorderBrush="{DynamicResource ScadaBorderBrush}"
+                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                     BorderThickness="1"
                     Padding="0"
                     debug:DebugTag.Info="[WP-CREW-TABS] 3-Tab Resource Status Console (Plant Field Crews, External Contractors, Emergency Services)">
@@ -296,8 +296,8 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- Standard #111923 Tab Header Banner -->
-                    <Border Grid.Row="0" Background="{DynamicResource ScadaTableHdrBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                    <!-- Standard Section Tab Header Banner -->
+                    <Border Grid.Row="0" Style="{StaticResource ScadaSectionBarStyle}" Padding="10,7">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -306,7 +306,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="PLANT WORKFORCE (ON-SITE FIELD CREWS)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                    <TextBlock Text="PLANT WORKFORCE (ON-SITE FIELD CREWS)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                     <TextBlock Text="Single-click any WO tag to open that work order, or double-click a crew row to rename, inspect financial spend, and view job history."
                                                FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -470,7 +470,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="{DynamicResource ScadaTableHdrBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                    <Border Grid.Row="0" Style="{StaticResource ScadaSectionBarStyle}" Padding="10,7">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -479,7 +479,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="EXTERNAL CONTRACTORS (SPECIALIZED VENDORS)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                    <TextBlock Text="EXTERNAL CONTRACTORS (SPECIALIZED VENDORS)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                     <TextBlock Text="Single-click any WO tag to open that work order, or double-click a contractor row for 12-hour rest rules, cumulative spend, and job history."
                                                FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -608,7 +608,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Background="{DynamicResource ScadaTableHdrBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                    <Border Grid.Row="0" Style="{StaticResource ScadaSectionBarStyle}" Padding="10,7">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -617,7 +617,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{Binding EmergencyBannerTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                    <TextBlock Text="{Binding EmergencyBannerTitle}" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                     <TextBlock Text="Single-click any active WO tag to inspect that dispatch, or double-click any unit (or the Regional Mutual Aid strip below) for response history."
                                                FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -786,7 +786,7 @@
         </TabControl>
 
         <!-- ROW 2: PINNED FOOTER -->
-        <Border Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,10,0,0" Padding="8,6">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Padding="10,7">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

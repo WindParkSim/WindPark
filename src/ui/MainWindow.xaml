@@ -2243,7 +2243,8 @@
                                                     Content="Construction..."
                                                     Style="{StaticResource ScadaButtonStyle}"
                                                     MinHeight="32"
-                                                    FontSize="12"
+                                                    FontSize="13.5"
+                                                    FontWeight="Bold"
                                                     Click="OpenFarmExpansionButton_Click"
                                                     HorizontalAlignment="Stretch"
                                                     debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
@@ -2419,11 +2420,11 @@
                                             </Border>
                                         </Grid>
 
-                                        <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,4">
+                                        <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,3">
                                             <Button x:Name="WP_DETAIL_VIEW_DETAILS_BTN"
                                                     Content="Unit Details..."
                                                     Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="30"
+                                                    MinHeight="28"
                                                     FontSize="12"
                                                     Click="ViewDetailsButton_Click"
                                                     HorizontalAlignment="Stretch"
@@ -2464,16 +2465,16 @@
                                             </StackPanel>
                                         </Border>
                                     </Grid>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,4">
+                                    <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,3,8,4">
                                         <Button x:Name="WP_SYS_SWITCHYARD_CONSOLE_BTN"
-                                                Content="Switchyard &amp; Auxiliary Power..."
-                                                Style="{StaticResource ScadaButtonStyle}"
-                                                MinHeight="30"
-                                                FontSize="12"
+                                                Content="Switchyard &amp; Aux Power..."
+                                                Style="{StaticResource ScadaDispatchButtonStyle}"
+                                                MinHeight="32"
+                                                FontSize="12.5"
                                                 Click="OpenBessGridControlButton_Click"
                                                 HorizontalAlignment="Stretch"
                                                 debug:DebugTag.PlayerTip="Open Switchyard one-line, black-start transfer, breakers &amp; Electrical LOTO console"
-                                                debug:DebugTag.Info="[WP-SYS-SWITCHYARD-CONSOLE-BTN] Open Switchyard &amp; Auxiliary Power Console" />
+                                                debug:DebugTag.Info="[WP-SYS-SWITCHYARD-CONSOLE-BTN] Open Switchyard &amp; Aux Power Console" />
                                     </Border>
                                 </StackPanel>
                             </Border>

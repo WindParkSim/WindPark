@@ -303,7 +303,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <TextBlock Text="HIDDEN EQUIPMENT PROPERTIES (BL-022)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                            <TextBlock Text="HIDDEN EQUIPMENT PROPERTIES (BL-022)" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                             <DataGrid x:Name="WP_DBG_PROPS_GRID" ItemsSource="{Binding HiddenProperties}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="140" Margin="0,0,0,10"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="{DynamicResource ScadaWellBrush}" RowBackground="{DynamicResource ScadaPanelBrush}" AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                       Foreground="{DynamicResource ScadaTextBrush}" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
@@ -316,7 +316,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <TextBlock Text="HIDDEN RAW SENSOR HEALTH &amp; STRAIN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                            <TextBlock Text="HIDDEN RAW SENSOR HEALTH &amp; STRAIN" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                             <DataGrid x:Name="WP_DBG_SENSORS_GRID" ItemsSource="{Binding HiddenSensors}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="180"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="{DynamicResource ScadaWellBrush}" RowBackground="{DynamicResource ScadaPanelBrush}" AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                       Foreground="{DynamicResource ScadaTextBrush}" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"

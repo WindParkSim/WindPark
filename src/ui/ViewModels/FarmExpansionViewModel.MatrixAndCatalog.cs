@@ -104,8 +104,8 @@ public sealed record ActiveConstructionRowViewModel(
 
 public sealed partial class FarmExpansionViewModel
 {
-    private static Brush InstalledCardBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
-    private static Brush InstalledCardBorderBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush InstalledCardBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
+    private static Brush InstalledCardBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
     private static Brush StandardCardBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
     private static Brush TealBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
     private static Brush SkyBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
@@ -114,7 +114,7 @@ public sealed partial class FarmExpansionViewModel
     private static Brush LotoBadgeBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
     private static Brush LotoBadgeBorderBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
     private static Brush PinAvailBgBrush => ScadaThemeManager.CurrentPalette.BgPanel;
-    private static Brush PinAvailBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush PinAvailBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
     private static Brush PinLockBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
     private static Brush PinLockFgBrush => ScadaThemeManager.CurrentPalette.TextMuted;
     private static Brush PinOemBorderBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
@@ -167,6 +167,13 @@ public sealed partial class FarmExpansionViewModel
 
     public LoadedMapBundle MapBundle => _bundle;
     public ScadaSnapshot LatestSnapshot => _latestSnap ?? _session.CurrentSnapshot;
+
+    public void RefreshTheme()
+    {
+        _lastTurbineMatrixFingerprint = null;
+        _lastBessRibbonFingerprint = null;
+        RefreshFromSnapshot(LatestSnapshot);
+    }
 
     public ObservableCollection<TurbineMatrixRowViewModel> TurbineMatrixRows { get; } = new();
     public ObservableCollection<RetrofitColumnHeaderViewModel> RetrofitColumns { get; } = new();
@@ -684,6 +691,7 @@ public sealed partial class FarmExpansionViewModel
         }
 
         TurbinesDimensionsSummary = $"{turbines.Count}/{Math.Max(_bundle.Map.MaxPads, turbines.Count)} Pads × {retrofits.Count} Retrofit Columns";
+        OnPropertyChanged(nameof(RetrofitColumns));
     }
 
     private void RebuildBessRackRibbon(ScadaSnapshot snap)

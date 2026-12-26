@@ -3,8 +3,10 @@ using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -37,12 +39,27 @@ public partial class TurbineDetailWindow : Window
             trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _viewModel.Cleanup();
         };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(_session.CurrentSnapshot));
+            }
+            return;
+        }
+        _viewModel.ApplySnapshot(_session.CurrentSnapshot);
     }
 
     public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }

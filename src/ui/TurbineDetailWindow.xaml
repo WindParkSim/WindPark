@@ -112,7 +112,7 @@
                     <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="7,4" Margin="0,0,4,0">
                         <StackPanel>
                             <TextBlock Text="ACTIVE POWER" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding KpiActivePowerDisplay}" FontFamily="Consolas" Style="{StaticResource ScadaCardHeaderTextStyle}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding KpiActivePowerDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
                     <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="7,4" Margin="2,0">
@@ -582,7 +582,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                            <TextBlock Text="COMPONENTS DETAIL, PLCs, RTUs" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                            <TextBlock Text="COMPONENTS DETAIL, PLCs, RTUs" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                             <TextBlock Text="Tracked turbine PLCs, RTUs, and I/O modules. Select Sensors to filter the main Sensors tab, or Inspect / Service to open Dispatch." FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,6" TextWrapping="Wrap" />
                             <!-- BL-073 PREDICTIVE DRIVETRAIN CMS DIAGNOSTICS STRIP -->
                             <Border x:Name="WP_TDET_CMS_PREDICTIVE_STRIP" Style="{StaticResource ScadaCardBorderStyle}" Padding="8,6"
@@ -919,7 +919,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="INSTALLED RETROFITS &amp; FACTORY OEM CAPABILITIES (READ-ONLY)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="INSTALLED RETROFITS &amp; FACTORY OEM CAPABILITIES (READ-ONLY)" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding ModelIdentityBadge}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                                 </Grid>
 
@@ -1107,7 +1107,7 @@
         </TabControl>
 
         <!-- ROW 4: PINNED FOOTER STATUS & ACTIONS -->
-        <Border x:Name="WP_TDET_FOOTER" Grid.Row="4" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,8,0,0" Padding="10,6"
+        <Border x:Name="WP_TDET_FOOTER" Grid.Row="4" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,8,0,0" Padding="10,6"
                 debug:DebugTag.Info="[WP-TDET-FOOTER] Maintenance Crew Dispatch Confirmation &amp; Window Close Controls">
             <Grid>
                 <Grid.ColumnDefinitions>

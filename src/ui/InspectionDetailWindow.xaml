@@ -24,48 +24,44 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: HEADER -->
-        <StackPanel x:Name="WP_INSPDET_HEADER" Grid.Row="0" Margin="0,0,0,10"
-                    debug:DebugTag.Info="[WP-INSPDET-HEADER] Inspection Record Header &amp; Type Badge">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="WP_INSPDET_TITLE"
-                           Grid.Column="0"
-                           Text="INSPECTION &amp; TEST RECORD"
-                           FontSize="15"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource ScadaNominalBrush}"
-                           TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center"
-                           debug:DebugTag.Info="[WP-INSPDET-TITLE] Inspection Detail Header Title" />
-                <Border x:Name="WP_INSPDET_TYPE_BADGE"
-                        Grid.Column="2"
-                        Background="{DynamicResource ScadaWellBrush}"
-                        BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
-                        BorderThickness="1.2"
-                        CornerRadius="0"
-                        Padding="9,3"
-                        VerticalAlignment="Center"
-                        debug:DebugTag.Info="[WP-INSPDET-TYPE-BADGE] Inspection Category Badge (Safety, Maintenance, Other)">
-                    <TextBlock x:Name="WP_INSPDET_TYPE_TEXT"
-                               Text="SAFETY"
-                               FontFamily="Consolas"
-                               FontSize="10.5"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource ScadaInfoAccentBrush}" />
-                </Border>
-            </Grid>
-            <TextBlock x:Name="WP_INSPDET_SUBTITLE"
-                       Text="Engineered plant inspection cycle (operator tracking tool only; generates no alarms)."
-                       FontSize="11"
-                       Foreground="{DynamicResource ScadaMutedBrush}"
-                       Margin="0,3,0,0"
-                       TextWrapping="Wrap"
-                       debug:DebugTag.Info="[WP-INSPDET-SUBTITLE] Inspection Tracking Policy Note" />
-        </StackPanel>
+        <Border x:Name="WP_INSPDET_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                debug:DebugTag.Info="[WP-INSPDET-HEADER] Inspection Record Header &amp; Type Badge">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="WP_INSPDET_TITLE"
+                               Grid.Column="0"
+                               Text="INSPECTION &amp; TEST RECORD"
+                               Style="{StaticResource ScadaWindowTitleTextStyle}"
+                               VerticalAlignment="Center"
+                               debug:DebugTag.Info="[WP-INSPDET-TITLE] Inspection Detail Header Title" />
+                    <Border x:Name="WP_INSPDET_TYPE_BADGE"
+                            Grid.Column="2"
+                            Background="{DynamicResource ScadaWellBrush}"
+                            BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                            BorderThickness="1.2"
+                            CornerRadius="0"
+                            Padding="9,3"
+                            VerticalAlignment="Center"
+                            debug:DebugTag.Info="[WP-INSPDET-TYPE-BADGE] Inspection Category Badge (Safety, Maintenance, Other)">
+                        <TextBlock x:Name="WP_INSPDET_TYPE_TEXT"
+                                   Text="SAFETY"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ScadaInfoAccentBrush}" />
+                    </Border>
+                </Grid>
+                <TextBlock x:Name="WP_INSPDET_SUBTITLE"
+                           Text="Engineered plant inspection cycle (operator tracking tool only; generates no alarms)."
+                           Style="{StaticResource ScadaWindowSubtitleTextStyle}"
+                           debug:DebugTag.Info="[WP-INSPDET-SUBTITLE] Inspection Tracking Policy Note" />
+            </StackPanel>
+        </Border>
 
         <!-- ROW 1: BODY -->
         <ScrollViewer x:Name="WP_INSPDET_SCROLL"
@@ -104,7 +100,7 @@
 
                             <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7">
                                 <StackPanel>
-                                    <TextBlock Text="LOCATION" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    <TextBlock Text="LOCATION" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                     <TextBlock x:Name="WP_INSPDET_LOCATION_TEXT"
                                                Text=""
                                                FontFamily="Consolas"
@@ -119,7 +115,7 @@
 
                             <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7">
                                 <StackPanel>
-                                    <TextBlock Text="LAST TEST / RUN" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    <TextBlock Text="LAST TEST / RUN" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                     <TextBlock x:Name="WP_INSPDET_LAST_TEXT"
                                                Text=""
                                                FontFamily="Consolas"
@@ -134,7 +130,7 @@
 
                             <Border x:Name="WP_INSPDET_DUE_CARD" Grid.Column="4" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="9,7">
                                 <StackPanel>
-                                    <TextBlock Text="DUE STATUS" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    <TextBlock Text="DUE STATUS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                     <TextBlock x:Name="WP_INSPDET_DUE_TEXT"
                                                Text=""
                                                FontFamily="Consolas"
@@ -201,9 +197,8 @@
                         debug:DebugTag.Info="[WP-INSPDET-FLEET-CARD] Per-Turbine Due Breakdown For Grouped Fleet Inspection">
                     <StackPanel>
                         <TextBlock Text="FLEET UNIT BREAKDOWN (SOONEST DUE FIRST)"
+                                   Style="{StaticResource ScadaCardHeaderTextStyle}"
                                    FontSize="10.5"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource ScadaNominalBrush}"
                                    Margin="0,0,0,6" />
                         <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl x:Name="WP_INSPDET_FLEET_LIST">
@@ -233,7 +228,7 @@
         </ScrollViewer>
 
         <!-- ROW 2: PINNED FOOTER -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,8,0,0">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

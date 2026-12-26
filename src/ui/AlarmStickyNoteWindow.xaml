@@ -81,6 +81,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition x:Name="WP_STICKY_MEMO_ROW" Height="0" />
             </Grid.RowDefinitions>
 
             <!-- Top thin severity color strip -->
@@ -242,67 +243,73 @@
                     Background="{DynamicResource ScadaToolbarBrush}"
                     BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                     BorderThickness="0,1,0,0">
-                <StackPanel>
-                    <Button x:Name="WP_STICKY_MEMO_TOGGLE_BTN"
-                            Style="{StaticResource StickyMemoToggleButtonStyle}"
-                            Click="MemoToggleButton_Click"
-                            debug:DebugTag.PlayerTip="Expand or collapse operator scratchpad memo"
-                            debug:DebugTag.Info="[WP-STICKY-MEMO-TOGGLE-BTN] Collapsible Operator Memo Toggle">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Path x:Name="WP_STICKY_MEMO_ARROW"
-                                  Grid.Column="0"
-                                  Data="M 0,0 L 6,4 L 0,8 Z"
-                                  Width="8"
-                                  Height="9"
-                                  Stretch="Fill"
-                                  Fill="{DynamicResource ScadaSecondaryTextBrush}"
-                                  VerticalAlignment="Center"
-                                  Margin="0,0,7,0"
-                                  RenderTransformOrigin="0.45,0.5">
-                                <Path.RenderTransform>
-                                    <RotateTransform x:Name="WP_STICKY_MEMO_ARROW_ROTATE" Angle="0" />
-                                </Path.RenderTransform>
-                            </Path>
-                            <TextBlock Grid.Column="1"
-                                       Text="OPERATOR MEMO"
-                                       FontFamily="Consolas"
-                                       FontSize="11.5"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource ScadaHeaderTextBrush}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock x:Name="WP_STICKY_MEMO_HINT"
-                                       Grid.Column="2"
-                                       Text=""
-                                       FontFamily="Consolas"
-                                       FontSize="10.5"
-                                       Foreground="{DynamicResource ScadaNominalBrush}"
-                                       VerticalAlignment="Center" />
-                        </Grid>
-                    </Button>
-                    <TextBox x:Name="WP_STICKY_MEMO_BOX"
-                             Visibility="Collapsed"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             Height="72"
-                             Margin="10,2,10,10"
-                             Padding="7,5"
-                             Background="{DynamicResource ScadaWellBrush}"
-                             Foreground="{DynamicResource ScadaTextBrush}"
-                             CaretBrush="{DynamicResource ScadaTextBrush}"
-                             BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                             BorderThickness="1"
-                             VerticalScrollBarVisibility="Auto"
-                             FontFamily="Consolas"
-                             FontSize="12.5"
-                             TextChanged="MemoBox_TextChanged"
-                             debug:DebugTag.PlayerTip="Type an optional reminder note for this detached alert"
-                             debug:DebugTag.Info="[WP-STICKY-MEMO-BOX] Operator Scratchpad Memo" />
-                </StackPanel>
+                <Button x:Name="WP_STICKY_MEMO_TOGGLE_BTN"
+                        Style="{StaticResource StickyMemoToggleButtonStyle}"
+                        Click="MemoToggleButton_Click"
+                        debug:DebugTag.PlayerTip="Expand or collapse operator scratchpad memo"
+                        debug:DebugTag.Info="[WP-STICKY-MEMO-TOGGLE-BTN] Collapsible Operator Memo Toggle">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Path x:Name="WP_STICKY_MEMO_ARROW"
+                              Grid.Column="0"
+                              Data="M 0,0 L 6,4 L 0,8 Z"
+                              Width="8"
+                              Height="9"
+                              Stretch="Fill"
+                              Fill="{DynamicResource ScadaSecondaryTextBrush}"
+                              VerticalAlignment="Center"
+                              Margin="0,0,7,0"
+                              RenderTransformOrigin="0.45,0.5">
+                            <Path.RenderTransform>
+                                <RotateTransform x:Name="WP_STICKY_MEMO_ARROW_ROTATE" Angle="0" />
+                            </Path.RenderTransform>
+                        </Path>
+                        <TextBlock Grid.Column="1"
+                                   Text="OPERATOR MEMO"
+                                   FontFamily="Consolas"
+                                   FontSize="11.5"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ScadaHeaderTextBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="WP_STICKY_MEMO_HINT"
+                                   Grid.Column="2"
+                                   Text=""
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource ScadaNominalBrush}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+            </Border>
+
+            <!-- Dedicated Memo Row (keeps toggle bar anchored above editable memo on layered HWNDs) -->
+            <Border x:Name="WP_STICKY_MEMO_CONTAINER"
+                    Grid.Row="4"
+                    Background="{DynamicResource ScadaToolbarBrush}"
+                    Visibility="Collapsed"
+                    ClipToBounds="True">
+                <TextBox x:Name="WP_STICKY_MEMO_BOX"
+                         Visibility="Collapsed"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalAlignment="Stretch"
+                         Margin="10,2,18,10"
+                         Padding="7,5"
+                         Background="{DynamicResource ScadaWellBrush}"
+                         Foreground="{DynamicResource ScadaTextBrush}"
+                         CaretBrush="{DynamicResource ScadaTextBrush}"
+                         BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                         BorderThickness="1"
+                         VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas"
+                         FontSize="12.5"
+                         TextChanged="MemoBox_TextChanged"
+                         debug:DebugTag.PlayerTip="Type an optional reminder note for this detached alert"
+                         debug:DebugTag.Info="[WP-STICKY-MEMO-BOX] Operator Scratchpad Memo" />
             </Border>
         </Grid>
     </Border>

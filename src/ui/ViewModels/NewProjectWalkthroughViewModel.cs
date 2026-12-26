@@ -340,6 +340,15 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         return _bundle.Map.ExpansionPads.OrderBy(static p => p.PadIndex).FirstOrDefault(p => !existingIds.Contains(p.TurbineId));
     }
 
+    public void RefreshTheme()
+    {
+        BuildCategoryChips();
+        RebuildStep1Rows();
+        RebuildStep2Options(_selectedRepowerUnitId);
+        NotifySelectedItemBindings();
+        EvaluateStepAndRefreshTicket();
+    }
+
     private void BuildCategoryChips()
     {
         CategoryChips.Clear();

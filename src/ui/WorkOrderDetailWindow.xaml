@@ -25,40 +25,38 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: COMPACT HEADER -->
-        <Grid x:Name="WP_WODET_HEADER" Grid.Row="0" Margin="0,0,0,11"
-              debug:DebugTag.Info="[WP-WODET-HEADER] Work Order Detail Header">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-                <TextBlock x:Name="WP_WODET_TITLE"
-                           Text="{Binding WorkOrderId, StringFormat=WORK ORDER RECORD: {0}}" Style="{StaticResource ScadaWindowTitleTextStyle}"
-                           TextTrimming="CharacterEllipsis"
-                           debug:DebugTag.Info="[WP-WODET-TITLE] Unique Work Order Identifier Header" />
-                <TextBlock Text="{Binding LockReasonDisplay}"
-                           FontSize="11.5"
-                           Foreground="{DynamicResource ScadaMutedBrush}"
-                           Margin="0,2,0,0"
-                           TextWrapping="Wrap" />
-            </StackPanel>
-            <Border x:Name="WP_WODET_STATUS_BADGE"
-                    Grid.Column="2"
-                    Background="{Binding StatusBg}"
-                    BorderBrush="{Binding StatusBrush}"
-                    BorderThickness="1.2"
-                    CornerRadius="0"
-                    Padding="9,3"
-                    VerticalAlignment="Top"
-                    debug:DebugTag.Info="[WP-WODET-STATUS-BADGE] Live Work Order Lifecycle Status Badge">
-                <TextBlock Text="{Binding StatusBadge}"
-                           FontFamily="Consolas"
-                           FontSize="10.5"
-                           FontWeight="Bold"
-                           Foreground="{Binding StatusBrush}" />
-            </Border>
-        </Grid>
+        <Border x:Name="WP_WODET_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                debug:DebugTag.Info="[WP-WODET-HEADER] Work Order Detail Header">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="WP_WODET_TITLE"
+                               Text="{Binding WorkOrderId, StringFormat=WORK ORDER RECORD: {0}}" Style="{StaticResource ScadaWindowTitleTextStyle}"
+                               debug:DebugTag.Info="[WP-WODET-TITLE] Unique Work Order Identifier Header" />
+                    <TextBlock Text="{Binding LockReasonDisplay}"
+                               Style="{StaticResource ScadaWindowSubtitleTextStyle}" />
+                </StackPanel>
+                <Border x:Name="WP_WODET_STATUS_BADGE"
+                        Grid.Column="2"
+                        Background="{Binding StatusBg}"
+                        BorderBrush="{Binding StatusBrush}"
+                        BorderThickness="1.2"
+                        CornerRadius="0"
+                        Padding="9,3"
+                        VerticalAlignment="Center"
+                        debug:DebugTag.Info="[WP-WODET-STATUS-BADGE] Live Work Order Lifecycle Status Badge">
+                    <TextBlock Text="{Binding StatusBadge}"
+                               FontFamily="Consolas"
+                               FontSize="10.5"
+                               FontWeight="Bold"
+                               Foreground="{Binding StatusBrush}" />
+                </Border>
+            </Grid>
+        </Border>
 
         <!-- ROW 1: IDENTICAL UNIFIED WORK TICKET VIEW -->
         <ScrollViewer x:Name="WP_WODET_SCROLL"
@@ -71,7 +69,7 @@
         </ScrollViewer>
 
         <!-- ROW 2: CLEAN DECLUTTERED PINNED FOOTER (CANCEL / SAVE CHANGES / CLOSE) -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" Padding="0,11,0,0" Margin="0,11,0,0">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

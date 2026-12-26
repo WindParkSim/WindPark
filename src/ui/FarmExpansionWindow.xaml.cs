@@ -5,7 +5,9 @@ using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -38,15 +40,48 @@ public partial class FarmExpansionWindow : Window
             trackOpenConsoleWindow: true);
 
         RebuildTurbineRetrofitMatrixColumns();
+        _vm.PropertyChanged += OnViewModelPropertyChanged;
         DialogSizeMemory.Attach(this, "FarmExpansionWindow");
         _session.SnapshotUpdated += OnSnapshotUpdated;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
+            _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         };
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(FarmExpansionViewModel.RetrofitColumns) or nameof(FarmExpansionViewModel.ActiveTabKey)
+            && _vm.RetrofitColumns.Count > 0)
+        {
+            RebuildTurbineRetrofitMatrixColumns();
+        }
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(RefreshForTheme);
+            }
+            return;
+        }
+        RefreshForTheme();
+    }
+
+    private void RefreshForTheme()
+    {
+        _lastRetrofitColumnSignature = string.Empty;
+        _vm.RefreshTheme();
+        RebuildTurbineRetrofitMatrixColumns();
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snap) => _snapshotCoalescer.Post(snap);

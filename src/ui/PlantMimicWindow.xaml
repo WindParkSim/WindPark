@@ -25,73 +25,75 @@
         </Grid.RowDefinitions>
 
         <!-- SINGLE-ROW STANDALONE WALLBOARD HEADER -->
-        <Grid x:Name="WP_MIMIC_POPOUT_HEADER" Grid.Row="0" Margin="0,0,0,8"
-              debug:DebugTag.Info="[WP-MIMIC-POPOUT-HEADER] Pop-Out Wallboard Header, Live Clock &amp; Fullscreen Controls">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Border x:Name="WP_MIMIC_POPOUT_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Padding="10,6" Margin="0,0,0,8"
+                debug:DebugTag.Info="[WP-MIMIC-POPOUT-HEADER] Pop-Out Wallboard Header, Live Clock &amp; Fullscreen Controls">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="PLANT &amp; GRID ONE-LINE MIMIC"
-                           FontFamily="Consolas"
-                           FontWeight="Bold"
-                           FontSize="13"
-                           Foreground="{DynamicResource ScadaHeaderTextBrush}"
-                           VerticalAlignment="Center" />
-                <Border Background="{DynamicResource ScadaWellBrush}"
-                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                        BorderThickness="1"
-                        CornerRadius="0"
-                        Padding="8,2"
-                        Margin="10,0,0,0"
-                        VerticalAlignment="Center">
-                    <TextBlock x:Name="WP_MIMIC_POPOUT_MAP_PILL"
-                               Text="PLANT  •  ONSHORE  •  TIER 1"
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="PLANT &amp; GRID ONE-LINE MIMIC"
                                FontFamily="Consolas"
-                               FontSize="10.5"
-                               Typography.NumeralAlignment="Tabular"
-                               Foreground="{DynamicResource ScadaSecondaryTextBrush}"
-                               debug:DebugTag.Info="[WP-MIMIC-POPOUT-MAP-PILL] Active Map, Access Mode, Substation Tier &amp; Turbine Count" />
-                </Border>
-            </StackPanel>
+                               FontWeight="Bold"
+                               FontSize="13"
+                               Foreground="{DynamicResource ScadaHeaderTextBrush}"
+                               VerticalAlignment="Center" />
+                    <Border Background="{DynamicResource ScadaWellBrush}"
+                            BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                            BorderThickness="1"
+                            CornerRadius="0"
+                            Padding="8,2"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_MIMIC_POPOUT_MAP_PILL"
+                                   Text="PLANT  •  ONSHORE  •  TIER 1"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                   debug:DebugTag.Info="[WP-MIMIC-POPOUT-MAP-PILL] Active Map, Access Mode, Substation Tier &amp; Turbine Count" />
+                    </Border>
+                </StackPanel>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                <Border Background="{DynamicResource ScadaWellBrush}"
-                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                        BorderThickness="1"
-                        CornerRadius="0"
-                        Padding="8,2"
-                        Margin="0,0,6,0"
-                        VerticalAlignment="Center">
-                    <TextBlock x:Name="WP_MIMIC_POPOUT_TELEMETRY"
-                               Text="Day 1 06:00  •  0.0 m/s"
-                               FontFamily="Consolas"
-                               FontSize="10.5"
-                               Typography.NumeralAlignment="Tabular"
-                               Foreground="{DynamicResource ScadaTextBrush}"
-                               debug:DebugTag.Info="[WP-MIMIC-POPOUT-TELEMETRY] Live Plant Clock &amp; Wind Readout" />
-                </Border>
-                <Button x:Name="WP_MIMIC_POPOUT_RESET_BTN"
-                        Content="Reset (100%)"
-                        Style="{StaticResource ScadaButtonStyle}"
-                        Click="ResetZoomButton_Click"
-                        Visibility="Collapsed"
-                        FontSize="10.5"
-                        Padding="8,3"
-                        Margin="0,0,6,0"
-                        debug:DebugTag.PlayerTip="Reset wallboard zoom and pan to 100% auto-fit"
-                        debug:DebugTag.Info="[WP-MIMIC-POPOUT-RESET-BTN] Reset Pop-Out Mimic Zoom &amp; Pan" />
-                <Button x:Name="WP_MIMIC_POPOUT_FULLSCREEN_BTN"
-                        Content="Fullscreen (F11)"
-                        Style="{StaticResource ScadaButtonStyle}"
-                        Click="ToggleFullscreenButton_Click"
-                        FontSize="10.5"
-                        Padding="8,3"
-                        debug:DebugTag.PlayerTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)"
-                        debug:DebugTag.Info="[WP-MIMIC-POPOUT-FULLSCREEN-BTN] Toggle Fullscreen Wallboard Mode (F11)" />
-            </StackPanel>
-        </Grid>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}"
+                            BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                            BorderThickness="1"
+                            CornerRadius="0"
+                            Padding="8,2"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_MIMIC_POPOUT_TELEMETRY"
+                                   Text="Day 1 06:00  •  0.0 m/s"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Foreground="{DynamicResource ScadaTextBrush}"
+                                   debug:DebugTag.Info="[WP-MIMIC-POPOUT-TELEMETRY] Live Plant Clock &amp; Wind Readout" />
+                    </Border>
+                    <Button x:Name="WP_MIMIC_POPOUT_RESET_BTN"
+                            Content="Reset (100%)"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            Click="ResetZoomButton_Click"
+                            Visibility="Collapsed"
+                            FontSize="10.5"
+                            Padding="8,3"
+                            Margin="0,0,6,0"
+                            debug:DebugTag.PlayerTip="Reset wallboard zoom and pan to 100% auto-fit"
+                            debug:DebugTag.Info="[WP-MIMIC-POPOUT-RESET-BTN] Reset Pop-Out Mimic Zoom &amp; Pan" />
+                    <Button x:Name="WP_MIMIC_POPOUT_FULLSCREEN_BTN"
+                            Content="Fullscreen (F11)"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            Click="ToggleFullscreenButton_Click"
+                            FontSize="10.5"
+                            Padding="8,3"
+                            debug:DebugTag.PlayerTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)"
+                            debug:DebugTag.Info="[WP-MIMIC-POPOUT-FULLSCREEN-BTN] Toggle Fullscreen Wallboard Mode (F11)" />
+                </StackPanel>
+            </Grid>
+        </Border>
 
         <!-- PASSIVE WALLBOARD VIEWPORT (VIEWPORT-ONLY ZOOM & PAN) -->
         <Border x:Name="WP_MIMIC_POPOUT_VIEWPORT"

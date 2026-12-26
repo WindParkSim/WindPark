@@ -471,13 +471,25 @@ public sealed class PlantGridDiagramRenderer
     /// <summary>
     /// Computes the GPU BitmapCache rasterization scale matching the real physical pixel density
     /// (viewport fit * zoom * Windows DPI) while bounding texture width to <= 4096 px.
+    /// Allows sub-1.0 scales down to 0.35 so zoomed-out text rasterizes natively without blurry GPU downsampling.
     /// </summary>
     public static double ComputeStaticCacheRenderScale(double effectiveScale, double dpiScale, double logicalWidth)
     {
         double safeDpi = dpiScale > 0.0 ? Math.Max(1.0, dpiScale) : 1.0;
         double safeEffective = effectiveScale > 0.0 ? effectiveScale : 1.0;
         double maxScaleForTextureCap = 4096.0 / Math.Max(MinLogicalWidth, logicalWidth);
-        return Math.Round(Math.Clamp(safeEffective * safeDpi, 1.0, Math.Min(4.0, maxScaleForTextureCap)), 2);
+        return Math.Round(Math.Clamp(safeEffective * safeDpi, 0.35, Math.Min(4.0, maxScaleForTextureCap)), 4);
+    }
+
+    private static void ApplyStaticTextSharpness(Canvas staticLayer, double physicalScale)
+    {
+        var desiredMode = physicalScale <= 1.15 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
+        if (TextOptions.GetTextFormattingMode(staticLayer) != desiredMode)
+        {
+            TextOptions.SetTextFormattingMode(staticLayer, desiredMode);
+        }
+        TextOptions.SetTextRenderingMode(staticLayer, TextRenderingMode.ClearType);
+        RenderOptions.SetBitmapScalingMode(staticLayer, BitmapScalingMode.HighQuality);
     }
 
     /// <summary>
@@ -511,18 +523,24 @@ public sealed class PlantGridDiagramRenderer
             _panY = Math.Clamp(_panY, -maxPanY, maxPanY);
         }
 
+        double dpiScale = VisualTreeHelper.GetDpi(hostCanvas).DpiScaleX;
+        if (dpiScale <= 0.0) dpiScale = 1.0;
+
         double left = ((w - scaledW) * 0.5) + _panX;
         double top = ((h - scaledH) * 0.5) + _panY;
-        Canvas.SetLeft(_logicalRoot, Math.Floor(left));
-        Canvas.SetTop(_logicalRoot, Math.Floor(top));
+        Canvas.SetLeft(_logicalRoot, Math.Round(left * dpiScale) / dpiScale);
+        Canvas.SetTop(_logicalRoot, Math.Round(top * dpiScale) / dpiScale);
 
-        if (_staticLayer?.CacheMode is BitmapCache cache)
+        if (_staticLayer is not null)
         {
-            double dpiScale = VisualTreeHelper.GetDpi(hostCanvas).DpiScaleX;
-            double targetScale = ComputeStaticCacheRenderScale(effectiveScale, dpiScale, _currentLogicalWidth);
-            if (Math.Abs(cache.RenderAtScale - targetScale) >= 0.1)
+            ApplyStaticTextSharpness(_staticLayer, effectiveScale * dpiScale);
+            if (_staticLayer.CacheMode is BitmapCache cache)
             {
-                cache.RenderAtScale = targetScale;
+                double targetScale = ComputeStaticCacheRenderScale(effectiveScale, dpiScale, _currentLogicalWidth);
+                if (Math.Abs(cache.RenderAtScale - targetScale) >= 0.002)
+                {
+                    cache.RenderAtScale = targetScale;
+                }
             }
         }
     }
@@ -617,6 +635,7 @@ public sealed class PlantGridDiagramRenderer
                 SnapsToDevicePixels = true
             }
         };
+        ApplyStaticTextSharpness(_staticLayer, initScale * initDpi);
         _animLayer = new Canvas
         {
             Width = _currentLogicalWidth,
@@ -1217,9 +1236,15 @@ public sealed class PlantGridDiagramRenderer
                 : (bess.SocPct < 20.0 ? RedBrush : (bess.SocPct < 40.0 ? AmberBrush : (ReferenceEquals(bs.Accent, TextMutedBrush) ? TealBrush : bs.Accent)));
             if (socFrac > 0.005)
             {
-                AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, socFill, null, 0);
+                bool isLight = ScadaThemeManager.IsLightMode;
+                Brush barFill = isLight
+                    ? ((bess.CommsLoss || bess.LotoLocked)
+                        ? LotoBgBrush
+                        : (bess.SocPct < 20.0 ? RedDimBrush : (bess.SocPct < 40.0 ? AmberDimBrush : TealSoftBrush)))
+                    : socFill;
+                AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, barFill, isLight ? socFill : null, isLight ? 0.8 : 0);
             }
-            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, WhiteBrush, FontWeights.Bold);
+            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, ScadaThemeManager.IsLightMode ? TextPrimaryBrush : WhiteBrush, FontWeights.Bold);
 
             AddRect(root, bx, by + 21, bw, 19, 3, RecessedBrush, BorderMutedBrush, 1.0);
             AddText(root, bx + 7, by + 24, bess.ModeDetailText, 8.4, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);

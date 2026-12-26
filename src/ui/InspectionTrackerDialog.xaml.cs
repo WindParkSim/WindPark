@@ -23,9 +23,9 @@ public sealed record InspectionTrackerDialogResult(
 
 public partial class InspectionTrackerDialog : Window
 {
-    private static readonly Brush NominalTextBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush DueSoonBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush OverdueBrush = Freeze(Color.FromRgb(244, 63, 94));
+    private static Brush NominalTextBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush DueSoonBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush OverdueBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
 
     private sealed record LocationChoice(string LocationId, string DisplayLabel);
     private sealed record TemplateChoice(string? TemplateId, string DisplayLabel, DispatchOrderTemplate? Template);

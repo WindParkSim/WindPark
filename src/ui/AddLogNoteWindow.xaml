@@ -74,7 +74,7 @@
                      HorizontalScrollBarVisibility="Disabled"
                      Background="{DynamicResource ScadaWellBrush}"
                      Foreground="{DynamicResource ScadaTextBrush}"
-                     CaretBrush="{DynamicResource ScadaNominalBrush}"
+                     CaretBrush="{DynamicResource ScadaTextBrush}"
                      BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                      Padding="8,6"
                      FontFamily="Consolas"

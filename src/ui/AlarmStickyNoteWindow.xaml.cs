@@ -20,7 +20,9 @@ public partial class AlarmStickyNoteWindow : Window
     private ScadaSnapshot _latestSnapshot;
     private ScadaAlarmCardModel? _latestCard;
 
+    private const double CollapsedMinHeight = 200.0;
     private const double MemoExpandedDeltaHeight = 86.0;
+    private const double ExpandedMinHeight = 286.0;
 
     public string EventId => _rawEvent.EventId;
 
@@ -42,18 +44,24 @@ public partial class AlarmStickyNoteWindow : Window
     {
         if (IsMemoExpanded == expanded) return;
         IsMemoExpanded = expanded;
-        WP_STICKY_MEMO_BOX.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        WP_STICKY_MEMO_ARROW_ROTATE.Angle = expanded ? 90.0 : 0.0;
         double baseH = ActualHeight > 1.0 ? ActualHeight : Height;
+        WP_STICKY_MEMO_CONTAINER.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        WP_STICKY_MEMO_BOX.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        WP_STICKY_MEMO_ROW.Height = expanded ? new GridLength(MemoExpandedDeltaHeight) : new GridLength(0.0);
+        WP_STICKY_MEMO_ARROW_ROTATE.Angle = expanded ? 90.0 : 0.0;
+        MinHeight = expanded ? ExpandedMinHeight : CollapsedMinHeight;
         Height = expanded
-            ? baseH + MemoExpandedDeltaHeight
-            : Math.Max(MinHeight, baseH - MemoExpandedDeltaHeight);
+            ? Math.Max(ExpandedMinHeight, baseH + MemoExpandedDeltaHeight)
+            : Math.Max(CollapsedMinHeight, baseH - MemoExpandedDeltaHeight);
+        InvalidateMeasure();
         UpdateMemoHint();
         if (expanded && IsVisible)
         {
             Dispatcher.BeginInvoke(() =>
             {
+                Activate();
                 WP_STICKY_MEMO_BOX.Focus();
+                Keyboard.Focus(WP_STICKY_MEMO_BOX);
                 WP_STICKY_MEMO_BOX.CaretIndex = WP_STICKY_MEMO_BOX.Text.Length;
             }, System.Windows.Threading.DispatcherPriority.Input);
         }

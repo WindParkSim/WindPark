@@ -828,4 +828,156 @@ public sealed class FlatHmiStage4And5Tests
             }
         });
     }
+
+    [Fact]
+    public void Playtest3_StickyMemoLiveClick_RightRailButtons_AndAllWindowStyleAlignment()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_STAGE45_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : System.IO.Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession();
+            var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                Width = 1560,
+                Height = 900
+            };
+            try
+            {
+                var baseSnap = session.CurrentSnapshot;
+                var tur0 = baseSnap.TurbineFleet.Turbines[0];
+                var alarms = CreateMixedAlarms(baseSnap.Tick, tur0.TurbineId);
+                var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                applyCoalesced.Invoke(win, [baseSnap with { ActiveAlarms = alarms }]);
+                win.SelectPlantMimicTab(); // Plant & Grid Mimic tab (zoomed out to fit center viewport)
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("p3-mainwindow-mimic-dark.png"));
+
+                // 1. Verify right-rail Construction... & Switchyard & Aux Power... buttons
+                var constructBtn = Assert.IsType<Button>(win.FindName("WP_ACT_FARM_EXPANSION"));
+                Assert.True(constructBtn.FontSize >= 13.5, $"Expected WP_ACT_FARM_EXPANSION FontSize >= 13.5, got {constructBtn.FontSize}");
+                Assert.Equal(FontWeights.Bold, constructBtn.FontWeight);
+
+                var switchyardBtn = Assert.IsType<Button>(win.FindName("WP_SYS_SWITCHYARD_CONSOLE_BTN"));
+                Assert.Equal("Switchyard & Aux Power...", switchyardBtn.Content?.ToString());
+                var dispatchStyle = Assert.IsType<Style>(win.TryFindResource("ScadaDispatchButtonStyle"));
+                Assert.Same(dispatchStyle, switchyardBtn.Style);
+
+                if (!string.IsNullOrWhiteSpace(captureDir))
+                {
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("p3-mainwindow-mimic-light.png"));
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                }
+
+                // 2. Live interactive Button.ClickEvent on AlarmStickyNoteWindow WITHOUT any ApplyTheme call
+                var note = win.PopOutAlarmStickyNote(alarms[0], "THRM-201");
+                Assert.NotNull(note);
+                try
+                {
+                    WpfVisualCaptureHelper.ShowAndCaptureWindow(note!);
+                    var toggleBtn = Assert.IsType<Button>(note!.FindName("WP_STICKY_MEMO_TOGGLE_BTN"));
+                    var memoBox = Assert.IsType<TextBox>(note.FindName("WP_STICKY_MEMO_BOX"));
+
+                    Assert.False(note.IsMemoExpanded);
+                    Assert.Equal(Visibility.Collapsed, memoBox.Visibility);
+
+                    toggleBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    WpfVisualCaptureHelper.PumpLayoutAndRender(note);
+
+                    Assert.True(note.IsMemoExpanded);
+                    Assert.Equal(Visibility.Visible, memoBox.Visibility);
+                    var topLeft = memoBox.TranslatePoint(new Point(0, 0), note);
+                    double bottom = topLeft.Y + memoBox.ActualHeight;
+                    Assert.True(memoBox.ActualHeight >= 60.0, $"Memo box height too small: {memoBox.ActualHeight:F1}");
+                    Assert.True(bottom <= note.ActualHeight - 4.0, $"Memo box clipped below window bottom: bottom={bottom:F1}, winH={note.ActualHeight:F1}");
+
+                    var hitPt = memoBox.TranslatePoint(new Point(20, 20), note);
+                    var hit = VisualTreeHelper.HitTest(note, hitPt);
+                    Assert.NotNull(hit);
+
+                    memoBox.Text = "Checked top-oil cooling stage 2 pump.";
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p3-stickynote-clicked-dark.png"));
+                    }
+
+                    // Collapse via real click and confirm "(has note)" indicator appears
+                    toggleBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    WpfVisualCaptureHelper.PumpLayoutAndRender(note);
+                    Assert.False(note.IsMemoExpanded);
+                    Assert.Equal(Visibility.Collapsed, memoBox.Visibility);
+                    var memoHint = Assert.IsType<TextBlock>(note.FindName("WP_STICKY_MEMO_HINT"));
+                    Assert.Equal("(has note)", memoHint.Text);
+                }
+                finally
+                {
+                    note?.Close();
+                }
+
+                // 3. Verify aligned Construction Suite, Crew, Inspection, Link, and Message windows (Dark & Light)
+                void VerifyPair(string name, Func<Window> factory, Action<Window>? afterShow = null)
+                {
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    var wd = factory();
+                    try
+                    {
+                        var rtbD = WpfVisualCaptureHelper.ShowAndCaptureWindow(wd, Out($"p3-{name}-dark.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbD, $"P3 {name} Dark");
+                        afterShow?.Invoke(wd);
+                    }
+                    finally { wd.Close(); }
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        var wl = factory();
+                        try
+                        {
+                            var rtbL = WpfVisualCaptureHelper.ShowAndCaptureWindow(wl, Out($"p3-{name}-light.png"));
+                            WpfVisualCaptureHelper.AssertLightScadaSurface(rtbL, $"P3 {name} Light");
+                        }
+                        finally { wl.Close(); }
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    }
+                }
+
+                VerifyPair("construction-active", () => new FarmExpansionWindow(session), w =>
+                {
+                    var fvm = Assert.IsType<FarmExpansionViewModel>(w.DataContext);
+                    fvm.SelectTabCommand.Execute("TURBINES");
+                    WpfVisualCaptureHelper.PumpLayoutAndRender(w);
+                    var matrixGrid = Assert.IsType<DataGrid>(w.FindName("WP_EXP_TURBINES_MATRIX_GRID"));
+                    Assert.True(matrixGrid.Columns.Count >= 16, $"Expected >= 16 columns (3 frozen + 13 retrofit), got {matrixGrid.Columns.Count}");
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(w, Out("p3-construction-turbines-dark.png"));
+                        fvm.SelectTabCommand.Execute("SUBSTATION");
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(w, Out("p3-construction-substation-dark.png"));
+                    }
+                });
+                VerifyPair("walkthrough-step1", () => new NewProjectWalkthroughWindow(session));
+                VerifyPair("catalog-browser", () => new ProjectCatalogBrowserWindow(session));
+                VerifyPair("crew-status", () => new CrewResourceStatusWindow(session));
+                VerifyPair("crew-detail", () =>
+                {
+                    string crewId = session.CurrentSnapshot.WorkEmergency.CrewRoster![0].CrewId;
+                    return new CrewDetailWindow(session, crewId);
+                });
+                VerifyPair("inspection-tracker", () => new InspectionTrackerDialog(session.CurrentSnapshot));
+                VerifyPair("welcome-dialog", ScadaMessageDialog.CreateWelcomeDialog);
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+                win.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

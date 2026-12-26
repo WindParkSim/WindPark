@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI;
 
@@ -30,8 +32,9 @@ public partial class ScadaMessageDialog : Window
     public const string WelcomeMessagePostscript = "P.S. WindPark is still in active development. We would love your feedback.";
 
     private static readonly FontFamily BodyFont = new("Segoe UI");
-    private static readonly Brush BodyBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush BulletAccentBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static Brush BodyBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush BulletAccentBrush => ScadaThemeManager.CurrentPalette.AccentSteel;
+    private readonly string _messageBody;
 
     public ScadaMessageDialog(
         string title,
@@ -44,10 +47,13 @@ public partial class ScadaMessageDialog : Window
         string? postscript = null)
     {
         InitializeComponent();
+        _messageBody = messageBody;
 
         Title = string.IsNullOrWhiteSpace(windowTitle) ? $"WindPark — {title}" : windowTitle;
         WP_MSG_TITLE.Text = title;
         PopulateFormattedBody(messageBody);
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
 
         if (string.IsNullOrWhiteSpace(eyebrow))
         {
@@ -217,6 +223,19 @@ public partial class ScadaMessageDialog : Window
         var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(() => PopulateFormattedBody(_messageBody));
+            }
+            return;
+        }
+        PopulateFormattedBody(_messageBody);
     }
 
     private void DismissButton_Click(object sender, RoutedEventArgs e)

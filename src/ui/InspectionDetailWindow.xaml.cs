@@ -2,18 +2,19 @@ using System.Windows;
 using System.Windows.Media;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
 
 public partial class InspectionDetailWindow : Window
 {
-    private static readonly Brush SafetyBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush MaintenanceBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush OtherBrush = Freeze(Color.FromRgb(203, 213, 225));
-    private static readonly Brush NominalTextBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush DueSoonBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush OverdueBrush = Freeze(Color.FromRgb(244, 63, 94));
+    private static Brush SafetyBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush MaintenanceBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush OtherBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
+    private static Brush NominalTextBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush DueSoonBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush OverdueBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
 
     private readonly InspectionTrackerRowData _row;
     private readonly Action<DispatchPrepopulateRequest>? _onDispatchRequested;

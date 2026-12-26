@@ -35,7 +35,7 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -77,7 +77,7 @@
                                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ScadaHoverBorderBrush}" />
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -121,20 +121,15 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- ROW 0: FULL-BLEED #111923 HEADER BAND -->
-            <Border Grid.Row="0" Background="{DynamicResource ScadaTableHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="16,12">
+            <!-- ROW 0: FULL-BLEED HEADER BAND -->
+            <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="16,12">
                 <StackPanel>
                     <TextBlock x:Name="WP_LINKWO_TITLE"
                                Text="LINK WORK ORDER TICKET"
-                               FontSize="14"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource ScadaNominalBrush}"
+                               Style="{StaticResource ScadaWindowTitleTextStyle}"
                                debug:DebugTag.Info="[WP-LINKWO-TITLE] Link Ticket Dialog Header" />
                     <TextBlock Text="Connect an active (non-closed, non-failed) work order as a Parent or Child ticket."
-                               FontSize="11.5"
-                               Foreground="{DynamicResource ScadaMutedBrush}"
-                               TextWrapping="Wrap"
-                               Margin="0,2,0,0" />
+                               Style="{StaticResource ScadaWindowSubtitleTextStyle}" />
                 </StackPanel>
             </Border>
 
@@ -180,7 +175,7 @@
                     <TextBox x:Name="WP_LINKWO_FILTER_BOX"
                              Background="{DynamicResource ScadaPanelBrush}"
                              Foreground="{DynamicResource ScadaTextBrush}"
-                             CaretBrush="{DynamicResource ScadaNominalBrush}"
+                             CaretBrush="{DynamicResource ScadaTextBrush}"
                              BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                              Padding="8,6"
                              FontFamily="Consolas"
@@ -230,8 +225,8 @@
                 </Border>
             </StackPanel>
 
-            <!-- ROW 2: FULL-BLEED #0D141D FOOTER BAND -->
-            <Border Grid.Row="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Padding="16,11">
+            <!-- ROW 2: FULL-BLEED FOOTER BAND -->
+            <Border Grid.Row="2" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Padding="16,11">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="WP_LINKWO_CANCEL_BTN"
                             Content="CANCEL"

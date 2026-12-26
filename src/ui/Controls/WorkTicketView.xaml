@@ -32,7 +32,7 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -88,8 +88,8 @@
                                                 <Setter TargetName="Arrow" Property="Fill" Value="{DynamicResource ScadaTextBrush}" />
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
-                                                <Setter TargetName="Arrow" Property="Fill" Value="{DynamicResource ScadaNominalBrush}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -237,7 +237,7 @@
                                         VerticalAlignment="Center"
                                         Visibility="{Binding BreadcrumbPlantWidePillVisibility}">
                                 <TextBlock Text="/" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource ScadaHoverBorderBrush}" VerticalAlignment="Center" Margin="6,0" />
-                                <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaRowHoverBrush}" BorderThickness="1" CornerRadius="0" Padding="8,4" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,4" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding BreadcrumbPlantWidePillText}"
                                                FontFamily="Consolas"
                                                FontSize="11"
@@ -474,7 +474,7 @@
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                                     <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
-                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                                                     <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -508,9 +508,7 @@
                                     Margin="0,0,4.5,0">
                                 <StackPanel>
                                     <TextBlock Text="{Binding MetricCostHeaderLabel}"
-                                               FontSize="9.5"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource ScadaMutedBrush}" />
+                                               Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                     <TextBlock x:Name="WP_TICKET_COST_VALUE"
                                                Text="{Binding MetricCostDisplay}"
                                                Foreground="{Binding MetricCostBrush}"
@@ -536,9 +534,7 @@
                                     Margin="4.5,0,0,0">
                                 <StackPanel>
                                     <TextBlock Text="TIMING &amp; DURATION"
-                                               FontSize="9.5"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource ScadaMutedBrush}" />
+                                               Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                     <TextBlock x:Name="WP_TICKET_TIMING_VALUE"
                                                Text="{Binding MetricTimingDisplay}"
                                                Foreground="{DynamicResource ScadaTextBrush}"
@@ -781,16 +777,10 @@
                                 debug:DebugTag.Info="[WP-DISP-PRI-CARD] Ticket Details Sidebar (Project, Status, Team, Assignee, Priority, Safety, Due Date)">
                             <StackPanel>
                                 <!-- .details-hdr -->
-                                <Border Background="{DynamicResource ScadaTableHdrBrush}"
-                                        BorderBrush="{DynamicResource ScadaRowHoverBrush}"
-                                        BorderThickness="0,0,0,1"
-                                        CornerRadius="0"
-                                        Padding="11,7">
+                                <Border Style="{StaticResource ScadaSectionBarStyle}" Padding="11,5">
                                     <TextBlock Text="DETAILS"
-                                               FontFamily="Consolas"
-                                               FontSize="10.5"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource ScadaMutedBrush}" />
+                                               Style="{StaticResource ScadaCardHeaderTextStyle}"
+                                               FontSize="10.5" />
                                 </Border>
 
                                 <!-- 1. PROJECT (.kv-row) -->
@@ -1102,7 +1092,7 @@
                                          VerticalScrollBarVisibility="Auto"
                                          Background="{DynamicResource ScadaWellBrush}"
                                          Foreground="{DynamicResource ScadaTextBrush}"
-                                         CaretBrush="{DynamicResource ScadaNominalBrush}"
+                                         CaretBrush="{DynamicResource ScadaTextBrush}"
                                          BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                          Padding="8,6"
                                          FontFamily="Consolas"

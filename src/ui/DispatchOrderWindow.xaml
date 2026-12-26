@@ -25,37 +25,39 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: COMPACT WINDOW HEADER + UPPER-RIGHT NEW TICKET / PRE-FILLED BADGE -->
-        <Grid x:Name="WP_DISP_HEADER" Grid.Row="0" Margin="0,0,0,11"
-              debug:DebugTag.Info="[WP-DISP-HEADER] CMMS Dispatch Console Header">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Border x:Name="WP_DISP_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                debug:DebugTag.Info="[WP-DISP-HEADER] CMMS Dispatch Console Header">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0">
-                <TextBlock x:Name="WP_DISP_TITLE"
-                           Text="DISPATCH &amp; CMMS TICKETING" Style="{StaticResource ScadaWindowTitleTextStyle}"
-                           debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
-                <TextBlock x:Name="WP_DISP_SUBTITLE"
-                           Text="Select project scope at top, pick a template on the left, and set team, assignee, priority, or due date on the right." Style="{StaticResource ScadaWindowSubtitleTextStyle}"
-                           debug:DebugTag.Info="[WP-DISP-SUBTITLE] Dispatch Console Usage Summary" />
-            </StackPanel>
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="WP_DISP_TITLE"
+                               Text="DISPATCH &amp; CMMS TICKETING" Style="{StaticResource ScadaWindowTitleTextStyle}"
+                               debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
+                    <TextBlock x:Name="WP_DISP_SUBTITLE"
+                               Text="Select project scope at top, pick a template on the left, and set team, assignee, priority, or due date on the right." Style="{StaticResource ScadaWindowSubtitleTextStyle}"
+                               debug:DebugTag.Info="[WP-DISP-SUBTITLE] Dispatch Console Usage Summary" />
+                </StackPanel>
 
-            <Border Grid.Column="2"
-                    Background="{Binding WindowHeaderBadgeBg}"
-                    BorderBrush="{Binding WindowHeaderBadgeBorder}"
-                    BorderThickness="1"
-                    CornerRadius="0"
-                    Padding="8,3"
-                    VerticalAlignment="Top">
-                <TextBlock Text="{Binding WindowHeaderBadgeText}"
-                           FontFamily="Consolas"
-                           FontSize="10"
-                           FontWeight="Bold"
-                           Foreground="{Binding WindowHeaderBadgeBrush}" />
-            </Border>
-        </Grid>
+                <Border Grid.Column="2"
+                        Background="{Binding WindowHeaderBadgeBg}"
+                        BorderBrush="{Binding WindowHeaderBadgeBorder}"
+                        BorderThickness="1"
+                        CornerRadius="0"
+                        Padding="8,3"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WindowHeaderBadgeText}"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               Foreground="{Binding WindowHeaderBadgeBrush}" />
+                </Border>
+            </Grid>
+        </Border>
 
         <!-- ROW 1: UNIFIED LIVE WORK TICKET SURFACE -->
         <ScrollViewer x:Name="WP_DISP_SCROLL"
@@ -67,7 +69,7 @@
         </ScrollViewer>
 
         <!-- ROW 2: CLEAN DECLUTTERED PINNED FOOTER (CANCEL / PROCEED) -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" Padding="0,11,0,0" Margin="0,11,0,0">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button x:Name="WP_DISP_CANCEL_BTN"
                         Content="CANCEL"

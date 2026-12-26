@@ -25,22 +25,19 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: HEADER -->
-        <StackPanel x:Name="WP_INSPDLG_HEADER" Grid.Row="0" Margin="0,0,0,10"
-                    debug:DebugTag.Info="[WP-INSPDLG-HEADER] Inspection Tracker Dialog Header">
-            <TextBlock x:Name="WP_INSPDLG_TITLE"
-                       Text="NEW INSPECTION / TEST TRACKER"
-                       FontSize="15"
-                       FontWeight="Bold"
-                       Foreground="{DynamicResource ScadaNominalBrush}"
-                       debug:DebugTag.Info="[WP-INSPDLG-TITLE] Add or Edit Tracker Header Title" />
-            <TextBlock x:Name="WP_INSPDLG_SUBTITLE"
-                       Text="Create an operator tracking reminder for any plant location or recurring inspection (no alerts generated)."
-                       FontSize="11"
-                       Foreground="{DynamicResource ScadaMutedBrush}"
-                       Margin="0,3,0,0"
-                       TextWrapping="Wrap"
-                       debug:DebugTag.Info="[WP-INSPDLG-SUBTITLE] Custom Inspection Tracker Guidance" />
-        </StackPanel>
+        <Border x:Name="WP_INSPDLG_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                debug:DebugTag.Info="[WP-INSPDLG-HEADER] Inspection Tracker Dialog Header">
+            <StackPanel>
+                <TextBlock x:Name="WP_INSPDLG_TITLE"
+                           Text="NEW INSPECTION / TEST TRACKER"
+                           Style="{StaticResource ScadaWindowTitleTextStyle}"
+                           debug:DebugTag.Info="[WP-INSPDLG-TITLE] Add or Edit Tracker Header Title" />
+                <TextBlock x:Name="WP_INSPDLG_SUBTITLE"
+                           Text="Create an operator tracking reminder for any plant location or recurring inspection (no alerts generated)."
+                           Style="{StaticResource ScadaWindowSubtitleTextStyle}"
+                           debug:DebugTag.Info="[WP-INSPDLG-SUBTITLE] Custom Inspection Tracker Guidance" />
+            </StackPanel>
+        </Border>
 
         <!-- ROW 1: BODY -->
         <ScrollViewer x:Name="WP_INSPDLG_SCROLL"
@@ -111,9 +108,7 @@
                     <StackPanel>
                         <!-- LOCATION -->
                         <TextBlock Text="LOCATION / TARGET ASSET"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ScadaMutedBrush}"
+                                   Style="{StaticResource ScadaFieldLabelTextStyle}"
                                    Margin="0,0,0,5" />
                         <ComboBox x:Name="WP_INSPDLG_LOCATION_COMBO"
                                   DisplayMemberPath="DisplayLabel"
@@ -133,9 +128,7 @@
 
                         <!-- LINKED DISPATCH WORK ORDER TEMPLATE -->
                         <TextBlock Text="LINKED DISPATCH WORK ORDER (OPTIONAL, AUTO-RESETS LAST TEST ON COMPLETION)"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ScadaMutedBrush}"
+                                   Style="{StaticResource ScadaFieldLabelTextStyle}"
                                    Margin="0,2,0,5" />
                         <ComboBox x:Name="WP_INSPDLG_TEMPLATE_COMBO"
                                   DisplayMemberPath="DisplayLabel"
@@ -145,15 +138,13 @@
 
                         <!-- DESCRIPTION -->
                         <TextBlock Text="DESCRIPTION"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ScadaMutedBrush}"
+                                   Style="{StaticResource ScadaFieldLabelTextStyle}"
                                    Margin="0,0,0,5" />
                         <TextBox x:Name="WP_INSPDLG_DESC_BOX"
                                  MaxLength="120"
                                  Background="{DynamicResource ScadaWellBrush}"
                                  Foreground="{DynamicResource ScadaTextBrush}"
-                                 CaretBrush="{DynamicResource ScadaNominalBrush}"
+                                 CaretBrush="{DynamicResource ScadaTextBrush}"
                                  BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                  Padding="8,6"
                                  FontFamily="Consolas"
@@ -164,9 +155,7 @@
 
                         <!-- TYPE CHOICE GROUP -->
                         <TextBlock Text="TYPE"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ScadaMutedBrush}"
+                                   Style="{StaticResource ScadaFieldLabelTextStyle}"
                                    Margin="0,0,0,5" />
                         <UniformGrid Columns="3" Margin="0,0,0,10">
                             <Button x:Name="WP_INSPDLG_TYPE_SAFETY"
@@ -206,9 +195,7 @@
 
                         <!-- INTERVAL DAYS + PRESETS -->
                         <TextBlock Text="TEST / INSPECTION INTERVAL (DAYS)"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ScadaMutedBrush}"
+                                   Style="{StaticResource ScadaFieldLabelTextStyle}"
                                    Margin="0,0,0,5" />
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
@@ -222,7 +209,7 @@
                                      MaxLength="4"
                                      Background="{DynamicResource ScadaWellBrush}"
                                      Foreground="{DynamicResource ScadaTextBrush}"
-                                     CaretBrush="{DynamicResource ScadaNominalBrush}"
+                                     CaretBrush="{DynamicResource ScadaTextBrush}"
                                      BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                      Padding="8,5"
                                      FontFamily="Consolas"
@@ -243,9 +230,7 @@
                         <!-- INITIAL BASELINE (ADD MODE ONLY) -->
                         <StackPanel x:Name="WP_INSPDLG_BASELINE_SECTION" Margin="0,0,0,10">
                             <TextBlock Text="INITIAL TEST STATUS"
-                                       FontSize="10.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource ScadaMutedBrush}"
+                                       Style="{StaticResource ScadaFieldLabelTextStyle}"
                                        Margin="0,0,0,5" />
                             <UniformGrid Columns="2">
                                 <Button x:Name="WP_INSPDLG_BASE_TODAY"
@@ -273,9 +258,7 @@
 
                         <!-- OPTIONAL NOTES -->
                         <TextBlock Text="OPERATOR NOTES (OPTIONAL, PRE-FILLED INTO DISPATCH)"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ScadaMutedBrush}"
+                                   Style="{StaticResource ScadaFieldLabelTextStyle}"
                                    Margin="0,0,0,5" />
                         <TextBox x:Name="WP_INSPDLG_NOTES_BOX"
                                  MinHeight="56"
@@ -286,7 +269,7 @@
                                  HorizontalScrollBarVisibility="Disabled"
                                  Background="{DynamicResource ScadaWellBrush}"
                                  Foreground="{DynamicResource ScadaTextBrush}"
-                                 CaretBrush="{DynamicResource ScadaNominalBrush}"
+                                 CaretBrush="{DynamicResource ScadaTextBrush}"
                                  BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                  Padding="8,6"
                                  FontFamily="Consolas"
@@ -308,7 +291,7 @@
         </ScrollViewer>
 
         <!-- ROW 2: PINNED FOOTER -->
-        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

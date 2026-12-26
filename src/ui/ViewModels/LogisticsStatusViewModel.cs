@@ -5,6 +5,7 @@ using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -54,8 +55,8 @@ public sealed class PartsShipmentRowViewModel : ObservableBase
             : $"IN TRANSIT • {DeliveryTicksRemaining / 60.0:F1}h ETA");
 
     public Brush StatusBrush => Arrived
-        ? Freeze(Color.FromRgb(45, 212, 191))
-        : (Expedited ? Freeze(Color.FromRgb(56, 189, 248)) : Freeze(Color.FromRgb(250, 204, 21)));
+        ? ScadaThemeManager.CurrentPalette.AccentNominal
+        : (Expedited ? ScadaThemeManager.CurrentPalette.AccentInfo : ScadaThemeManager.CurrentPalette.AccentWarn);
 
     public string ExpediteButtonLabel => Arrived
         ? "Delivered"
@@ -102,10 +103,10 @@ public sealed class CraneBookingRowViewModel
 
     public Brush StatusBrush => Status switch
     {
-        CraneBookingStatus.READY or CraneBookingStatus.LIFTING => Freeze(Color.FromRgb(45, 212, 191)),
-        CraneBookingStatus.WEATHER_STANDBY => Freeze(Color.FromRgb(244, 63, 94)),
-        CraneBookingStatus.MOBILIZING => Freeze(Color.FromRgb(56, 189, 248)),
-        _ => Freeze(Color.FromRgb(148, 163, 184))
+        CraneBookingStatus.READY or CraneBookingStatus.LIFTING => ScadaThemeManager.CurrentPalette.AccentNominal,
+        CraneBookingStatus.WEATHER_STANDBY => ScadaThemeManager.CurrentPalette.AccentCrit,
+        CraneBookingStatus.MOBILIZING => ScadaThemeManager.CurrentPalette.AccentInfo,
+        _ => ScadaThemeManager.CurrentPalette.TextMuted
     };
 
     public string StandbyRateDisplay => $"${DailyStandbyRateUsd:N0}/day";
@@ -154,12 +155,12 @@ public sealed class LogisticsStatusViewModel : ObservableBase
         if (weather.CraneMobilizationAllowed)
         {
             WindWindowSummary = $"LIFT WINDOW OPEN • {liftAsset} Safe ({weather.FreeStreamWindSpeedMps:F1} m/s wind)";
-            WindWindowBrush = Freeze(Color.FromRgb(45, 212, 191));
+            WindWindowBrush = ScadaThemeManager.CurrentPalette.AccentNominal;
         }
         else
         {
             WindWindowSummary = $"WEATHER STANDBY HOLD • {liftAsset} Blocked ({weather.FreeStreamWindSpeedMps:F1} m/s wind) • Standby Fees Accruing";
-            WindWindowBrush = Freeze(Color.FromRgb(244, 63, 94));
+            WindWindowBrush = ScadaThemeManager.CurrentPalette.AccentCrit;
         }
 
         var shipments = snap.WorkEmergency.SafePartsShipments;
