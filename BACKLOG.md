@@ -13,8 +13,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 - **Foundational Architecture Refactor (Execute First):** `BL-135` (Phase 1 Sensor Descriptors -> Phase 2 Compile-Time `*InternalState` Firewall -> Phase 3 Canonical Sub-Records & Lockout Bitmask) is a prerequisite ahead of Sensors/Dashboards (`BL-094` → `BL-099`), Aux Power/Blackout (`BL-120`, `BL-127`, `BL-133`), Wind Dynamics (`BL-136`), Cooling/Mimic (`BL-137` → `BL-138`), and Yaw/Bearings/Burnout (`BL-134`, `BL-111`, `BL-112`, `BL-114`).
 - **Wind, Weather & Event/Wrench Parity:** `BL-135` → `BL-136` (Wind Dynamics Subsystem, Boundary Transitions & Weather/Chaos Refactor) → `BL-088` (Full Event & Wrench Catalog Parity Audit); also enriches `BL-134` & `BL-111` yaw dynamics.
-- **Turbine Cooling, Mimic & Detail Console:** `BL-135` → `BL-137` (Multi-Loop Turbine Cooling, Subcomponent Controls/Sensors/Jobs & Model-Authentic CoolerTops) → `BL-138` (Static 2.5D Model-Unique Turbine Mimic, Persistent Wall of Gauges & Split Sub-Pages; Phase 1 mock-ups can begin anytime).
-- **Workforce, Maintenance & Turbine Wear:** `BL-135` → `BL-134` (Realistic Yaw Slew & Alignment) → `BL-111` (Yaw Brake/Motor, after `BL-110`) · `BL-110` (Crew Experience & Recruitment) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` (Turbine Bearings); `BL-108` (Economy/Contracts) shares payroll/OpEx tuning.
+- **Turbine Cooling, Mimic & Detail Console:** `BL-157` (Master Stair-Step Campaign: `BL-138` Phase 1 Mock-Up with `[PLACEHOLDER]` future slots → `BL-134` → `BL-111` → `BL-138` Phase 2 WPF Mimic Console) · `BL-135` → `BL-137` (Multi-Loop Turbine Cooling, Subcomponent Controls/Sensors/Jobs & Model-Authentic CoolerTops, slotting cleanly into `BL-138`'s Cooling sub-page).
+- **Workforce, Maintenance & Turbine Wear:** `BL-157` (`BL-135` → `BL-134` Realistic Yaw Slew & Alignment → `BL-111` Core Yaw Brake/Motor, decoupled ahead of `BL-110`) · `BL-110` (Crew Experience & Recruitment, including deferred `BL-111` botched-caliper drag hook) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` (Turbine Bearings); `BL-108` (Economy/Contracts) shares payroll/OpEx tuning.
 - **Blackout, Switchyard & Diesel Aux:** `BL-107` (HV Breaker Timing/Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-135` → `BL-120` (`UPS-001` Breaker & LOTO) ↔ `BL-127` (Zero-Crew `AUX-403` Dark-Blackout Recovery) ↔ `BL-133` (Buildable `UPS-001`/`ATS-001`/`GEN-001`, Sensor-Verified Control Power & 3-Mode Controls).
 - **Alarms, Sensors & Dashboards:** `BL-115` (Sensor Matrix Cascading Filters & `GEN-001` Parity) → `BL-116` (Diesel Sensors) · `BL-093` (Alarm Cards Mock-up) + `BL-135` → `BL-094` (`SensorDetailWindow`) → `BL-099` (Custom Dashboards) + `BL-098` (`TurbineDetailWindow` Tabs).
 - **UI Walkthrough & Help Parity:** `BL-090` (Tooltip Revisit) · `BL-083` (`HOLD`: Help Hub — keep XAML `x:Name` & `UiWalkthroughCatalog` parity across `BL-138` and other console updates).
@@ -28,10 +28,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (26)
+## 📋 Planned (27)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-157`](docs/backlog/BL-157.md) | 🔵 Medium | High | **Master Campaign: Stair-Step Rollout of Yaw Kinematics (BL-134), Yaw Brake/Motor (BL-111) & 2.5D Mimic Console (BL-138)** | Deps: `BL-134`, `BL-111`, `BL-138` |
 | [`BL-156`](docs/backlog/BL-156.md) | 🔵 Medium | Medium | **Standardize Existing Tier-4 Sensor Display Names to Format A** | Deps: `BL-094` ✅ |
 | [`BL-155`](docs/backlog/BL-155.md) | ⚪ Low | Medium | **Dynamic ATS / Station Auxiliary Bus Load Aggregation (HVAC, Heaters, Cooling & Float Charge)** | — |
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** | — |
@@ -41,14 +42,14 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Medium | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** | Deps: `BL-151` |
 | [`BL-146`](docs/backlog/BL-146.md) | 🔵 Medium | Medium | **Refactor Fleet Policies & Blade Pitch Manager Console (GlobalFeatheringWindow UX, Layout & Walkthrough Parity)** | — |
 | [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** | — |
-| [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2.5D Model-Unique Turbine Rendered Mimic, Persistent Wall of Gauges & Split Turbine Detail Sub-Pages (Mock-Ups First)** | Deps: `BL-137` |
+| [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2.5D Model-Unique Turbine Rendered Mimic, Persistent Wall of Gauges & Split Turbine Detail Sub-Pages (Mock-Ups First)** | — |
 | [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** | Deps: `BL-135` ✅ |
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** | Deps: `BL-135` ✅ |
 | [`BL-134`](docs/backlog/BL-134.md) | 🔵 Medium | Medium | **Realistic Turbine Yaw Slew, Active Untwist Rotation & Pre-Start Wind-Envelope Alignment** | Deps: `BL-135` ✅ |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
 | [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** | Deps: `BL-135` ✅ |
 | [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** | Deps: `BL-135` ✅ |
-| [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** | Deps: `BL-110`, `BL-135` ✅ |
+| [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** | Deps: `BL-134`, `BL-135` ✅ |
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
