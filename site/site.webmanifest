@@ -2,16 +2,11 @@
   "name": "WindPark SCADA Simulation",
   "short_name": "WindPark",
   "description": "Realistic utility-scale wind power plant SCADA simulation for Windows 11.",
-  "start_url": "./",
+  "start_url": "/",
   "display": "browser",
-  "background_color": "#0b1016",
-  "theme_color": "#0b1016",
+  "background_color": "#121519",
+  "theme_color": "#121519",
   "icons": [
-    {
-      "src": "assets/images/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    },
     {
       "src": "assets/images/icon-192.png",
       "sizes": "192x192",

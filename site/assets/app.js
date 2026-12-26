@@ -1,26 +1,88 @@
-/* WindPark Promotional Sheet: Progressive Interactive Controls (Tabs & Lightbox) */
+/* WindPark (windparksim.com): Lightweight Vanilla JS Interactions */
 
 (function () {
   "use strict";
 
-  // 1. Interactive Control-Room Dialog Tabs
-  const tabList = document.querySelector("[data-showcase-tabs]");
-  if (tabList) {
-    const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
-    const panels = Array.from(document.querySelectorAll("[data-showcase-panel]"));
+  // 1. Accessible Header Dropdown ("Explore") & Mobile Drawer
+  const dropButtons = Array.from(document.querySelectorAll("[data-dropdown-toggle]"));
 
-    function activateTab(nextTab, moveFocus) {
-      tabs.forEach(function (tab) {
-        const isSelected = tab === nextTab;
-        tab.setAttribute("aria-selected", isSelected ? "true" : "false");
-        tab.setAttribute("tabindex", isSelected ? "0" : "-1");
+  function closeAllDropdowns() {
+    dropButtons.forEach(function (btn) {
+      const id = btn.getAttribute("aria-controls");
+      const panel = id ? document.getElementById(id) : null;
+      btn.setAttribute("aria-expanded", "false");
+      if (panel) {
+        panel.hidden = true;
+      }
+    });
+  }
+
+  dropButtons.forEach(function (btn) {
+    const id = btn.getAttribute("aria-controls");
+    const panel = id ? document.getElementById(id) : null;
+    if (!panel) {
+      return;
+    }
+
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      const willOpen = btn.getAttribute("aria-expanded") !== "true";
+      closeAllDropdowns();
+      btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      panel.hidden = !willOpen;
+    });
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest(".nav-dropdown")) {
+      closeAllDropdowns();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      closeAllDropdowns();
+    }
+  });
+
+  const mobileToggle = document.querySelector("[data-mobile-menu-toggle]");
+  const mobileDrawer = document.getElementById("mobile-drawer");
+  if (mobileToggle && mobileDrawer) {
+    mobileToggle.addEventListener("click", function () {
+      const willOpen = mobileToggle.getAttribute("aria-expanded") !== "true";
+      mobileToggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      mobileDrawer.hidden = !willOpen;
+    });
+  }
+
+  // 2. GTM Download Event Tracking (Direct Windows 11 ZIP Links)
+  document.querySelectorAll("[data-download-zip]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: "download_windows_zip",
+        release_version: "v0.7.3-playtest",
+        link_location: el.getAttribute("data-download-location") || "unknown",
+        file_name: "WindPark-v0.7.3-playtest-win-x64.zip"
       });
+    });
+  });
 
+  // 3. Interactive 5-Stage Horizontal Plant Stepper (Home Page)
+  document.querySelectorAll("[data-stepper]").forEach(function (stepper) {
+    const tabs = Array.from(stepper.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(stepper.querySelectorAll('[role="tabpanel"]'));
+
+    function activate(nextTab, moveFocus) {
+      tabs.forEach(function (tab) {
+        const active = tab === nextTab;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.setAttribute("tabindex", active ? "0" : "-1");
+      });
       const targetId = nextTab.getAttribute("aria-controls");
       panels.forEach(function (panel) {
         panel.hidden = panel.id !== targetId;
       });
-
       if (moveFocus) {
         nextTab.focus();
       }
@@ -28,39 +90,59 @@
 
     tabs.forEach(function (tab, index) {
       tab.addEventListener("click", function () {
-        activateTab(tab, false);
+        activate(tab, false);
       });
-
       tab.addEventListener("keydown", function (event) {
         if (event.key === "ArrowRight") {
           event.preventDefault();
-          activateTab(tabs[(index + 1) % tabs.length], true);
+          activate(tabs[(index + 1) % tabs.length], true);
         } else if (event.key === "ArrowLeft") {
           event.preventDefault();
-          activateTab(tabs[(index - 1 + tabs.length) % tabs.length], true);
+          activate(tabs[(index - 1 + tabs.length) % tabs.length], true);
         } else if (event.key === "Home") {
           event.preventDefault();
-          activateTab(tabs[0], true);
+          activate(tabs[0], true);
         } else if (event.key === "End") {
           event.preventDefault();
-          activateTab(tabs[tabs.length - 1], true);
+          activate(tabs[tabs.length - 1], true);
         }
       });
     });
 
-    document.querySelectorAll("[data-showcase-step]").forEach(function (btn) {
+    stepper.querySelectorAll("[data-stepper-step]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        const dir = Number(btn.getAttribute("data-showcase-step")) || 1;
-        const currentIndex = tabs.findIndex(function (t) {
+        const dir = Number(btn.getAttribute("data-stepper-step")) || 1;
+        const current = tabs.findIndex(function (t) {
           return t.getAttribute("aria-selected") === "true";
         });
-        const nextIndex = (currentIndex + dir + tabs.length) % tabs.length;
-        activateTab(tabs[nextIndex], false);
+        activate(tabs[(current + dir + tabs.length) % tabs.length], false);
       });
     });
-  }
+  });
 
-  // 2. Live Feature List Search Filter (features.html)
+  // 4. Interactive Graphite Dark vs. Light Mode Comparison Slider (more.html)
+  document.querySelectorAll("[data-theme-compare]").forEach(function (compare) {
+    const overlay = compare.querySelector("[data-compare-overlay]");
+    const handle = compare.querySelector("[data-compare-handle]");
+    const range = compare.querySelector("[data-compare-range]");
+    if (!overlay || !handle || !range) {
+      return;
+    }
+
+    function setPercent(pct) {
+      const clamped = Math.max(4, Math.min(96, pct));
+      overlay.style.clipPath = "inset(0 " + (100 - clamped) + "% 0 0)";
+      handle.style.left = clamped + "%";
+      range.value = String(Math.round(clamped));
+    }
+
+    range.addEventListener("input", function () {
+      setPercent(Number(range.value));
+    });
+    setPercent(Number(range.value) || 50);
+  });
+
+  // 5. Client-Side Search & Filter (features.html Spec Index)
   const featureSearch = document.querySelector("[data-feature-search]");
   if (featureSearch) {
     const zones = Array.from(document.querySelectorAll("[data-feature-zone]"));
@@ -69,49 +151,97 @@
     const emptyState = document.querySelector("[data-feature-empty]");
     const clearBtn = document.querySelector("[data-feature-clear]");
 
-    function applyFilter() {
+    function applyFeatureFilter() {
       const q = featureSearch.value.trim().toLowerCase();
-      let visibleCards = 0;
+      let visible = 0;
 
       zones.forEach(function (zone) {
         const cards = Array.from(zone.querySelectorAll("[data-feature-card]"));
-        let zoneVisible = 0;
+        const zoneTitle = (zone.getAttribute("data-zone-title") || "").toLowerCase();
+        let zoneCount = 0;
         cards.forEach(function (card) {
-          const match = !q || card.textContent.toLowerCase().indexOf(q) !== -1 || zone.getAttribute("data-zone-title").toLowerCase().indexOf(q) !== -1;
+          const match = !q || card.textContent.toLowerCase().indexOf(q) !== -1 || zoneTitle.indexOf(q) !== -1;
           card.hidden = !match;
           if (match) {
-            zoneVisible += 1;
-            visibleCards += 1;
+            zoneCount += 1;
+            visible += 1;
           }
         });
-        zone.hidden = zoneVisible === 0;
+        zone.hidden = zoneCount === 0;
       });
 
       if (countLabel) {
         countLabel.textContent = q
-          ? "Showing " + visibleCards + " of " + allCards.length + " feature groups"
-          : allCards.length + " feature groups across " + zones.length + " UI sections";
+          ? "Showing " + visible + " of " + allCards.length + " capabilities"
+          : allCards.length + " capabilities across " + zones.length + " domains";
       }
       if (emptyState) {
-        emptyState.hidden = visibleCards > 0;
+        emptyState.hidden = visible > 0;
       }
       if (clearBtn) {
         clearBtn.hidden = !q;
       }
     }
 
-    featureSearch.addEventListener("input", applyFilter);
+    featureSearch.addEventListener("input", applyFeatureFilter);
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
         featureSearch.value = "";
-        applyFilter();
+        applyFeatureFilter();
         featureSearch.focus();
       });
     }
-    applyFilter();
+    applyFeatureFilter();
   }
 
-  // 3. Full-Resolution Screenshot Lightbox
+  // 6. Client-Side Search & Category Chips (learn.html Field Guide Glossary)
+  const glossarySearch = document.querySelector("[data-glossary-search]");
+  const glossaryChips = Array.from(document.querySelectorAll("[data-glossary-chip]"));
+  if (glossarySearch || glossaryChips.length > 0) {
+    const terms = Array.from(document.querySelectorAll("[data-glossary-term]"));
+    const countLabel = document.querySelector("[data-glossary-count]");
+    const emptyState = document.querySelector("[data-glossary-empty]");
+    let activeCat = "ALL";
+
+    function applyGlossaryFilter() {
+      const q = glossarySearch ? glossarySearch.value.trim().toLowerCase() : "";
+      let visible = 0;
+
+      terms.forEach(function (card) {
+        const cat = card.getAttribute("data-glossary-cat") || "";
+        const catOk = activeCat === "ALL" || cat === activeCat;
+        const textOk = !q || card.textContent.toLowerCase().indexOf(q) !== -1;
+        const show = catOk && textOk;
+        card.hidden = !show;
+        if (show) {
+          visible += 1;
+        }
+      });
+
+      if (countLabel) {
+        countLabel.textContent = visible + " of " + terms.length + " terms";
+      }
+      if (emptyState) {
+        emptyState.hidden = visible > 0;
+      }
+    }
+
+    if (glossarySearch) {
+      glossarySearch.addEventListener("input", applyGlossaryFilter);
+    }
+    glossaryChips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        activeCat = chip.getAttribute("data-glossary-chip") || "ALL";
+        glossaryChips.forEach(function (c) {
+          c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+        });
+        applyGlossaryFilter();
+      });
+    });
+    applyGlossaryFilter();
+  }
+
+  // 7. Full-Resolution Screenshot Lightbox
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
   const lightboxTitle = document.getElementById("lightbox-title");
@@ -131,23 +261,24 @@
 
   triggers.forEach(function (el) {
     const src = el.getAttribute("data-lightbox-src");
-    if (!src) {
+    if (!src || srcToIndex.has(src)) {
       return;
     }
-    if (!srcToIndex.has(src)) {
-      srcToIndex.set(src, gallery.length);
-      gallery.push({
-        src: src,
-        title: el.getAttribute("data-lightbox-title") || "WindPark SCADA Screenshot",
-        caption: el.getAttribute("data-lightbox-caption") || ""
-      });
-    }
+    srcToIndex.set(src, gallery.length);
+    gallery.push({
+      src: src,
+      title: el.getAttribute("data-lightbox-title") || "WindPark SCADA Screenshot",
+      caption: el.getAttribute("data-lightbox-caption") || ""
+    });
   });
 
   let activeIndex = 0;
   let lastFocused = null;
 
   function renderLightbox(index) {
+    if (gallery.length === 0) {
+      return;
+    }
     activeIndex = (index + gallery.length) % gallery.length;
     const item = gallery[activeIndex];
     lightboxImg.src = item.src;
@@ -160,9 +291,8 @@
   }
 
   function openLightbox(src, opener) {
-    const idx = srcToIndex.has(src) ? srcToIndex.get(src) : 0;
     lastFocused = opener || document.activeElement;
-    renderLightbox(idx);
+    renderLightbox(srcToIndex.has(src) ? srcToIndex.get(src) : 0);
     lightbox.hidden = false;
     document.body.style.overflow = "hidden";
     if (lightboxClose) {

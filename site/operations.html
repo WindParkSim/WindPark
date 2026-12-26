@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google tag -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M2J8LC6R"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <title>Resource Management | Dispatch, Crews, Construction &amp; Markets | WindPark</title>
+  <meta name="description" content="Explore how WindPark brings together CMMS dispatch, field crew fatigue and safety, linked work orders, capital construction, financial P&amp;L ledgers, and 24-hour wholesale electricity market forecasts.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/operations.html">
+  <meta property="og:title" content="Resource Management: Dispatch, Crews, Construction &amp; Markets | WindPark">
+  <meta property="og:description" content="Manage the people, spare parts, capital projects, and volatile power markets behind a utility-scale wind power plant.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/operations.html">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://windparksim.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Resource Management", "item": "https://windparksim.com/operations.html" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="WindPark Home">
+        <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="operations.html" aria-current="page"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="regions.html">Regions</a>
+        <a class="nav-link" href="learn.html">Field Guide</a>
+        <a class="nav-link" href="features.html">Spec Index</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="systems.html">Systems Detail</a>
+          <a href="operations.html" aria-current="page">Resource Management</a>
+          <a href="troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="regions.html">8 US Operating Regions</a>
+          <a href="learn.html">Wind &amp; SCADA Field Guide</a>
+          <a href="features.html">System Spec Index</a>
+          <a href="about.html">About &amp; Security</a>
+          <a href="download.html">Install &amp; Verification Guide</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.7.3-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero band--dark">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">WindPark</a><span aria-hidden="true">/</span><span>Resource Management</span>
+        </nav>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>People, Projects &amp; Grid Economics</span></div>
+        <h1>Running a Plant Takes Skilled People, Smart Capital, and Good Timing.</h1>
+        <p class="page-lead">
+          Keeping turbines healthy is only half the job. Great operators coordinate field crews, balance fatigue and safety holds, order cranes and spare parts ahead of storm seasons, reinvest revenue into expansion, and read volatile 24-hour power markets.
+        </p>
+        <div class="jump-bar">
+          <a class="jump-pill" href="#dispatch">01 // Dispatch &amp; CMMS</a>
+          <a class="jump-pill" href="#crews">02 // Crews &amp; Logistics</a>
+          <a class="jump-pill" href="#workorders">03 // Work Orders</a>
+          <a class="jump-pill" href="#construction">04 // Construction &amp; Repowering</a>
+          <a class="jump-pill" href="#finance">05 // Financials &amp; Markets</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dispatch & CMMS (Light) -->
+    <section class="section band--light" id="dispatch">
+      <div class="container">
+        <div class="narrative-row">
+          <div class="narrative-media">
+            <div class="shot-frame">
+              <div class="shot-bar">
+                <span class="shot-bar-label"><span class="pill pill--accent">CMMS</span><span>DISPATCH &amp; TICKETING CONSOLE (CTRL+D)</span></span>
+                <span>Click to zoom</span>
+              </div>
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="Unified CMMS Dispatch & Ticketing Console" data-lightbox-caption="Select a 4-tier asset target, standardized job template, and responder pool (Plant Workforce, External Contractors, or 911/USCG) with a live ticket preview.">
+                <img src="assets/images/dialog-dispatch-cmms.webp" alt="WindPark CMMS Dispatch and Ticketing console showing job templates and live ticket preview." width="1084" height="781">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="narrative-copy">
+            <span class="section-index">01 // Dispatch &amp; CMMS</span>
+            <h2>Unified Work Tickets Built for Real Field Decisions</h2>
+            <p>
+              No technician steps into a 300-foot tower on a whim. WindPark models a real Computerized Maintenance Management System (CMMS) dispatch flow: pick the exact facility asset or controller, choose a standardized repair or inspection template, select who is responding, and review estimated cost, stamina impact, and required safety isolation before you hit send.
+            </p>
+            <ul class="check-list">
+              <li><strong>Three Responder Pools:</strong> Assign salaried plant crews, call in specialist OEM contractors or cranes, or dispatch local 911 fire, EMS, police, or USCG units.</li>
+              <li><strong>Live Ticket Preview:</strong> Check LOTO requirements, weather access gates, and crew availability side by side before committing a dispatch.</li>
+              <li><strong>Pinned Emergency Deck:</strong> Launch routine CMMS tickets or emergency 911 calls straight from the right rail during busy shifts.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Crews & Logistics (Dark) -->
+    <section class="section band--dark" id="crews">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-index">02 // Field Crews &amp; Logistics</span>
+          <h2>Take Care of the People Running Your Plant.</h2>
+          <p>
+            Your technicians are finite, real-world resources with shift stamina, qualifications, and recovery time. Push crews through back-to-back climbs without rest and watch fatigue slow work orders and raise safety risk.
+          </p>
+        </div>
+
+        <div class="photo-grid-3">
+          <article class="photo-card">
+            <div class="shot-bar">
+              <span class="shot-bar-label"><span class="pill pill--nominal">ROSTER</span><span>CREW RESOURCE STATUS</span></span>
+            </div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-crew-status.webp" data-lightbox-title="Crew & Emergency Resource Status Report" data-lightbox-caption="Monitor Plant Field Crews, External Contractors, and 911/USCG responders with 7-day load sparklines, stamina bars, and inline rest controls.">
+              <img src="assets/images/dialog-crew-status.webp" alt="WindPark Crew Resource Status window with KPI strip and 3-tab responder tables." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>Workforce Roster &amp; Load</h3>
+              <p>Track Plant Field Crews, External Contractors, and Emergency Responders with 7-day utilization sparklines and one-click rest actions.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
+            <div class="shot-bar">
+              <span class="shot-bar-label"><span class="pill pill--accent">DETAIL</span><span>INDIVIDUAL CREW PROFILE</span></span>
+            </div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-crew-detail.webp" data-lightbox-title="Individual Field Crew Detail" data-lightbox-caption="Inspect stamina trends, active work-order assignments, and individual crew rest status.">
+              <img src="assets/images/dialog-crew-detail.webp" alt="WindPark Crew Detail inspector window showing crew stamina and active assignment." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>Fatigue &amp; Active Tasks</h3>
+              <p>Drill into any crew to check stamina, current assignment, site transit, and whether they are ready for the next high-voltage callout.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
+            <div class="shot-bar">
+              <span class="shot-bar-label"><span class="pill pill--warning">PARTS</span><span>LOGISTICS &amp; CRANES</span></span>
+            </div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-logistics-status.webp" data-lightbox-title="Logistics, Cranes & Spares Status" data-lightbox-caption="Track heavy crane bookings, component spare inventories, lead times, and active shipments across your plant.">
+              <img src="assets/images/dialog-logistics-status.webp" alt="WindPark Logistics, Cranes and Spares status window." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>Cranes, Vessels &amp; Spares</h3>
+              <p>Major gearbox swaps and blade repairs do not happen instantaneously. Track spare stock, lead times, heavy cranes, and offshore vessels.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Work Orders (Light) -->
+    <section class="section band--light" id="workorders">
+      <div class="container">
+        <div class="narrative-row narrative-row--reverse">
+          <div class="narrative-media">
+            <div class="shot-frame">
+              <div class="shot-bar">
+                <span class="shot-bar-label"><span class="pill pill--loto">TICKET</span><span>WORK ORDER DETAIL &amp; LINKED TICKETS</span></span>
+                <span>Click to zoom</span>
+              </div>
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-work-order-detail.webp" data-lightbox-title="Work Order Detail & Linked Tickets" data-lightbox-caption="Track live responder status, safety and weather holds, editable shift notes, and reciprocal parent/child linked work orders.">
+                <img src="assets/images/dialog-work-order-detail.webp" alt="WindPark Work Order Detail ticket view displaying status, holds, notes, and linked orders." width="1084" height="781" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="narrative-copy">
+            <span class="section-index">03 // Work Orders &amp; Holds</span>
+            <h2>Every Repair Tells a Story Across Shifts</h2>
+            <p>
+              Real maintenance rarely wraps up in a single click. Work orders progress from dispatch through transit, safety clearance holds, active repair, and close-out verification. When high winds ground a crane, an electrical breaker awaits LOTO isolation, or a crew finds a secondary issue mid-repair, the ticket records it clearly.
+            </p>
+            <ul class="check-list">
+              <li><strong>Safety &amp; Weather Holds:</strong> Crews refuse to climb in lightning or work inside energized gear without proper isolation.</li>
+              <li><strong>Linked Parent / Child Tickets:</strong> Connect related fault investigations, inspections, and follow-up repairs cleanly.</li>
+              <li><strong>Editable Shift Notes:</strong> Leave plain-English operational handoff notes for yourself as days roll forward.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Construction & Repowering (Dark) -->
+    <section class="section band--dark" id="construction">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-index">04 // Construction, Repowering &amp; Upgrades</span>
+          <h2>Turn Hard-Earned Cash Into Utility-Scale Growth.</h2>
+          <p>
+            Expand collector feeders, build out substation capacity tiers, drop in fresh modular battery racks, repower tired legacy pads with salvage credits, or browse over fifty real-world infrastructure upgrades.
+          </p>
+        </div>
+
+        <div class="photo-grid-3">
+          <article class="photo-card">
+            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--accent">HUB</span><span>CONSTRUCTION &amp; RETROFITS</span></span></div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-expansion-buildout.webp" data-lightbox-title="Unified Construction, Infrastructure & Upgrades Hub" data-lightbox-caption="Tabbed console covering Substation Tiers, BESS bays, Turbine pads, Workforce gear, Plant equipment, and active construction progress.">
+              <img src="assets/images/dialog-expansion-buildout.webp" alt="WindPark Unified Construction and Upgrades Hub." width="1224" height="741" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>System-Tabbed Construction Hub</h3>
+              <p>Manage Substation Tiers, BESS bays, new turbine pads, and fleet-wide retrofit matrices from one organized hub.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
+            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--purple">STEPPER</span><span>REPOWERING WALKTHROUGH</span></span></div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-turbine-repowering.webp" data-lightbox-title="3-Step New Project Walkthrough (Turbine Repowering)" data-lightbox-caption="Guided Select, Configure, and Review steps displaying condition-based salvage credits and net CAPEX comparison.">
+              <img src="assets/images/dialog-turbine-repowering.webp" alt="WindPark 3-step Turbine Repowering project walkthrough showing salvage credit and net cost." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>Guided Repowering Walkthrough</h3>
+              <p>Swap older units for modern turbines with condition-based salvage credits, LOTO safety checks, and clear CAPEX previews.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
+            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--nominal">CATALOG</span><span>50+ PROJECT CATALOG</span></span></div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-project-catalog.webp" data-lightbox-title="Searchable Project & Upgrade Catalog Browser" data-lightbox-caption="Filter and inspect every substation, BESS, turbine, workforce, plant, and HQ upgrade with full engineering specs.">
+              <img src="assets/images/dialog-project-catalog.webp" alt="WindPark 52-item searchable project and upgrade catalog browser." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>Full Upgrade Catalog</h3>
+              <p>Browse cooling upgrades, BESS off-gas arrays, leading-edge blade protection, utility UTVs, wildlife deterrents, and security kits.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Financials & Market Forecast (Light) -->
+    <section class="section band--light" id="finance">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-index">05 // Financials &amp; 24-Hour Market Forecast</span>
+          <h2>Discover Why Timing Matters as Much as Wind Speed.</h2>
+          <p>
+            A megawatt generated during an evening demand surge can earn far more than the exact same megawatt produced at 3:00 AM, when surplus wind sometimes pushes wholesale Locational Marginal Pricing (LMP) below zero.
+          </p>
+        </div>
+
+        <div class="photo-grid-2">
+          <article class="photo-card">
+            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--warning">NEGATIVE LMP</span><span>24-HOUR MARKET FORECAST</span></span></div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/market-24h-forecast.webp" data-lightbox-title="24-Hour Grid Market & Negative Pricing Forecast" data-lightbox-caption="Spot LMP curves, PPA split, negative overnight pricing warnings, and suggested maintenance windows.">
+              <img src="assets/images/market-24h-forecast.webp" alt="WindPark 24-Hour Grid Market and Forecast dashboard showing negative overnight pricing." width="1904" height="1041" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>24-Hour Wholesale Spot &amp; Demand Forecast</h3>
+              <p>Plan BESS charging, economic curtailment floors, and preventive maintenance outages around upcoming price troughs and peak hours.</p>
+            </div>
+          </article>
+
+          <article class="photo-card">
+            <div class="shot-bar"><span class="shot-bar-label"><span class="pill pill--nominal">LEDGER</span><span>DAILY P&amp;L &amp; LOST-MWh</span></span></div>
+            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-financial-ledger.webp" data-lightbox-title="Financial Ledger & Lost-MWh Attribution" data-lightbox-caption="Daily export MWh, wholesale revenue, payroll, maintenance OpEx, CapEx, regulatory penalties, and six-bucket Lost-MWh attribution.">
+              <img src="assets/images/dialog-financial-ledger.webp" alt="WindPark Financial Ledger and P&amp;L report with six-bucket Lost-MWh attribution." width="1084" height="781" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+            <div class="photo-card-body">
+              <h3>Financial Ledger &amp; Lost-MWh Attribution</h3>
+              <p>Separate unavoidable calm winds from avoidable outages: AGC caps, grid congestion, equipment faults, and LOTO downtime all show up on the ledger.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="next-page-bar" style="margin-top: 44px;">
+          <div>
+            <span>Next Chapter</span>
+            <strong>Troubleshooting: 4-Tier Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</strong>
+          </div>
+          <a class="btn btn-primary" href="troubleshooting.html">Continue to Troubleshooting &rarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html">
+            <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col">
+          <h3>Explore</h3>
+          <ul>
+            <li><a href="index.html">Home Overview</a></li>
+            <li><a href="systems.html">Systems Detail</a></li>
+            <li><a href="operations.html">Resource Management</a></li>
+            <li><a href="troubleshooting.html">Troubleshooting &amp; Events</a></li>
+            <li><a href="more.html">Control Room &amp; More</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Learn &amp; Specs</h3>
+          <ul>
+            <li><a href="regions.html">8 US Operating Regions</a></li>
+            <li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li>
+            <li><a href="features.html">System Spec Index</a></li>
+            <li><a href="download.html">Install &amp; Quick Start</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Project &amp; Safety</h3>
+          <ul>
+            <li><a href="about.html">About WindPark</a></li>
+            <li><a href="about.html#security">Safety &amp; Security</a></li>
+            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li>
+            <li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Community</h3>
+          <ul>
+            <li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+            <li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li>
+            <li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><h2 id="lightbox-title" class="lightbox-title">WindPark Screenshot</h2><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" src="" alt=""></div>
+    </div>
+  </div>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

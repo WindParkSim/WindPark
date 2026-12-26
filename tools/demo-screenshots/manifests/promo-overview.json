@@ -107,7 +107,8 @@
         "promo",
         "crisis",
         "california"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/crisis-california-alarms.webp"
     },
     {
       "id": "promo-virginia-offshore-console",
@@ -133,7 +134,8 @@
         "promo",
         "offshore",
         "virginia"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/offshore-virginia-array.webp"
     },
     {
       "id": "promo-top-control-bar",
@@ -160,7 +162,8 @@
         "website",
         "element",
         "top-bar"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/ui-top-control-bar.webp"
     },
     {
       "id": "promo-scada-alarms-rail",
@@ -186,7 +189,8 @@
         "website",
         "element",
         "alarms"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/ui-scada-alarms-rail.webp"
     },
     {
       "id": "promo-bottom-alarms-history",
@@ -215,7 +219,8 @@
         "website",
         "element",
         "alarms"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/ui-bottom-alarms-history.webp"
     },
     {
       "id": "promo-right-rail-operations",
@@ -244,7 +249,8 @@
         "website",
         "element",
         "right-rail"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/ui-right-rail-operations.webp"
     },
     {
       "id": "promo-bottom-inspections-tab",
@@ -272,7 +278,66 @@
         "website",
         "element",
         "inspections"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/ui-bottom-inspections-tab.webp"
+    },
+    {
+      "id": "promo-scada-overview-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/overview",
+      "filename": "windpark-scada-overview-light.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Matched Light Mode capture of the West Texas day shift console for side-by-side Graphite Dark vs. Light Mode comparison on the website.",
+      "featuredControls": [
+        "Daylight Clinical Palette & High-Contrast Readability",
+        "Matched 2D Site Overview & Turbine Fleet Matrix"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "theme",
+        "light"
+      ],
+      "siteOutputPath": "site/assets/images/hero-scada-overview-light.webp"
+    },
+    {
+      "id": "promo-bottom-sensors-matrix",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/elements",
+      "filename": "ui-bottom-sensors-matrix.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Bottom control-room DataGrid focused on the live 4-tier Physical Sensors Matrix showing full Sensor IDs, cascading filters, parent OT controllers, and live telemetry values.",
+      "featuredControls": [
+        "4-Tier Physical Sensors Matrix & Cascading Filters",
+        "Full Sensor ID Column & Live Polling Status"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "element",
+        "sensors"
+      ],
+      "siteOutputPath": "site/assets/images/ui-bottom-sensors-matrix.webp"
     }
   ]
 }

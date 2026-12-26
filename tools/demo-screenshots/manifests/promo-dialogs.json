@@ -24,7 +24,8 @@
         "promo",
         "dialogs",
         "bess"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-bess-switchgear.webp"
     },
     {
       "id": "dialog-bess-controls",
@@ -47,7 +48,8 @@
         "promo",
         "dialogs",
         "bess"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-bess-controls.webp"
     },
     {
       "id": "dialog-financial-report",
@@ -69,7 +71,8 @@
         "promo",
         "dialogs",
         "finance"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-financial-ledger.webp"
     },
     {
       "id": "dialog-farm-expansion",
@@ -91,7 +94,8 @@
         "promo",
         "dialogs",
         "expansion"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-expansion-buildout.webp"
     },
     {
       "id": "dialog-turbine-repower",
@@ -114,7 +118,8 @@
         "promo",
         "dialogs",
         "repower"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-turbine-repowering.webp"
     },
     {
       "id": "dialog-fleet-supervisory-feathering",
@@ -136,7 +141,8 @@
         "promo",
         "dialogs",
         "fleet"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-fleet-feathering.webp"
     },
     {
       "id": "dialog-alerts-management",
@@ -158,7 +164,8 @@
         "promo",
         "dialogs",
         "alerts"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-alerts-management.webp"
     },
     {
       "id": "dialog-sensor-detail",
@@ -181,7 +188,8 @@
         "promo",
         "dialogs",
         "sensors"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-sensor-detail.webp"
     },
     {
       "id": "dialog-map-selector",
@@ -203,7 +211,8 @@
         "promo",
         "dialogs",
         "maps"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-map-selector.webp"
     },
     {
       "id": "dialog-dispatch-cmms",
@@ -228,7 +237,8 @@
         "promo",
         "dialogs",
         "dispatch"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-dispatch-cmms.webp"
     },
     {
       "id": "dialog-work-order-detail",
@@ -250,7 +260,8 @@
         "promo",
         "dialogs",
         "dispatch"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-work-order-detail.webp"
     },
     {
       "id": "dialog-crew-status",
@@ -273,7 +284,8 @@
         "promo",
         "dialogs",
         "workforce"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-crew-status.webp"
     },
     {
       "id": "dialog-plant-dashboards",
@@ -295,7 +307,8 @@
         "promo",
         "dialogs",
         "dashboards"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-plant-dashboards.webp"
     },
     {
       "id": "dialog-plant-mimic-wallboard",
@@ -318,7 +331,8 @@
         "dialogs",
         "mimic",
         "offshore"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-plant-mimic-wallboard.webp"
     },
     {
       "id": "dialog-project-catalog",
@@ -340,7 +354,8 @@
         "promo",
         "dialogs",
         "expansion"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-project-catalog.webp"
     },
     {
       "id": "dialog-settings-diagnostics",
@@ -363,7 +378,101 @@
         "promo",
         "dialogs",
         "settings"
-      ]
+      ],
+      "siteOutputPath": "site/assets/images/dialog-settings-diagnostics.webp"
+    },
+    {
+      "id": "dialog-ot-controllers",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "ot-controllers-console.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLERS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Tier-3 OT Controllers Console listing supervised PLCs, RTUs, IEDs, I/O modules, PIDS/PACS panels, and OT gateways with live health and child sensor counts.",
+      "featuredControls": [
+        "Supervised Tier-3 PLC/RTU/IED Controller Roster",
+        "Direct Links to Host Assets & Child Sensor Matrix"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "ot-controllers"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-ot-controllers.webp"
+    },
+    {
+      "id": "dialog-crew-detail",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "crew-detail-inspector.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Individual Field Crew Detail console showing current stamina, active work-order assignment, qualifications, shift fatigue history, and rest actions.",
+      "featuredControls": [
+        "Crew Stamina, Qualification & Shift Fatigue Profile",
+        "Active Assignment & Rest Controls"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "workforce"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-crew-detail.webp"
+    },
+    {
+      "id": "dialog-logistics-status",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/dialogs",
+      "filename": "logistics-and-spares-status.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "LOGISTICS_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Logistics, Cranes & Spares Status console tracking heavy crane bookings, component spare inventories, lead times, and active delivery shipments.",
+      "featuredControls": [
+        "Heavy Crane & Specialist Fleet Booking Status",
+        "Spare Parts Inventory & Active Delivery Tracking"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "logistics"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-logistics-status.webp"
+    },
+    {
+      "id": "dialog-settings-audio",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "settings-audio-customization.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "audio"
+      },
+      "description": "Settings & Preferences console on the Audio section displaying annunciator horn volume, alert sound previews, and custom drop-in WAV sound pack controls.",
+      "featuredControls": [
+        "Annunciator Horn Volume & Per-Severity Sound Previews",
+        "Custom Drop-In WAV Audio Pack Support"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "settings"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-settings-audio.webp"
     }
   ]
 }

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google tag -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M2J8LC6R"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <title>Wind &amp; SCADA Field Guide | Educational Glossary | WindPark</title>
+  <meta name="description" content="Plain-English utility wind power plant primers and searchable SCADA glossary covering LOTO, LMP, negative pricing, BESS arbitrage, 4-tier OT networks, wake effects, curtailment, and black-start recovery.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/learn.html">
+  <meta property="og:title" content="Wind &amp; SCADA Field Guide &amp; Glossary | WindPark">
+  <meta property="og:description" content="Learn real-world utility wind power plant concepts through plain-English primers and a searchable SCADA glossary.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/learn.html">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://windparksim.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Field Guide", "item": "https://windparksim.com/learn.html" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="WindPark Home">
+        <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="regions.html">Regions</a>
+        <a class="nav-link" href="learn.html" aria-current="page">Field Guide</a>
+        <a class="nav-link" href="features.html">Spec Index</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="systems.html">Systems Detail</a>
+          <a href="operations.html">Resource Management</a>
+          <a href="troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="regions.html">8 US Operating Regions</a>
+          <a href="learn.html" aria-current="page">Wind &amp; SCADA Field Guide</a>
+          <a href="features.html">System Spec Index</a>
+          <a href="about.html">About &amp; Security</a>
+          <a href="download.html">Install &amp; Verification Guide</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.7.3-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero band--dark">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">WindPark</a><span aria-hidden="true">/</span><span>Field Guide</span>
+        </nav>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Educational Primers &amp; Utility Glossary</span></div>
+        <h1>You Do Not Need an Engineering Degree to Enjoy WindPark.</h1>
+        <p class="page-lead">
+          You might pick up half of one along the way. Here are four quick, plain-English guides explaining the big ideas behind utility-scale wind power plants, followed by a searchable glossary of real SCADA and power-grid terminology you will meet inside the control room.
+        </p>
+      </div>
+    </section>
+
+    <!-- 4 Quick Primers (Light) -->
+    <section class="section band--light">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-index">01 // Four Core Concepts</span>
+          <h2>How Modern Wind Power Plants Actually Work</h2>
+          <p>Read each primer in under a minute, then watch it play out live in WindPark.</p>
+        </div>
+
+        <div class="photo-grid-2">
+          <article class="prose-card">
+            <h2>1. How Electricity Moves From Tower to Grid</h2>
+            <p>Each turbine generates electricity at low voltage inside its nacelle or tower base, steps it up to medium voltage (commonly 34.5 kV), and feeds it into underground <strong>collector feeder</strong> cables linking a whole row of towers. Those feeders converge at the plant substation, where a giant step-up transformer boosts voltage to transmission levels (such as 138 kV) at the <strong>Point of Interconnection (POI)</strong>.</p>
+          </article>
+
+          <article class="prose-card">
+            <h2>2. Why Electricity Prices Can Drop Below Zero</h2>
+            <p>Power grids have to balance supply and demand every single second. On breezy overnight hours when towns are asleep and transmission lines fill up, there can be more wind generation than local buyers want. Rather than destabilize the grid, wholesale <strong>Locational Marginal Pricing (LMP)</strong> flips negative, effectively paying generators to curtail output or charge battery storage instead.</p>
+          </article>
+
+          <article class="prose-card">
+            <h2>3. What Lock-Out / Tag-Out (LOTO) Protects</h2>
+            <p>Clicking "Stop" on a screen is never enough to keep a technician safe. <strong>Lock-Out / Tag-Out (LOTO)</strong> is the physical and logical safety discipline of isolating breakers, pinning rotors, and locking controls so machinery cannot be accidentally re-energized remotely while a crew works inside a nacelle or substation bay.</p>
+          </article>
+
+          <article class="prose-card">
+            <h2>4. Why 4-Tier OT Networks Matter</h2>
+            <p>Industrial plants organize monitoring in strict layers: the <strong>Facility</strong>, its individual <strong>Assets</strong>, rugged local <strong>OT Controllers</strong> (PLCs, RTUs, IEDs), and dedicated single-value <strong>Sensors</strong>. If one controller loses communications, every sensor behind it disappears at once. Knowing that topology separates skilled troubleshooters from frantic guessers.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Searchable Glossary (Dark) -->
+    <section class="section band--dark" id="glossary">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-index">02 // Interactive Utility &amp; SCADA Glossary</span>
+          <h2>Look Up Any Term From the Control Room</h2>
+          <p>Filter by topic or search any acronym, unit, or operational phrase.</p>
+        </div>
+
+        <div class="filter-toolbar">
+          <input type="search" class="search-input" data-glossary-search placeholder="Search terms (e.g. LOTO, BESS, LMP, wake, PLC)..." aria-label="Search utility and SCADA glossary">
+          <div class="filter-chips" role="group" aria-label="Filter glossary by category">
+            <button type="button" class="chip-btn" data-glossary-chip="ALL" aria-pressed="true">All</button>
+            <button type="button" class="chip-btn" data-glossary-chip="GRID" aria-pressed="false">Grid &amp; Market</button>
+            <button type="button" class="chip-btn" data-glossary-chip="TURBINE" aria-pressed="false">Turbine</button>
+            <button type="button" class="chip-btn" data-glossary-chip="SCADA" aria-pressed="false">SCADA / OT</button>
+            <button type="button" class="chip-btn" data-glossary-chip="SAFETY" aria-pressed="false">Safety &amp; Ops</button>
+          </div>
+          <span class="filter-count" data-glossary-count></span>
+        </div>
+
+        <div class="glossary-grid">
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
+            <div class="glossary-head"><h3>SCADA</h3><span class="pill pill--purple">SCADA / OT</span></div>
+            <p>Supervisory Control and Data Acquisition. The networked industrial software and hardware layer operators use to monitor live sensors, receive alarms, and send remote commands across a power plant.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
+            <div class="glossary-head"><h3>HMI</h3><span class="pill pill--purple">SCADA / OT</span></div>
+            <p>Human-Machine Interface. The control-room screens, mimics, annunciators, and dialogs operators read and click to supervise machinery safely.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
+            <div class="glossary-head"><h3>PLC / RTU / IED</h3><span class="pill pill--purple">SCADA / OT</span></div>
+            <p>Rugged local field controllers: Programmable Logic Controllers run equipment logic, Remote Terminal Units gather field telemetry, and Intelligent Electronic Devices protect electrical feeders and breakers.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
+            <div class="glossary-head"><h3>Annunciator</h3><span class="pill pill--purple">SCADA / OT</span></div>
+            <p>The severity-coded alarm board and horn system that alerts operators immediately to abnormal readings, equipment trips, communication losses, or safety interlocks.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>POI (Point of Interconnection)</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>The high-voltage boundary where the wind power plant connects to the utility transmission grid and where exported megawatt-hours are metered and settled.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>Collector Feeder</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>A medium-voltage circuit (often 34.5 kV) bundling a group of turbines together and carrying their combined output back to the plant substation.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>BESS / PCS / EMS</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>A Battery Energy Storage System stores electricity in modular racks. Its Power Conversion System (PCS) manages AC/DC flow, while its Energy Management System (EMS) automates arbitrage and grid targets.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>LMP (Locational Marginal Price)</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>The real-time wholesale electricity price (in $/MWh) at a specific grid node, reflecting local demand, available generation, and transmission congestion. Can turn negative during surplus supply.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>PPA (Power Purchase Agreement)</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>A long-term contract locking in a fixed sale price for a portion of a plant's output, insulating revenue from wild spot-market price swings.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>Curtailment &amp; AGC</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>Intentionally reducing turbine output below what the wind could provide, either manually for economics or via Automatic Generation Control (AGC) signals to protect grid stability or transmission limits.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
+            <div class="glossary-head"><h3>Black-Start &amp; Islanded Mode</h3><span class="pill pill--accent">Grid &amp; Market</span></div>
+            <p>Restarting a darkened plant using local backup diesel or BESS without external utility power ("black-start"), or keeping essential station auxiliary buses energized separately from the grid ("islanded").</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
+            <div class="glossary-head"><h3>Nameplate Capacity</h3><span class="pill pill--nominal">Turbine</span></div>
+            <p>A turbine or plant's maximum continuous rated power output under ideal wind conditions (for example, 3.0 MW per tower), distinct from its day-to-day average output.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
+            <div class="glossary-head"><h3>Capacity Factor</h3><span class="pill pill--nominal">Turbine</span></div>
+            <p>The ratio of actual energy generated over time divided by what the plant would have produced running flat-out at nameplate capacity 100% of the time.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
+            <div class="glossary-head"><h3>Wake Effect</h3><span class="pill pill--nominal">Turbine</span></div>
+            <p>Because an upstream turbine extracts energy from moving air, it leaves a slower, more turbulent wind cone behind it that lowers output and adds fatigue to downwind towers.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
+            <div class="glossary-head"><h3>Pitch-to-Feather &amp; Cut-Out</h3><span class="pill pill--nominal">Turbine</span></div>
+            <p>Rotating rotor blades edge-on into the wind to shed torque and park safely when gusts climb past a turbine's structural high-wind cut-out speed.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
+            <div class="glossary-head"><h3>Derate</h3><span class="pill pill--nominal">Turbine</span></div>
+            <p>Temporarily capping a turbine below 100% rated power to manage overheating, acoustic noise limits, transmission congestion, or minor mechanical wear.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
+            <div class="glossary-head"><h3>LOTO (Lock-Out / Tag-Out)</h3><span class="pill pill--warning">Safety &amp; Ops</span></div>
+            <p>Strict isolation procedure locking breakers, hydraulics, and rotors out of service before technicians perform hands-on maintenance or repairs.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
+            <div class="glossary-head"><h3>CMMS (Work Order System)</h3><span class="pill pill--warning">Safety &amp; Ops</span></div>
+            <p>Computerized Maintenance Management System. Tracks every repair, inspection, safety hold, assigned crew, spare part, and shift note across the plant.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
+            <div class="glossary-head"><h3>PIDS / PACS</h3><span class="pill pill--warning">Safety &amp; Ops</span></div>
+            <p>Perimeter Intrusion Detection Systems (fence vibration, gate contacts, radar) and Physical Access Control Systems protecting unmanned substations and towers from theft or trespass.</p>
+          </article>
+          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
+            <div class="glossary-head"><h3>ATS (Automatic Transfer Switch)</h3><span class="pill pill--warning">Safety &amp; Ops</span></div>
+            <p>Switches the plant's critical 480 V auxiliary bus cleanly between utility grid power, backup diesel generator, BESS aux feed, or station UPS when an outage hits.</p>
+          </article>
+        </div>
+
+        <p data-glossary-empty hidden style="margin-top: 20px; color: var(--dark-text-secondary);">No glossary terms match your search. Try clearing the filter.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html">
+            <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.7.3-playtest/WindPark-v0.7.3-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="index.html">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting &amp; Events</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">System Spec Index</a></li><li><a href="download.html">Install &amp; Quick Start</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

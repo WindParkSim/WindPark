@@ -30,7 +30,8 @@
         "promo",
         "hero"
       ],
-      "readmeOutputPath": "docs/images/windpark-scada-overview.jpg"
+      "readmeOutputPath": "docs/images/windpark-scada-overview.jpg",
+      "siteOutputPath": "site/assets/images/hero-scada-overview.webp"
     },
     {
       "id": "readme-plant-mimic",
@@ -57,7 +58,8 @@
         "promo",
         "mimic"
       ],
-      "readmeOutputPath": "docs/images/windpark-plant-mimic.jpg"
+      "readmeOutputPath": "docs/images/windpark-plant-mimic.jpg",
+      "siteOutputPath": "site/assets/images/overview-plant-mimic.webp"
     },
     {
       "id": "readme-turbine-detail",
@@ -83,7 +85,8 @@
         "promo",
         "turbine"
       ],
-      "readmeOutputPath": "docs/images/windpark-turbine-detail.jpg"
+      "readmeOutputPath": "docs/images/windpark-turbine-detail.jpg",
+      "siteOutputPath": "site/assets/images/dialog-turbine-detail.webp"
     },
     {
       "id": "readme-market-forecast",
@@ -110,7 +113,8 @@
         "promo",
         "market"
       ],
-      "readmeOutputPath": "docs/images/windpark-market-forecast.jpg"
+      "readmeOutputPath": "docs/images/windpark-market-forecast.jpg",
+      "siteOutputPath": "site/assets/images/market-24h-forecast.webp"
     }
   ]
 }

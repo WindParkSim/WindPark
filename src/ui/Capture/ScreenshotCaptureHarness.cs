@@ -10,6 +10,7 @@ using WindPark.Persistence;
 using WindPark.UI.Audio;
 using WindPark.UI.Debug;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Capture;
 
@@ -88,6 +89,15 @@ public static class ScreenshotCaptureHarness
                     foreach (var shot in group)
                     {
                         var setup = shot.WindowSetup ?? new ScreenshotWindowSetup();
+                        UiThemeMode targetTheme = string.Equals(setup.Theme, "LIGHT", StringComparison.OrdinalIgnoreCase)
+                            ? UiThemeMode.WinCcLight
+                            : UiThemeMode.GraphiteDark;
+                        if (ScadaThemeManager.CurrentMode != targetTheme)
+                        {
+                            ScadaThemeManager.ApplyTheme(targetTheme, forceBroadcast: true);
+                            await WaitForRenderAsync(mainWindow.Dispatcher);
+                        }
+
                         DebugTag.SetEnabled(setup.EnableDebugTags);
                         mainWindow.ApplyCaptureWindowSetup(setup);
                         await WaitForRenderAsync(mainWindow.Dispatcher);
@@ -170,6 +180,7 @@ public static class ScreenshotCaptureHarness
         }
         finally
         {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: false);
             DialogSizeMemory.IsSuspended = prevSuspended;
         }
     }

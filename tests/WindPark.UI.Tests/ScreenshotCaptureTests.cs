@@ -125,5 +125,51 @@ public sealed class ScreenshotCaptureTests
         Assert.Contains("GLOBAL_FEATHERING", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("ALERTS_MANAGEMENT", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("MAP_SELECTOR", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("OT_CONTROLLERS", CaptureDialogFactory.SupportedDialogKeys);
+    }
+
+    [Fact]
+    public void ManifestLoader_DeserializesThemeAndSiteOutputPath()
+    {
+        string tempFile = Path.Combine(Path.GetTempPath(), $"wp-manifest-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(tempFile, """
+                {
+                  "schemaVersion": "1.0.0",
+                  "manifestId": "test-manifest",
+                  "description": "Test manifest deserialization.",
+                  "shots": [
+                    {
+                      "id": "light-overview",
+                      "demoScenarioId": "texas-day-shift-nominal",
+                      "categoryFolder": "promo/overview",
+                      "filename": "light-overview.png",
+                      "targetKind": "MAIN_WINDOW",
+                      "windowSetup": {
+                        "width": 1920,
+                        "height": 1080,
+                        "theme": "LIGHT"
+                      },
+                      "description": "Light mode overview test shot.",
+                      "tags": ["promo"],
+                      "siteOutputPath": "site/assets/images/hero-scada-overview-light.webp"
+                    }
+                  ]
+                }
+                """);
+
+            var doc = ScreenshotManifestLoader.LoadFile(tempFile);
+            Assert.Single(doc.Shots);
+            Assert.Equal("LIGHT", doc.Shots[0].WindowSetup?.Theme);
+            Assert.Equal("site/assets/images/hero-scada-overview-light.webp", doc.Shots[0].SiteOutputPath);
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
     }
 }

@@ -43,7 +43,8 @@ public static class CaptureDialogFactory
         "CONTROL_ROOM_HELP",
         "CONFIRM_ACTION",
         "ADD_LOG_NOTE",
-        "DEBUG_CONTROLS"
+        "DEBUG_CONTROLS",
+        "OT_CONTROLLERS"
     ];
 
     public static Window CreateDialog(
@@ -96,6 +97,7 @@ public static class CaptureDialogFactory
                 isHighRisk: true),
             "ADD_LOG_NOTE" => new AddLogNoteWindow(snap.TurbineFleet.Turbines, defaultTurbineId),
             "DEBUG_CONTROLS" => new DebugControlsWindow(session, mainViewModel),
+            "OT_CONTROLLERS" => new OtControllersWindow(session),
             _ => throw new ArgumentException($"Unsupported capture dialogKey '{dialogKey}'.")
         };
 
