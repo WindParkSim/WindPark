@@ -101,6 +101,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="12" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="SWITCHYARD &amp; AUXILIARY ONE-LINE DIAGRAM" Style="{StaticResource ScadaCardHeaderTextStyle}" />
@@ -137,6 +139,14 @@
                                     <TextBlock Text="Sensor Fault" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                             </WrapPanel>
+                            <Button x:Name="WP_BESS_SWITCHYARD_POPOUT_BTN"
+                                    Grid.Column="4"
+                                    Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                    VerticalAlignment="Center"
+                                    Click="OpenSwitchyardPopoutButton_Click"
+                                    ToolTip="Pop out Switchyard &amp; Auxiliary One-Line in a standalone window (F11 fullscreen)"
+                                    debug:DebugTag.PlayerTip="Pop out Switchyard &amp; Auxiliary One-Line in a standalone window (F11 fullscreen)"
+                                    debug:DebugTag.Info="[WP-BESS-SWITCHYARD-POPOUT-BTN] Open or Focus Standalone Switchyard One-Line Pop-Out" />
                         </Grid>
 
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaToolbarBrush}" BorderThickness="1" CornerRadius="0" Padding="6">

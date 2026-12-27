@@ -1,0 +1,611 @@
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Debug;
+using WindPark.UI.Theme;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI.Rendering;
+
+/// <summary>
+/// Shared dual-theme palette for the 2D Site Layout wake-cone canvas and its companion live historian strip.
+/// </summary>
+internal sealed record WakeMapThemePalette(
+    SolidColorBrush EmptyBrush,
+    SolidColorBrush GridBrush,
+    SolidColorBrush FeederBrush,
+    SolidColorBrush LotoBgBrush,
+    SolidColorBrush LotoBorderBrush,
+    SolidColorBrush LotoStrokeBrush,
+    SolidColorBrush LotoTextBrush,
+    SolidColorBrush NodeBorderBrush,
+    SolidColorBrush NodeSelectedStrokeBrush,
+    SolidColorBrush LabelBrush,
+    SolidColorBrush BladeActiveBrush,
+    SolidColorBrush BladeIdleBrush,
+    SolidColorBrush BladeSelectedBrush,
+    SolidColorBrush CompassFillBrush,
+    SolidColorBrush CompassStrokeBrush,
+    SolidColorBrush ArrowBrush,
+    SolidColorBrush ReadoutBgBrush,
+    SolidColorBrush ReadoutBorderBrush,
+    SolidColorBrush ReadoutFgBrush,
+    Color WakeNominalRgb,
+    Color WakeAggressiveRgb,
+    Color WakeQuietRgb,
+    SolidColorBrush HistWindLineBrush,
+    SolidColorBrush HistMwLineBrush,
+    SolidColorBrush HistBandLowFill,
+    SolidColorBrush HistBandLowLine,
+    SolidColorBrush HistBandNomFill,
+    SolidColorBrush HistBandNomLine,
+    SolidColorBrush HistBandUpperFill,
+    SolidColorBrush HistBandUpperLine,
+    SolidColorBrush HistBandCritFill,
+    SolidColorBrush HistBandCritLine);
+
+/// <summary>
+/// Reusable, theme-aware 2D site layout and wake-cone canvas renderer shared by
+/// MainWindow and the standalone SiteMapPopoutWindow wallboard.
+/// </summary>
+internal sealed class SiteWakeMapRenderer
+{
+    private static readonly WakeMapThemePalette DarkPalette = new(
+        EmptyBrush: FreezeBrush(Color.FromRgb(148, 163, 184)),
+        GridBrush: FreezeBrush(Color.FromArgb(30, 148, 163, 184)),
+        FeederBrush: FreezeBrush(Color.FromArgb(130, 88, 164, 214)),
+        LotoBgBrush: FreezeBrush(Color.FromArgb(220, 48, 56, 66)),
+        LotoBorderBrush: FreezeBrush(Color.FromRgb(162, 173, 184)),
+        LotoStrokeBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
+        LotoTextBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
+        NodeBorderBrush: FreezeBrush(Color.FromRgb(14, 17, 20)),
+        NodeSelectedStrokeBrush: FreezeBrush(Color.FromRgb(245, 247, 249)),
+        LabelBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
+        BladeActiveBrush: FreezeBrush(Color.FromRgb(226, 232, 240)),
+        BladeIdleBrush: FreezeBrush(Color.FromRgb(126, 139, 152)),
+        BladeSelectedBrush: FreezeBrush(Color.FromRgb(88, 164, 214)),
+        CompassFillBrush: FreezeBrush(Color.FromArgb(215, 23, 27, 32)),
+        CompassStrokeBrush: FreezeBrush(Color.FromRgb(93, 107, 123)),
+        ArrowBrush: FreezeBrush(Color.FromRgb(224, 154, 43)),
+        ReadoutBgBrush: FreezeBrush(Color.FromArgb(225, 14, 17, 20)),
+        ReadoutBorderBrush: FreezeBrush(Color.FromRgb(65, 75, 86)),
+        ReadoutFgBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
+        WakeNominalRgb: Color.FromRgb(78, 173, 115),
+        WakeAggressiveRgb: Color.FromRgb(224, 154, 43),
+        WakeQuietRgb: Color.FromRgb(88, 164, 214),
+        HistWindLineBrush: FreezeBrush(Color.FromRgb(224, 154, 43)),
+        HistMwLineBrush: FreezeBrush(Color.FromRgb(78, 173, 115)),
+        HistBandLowFill: FreezeBrush(Color.FromArgb(46, 88, 164, 214)),
+        HistBandLowLine: FreezeBrush(Color.FromArgb(72, 88, 164, 214)),
+        HistBandNomFill: FreezeBrush(Color.FromArgb(34, 78, 173, 115)),
+        HistBandNomLine: FreezeBrush(Color.FromArgb(64, 78, 173, 115)),
+        HistBandUpperFill: FreezeBrush(Color.FromArgb(42, 224, 154, 43)),
+        HistBandUpperLine: FreezeBrush(Color.FromArgb(74, 224, 154, 43)),
+        HistBandCritFill: FreezeBrush(Color.FromArgb(52, 207, 52, 60)),
+        HistBandCritLine: FreezeBrush(Color.FromArgb(84, 207, 52, 60)));
+
+    private static readonly WakeMapThemePalette LightPalette = new(
+        EmptyBrush: FreezeBrush(Color.FromRgb(71, 83, 94)),
+        GridBrush: FreezeBrush(Color.FromArgb(45, 133, 145, 158)),
+        FeederBrush: FreezeBrush(Color.FromArgb(165, 24, 90, 135)),
+        LotoBgBrush: FreezeBrush(Color.FromArgb(230, 223, 228, 232)),
+        LotoBorderBrush: FreezeBrush(Color.FromRgb(110, 122, 134)),
+        LotoStrokeBrush: FreezeBrush(Color.FromRgb(79, 89, 100)),
+        LotoTextBrush: FreezeBrush(Color.FromRgb(30, 38, 46)),
+        NodeBorderBrush: FreezeBrush(Color.FromRgb(27, 36, 45)),
+        NodeSelectedStrokeBrush: FreezeBrush(Color.FromRgb(24, 90, 135)),
+        LabelBrush: FreezeBrush(Color.FromRgb(21, 26, 31)),
+        BladeActiveBrush: FreezeBrush(Color.FromRgb(30, 41, 59)),
+        BladeIdleBrush: FreezeBrush(Color.FromRgb(110, 122, 134)),
+        BladeSelectedBrush: FreezeBrush(Color.FromRgb(24, 90, 135)),
+        CompassFillBrush: FreezeBrush(Color.FromArgb(235, 231, 235, 239)),
+        CompassStrokeBrush: FreezeBrush(Color.FromRgb(133, 145, 158)),
+        ArrowBrush: FreezeBrush(Color.FromRgb(180, 83, 9)),
+        ReadoutBgBrush: FreezeBrush(Color.FromArgb(240, 255, 255, 255)),
+        ReadoutBorderBrush: FreezeBrush(Color.FromRgb(133, 145, 158)),
+        ReadoutFgBrush: FreezeBrush(Color.FromRgb(21, 26, 31)),
+        WakeNominalRgb: Color.FromRgb(30, 107, 62),
+        WakeAggressiveRgb: Color.FromRgb(180, 83, 9),
+        WakeQuietRgb: Color.FromRgb(24, 90, 135),
+        HistWindLineBrush: FreezeBrush(Color.FromRgb(180, 83, 9)),
+        HistMwLineBrush: FreezeBrush(Color.FromRgb(30, 107, 62)),
+        HistBandLowFill: FreezeBrush(Color.FromArgb(34, 24, 90, 135)),
+        HistBandLowLine: FreezeBrush(Color.FromArgb(72, 24, 90, 135)),
+        HistBandNomFill: FreezeBrush(Color.FromArgb(28, 30, 107, 62)),
+        HistBandNomLine: FreezeBrush(Color.FromArgb(62, 30, 107, 62)),
+        HistBandUpperFill: FreezeBrush(Color.FromArgb(36, 214, 129, 0)),
+        HistBandUpperLine: FreezeBrush(Color.FromArgb(76, 214, 129, 0)),
+        HistBandCritFill: FreezeBrush(Color.FromArgb(36, 201, 36, 45)),
+        HistBandCritLine: FreezeBrush(Color.FromArgb(76, 201, 36, 45)));
+
+    public static WakeMapThemePalette ActivePalette =>
+        ScadaThemeManager.IsLightMode ? LightPalette : DarkPalette;
+
+    private static readonly FontFamily ConsolasFont = new("Consolas");
+    private static readonly DoubleCollection FeederDash = FreezeDash(4, 3);
+    private static readonly Dictionary<uint, SolidColorBrush> DynamicBrushCache = new();
+    private static readonly string[] CardinalDirections = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
+    private long _lastDrawTimestamp;
+    private string? _lastFingerprint;
+
+    public void ResetThrottle()
+    {
+        _lastFingerprint = null;
+        _lastDrawTimestamp = 0;
+    }
+
+    public static double ComputeTurbineMapHeadingDeg(TurbineUnitState t, double windDirDeg)
+    {
+        double rawHeading = t.Telemetry is not null
+            ? t.Telemetry.YawAngleDeg
+            : (windDirDeg + t.WakeSteeringOffsetDeg);
+        return ((rawHeading % 360.0) + 360.0) % 360.0;
+    }
+
+    public static string ToCardinalDirection(double deg)
+    {
+        int idx = (int)Math.Round(((deg % 360.0 + 360.0) % 360.0) / 22.5) % 16;
+        return CardinalDirections[idx];
+    }
+
+    private static SolidColorBrush FreezeBrush(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    private static DoubleCollection FreezeDash(double on, double off)
+    {
+        var d = new DoubleCollection { on, off };
+        d.Freeze();
+        return d;
+    }
+
+    private static SolidColorBrush GetCachedWakeBrush(byte a, byte r, byte g, byte b)
+    {
+        uint key = ((uint)a << 24) | ((uint)r << 16) | ((uint)g << 8) | b;
+        if (!DynamicBrushCache.TryGetValue(key, out var brush))
+        {
+            brush = FreezeBrush(Color.FromArgb(a, r, g, b));
+            DynamicBrushCache[key] = brush;
+        }
+        return brush;
+    }
+
+    public void Render(
+        Canvas canvas,
+        ScadaSnapshot snapshot,
+        string? selectedTurbineId,
+        int wakeConeMode,
+        double zoom,
+        double panX,
+        double panY,
+        double speedMultiplier,
+        bool force = true,
+        Action<string, MouseButtonEventArgs>? onTurbineClick = null)
+    {
+        double w = canvas.ActualWidth;
+        double h = canvas.ActualHeight;
+        if (w < 40 || h < 40) return;
+
+        var turbines = snapshot.TurbineFleet.Turbines;
+
+        // High-speed numeric redraw throttling: skip steady-state numeric-only rebuilds at 10x-100x,
+        // while redrawing immediately on selection, zoom/pan, wake mode, wind direction, or state transitions.
+        int minNumericIntervalMs = speedMultiplier >= 50
+            ? 350
+            : (speedMultiplier >= 10 ? 150 : 0);
+        string structuralFp = BuildStructuralFingerprint(w, h, snapshot, turbines, selectedTurbineId, wakeConeMode, zoom, panX, panY);
+        long nowStamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!force
+            && minNumericIntervalMs > 0
+            && canvas.Children.Count > 0
+            && string.Equals(_lastFingerprint, structuralFp, StringComparison.Ordinal)
+            && _lastDrawTimestamp != 0
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_lastDrawTimestamp, nowStamp).TotalMilliseconds < minNumericIntervalMs)
+        {
+            return;
+        }
+
+        _lastFingerprint = structuralFp;
+        _lastDrawTimestamp = nowStamp;
+
+        var pal = ActivePalette;
+        canvas.Children.Clear();
+        if (turbines.Count == 0)
+        {
+            var emptyText = new TextBlock
+            {
+                Text = "0 Turbines Commissioned. Open Construction... to build Pad #1.",
+                Foreground = pal.EmptyBrush,
+                FontFamily = ConsolasFont,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
+                TextAlignment = TextAlignment.Center
+            };
+            emptyText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(emptyText, Math.Max(16, (w - emptyText.DesiredSize.Width) * 0.5));
+            Canvas.SetTop(emptyText, Math.Max(16, (h - emptyText.DesiredSize.Height) * 0.5));
+            canvas.Children.Add(emptyText);
+            return;
+        }
+
+        double minX = turbines.Min(t => t.Position.XM) - 250;
+        double maxX = turbines.Max(t => t.Position.XM) + 250;
+        double minY = turbines.Min(t => t.Position.YM) - 250;
+        double maxY = turbines.Max(t => t.Position.YM) + 250;
+        double spanX = Math.Max(1.0, maxX - minX);
+        double spanY = Math.Max(1.0, maxY - minY);
+
+        double pad = 34.0;
+        double baseScale = Math.Min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
+        double scale = baseScale * zoom;
+        double offsetX = (w - (spanX * scale)) / 2.0 + panX;
+        double offsetY = (h - (spanY * scale)) / 2.0 - panY;
+
+        Point ToScreen(double xm, double ym) => new(
+            offsetX + ((xm - minX) * scale),
+            h - (offsetY + ((ym - minY) * scale)));
+
+        // Subtle grid lines.
+        for (int i = 1; i < 6; i++)
+        {
+            canvas.Children.Add(new Line { X1 = w * i / 6.0, Y1 = 0, X2 = w * i / 6.0, Y2 = h, Stroke = pal.GridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+            canvas.Children.Add(new Line { X1 = 0, Y1 = h * i / 6.0, X2 = w, Y2 = h * i / 6.0, Stroke = pal.GridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+        }
+
+        // Draw MV feeder collector lines.
+        foreach (var group in turbines.GroupBy(t => t.FeederId))
+        {
+            var ordered = group.OrderBy(t => t.Position.XM).ToList();
+            for (int i = 1; i < ordered.Count; i++)
+            {
+                var p1 = ToScreen(ordered[i - 1].Position.XM, ordered[i - 1].Position.YM);
+                var p2 = ToScreen(ordered[i].Position.XM, ordered[i].Position.YM);
+                var feederLine = new Line
+                {
+                    X1 = p1.X,
+                    Y1 = p1.Y,
+                    X2 = p2.X,
+                    Y2 = p2.Y,
+                    Stroke = pal.FeederBrush,
+                    StrokeThickness = 2.0,
+                    StrokeDashArray = FeederDash
+                };
+                DebugTag.ApplyDynamicTooltip(
+                    feederLine,
+                    $"WP-MAP-FEEDER-{group.Key}-{i}",
+                    $"MV Collector Segment ({group.Key}: {ordered[i - 1].TurbineId} -> {ordered[i].TurbineId})",
+                    showPlayerTipWhenNormal: false);
+                canvas.Children.Add(feederLine);
+            }
+        }
+
+        // Canonical screen-space projection (+X East, +Y South) of WakeConeGeometry.ComputeWorldWakeBasis
+        // so visual wake-cone yaw deflection stays strictly 1:1 aligned with WeatherSiteEngine wake physics.
+        var (downX, downYScreen, perpX, perpY) = WakeConeGeometry.ComputeScreenWakeBasis(snapshot.WeatherSite.WindDirectionDeg);
+
+        // Draw dynamic wake cones for spinning turbines using the exact shared WakeConeGeometry contract.
+        if (wakeConeMode != 2)
+        {
+            foreach (var t in turbines)
+            {
+                if (wakeConeMode == 1 && !string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!WakeConeGeometry.ProducesWake(t) || t.ActivePowerMw <= 0.01) continue;
+                var spec = PitchAlgorithmCatalog.Get(t.PitchAlgorithm);
+                var cone = WakeConeGeometry.ComputeCone(t);
+                var (sDownX, sDownYScreen, sPerpX, sPerpY) = WakeConeGeometry.ComputeSteeredWakeBasis(
+                    t.WakeSteeringOffsetDeg,
+                    downX,
+                    downYScreen,
+                    perpX,
+                    perpY);
+                var origin = ToScreen(t.Position.XM, t.Position.YM);
+                double coneLenPx = cone.LengthM * scale;
+                double halfStart = Math.Max(4.0, cone.StartHalfWidthM * scale);
+                double halfEnd = Math.Max(halfStart, cone.EndHalfWidthM * scale);
+
+                byte fillAlpha = (byte)Math.Clamp((int)Math.Round(45.0 * spec.WakeDepthScale), 28, 105);
+                byte strokeAlpha = (byte)Math.Clamp((int)Math.Round(88.0 * spec.WakeDepthScale), 58, 180);
+                Color baseWakeColor = t.PitchAlgorithm switch
+                {
+                    PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => pal.WakeAggressiveRgb,
+                    PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => pal.WakeQuietRgb,
+                    _ => pal.WakeNominalRgb
+                };
+
+                var poly = new Polygon
+                {
+                    Fill = GetCachedWakeBrush(fillAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B),
+                    Stroke = GetCachedWakeBrush(strokeAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B),
+                    StrokeThickness = t.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.6 : 1.0,
+                    Points =
+                    [
+                        new Point(origin.X + sPerpX * halfStart, origin.Y + sPerpY * halfStart),
+                        new Point(origin.X + sDownX * coneLenPx + sPerpX * halfEnd, origin.Y + sDownYScreen * coneLenPx + sPerpY * halfEnd),
+                        new Point(origin.X + sDownX * coneLenPx - sPerpX * halfEnd, origin.Y + sDownYScreen * coneLenPx - sPerpY * halfEnd),
+                        new Point(origin.X - sPerpX * halfStart, origin.Y - sPerpY * halfStart)
+                    ]
+                };
+                string yawNote = Math.Abs(t.WakeSteeringOffsetDeg) >= 0.5
+                    ? $" • Yaw Steering {t.WakeSteeringOffsetDeg:+0.#;-0.#}°"
+                    : string.Empty;
+                DebugTag.ApplyDynamicTooltip(
+                    poly,
+                    $"WP-MAP-WAKE-{t.TurbineId}",
+                    $"Downstream Wake Cone for {t.TurbineId} [{spec.DisplayName}]: Reach {cone.LengthM:F0} m ({spec.WakeRangeScale:F2}x), Width {spec.WakeWidthScale:F2}x, Depth {spec.WakeDepthScale:F2}x{yawNote} (Wind {snapshot.WeatherSite.WindDirectionDeg:F0}°)",
+                    showPlayerTipWhenNormal: true);
+                canvas.Children.Add(poly);
+            }
+        }
+
+        // Draw clickable turbine nodes with upwind rotor blade diameter lines scaled to each model's RotorDiameterM.
+        foreach (var t in turbines)
+        {
+            var pt = ToScreen(t.Position.XM, t.Position.YM);
+            bool selected = !string.IsNullOrWhiteSpace(selectedTurbineId)
+                && string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase);
+            bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+            bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto;
+            const double innerRadius = 8.5;
+            const double bladeThickness = 2.2;
+            const double selectionRingRadius = 12.0;
+
+            if (isLoto)
+            {
+                var lotoBackdrop = new Border
+                {
+                    Background = pal.LotoBgBrush,
+                    BorderBrush = pal.LotoBorderBrush,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(0),
+                    Width = 114,
+                    Height = 24,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(lotoBackdrop, pt.X - innerRadius - 4);
+                Canvas.SetTop(lotoBackdrop, pt.Y - 12);
+                canvas.Children.Add(lotoBackdrop);
+            }
+
+            if (selected)
+            {
+                var selectionRing = new Ellipse
+                {
+                    Width = selectionRingRadius * 2.0,
+                    Height = selectionRingRadius * 2.0,
+                    Fill = Brushes.Transparent,
+                    Stroke = pal.NodeSelectedStrokeBrush,
+                    StrokeThickness = 2.0,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(selectionRing, pt.X - selectionRingRadius);
+                Canvas.SetTop(selectionRing, pt.Y - selectionRingRadius);
+                canvas.Children.Add(selectionRing);
+            }
+
+            string capturedId = t.TurbineId;
+            double rotorDiamM = t.RotorDiameterM > 1.0 ? t.RotorDiameterM : 110.0;
+            double minHalfSpanPx = innerRadius + 2.5 + Math.Clamp((rotorDiamM - 70.0) * 0.14, 1.0, 26.0);
+            double halfBladePx = Math.Clamp(Math.Max(rotorDiamM * 0.5 * scale, minHalfSpanPx), 12.0, 76.0);
+            double headingDeg = ComputeTurbineMapHeadingDeg(t, snapshot.WeatherSite.WindDirectionDeg);
+            double headingRad = headingDeg * Math.PI / 180.0;
+            double frontX = Math.Sin(headingRad);
+            double frontY = -Math.Cos(headingRad);
+            double bladeDirX = Math.Cos(headingRad);
+            double bladeDirY = Math.Sin(headingRad);
+
+            double innerStroke = isLoto ? 1.6 : 1.0;
+            const double touchDist = innerRadius + 0.5 + (bladeThickness * 0.5);
+            double hubX = pt.X + (frontX * touchDist);
+            double hubY = pt.Y + (frontY * touchDist);
+            Brush bladeStroke = isSpinning ? pal.BladeActiveBrush : pal.BladeIdleBrush;
+
+            var bladeLine = new Line
+            {
+                X1 = hubX - (bladeDirX * halfBladePx),
+                Y1 = hubY - (bladeDirY * halfBladePx),
+                X2 = hubX + (bladeDirX * halfBladePx),
+                Y2 = hubY + (bladeDirY * halfBladePx),
+                Stroke = bladeStroke,
+                StrokeThickness = bladeThickness,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
+            };
+            if (onTurbineClick is not null)
+            {
+                bladeLine.MouseLeftButtonDown += (_, args) => onTurbineClick(capturedId, args);
+            }
+            DebugTag.ApplyDynamicTooltip(
+                bladeLine,
+                $"WP-MAP-BLADE-{t.TurbineId}",
+                $"Rotor Span for {t.TurbineId}: {rotorDiamM:F0} m diameter | Heading {headingDeg:F0}°",
+                showPlayerTipWhenNormal: false);
+            canvas.Children.Add(bladeLine);
+
+            var node = new Ellipse
+            {
+                Width = innerRadius * 2.0,
+                Height = innerRadius * 2.0,
+                Fill = ScadaMainViewModel.GetStateBrush(t.OperationalState),
+                Stroke = isLoto ? pal.LotoStrokeBrush : pal.NodeBorderBrush,
+                StrokeThickness = innerStroke,
+                Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
+            };
+            DebugTag.ApplyDynamicTooltip(
+                node,
+                $"WP-MAP-NODE-{t.TurbineId}",
+                $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}",
+                showPlayerTipWhenNormal: true);
+            if (onTurbineClick is not null)
+            {
+                node.MouseLeftButtonDown += (_, args) => onTurbineClick(capturedId, args);
+            }
+            Canvas.SetLeft(node, pt.X - innerRadius);
+            Canvas.SetTop(node, pt.Y - innerRadius);
+            canvas.Children.Add(node);
+
+            var label = new TextBlock
+            {
+                Text = isLoto ? $"{t.TurbineId} [LOTO]" : $"{t.TurbineId}  {t.ActivePowerMw:F1}MW",
+                FontFamily = ConsolasFont,
+                FontSize = 10.5,
+                FontWeight = isLoto ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = isLoto ? pal.LotoTextBrush : pal.LabelBrush,
+                Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
+            };
+            if (onTurbineClick is not null)
+            {
+                label.MouseLeftButtonDown += (_, args) => onTurbineClick(capturedId, args);
+            }
+            DebugTag.ApplyDynamicTooltip(
+                label,
+                $"WP-MAP-LABEL-{t.TurbineId}",
+                $"Map Telemetry Label for {t.TurbineId}",
+                showPlayerTipWhenNormal: false);
+            Canvas.SetLeft(label, pt.X + selectionRingRadius + 5.0);
+            Canvas.SetTop(label, pt.Y - 8);
+            canvas.Children.Add(label);
+        }
+
+        // Draw live wind speed & direction readout above the enlarged 62x62 wind compass at top-right.
+        double avgWindMps = snapshot.WeatherSite.TurbineWindSamples.Count > 0
+            ? snapshot.WeatherSite.TurbineWindSamples.Values.Average(s => s.EffectiveWindSpeedMps)
+            : snapshot.WeatherSite.FreeStreamWindSpeedMps;
+        double windDirDeg = snapshot.WeatherSite.WindDirectionDeg;
+        string cardinal = ToCardinalDirection(windDirDeg);
+
+        var compassReadout = new Border
+        {
+            Background = pal.ReadoutBgBrush,
+            BorderBrush = pal.ReadoutBorderBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(0),
+            Padding = new Thickness(9, 4, 9, 4),
+            Child = new TextBlock
+            {
+                Text = $"{avgWindMps:F1} m/s • {windDirDeg:F0}° {cardinal}",
+                FontFamily = ConsolasFont,
+                FontSize = 14.0,
+                FontWeight = FontWeights.Bold,
+                Foreground = pal.ReadoutFgBrush
+            }
+        };
+        DebugTag.ApplyDynamicTooltip(
+            compassReadout,
+            "WP-MAP-COMPASS-READOUT",
+            $"Average Fleet Wind Speed ({avgWindMps:F1} m/s) & Wind Direction ({windDirDeg:F0}° {cardinal})",
+            showPlayerTipWhenNormal: true);
+        compassReadout.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double readoutTop = 10.0;
+        double readoutLeft = Math.Clamp(w - compassReadout.DesiredSize.Width - 10.0, 4.0, Math.Max(4.0, w - compassReadout.DesiredSize.Width - 6.0));
+        Canvas.SetLeft(compassReadout, readoutLeft);
+        Canvas.SetTop(compassReadout, readoutTop);
+        canvas.Children.Add(compassReadout);
+
+        double cx = Math.Clamp(readoutLeft + (compassReadout.DesiredSize.Width * 0.5), 36.0, Math.Max(36.0, w - 41.0));
+        double cy = readoutTop + compassReadout.DesiredSize.Height + 6.0 + 31.0;
+
+        var compassRing = new Ellipse
+        {
+            Width = 62,
+            Height = 62,
+            Fill = pal.CompassFillBrush,
+            Stroke = pal.CompassStrokeBrush,
+            StrokeThickness = 1.6
+        };
+        DebugTag.ApplyDynamicTooltip(
+            compassRing,
+            "WP-MAP-COMPASS",
+            $"Wind Flow Direction: From {windDirDeg:F0}° ({cardinal}) | Free-Stream {snapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s | Fleet Avg {avgWindMps:F1} m/s",
+            showPlayerTipWhenNormal: true);
+        Canvas.SetLeft(compassRing, cx - 31);
+        Canvas.SetTop(compassRing, cy - 31);
+        canvas.Children.Add(compassRing);
+
+        var northMark = new TextBlock
+        {
+            Text = "N",
+            FontFamily = ConsolasFont,
+            FontSize = 10.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = pal.EmptyBrush,
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(northMark, cx - 3.8);
+        Canvas.SetTop(northMark, cy - 29.5);
+        canvas.Children.Add(northMark);
+
+        double tailX = cx - (downX * 18);
+        double tailY = cy - (downYScreen * 18);
+        double tipX = cx + (downX * 21);
+        double tipY = cy + (downYScreen * 21);
+        double headBaseX = cx + (downX * 9);
+        double headBaseY = cy + (downYScreen * 9);
+
+        canvas.Children.Add(new Line
+        {
+            X1 = tailX,
+            Y1 = tailY,
+            X2 = headBaseX,
+            Y2 = headBaseY,
+            Stroke = pal.ArrowBrush,
+            StrokeThickness = 3.2,
+            IsHitTestVisible = false
+        });
+        canvas.Children.Add(new Polygon
+        {
+            Fill = pal.ArrowBrush,
+            Points =
+            [
+                new Point(tipX, tipY),
+                new Point(headBaseX + (perpX * 7.0), headBaseY + (perpY * 7.0)),
+                new Point(headBaseX - (perpX * 7.0), headBaseY - (perpY * 7.0))
+            ],
+            IsHitTestVisible = false
+        });
+    }
+
+    private static string BuildStructuralFingerprint(
+        double w,
+        double h,
+        ScadaSnapshot snapshot,
+        IReadOnlyList<TurbineUnitState> turbines,
+        string? selectedTurbineId,
+        int wakeConeMode,
+        double zoom,
+        double panX,
+        double panY)
+    {
+        var sb = new StringBuilder(160);
+        sb.Append((int)Math.Round(w)).Append('x').Append((int)Math.Round(h))
+            .Append('|').Append((int)ScadaThemeManager.CurrentMode)
+            .Append('|').Append(turbines.Count)
+            .Append('|').Append(selectedTurbineId)
+            .Append('|').Append(wakeConeMode)
+            .Append('|').Append(Math.Round(zoom, 3))
+            .Append('|').Append(Math.Round(panX, 1))
+            .Append('|').Append(Math.Round(panY, 1))
+            .Append('|').Append((int)Math.Round(snapshot.WeatherSite.WindDirectionDeg));
+        for (int i = 0; i < turbines.Count; i++)
+        {
+            var t = turbines[i];
+            sb.Append('|').Append((int)t.OperationalState)
+                .Append(':').Append(t.LotoLocked ? '1' : '0')
+                .Append(':').Append((int)t.PitchAlgorithm)
+                .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg))
+                .Append(':').Append((int)Math.Round(t.RotorDiameterM))
+                .Append(':').Append((int)Math.Round(ComputeTurbineMapHeadingDeg(t, snapshot.WeatherSite.WindDirectionDeg)));
+        }
+        return sb.ToString();
+    }
+}

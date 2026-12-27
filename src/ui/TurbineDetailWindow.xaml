@@ -6,8 +6,8 @@
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="{Binding WindowTitle}"
-        Height="800"
-        Width="1280"
+        Height="860"
+        Width="1400"
         MinHeight="660"
         MinWidth="1040"
         WindowStartupLocation="CenterOwner"
@@ -186,201 +186,133 @@
                 </Style>
             </TabControl.Resources>
 
-            <!-- TAB 1: OVERVIEW (STATIC 2D ORTHOGRAPHIC ENGINEERING MIMIC + DRILL-DOWN + HARDWARE/RETROFITS) -->
+            <!-- TAB 1: OVERVIEW (MAXIMIZED STATIC 2D ORTHOGRAPHIC ENGINEERING MIMIC) -->
             <TabItem x:Name="WP_TDET_TAB_OVERVIEW"
-                     debug:DebugTag.Info="[WP-TDET-TAB-OVERVIEW] Tab 1: Overview, Static 2D Orthographic Mimic, Subsystem Drill-Down &amp; Equipped Hardware">
+                     debug:DebugTag.Info="[WP-TDET-TAB-OVERVIEW] Tab 1: Maximized Static 2D Orthographic Mimic">
                 <TabItem.Header>
                     <TextBlock Text="Overview" FontSize="10.5" FontWeight="SemiBold" />
                 </TabItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
-                    <StackPanel>
-                        <Border x:Name="WP_TDET_MIMIC_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,8"
-                                debug:DebugTag.Info="[WP-TDET-MIMIC-CARD] Static 2D Orthographic Engineering Cutaway Mimic (Zero Animations, Zoom/Pan)">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="ORTHOGRAPHIC ENGINEERING MIMIC" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                        <TextBlock Text="{Binding OverviewOemModelText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <CheckBox x:Name="WP_TDET_MIMIC_CALLOUTS_CHK" Content="Callout Cards" IsChecked="True" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
-                                                  Checked="MimicCalloutsCheckBox_Changed" Unchecked="MimicCalloutsCheckBox_Changed" />
-                                        <Button x:Name="WP_TDET_MIMIC_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="MimicZoomOut_Click" ToolTip="Zoom out" />
-                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
-                                            <TextBlock x:Name="WP_TDET_MIMIC_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <Button x:Name="WP_TDET_MIMIC_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="MimicZoomIn_Click" ToolTip="Zoom in" />
-                                        <Button x:Name="WP_TDET_MIMIC_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Click="MimicZoomReset_Click" />
-                                    </StackPanel>
-                                </Grid>
+                <Grid Margin="10">
+                    <Border x:Name="WP_TDET_MIMIC_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
+                            debug:DebugTag.Info="[WP-TDET-MIMIC-CARD] Static 2D Orthographic Engineering Cutaway Mimic (Zero Animations, Zoom/Pan)">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="ORTHOGRAPHIC ENGINEERING MIMIC" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding OverviewOemModelText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <CheckBox x:Name="WP_TDET_MIMIC_CALLOUTS_CHK" Content="Callout Cards" IsChecked="True" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                              Checked="MimicCalloutsCheckBox_Changed" Unchecked="MimicCalloutsCheckBox_Changed" />
+                                    <Button x:Name="WP_TDET_MIMIC_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="MimicZoomOut_Click" ToolTip="Zoom out" />
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
+                                        <TextBlock x:Name="WP_TDET_MIMIC_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <Button x:Name="WP_TDET_MIMIC_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="MimicZoomIn_Click" ToolTip="Zoom in" />
+                                    <Button x:Name="WP_TDET_MIMIC_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,6,0" Click="MimicZoomReset_Click" />
+                                    <Button x:Name="WP_TDET_MIMIC_POPOUT_BTN"
+                                            Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                            Click="MimicPopout_Click"
+                                            ToolTip="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)"
+                                            debug:DebugTag.PlayerTip="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)"
+                                            debug:DebugTag.Info="[WP-TDET-MIMIC-POPOUT-BTN] Open or Focus Pinned Turbine Orthographic Mimic Pop-Out" />
+                                </StackPanel>
+                            </Grid>
 
-                                <Border x:Name="WP_TDET_MIMIC_VIEWPORT" Height="340" ClipToBounds="True"
-                                        Background="{DynamicResource ScadaWellBrush}"
-                                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
-                                        PreviewMouseWheel="MimicViewport_PreviewMouseWheel"
-                                        PreviewMouseLeftButtonDown="MimicViewport_PreviewMouseLeftButtonDown"
-                                        PreviewMouseMove="MimicViewport_PreviewMouseMove"
-                                        PreviewMouseLeftButtonUp="MimicViewport_PreviewMouseLeftButtonUp"
-                                        LostMouseCapture="MimicViewport_LostMouseCapture">
-                                    <Grid x:Name="WP_TDET_MIMIC_TRANSFORM_HOST" RenderTransformOrigin="0,0">
-                                        <Grid.RenderTransform>
-                                            <TransformGroup>
-                                                <ScaleTransform x:Name="WP_TDET_MIMIC_SCALE" ScaleX="1" ScaleY="1" />
-                                                <TranslateTransform x:Name="WP_TDET_MIMIC_TRANSLATE" X="0" Y="0" />
-                                            </TransformGroup>
-                                        </Grid.RenderTransform>
-                                        <Viewbox Stretch="Uniform">
-                                            <Canvas x:Name="WP_TDET_MIMIC_CANVAS" Width="940" Height="370" />
-                                        </Viewbox>
-                                    </Grid>
-                                </Border>
-
-                                <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,6,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Text="DRILL-DOWN:" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                            <Button Content="Switching →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Switching" FontSize="10" Padding="6,2" Margin="0,0,4,0" />
-                                            <Button Content="Power &amp; Aero →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Power &amp; Aero" FontSize="10" Padding="6,2" Margin="0,0,4,0" />
-                                            <Button Content="Position →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Position" FontSize="10" Padding="6,2" Margin="0,0,4,0" />
-                                            <Button Content="Cooling &amp; Thermal →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Cooling &amp; Thermal" FontSize="10" Padding="6,2" Margin="0,0,4,0" />
-                                            <Button Content="Drivetrain &amp; Bearings →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Drivetrain &amp; Bearings" FontSize="10" Padding="6,2" Margin="0,0,4,0" />
-                                            <Button Content="Controllers →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Controllers" FontSize="10" Padding="6,2" Margin="0,0,4,0" />
-                                            <Button Content="Maintenance →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Maintenance" FontSize="10" Padding="6,2" Margin="0,0,0,0" />
-                                        </WrapPanel>
-                                        <TextBlock Grid.Column="1" Text="Wheel: 100-300% | Drag pan" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                                    </Grid>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- EQUIPPED HARDWARE, RETROFITS & REPOWER SUMMARY -->
-                        <Border x:Name="WP_TDET_RETROFITS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
-                                debug:DebugTag.Info="[WP-TDET-RETROFITS-CARD] Read-Only Installed Retrofits, Factory OEM Capabilities, and Repower Salvage Summary">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,5">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="EQUIPPED HARDWARE &amp; RETROFITS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
-                                    <Button x:Name="WP_TDET_MANAGE_RETROFITS_BTN" Grid.Column="1" Content="Manage Retrofits &amp; Repower..." Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,3" Click="ManageRetrofitsAndRepower_Click"
-                                            debug:DebugTag.PlayerTip="Open Construction Hub focused on this turbine's retrofits and repower options"
-                                            debug:DebugTag.Info="[WP-TDET-MANAGE-RETROFITS-BTN] Deep-Link To Plant Construction Hub Focused On This Turbine" />
+                            <Border x:Name="WP_TDET_MIMIC_VIEWPORT" Grid.Row="1" ClipToBounds="True"
+                                    Background="{DynamicResource ScadaWellBrush}"
+                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
+                                    ToolTip="Wheel: zoom 100%-300% | Drag to pan | Click callout card to inspect subsystem"
+                                    PreviewMouseWheel="MimicViewport_PreviewMouseWheel"
+                                    PreviewMouseLeftButtonDown="MimicViewport_PreviewMouseLeftButtonDown"
+                                    PreviewMouseMove="MimicViewport_PreviewMouseMove"
+                                    PreviewMouseLeftButtonUp="MimicViewport_PreviewMouseLeftButtonUp"
+                                    LostMouseCapture="MimicViewport_LostMouseCapture">
+                                <Grid x:Name="WP_TDET_MIMIC_TRANSFORM_HOST" RenderTransformOrigin="0,0">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="WP_TDET_MIMIC_SCALE" ScaleX="1" ScaleY="1" />
+                                            <TranslateTransform x:Name="WP_TDET_MIMIC_TRANSLATE" X="0" Y="0" />
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Viewbox Stretch="Uniform">
+                                        <Canvas x:Name="WP_TDET_MIMIC_CANVAS" Width="940" Height="370" />
+                                    </Viewbox>
                                 </Grid>
-                                <TextBlock Text="{Binding OverviewModesSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
-                                <ItemsControl x:Name="WP_TDET_CAPS_LIST" ItemsSource="{Binding InstalledCapabilityBadges}"
-                                              debug:DebugTag.Info="[WP-TDET-CAPS-LIST] Equipped OEM Hardware Capabilities For This Turbine Model">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
-                                                <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <ItemsControl x:Name="WP_TDET_RETROFITS_LIST" ItemsSource="{Binding InstalledRetrofitPills}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource ScadaNominalBgBrush}" BorderBrush="{DynamicResource ScadaNominalBrush}" BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
-                                                <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <Grid Margin="0,4,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding ActiveRetrofitSummaryText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="EST. SALVAGE: " FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding EstimatedRepowerSalvageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
             </TabItem>
 
-            <!-- TAB 2: SWITCHING (DEDICATED IEEE/IEC UNIT ELECTRICAL ONE-LINE & INTERLOCK CONTROLS) -->
+            <!-- TAB 2: SWITCHING (MAXIMIZED IEEE/IEC UNIT ELECTRICAL ONE-LINE) -->
             <TabItem x:Name="WP_TDET_TAB_SWITCHING"
-                     debug:DebugTag.Info="[WP-TDET-TAB-SWITCHING] Tab 2: Unit Electrical One-Line, 480V Internal Aux Bus &amp; Engine-Backed Switching Controls">
+                     debug:DebugTag.Info="[WP-TDET-TAB-SWITCHING] Tab 2: Maximized Unit Electrical One-Line &amp; 480V Internal Aux Bus">
                 <TabItem.Header>
                     <TextBlock Text="Switching" FontSize="10.5" FontWeight="SemiBold" />
                 </TabItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10,8">
-                    <StackPanel>
-                        <Border x:Name="WP_TDET_SWITCHING_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7" Margin="0,0,0,6"
-                                debug:DebugTag.Info="[WP-TDET-SWITCHING-CARD] Static IEEE/IEC Unit Electrical One-Line (Zero Animations, Zoom/Pan)">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,5">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="UNIT ELECTRICAL ONE-LINE &amp; SWITCHGEAR" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Name="WP_TDET_SW_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="SwitchingZoomOut_Click" ToolTip="Zoom out" />
-                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
-                                            <TextBlock x:Name="WP_TDET_SW_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <Button x:Name="WP_TDET_SW_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="SwitchingZoomIn_Click" ToolTip="Zoom in" />
-                                        <Button x:Name="WP_TDET_SW_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Click="SwitchingZoomReset_Click" />
-                                    </StackPanel>
+                <Grid Margin="10">
+                    <Border x:Name="WP_TDET_SWITCHING_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
+                            debug:DebugTag.Info="[WP-TDET-SWITCHING-CARD] Static IEEE/IEC Unit Electrical One-Line (Zero Animations, Zoom/Pan)">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="UNIT ELECTRICAL ONE-LINE &amp; SWITCHGEAR" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button x:Name="WP_TDET_SW_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="SwitchingZoomOut_Click" ToolTip="Zoom out" />
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
+                                        <TextBlock x:Name="WP_TDET_SW_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <Button x:Name="WP_TDET_SW_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="SwitchingZoomIn_Click" ToolTip="Zoom in" />
+                                    <Button x:Name="WP_TDET_SW_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,6,0" Click="SwitchingZoomReset_Click" />
+                                    <Button x:Name="WP_TDET_SW_POPOUT_BTN"
+                                            Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                            Click="SwitchingPopout_Click"
+                                            ToolTip="Pop out Switching One-Line pinned to this unit (F11 fullscreen)"
+                                            debug:DebugTag.PlayerTip="Pop out Switching One-Line pinned to this unit (F11 fullscreen)"
+                                            debug:DebugTag.Info="[WP-TDET-SW-POPOUT-BTN] Open or Focus Pinned Turbine Switching One-Line Pop-Out" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border x:Name="WP_TDET_SWITCHING_VIEWPORT" Grid.Row="1" ClipToBounds="True"
+                                    Background="{DynamicResource ScadaWellBrush}"
+                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
+                                    ToolTip="Wheel: zoom 100%-300% | Drag to pan"
+                                    PreviewMouseWheel="SwitchingViewport_PreviewMouseWheel"
+                                    PreviewMouseLeftButtonDown="SwitchingViewport_PreviewMouseLeftButtonDown"
+                                    PreviewMouseMove="SwitchingViewport_PreviewMouseMove"
+                                    PreviewMouseLeftButtonUp="SwitchingViewport_PreviewMouseLeftButtonUp"
+                                    LostMouseCapture="SwitchingViewport_LostMouseCapture">
+                                <Grid RenderTransformOrigin="0,0">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="WP_TDET_SW_SCALE" ScaleX="1" ScaleY="1" />
+                                            <TranslateTransform x:Name="WP_TDET_SW_TRANSLATE" X="0" Y="0" />
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Viewbox Stretch="Uniform">
+                                        <Canvas x:Name="WP_TDET_SWITCHING_CANVAS" Width="940" Height="370" />
+                                    </Viewbox>
                                 </Grid>
-
-                                <Border x:Name="WP_TDET_SWITCHING_VIEWPORT" Height="288" ClipToBounds="True"
-                                        Background="{DynamicResource ScadaWellBrush}"
-                                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
-                                        PreviewMouseWheel="SwitchingViewport_PreviewMouseWheel"
-                                        PreviewMouseLeftButtonDown="SwitchingViewport_PreviewMouseLeftButtonDown"
-                                        PreviewMouseMove="SwitchingViewport_PreviewMouseMove"
-                                        PreviewMouseLeftButtonUp="SwitchingViewport_PreviewMouseLeftButtonUp"
-                                        LostMouseCapture="SwitchingViewport_LostMouseCapture">
-                                    <Grid RenderTransformOrigin="0,0">
-                                        <Grid.RenderTransform>
-                                            <TransformGroup>
-                                                <ScaleTransform x:Name="WP_TDET_SW_SCALE" ScaleX="1" ScaleY="1" />
-                                                <TranslateTransform x:Name="WP_TDET_SW_TRANSLATE" X="0" Y="0" />
-                                            </TransformGroup>
-                                        </Grid.RenderTransform>
-                                        <Viewbox Stretch="Uniform">
-                                            <Canvas x:Name="WP_TDET_SWITCHING_CANVAS" Width="940" Height="370" />
-                                        </Viewbox>
-                                    </Grid>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-
-                        <Border x:Name="WP_TDET_SWITCHING_CONTROLS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,6"
-                                debug:DebugTag.Info="[WP-TDET-SWITCHING-CONTROLS-CARD] Live Engine-Backed Isolation &amp; Reactive Controls">
-                            <StackPanel>
-                                <TextBlock Text="SWITCHING &amp; INTERLOCK CONTROLS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" Margin="0,0,0,2" />
-                                <TextBlock Text="{Binding SwitchingInterlockSummaryText}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
-                                <WrapPanel VerticalAlignment="Center">
-                                    <Button x:Name="WP_TDET_SW_LOTO_ON_BTN" Content="LOTO ON" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:LOTO:ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EngageLotoActionState}" Command="{Binding EngageLotoCommand}" ToolTip="{Binding EngageLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,2" Padding="10,4" />
-                                    <Button x:Name="WP_TDET_SW_LOTO_OFF_BTN" Content="LOTO OFF" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:LOTO:OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RemoveLotoActionState}" Command="{Binding RemoveLotoCommand}" ToolTip="{Binding RemoveLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,14,2" Padding="10,4" />
-                                    <Button x:Name="WP_TDET_SW_UNITY_BTN" Content="Unity PF" Command="{Binding SetReactiveModeCommand}" CommandParameter="UNITY_PF" IsEnabled="{Binding CanSetReactiveUnity}" ToolTip="{Binding ReactiveUnityToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:REACTIVE:UNITY_PF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ReactiveUnityActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,5,2" />
-                                    <Button x:Name="WP_TDET_SW_STATCOM_BTN" Content="STATCOM" Command="{Binding SetReactiveModeCommand}" CommandParameter="STOPPED_ROTOR_STATCOM" IsEnabled="{Binding CanSetReactiveStatcom}" ToolTip="{Binding StatcomToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:REACTIVE:STOPPED_ROTOR_STATCOM" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ReactiveStatcomActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,14,2" />
-                                    <Button Content="Power &amp; Aero →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Power &amp; Aero" FontSize="10.5" Padding="9,4" Margin="0,0,5,2" />
-                                    <Button Content="Controllers →" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SelectTabCommand}" CommandParameter="Controllers" FontSize="10.5" Padding="9,4" Margin="0,0,0,2" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
             </TabItem>
 
             <!-- TAB 2: POWER & AERO (REUSES EXISTING LIVE OEM POWER CURVE) -->
@@ -406,9 +338,17 @@
                                         <TextBlock Text="LIVE OEM POWER CURVE &amp; OPERATING ENVELOPE" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                         <TextBlock Text="{Binding CurveExpectedPowerDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,1,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
-                                    <Border Grid.Column="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding WindExposureTitle}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    </Border>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding WindExposureTitle}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                        </Border>
+                                        <Button x:Name="WP_TDET_CURVE_POPOUT_BTN"
+                                                Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                                Click="PowerCurvePopout_Click"
+                                                ToolTip="Pop out OEM Power Curve pinned to this unit (F11 fullscreen)"
+                                                debug:DebugTag.PlayerTip="Pop out OEM Power Curve pinned to this unit (F11 fullscreen)"
+                                                debug:DebugTag.Info="[WP-TDET-CURVE-POPOUT-BTN] Open or Focus Pinned Turbine Power Curve Pop-Out" />
+                                    </StackPanel>
                                 </Grid>
                                 <controls:TurbinePowerCurveControl x:Name="WP_TDET_CURVE_CANVAS"
                                                                    Height="145"
@@ -805,7 +745,8 @@
                     </StackPanel>
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
-                    <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10">
+                    <StackPanel>
+                    <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8">
                         <StackPanel>
                             <Grid Margin="0,0,0,7">
                                 <Grid.ColumnDefinitions>
@@ -933,6 +874,57 @@
                             </ItemsControl>
                         </StackPanel>
                     </Border>
+
+                    <!-- EQUIPPED HARDWARE, RETROFITS & REPOWER SUMMARY (RELOCATED FROM OVERVIEW) -->
+                    <Border x:Name="WP_TDET_RETROFITS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
+                            debug:DebugTag.Info="[WP-TDET-RETROFITS-CARD] Read-Only Installed Retrofits, Factory OEM Capabilities, and Repower Salvage Summary">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="EQUIPPED HARDWARE &amp; RETROFITS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                                <Button x:Name="WP_TDET_MANAGE_RETROFITS_BTN" Grid.Column="1" Content="Manage Retrofits &amp; Repower..." Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,3" Click="ManageRetrofitsAndRepower_Click"
+                                        debug:DebugTag.PlayerTip="Open Construction Hub focused on this turbine's retrofits and repower options"
+                                        debug:DebugTag.Info="[WP-TDET-MANAGE-RETROFITS-BTN] Deep-Link To Plant Construction Hub Focused On This Turbine" />
+                            </Grid>
+                            <TextBlock Text="{Binding OverviewModesSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                            <ItemsControl x:Name="WP_TDET_CAPS_LIST" ItemsSource="{Binding InstalledCapabilityBadges}"
+                                          debug:DebugTag.Info="[WP-TDET-CAPS-LIST] Equipped OEM Hardware Capabilities For This Turbine Model">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
+                                            <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl x:Name="WP_TDET_RETROFITS_LIST" ItemsSource="{Binding InstalledRetrofitPills}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource ScadaNominalBgBrush}" BorderBrush="{DynamicResource ScadaNominalBrush}" BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
+                                            <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding ActiveRetrofitSummaryText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="EST. SALVAGE: " FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding EstimatedRepowerSalvageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
                 </ScrollViewer>
             </TabItem>
 

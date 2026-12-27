@@ -86,7 +86,7 @@ public partial class TurbineDetailWindow : Window
             WP_TDET_MENUBAR.AddViewItem(item);
         }
         WP_TDET_MENUBAR.AddViewItem(new Separator());
-        WP_TDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Reset Window Size (1280x800)", ResetWindowSize, "ScadaIconMatrix"));
+        WP_TDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Reset Window Size (1400x860)", ResetWindowSize, "ScadaIconMatrix"));
 
         WP_TDET_MENUBAR.AddMiddleMenu(BuildSettingsMenu());
         WP_TDET_MENUBAR.ReplayWalkthroughRequested = StartWalkthrough;
@@ -236,6 +236,24 @@ public partial class TurbineDetailWindow : Window
     private void MimicZoomReset_Click(object sender, RoutedEventArgs e)
         => ResetViewport(_mimicZoom, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
 
+    private void MimicPopout_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.IsStandbyMode) return;
+        PopoutWindowRegistry.OpenOrFocusTurbine(_session, _viewModel.TurbineId, TurbinePopoutKind.OrthographicMimic);
+    }
+
+    private void SwitchingPopout_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.IsStandbyMode) return;
+        PopoutWindowRegistry.OpenOrFocusTurbine(_session, _viewModel.TurbineId, TurbinePopoutKind.SwitchingOneLine);
+    }
+
+    private void PowerCurvePopout_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.IsStandbyMode) return;
+        PopoutWindowRegistry.OpenOrFocusTurbine(_session, _viewModel.TurbineId, TurbinePopoutKind.PowerCurve);
+    }
+
     private void SwitchingZoomIn_Click(object sender, RoutedEventArgs e)
         => SetViewportZoomAt(_switchingZoom, _switchingZoom.Scale * 1.25, WP_TDET_SWITCHING_VIEWPORT.ActualWidth * 0.5, WP_TDET_SWITCHING_VIEWPORT.ActualHeight * 0.5, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
 
@@ -378,8 +396,8 @@ public partial class TurbineDetailWindow : Window
     private void ResetWindowSize()
     {
         var wa = SystemParameters.WorkArea;
-        Width = Math.Min(1280.0, wa.Width - 24.0);
-        Height = Math.Min(800.0, wa.Height - 24.0);
+        Width = Math.Min(1400.0, wa.Width - 24.0);
+        Height = Math.Min(860.0, wa.Height - 24.0);
     }
 
     private void OpenRepowerDialog()

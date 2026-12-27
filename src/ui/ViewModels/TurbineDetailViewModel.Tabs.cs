@@ -49,7 +49,6 @@ public sealed record TurbineSubsystemControllerItem(
 public sealed partial class TurbineDetailViewModel
 {
     private string _overviewTitleBannerText = "[ TUR-001 ]";
-    private string _switchingInterlockSummaryText = "52-WTG status initializing.";
     private TurbineMimicModel? _currentMimicModel;
     public event Action<TurbineMimicModel>? MimicModelUpdated;
     private string _overviewOemModelText = "";
@@ -114,7 +113,6 @@ public sealed partial class TurbineDetailViewModel
     public IReadOnlyList<string> UnitInspTypeFilters { get; } = ["All Types", "Safety", "Maintenance", "Other"];
 
     public string OverviewTitleBannerText { get => _overviewTitleBannerText; private set => SetProperty(ref _overviewTitleBannerText, value); }
-    public string SwitchingInterlockSummaryText { get => _switchingInterlockSummaryText; private set => SetProperty(ref _switchingInterlockSummaryText, value); }
     public TurbineMimicModel? CurrentMimicModel => _currentMimicModel;
     public string OverviewOemModelText { get => _overviewOemModelText; private set => SetProperty(ref _overviewOemModelText, value); }
     public string OverviewSiteDimensionsText { get => _overviewSiteDimensionsText; private set => SetProperty(ref _overviewSiteDimensionsText, value); }
@@ -367,13 +365,6 @@ public sealed partial class TurbineDetailViewModel
         OverviewTitleBannerText = $"[ {unit.TurbineId} · {CustomNameDisplay.ToUpperInvariant()} ]";
         var mimicModel = TurbineMimicModel.FromSnapshot(unit, modelPreset, snapshot);
         _currentMimicModel = mimicModel;
-        SwitchingInterlockSummaryText = mimicModel.LotoLocked
-            ? "LOTO engaged. 52-WTG locked open, 89G grounded."
-            : (mimicModel.PlcEstop
-                ? "Emergency stop active. 52-WTG open, mechanical brake set."
-                : (mimicModel.GridConnected
-                    ? $"52-WTG closed. Exporting {mimicModel.ActivePowerText} on {mimicModel.FeederId}."
-                    : "52-WTG open. Unit offline; LOTO and STATCOM controls gated by interlocks."));
         MimicModelUpdated?.Invoke(mimicModel);
         OverviewOemModelText = $"{modelPreset?.DisplayName ?? unit.ModelId} · {unit.RatedPowerMw:F2} MW";
         string siteEnv = snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.OFFSHORE ? "OFFSHORE" : "ONSHORE";

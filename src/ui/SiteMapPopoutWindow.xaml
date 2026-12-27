@@ -1,0 +1,71 @@
+<Window x:Class="WindPark.UI.SiteMapPopoutWindow"
+        x:Name="WP_SITEMAP_POPOUT_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - 2D Site Layout &amp; Wake Cones"
+        Width="1180"
+        Height="680"
+        MinWidth="720"
+        MinHeight="420"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ScadaCanvasBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        KeyDown="PopoutWindow_KeyDown"
+        debug:DebugTag.Info="[WP-SITEMAP-POPOUT-WINDOW] Standalone Multi-Monitor 2D Site Layout &amp; Wake Cones Wallboard">
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
+        <Grid Margin="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border x:Name="WP_SITEMAP_POPOUT_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Padding="10,6" Margin="0,0,0,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="2D SITE LAYOUT &amp; WAKE CONES"
+                                   FontFamily="Consolas"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource ScadaHeaderTextBrush}"
+                                   VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="WP_SITEMAP_POPOUT_PLANT_PILL" Text="PLANT" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="8,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="WP_SITEMAP_POPOUT_TELEMETRY" Text="Day 1 06:00 • 0.0 m/s" FontFamily="Consolas" FontSize="10.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
+                        </Border>
+                        <Button x:Name="WP_SITEMAP_POPOUT_WAKE_BTN" Content="Wakes: All" Style="{StaticResource ScadaButtonStyle}" Click="CycleWakeMode_Click" FontSize="10.5" Padding="8,3" Margin="0,0,6,0" />
+                        <Button x:Name="WP_SITEMAP_POPOUT_RESET_BTN" Content="Reset View (100%)" Style="{StaticResource ScadaButtonStyle}" Click="ResetView_Click" FontSize="10.5" Padding="8,3" Margin="0,0,6,0" />
+                        <Button x:Name="WP_SITEMAP_POPOUT_FULLSCREEN_BTN" Content="Fullscreen (F11)" Style="{StaticResource ScadaButtonStyle}" Click="ToggleFullscreenButton_Click" FontSize="10.5" Padding="8,3" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border x:Name="WP_SITEMAP_POPOUT_VIEWPORT"
+                    Grid.Row="1"
+                    Background="{DynamicResource ScadaWellBrush}"
+                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                    BorderThickness="1"
+                    ClipToBounds="True">
+                <Canvas x:Name="WP_SITEMAP_POPOUT_CANVAS"
+                        Background="Transparent"
+                        SizeChanged="SiteMapCanvas_SizeChanged"
+                        MouseWheel="SiteMapCanvas_MouseWheel"
+                        MouseLeftButtonDown="SiteMapCanvas_MouseLeftButtonDown"
+                        MouseMove="SiteMapCanvas_MouseMove"
+                        MouseLeftButtonUp="SiteMapCanvas_MouseLeftButtonUp"
+                        LostMouseCapture="SiteMapCanvas_LostMouseCapture" />
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

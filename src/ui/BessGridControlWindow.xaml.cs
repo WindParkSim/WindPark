@@ -155,5 +155,11 @@ public partial class BessGridControlWindow : Window
         dlg.Show();
     }
 
+    private void OpenSwitchyardPopoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.IsStandbyMode) return;
+        PopoutWindowRegistry.OpenOrFocusSwitchyard(_session);
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

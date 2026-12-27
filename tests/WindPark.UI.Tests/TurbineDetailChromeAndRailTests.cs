@@ -44,8 +44,8 @@ public sealed class TurbineDetailChromeAndRailTests
                 var win = new TurbineDetailWindow(session, turId);
                 try
                 {
-                    Assert.Equal(1280.0, win.Width);
-                    Assert.Equal(800.0, win.Height);
+                    Assert.Equal(1400.0, win.Width);
+                    Assert.Equal(860.0, win.Height);
 
                     // Removed Wave 1 chrome items must not exist.
                     Assert.Null(win.FindName("WP_TDET_RENAME_BTN"));
