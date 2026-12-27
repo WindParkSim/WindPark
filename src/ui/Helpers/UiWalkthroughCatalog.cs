@@ -128,9 +128,9 @@ public static class UiWalkthroughCatalog
             Steps:
             [
                 new(
-                    "WP_TDET_KPI_STRIP",
-                    "Unit Telemetry & Fleet Navigation",
-                    "Check live active power, wind speed, rotor speed, and breaker or PLC status here. Use the Previous and Next arrows in the header to step through your fleet without closing this window."),
+                    "WP_TDET_STATUS_RAIL",
+                    "Status Readout & Fleet Navigation",
+                    "Check live active power, wind speed, rotor speed, yaw position, brake pad depth, motor temperature, and compliance dates in the pinned right-hand rail. Use the Previous and Next arrows in the header to step through your fleet without closing this window."),
                 new(
                     "WP_TDET_UNIT_ACTIONS_CARD",
                     "Supervisory Controls & LOTO",

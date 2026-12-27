@@ -186,6 +186,100 @@ public sealed partial class TurbineDetailViewModel
         }
         KpiServiceComplianceDisplay = $"Svc D{unit.LastServiceDay} • Comp D{unit.NextComplianceDueDay}";
 
+        // Persistent Right Status Readout Rail (BL-138 3C — strictly neutral tabular telemetry)
+        RailActivePowerText = $"{unit.ActivePowerMw:F2} MW";
+        double activePct = unit.RatedPowerMw > 0.01
+            ? Math.Clamp((unit.ActivePowerMw / unit.RatedPowerMw) * 100.0, 0.0, 100.0)
+            : 0.0;
+        RailActivePowerPct = activePct;
+        RailActivePowerPctText = $"{Math.Round(activePct):F0}% rated";
+        RailRatedPowerText = $"Max {unit.RatedPowerMw:F2} MW";
+        RailReactiveText = $"{unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr";
+        RailPowerFactorText = $"{tel.PowerFactor:F3}";
+        RailBreakerText = isLoto ? "LOTO LOCKED" : (unit.BreakerClosed ? "CLOSED" : "OPEN");
+
+        if (snapshot.SystemHealth.Count > 0)
+        {
+            string[] ctrlKeys = ["drivetrain", "rotor", "generator", "brake", "yaw", "seal", "converter", "cms"];
+            int onlineCtrls = 0;
+            foreach (string ck in ctrlKeys)
+            {
+                var cDef = ControllerModuleCatalog.ResolveForTurbineComponent(unit.TurbineId, ck, unit.Archetype);
+                var cHealth = ScadaSensorStatusBuilder.ResolveControllerHealth(snapshot, cDef);
+                if (cHealth is not SupervisionHealthState.WATCHDOG_FAULT and not SupervisionHealthState.COMMS_LOSS)
+                {
+                    onlineCtrls++;
+                }
+            }
+            RailPlcCountText = $"{onlineCtrls}/{ctrlKeys.Length} OK";
+        }
+        else
+        {
+            RailPlcCountText = unit.PlcHeartbeatOk ? "ONLINE" : "COMMS LOSS";
+        }
+
+        RailLocalWindText = $"{localWindMps:F1} m/s";
+        RailWindDirText = $"Dir {snapshot.WeatherSite.WindDirectionDeg:F0}°";
+        RailWakeText = $"Wake -{wakePct:F1}%";
+        RailRotorRpmText = $"{tel.RotorRpm:F1} RPM";
+        RailBladePitchText = $"{tel.PitchAngleDeg:F1}°";
+
+        RailYawErrorText = $"{tel.YawErrorDeg:+0.0;-0.0;0.0}°";
+        RailYawAzimuthText = $"Az {tel.YawAngleDeg:F0}°";
+        RailYawTwistText = $"Twist {tel.CableTwistTurns:+0.00;-0.00;0.00}t";
+        double yawErrBarWidth = Math.Min(50.0, (Math.Abs(tel.YawErrorDeg) / 90.0) * 50.0);
+        RailYawErrorBarWidth = yawErrBarWidth;
+        RailYawErrorBarLeft = tel.YawErrorDeg < 0.0 ? (50.0 - yawErrBarWidth) : 50.0;
+        RailYawBrakePadText = $"{tel.YawBrakePadDepthMm:F1} mm";
+        RailYawBrakePadPct = Math.Clamp((tel.YawBrakePadDepthMm / TurbineSensorDescriptors.YawBrakePadNominalDepthMm) * 100.0, 0.0, 100.0);
+        RailYawMotorTempText = $"{tel.YawMotorTempC:F1} °C";
+        RailYawMotorTempPct = Math.Clamp((tel.YawMotorTempC / 120.0) * 100.0, 0.0, 100.0);
+        RailYawSystemStateText = (isLoto || unit.EmergencyStopLockout || unit.CatastrophicFailure)
+            ? "Locked"
+            : (unit.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
+                ? "Untwist"
+                : (unit.YawMotorFailed || unit.YawMotorThermalLockout
+                    ? "Thermal Hold"
+                    : (unit.ParkedByOperator && unit.TransitionPhase == TurbineTransitionPhase.NONE
+                        ? "Parked"
+                        : (unit.TransitionPhase == TurbineTransitionPhase.STARTING_YAW_ALIGNMENT || Math.Abs(tel.YawErrorDeg) > 7.0
+                            ? "Moving"
+                            : "Holding"))));
+
+        RailDrivetrainTempLabel = isDirectDrive ? "Gen Stator" : "Drivetrain";
+        RailDrivetrainTempText = isDirectDrive ? $"{tel.StatorWindingTempC:F1} °C" : $"{tel.GearboxOilTempC:F1} °C";
+        RailConverterTempText = $"{tel.ConverterTempC:F1} °C";
+
+        RailLastServiceText = $"Day {unit.LastServiceDay}";
+        int compRem = unit.NextComplianceDueDay - currentDay;
+        RailComplianceDueText = $"Day {unit.NextComplianceDueDay} ({(compRem < 0 ? $"Overdue {-compRem}d" : $"{compRem}d")})";
+        int yawDueDay = Math.Max(1, tel.YawBrakeLastServicedDay) + 180;
+        int yawRem = yawDueDay - currentDay;
+        RailYawBrakeDueText = $"Day {yawDueDay} ({(yawRem < 0 ? $"Overdue {-yawRem}d" : $"{yawRem}d")})";
+
+        // Bidirectional _Settings menu IsChecked sync flags
+        var envOv = unit.SafeEnvironmentalOverrides;
+        IsEnvInheritSelected = envOv.InheritFleet;
+        IsEnvNightLowNoiseSelected = envOv.NightLowNoiseEnabled;
+        IsEnvShadowSelected = envOv.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON;
+        IsEnvBatSelected = envOv.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON;
+        IsBladeHeaterAutoSelected = modelCaps.HasBladeHeaterSystem && unit.BladeHeaterMode == BladeHeaterMode.AUTO;
+        IsBladeHeaterForceOnSelected = modelCaps.HasBladeHeaterSystem && unit.BladeHeaterMode == BladeHeaterMode.MANUAL_ON;
+        IsBladeHeaterOffSelected = modelCaps.HasBladeHeaterSystem && unit.BladeHeaterMode == BladeHeaterMode.OFF;
+        IsHvacFreshSelected = unit.HvacRecirculationMode == HvacRecirculationMode.FRESH_AIR;
+        IsHvacRecircSelected = unit.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
+        IsHvacCoolingAutoSelected = modelCaps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && unit.HvacCoolingMode == HvacCoolingMode.AUTO;
+        IsHvacCoolingEcoSelected = modelCaps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && unit.HvacCoolingMode == HvacCoolingMode.ECO_OFF;
+        IsReactiveUnitySelected = unit.ReactivePowerMode == ReactivePowerMode.UNITY_PF;
+        IsReactiveAutoQSelected = unit.ReactivePowerMode == ReactivePowerMode.AUTO_VOLTAGE_Q;
+        IsReactiveManualSelected = unit.ReactivePowerMode == ReactivePowerMode.MANUAL_MVAR;
+        IsReactiveStatcomSelected = unit.ReactivePowerMode == ReactivePowerMode.STOPPED_ROTOR_STATCOM;
+        IsHighWindStdSelected = unit.HighWindOperationMode == HighWindOperationMode.STANDARD_CUTOUT;
+        IsHighWindHwrtSelected = modelCaps.HighWindRideThroughSupported && unit.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH;
+        IsWakeSteerMinus10Selected = Math.Abs(unit.WakeSteeringOffsetDeg - (-10.0)) < 1.0;
+        IsWakeSteerZeroSelected = Math.Abs(unit.WakeSteeringOffsetDeg) < 1.0;
+        IsWakeSteerPlus10Selected = Math.Abs(unit.WakeSteeringOffsetDeg - 10.0) < 1.0;
+
         CurveLocalWindMps = localWindMps;
         CurveActivePowerMw = unit.ActivePowerMw;
         CurveRatedPowerMw = unit.RatedPowerMw;

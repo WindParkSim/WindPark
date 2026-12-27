@@ -445,6 +445,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         SaveRenameCommand = new RelayCommand(_ => SaveRename());
         CancelRenameCommand = new RelayCommand(_ => CancelRename());
         OpenUnitDispatchCommand = new RelayCommand(_ => OpenGeneralUnitDispatch());
+        OpenAllUnitSensorsCommand = new RelayCommand(_ =>
+        {
+            OpenFilteredSensorsRequested?.Invoke(new SensorFilterNavigationRequest(_turbineId, null));
+            DispatchStatus = $"Opened Sensors tab filtered to {_turbineId}.";
+        });
         ToggleWatchSensorCommand = new RelayCommand(p => ToggleWatchSensor(p?.ToString()));
         JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = AlarmsTabIndex);
 
@@ -601,6 +606,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public RelayCommand SaveRenameCommand { get; }
     public RelayCommand CancelRenameCommand { get; }
     public RelayCommand OpenUnitDispatchCommand { get; }
+    public RelayCommand OpenAllUnitSensorsCommand { get; }
     public RelayCommand ToggleWatchSensorCommand { get; }
     public RelayCommand JumpToAlarmsOverviewCommand { get; }
 
@@ -1128,6 +1134,115 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         }
         RefreshTurbineSensors(_lastSnapshot);
     }
+
+    // Persistent Right Status Readout Rail (BL-138 3C — strictly neutral, zero warning/error brush logic)
+    private string _railActivePowerText = "0.00 MW";
+    private double _railActivePowerPct;
+    private string _railActivePowerPctText = "0% rated";
+    private string _railRatedPowerText = "Max 0.00 MW";
+    private string _railReactiveText = "0.00 MVAr";
+    private string _railPowerFactorText = "1.000";
+    private string _railBreakerText = "OPEN";
+    private string _railPlcCountText = "8/8 OK";
+    private string _railLocalWindText = "0.0 m/s";
+    private string _railWindDirText = "Dir 0°";
+    private string _railWakeText = "Wake -0.0%";
+    private string _railRotorRpmText = "0.0 RPM";
+    private string _railBladePitchText = "0.0°";
+    private string _railYawErrorText = "0.0°";
+    private string _railYawAzimuthText = "Az 0°";
+    private string _railYawTwistText = "Twist 0.00t";
+    private double _railYawErrorBarLeft = 50.0;
+    private double _railYawErrorBarWidth;
+    private string _railYawBrakePadText = "18.0 mm";
+    private double _railYawBrakePadPct = 100.0;
+    private string _railYawMotorTempText = "26.0 °C";
+    private double _railYawMotorTempPct = 21.7;
+    private string _railYawSystemStateText = "Holding";
+    private string _railDrivetrainTempLabel = "Drivetrain";
+    private string _railDrivetrainTempText = "0.0 °C";
+    private string _railConverterTempText = "0.0 °C";
+    private string _railLastServiceText = "Day 1";
+    private string _railComplianceDueText = "Day 30 (29d)";
+    private string _railYawBrakeDueText = "Day 181 (180d)";
+
+    // Bidirectional _Settings menu IsChecked sync flags
+    private bool _isEnvInheritSelected = true;
+    private bool _isEnvNightLowNoiseSelected;
+    private bool _isEnvShadowSelected;
+    private bool _isEnvBatSelected;
+    private bool _isBladeHeaterAutoSelected = true;
+    private bool _isBladeHeaterForceOnSelected;
+    private bool _isBladeHeaterOffSelected;
+    private bool _isHvacFreshSelected = true;
+    private bool _isHvacRecircSelected;
+    private bool _isHvacCoolingAutoSelected = true;
+    private bool _isHvacCoolingEcoSelected;
+    private bool _isReactiveUnitySelected = true;
+    private bool _isReactiveAutoQSelected;
+    private bool _isReactiveManualSelected;
+    private bool _isReactiveStatcomSelected;
+    private bool _isHighWindStdSelected = true;
+    private bool _isHighWindHwrtSelected;
+    private bool _isWakeSteerMinus10Selected;
+    private bool _isWakeSteerZeroSelected = true;
+    private bool _isWakeSteerPlus10Selected;
+
+    public string RailActivePowerText { get => _railActivePowerText; private set => SetProperty(ref _railActivePowerText, value); }
+    public double RailActivePowerPct { get => _railActivePowerPct; private set => SetProperty(ref _railActivePowerPct, value); }
+    public string RailActivePowerPctText { get => _railActivePowerPctText; private set => SetProperty(ref _railActivePowerPctText, value); }
+    public string RailRatedPowerText { get => _railRatedPowerText; private set => SetProperty(ref _railRatedPowerText, value); }
+    public string RailReactiveText { get => _railReactiveText; private set => SetProperty(ref _railReactiveText, value); }
+    public string RailPowerFactorText { get => _railPowerFactorText; private set => SetProperty(ref _railPowerFactorText, value); }
+    public string RailBreakerText { get => _railBreakerText; private set => SetProperty(ref _railBreakerText, value); }
+    public string RailPlcCountText { get => _railPlcCountText; private set => SetProperty(ref _railPlcCountText, value); }
+    public string RailLocalWindText { get => _railLocalWindText; private set => SetProperty(ref _railLocalWindText, value); }
+    public string RailWindDirText { get => _railWindDirText; private set => SetProperty(ref _railWindDirText, value); }
+    public string RailWakeText { get => _railWakeText; private set => SetProperty(ref _railWakeText, value); }
+    public string RailRotorRpmText { get => _railRotorRpmText; private set => SetProperty(ref _railRotorRpmText, value); }
+    public string RailBladePitchText { get => _railBladePitchText; private set => SetProperty(ref _railBladePitchText, value); }
+    public string RailYawErrorText { get => _railYawErrorText; private set => SetProperty(ref _railYawErrorText, value); }
+    public string RailYawAzimuthText { get => _railYawAzimuthText; private set => SetProperty(ref _railYawAzimuthText, value); }
+    public string RailYawTwistText { get => _railYawTwistText; private set => SetProperty(ref _railYawTwistText, value); }
+    public double RailYawErrorBarLeft { get => _railYawErrorBarLeft; private set => SetProperty(ref _railYawErrorBarLeft, value); }
+    public double RailYawErrorBarWidth { get => _railYawErrorBarWidth; private set => SetProperty(ref _railYawErrorBarWidth, value); }
+    public string RailYawBrakePadText { get => _railYawBrakePadText; private set => SetProperty(ref _railYawBrakePadText, value); }
+    public double RailYawBrakePadPct { get => _railYawBrakePadPct; private set => SetProperty(ref _railYawBrakePadPct, value); }
+    public string RailYawMotorTempText { get => _railYawMotorTempText; private set => SetProperty(ref _railYawMotorTempText, value); }
+    public double RailYawMotorTempPct { get => _railYawMotorTempPct; private set => SetProperty(ref _railYawMotorTempPct, value); }
+    public string RailYawSystemStateText { get => _railYawSystemStateText; private set => SetProperty(ref _railYawSystemStateText, value); }
+    public string RailDrivetrainTempLabel { get => _railDrivetrainTempLabel; private set => SetProperty(ref _railDrivetrainTempLabel, value); }
+    public string RailDrivetrainTempText { get => _railDrivetrainTempText; private set => SetProperty(ref _railDrivetrainTempText, value); }
+    public string RailConverterTempText { get => _railConverterTempText; private set => SetProperty(ref _railConverterTempText, value); }
+    public string RailLastServiceText { get => _railLastServiceText; private set => SetProperty(ref _railLastServiceText, value); }
+    public string RailComplianceDueText { get => _railComplianceDueText; private set => SetProperty(ref _railComplianceDueText, value); }
+    public string RailYawBrakeDueText { get => _railYawBrakeDueText; private set => SetProperty(ref _railYawBrakeDueText, value); }
+
+    public bool IsEnvInheritSelected { get => _isEnvInheritSelected; private set => SetProperty(ref _isEnvInheritSelected, value); }
+    public bool IsEnvNightLowNoiseSelected { get => _isEnvNightLowNoiseSelected; private set => SetProperty(ref _isEnvNightLowNoiseSelected, value); }
+    public bool IsEnvShadowSelected { get => _isEnvShadowSelected; private set => SetProperty(ref _isEnvShadowSelected, value); }
+    public bool IsEnvBatSelected { get => _isEnvBatSelected; private set => SetProperty(ref _isEnvBatSelected, value); }
+    public bool IsBladeHeaterAutoSelected { get => _isBladeHeaterAutoSelected; private set => SetProperty(ref _isBladeHeaterAutoSelected, value); }
+    public bool IsBladeHeaterForceOnSelected { get => _isBladeHeaterForceOnSelected; private set => SetProperty(ref _isBladeHeaterForceOnSelected, value); }
+    public bool IsBladeHeaterOffSelected { get => _isBladeHeaterOffSelected; private set => SetProperty(ref _isBladeHeaterOffSelected, value); }
+    public bool IsHvacFreshSelected { get => _isHvacFreshSelected; private set => SetProperty(ref _isHvacFreshSelected, value); }
+    public bool IsHvacRecircSelected { get => _isHvacRecircSelected; private set => SetProperty(ref _isHvacRecircSelected, value); }
+    public bool IsHvacCoolingAutoSelected { get => _isHvacCoolingAutoSelected; private set => SetProperty(ref _isHvacCoolingAutoSelected, value); }
+    public bool IsHvacCoolingEcoSelected { get => _isHvacCoolingEcoSelected; private set => SetProperty(ref _isHvacCoolingEcoSelected, value); }
+    public bool IsReactiveUnitySelected { get => _isReactiveUnitySelected; private set => SetProperty(ref _isReactiveUnitySelected, value); }
+    public bool IsReactiveAutoQSelected { get => _isReactiveAutoQSelected; private set => SetProperty(ref _isReactiveAutoQSelected, value); }
+    public bool IsReactiveManualSelected { get => _isReactiveManualSelected; private set => SetProperty(ref _isReactiveManualSelected, value); }
+    public bool IsReactiveStatcomSelected { get => _isReactiveStatcomSelected; private set => SetProperty(ref _isReactiveStatcomSelected, value); }
+    public bool IsHighWindStdSelected { get => _isHighWindStdSelected; private set => SetProperty(ref _isHighWindStdSelected, value); }
+    public bool IsHighWindHwrtSelected { get => _isHighWindHwrtSelected; private set => SetProperty(ref _isHighWindHwrtSelected, value); }
+    public bool IsWakeSteerMinus10Selected { get => _isWakeSteerMinus10Selected; private set => SetProperty(ref _isWakeSteerMinus10Selected, value); }
+    public bool IsWakeSteerZeroSelected { get => _isWakeSteerZeroSelected; private set => SetProperty(ref _isWakeSteerZeroSelected, value); }
+    public bool IsWakeSteerPlus10Selected { get => _isWakeSteerPlus10Selected; private set => SetProperty(ref _isWakeSteerPlus10Selected, value); }
+
+    internal void SetDispatchStatus(string status) => DispatchStatus = status;
+
+    public string BuildTelemetryClipboardSummary() =>
+        $"{_turbineId} ({CustomNameDisplay}) | {RailActivePowerText} / {RailRatedPowerText} | Wind {RailLocalWindText} ({RailWindDirText}) | Yaw {RailYawAzimuthText} Err {RailYawErrorText} {RailYawTwistText} | Pad {RailYawBrakePadText} | Motor {RailYawMotorTempText} ({RailYawSystemStateText})";
 
     private static (MapPreset? Map, IReadOnlyDictionary<string, TurbineModelPreset> Models) LoadMapBundleSafe(string mapId)
     {
