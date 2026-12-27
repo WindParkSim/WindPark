@@ -13,6 +13,10 @@ public sealed partial class TurbineSubsystemsEngine
     public const double PreStartYawAlignEnterDeg = 15.0;
     public const double PreStartYawAlignExitDeg = 10.0;
     public const double PreStartTwistLimitTurns = 2.8;
+    public const double YawBrakeWearMmPerDeg = 0.00025;
+    public const double YawBrakeClampCycleWearMm = 0.018;
+    public const double YawBrakeDepletedTripWindMps = 14.0;
+    public const double YawMotorThermalRecoveryC = 72.0;
 
     internal readonly record struct YawStepResult(
         double NextYawAngleDeg,
@@ -93,7 +97,9 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (TurbineLockoutPolicy.HasHardSafetyLockout(turbine.LockoutReasons)
             || TurbineLockoutPolicy.HasHardwareFaultLockout(turbine.LockoutReasons)
-            || turbine.YawTwistHangFault)
+            || turbine.YawTwistHangFault
+            || turbine.YawMotorThermalLockout
+            || turbine.YawMotorFailed)
         {
             return false;
         }
@@ -558,6 +564,256 @@ public sealed partial class TurbineSubsystemsEngine
                 BladeRootStrainUe = nextBladeStrain,
                 YawWearPct = nextYawWear
             }
+        };
+    }
+
+    /// <summary>
+    /// BL-111 Step 2B: Advances yaw brake caliper pad wear (from actual slewed degrees, spin-up/down
+    /// clamp cycles, and active caliper drag), yaw motor winding temperature/cooling/wear, thermal
+    /// yaw-tracking pause with recovery hysteresis, permanent motor failure lockout at 100% wear,
+    /// and 0.0 mm high-wind protective trip (<see cref="TurbineLockoutReason.YawBrakeDepletedLockout"/>).
+    /// </summary>
+    private static TurbineUnitState EvaluateYawBrakeAndMotorStep(
+        TurbineUnitState turbine,
+        ref TurbineInternalState internalState,
+        TurbineWindSample wind,
+        WeatherSiteState weather,
+        double slewedDegThisTick,
+        bool startStopClampCycle,
+        bool emergencyBrakingClamp,
+        long tick,
+        int stepMinutes,
+        List<EventEnvelope> events)
+    {
+        var tel = turbine.SafeTelemetry;
+        double prevPadDepthMm = Math.Clamp(tel.YawBrakePadDepthMm, 0.0, TurbineSensorDescriptors.YawBrakePadNominalDepthMm);
+        double prevMotorTempC = tel.YawMotorTempC;
+        double effectiveDragMult = Math.Max(
+            internalState.YawBrakeDragMultiplier <= 0.0 ? 1.0 : internalState.YawBrakeDragMultiplier,
+            turbine.YawBrakeDragActive ? 2.5 : 1.0);
+        double windLoadFactor = 0.70 + Math.Clamp(wind.EffectiveWindSpeedMps / 15.0, 0.0, 1.8);
+
+        double nextPadDepthMm = prevPadDepthMm;
+        if (!turbine.LotoLocked && !turbine.CatastrophicFailure)
+        {
+            double slewWearMm = Math.Abs(slewedDegThisTick) * YawBrakeWearMmPerDeg * windLoadFactor * effectiveDragMult;
+            double clampWearMm = startStopClampCycle
+                ? (YawBrakeClampCycleWearMm * windLoadFactor * effectiveDragMult * (emergencyBrakingClamp ? 1.5 : 1.0))
+                : 0.0;
+            double dragRubMm = (effectiveDragMult > 1.05 && !turbine.ParkedByOperator)
+                ? (0.0006 * (effectiveDragMult - 1.0) * windLoadFactor * stepMinutes)
+                : 0.0;
+            nextPadDepthMm = Math.Round(
+                Math.Clamp(prevPadDepthMm - slewWearMm - clampWearMm - dragRubMm, 0.0, TurbineSensorDescriptors.YawBrakePadNominalDepthMm),
+                3);
+        }
+
+        bool emittedYaw406 = false;
+        if (prevPadDepthMm > TurbineSensorDescriptors.YawBrakePadWarningDepthMm
+            && nextPadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-206-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "YAW_BRAKE_PAD_LOW",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-206",
+                Summary: $"{turbine.TurbineId}: Yaw brake caliper pad depth low ({nextPadDepthMm:F1} mm; warning <= 4.5 mm). Service due.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-YAW-BRK-DEP",
+                    ["readingDisplay"] = $"{nextPadDepthMm:F1} mm (warn <= 4.5 mm)",
+                    ["sensorSource"] = $"Yaw Brake Caliper Pad Depth Gauge ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        if (prevPadDepthMm > TurbineSensorDescriptors.YawBrakePadCriticalDepthMm
+            && nextPadDepthMm <= TurbineSensorDescriptors.YawBrakePadCriticalDepthMm)
+        {
+            emittedYaw406 = true;
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-406-crit-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "YAW_BRAKE_PAD_CRITICAL",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-406",
+                Summary: $"{turbine.TurbineId}: Yaw brake caliper pad depth critical ({nextPadDepthMm:F1} mm; limit <= 2.0 mm). High-wind yaw holding loss risk.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-YAW-BRK-DEP",
+                    ["readingDisplay"] = $"{nextPadDepthMm:F1} mm (crit <= 2.0 mm)",
+                    ["sensorSource"] = $"Yaw Brake Caliper Pad Depth Gauge ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        double wornRatio = nextPadDepthMm < TurbineSensorDescriptors.YawBrakePadWarningDepthMm
+            ? Math.Clamp((TurbineSensorDescriptors.YawBrakePadWarningDepthMm - nextPadDepthMm) / TurbineSensorDescriptors.YawBrakePadWarningDepthMm, 0.0, 1.0)
+            : 0.0;
+        double lowPadMotorStrain = 1.0 + (wornRatio * 0.85);
+        double lowPadVibExtra = (!turbine.ParkedByOperator && !turbine.LotoLocked && turbine.ActivePowerMw > 0.01)
+            ? Math.Round(wornRatio * 1.4, 2)
+            : 0.0;
+
+        bool tripDepletedBrake = !turbine.LotoLocked
+            && !turbine.CatastrophicFailure
+            && nextPadDepthMm <= 0.05
+            && wind.EffectiveWindSpeedMps >= YawBrakeDepletedTripWindMps;
+        if (tripDepletedBrake && !turbine.YawBrakeDepletedLockout && !emittedYaw406)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-406-trip-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "YAW_BRAKE_DEPLETED_TRIP",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-406",
+                Summary: $"{turbine.TurbineId}: Yaw brake pad depleted (0.0 mm) under high wind ({wind.EffectiveWindSpeedMps:F1} m/s). Protective trip engaged; remote restart disabled.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-YAW-BRK-DEP",
+                    ["readingDisplay"] = "0.0 mm (DEPLETED)",
+                    ["sensorSource"] = $"Yaw Brake Caliper Pad Depth Gauge ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        double ambientBaseC = Math.Round(Math.Max(15.0, weather.AmbientTempC + 6.0), 1);
+        double coolRate = Math.Min(0.85, 0.09 * stepMinutes);
+        double cooledTempC = prevMotorTempC - ((prevMotorTempC - ambientBaseC) * coolRate);
+        double slewHeatC = (!turbine.LotoLocked && Math.Abs(slewedDegThisTick) > 0.01)
+            ? ((Math.Abs(slewedDegThisTick) / YawSlewRateDegPerMin) * 3.8 * windLoadFactor * effectiveDragMult * lowPadMotorStrain * (1.0 + (internalState.YawMotorWearPct / 120.0)))
+            : 0.0;
+        double dragHoldHeatC = (!turbine.LotoLocked && effectiveDragMult > 1.05 && !turbine.ParkedByOperator)
+            ? ((effectiveDragMult - 1.0) * 2.2 * windLoadFactor * stepMinutes)
+            : 0.0;
+        double nextMotorTempC = Math.Round(Math.Clamp(cooledTempC + slewHeatC + dragHoldHeatC, ambientBaseC, 145.0), 1);
+
+        double slewMotorWear = (!turbine.LotoLocked && Math.Abs(slewedDegThisTick) > 0.01)
+            ? (Math.Abs(slewedDegThisTick) * 0.0004 * effectiveDragMult * lowPadMotorStrain)
+            : 0.0;
+        double overheatMotorWear = (!turbine.LotoLocked && nextMotorTempC >= 95.0)
+            ? ((nextMotorTempC - 90.0) * 0.12 * effectiveDragMult * stepMinutes)
+            : 0.0;
+        double nextMotorWearPct = Math.Round(Math.Clamp(internalState.YawMotorWearPct + slewMotorWear + overheatMotorWear, 0.0, 100.0), 3);
+        internalState = internalState with { YawMotorWearPct = nextMotorWearPct };
+
+        bool emittedYaw407 = false;
+        if (prevMotorTempC < TurbineSensorDescriptors.YawMotorTempWarningC
+            && nextMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-207-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "YAW_MOTOR_TEMP_WARNING",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-207",
+                Summary: $"{turbine.TurbineId}: Yaw drive motor temperature elevated ({nextMotorTempC:F1} °C; warning >= 85.0 °C).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-YAW-MOT-TMP",
+                    ["readingDisplay"] = $"{nextMotorTempC:F1} °C (warn >= 85.0 °C)",
+                    ["sensorSource"] = $"Yaw Drive Motor Temperature RTD ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        if (prevMotorTempC < TurbineSensorDescriptors.YawMotorTempCriticalC
+            && nextMotorTempC >= TurbineSensorDescriptors.YawMotorTempCriticalC)
+        {
+            emittedYaw407 = true;
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-407-temp-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "YAW_MOTOR_OVERHEAT_HOLD",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-407",
+                Summary: $"{turbine.TurbineId}: Yaw drive motor over-temperature ({nextMotorTempC:F1} °C; limit >= 105.0 °C). Active yaw tracking paused until cooled.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-YAW-MOT-TMP",
+                    ["readingDisplay"] = $"{nextMotorTempC:F1} °C (crit >= 105.0 °C)",
+                    ["sensorSource"] = $"Yaw Drive Motor Temperature RTD ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        bool nextThermalLockout = turbine.YawMotorThermalLockout;
+        if (nextMotorTempC >= TurbineSensorDescriptors.YawMotorTempCriticalC)
+        {
+            nextThermalLockout = true;
+        }
+        else if (nextThermalLockout && nextMotorTempC <= YawMotorThermalRecoveryC && !turbine.YawMotorFailed)
+        {
+            nextThermalLockout = false;
+        }
+
+        bool nextMotorFailed = turbine.YawMotorFailed || nextMotorWearPct >= 100.0;
+        if (nextMotorFailed && !turbine.YawMotorFailed && !emittedYaw407)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-407-fail-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "YAW_MOTOR_FAILED",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-407",
+                Summary: $"{turbine.TurbineId}: Yaw drive motor failed. Yaw drive locked out; Yaw Motor Replacement required.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-YAW-MOT-TMP",
+                    ["readingDisplay"] = $"{nextMotorTempC:F1} °C (MOTOR FAULT)",
+                    ["sensorSource"] = $"Yaw Drive Motor Temperature RTD ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        var nextTel = tel with
+        {
+            YawBrakePadDepthMm = nextPadDepthMm,
+            YawMotorTempC = nextMotorTempC,
+            TowerVibrationMmS = lowPadVibExtra > 0.0
+                ? Math.Round(tel.TowerVibrationMmS + lowPadVibExtra, 2)
+                : tel.TowerVibrationMmS
+        };
+
+        if (tripDepletedBrake)
+        {
+            return turbine with
+            {
+                OperationalState = TurbineOperationalState.FAULT_TRIP,
+                ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
+                BreakerClosed = false,
+                YawBrakeDepletedLockout = true,
+                YawMotorThermalLockout = nextThermalLockout,
+                YawMotorFailed = nextMotorFailed,
+                Telemetry = nextTel
+            };
+        }
+
+        return turbine with
+        {
+            YawMotorThermalLockout = nextThermalLockout,
+            YawMotorFailed = nextMotorFailed,
+            Telemetry = nextTel
         };
     }
 }

@@ -1277,8 +1277,11 @@ public sealed partial class TurbineSubsystemsEngine
         double airDensityFactor = weather.AirDensityKgM3 > 0.5
             ? Math.Clamp(weather.AirDensityKgM3 / 1.225, 0.82, 1.08)
             : 1.0;
-        // BL-030: Deliberate Yaw-Offset Wake Steering cosine-squared output & cyclic yaw-wear trade-off!
-        double yawSteeringRad = Math.Clamp(turbine.WakeSteeringOffsetDeg, -15.0, 15.0) * (Math.PI / 180.0);
+        // BL-030 / BL-111: Deliberate Yaw-Offset Wake Steering (or real yaw misalignment during motor thermal hold/failure) cosine-squared output trade-off!
+        double effectiveMisalignmentDeg = (turbine.YawMotorThermalLockout || turbine.YawMotorFailed)
+            ? Math.Clamp(Math.Abs(ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)), 0.0, 75.0)
+            : Math.Clamp(turbine.WakeSteeringOffsetDeg, -15.0, 15.0);
+        double yawSteeringRad = effectiveMisalignmentDeg * (Math.PI / 180.0);
         double yawSteeringPowerFactor = Math.Pow(Math.Cos(yawSteeringRad), 2.0);
         double yawSteeringWearFactor = 1.0 + ((Math.Abs(turbine.WakeSteeringOffsetDeg) / 15.0) * 0.14);
         double maxPowerCeiling = ratedRef * Math.Max(

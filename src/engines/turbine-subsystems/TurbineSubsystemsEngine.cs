@@ -104,6 +104,11 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
 
             var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
             var turbineInternal = input.ReadOnlyWorld.SafeDomainInternal.GetTurbine(turbine.TurbineId);
+            double prevYawDeg = turbine.SafeTelemetry.YawAngleDeg;
+            double prevTwistTurns = turbine.SafeTelemetry.CableTwistTurns;
+            var prevPhase = turbine.TransitionPhase;
+            bool prevParked = turbine.ParkedByOperator;
+            bool prevEmergBraking = turbine.SpinDownEmergencyBraking;
 
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
             TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(
@@ -291,6 +296,24 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count),
                 plantEmergencyActive,
                 input.ReadOnlyWorld.PlantBessGrid.AuxBusSource);
+
+            double yawAngleDelta = Math.Abs(WrapSignedAngleDeltaDeg(prevYawDeg, nextTurbine.SafeTelemetry.YawAngleDeg));
+            double twistDegDelta = Math.Abs(nextTurbine.SafeTelemetry.CableTwistTurns - prevTwistTurns) * 360.0;
+            double slewedDegThisTick = Math.Max(yawAngleDelta, twistDegDelta);
+            bool startStopClampCycle = (prevPhase == TurbineTransitionPhase.SPINNING_DOWN_BRAKE && nextTurbine.TransitionPhase != TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+                || (prevPhase != TurbineTransitionPhase.STARTING_BRAKE_RELEASE && nextTurbine.TransitionPhase == TurbineTransitionPhase.STARTING_BRAKE_RELEASE)
+                || (prevParked != nextTurbine.ParkedByOperator);
+            nextTurbine = EvaluateYawBrakeAndMotorStep(
+                nextTurbine,
+                ref turbineInternal,
+                localWind,
+                weather,
+                slewedDegThisTick,
+                startStopClampCycle,
+                prevEmergBraking,
+                input.Tick,
+                Math.Max(1, input.SimulatedMinutesPerTick),
+                events);
 
             nextTurbine = EvaluateStormYawBackupStep(
                 nextTurbine,
