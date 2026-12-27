@@ -11,7 +11,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 *(Hard prerequisites appear in `Flags / Deps` below; completed waves and archived milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md).)*
 
-- **Wind, Weather & Event/Wrench Parity:** `BL-136` (Wind Dynamics Subsystem, Boundary Transitions & Weather/Chaos Refactor) → `BL-088` (Full Event & Wrench Catalog Parity Audit).
+- **Wind, Weather & Event/Wrench Parity:** `BL-136` (Wind Dynamics Subsystem, Boundary Transitions & Weather/Chaos Refactor) → `BL-088` (Full Event & Wrench Catalog Parity Audit) · `BL-162` (Spinner LiDAR Retrofit) · `BL-163` (Heated Ultrasonic Anemometer).
 - **Turbine Cooling & Bearings (Slotting Into `BL-138` Console Placeholders):** `BL-137` (Multi-Loop Turbine Cooling & Model-Authentic CoolerTops, `Cooling & Thermal` tab) · `BL-114` (Turbine Bearing Components & Health Tracking, `Drivetrain & Bearings` tab).
 - **Workforce, Burnout & Economy:** `BL-110` (Crew Experience & Recruitment, including deferred `BL-111` botched-caliper drag hook) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` ↔ `BL-108` (Economy/Contracts).
 - **Simulation Timing, Pause & HV Switching:** `BL-151` (Independent Per-Command Actuation & Timing Service) ↔ `BL-147` (Pause Barrier for Multi-Tick Sequences) ↔ `BL-107` (`Backburner`: HV Breaker Actuation Timing & Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-155` (Dynamic ATS Aux Load).
@@ -26,10 +26,12 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (25)
+## 📋 Planned (27)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-163`](docs/backlog/BL-163.md) | 🔵 Medium | Medium | **Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation** | — |
+| [`BL-162`](docs/backlog/BL-162.md) | 🔵 Medium | Medium | **Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)** | — |
 | [`BL-161`](docs/backlog/BL-161.md) | 🔵 Medium | High | **Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override (Supersedes BL-146)** | Deps: `BL-160` |
 | [`BL-160`](docs/backlog/BL-160.md) | 🔵 Medium | Medium | **Dedicated Plant Policies Console, Economic Curtailment Retirement & Acoustic/Local-Mode Harmonization** | — |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
@@ -58,10 +60,12 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## ⏳ Backburner (3)
+## ⏳ Backburner (5)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-165`](docs/backlog/BL-165.md) | ⚪ Low | High | **Blade Management System Exploration (Glass vs. Carbon-Fiber Composite Spars, Structural Health & Lifecycle)** | — |
+| [`BL-164`](docs/backlog/BL-164.md) | ⚪ Low | High | **Authentic Type 1 / Type 2 Legacy Turbine Archetype (Active Stall, Capacitor Banks & Grid-Trip Sensitivity)** | — |
 | [`BL-154`](docs/backlog/BL-154.md) | ⚪ Low | High | **New Mexico SunZia Mega-Scale Map (916 Turbines, Multi-Switchyard Architecture & Mega-Scale Operations) [Very High Effort]** | ⛔ **HOLD** |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085` ✅, `BL-088` |
