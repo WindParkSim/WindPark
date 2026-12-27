@@ -6,9 +6,10 @@ namespace WindPark.Engines.TurbineSubsystems;
 
 public sealed partial class TurbineSubsystemsEngine
 {
-    public const double YawSlewRateDegPerMin = 27.0;
+    public const double YawSlewRateDegPerMin = TurbineUnitState.YawSlewRateDegPerMin;
     public const double RunningYawDeadbandDeg = 7.0;
     public const double ParkedYawDeadbandDeg = 18.0;
+    public const double UntwistWindAlignToleranceDeg = 1.0;
 
     internal readonly record struct YawStepResult(
         double NextYawAngleDeg,
@@ -16,6 +17,14 @@ public sealed partial class TurbineSubsystemsEngine
         double AppliedDeltaDeg,
         double NextCableTwistTurns,
         bool Slewed);
+
+    internal readonly record struct YawUntwistStepResult(
+        double NextYawAngleDeg,
+        double NextYawErrorDeg,
+        double NextCableTwistTurns,
+        bool NextRealigning,
+        bool Completed,
+        int EstimatedMinutesRemaining);
 
     /// <summary>
     /// Normalizes any azimuth angle into <c>[0.0, 360.0)</c> without negative-modulo drift.
@@ -135,6 +144,148 @@ public sealed partial class TurbineSubsystemsEngine
         double nextTwist = Math.Round(Math.Clamp(currentCableTwistTurns + (appliedDeltaDeg / 360.0), -3.2, 3.2), 3);
         double nextYawErr = ComputeYawErrorDeg(nextYawDeg, windDirectionDeg);
         return new YawStepResult(nextYawDeg, nextYawErr, appliedDeltaDeg, nextTwist, Math.Abs(appliedDeltaDeg) > 0.001);
+    }
+
+    internal static int EstimateRemainingUntwistMinutes(
+        double currentYawDeg,
+        double currentCableTwistTurns,
+        double windDirectionDeg,
+        bool isRealigning)
+    {
+        double normalizedYaw = NormalizeRoundedCompassDeg(currentYawDeg);
+        if (isRealigning)
+        {
+            double remAlignDeg = Math.Abs(WrapSignedAngleDeltaDeg(normalizedYaw, windDirectionDeg));
+            return remAlignDeg <= UntwistWindAlignToleranceDeg
+                ? 0
+                : Math.Max(1, (int)Math.Ceiling(remAlignDeg / YawSlewRateDegPerMin));
+        }
+
+        return TurbineUnitState.ComputeYawUntwistDurationTicks(currentCableTwistTurns, normalizedYaw, windDirectionDeg);
+    }
+
+    /// <summary>
+    /// Advances a two-stage physical down-tower cable untwist cycle at <see cref="YawSlewRateDegPerMin"/>:
+    /// Stage 1 unwinds <c>YawAngleDeg</c> opposite the twist sign down to exact cable neutral (<c>0.000</c> turns);
+    /// Stage 2 (<paramref name="isRealigning"/>) automatically slews the nacelle via the shortest path back into
+    /// <paramref name="windDirectionDeg"/> (introducing at most <c>[-0.5, +0.5]</c> turns) before parking.
+    /// </summary>
+    internal static YawUntwistStepResult StepYawUntwist(
+        double currentYawDeg,
+        double currentCableTwistTurns,
+        double windDirectionDeg,
+        int stepMinutes,
+        bool isRealigning,
+        bool canYaw)
+    {
+        double yaw = NormalizeRoundedCompassDeg(currentYawDeg);
+        double twist = currentCableTwistTurns;
+        if (!canYaw)
+        {
+            return new YawUntwistStepResult(
+                yaw,
+                ComputeYawErrorDeg(yaw, windDirectionDeg),
+                twist,
+                isRealigning,
+                Completed: false,
+                EstimatedMinutesRemaining: Math.Max(1, EstimateRemainingUntwistMinutes(yaw, twist, windDirectionDeg, isRealigning)));
+        }
+
+        double budgetDeg = YawSlewRateDegPerMin * Math.Max(1, stepMinutes);
+
+        if (!isRealigning)
+        {
+            double remainingUnwindDeg = Math.Abs(twist) * 360.0;
+            if (remainingUnwindDeg <= 0.05)
+            {
+                twist = 0.0;
+                isRealigning = true;
+            }
+            else if (remainingUnwindDeg <= budgetDeg)
+            {
+                double unwindDir = -Math.Sign(twist);
+                double neutralYaw = NormalizeRoundedCompassDeg(yaw + (unwindDir * remainingUnwindDeg));
+                double alignDelta = WrapSignedAngleDeltaDeg(neutralYaw, windDirectionDeg);
+                if (Math.Abs(alignDelta) <= UntwistWindAlignToleranceDeg)
+                {
+                    return new YawUntwistStepResult(
+                        neutralYaw,
+                        ComputeYawErrorDeg(neutralYaw, windDirectionDeg),
+                        0.0,
+                        NextRealigning: false,
+                        Completed: true,
+                        EstimatedMinutesRemaining: 0);
+                }
+
+                int remAlignMin = Math.Max(1, (int)Math.Ceiling(Math.Abs(alignDelta) / YawSlewRateDegPerMin));
+                return new YawUntwistStepResult(
+                    neutralYaw,
+                    ComputeYawErrorDeg(neutralYaw, windDirectionDeg),
+                    0.0,
+                    NextRealigning: true,
+                    Completed: false,
+                    EstimatedMinutesRemaining: remAlignMin);
+            }
+            else
+            {
+                // Raw stepDeg avoids WrapSignedAngleDeltaDeg clamping when stepMinutes >= 7 (budgetDeg > 180 deg).
+                double stepDeg = -Math.Sign(twist) * budgetDeg;
+                double nextYaw = NormalizeRoundedCompassDeg(yaw + stepDeg);
+                double nextTwist = Math.Round(twist + (stepDeg / 360.0), 3);
+                if (Math.Sign(nextTwist) != Math.Sign(twist))
+                {
+                    nextTwist = 0.0;
+                }
+
+                int estMin = Math.Max(1, EstimateRemainingUntwistMinutes(nextYaw, nextTwist, windDirectionDeg, isRealigning: false));
+                return new YawUntwistStepResult(
+                    nextYaw,
+                    ComputeYawErrorDeg(nextYaw, windDirectionDeg),
+                    nextTwist,
+                    NextRealigning: false,
+                    Completed: false,
+                    EstimatedMinutesRemaining: estMin);
+            }
+        }
+
+        // Stage 2: shortest-path PLC wind re-alignment from neutral (0.00 turns).
+        double finalAlignDelta = WrapSignedAngleDeltaDeg(yaw, windDirectionDeg);
+        if (Math.Abs(finalAlignDelta) <= UntwistWindAlignToleranceDeg)
+        {
+            return new YawUntwistStepResult(
+                yaw,
+                ComputeYawErrorDeg(yaw, windDirectionDeg),
+                twist,
+                NextRealigning: false,
+                Completed: true,
+                EstimatedMinutesRemaining: 0);
+        }
+
+        if (Math.Abs(finalAlignDelta) <= budgetDeg)
+        {
+            double alignedYaw = NormalizeRoundedCompassDeg(windDirectionDeg);
+            double appliedDeg = WrapSignedAngleDeltaDeg(yaw, alignedYaw);
+            double alignedTwist = Math.Round(Math.Clamp(twist + (appliedDeg / 360.0), -3.2, 3.2), 3);
+            return new YawUntwistStepResult(
+                alignedYaw,
+                ComputeYawErrorDeg(alignedYaw, windDirectionDeg),
+                alignedTwist,
+                NextRealigning: false,
+                Completed: true,
+                EstimatedMinutesRemaining: 0);
+        }
+
+        double realignStepDeg = Math.CopySign(budgetDeg, finalAlignDelta);
+        double steppedYaw = NormalizeRoundedCompassDeg(yaw + realignStepDeg);
+        double steppedTwist = Math.Round(Math.Clamp(twist + (realignStepDeg / 360.0), -3.2, 3.2), 3);
+        int remMinutes = Math.Max(1, EstimateRemainingUntwistMinutes(steppedYaw, steppedTwist, windDirectionDeg, isRealigning: true));
+        return new YawUntwistStepResult(
+            steppedYaw,
+            ComputeYawErrorDeg(steppedYaw, windDirectionDeg),
+            steppedTwist,
+            NextRealigning: true,
+            Completed: false,
+            EstimatedMinutesRemaining: remMinutes);
     }
 
     private static TurbineComponentTelemetry ApplyParkedYawTracking(

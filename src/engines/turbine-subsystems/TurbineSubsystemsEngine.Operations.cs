@@ -153,6 +153,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = 0,
                     TransitionTotalTicks = 0,
                     YawUntwistAfterSpinDown = false,
+                    YawUntwistRealigning = false,
                     ParkedByOperator = true,
                     BreakerClosed = false,
                     OperationalState = turbine.LotoLocked
@@ -439,7 +440,9 @@ public sealed partial class TurbineSubsystemsEngine
             }
 
             bool enteringYawUntwist = turbine.YawUntwistAfterSpinDown && !hasNonCatastrophicTrip;
-            int untwistTicks = enteringYawUntwist ? TurbineUnitState.ComputeYawUntwistDurationTicks(tel.CableTwistTurns) : 0;
+            int untwistTicks = enteringYawUntwist
+                ? TurbineUnitState.ComputeYawUntwistDurationTicks(tel.CableTwistTurns, tel.YawAngleDeg, weather.WindDirectionDeg)
+                : 0;
             events.Add(new EventEnvelope(
                 EventId: $"park-done-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -459,6 +462,7 @@ public sealed partial class TurbineSubsystemsEngine
                 TransitionTotalTicks = untwistTicks,
                 SpinDownEmergencyBraking = false,
                 YawUntwistAfterSpinDown = false,
+                YawUntwistRealigning = false,
                 ParkedByOperator = true,
                 BreakerClosed = false,
                 OperationalState = enteringYawUntwist
@@ -529,6 +533,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTotalTicks = 0,
                     SpinDownEmergencyBraking = nextRpm > 0.05,
                     YawUntwistAfterSpinDown = false,
+                    YawUntwistRealigning = false,
                     OperationalState = TurbineOperationalState.FAULT_TRIP,
                     ActivePowerMw = 0.0,
                     BreakerClosed = false,
@@ -545,6 +550,7 @@ public sealed partial class TurbineSubsystemsEngine
                 TransitionTotalTicks = 0,
                 SpinDownEmergencyBraking = false,
                 YawUntwistAfterSpinDown = false,
+                YawUntwistRealigning = false,
                 OperationalState = TurbineOperationalState.FAULT_TRIP,
                 ActivePowerMw = 0.0,
                 BreakerClosed = (turbine.LockoutReasons & TurbineLockoutPolicy.ForcedOpenBreakerMask) == 0
@@ -572,16 +578,28 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTotalTicks = pitchTicks,
                     SpinDownEmergencyBraking = false,
                     YawUntwistAfterSpinDown = true,
+                    YawUntwistRealigning = false,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     WindExposureTier = exposureTier
                 };
             }
 
-            int prevRem = Math.Max(1, turbine.TransitionTicksRemaining);
-            int remUntwist = Math.Max(0, prevRem - stepMinutes);
-            double fracLeft = remUntwist / (double)prevRem;
-            double unwoundTwist = remUntwist == 0 ? 0.0 : Math.Round(tel.CableTwistTurns * fracLeft, 3);
-            if (remUntwist == 0)
+            TurbineModelCapabilities untwistCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
+            if (models is not null && models.TryGetValue(turbine.ModelId, out var untwistModel))
+            {
+                untwistCaps = untwistModel.EffectiveCapabilities;
+            }
+            untwistCaps = untwistCaps.WithInstalledRetrofits(turbine.InstalledRetrofits);
+            bool canYawUntwist = CanActivelyTrackYaw(turbine, untwistCaps, auxBusSource, plantEmergencyActive, anySubsystemFaulted);
+            var untwistStep = StepYawUntwist(
+                tel.YawAngleDeg,
+                tel.CableTwistTurns,
+                weather.WindDirectionDeg,
+                stepMinutes,
+                turbine.YawUntwistRealigning,
+                canYawUntwist);
+
+            if (untwistStep.Completed)
             {
                 events.Add(new EventEnvelope(
                     EventId: $"yaw-untwist-done-{turbine.TurbineId}-t{tick}",
@@ -592,7 +610,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "YAW-104",
-                    Summary: $"{turbine.TurbineId}: Down-tower cable untwist complete (0.00 turns). Unit remains parked; command Spin-Up / Run to resynchronize.",
+                    Summary: $"{turbine.TurbineId}: Down-tower cable untwist complete (unwound to 0.00 turns, aligned into wind at {untwistStep.NextYawAngleDeg:F0} deg, {untwistStep.NextCableTwistTurns:+0.00;-0.00;0.00} turns). Unit remains parked; command Spin-Up / Run to resynchronize.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
@@ -608,6 +626,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = 0,
                     TransitionTotalTicks = 0,
                     YawUntwistAfterSpinDown = false,
+                    YawUntwistRealigning = false,
                     ParkedByOperator = true,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
@@ -615,28 +634,29 @@ public sealed partial class TurbineSubsystemsEngine
                     WindExposureTier = exposureTier,
                     Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
                     {
-                        CableTwistTurns = 0.0,
-                        YawAngleDeg = NormalizeRoundedCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg),
-                        YawErrorDeg = ComputeYawErrorDeg(NormalizeRoundedCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg), weather.WindDirectionDeg)
+                        CableTwistTurns = untwistStep.NextCableTwistTurns,
+                        YawAngleDeg = untwistStep.NextYawAngleDeg,
+                        YawErrorDeg = untwistStep.NextYawErrorDeg
                     }
                 };
             }
 
-            double untwistYawDeg = NormalizeRoundedCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg);
             return turbine with
             {
                 TransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING,
-                TransitionTicksRemaining = remUntwist,
+                TransitionTicksRemaining = untwistStep.EstimatedMinutesRemaining,
+                TransitionTotalTicks = Math.Max(turbine.TransitionTotalTicks, untwistStep.EstimatedMinutesRemaining),
                 YawUntwistAfterSpinDown = false,
+                YawUntwistRealigning = untwistStep.NextRealigning,
                 OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST,
                 ActivePowerMw = 0.0,
                 BreakerClosed = false,
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
                 {
-                    CableTwistTurns = unwoundTwist,
-                    YawAngleDeg = untwistYawDeg,
-                    YawErrorDeg = ComputeYawErrorDeg(untwistYawDeg, weather.WindDirectionDeg)
+                    CableTwistTurns = untwistStep.NextCableTwistTurns,
+                    YawAngleDeg = untwistStep.NextYawAngleDeg,
+                    YawErrorDeg = untwistStep.NextYawErrorDeg
                 }
             };
         }
@@ -1649,10 +1669,10 @@ public sealed partial class TurbineSubsystemsEngine
             }
             else
             {
-                // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
-                // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
-                // unwind duration scales naturally with twist magnitude and rotates YawAngleDeg each tick.
-                int autoUntwistTicks = TurbineUnitState.ComputeYawUntwistDurationTicks(nextAbsTwist);
+                int autoUntwistTicks = TurbineUnitState.ComputeYawUntwistDurationTicks(
+                    nextCableTwist,
+                    yawStep.NextYawAngleDeg,
+                    weather.WindDirectionDeg);
                 bool needsSpinDown = turbine.BreakerClosed || finalPowerMw > 0.01 || tel.RotorRpm > 0.1;
                 if (needsSpinDown)
                 {
@@ -1929,6 +1949,7 @@ public sealed partial class TurbineSubsystemsEngine
             NacelleFireActive = nextFire,
             PitchLockoutActive = nextPitchLockout,
             YawUntwistAfterSpinDown = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && !autoTwistHang && nextYawUntwistAfterSpinDown,
+            YawUntwistRealigning = false,
             YawTwistHangFault = autoTwistHang,
             IntakeFilterFoulingPct = nextFoulingPct,
             ThermalDerateActive = nextThermalDerate,

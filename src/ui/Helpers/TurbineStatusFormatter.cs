@@ -87,7 +87,9 @@ public static class TurbineStatusFormatter
                     $"Turbine PLC cycling and running relay self-test (~{rem} min)."),
                 TurbineTransitionPhase.YAW_UNTWISTING => (
                     "YAW UNTWIST",
-                    $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{rem} min left). Breaker open, rotor parked. Unit will remain parked on completion."),
+                    unit.YawUntwistRealigning
+                        ? $"Down-tower cable untwist active: re-aligning into wind (~{rem} min left). Breaker open, rotor parked. Unit will remain parked on completion."
+                        : $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{rem} min left). Breaker open, rotor parked. Unit will remain parked on completion."),
                 _ => ("TRANSITION", $"Executing staged command ({unit.TransitionPhase}).")
             };
             return new(badge, text, NominalBrush, NominalBgBrush);

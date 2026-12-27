@@ -921,6 +921,7 @@ public sealed record TurbineUnitState(
     double WakeSteeringOffsetDeg = 0.0,
     double? TargetWakeSteeringOffsetDeg = null,
     bool YawUntwistAfterSpinDown = false,
+    bool YawUntwistRealigning = false,
     bool YawBrakeDragActive = false,
     long? AviationBeaconFaultTick = null,
     bool AviationBeaconFineLevied = false,
@@ -937,9 +938,27 @@ public sealed record TurbineUnitState(
     IReadOnlyList<string>? InstalledRetrofits = null)
 {
     public const int MaxCustomNameLength = 40;
+    public const double YawSlewRateDegPerMin = 27.0;
 
-    public static int ComputeYawUntwistDurationTicks(double cableTwistTurns) =>
-        Math.Max(15, (int)Math.Ceiling(Math.Abs(cableTwistTurns) * 5.0));
+    public static int ComputeYawUntwistDurationTicks(
+        double cableTwistTurns,
+        double? yawAngleDeg = null,
+        double? windDirectionDeg = null)
+    {
+        double unwindDeg = Math.Abs(cableTwistTurns) * 360.0;
+        int unwindMin = unwindDeg <= 0.05 ? 0 : Math.Max(1, (int)Math.Ceiling(unwindDeg / YawSlewRateDegPerMin));
+        int realignMin = 0;
+        if (yawAngleDeg.HasValue && windDirectionDeg.HasValue)
+        {
+            double neutralYaw = yawAngleDeg.Value - (cableTwistTurns * 360.0);
+            double diff = (windDirectionDeg.Value - neutralYaw) % 360.0;
+            if (diff > 180.0) diff -= 360.0;
+            if (diff <= -180.0) diff += 360.0;
+            double realignDeg = Math.Abs(diff);
+            realignMin = realignDeg <= 1.0 ? 0 : Math.Max(1, (int)Math.Ceiling(realignDeg / YawSlewRateDegPerMin));
+        }
+        return Math.Max(1, unwindMin + realignMin);
+    }
 
     [JsonIgnore]
     public bool IsYawUntwistSequenceActive =>

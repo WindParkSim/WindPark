@@ -97,7 +97,7 @@ public sealed class FlatHmiStage4And5Tests
                 turbines[2] = turbines[2] with
                 {
                     OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST,
-                    Telemetry = turbines[2].SafeTelemetry with { YawAngleDeg = 0.0, CableTwistTurns = 0.25 }
+                    Telemetry = turbines[2].SafeTelemetry with { YawAngleDeg = 90.0, CableTwistTurns = 0.25 }
                 };
 
                 Assert.Equal(0.0, MainWindow.ComputeTurbineMapHeadingDeg(turbines[0], 240.0), 1);

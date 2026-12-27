@@ -2755,14 +2755,6 @@ public partial class MainWindow : Window
         double rawHeading = t.Telemetry is not null
             ? t.Telemetry.YawAngleDeg
             : (windDirDeg + t.WakeSteeringOffsetDeg);
-        if (t.StormBroadsideDamageActive)
-        {
-            rawHeading += t.SafeTelemetry.YawErrorDeg;
-        }
-        if (t.IsYawUntwistSequenceActive)
-        {
-            rawHeading += t.SafeTelemetry.CableTwistTurns * 360.0;
-        }
         return ((rawHeading % 360.0) + 360.0) % 360.0;
     }
 

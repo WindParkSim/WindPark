@@ -1117,6 +1117,7 @@ public sealed partial class TurbineSubsystemsEngine
                             YawBackupBatterySocPct = 100.0,
                             YawBackupBatteryLastTestedDay = currentDay,
                             YawUntwistAfterSpinDown = false,
+                            YawUntwistRealigning = false,
                             TransitionPhase = current.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
                                 ? TurbineTransitionPhase.NONE
                                 : current.TransitionPhase,
@@ -1771,10 +1772,10 @@ public sealed partial class TurbineSubsystemsEngine
                         break;
                     }
                     {
-                        // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
-                        // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
-                        // unwind duration scales naturally with twist magnitude (removing the hardcoded 15-min floor).
-                        int untwistMinutes = TurbineUnitState.ComputeYawUntwistDurationTicks(current.SafeTelemetry.CableTwistTurns);
+                        int untwistMinutes = TurbineUnitState.ComputeYawUntwistDurationTicks(
+                            current.SafeTelemetry.CableTwistTurns,
+                            current.SafeTelemetry.YawAngleDeg,
+                            weather.WindDirectionDeg);
                         bool needsSpinDown = current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01;
                         if (needsSpinDown)
                         {
@@ -1787,6 +1788,7 @@ public sealed partial class TurbineSubsystemsEngine
                             {
                                 YawTwistHangFault = false,
                                 YawUntwistAfterSpinDown = true,
+                                YawUntwistRealigning = false,
                                 TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
                                 TransitionTicksRemaining = pitchTicks,
                                 TransitionTotalTicks = pitchTicks,
@@ -1799,6 +1801,7 @@ public sealed partial class TurbineSubsystemsEngine
                             {
                                 YawTwistHangFault = false,
                                 YawUntwistAfterSpinDown = false,
+                                YawUntwistRealigning = false,
                                 TransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING,
                                 TransitionTicksRemaining = untwistMinutes,
                                 TransitionTotalTicks = untwistMinutes,

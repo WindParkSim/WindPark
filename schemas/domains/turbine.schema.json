@@ -180,6 +180,10 @@
           "type": "boolean",
           "description": "True while a staged spin-down sequence (SPINNING_DOWN_*) is chaining directly into YAW_UNTWISTING once rotor reaches 0.0 RPM (BL-125 / BL-135 Wave 3C)."
         },
+        "yawUntwistRealigning": {
+          "type": "boolean",
+          "description": "True during Stage 2 of YAW_UNTWISTING after down-tower cable has unwound to 0.00 turns and the Yaw PLC is automatically re-aligning the nacelle into the wind before parking (BL-134)."
+        },
         "yawBackupBatterySocPct": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
           "description": "Live state of charge (0..100%) of the external Yaw Control Power Backup battery exposed via single-value sensor {uid}-YAW-BATT on equipped/retrofitted models (BL-074)."
