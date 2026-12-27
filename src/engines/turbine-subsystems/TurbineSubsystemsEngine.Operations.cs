@@ -22,7 +22,8 @@ public sealed partial class TurbineSubsystemsEngine
         bool utilityBlackoutActive = false,
         double poiReactiveTargetMvar = 0.0,
         int fleetUnitCount = 1,
-        bool plantEmergencyActive = false)
+        bool plantEmergencyActive = false,
+        AuxBusSource auxBusSource = AuxBusSource.GRID_STATION_SERVICE)
     {
         var tel = turbine.SafeTelemetry;
 
@@ -233,7 +234,14 @@ public sealed partial class TurbineSubsystemsEngine
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
                     WindExposureTier = exposureTier,
-                    Telemetry = tel with { RotorRpm = 3.2, PitchAngleDeg = 38.0, HoldingBrakeEngaged = false }
+                    Telemetry = tel with
+                    {
+                        RotorRpm = 3.2,
+                        PitchAngleDeg = 38.0,
+                        HoldingBrakeEngaged = false,
+                        YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                        YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
+                    }
                 };
             }
 
@@ -324,7 +332,9 @@ public sealed partial class TurbineSubsystemsEngine
                     BrakePadWearPct = pitchBrakeWear,
                     BrakeDiscTempC = pitchBrakeDiscTemp,
                     LeadingEdgeErosionPct = pitchRotorErosion,
-                    GearboxWearPct = pitchGearWear
+                    GearboxWearPct = pitchGearWear,
+                    YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                    YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
                 }
             };
         }
@@ -359,7 +369,9 @@ public sealed partial class TurbineSubsystemsEngine
                     RotorRpm = coastRpm,
                     GeneratorRpm = 0.0,
                     PitchAngleDeg = 85.0,
-                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking
+                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking,
+                    YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                    YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
                 }
             };
         }
@@ -419,7 +431,9 @@ public sealed partial class TurbineSubsystemsEngine
                         BrakePadWearPct = stopBrakeWear,
                         BrakeDiscTempC = stopDiscTemp,
                         LeadingEdgeErosionPct = stopRotorErosion,
-                        GearboxWearPct = stopGearWear
+                        GearboxWearPct = stopGearWear,
+                        YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                        YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
                     }
                 };
             }
@@ -503,7 +517,9 @@ public sealed partial class TurbineSubsystemsEngine
                         BrakePadWearPct = slipBrakeWear,
                         BrakeDiscTempC = nextDiscTemp,
                         LeadingEdgeErosionPct = slipRotorWear,
-                        GearboxWearPct = slipGearWear
+                        GearboxWearPct = slipGearWear,
+                        YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                        YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
                     };
 
                 return turbine with
@@ -600,11 +616,13 @@ public sealed partial class TurbineSubsystemsEngine
                     Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
                     {
                         CableTwistTurns = 0.0,
-                        YawAngleDeg = Math.Round((weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg + 360.0) % 360.0, 1)
+                        YawAngleDeg = NormalizeRoundedCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg),
+                        YawErrorDeg = ComputeYawErrorDeg(NormalizeRoundedCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg), weather.WindDirectionDeg)
                     }
                 };
             }
 
+            double untwistYawDeg = NormalizeRoundedCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg);
             return turbine with
             {
                 TransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING,
@@ -617,7 +635,8 @@ public sealed partial class TurbineSubsystemsEngine
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
                 {
                     CableTwistTurns = unwoundTwist,
-                    YawAngleDeg = Math.Round((weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg + 360.0) % 360.0, 1)
+                    YawAngleDeg = untwistYawDeg,
+                    YawErrorDeg = ComputeYawErrorDeg(untwistYawDeg, weather.WindDirectionDeg)
                 }
             };
         }
@@ -647,7 +666,9 @@ public sealed partial class TurbineSubsystemsEngine
                     RotorRpm = nextRpm,
                     GeneratorRpm = nextGenRpm,
                     PitchAngleDeg = nextPitch,
-                    HoldingBrakeEngaged = false
+                    HoldingBrakeEngaged = false,
+                    YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                    YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
                 }
             };
         }
@@ -732,13 +753,25 @@ public sealed partial class TurbineSubsystemsEngine
                 events);
             double parkedMelt = (parkedHtr.Engaged ? 1.40 : 0.0) + (weather.AmbientTempC >= 3.0 ? 0.30 : 0.0);
             double parkedIce = Math.Round(Math.Clamp(turbine.BladeIceAccumulationPct - (parkedMelt * stepMinutes), 0.0, 100.0), 2);
+            var stoppedOpState = !turbine.ParkedByOperator && turbine.OperationalState == TurbineOperationalState.FAULT_TRIP
+                ? TurbineOperationalState.FAULT_TRIP
+                : TurbineOperationalState.PITCH_TO_FEATHER;
             var stoppedTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
             {
                 HeatersActive = parkedHtr.Engaged
             };
-            var stoppedOpState = !turbine.ParkedByOperator && turbine.OperationalState == TurbineOperationalState.FAULT_TRIP
-                ? TurbineOperationalState.FAULT_TRIP
-                : TurbineOperationalState.PITCH_TO_FEATHER;
+            if (stoppedOpState != TurbineOperationalState.FAULT_TRIP)
+            {
+                stoppedTel = ApplyParkedYawTracking(
+                    stoppedTel,
+                    turbine,
+                    modelCaps,
+                    weather,
+                    auxBusSource,
+                    plantEmergencyActive,
+                    anySubsystemFaulted,
+                    stepMinutes);
+            }
             return turbine with
             {
                 OperationalState = stoppedOpState,
@@ -904,6 +937,15 @@ public sealed partial class TurbineSubsystemsEngine
         {
             double cutOutQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
             var cutOutTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit);
+            cutOutTel = ApplyParkedYawTracking(
+                cutOutTel,
+                turbine,
+                modelCaps,
+                weather,
+                auxBusSource,
+                plantEmergencyActive,
+                anySubsystemFaulted,
+                stepMinutes);
             if (Math.Abs(cutOutQ) > 0.01)
             {
                 cutOutTel = cutOutTel with
@@ -950,6 +992,15 @@ public sealed partial class TurbineSubsystemsEngine
                 PitchAngleDeg = 76.0,
                 RotorRpm = 0.8
             };
+            curtTel = ApplyParkedYawTracking(
+                curtTel,
+                turbine,
+                modelCaps,
+                weather,
+                auxBusSource,
+                plantEmergencyActive,
+                anySubsystemFaulted,
+                stepMinutes);
             if (Math.Abs(curtQ) > 0.01)
             {
                 curtTel = curtTel with
@@ -971,6 +1022,15 @@ public sealed partial class TurbineSubsystemsEngine
         {
             double lullQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
             var lullTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit);
+            lullTel = ApplyParkedYawTracking(
+                lullTel,
+                turbine,
+                modelCaps,
+                weather,
+                auxBusSource,
+                plantEmergencyActive,
+                anySubsystemFaulted,
+                stepMinutes);
             if (Math.Abs(lullQ) > 0.01)
             {
                 lullTel = lullTel with
@@ -1510,7 +1570,6 @@ public sealed partial class TurbineSubsystemsEngine
         double nextYawWear = Math.Clamp(tel.YawWearPct + (0.0008 * stepMinutes * exposureWearFactor * sealWearScale), 0.0, 100.0);
         double nextConvWear = Math.Clamp(tel.ConverterWearPct + (0.0009 * stepMinutes * (0.5 + 0.5 * loadRatio)), 0.0, 100.0);
 
-        double yawErr = Math.Round(rng.NextRange(-1.6, 1.6), 2);
         double acousticNoiseDba = ComputeAcousticNoiseDba(
             rotorRpm,
             wind.EffectiveWindSpeedMps,
@@ -1554,9 +1613,19 @@ public sealed partial class TurbineSubsystemsEngine
         double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear + (turbine.YawBrakeDragActive ? 0.12 * stepMinutes : 0.0), 0.0, 100.0), 2);
         double yawDragHeatC = turbine.YawBrakeDragActive ? Math.Min(32.0, 14.0 + (tel.YawWearPct * 0.45)) : 0.0;
         double nextNacelleTempC = Math.Round(weather.AmbientTempC + 9.0 + yawDragHeatC + (nextFire ? 95.0 : 0.0), 1);
-        double desiredYawDeg = (weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg + 360.0) % 360.0;
-        double yawDeltaDeg = ((desiredYawDeg - tel.YawAngleDeg + 540.0) % 360.0) - 180.0;
-        double nextCableTwist = Math.Round(Math.Clamp(tel.CableTwistTurns + (yawDeltaDeg / 360.0), -3.2, 3.2), 3);
+        double desiredYawDeg = NormalizeCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg);
+        bool canTrackRunningYaw = !nextCatastrophic
+            && !thermalTripOccurred
+            && CanActivelyTrackYaw(turbine, modelCaps, auxBusSource, plantEmergencyActive, anySubsystemFaulted);
+        var yawStep = StepYawTracking(
+            tel.YawAngleDeg,
+            desiredYawDeg,
+            weather.WindDirectionDeg,
+            tel.CableTwistTurns,
+            RunningYawDeadbandDeg,
+            stepMinutes,
+            canTrackRunningYaw);
+        double nextCableTwist = yawStep.NextCableTwistTurns;
         double prevAbsTwist = Math.Abs(tel.CableTwistTurns);
         double nextAbsTwist = Math.Abs(nextCableTwist);
 
@@ -1813,8 +1882,8 @@ public sealed partial class TurbineSubsystemsEngine
             HoldingBrakeEngaged = nextCatastrophic || thermalTripOccurred,
             BrakePadWearPct = nextBrakeWearRounded,
             BrakeDiscTempC = Math.Round(weather.AmbientTempC + (nextCatastrophic ? 95.0 : 16.0), 1),
-            YawAngleDeg = Math.Round(desiredYawDeg, 1),
-            YawErrorDeg = Math.Round(yawErr + turbine.WakeSteeringOffsetDeg, 2),
+            YawAngleDeg = yawStep.NextYawAngleDeg,
+            YawErrorDeg = yawStep.NextYawErrorDeg,
             CableTwistTurns = nextCableTwist,
             TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045) + hwrtTowerVibExtra, 2),
             YawWearPct = Math.Round(nextYawWear, 2),

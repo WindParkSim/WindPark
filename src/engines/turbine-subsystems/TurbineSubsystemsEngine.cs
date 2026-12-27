@@ -286,7 +286,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 input.ReadOnlyWorld.PlantBessGrid.UtilityBlackoutActive,
                 input.ReadOnlyWorld.PlantBessGrid.PoiReactiveTargetMvar,
                 Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count),
-                plantEmergencyActive);
+                plantEmergencyActive,
+                input.ReadOnlyWorld.PlantBessGrid.AuxBusSource);
 
             nextTurbine = EvaluateStormYawBackupStep(
                 nextTurbine,

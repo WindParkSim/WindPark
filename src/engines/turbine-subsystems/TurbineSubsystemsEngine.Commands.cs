@@ -1099,6 +1099,7 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         tel = tel with
                         {
+                            YawAngleDeg = NormalizeRoundedCompassDeg(weather.WindDirectionDeg),
                             YawErrorDeg = 0.0,
                             CableTwistTurns = 0.0,
                             YawWearPct = 0.0,
