@@ -22,17 +22,19 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (2)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-157`](docs/backlog/BL-157.md) | 🔵 Medium | High | **Master Campaign: Stair-Step Rollout of Yaw Kinematics (BL-134), Yaw Brake/Motor (BL-111) & 2D Orthographic Mimic Console (BL-138)** | `BL-134` ✅, `BL-111` ✅, `BL-138` |
+| [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2D Orthographic Engineering Turbine Mimic, Switching One-Line, Status Readout Rail & 9-Tab Console (Mock-Ups First)** | — |
 
 ---
 
-## 📋 Planned (25)
+## 📋 Planned (23)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-157`](docs/backlog/BL-157.md) | 🔵 Medium | High | **Master Campaign: Stair-Step Rollout of Yaw Kinematics (BL-134), Yaw Brake/Motor (BL-111) & 2.5D Mimic Console (BL-138)** | Deps: `BL-134` ✅, `BL-111` ✅, `BL-138` |
 | [`BL-156`](docs/backlog/BL-156.md) | 🔵 Medium | Medium | **Standardize Existing Tier-4 Sensor Display Names to Format A** | Deps: `BL-094` ✅ |
 | [`BL-155`](docs/backlog/BL-155.md) | ⚪ Low | Medium | **Dynamic ATS / Station Auxiliary Bus Load Aggregation (HVAC, Heaters, Cooling & Float Charge)** | — |
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** | — |
@@ -42,7 +44,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Medium | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** | Deps: `BL-151` |
 | [`BL-146`](docs/backlog/BL-146.md) | 🔵 Medium | Medium | **Refactor Fleet Policies & Blade Pitch Manager Console (GlobalFeatheringWindow UX, Layout & Walkthrough Parity)** | — |
 | [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** | — |
-| [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2.5D Model-Unique Turbine Rendered Mimic, Persistent Wall of Gauges & Split Turbine Detail Sub-Pages (Mock-Ups First)** | — |
 | [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** | Deps: `BL-135` ✅ |
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** | Deps: `BL-135` ✅ |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
