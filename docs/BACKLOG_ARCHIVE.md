@@ -6,6 +6,33 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-146]` Refactor Fleet Policies & Blade Pitch Manager Console (GlobalFeatheringWindow UX, Layout & Walkthrough Parity)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-27
+- **Details:** - Refactor the **Fleet Policies & Blade Pitch Manager** (`GlobalFeatheringWindow`) from its current single long scrolling sheet — which stacks Consolidated Operating/Environmental Policies, Saved Blade Pitch & Yaw Steer Profiles, Fleet Supervisory Commands, and the Per-Turbine Matrix vertically — into a cleaner, more intuitive layout and operator workflow (e.g., organized tabs or clearly grouped panels with coherent top-to-bottom hierarchy; exact layout and scope to be mocked up and finalized during `/plan`).
+  - Review and streamline policy controls (blade heaters, ice-throw exclusion, nacelle HVAC/active cooling, wildlife curtailment, shadow flicker), saved pitch/yaw profile management, fleet supervisory commands, and per-turbine override rows so operators can scan fleet posture and issue coordinated changes cleanly at up to 48-turbine scale.
+  - Align the `fleet-policies` interactive walkthrough (`UiWalkthroughCatalog.cs`) with the refactored layout and visual top-to-bottom order (fixing the current mismatched order where `UiWalkthroughCatalog.cs` spotlights `WP_GFEATH_SUPERVISORY_CARD` -> `WP_GFEATH_POLICIES_CARD` -> `WP_GFEATH_PROFILES_CARD` while XAML orders them `POLICIES` -> `PROFILES` -> `SUPERVISORY`), coordinated with `BL-083` and `BL-145` (unified control lockouts).
+- **Technical Notes:** - **Files:** `src/ui/GlobalFeatheringWindow.xaml`, `src/ui/GlobalFeatheringWindow.xaml.cs`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs` (~1,600 lines — candidate for clean `partial class` split if needed), `src/ui/Helpers/UiWalkthroughCatalog.cs` (`FleetPoliciesSurfaceId`), `src/ui/Helpers/TurbineSupervisoryEligibility.cs`, and `src/adapters/Presets/FeatheringProfileStore.cs`.
+  - **Coordination & Constraints:** Preserve `[WP-GFEATH-*]` debug/walkthrough naming (or update `UiWalkthroughCatalog.cs` and UI tests in lockstep), follow WPF SCADA UI style standards (exception-only borders, unified DataGrid/table standards, `ACTION_BTN` states, `DialogSizeMemory`), and keep supervisory lockout parity with `BL-145` and `TurbineDetailViewModel`.
+  - **Verification:** Add/update WPF UI tests in `tests/WindPark.UI.Tests/` covering refactored layout bindings, saved profile recall/save/delete, fleet supervisory preview & dispatch, and `fleet-policies` walkthrough target parity.
+  - **Performance Note (BL-141 Baseline):** Ensure the 48-turbine row matrix uses virtualized rendering (`VirtualizingStackPanel` / `DataGrid`) to eliminate the `7.1 ms/s` unvirtualized window-open spike observed under stress churn.
+
+  **Superseded (2026-12-27):** Superseded by `BL-160` (Dedicated Plant Policies Console, Economic Curtailment Retirement & Acoustic/Local-Mode Harmonization) and `BL-161` (Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override). Archived without implementation to avoid refactoring `GlobalFeatheringWindow` twice.
+
+### ✅ `[BL-130]` Nevada Greenfield First Substation (Tier 1) Build-Out Audit, Bug Fixes & Regression Tests
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-23
+- **Details:** Walk through, fix, playtest, and lock down with automated regression tests every step of the greenfield first substation (`Tier 0 -> Tier 1`) build-out on Nevada (`nevada-mojave-desert`):
+  - **End-to-End First Substation Workflow Review:** Trace every step a player must follow from fresh Nevada start (`SubstationTier = 0`) to commissioning the Tier 1 substation (`SUB-001`), eliminating confusing dead-ends and silent/sudden completions.
+  - **Fix Switchyard `Unknown Asset` Error Before Commissioning:** When attempting to operate or open a substation breaker before Tier 1 is built, the console currently reports an unknown asset error because `ElectricalAssets` is empty at `SubstationTier <= 0`. Gate/hide or clearly message pre-commissioning switchyard controls so players are never led into invalid breaker commands.
+  - **Work Order Visibility, Progress & Crew/Contractor Clarity:** Investigate why initiating the first substation construction project does not clearly appear as an actionable work order, why nothing visibly seems to happen (with no clear crew/contractor assignment feedback), and why Tier 1 then completes unexpectedly/suddenly (currently a 5-tick stub with `RequiresFullSubstationLoto = false`). Ensure the construction project shows up cleanly in both Work Orders and Active Construction with clear status, contractor/crew role messaging, realistic build duration, and unambiguous commissioning completion feedback.
+  - **Live Playtest & Regression Test Suite:** Playtest the full greenfield Nevada Tier 0 -> Tier 1 flow end-to-end and add deterministic headless integration tests plus UI tests to keep greenfield build-out working permanently.
+- **Technical Notes:** Implemented realistic tier-scaled substation durations via ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks (360/480/600/720 min) stepped by stepMinutes; fixed greenfield Tier 0->1 work orders and SyncCapitalExpansionWorkOrders to progress cleanly across 2 no-LOTO contractor phases (EXT-HV, no false Awaiting SUB-001 LOTO text) with accurate progress/ETA in FarmExpansionViewModel and Step 3 ticket preview in NewProjectWalkthroughViewModel; removed phantom CreateDefaultElectricalAssets() fallback at Tier 0 in BessGridControlViewModel and added empty-state guidance + aux-control gating in BessGridControlWindow.xaml; updated Nevada map narrative in docs/catalog/maps/nevada-mojave-desert.md and regenerated data/maps/nevada-mojave-desert.json. Verified via headless integration and UI visual tests.
+
 ### ✅ `[BL-129]` Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)
 - **Status:** Complete
 - **Priority:** 🔵 Medium
