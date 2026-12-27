@@ -340,6 +340,16 @@ internal static class SiteSecurityCoordinator
                         $"GAT-001: Field report: organized demonstrators gathered outside {gateLabel}. Contractor staging slowed.");
                 }
             }
+            else if (string.Equals(eventId, "ot-network-lateral-probe", StringComparison.OrdinalIgnoreCase))
+            {
+                StartIncident(incidents, "ADM-001", targetId, SecurityIncidentStage.TRESPASS, input.Tick,
+                    emitted, sensorHealthById, isOffshore, rng, cyberLateralAttempt: true);
+            }
+            else if (string.Equals(eventId, "copper-theft-collector-raid", StringComparison.OrdinalIgnoreCase))
+            {
+                StartIncident(incidents, zoneId, targetId, SecurityIncidentStage.PROBE, input.Tick,
+                    emitted, sensorHealthById, isOffshore, rng, forcedOutcome: SecurityIncidentOutcome.THEFT);
+            }
             else if (zoneId == "ADM-001")
             {
                 HandleAdminHqIntrusionAttempt(incidents, input.Tick, sensorHealthById, rng, emitted);
@@ -353,17 +363,49 @@ internal static class SiteSecurityCoordinator
             }
         }
 
-        // 2B. Handle INTERNAL_WRENCH_EFFECT security nuisances (benign wildlife/wind PIDS pings).
+        // 2B. Handle INTERNAL_WRENCH_EFFECT security nuisances & access anomalies.
         foreach (var ev in input.IncomingEvents.Where(e =>
             e.EventType == "INTERNAL_WRENCH_EFFECT"
             && e.Tick == input.Tick - 1
             && e.Metadata is not null
             && e.Metadata.TryGetValue("category", out var cat)
-            && string.Equals(cat, "SECURITY_ACCESS_NUISANCES", StringComparison.OrdinalIgnoreCase)))
+            && (string.Equals(cat, "SECURITY_ACCESS", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(cat, "SECURITY_ACCESS_NUISANCES", StringComparison.OrdinalIgnoreCase))))
         {
-            if (!isOffshore && nuisanceTicks <= 0)
+            ev.Metadata!.TryGetValue("wrenchId", out string? swId);
+            if (string.Equals(swId, "fatigued-crew-door-held-open", StringComparison.OrdinalIgnoreCase))
             {
-                string nZone = rng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002";
+                zoneStatuses["ADM-001-PACS"] = SecuritySensorStatus.DOOR_HELD_OPEN;
+                EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", "ADM-001-PACS", "SEC-205", AlarmSeverity.WARNING,
+                    "PACS_DOOR_HELD_OPEN",
+                    "ADM-001: Admin HQ exterior door left propped / held open after shift transit.");
+            }
+            else if (string.Equals(swId, "unauthorized-drone-flyover", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!isOffshore)
+                {
+                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-001", "SEC-204", AlarmSeverity.WARNING,
+                        "UNAUTHORIZED_DRONE_FLYOVER",
+                        "FNC-001: Unauthorized drone flyover detected near rotor plane.");
+                }
+            }
+            else if (string.Equals(swId, "windblown-debris-radar-clutter", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!isOffshore)
+                {
+                    nuisanceTicks = 25;
+                    nuisanceSensorId = "FNC-002-RADAR";
+                    zoneStatuses["FNC-002-RADAR"] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", "FNC-002-RADAR", "SEC-202", AlarmSeverity.WARNING,
+                        "PERIMETER_RADAR_CLUTTER",
+                        "FNC-002: Perimeter surveillance radar clutter detected (windblown debris, FNC-002-RADAR).");
+                }
+            }
+            else if (!isOffshore && (nuisanceTicks <= 0 || string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)))
+            {
+                string nZone = string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)
+                    ? "FNC-001"
+                    : (rng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002");
                 string nSensor = nZone == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
                 string nCode = nZone == "FNC-002" ? "SEC-202" : "SEC-201";
                 nuisanceTicks = 25;

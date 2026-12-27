@@ -1885,6 +1885,15 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 t.Active))
             .ToList();
 
+        var wrenchHistory = (chaos.WrenchHistory ?? Array.Empty<WrenchHistoryRecord>())
+            .Select(static w => new DebugWrenchHistoryRow(
+                w.WrenchId,
+                w.TargetEntityId,
+                w.TriggerCount,
+                (int)Math.Ceiling(w.CooldownTicksRemaining / 1440.0),
+                w.LastTriggeredTick))
+            .ToList();
+
         return new DebugHiddenDiagnosticsSnapshot(
             Tick: world.Tick,
             DayNumber: world.WeatherSite.DayNumber,
@@ -1897,7 +1906,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             ActiveRootCauses: rootCauses,
             HiddenProperties: hiddenProps,
             HiddenSensors: sensors,
-            EventTrackers: trackers);
+            EventTrackers: trackers,
+            WrenchHistory: wrenchHistory);
     }
 
     /// <summary>
@@ -2153,6 +2163,12 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE => (
                 OperationalLogCategory.ADJUSTMENT,
                 $"[DEBUG] Grid/Economy override: {(cmd.Payload.TryGetValue("action", out var geAct) ? geAct : "?")}"),
+            CommandType.DEBUG_TRIGGER_EVENT => (
+                OperationalLogCategory.ADJUSTMENT,
+                $"[DEBUG] Triggered scenario '{(cmd.Payload.TryGetValue("eventId", out var dbgEvId) ? dbgEvId : "?")}' targeting {target}."),
+            CommandType.DEBUG_TRIGGER_WRENCH => (
+                OperationalLogCategory.ADJUSTMENT,
+                $"[DEBUG] Triggered wrench '{(cmd.Payload.TryGetValue("wrenchId", out var dbgWrId) ? dbgWrId : "?")}' targeting {target}."),
             _ => (
                 OperationalLogCategory.COMMAND,
                 $"Dispatched {cmd.CommandType} targeting {target}.")

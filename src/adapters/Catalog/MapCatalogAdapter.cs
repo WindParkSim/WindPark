@@ -11,6 +11,11 @@ namespace WindPark.Adapters.Catalog;
 /// Caches immutable preset bundles per canonical data directory so UI dialogs never re-read JSON
 /// or re-scan event/wrench catalogs from disk on open (BL-122).
 /// </summary>
+public sealed record MapEligibleChaosCatalog(
+    MapPreset Map,
+    IReadOnlyList<EventDefinition> EligibleEvents,
+    IReadOnlyList<WrenchDefinition> EligibleWrenches);
+
 public static class MapCatalogAdapter
 {
     private static readonly ConcurrentDictionary<string, IReadOnlyList<MapPreset>> DiscoveredMapsCache =
@@ -30,6 +35,31 @@ public static class MapCatalogAdapter
         string dir = ResolveCanonicalDirectory(dataRootPath);
         string key = $"{dir}|{mapId.Trim()}";
         return MapBundleCache.GetOrAdd(key, static (_, state) => MapPresetLoader.LoadMap(state.Dir, state.MapId), (Dir: dir, MapId: mapId));
+    }
+
+    public static MapEligibleChaosCatalog? TryGetEligibleChaosCatalog(
+        string mapId,
+        string? dataRootPath = null,
+        bool includePlannedGate = false)
+    {
+        if (string.IsNullOrWhiteSpace(mapId) || string.Equals(mapId, "standby", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var bundle = LoadMapBundle(mapId, dataRootPath);
+        var eligibleEvents = bundle.Events.Values
+            .Where(e => ChaosCatalogEligibility.IsEventEligible(e, bundle.Map, includePlannedGate))
+            .OrderBy(static e => e.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(static e => e.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var eligibleWrenches = bundle.Wrenches.Values
+            .Where(w => ChaosCatalogEligibility.IsWrenchEligible(w, bundle.Map, includePlannedGate))
+            .OrderBy(static w => w.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(static w => w.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return new MapEligibleChaosCatalog(bundle.Map, eligibleEvents, eligibleWrenches);
     }
 
     private static string ResolveCanonicalDirectory(string? dataRootPath)

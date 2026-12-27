@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -16,6 +17,14 @@ public partial class DebugControlsWindow : Window
         _debugViewModel = new DebugControlsViewModel(session, mainViewModel);
         DataContext = _debugViewModel;
         Closed += (_, _) => _debugViewModel.Dispose();
+    }
+
+    private void CatalogGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_debugViewModel.TriggerSelectedCatalogItemCommand.CanExecute(null))
+        {
+            _debugViewModel.TriggerSelectedCatalogItemCommand.Execute(null);
+        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

@@ -124,7 +124,35 @@ public sealed partial class TurbineSubsystemsEngine
                             }));
                     }
                 }
-                else if (string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase)
+                else if (string.Equals(wCat, "CREW_OPERATIONS", StringComparison.OrdinalIgnoreCase)
+                    && ev.Metadata.TryGetValue("wrenchId", out var crewWid)
+                    && string.Equals(crewWid, "uncalibrated-post-service-sensor", StringComparison.OrdinalIgnoreCase))
+                {
+                    var sensorList = SensorCatalog.EnsureAllTurbineSensors(current.Sensors, current.TurbineId, current.Archetype, currentDay, capabilities);
+                    int sIdx = sensorList.FindIndex(static s => !s.SoftGlitchActive && !s.HardwareFaultActive);
+                    if (sIdx >= 0)
+                    {
+                        sensorList[sIdx] = sensorList[sIdx] with { SoftGlitchActive = true };
+                        current = current with { Sensors = sensorList };
+                        events.Add(new EventEnvelope(
+                            EventId: $"tur-sens-uncal-{sensorList[sIdx].SensorId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_SENSOR_WRENCH_GLITCH",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "SENS-206",
+                            Summary: $"{current.TurbineId}: {sensorList[sIdx].DisplayName}: Post-service uncalibrated sensor zero-offset slip.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorId"] = sensorList[sIdx].SensorId,
+                                ["controllerModuleId"] = sensorList[sIdx].ControllerModuleId,
+                                ["sensorSource"] = $"{sensorList[sIdx].DisplayName} ({sensorList[sIdx].ControllerModuleId})"
+                            }));
+                    }
+                }
+                else if (IsMechanicalElectricalWrench(wCat)
                     && ev.Metadata.TryGetValue("wrenchId", out var pWid)
                     && string.Equals(pWid, "hydraulic-pitch-pressure-dip", StringComparison.OrdinalIgnoreCase))
                 {
@@ -189,7 +217,7 @@ public sealed partial class TurbineSubsystemsEngine
                             }));
                     }
                 }
-                else if (string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase)
+                else if (IsMechanicalElectricalWrench(wCat)
                     && ev.Metadata.TryGetValue("wrenchId", out var yWid)
                     && string.Equals(yWid, "yaw-cable-twist-limit-hang", StringComparison.OrdinalIgnoreCase))
                 {
@@ -223,30 +251,115 @@ public sealed partial class TurbineSubsystemsEngine
                         }));
                     EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "yaw-301");
                 }
-                else if (string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase))
+                else if (IsMechanicalElectricalWrench(wCat))
                 {
-                    current = current with
+                    ev.Metadata.TryGetValue("wrenchId", out var mWid);
+                    tel = current.SafeTelemetry;
+                    if (string.Equals(mWid, "cooling-fan-contactor-chatter", StringComparison.OrdinalIgnoreCase))
                     {
-                        OperationalState = TurbineOperationalState.FAULT_TRIP,
-                        BreakerClosed = false,
-                        ActivePowerMw = 0.0
-                    };
-                    events.Add(new EventEnvelope(
-                        EventId: $"tur-mech-wrench-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_GLITCH_TRIP",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "TUR-205" : wCode,
-                        Summary: "Transient subsystem protection fault detected. Automated protective shutdown in progress.",
-                        Metadata: new Dictionary<string, string>
+                        double nextFlow = Math.Min(tel.CoolingFlowPct, 55.0);
+                        current = current with { Telemetry = tel with { CoolingFlowPct = nextFlow } };
+                        events.Add(new EventEnvelope(
+                            EventId: $"cool-202-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_COOLING_FLOW_DEGRADED",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "COOL-202",
+                            Summary: $"{current.TurbineId}: Cooling fan contactor chatter; cooling loop flow dropped to {nextFlow:F0}%.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-GEN",
+                                ["sensorSource"] = $"Cooling Loop Flow ({current.TurbineId}-IO-GEN)"
+                            }));
+                    }
+                    else if (string.Equals(mWid, "gearbox-lube-filter-bypass-clog", StringComparison.OrdinalIgnoreCase))
+                    {
+                        double nextOilTemp = Math.Min(95.0, tel.GearboxOilTempC + 6.0);
+                        current = current with { Telemetry = tel with { GearboxOilTempC = nextOilTemp } };
+                        events.Add(new EventEnvelope(
+                            EventId: $"gear-203-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_GEAR_FILTER_BYPASS",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GEAR-203",
+                            Summary: $"{current.TurbineId}: Gearbox inline lube filter high-ΔP bypass active (oil temp {nextOilTemp:F1} °C).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-DRVT",
+                                ["sensorSource"] = $"Gearbox Lube Filter ΔP ({current.TurbineId}-IO-DRVT)"
+                            }));
+                    }
+                    else if (string.Equals(mWid, "generator-brush-slip-ring-arc", StringComparison.OrdinalIgnoreCase))
+                    {
+                        double nextStatorTemp = Math.Min(110.0, tel.StatorWindingTempC + 5.0);
+                        current = current with { Telemetry = tel with { StatorWindingTempC = nextStatorTemp } };
+                        events.Add(new EventEnvelope(
+                            EventId: $"gen-204-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_GENERATOR_BRUSH_ARC",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GEN-204",
+                            Summary: $"{current.TurbineId}: Generator carbon-brush and slip-ring arc warning (stator {nextStatorTemp:F1} °C).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-GEN",
+                                ["sensorSource"] = $"Generator Slip-Ring Monitor ({current.TurbineId}-IO-GEN)"
+                            }));
+                    }
+                    else if (string.Equals(mWid, "pad-transformer-buchholz-gas-bubble", StringComparison.OrdinalIgnoreCase))
+                    {
+                        double nextXfmrTemp = Math.Min(105.0, tel.TransformerTempC + 6.0);
+                        current = current with { Telemetry = tel with { TransformerTempC = nextXfmrTemp } };
+                        events.Add(new EventEnvelope(
+                            EventId: $"xfmr-205-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_XFMR_BUCHHOLZ_PREALARM",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "XFMR-205",
+                            Summary: $"{current.TurbineId}: Pad-mount step-up transformer Buchholz gas pre-alarm ({nextXfmrTemp:F1} °C).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = $"{current.TurbineId}-PLC-CONV",
+                                ["sensorSource"] = $"Pad Transformer Buchholz Relay ({current.TurbineId}-PLC-CONV)"
+                            }));
+                    }
+                    else
+                    {
+                        current = current with
                         {
-                            ["controllerModuleId"] = $"{current.TurbineId}-PLC-CONV",
-                            ["sensorSource"] = "Turbine Protection Relay"
-                        }));
-                    EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "tur-205");
+                            OperationalState = TurbineOperationalState.FAULT_TRIP,
+                            BreakerClosed = false,
+                            ActivePowerMw = 0.0
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"tur-mech-wrench-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_GLITCH_TRIP",
+                            Severity: AlarmSeverity.CRITICAL,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "TUR-205" : wCode,
+                            Summary: "Transient subsystem protection fault detected. Automated protective shutdown in progress.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = $"{current.TurbineId}-PLC-CONV",
+                                ["sensorSource"] = "Turbine Protection Relay"
+                            }));
+                        EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, string.IsNullOrWhiteSpace(wCode) ? "tur-205" : wCode.ToLowerInvariant());
+                    }
                 }
                 else if (string.Equals(wCat, "WEATHER_PULSES", StringComparison.OrdinalIgnoreCase)
                     && ev.Metadata.TryGetValue("wrenchId", out var hWid))
@@ -2993,4 +3106,8 @@ public sealed partial class TurbineSubsystemsEngine
             || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC;
         return (yawBrakeNote, yawMotorNote, hasFinding);
     }
+
+    private static bool IsMechanicalElectricalWrench(string? category) =>
+        string.Equals(category, "MECHANICAL_ELECTRICAL", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(category, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase);
 }

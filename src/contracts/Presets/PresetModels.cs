@@ -707,3 +707,88 @@ public sealed record LoadedMapBundle(
     IReadOnlyDictionary<string, TurbineModelPreset> TurbineModels,
     IReadOnlyDictionary<string, EventDefinition> Events,
     IReadOnlyDictionary<string, WrenchDefinition> Wrenches);
+
+/// <summary>
+/// Single source of truth for verifying whether a declarative EventDefinition or WrenchDefinition
+/// is eligible on a given US-state MapPreset. Shared by ChaosEngine and presentation-layer adapters.
+/// </summary>
+public static class ChaosCatalogEligibility
+{
+    public static bool IsEventEligible(
+        EventDefinition ev,
+        string mapId,
+        MapEnvironmentProfile env,
+        string siteAccessMode,
+        bool includePlannedGate = false)
+    {
+        if (!includePlannedGate && string.Equals(ev.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(ev.Scope, "ONSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "ONSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(ev.Scope, "OFFSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (ev.ExcludedMaps.Any(m => string.Equals(m, mapId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        bool matchesAll = ev.EligibleMaps.Any(m => string.Equals(m, "ALL", StringComparison.OrdinalIgnoreCase));
+        if (!matchesAll && !ev.EligibleMaps.Any(m => string.Equals(m, mapId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        // Physical fuel guard: brush wildfires cannot ignite on sparse desert / marine sites (< 0.20 fuel density).
+        if (string.Equals(ev.EventId, "brush-wildfire-front", StringComparison.OrdinalIgnoreCase)
+            && env.VegetationFuelDensity < 0.20)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static bool IsEventEligible(EventDefinition ev, MapPreset map, bool includePlannedGate = false) =>
+        IsEventEligible(ev, map.MapId, map.EnvironmentProfile, map.SiteAccessMode, includePlannedGate);
+
+    public static bool IsWrenchEligible(
+        WrenchDefinition wrench,
+        string mapId,
+        string siteAccessMode,
+        bool includePlannedGate = false)
+    {
+        if (!includePlannedGate && string.Equals(wrench.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(wrench.Scope, "ONSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "ONSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(wrench.Scope, "OFFSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        bool matchesAll = wrench.EligibleMaps.Any(m => string.Equals(m, "ALL", StringComparison.OrdinalIgnoreCase));
+        return matchesAll || wrench.EligibleMaps.Any(m => string.Equals(m, mapId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static bool IsWrenchEligible(WrenchDefinition wrench, MapPreset map, bool includePlannedGate = false) =>
+        IsWrenchEligible(wrench, map.MapId, map.SiteAccessMode, includePlannedGate);
+}
