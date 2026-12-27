@@ -372,7 +372,11 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             }
             else if (ev.EventType == "INTERNAL_WRENCH_EFFECT"
                 && ev.Metadata!.TryGetValue("category", out var wCat)
-                && string.Equals(wCat, "CREW_OPS_FRICTION", StringComparison.OrdinalIgnoreCase))
+                && (string.Equals(wCat, "CREW_OPS_FRICTION", StringComparison.OrdinalIgnoreCase)
+                    || (string.Equals(wCat, "CREW_OPERATIONS", StringComparison.OrdinalIgnoreCase)
+                        && (!ev.Metadata.TryGetValue("wrenchId", out var cwId)
+                            || string.IsNullOrWhiteSpace(cwId)
+                            || string.Equals(cwId, "service-vehicle-flat-delay", StringComparison.OrdinalIgnoreCase)))))
             {
                 int enRouteIdx = orders.FindIndex(o =>
                     o.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING

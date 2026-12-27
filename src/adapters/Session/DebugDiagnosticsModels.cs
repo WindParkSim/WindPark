@@ -18,7 +18,8 @@ public sealed record DebugHiddenDiagnosticsSnapshot(
     IReadOnlyList<DebugHiddenRootCauseRow> ActiveRootCauses,
     IReadOnlyList<DebugHiddenPropertyRow> HiddenProperties,
     IReadOnlyList<DebugHiddenSensorRow> HiddenSensors,
-    IReadOnlyList<DebugEventTrackerRow> EventTrackers);
+    IReadOnlyList<DebugEventTrackerRow> EventTrackers,
+    IReadOnlyList<DebugWrenchHistoryRow>? WrenchHistory = null);
 
 public sealed record DebugHiddenRootCauseRow(
     string InstanceId,
@@ -51,3 +52,10 @@ public sealed record DebugEventTrackerRow(
     int CooldownDaysRemaining,
     string LastTriggerSource,
     bool Active);
+
+public sealed record DebugWrenchHistoryRow(
+    string WrenchId,
+    string TargetEntityId,
+    int TriggerCount,
+    int CooldownDaysRemaining,
+    long LastTriggeredTick);

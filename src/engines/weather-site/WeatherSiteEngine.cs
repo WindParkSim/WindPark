@@ -1149,6 +1149,40 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                         Summary: "MET-001: Extreme dry Santa Ana wind event active. Elevated high-wind and wildfire risk.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU-01)" }));
                 }
+                else if (string.Equals(eid, "seismic-tremor-inspection-lockout", StringComparison.OrdinalIgnoreCase))
+                {
+                    craneAllowed = false;
+                    roadMultiplier = Math.Max(roadMultiplier, 1.5);
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"wx-seis-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WEATHER_SITE,
+                        TargetEntityId: "MET-001",
+                        EventType: "SEISMIC_TREMOR_LOCKOUT",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "SEIS-401",
+                        Summary: "MET-001: Regional seismic tremor detected. Mandatory post-seismic structural inspection hold active.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = "MET-001-RTU",
+                            ["sensorSource"] = "USGS Seismic Telemetry & Site Structural Monitor"
+                        }));
+                }
+                else if (string.Equals(eid, "faa-compliance-audit-sweep", StringComparison.OrdinalIgnoreCase))
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"wx-comp-audit-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WEATHER_SITE,
+                        TargetEntityId: "ADM-001",
+                        EventType: "COMPLIANCE_AUDIT_ACTIVE",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "COMP-201",
+                        Summary: "ADM-001: Surprise FAA / State regulatory compliance audit active (24h review window).",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Regulatory Compliance Desk" }));
+                }
             }
         }
 
@@ -1591,8 +1625,8 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         if (clearOverrideApplied)
         {
             queue.RemoveAll(e => e.HazardKind != NwsWeatherHazardKind.CLEAR_SYNOPTIC_WINDOW
-                && e.StartTick <= input.Tick
-                && e.EndTick > input.Tick);
+                && ((e.StartTick <= input.Tick && e.EndTick > input.Tick)
+                    || !string.IsNullOrWhiteSpace(e.SourceEventOrWrenchId)));
         }
 
         // 1. Ingest INTERNAL_WEATHER_QUEUE_PUSH events pushed by ChaosEngine (or test harness).
@@ -1608,11 +1642,20 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
             meta.TryGetValue("sourceId", out var sourceId);
             string? normalizedSource = string.IsNullOrWhiteSpace(sourceId) ? null : sourceId.Trim();
-            if (normalizedSource is not null && queue.Any(e =>
-                string.Equals(e.SourceEventOrWrenchId, normalizedSource, StringComparison.OrdinalIgnoreCase)
-                && e.EndTick > input.Tick))
+            bool replaceExisting = meta.TryGetValue("replaceExisting", out var rawReplace)
+                && string.Equals(rawReplace, "true", StringComparison.OrdinalIgnoreCase);
+            if (normalizedSource is not null)
             {
-                continue;
+                if (replaceExisting)
+                {
+                    queue.RemoveAll(e => string.Equals(e.SourceEventOrWrenchId, normalizedSource, StringComparison.OrdinalIgnoreCase));
+                }
+                else if (queue.Any(e =>
+                    string.Equals(e.SourceEventOrWrenchId, normalizedSource, StringComparison.OrdinalIgnoreCase)
+                    && e.EndTick > input.Tick))
+                {
+                    continue;
+                }
             }
 
             bool isMajor = meta.TryGetValue("isMajorStorm", out var rawMajor) && bool.TryParse(rawMajor, out bool parsedMajor)
@@ -1765,6 +1808,29 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                         queue[i] = entry;
                     }
                 }
+            }
+            else if (!string.IsNullOrWhiteSpace(entry.SourceEventOrWrenchId)
+                && input.Tick >= entry.StartTick
+                && input.Tick < entry.EndTick
+                && !entry.WarningIssued)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wx-pulse-q-{entry.EntryId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "WEATHER_PULSE_DETECTED",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "MET-201",
+                    Summary: $"MET-001: Weather pulse active ({entry.SourceEventOrWrenchId}): {entry.PeakWindMps:F1} m/s wind / {entry.PeakPrecipMmph:F1} mm/h precip.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Met Mast RTU (MET-001-RTU-01)",
+                        ["queueEntryId"] = entry.EntryId
+                    }));
+                entry = entry with { WarningIssued = true };
+                queue[i] = entry;
             }
 
             if (entry.HazardKind == NwsWeatherHazardKind.CLEAR_SYNOPTIC_WINDOW)

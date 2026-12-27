@@ -788,6 +788,28 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         xfmrDgaCreepTriggered = true;
                     }
                 }
+                else if (string.Equals(eid, "substation-sf6-breaker-leak", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (nextSubstationTier >= 1)
+                    {
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"sub-sf6-leak-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "SUB-001",
+                            EventType: "SUBSTATION_SF6_GAS_LEAK",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "SUB-205",
+                            Summary: "SUB-001: 138 kV main breaker SF6 dielectric gas pressure trending low (5.3 bar).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = "SUB-001-IED-POI",
+                                ["sensorId"] = "SUB-001-SF6-PRESS",
+                                ["sensorSource"] = "138 kV Breaker SF6 Gas Pressure (SUB-001-IED-POI)"
+                            }));
+                    }
+                }
                 else if (string.Equals(eid, "regional-grid-blackout", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(eid, "utility-psps-blackout", StringComparison.OrdinalIgnoreCase))
                 {
@@ -847,7 +869,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     {
                         injectPlantSensorGlitch = true;
                     }
-                    else if (string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase)
+                    else if ((string.Equals(wCat, "MECHANICAL_ELECTRICAL", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase))
                         && isBessTarget
                         && nextBessCapacityMwh > 0.01)
                     {
