@@ -1676,7 +1676,8 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
             {
                 spinningDownCount++;
             }
-            else if (unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            else if (unit.TransitionPhase is TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
+                or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
                 or TurbineTransitionPhase.STARTING_GRID_SYNC)
             {
                 startingCount++;

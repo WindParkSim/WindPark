@@ -10,6 +10,9 @@ public sealed partial class TurbineSubsystemsEngine
     public const double RunningYawDeadbandDeg = 7.0;
     public const double ParkedYawDeadbandDeg = 18.0;
     public const double UntwistWindAlignToleranceDeg = 1.0;
+    public const double PreStartYawAlignEnterDeg = 15.0;
+    public const double PreStartYawAlignExitDeg = 10.0;
+    public const double PreStartTwistLimitTurns = 2.8;
 
     internal readonly record struct YawStepResult(
         double NextYawAngleDeg,
@@ -286,6 +289,90 @@ public sealed partial class TurbineSubsystemsEngine
             NextRealigning: true,
             Completed: false,
             EstimatedMinutesRemaining: remMinutes);
+    }
+
+    public static (double DeltaDeg, int EstimatedMinutes) ComputePreStartYawAlignmentPlan(
+        double currentYawDeg,
+        double currentCableTwistTurns,
+        double windDirectionDeg)
+    {
+        double yaw = NormalizeRoundedCompassDeg(currentYawDeg);
+        double shortestDelta = WrapSignedAngleDeltaDeg(yaw, windDirectionDeg);
+        double chosenDelta = shortestDelta;
+
+        double projectedTwist = currentCableTwistTurns + (shortestDelta / 360.0);
+        if (Math.Abs(projectedTwist) > PreStartTwistLimitTurns)
+        {
+            double altDelta = shortestDelta >= 0.0 ? shortestDelta - 360.0 : shortestDelta + 360.0;
+            double altTwist = currentCableTwistTurns + (altDelta / 360.0);
+            if (Math.Abs(altTwist) < Math.Abs(projectedTwist))
+            {
+                chosenDelta = altDelta;
+            }
+        }
+
+        if (Math.Abs(chosenDelta) <= PreStartYawAlignExitDeg)
+        {
+            return (chosenDelta, 0);
+        }
+
+        double excessToExit = Math.Abs(chosenDelta) - PreStartYawAlignExitDeg;
+        int minutes = Math.Max(1, (int)Math.Ceiling(excessToExit / YawSlewRateDegPerMin));
+        return (chosenDelta, minutes);
+    }
+
+    /// <summary>
+    /// Advances pre-start nacelle alignment (<c>STARTING_YAW_ALIGNMENT</c>) with blades feathered and
+    /// holding brake engaged until <c>|yawError| &lt;= PreStartYawAlignExitDeg</c> (<c>10°</c>),
+    /// selecting the alternate turn direction when the shortest path would exceed <c>±2.8</c> cable turns.
+    /// </summary>
+    internal static YawUntwistStepResult StepPreStartYawAlignment(
+        double currentYawDeg,
+        double currentCableTwistTurns,
+        double windDirectionDeg,
+        int stepMinutes,
+        bool canYaw)
+    {
+        double yaw = NormalizeRoundedCompassDeg(currentYawDeg);
+        var (chosenDelta, estMin) = ComputePreStartYawAlignmentPlan(yaw, currentCableTwistTurns, windDirectionDeg);
+        if (!canYaw)
+        {
+            return new YawUntwistStepResult(
+                yaw,
+                ComputeYawErrorDeg(yaw, windDirectionDeg),
+                currentCableTwistTurns,
+                NextRealigning: false,
+                Completed: false,
+                EstimatedMinutesRemaining: Math.Max(1, estMin));
+        }
+
+        if (Math.Abs(chosenDelta) <= PreStartYawAlignExitDeg)
+        {
+            return new YawUntwistStepResult(
+                yaw,
+                ComputeYawErrorDeg(yaw, windDirectionDeg),
+                currentCableTwistTurns,
+                NextRealigning: false,
+                Completed: true,
+                EstimatedMinutesRemaining: 0);
+        }
+
+        double budgetDeg = YawSlewRateDegPerMin * Math.Max(1, stepMinutes);
+        double stepDeg = Math.Abs(chosenDelta) <= budgetDeg
+            ? chosenDelta
+            : Math.CopySign(budgetDeg, chosenDelta);
+        double nextYaw = NormalizeRoundedCompassDeg(yaw + stepDeg);
+        double nextTwist = Math.Round(Math.Clamp(currentCableTwistTurns + (stepDeg / 360.0), -3.2, 3.2), 3);
+        double nextErr = ComputeYawErrorDeg(nextYaw, windDirectionDeg);
+        var (_, remMin) = ComputePreStartYawAlignmentPlan(nextYaw, nextTwist, windDirectionDeg);
+        bool completed = Math.Abs(nextErr) <= PreStartYawAlignExitDeg;
+        return new YawUntwistStepResult(
+            nextYaw,
+            nextErr,
+            nextTwist,
+            NextRealigning: false,
+            Completed: completed,
+            EstimatedMinutesRemaining: completed ? 0 : Math.Max(1, remMin));
     }
 
     private static TurbineComponentTelemetry ApplyParkedYawTracking(

@@ -134,6 +134,7 @@ public sealed class TurbineSupervisoryEngineParityTests
     [InlineData(TurbineTransitionPhase.SPINNING_DOWN_PITCH, false, false, false)]
     [InlineData(TurbineTransitionPhase.SPINNING_DOWN_BREAKER, false, false, false)]
     [InlineData(TurbineTransitionPhase.SPINNING_DOWN_BRAKE, false, false, false)]
+    [InlineData(TurbineTransitionPhase.STARTING_YAW_ALIGNMENT, false, false, false)]
     [InlineData(TurbineTransitionPhase.STARTING_BRAKE_RELEASE, false, false, false)]
     [InlineData(TurbineTransitionPhase.STARTING_GRID_SYNC, false, false, false)]
     [InlineData(TurbineTransitionPhase.EMERGENCY_SYS_ARMING, false, false, false)]
@@ -251,6 +252,7 @@ public sealed class TurbineSupervisoryEngineParityTests
             TurbineTransitionPhase.SPINNING_DOWN_PITCH,
             TurbineTransitionPhase.SPINNING_DOWN_BREAKER,
             TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+            TurbineTransitionPhase.STARTING_YAW_ALIGNMENT,
             TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
             TurbineTransitionPhase.STARTING_GRID_SYNC,
             TurbineTransitionPhase.YAW_UNTWISTING

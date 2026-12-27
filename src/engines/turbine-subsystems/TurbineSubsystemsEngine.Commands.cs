@@ -1968,7 +1968,7 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
                         break;
                     }
-                    if (current.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC)
+                    if (current.TransitionPhase is TurbineTransitionPhase.STARTING_YAW_ALIGNMENT or TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Spin-up in progress; wait for grid synchronization."));
                         break;
@@ -2257,24 +2257,54 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
                         var (brakeRelTicks, syncTicks) = ComputeSpinUpStageTicks(nominalUp);
-                        current = current with
+                        double yawErrDeg = ComputeYawErrorDeg(current.SafeTelemetry.YawAngleDeg, weather.WindDirectionDeg);
+                        if (Math.Abs(yawErrDeg) > PreStartYawAlignEnterDeg)
                         {
-                            ParkedByOperator = false,
-                            TransitionPhase = TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
-                            TransitionTicksRemaining = brakeRelTicks,
-                            TransitionTotalTicks = brakeRelTicks,
-                            SpinDownEmergencyBraking = false
-                        };
-                        events.Add(new EventEnvelope(
-                            EventId: $"start-init-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_STARTUP_INITIATED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                            AlarmCode: null,
-                            Summary: $"{current.TurbineId}: Startup sequence initiated (~{brakeRelTicks + syncTicks} min). Releasing holding brake and unwinding blade pitch."));
+                            var (_, alignTicks) = ComputePreStartYawAlignmentPlan(
+                                current.SafeTelemetry.YawAngleDeg,
+                                current.SafeTelemetry.CableTwistTurns,
+                                weather.WindDirectionDeg);
+                            int totalEst = Math.Max(1, alignTicks) + brakeRelTicks + syncTicks;
+                            current = current with
+                            {
+                                ParkedByOperator = false,
+                                TransitionPhase = TurbineTransitionPhase.STARTING_YAW_ALIGNMENT,
+                                TransitionTicksRemaining = Math.Max(1, alignTicks),
+                                TransitionTotalTicks = Math.Max(1, alignTicks),
+                                SpinDownEmergencyBraking = false
+                            };
+                            events.Add(new EventEnvelope(
+                                EventId: $"start-init-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "TURBINE_STARTUP_INITIATED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: $"{current.TurbineId}: Startup sequence initiated (~{totalEst} min). Aligning nacelle into wind ({yawErrDeg:+0.0;-0.0;0.0} deg error) before releasing holding brake."));
+                        }
+                        else
+                        {
+                            current = current with
+                            {
+                                ParkedByOperator = false,
+                                TransitionPhase = TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
+                                TransitionTicksRemaining = brakeRelTicks,
+                                TransitionTotalTicks = brakeRelTicks,
+                                SpinDownEmergencyBraking = false
+                            };
+                            events.Add(new EventEnvelope(
+                                EventId: $"start-init-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "TURBINE_STARTUP_INITIATED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: $"{current.TurbineId}: Startup sequence initiated (~{brakeRelTicks + syncTicks} min). Releasing holding brake and unwinding blade pitch."));
+                        }
                     }
                     break;
 

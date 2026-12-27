@@ -76,6 +76,9 @@ public static class TurbineStatusFormatter
                     forUntwist
                         ? $"Yaw cable untwist queued. Engaging holding brake before unwinding (Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."
                         : $"Mechanical holding brake arresting rotor (Rotor {tel.RotorRpm:F1} RPM, Disc {tel.BrakeDiscTempC:F0}°C, ~{rem} min)."),
+                TurbineTransitionPhase.STARTING_YAW_ALIGNMENT => (
+                    "YAW ALIGN",
+                    $"Pre-start yaw alignment active (Err {tel.YawErrorDeg:+0.0;-0.0;0.0}°, ~{rem} min). Blades feathered, holding brake engaged."),
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => (
                     "STARTING UP",
                     $"Startup active. Releasing mechanical brake and pitching out of feather (Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
