@@ -125,4 +125,56 @@ public sealed class WorkOrderApprovalAndInspectionTests
             }
         });
     }
+
+    [Fact]
+    public async Task PostIncidentSafetyInspection_LocksImmediatePriorityAndZeroCostInDispatchAndDetail()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
+        var activeInspection = new WorkOrderRecord(
+            WorkOrderId: "INS-SAFE-BES-001-001",
+            TargetEntityId: "BES-001",
+            TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+            WorkType: WorkOrderType.EMERGENCY_SAFETY_INSPECTION,
+            SchedulingMode: WorkSchedulingMode.EMERGENCY_EXPEDITED,
+            Status: WorkOrderStatus.QUEUED,
+            RequiresLoto: true,
+            RemainingWorkTicks: 90,
+            EstimatedCostUsd: 0.0,
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            Priority: DispatchPriority.EMERGENCY,
+            TemplateId: "pw-emergency-safety-inspection",
+            DisplayTitle: "Post-Incident Safety & Service Inspection",
+            LotoScope: LotoScope.ELECTRICAL_ASSET);
+        var world = baseWorld with
+        {
+            WorkEmergency = baseWorld.WorkEmergency with { WorkOrders = [activeInspection] }
+        };
+
+        var orch = new SimulationOrchestrator(71100UL, 1, world, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+
+        var dispatchVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
+            LocationId: "BES-001",
+            TemplateId: "pw-emergency-safety-inspection",
+            Priority: DispatchPriority.SCHEDULE));
+        Assert.Equal(DispatchPriority.EMERGENCY, dispatchVm.SelectedPriority);
+        Assert.False(dispatchVm.CanSelectNonEmergencyPriority);
+        dispatchVm.SelectPriorityCommand.Execute(nameof(DispatchPriority.NORMAL));
+        Assert.Equal(DispatchPriority.EMERGENCY, dispatchVm.SelectedPriority);
+        Assert.Equal("$0", dispatchVm.MetricCostDisplay);
+
+        // Verify DispatchOrderViewModel previews $650,000 (not $370,000) for ec-bess-rack-cell-refresh on Nebraska starter racks.
+        var overhaulVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
+            LocationId: "BES-101",
+            TemplateId: "ec-bess-rack-cell-refresh",
+            Priority: DispatchPriority.NORMAL));
+        Assert.Equal("$650,000", overhaulVm.MetricCostDisplay);
+
+        var detailVm = new WorkOrderDetailViewModel(session, activeInspection.WorkOrderId);
+        Assert.True(detailVm.IsImmediateLockedInspection);
+        Assert.False(detailVm.CanEditPriority);
+        Assert.Contains("Immediate priority ($0)", detailVm.LockReasonDisplay);
+    }
 }

@@ -316,7 +316,7 @@ public sealed class BessConstructionAndDegradationTests
         await orch.StepTickAsync();
 
         double expectedRefreshCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(capexRack2);
-        Assert.Equal(Math.Round(capexRack2 * 0.50, 0), expectedRefreshCost, 1);
+        Assert.Equal(Math.Max(ExpansionPricingPolicy.BessMajorOverhaulFloorUsd, Math.Round(capexRack2 * 0.50, 0)), expectedRefreshCost, 1);
 
         orch.EnqueueCommand(new CommandEnvelope(
             "disp-rfrh-102", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "BES-102",

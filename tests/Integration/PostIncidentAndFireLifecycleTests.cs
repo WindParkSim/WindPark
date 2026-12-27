@@ -115,7 +115,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         bool sawCrewHeldForFireScene = false;
         bool sawSuppressionExtinguish = false;
 
-        for (int i = 0; i < 340; i++)
+        for (int i = 0; i < 390; i++)
         {
             var r = await orch.StepTickAsync();
             events.AddRange(r.EmittedEvents);
@@ -180,6 +180,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.True(sawDemob, "Fire unit must enter DEMOBILIZING (>= 60 min).");
         Assert.True(sawSceneReleased, "Fire unit must emit FIRE-100 when releasing scene.");
         Assert.True(sawCrewHeldForFireScene, "Plant Crew must be held in AWAITING_FIRE_SCENE_RELEASE while Fire is active/demobilizing.");
+        Assert.DoesNotContain(events, e => e.AlarmCode == "WO-100" && e.Summary.Contains("FREE Public Emergency Service", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -209,6 +210,8 @@ public sealed class PostIncidentAndFireLifecycleTests
         var ignitionResult = await orch.StepTickAsync();
         var afterIgnite = ignitionResult.WorldState.PlantBessGrid;
         Assert.True(afterIgnite.BessFireDamageActive);
+        var fireAlarm = Assert.Single(ignitionResult.EmittedEvents, e => e.AlarmCode == "FIRE-402");
+        Assert.Equal("BES-001: Fire detected. Call 911 and dispatch fire response teams.", fireAlarm.Summary);
         var destroyedRack = afterIgnite.SafeSubstationTelemetry.SafeRacks.FirstOrDefault(r => r.IsEolIsolated && r.CellHealthPct <= 0.0);
         Assert.NotNull(destroyedRack);
 
@@ -225,7 +228,7 @@ public sealed class PostIncidentAndFireLifecycleTests
             }));
 
         bool extinguished = false;
-        for (int i = 0; i < 80; i++)
+        for (int i = 0; i < 110; i++)
         {
             var r = await orch.StepTickAsync();
             if (!r.WorldState.PlantBessGrid.ElectricalAssets!.First(a => a.AssetId == "BES-001").FireActive)
@@ -256,6 +259,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.True(sensorsAfterFire.First(s => s.SensorId == "BES-001-OFFGAS-H2").HardwareFaultActive);
 
         // Step 3: Release Fire order via force-complete debug tool so inspection can run cleanly, then inspect BES-001.
+        // Force crew stamina to 0% to verify INS-SAFE has zero chance of failure and always completes at $0 / IMMEDIATE priority.
         orch.EnqueueCommand(MakeCmd(
             EngineId.WORK_FLEET_EMERGENCY,
             CommandType.DEBUG_WORKFORCE_OVERRIDE,
@@ -272,7 +276,8 @@ public sealed class PostIncidentAndFireLifecycleTests
             orch.CurrentState.Tick,
             payload: new Dictionary<string, string>
             {
-                ["templateId"] = "pw-emergency-safety-inspection"
+                ["templateId"] = "pw-emergency-safety-inspection",
+                ["dispatchPriority"] = nameof(DispatchPriority.SCHEDULE)
             }));
 
         var inspEvents = new List<EventEnvelope>();
@@ -292,11 +297,18 @@ public sealed class PostIncidentAndFireLifecycleTests
         }
 
         Assert.NotNull(completedInsp);
+        Assert.Equal(DispatchPriority.EMERGENCY, completedInsp.Priority);
+        Assert.Equal(0.0, completedInsp.EstimatedCostUsd);
+        Assert.Equal(WorkOrderSubsystem.BESS_PCS, completedInsp.TargetSubsystem);
         Assert.NotNull(pendingChild);
+        Assert.Equal(650_000.0, pendingChild.EstimatedCostUsd);
         Assert.Equal(WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL, pendingChild.StatusReasonCode);
         Assert.Equal(completedInsp.WorkOrderId, pendingChild.ParentWorkOrderId);
         Assert.Contains(inspEvents, e => e.AlarmCode == "INSP-206");
         Assert.Contains(inspEvents, e => e.AlarmCode == "WO-205");
+        var inspDoneAlarm = Assert.Single(inspEvents, e => e.AlarmCode == "WO-200" && e.Metadata?.GetValueOrDefault("workOrderId") == completedInsp.WorkOrderId);
+        Assert.DoesNotContain("YAW_TOWER_NACELLE", inspDoneAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("$675", inspDoneAlarm.Summary, StringComparison.OrdinalIgnoreCase);
         Assert.Null(pendingChild.AssignedCrewId);
         Assert.True(Math.Abs(orch.CurrentState.PlantBessGrid.CashBalanceUsd - cashBeforeInspection) < 50_000.0, "Pending approval order must not deduct $650k overhaul cost.");
 
@@ -439,5 +451,60 @@ public sealed class PostIncidentAndFireLifecycleTests
             Assert.DoesNotContain(orch2.CurrentState.WorkEmergency.WorkOrders!, o => o.Status == WorkOrderStatus.PENDING_APPROVAL);
             Assert.DoesNotContain(orch2.CurrentState.TurbineFleet.Turbines[0].Sensors!, s => s.SoftGlitchActive);
         }
+    }
+
+    [Fact]
+    public async Task PostIncidentSafetyInspection_ZeroStaminaCrew_NeverFailsAndCostsZero()
+    {
+        var (_, world, engines) = CreateHarness(worldMutator: w =>
+        {
+            var exhaustedRoster = (w.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>())
+                .Select(c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                    ? c with { FatiguePct = 0.0, Status = CrewOperationalStatus.NOMINAL, CooldownTicksRemaining = 0 }
+                    : c)
+                .ToList();
+            return w with
+            {
+                WorkEmergency = w.WorkEmergency with { CrewRoster = exhaustedRoster, CrewFatiguePct = 0.0 },
+                PlantBessGrid = w.PlantBessGrid with
+                {
+                    ElectricalAssets = ReplaceAsset(
+                        ReplaceAsset(w.PlantBessGrid.ElectricalAssets!, "BES-001", a => a with { BreakerClosed = false, LotoLocked = true }),
+                        "BES-AUX",
+                        a => a with { BreakerClosed = false, LotoLocked = true })
+                }
+            };
+        });
+
+        await using var orch = new SimulationOrchestrator(71005UL, 1, world, engines, enforceWallClockWatchdog: false);
+        orch.EnqueueCommand(MakeCmd(
+            EngineId.WORK_FLEET_EMERGENCY,
+            CommandType.CREATE_WORK_ORDER,
+            "BES-001",
+            payload: new Dictionary<string, string>
+            {
+                ["templateId"] = "pw-emergency-safety-inspection",
+                ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
+            }));
+
+        WorkOrderRecord? insp = null;
+        var events = new List<EventEnvelope>();
+        for (int i = 0; i < 140; i++)
+        {
+            var r = await orch.StepTickAsync();
+            events.AddRange(r.EmittedEvents);
+            insp = r.WorldState.WorkEmergency.WorkOrders?.FirstOrDefault(o => o.TemplateId == "pw-emergency-safety-inspection");
+            if (insp?.Status is WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED or WorkOrderStatus.ABORTED_FAILED)
+            {
+                break;
+            }
+        }
+
+        Assert.NotNull(insp);
+        Assert.NotEqual(WorkOrderStatus.ABORTED_FAILED, insp.Status);
+        Assert.Equal(DispatchPriority.EMERGENCY, insp.Priority);
+        Assert.Equal(0.0, insp.EstimatedCostUsd);
+        Assert.Equal(WorkOrderSubsystem.BESS_PCS, insp.TargetSubsystem);
+        Assert.DoesNotContain(events, e => e.AlarmCode is "WO-301" or "WO-302");
     }
 }

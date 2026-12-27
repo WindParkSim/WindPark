@@ -157,7 +157,19 @@ public sealed partial class WorkFleetEmergencyEngine
         bool hasExplicitPriority = cmd.Payload.TryGetValue("dispatchPriority", out string? rawPri)
             && Enum.TryParse<DispatchPriority>(rawPri, true, out var explicitPriority);
 
-        var priority = resourceType == DispatchResourceType.EMERGENCY_SERVICES
+        var workType = template?.MappedWorkType
+            ?? (cmd.CommandType == CommandType.BOOK_INSPECTION_SERVICE
+                ? WorkOrderType.LONGEVITY_INSPECTION
+                : (cmd.CommandType == CommandType.DISPATCH_EMERGENCY_SERVICE
+                    ? WorkOrderType.EMERGENCY_RESCUE_RESPONSE
+                    : (cmd.Payload.TryGetValue("workType", out string? rawType)
+                        && Enum.TryParse<WorkOrderType>(rawType, true, out var parsedType)
+                        ? parsedType
+                        : WorkOrderType.CORRECTIVE)));
+
+        bool isPostIncidentSafety = IsPostIncidentSafetyInspection(templateId, workType);
+
+        var priority = resourceType == DispatchResourceType.EMERGENCY_SERVICES || isPostIncidentSafety
             ? DispatchPriority.EMERGENCY
             : (hasExplicitPriority
                 ? (Enum.TryParse<DispatchPriority>(rawPri, true, out var p) ? p : DispatchPriority.NORMAL)
@@ -172,15 +184,17 @@ public sealed partial class WorkFleetEmergencyEngine
                 ? parsedSub
                 : WorkOrderSubsystem.YAW_TOWER_NACELLE);
 
-        var workType = template?.MappedWorkType
-            ?? (cmd.CommandType == CommandType.BOOK_INSPECTION_SERVICE
-                ? WorkOrderType.LONGEVITY_INSPECTION
-                : (cmd.CommandType == CommandType.DISPATCH_EMERGENCY_SERVICE
-                    ? WorkOrderType.EMERGENCY_RESCUE_RESPONSE
-                    : (cmd.Payload.TryGetValue("workType", out string? rawType)
-                        && Enum.TryParse<WorkOrderType>(rawType, true, out var parsedType)
-                        ? parsedType
-                        : WorkOrderType.CORRECTIVE)));
+        var targetTurbine = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, targetId, StringComparison.OrdinalIgnoreCase));
+        var targetElec = ResolveElectricalAssetForTarget(electricalAssets, targetId);
+
+        if (isPostIncidentSafety && subsystem == WorkOrderSubsystem.YAW_TOWER_NACELLE && targetTurbine is null)
+        {
+            subsystem = ElectricalAssetTargetNormalizer.IsBessPowerTarget(targetId)
+                ? WorkOrderSubsystem.BESS_PCS
+                : (targetElec is not null || location?.Category == SiteLocationCategory.ELECTRICAL_SYSTEM
+                    ? WorkOrderSubsystem.MV_FEEDER_SUBSTATION
+                    : WorkOrderSubsystem.CIVIL_ROAD_PAD);
+        }
 
         var emergencyAgency = template?.EmergencyAgency
             ?? (cmd.Payload.TryGetValue("emergencyAgency", out var rawAg) && Enum.TryParse<EmergencyAgencyType>(rawAg, true, out var parsedAg)
@@ -200,9 +214,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 ? pm
                 : WorkSchedulingMode.PLANNED_WINDOW
         };
-
-        var targetTurbine = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, targetId, StringComparison.OrdinalIgnoreCase));
-        var targetElec = ResolveElectricalAssetForTarget(electricalAssets, targetId);
 
         LotoScope lotoScope = LotoScope.NONE;
         bool requiresLoto = false;
@@ -269,7 +280,12 @@ public sealed partial class WorkFleetEmergencyEngine
         if (resourceType == DispatchResourceType.EMERGENCY_SERVICES)
         {
             finalCost = 0.0;
-            costNote = " [FREE Public Emergency Service]";
+            costNote = string.Empty;
+        }
+        else if (isPostIncidentSafety)
+        {
+            finalCost = 0.0;
+            costNote = string.Empty;
         }
         else if (string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
         {
@@ -280,8 +296,8 @@ public sealed partial class WorkFleetEmergencyEngine
                 : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
                     ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
                     : 1_300_000.0);
-            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
-            costNote = " [50% Initial Rack CapEx]";
+            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, template?.BaseCostUsd ?? ExpansionPricingPolicy.BessMajorOverhaulFloorUsd);
+            costNote = " [Major BESS Overhaul]";
         }
         else if (string.Equals(templateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
         {
@@ -292,11 +308,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 scheduledLeadDays);
             finalCost = bulkTotalUsd;
             costNote = $" [{gallonsNeeded:N0} gal bulk ULSD @ ${DispatchPricingPolicy.DieselBulkPricePerGallonUsd:F2}/gal]";
-        }
-        else if (workType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION)
-        {
-            finalCost = Math.Round(RoutineComplianceBaseCostUsd * EmergencySafetyMultiplier, 2);
-            costNote = " [+50% Emergency Safety]";
         }
         else if (workType == WorkOrderType.ROUTINE_COMPLIANCE)
         {
@@ -326,7 +337,7 @@ public sealed partial class WorkFleetEmergencyEngine
             finalCost = priority == DispatchPriority.EMERGENCY ? baseCostForRecord * 1.75 : baseCostForRecord;
         }
 
-        if (priority == DispatchPriority.EMERGENCY && resourceType != DispatchResourceType.EMERGENCY_SERVICES)
+        if (priority == DispatchPriority.EMERGENCY && resourceType != DispatchResourceType.EMERGENCY_SERVICES && !isPostIncidentSafety)
         {
             fatigueDelta -= 12.0;
         }
@@ -708,6 +719,10 @@ public sealed partial class WorkFleetEmergencyEngine
     /// and ALWAYS emits one standardized player-facing WO-100 INFO alarm for every created work order item
     /// (standalone, master, child, construction phase, retrofit, or auto-spawned inspection/rescue).
     /// </summary>
+    private static bool IsPostIncidentSafetyInspection(string? templateId, WorkOrderType workType) =>
+        string.Equals(templateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+        || workType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION;
+
     private static void RegisterWorkOrder(
         List<WorkOrderRecord> orders,
         List<EventEnvelope> emitted,
@@ -826,9 +841,12 @@ public sealed partial class WorkFleetEmergencyEngine
         if (idx < 0) return;
 
         var wo = orders[idx];
-        if (wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES || wo.IsCapitalExpansion || wo.IsMasterWorkOrder)
+        if (wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES
+            || wo.IsCapitalExpansion
+            || wo.IsMasterWorkOrder
+            || IsPostIncidentSafetyInspection(wo.TemplateId, wo.WorkType))
         {
-            return; // Emergency services, capital expansions, and master roll-up tickets keep priority locked.
+            return; // Emergency services, post-incident safety inspections, capital expansions, and master roll-up tickets keep priority locked.
         }
 
         if (!DispatchPricingPolicy.IsWorkOrderNotYetStarted(wo.Status))

@@ -1573,7 +1573,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
                         ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
                         : 1_300_000.0);
-                estCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
+                estCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, tpl.BaseCostUsd);
             }
             else
             {

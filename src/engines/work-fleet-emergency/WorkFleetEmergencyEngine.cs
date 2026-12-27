@@ -930,7 +930,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         SchedulingMode: WorkSchedulingMode.EMERGENCY_EXPEDITED,
                         Status: WorkOrderStatus.IN_PROGRESS,
                         RequiresLoto: false,
-                        RemainingWorkTicks: rescueAgency == EmergencyAgencyType.FIRE ? 30 : 6,
+                        RemainingWorkTicks: rescueAgency == EmergencyAgencyType.FIRE ? 60 : 6,
                         EstimatedCostUsd: 0.0,
                         ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
                         Priority: DispatchPriority.EMERGENCY,
@@ -1419,10 +1419,11 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     }
 
                     // BL-044: Low-stamina task failure & accidental equipment damage risk curve (identical for Plant Crews & External Contractors).
-                    // Strictly 0% risk when crew stamina > 20%; escalates from 2% at 20% to 25% at 0% stamina.
+                    // Strictly 0% risk when crew stamina > 20% or for mandatory Post-Incident Safety & Service Inspections.
                     if (wo.ResourceType is DispatchResourceType.PLANT_WORKFORCE or DispatchResourceType.EXTERNAL_CONTRACTOR
                         && assignedFatigue <= 20.0
-                        && !IsWeatherBureauForecastTemplate(wo.TemplateId))
+                        && !IsWeatherBureauForecastTemplate(wo.TemplateId)
+                        && !IsPostIncidentSafetyInspection(wo.TemplateId, wo.WorkType))
                     {
                         double failProb = ComputeLowStaminaFailureProbability(assignedFatigue);
                         var staminaRng = input.Rng.DeriveSubstream($"crew-stamina-fail-{wo.WorkOrderId}");
@@ -1627,6 +1628,10 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         ExecutePerAssetPostIncidentSurvey(orders, i, world, weather, input.Tick, ref orderIndex, emitted);
                     }
 
+                    string completionCostPart = wo.EstimatedCostUsd > 0.0
+                        ? $" (${wo.EstimatedCostUsd:N0})"
+                        : string.Empty;
+
                     emitted.Add(new EventEnvelope(
                         EventId: $"wo-done-{wo.WorkOrderId}-t{input.Tick}",
                         Tick: input.Tick,
@@ -1636,7 +1641,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "WO-200",
-                        Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Crew"} completed {wo.DisplayTitle ?? wo.WorkType.ToString()} ({wo.TargetSubsystem}, ${wo.EstimatedCostUsd:N0}).{lotoClearNote}",
+                        Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Crew"} completed {wo.DisplayTitle ?? wo.WorkType.ToString()}{completionCostPart}.{lotoClearNote}",
                         Metadata: completedMeta));
 
                     if (wo.RequiresLoto && demobTicks <= 0)

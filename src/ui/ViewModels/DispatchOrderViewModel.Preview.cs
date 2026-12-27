@@ -518,7 +518,12 @@ public sealed partial class DispatchOrderViewModel
         DispatchPriority priority,
         int leadDays)
     {
-        if (template.ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return 0.0;
+        if (template.ResourceType == DispatchResourceType.EMERGENCY_SERVICES
+            || string.Equals(template.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+            || template.MappedWorkType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION)
+        {
+            return 0.0;
+        }
 
         if (string.Equals(template.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
         {
@@ -530,7 +535,7 @@ public sealed partial class DispatchOrderViewModel
             double initialRackCapex = targetRack is not null && targetRack.InitialCapexUsd > 0.0
                 ? targetRack.InitialCapexUsd
                 : 1_300_000.0;
-            return ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
+            return ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, template.BaseCostUsd);
         }
 
         if (string.Equals(template.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))

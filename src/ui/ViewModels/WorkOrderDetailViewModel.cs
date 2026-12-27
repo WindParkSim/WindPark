@@ -385,6 +385,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
     // Edit & Cancel gates
     public bool IsEmergencyServiceOrder => _order?.ResourceType == DispatchResourceType.EMERGENCY_SERVICES;
+    public bool IsImmediateLockedInspection => _order is not null
+        && (string.Equals(_order.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+            || _order.WorkType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION);
     public bool IsPendingApproval => _order?.Status == WorkOrderStatus.PENDING_APPROVAL;
     public Visibility ApproveButtonVisibility => IsPendingApproval ? Visibility.Visible : Visibility.Collapsed;
     public bool IsNonRecallableSentry => _order is not null
@@ -415,7 +418,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         }
     }
 
-    public bool CanEditPriority => _order is not null && !IsEmergencyServiceOrder && !IsNonRecallableSentry && !IsCapitalExpansionOrder && !IsMasterOrder && IsNotYetStarted;
+    public bool CanEditPriority => _order is not null && !IsEmergencyServiceOrder && !IsImmediateLockedInspection && !IsNonRecallableSentry && !IsCapitalExpansionOrder && !IsMasterOrder && IsNotYetStarted;
     public bool CanCancelOrder => _order is not null
         && !IsTerminalOrder
         && !IsNonRecallableSentry
@@ -457,6 +460,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             }
             if (IsMasterOrder) return "Plant-Wide Master ticket rolls up live status from its linked child tickets.";
             if (IsEmergencyServiceOrder) return "Emergency Services (911 / USCG) orders stay on Immediate priority. Stand down anytime ($0).";
+            if (IsImmediateLockedInspection) return "Post-Incident Safety & Service Inspection stays on Immediate priority ($0).";
             if (IsPendingApproval) return "Inspection follow-up order. Pending operator approval. Adjust priority, lead days, crew, or notes before approving, or dismiss ($0).";
             if (!IsNotYetStarted) return $"Order is {_order.Status}. Priority is locked during active work; operator notes and ticket links remain editable.";
             return "Unstarted work order. Priority, scheduled lead time (2 to 7 days), plant crew assignee, notes, and links are editable.";

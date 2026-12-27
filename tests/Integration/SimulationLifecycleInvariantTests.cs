@@ -149,7 +149,7 @@ public sealed class SimulationLifecycleInvariantTests
             }));
 
         bool fireCleared = false;
-        for (int i = 0; i < 80; i++)
+        for (int i = 0; i < 110; i++)
         {
             var r = await orch.StepTickAsync();
             events.AddRange(r.EmittedEvents);
@@ -315,7 +315,7 @@ public sealed class SimulationLifecycleInvariantTests
             }));
 
         var events = new List<EventEnvelope>();
-        for (int i = 0; i < 80; i++)
+        for (int i = 0; i < 110; i++)
         {
             var r = await orch.StepTickAsync();
             events.AddRange(r.EmittedEvents);

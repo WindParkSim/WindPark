@@ -180,7 +180,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
         SelectPriorityCommand = new RelayCommand(p =>
         {
-            if (SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES)
+            if (IsImmediatePriorityLocked)
             {
                 SelectedPriority = DispatchPriority.EMERGENCY;
                 return;
@@ -535,12 +535,33 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         {
             if (SetProperty(ref _selectedTemplate, value) && !_suppressCascade)
             {
+                EnforceImmediatePriorityLockIfNeeded();
                 OnPropertyChanged(nameof(CanDispatch));
                 OnPropertyChanged(nameof(SelectedResourceType));
+                OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
                 NotifySelectionVisuals();
                 RefreshPreview();
             }
         }
+    }
+
+    private void EnforceImmediatePriorityLockIfNeeded()
+    {
+        if (IsImmediatePriorityLocked && _selectedPriority != DispatchPriority.EMERGENCY)
+        {
+            _selectedPriority = DispatchPriority.EMERGENCY;
+            OnPropertyChanged(nameof(SelectedPriority));
+        }
+        OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
+        OnPropertyChanged(nameof(SchedulePriorityVisualState));
+        OnPropertyChanged(nameof(NormalPriorityVisualState));
+        OnPropertyChanged(nameof(EmergencyPriorityVisualState));
+        OnPropertyChanged(nameof(SchedulePriorityBorder));
+        OnPropertyChanged(nameof(NormalPriorityBorder));
+        OnPropertyChanged(nameof(EmergencyPriorityBorder));
+        OnPropertyChanged(nameof(SchedulePanelVisibility));
+        OnPropertyChanged(nameof(DueDateStepperVisibility));
+        OnPropertyChanged(nameof(MaintenanceWindowHintVisibility));
     }
 
     public DispatchPriority SelectedPriority
@@ -548,7 +569,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         get => _selectedPriority;
         set
         {
-            var effective = SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES
+            var effective = IsImmediatePriorityLocked
                 ? DispatchPriority.EMERGENCY
                 : value;
             if (SetProperty(ref _selectedPriority, effective))
@@ -664,15 +685,19 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public ScadaButtonVisualState ContractorResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState EmergencyResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? ScadaButtonVisualState.EmergencySelected : ScadaButtonVisualState.Normal;
 
-    public bool CanSelectNonEmergencyPriority => SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES;
+    private bool IsImmediatePriorityLocked =>
+        SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES
+        || string.Equals(SelectedTemplate?.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase);
+
+    public bool CanSelectNonEmergencyPriority => !IsImmediatePriorityLocked;
     public Visibility MaintenanceWindowHintVisibility =>
-        SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES && SelectedPriority == DispatchPriority.SCHEDULE
+        !IsImmediatePriorityLocked && SelectedPriority == DispatchPriority.SCHEDULE
             ? Visibility.Visible
             : Visibility.Collapsed;
     public string MaintenanceWindowHintText =>
         ScadaMainViewModel.BuildMaintenanceWindowHint(_session.CurrentSnapshot.PlantBessGrid.SafeForecast24h);
     public Visibility SchedulePanelVisibility =>
-        SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES && SelectedPriority == DispatchPriority.SCHEDULE
+        !IsImmediatePriorityLocked && SelectedPriority == DispatchPriority.SCHEDULE
             ? Visibility.Visible
             : Visibility.Collapsed;
     public Visibility DueDateStepperVisibility => SchedulePanelVisibility;
@@ -1449,6 +1474,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                 ? AvailableTemplates.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
                 : null) ?? AvailableTemplates.FirstOrDefault();
 
+            EnforceImmediatePriorityLockIfNeeded();
             OnPropertyChanged(nameof(SelectedTemplate));
             OnPropertyChanged(nameof(SelectedResourceType));
             OnPropertyChanged(nameof(CanDispatch));

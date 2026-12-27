@@ -910,4 +910,24 @@ public sealed class ScadaAudioTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void FireInformationalAndAdvisoryCodes_DoNotTriggerRepeatingFireHorn()
+    {
+        var fireActive = ScadaAlarmAudioClassifier.Classify(MakeAlarm("fire-402", "FIRE-402", AlarmSeverity.EMERGENCY));
+        Assert.Equal(ScadaAudioSoundId.FIRE_EMERGENCY, fireActive.SoundId);
+        Assert.True(fireActive.RepeatsWhenActive);
+
+        foreach (var (code, sev) in new[]
+        {
+            ("FIRE-100", AlarmSeverity.ADVISORY),
+            ("FIRE-101", AlarmSeverity.INFO),
+            ("FIRE-102", AlarmSeverity.INFO)
+        })
+        {
+            var cls = ScadaAlarmAudioClassifier.Classify(MakeAlarm(code.ToLowerInvariant(), code, sev));
+            Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, cls.SoundId);
+            Assert.False(cls.RepeatsWhenActive);
+        }
+    }
 }

@@ -866,7 +866,7 @@ public sealed partial class PlantBessGridEngine
                     Severity: AlarmSeverity.EMERGENCY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "FIRE-402",
-                    Summary: "BES-001: Container thermal runaway fire detected. Severe rack cell damage sustained; major overhaul required after suppression.",
+                    Summary: "BES-001: Fire detected. Call 911 and dispatch fire response teams.",
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Safety RTU (BES-001-RTU-SAFE)" }));
             }
         }
