@@ -127,7 +127,7 @@
 
           <div class="download-specs">
             <div class="spec-tile"><span>Version</span><strong>v0.8.1-playtest</strong></div>
-            <div class="spec-tile"><span>Archive Size</span><strong>See GitHub Release</strong></div>
+            <div class="spec-tile"><span>Archive Size</span><strong>69.32 MB</strong></div>
             <div class="spec-tile"><span>Platform</span><strong>Windows 11 / 10 x64</strong></div>
             <div class="spec-tile"><span>Telemetry</span><strong>None (100% Offline)</strong></div>
             <div class="spec-tile"><span>Defender Scan</span><strong>PASSED (0 Threats)</strong></div>
@@ -181,7 +181,7 @@
 
         <pre class="code-block"><code># PowerShell SHA-256 check for v0.8.1-playtest
 Get-FileHash .\WindPark-v0.8.1-playtest-win-x64.zip -Algorithm SHA256
-# Compare against SHA256SUMS.txt on the v0.8.1-playtest GitHub Release page (populated when CI publishes the build)
+# Expected SHA-256: ac3ea6b22e38500260fb83a41f71c7af39d95f59bfb8558729cfcc082bbbf408
 
 # Optional GitHub CLI SLSA provenance verification
 gh attestation verify .\WindPark-v0.8.1-playtest-win-x64.zip --repo WindParkSim/WindPark</code></pre>
