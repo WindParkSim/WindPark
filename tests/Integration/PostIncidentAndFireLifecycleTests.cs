@@ -86,7 +86,7 @@ public sealed class PostIncidentAndFireLifecycleTests
                 BessThermalLockoutActive = true,
                 BessOffGasDetected = true,
                 BessRackTempC = 78.0,
-                BessPcsMode = BessPcsMode.IDLE,
+                BessPcsMode = BessPcsMode.AUTO_PLANT_BALANCE,
                 ElectricalAssets = ReplaceAsset(
                     ReplaceAsset(w.PlantBessGrid.ElectricalAssets!, "BES-001", a => a with { FireActive = true, Faulted = true, BreakerClosed = false, LotoLocked = true }),
                     "BES-AUX",
@@ -181,6 +181,12 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.True(sawSceneReleased, "Fire unit must emit FIRE-100 when releasing scene.");
         Assert.True(sawCrewHeldForFireScene, "Plant Crew must be held in AWAITING_FIRE_SCENE_RELEASE while Fire is active/demobilizing.");
         Assert.DoesNotContain(events, e => e.AlarmCode == "WO-100" && e.Summary.Contains("FREE Public Emergency Service", StringComparison.OrdinalIgnoreCase));
+        // Step 1 more tick so PlantBessGridEngine processes FIRE_SCENE_RELEASED and hard-zeroes H2/CO off-gas readings.
+        await orch.StepTickAsync();
+        Assert.Equal(BessPcsMode.FAULT_ISOLATED, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.False(orch.CurrentState.PlantBessGrid.BessOffGasDetected);
+        Assert.Equal(0.0, orch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.BessOffGasPpm);
+        Assert.Equal(0.0, orch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.BessOffGasCoPpm);
     }
 
     [Fact]
@@ -302,6 +308,9 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.Equal(WorkOrderSubsystem.BESS_PCS, completedInsp.TargetSubsystem);
         Assert.NotNull(pendingChild);
         Assert.Equal(650_000.0, pendingChild.EstimatedCostUsd);
+        Assert.Equal(8640, pendingChild.RemainingWorkTicks);
+        Assert.Equal(1, pendingChild.PhaseIndex);
+        Assert.Equal(2, pendingChild.PhaseTotalCount);
         Assert.Equal(WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL, pendingChild.StatusReasonCode);
         Assert.Equal(completedInsp.WorkOrderId, pendingChild.ParentWorkOrderId);
         Assert.Contains(inspEvents, e => e.AlarmCode == "INSP-206");
@@ -352,10 +361,15 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.False(recovered.BessFireDamageActive);
         Assert.False(recovered.BessThermalLockoutActive);
         Assert.False(recovered.BessHvacFaulted);
+        Assert.False(recovered.BessOffGasDetected);
+        Assert.Equal(0.0, recovered.SafeSubstationTelemetry.BessOffGasPpm);
+        Assert.Equal(0.0, recovered.SafeSubstationTelemetry.BessOffGasCoPpm);
+        Assert.Equal(BessRackTelemetry.ConstructionMaxSocPct, recovered.BessSocPct, 1);
         Assert.All(recovered.SafeSubstationTelemetry.SafeRacks, r =>
         {
             Assert.False(r.IsEolIsolated);
             Assert.True(r.CellHealthPct >= 80.0);
+            Assert.Equal(BessRackTelemetry.ConstructionMaxSocPct, r.RackSocPct, 1);
         });
         Assert.All(
             recovered.SensorHealth!.Where(s => s.HostEntityId == "BES-001" || s.HostEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase)),

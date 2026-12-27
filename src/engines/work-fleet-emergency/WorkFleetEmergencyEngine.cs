@@ -1665,7 +1665,34 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 }
                 else
                 {
-                    orders[i] = wo with { RemainingWorkTicks = remaining };
+                    bool isBessOverhaul = string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase);
+                    int? nextPhaseIndex = wo.PhaseIndex ?? (isBessOverhaul ? 1 : null);
+                    int? nextPhaseTotal = wo.PhaseTotalCount ?? (isBessOverhaul ? 2 : null);
+                    if (isBessOverhaul)
+                    {
+                        var rfrhTpl = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
+                        int totalDur = rfrhTpl is not null
+                            ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(rfrhTpl.WorkDurationTicks, wo.Priority)
+                            : 8640;
+                        int halfDur = Math.Max(1, totalDur / 2);
+                        int desiredPhase = remaining <= halfDur ? 2 : 1;
+                        if (nextPhaseIndex != desiredPhase)
+                        {
+                            nextPhaseIndex = desiredPhase;
+                            nextPhaseTotal = 2;
+                            string phaseTask = desiredPhase == 1
+                                ? $"Phase 1/2: Damaged Rack Removal & Disposal @ {wo.TargetEntityId}"
+                                : $"Phase 2/2: Replacement Install, Commissioning & 45% Bank Equalization @ {wo.TargetEntityId}";
+                            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, phaseTask);
+                        }
+                    }
+
+                    orders[i] = wo with
+                    {
+                        RemainingWorkTicks = remaining,
+                        PhaseIndex = nextPhaseIndex,
+                        PhaseTotalCount = nextPhaseTotal
+                    };
                 }
                 continue;
             }

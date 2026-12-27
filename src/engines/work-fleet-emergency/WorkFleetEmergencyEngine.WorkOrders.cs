@@ -629,7 +629,9 @@ public sealed partial class WorkFleetEmergencyEngine
             RemainingStagingTicks: stagingTicks,
             RequiresVehicleExit: requiresVehicleExit,
             StagingDelayMultiplier: stagingDelayMultiplier,
-            RequestedCrewId: requestedCrewId);
+            RequestedCrewId: requestedCrewId,
+            PhaseIndex: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 1 : null,
+            PhaseTotalCount: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null);
 
         bool isSafetyInspectionCreated = IsPlantEmergencySafetyInspection(created);
         bool allowSafetyInspectionNow = isSafetyInspectionCreated

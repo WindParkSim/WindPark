@@ -68,6 +68,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
         // 1. Apply incoming electrical LOTO breach, safety inspection, & completion events from WorkFleetEmergencyEngine.
         bool bessFireExtinguishedThisTick = false;
+        bool bessOffGasClearedThisTick = false;
         bool nextFireDamageActive = prev.BessFireDamageActive;
         bool faultBessEnclosureSensors = false;
         bool healAllBessSensors = false;
@@ -83,7 +84,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ref bessFireExtinguishedThisTick,
             ref nextFireDamageActive,
             ref faultBessEnclosureSensors,
-            ref healAllBessSensors);
+            ref healAllBessSensors,
+            ref bessOffGasClearedThisTick);
 
         // Ensure every active turbine feeder (FDR-001..FDR-008) is represented dynamically in ElectricalAssets (BL-005/BL-041).
         // Greenfield Tier 0->1 Substation no longer pre-creates GEN-001, FDR-001, or FDR-002 (BL-133).
@@ -212,7 +214,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         bool nextOffGasDetected = prev.BessOffGasDetected;
         if (bessFireExtinguishedThisTick)
         {
+            bessMode = BessPcsMode.FAULT_ISOLATED;
             ApplyBessFireSuppressionQuench(input.ReadOnlyWorld.WeatherSite.AmbientTempC, workingRacks, ref nextOffGasDetected, ref nextThermalLockout, ref nextRackTempC);
+        }
+        if (bessOffGasClearedThisTick)
+        {
+            nextOffGasDetected = false;
         }
         bool nextUtilityBlackout = prev.UtilityBlackoutActive;
         int nextUtilityBlackoutTicks = Math.Max(0, prev.UtilityBlackoutTicksRemaining);
@@ -333,30 +340,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     double nomPow = ev.Metadata.TryGetValue("nominalPowerMw", out var rawP) && double.TryParse(rawP, CultureInfo.InvariantCulture, out var pp) ? pp : 1.0;
                     double nomCapKwh = ev.Metadata.TryGetValue("nominalCapacityKwh", out var rawC) && double.TryParse(rawC, CultureInfo.InvariantCulture, out var pc) ? pc : 4000.0;
                     double initCapex = ev.Metadata.TryGetValue("capexUsd", out var rawCapex) && double.TryParse(rawCapex, CultureInfo.InvariantCulture, out var pcap) ? pcap : 1_300_000.0;
-                    double initSoc = BessRackTelemetry.ConstructionMaxSocPct; // Commissioned at 45% storage SoC.
-                    workingRacks.Add(new BessRackTelemetry(
-                        RackId: rackId,
-                        MinCellMv: 3260.0,
-                        MaxCellMv: 3268.0,
-                        DeltaCellMv: 8.0,
-                        MinTempC: 21.5,
-                        MaxTempC: 23.0,
-                        RackVoltageV: Math.Round(1215.0 + (initSoc * 2.15), 1),
-                        RackTempC: 22.0,
-                        RestingBaselineTempC: 22.0,
-                        NominalPowerMw: nomPow,
-                        NominalCapacityKwh: nomCapKwh,
-                        EffectiveCapacityKwh: nomCapKwh,
-                        StoredEnergyKwh: Math.Round(nomCapKwh * (initSoc / 100.0), 1),
-                        RackSocPct: initSoc,
-                        ChargeCurrentA: 0.0,
-                        DischargeCurrentA: 0.0,
-                        DcAcInverterTempC: 24.0,
-                        AcDcChargerTempC: 24.0,
-                        CellHealthPct: 100.0,
-                        EquivalentChargeCycles: 0.0,
-                        CoolantFlowPct: 92.0,
-                        InitialCapexUsd: initCapex));
+                    int slotIdx = ev.Metadata.TryGetValue("slotIndex", out var rawSlot) && int.TryParse(rawSlot, CultureInfo.InvariantCulture, out var pslot)
+                        ? pslot
+                        : (workingRacks.Count + 1);
+                    workingRacks.Add(BessRackTelemetry.CreateCommissionedRack(rackId, slotIdx, nomPow, nomCapKwh, initCapex));
                 }
 
                 if (!assets.Any(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)))
@@ -371,9 +358,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        ApplyBessRackCellRefreshedEvents(
+        bool bessRackBankEqualized = ApplyBessRackCellRefreshedEvents(
             input.Tick, input.IncomingEvents, assets, workingRacks, emitted,
             ref nextFireDamageActive, ref healAllBessSensors);
+        if (bessRackBankEqualized)
+        {
+            nextBessSocPct = BessRackTelemetry.ConstructionMaxSocPct;
+        }
 
         double debugCashDeltaUsd = 0.0;
         double? debugCashOverrideUsd = null;
@@ -386,6 +377,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         if (majorOverhaulCompleted)
         {
             healAllBessSensors = true;
+            nextOffGasDetected = false;
             ClearBessAssetLockoutFlags(assets);
         }
         if (clearSoftGlitchAssetIds.Contains("BES-001") && !nextFireDamageActive && !nextHvacFaulted && !nextOffGasDetected)
@@ -3003,7 +2995,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             BessFireExtinguishedThisTick: bessFireExtinguishedThisTick,
             FaultBessEnclosureSensors: faultBessEnclosureSensors,
             HealAllBessSensors: healAllBessSensors,
-            ClearSoftGlitchAssetIds: clearSoftGlitchAssetIds));
+            ClearSoftGlitchAssetIds: clearSoftGlitchAssetIds,
+            ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,

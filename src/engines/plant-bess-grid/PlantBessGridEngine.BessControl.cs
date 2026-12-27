@@ -326,10 +326,17 @@ public sealed partial class PlantBessGridEngine
         ref bool bessFireExtinguishedThisTick,
         ref bool nextFireDamageActive,
         ref bool faultBessEnclosureSensors,
-        ref bool healAllBessSensors)
+        ref bool healAllBessSensors,
+        ref bool bessOffGasClearedThisTick)
     {
         foreach (var ev in incomingEvents)
         {
+            if (ev.EventType is "FIRE_OVERHAUL_COMPLETE" or "FIRE_SCENE_RELEASED"
+                && ElectricalAssetTargetNormalizer.IsBessPowerTarget(ev.TargetEntityId))
+            {
+                bessOffGasClearedThisTick = true;
+                continue;
+            }
             if (ev.EventType == "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED"
                 && plantEmergencyActive
                 && plantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION)
@@ -461,7 +468,7 @@ public sealed partial class PlantBessGridEngine
         }
     }
 
-    private static void ApplyBessRackCellRefreshedEvents(
+    private static bool ApplyBessRackCellRefreshedEvents(
         long tick,
         IReadOnlyList<EventEnvelope> incomingEvents,
         List<ElectricalAssetState> assets,
@@ -470,8 +477,10 @@ public sealed partial class PlantBessGridEngine
         ref bool nextFireDamageActive,
         ref bool healAllBessSensors)
     {
+        bool anyRefreshed = false;
         foreach (var ev in incomingEvents.Where(static e => e.EventType == "BESS_RACK_CELLS_REFRESHED"))
         {
+            anyRefreshed = true;
             string? targetRackId = ev.Metadata is not null && ev.Metadata.TryGetValue("rackId", out var rId) ? rId : ev.TargetEntityId;
             int rIdx = !string.IsNullOrWhiteSpace(targetRackId) && targetRackId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase)
                 ? workingRacks.FindIndex(r => string.Equals(r.RackId, targetRackId, StringComparison.OrdinalIgnoreCase))
@@ -493,38 +502,43 @@ public sealed partial class PlantBessGridEngine
             nextFireDamageActive = false;
             healAllBessSensors = true;
             ClearBessAssetLockoutFlags(assets);
-            foreach (int idx in refreshedIndices.OrderBy(static x => x))
+
+            for (int ri = 0; ri < workingRacks.Count; ri++)
             {
-                var oldRack = workingRacks[idx];
-                double restoredCap = oldRack.NominalCapacityKwh;
-                workingRacks[idx] = oldRack with
+                var oldRack = workingRacks[ri];
+                if (refreshedIndices.Contains(ri))
                 {
-                    CellHealthPct = 100.0,
-                    EquivalentChargeCycles = 0.0,
-                    EffectiveCapacityKwh = restoredCap,
-                    StoredEnergyKwh = Math.Round(restoredCap * (oldRack.RackSocPct / 100.0), 1),
-                    IsEolIsolated = false,
-                    CellHealthWarnRaised = false,
-                    CellHealthEolRaised = false
-                };
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-refresh-ok-{oldRack.RackId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: oldRack.RackId,
-                    EventType: "BESS_RACK_CELLS_RESTORED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-108",
-                    Summary: $"{oldRack.RackId}: LFP cell module refresh complete. Cell Health restored to 100.0%, Cycles reset to 0, Usable Capacity restored to {restoredCap:N0} kWh.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{oldRack.RackId}-IO-CELL",
-                        ["sensorId"] = $"{oldRack.RackId}-CELL-HLTH",
-                        ["sensorSource"] = $"BESS Rack {oldRack.RackId} Cell Health ({oldRack.RackId}-IO-CELL)"
-                    }));
+                    var rebuilt = BessRackTelemetry.CreateCommissionedRack(
+                        oldRack.RackId,
+                        oldRack.SlotIndex,
+                        oldRack.NominalPowerMw,
+                        oldRack.NominalCapacityKwh,
+                        oldRack.InitialCapexUsd);
+                    workingRacks[ri] = rebuilt;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"bess-refresh-ok-{oldRack.RackId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: oldRack.RackId,
+                        EventType: "BESS_RACK_CELLS_RESTORED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "BESS-108",
+                        Summary: $"{oldRack.RackId}: Replacement rack commissioned via standard storage profile (100.0% health, 0 cycles, {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC, {rebuilt.EffectiveCapacityKwh:N0} kWh). Entire bank equalized to {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = $"{oldRack.RackId}-IO-CELL",
+                            ["sensorId"] = $"{oldRack.RackId}-CELL-HLTH",
+                            ["sensorSource"] = $"BESS Rack {oldRack.RackId} Cell Health ({oldRack.RackId}-IO-CELL)"
+                        }));
+                }
+                else
+                {
+                    workingRacks[ri] = BessRackTelemetry.EqualizeToStorageSoc(oldRack);
+                }
             }
         }
+        return anyRefreshed;
     }
 
     private static void ApplyBessWorkOrderFaultClearing(
@@ -803,6 +817,7 @@ public sealed partial class PlantBessGridEngine
             if (bessIdx >= 0 && !assets[bessIdx].FireActive)
             {
                 assets[bessIdx] = assets[bessIdx] with { FireActive = true, Faulted = true, EmergencyLockout = true, BreakerClosed = false };
+                bessMode = BessPcsMode.FAULT_ISOLATED;
                 nextFireDamageActive = true;
                 fireIgnitedNow = true;
 

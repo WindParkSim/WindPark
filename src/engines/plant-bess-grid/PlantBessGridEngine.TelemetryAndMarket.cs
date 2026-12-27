@@ -70,7 +70,8 @@ public sealed partial class PlantBessGridEngine
         bool BessFireExtinguishedThisTick = false,
         bool FaultBessEnclosureSensors = false,
         bool HealAllBessSensors = false,
-        IReadOnlySet<string>? ClearSoftGlitchAssetIds = null);
+        IReadOnlySet<string>? ClearSoftGlitchAssetIds = null,
+        bool ZeroBessOffGas = false);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -261,18 +262,22 @@ public sealed partial class PlantBessGridEngine
         double nextHvacTempC = Math.Round(Math.Clamp(21.5 + Math.Max(0.0, (ambTempC - 22.0) * 0.18) + (cRateAbs * 3.5), 18.0, 44.0), 1);
         double nextOffGasPpm = (bessAsset?.FireActive == true)
             ? 185.0
-            : (p.BessFireExtinguishedThisTick
-                ? Math.Min(8.0, Math.Round(prevSubTel.BessOffGasPpm * 0.25, 1))
-                : (p.NextOffGasDetected
-                    ? Math.Max(48.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))
-                    : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))));
+            : (p.ZeroBessOffGas
+                ? 0.0
+                : (p.BessFireExtinguishedThisTick
+                    ? Math.Min(8.0, Math.Round(prevSubTel.BessOffGasPpm * 0.25, 1))
+                    : (p.NextOffGasDetected
+                        ? Math.Max(48.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))
+                        : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1)))));
         double nextOffGasCoPpm = (bessAsset?.FireActive == true)
             ? 210.0
-            : (p.BessFireExtinguishedThisTick
-                ? Math.Min(10.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.25, 1))
-                : (p.NextOffGasDetected
-                    ? Math.Max(65.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))
-                    : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))));
+            : (p.ZeroBessOffGas
+                ? 0.0
+                : (p.BessFireExtinguishedThisTick
+                    ? Math.Min(10.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.25, 1))
+                    : (p.NextOffGasDetected
+                        ? Math.Max(65.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))
+                        : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1)))));
         double nextImdMohm = (bessAsset?.Faulted == true) ? 14.0 : Math.Round(Math.Clamp(485.0 - (input.ReadOnlyWorld.WeatherSite.PrecipitationMmph * 2.5), 220.0, 500.0), 1);
 
         // Dynamic per-rack LFP electrical, thermal-inrush cycle aging, 20% capacity fade & auto-EOL isolation physics.

@@ -471,6 +471,14 @@ public static class WorkOrderStatusFormatter
                 TealBrush,
                 TealBgBrush),
 
+            WorkOrderStatus.IN_PROGRESS when string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) && wo.PhaseIndex is int bpx && wo.PhaseTotalCount is int bpt => new(
+                bpx == 1 ? $"Phase {bpx}/{bpt}: Rack Removal" : $"Phase {bpx}/{bpt}: Install & Equalize",
+                bpx == 1
+                    ? "Phase 1/2: Removing damaged BESS rack modules and clearing enclosure."
+                    : "Phase 2/2: Installing replacement rack, commissioning, and equalizing bank to 45% storage SoC.",
+                TealBrush,
+                TealBgBrush),
+
             WorkOrderStatus.IN_PROGRESS when !wo.RequiresVehicleExit => new(
                 "On Site",
                 "Crew on site conducting external inspection or patrol.",

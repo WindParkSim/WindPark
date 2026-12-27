@@ -229,7 +229,7 @@ public sealed class DieselGenBreakerAndLotoTests
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
 
         EventEnvelope? overhaulDone = null;
-        for (int i = 0; i < 16 && overhaulDone is null; i++)
+        for (int i = 0; i < 24 && overhaulDone is null; i++)
         {
             var r = await orch.StepTickAsync();
             overhaulDone = r.EmittedEvents.FirstOrDefault(e => e.EventType == "DIESEL_GEN_OVERHAUL_COMPLETED");

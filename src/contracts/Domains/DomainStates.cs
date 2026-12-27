@@ -1167,6 +1167,61 @@ public sealed record BessRackTelemetry(
         double retention = (1.0 - MaxCapacityFadeRatio) + (MaxCapacityFadeRatio * healthRatio);
         return Math.Round(Math.Max(0.0, nominalCapacityKwh * retention), 1);
     }
+
+    public static BessRackTelemetry CreateCommissionedRack(
+        string rackId,
+        int slotIndex,
+        double nominalPowerMw,
+        double nominalCapacityKwh,
+        double initialCapexUsd)
+    {
+        double initSoc = ConstructionMaxSocPct;
+        return new BessRackTelemetry(
+            RackId: rackId,
+            MinCellMv: 3260.0,
+            MaxCellMv: 3268.0,
+            DeltaCellMv: 8.0,
+            MinTempC: 21.5,
+            MaxTempC: 23.0,
+            SlotIndex: slotIndex,
+            NominalPowerMw: nominalPowerMw,
+            NominalCapacityKwh: nominalCapacityKwh,
+            EffectiveCapacityKwh: nominalCapacityKwh,
+            StoredEnergyKwh: Math.Round(nominalCapacityKwh * (initSoc / 100.0), 1),
+            RackSocPct: initSoc,
+            RackVoltageV: Math.Round(1215.0 + (initSoc * 2.15), 1),
+            RackTempC: 22.0,
+            RestingBaselineTempC: 22.0,
+            ChargeCurrentA: 0.0,
+            DischargeCurrentA: 0.0,
+            DcAcInverterTempC: 24.0,
+            AcDcChargerTempC: 24.0,
+            CellHealthPct: 100.0,
+            EquivalentChargeCycles: 0.0,
+            CoolantFlowPct: 92.0,
+            IsEolIsolated: false,
+            InitialCapexUsd: initialCapexUsd,
+            CellHealthWarnRaised: false,
+            CellHealthEolRaised: false);
+    }
+
+    public static BessRackTelemetry EqualizeToStorageSoc(BessRackTelemetry rack)
+    {
+        double storageSoc = ConstructionMaxSocPct;
+        double effCap = ComputeEffectiveCapacityKwh(rack.NominalCapacityKwh, rack.CellHealthPct);
+        return rack with
+        {
+            MinCellMv = 3260.0,
+            MaxCellMv = 3268.0,
+            DeltaCellMv = 8.0,
+            RackSocPct = storageSoc,
+            EffectiveCapacityKwh = effCap,
+            StoredEnergyKwh = Math.Round(effCap * (storageSoc / 100.0), 1),
+            RackVoltageV = Math.Round(1215.0 + (storageSoc * 2.15), 1),
+            ChargeCurrentA = 0.0,
+            DischargeCurrentA = 0.0
+        };
+    }
 }
 
 public sealed record PlantBessSubstationTelemetry(

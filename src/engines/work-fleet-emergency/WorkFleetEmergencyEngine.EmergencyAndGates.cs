@@ -1628,7 +1628,9 @@ public sealed partial class WorkFleetEmergencyEngine
                 RequiresVehicleExit: tpl.RequiresVehicleExit,
                 StagingDelayMultiplier: tpl.EffectiveStagingDelayMultiplier,
                 StatusReasonCode: WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL,
-                InspectionReportSummary: reportSummary);
+                InspectionReportSummary: reportSummary,
+                PhaseIndex: string.Equals(tpl.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 1 : null,
+                PhaseTotalCount: string.Equals(tpl.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null);
 
             RegisterWorkOrder(
                 orders,

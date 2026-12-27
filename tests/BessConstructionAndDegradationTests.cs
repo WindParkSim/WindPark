@@ -328,7 +328,7 @@ public sealed class BessConstructionAndDegradationTests
             }));
 
         var refreshEvents = new List<EventEnvelope>();
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 360; i++)
         {
             var rep = await orch.StepTickAsync();
             refreshEvents.AddRange(rep.EmittedEvents);
@@ -349,6 +349,8 @@ public sealed class BessConstructionAndDegradationTests
         Assert.Equal(0.0, rack2Refreshed.EquivalentChargeCycles, 1);
         Assert.Equal(4000.0, rack2Refreshed.EffectiveCapacityKwh, 1);
         Assert.Equal(4.0, orch.CurrentState.PlantBessGrid.BessRatedPowerMw, 2); // All 4 racks back online!
+        Assert.All(orch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.SafeRacks, r =>
+            Assert.Equal(BessRackTelemetry.ConstructionMaxSocPct, r.RackSocPct, 1));
     }
 
     [Fact]
