@@ -72,128 +72,18 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         bool faultBessEnclosureSensors = false;
         bool healAllBessSensors = false;
         var clearSoftGlitchAssetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var ev in input.IncomingEvents)
-        {
-            if (ev.EventType == "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED"
-                && plantEmergencyActive
-                && plantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION)
-            {
-                plantSafetyInspectionPassed = true;
-                plantEmergencyPhase = PlantEmergencyPhase.STEP_8_READY_FOR_RESET;
-                continue;
-            }
-            if (ev.EventType == "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR")
-            {
-                string normClearTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
-                clearSoftGlitchAssetIds.Add(normClearTarget);
-                int cIdx = assets.FindIndex(a => string.Equals(a.AssetId, normClearTarget, StringComparison.OrdinalIgnoreCase));
-                if (cIdx >= 0 && !assets[cIdx].FireActive && !assets[cIdx].Faulted)
-                {
-                    assets[cIdx] = assets[cIdx] with { EmergencyLockout = false };
-                }
-                continue;
-            }
-            if (ev.EventType == "LOTO_BREACH_EMERGENCY"
-                && ev.Metadata is not null
-                && ev.Metadata.TryGetValue("lotoScope", out var scope)
-                && string.Equals(scope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
-            {
-                string normBreachTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
-                int idx = assets.FindIndex(a => string.Equals(a.AssetId, normBreachTarget, StringComparison.OrdinalIgnoreCase));
-                if (idx >= 0)
-                {
-                    bool causeFire = ev.Metadata.TryGetValue("causeFire", out var cf) && string.Equals(cf, "true", StringComparison.OrdinalIgnoreCase);
-                    assets[idx] = assets[idx] with
-                    {
-                        BreakerClosed = false,
-                        LotoLocked = false,
-                        Faulted = true,
-                        FireActive = causeFire || assets[idx].FireActive,
-                        EmergencyLockout = true
-                    };
-                    if (causeFire && string.Equals(normBreachTarget, "BES-001", StringComparison.OrdinalIgnoreCase))
-                    {
-                        nextFireDamageActive = true;
-                        faultBessEnclosureSensors = true;
-                    }
-                }
-            }
-            else if (ev.EventType == "WORK_ORDER_COMPLETED"
-                && ev.Metadata is not null)
-            {
-                ev.Metadata.TryGetValue("templateId", out var compTpl);
-                ev.Metadata.TryGetValue("workType", out var compWorkType);
-                if (!IsNonRepairPlantTemplate(compTpl, compWorkType)
-                    && ev.Metadata.TryGetValue("lotoScope", out var compScope)
-                    && string.Equals(compScope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
-                {
-                    string normCompTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
-                    int idx = assets.FindIndex(a => string.Equals(a.AssetId, normCompTarget, StringComparison.OrdinalIgnoreCase));
-                    if (idx >= 0)
-                    {
-                        bool isBessTarget = string.Equals(normCompTarget, "BES-001", StringComparison.OrdinalIgnoreCase);
-                        bool isMajorOverhaul = string.Equals(compTpl, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase);
-                        if (isBessTarget && nextFireDamageActive && !isMajorOverhaul)
-                        {
-                            // Routine OEM service cannot clear post-fire severe damage lockout.
-                            assets[idx] = assets[idx] with { FireActive = false };
-                        }
-                        else
-                        {
-                            assets[idx] = assets[idx] with
-                            {
-                                Faulted = false,
-                                FireActive = false,
-                                EmergencyLockout = false
-                            };
-                            if (isBessTarget && isMajorOverhaul)
-                            {
-                                nextFireDamageActive = false;
-                                healAllBessSensors = true;
-                            }
-                        }
-                    }
-                }
-            }
-            else if (ev.EventType == "EMERGENCY_RESCUE_COMPLETED"
-                && ev.Metadata is not null
-                && ev.Metadata.TryGetValue("emergencyAgency", out var ag)
-                && string.Equals(ag, nameof(EmergencyAgencyType.FIRE), StringComparison.OrdinalIgnoreCase))
-            {
-                string normRescueTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
-                int idx = assets.FindIndex(a => string.Equals(a.AssetId, normRescueTarget, StringComparison.OrdinalIgnoreCase));
-                if (idx >= 0)
-                {
-                    bool isBessTarget = string.Equals(normRescueTarget, "BES-001", StringComparison.OrdinalIgnoreCase);
-                    if (assets[idx].FireActive)
-                    {
-                        assets[idx] = assets[idx] with
-                        {
-                            FireActive = false,
-                            Faulted = isBessTarget ? true : assets[idx].Faulted,
-                            EmergencyLockout = isBessTarget ? true : assets[idx].EmergencyLockout,
-                            BreakerClosed = isBessTarget ? false : assets[idx].BreakerClosed
-                        };
-                        if (isBessTarget)
-                        {
-                            bessFireExtinguishedThisTick = true;
-                            nextFireDamageActive = true;
-                            faultBessEnclosureSensors = true;
-                        }
-                    }
-                    else if (isBessTarget && prev.BessOffGasDetected)
-                    {
-                        assets[idx] = assets[idx] with
-                        {
-                            Faulted = true,
-                            EmergencyLockout = true,
-                            BreakerClosed = false
-                        };
-                        bessFireExtinguishedThisTick = true;
-                    }
-                }
-            }
-        }
+        ApplyIncomingElectricalSafetyAndRepairEvents(
+            input.IncomingEvents,
+            prev.BessOffGasDetected,
+            plantEmergencyActive,
+            assets,
+            clearSoftGlitchAssetIds,
+            ref plantSafetyInspectionPassed,
+            ref plantEmergencyPhase,
+            ref bessFireExtinguishedThisTick,
+            ref nextFireDamageActive,
+            ref faultBessEnclosureSensors,
+            ref healAllBessSensors);
 
         // Ensure every active turbine feeder (FDR-001..FDR-008) is represented dynamically in ElectricalAssets (BL-005/BL-041).
         // Greenfield Tier 0->1 Substation no longer pre-creates GEN-001, FDR-001, or FDR-002 (BL-133).
