@@ -621,7 +621,9 @@ public sealed partial class TurbineSubsystemsEngine
             TowerVibrationMmS = 0.2,
             NacelleAmbientTempC = Math.Round(weather.AmbientTempC + (fireActive ? 110.0 : 4.0), 1),
             HeatersActive = false,
-            AcousticNoiseDba = Math.Round(32.0 + Math.Clamp(weather.FreeStreamWindSpeedMps * 0.45, 0.0, 12.0), 1)
+            AcousticNoiseDba = Math.Round(32.0 + Math.Clamp(weather.FreeStreamWindSpeedMps * 0.45, 0.0, 12.0), 1),
+            YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+            YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
         };
 
     private readonly record struct BladeHeaterStepResult(
@@ -912,147 +914,6 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         return 0.0;
-    }
-
-    /// <summary>
-    /// BL-074: Evaluates external Yaw Control Power Backup during high-wind blackouts (AuxBusSource == DE_ENERGIZED &amp;&amp; wind &gt;= 18 m/s).
-    /// Equipped units drain backup battery to hold nacelle into shifting storm gusts (recharging once BESS/Diesel restores aux bus);
-    /// unequipped or depleted units stall broadside (&gt;35 deg), amplifying tower/blade structural damage and latching YAW-405.
-    /// </summary>
-    private static TurbineUnitState EvaluateStormYawBackupStep(
-        TurbineUnitState turbine,
-        ref TurbineInternalState internalState,
-        TurbineWindSample wind,
-        WeatherSiteState weather,
-        AuxBusSource auxBusSource,
-        TurbineModelCapabilities modelCaps,
-        long tick,
-        int stepMinutes,
-        List<EventEnvelope> events)
-    {
-        if (turbine.LotoLocked || turbine.CatastrophicFailure)
-        {
-            return turbine;
-        }
-
-        bool hasBatt = modelCaps.HasYawBackupBattery || turbine.HasRetrofit("YAW_BACKUP_BATTERY");
-        double extendedEnduranceScale = (modelCaps.HasYawBackupBattery && turbine.HasRetrofit("YAW_BACKUP_BATTERY")) ? 0.50 : 1.0;
-        int currentDay = Math.Max(1, weather.DayNumber);
-        int daysSinceTest = Math.Max(0, currentDay - turbine.YawBackupBatteryLastTestedDay);
-        double nextHealthPct = internalState.YawBackupBatteryHealthPct;
-        if (hasBatt && daysSinceTest > 90)
-        {
-            // Gradual calendar capacity degradation past 90-day test/service window
-            double targetHealth = Math.Clamp(100.0 - ((daysSinceTest - 90) * 0.35), 35.0, 100.0);
-            nextHealthPct = Math.Min(nextHealthPct, Math.Round(targetHealth, 2));
-        }
-
-        internalState = internalState with { YawBackupBatteryHealthPct = nextHealthPct };
-
-        if (auxBusSource != AuxBusSource.DE_ENERGIZED)
-        {
-            if (hasBatt && turbine.YawBackupBatterySocPct < 100.0)
-            {
-                double recharged = Math.Round(Math.Clamp(turbine.YawBackupBatterySocPct + (0.80 * stepMinutes), 0.0, 100.0), 2);
-                return turbine with { YawBackupBatterySocPct = recharged };
-            }
-            return turbine;
-        }
-
-        // Station aux bus is DE_ENERGIZED (blackout without BESS/Diesel black-start)
-        if (wind.EffectiveWindSpeedMps < 18.0)
-        {
-            return turbine;
-        }
-
-        // High-wind blackout (>= 18 m/s): shifting storm gusts demand active yaw torque!
-        if (hasBatt && turbine.YawBackupBatterySocPct > 0.5)
-        {
-            double healthScale = 100.0 / Math.Max(35.0, nextHealthPct);
-            double drain = 0.55 * stepMinutes * healthScale * extendedEnduranceScale;
-            double prevSoc = turbine.YawBackupBatterySocPct;
-            double nextSoc = Math.Round(Math.Clamp(prevSoc - drain, 0.0, 100.0), 2);
-
-            if (prevSoc > TurbineSensorDescriptors.YawBackupBatteryWarningSocPct
-                && nextSoc <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct)
-            {
-                events.Add(new EventEnvelope(
-                    EventId: $"yaw-205-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "YAW_BACKUP_BATTERY_LOW",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "YAW-205",
-                    Summary: $"Yaw storm backup battery reserve at {nextSoc:F1} % SoC (warning threshold <= 35.0 %).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                        ["sensorId"] = $"{turbine.TurbineId}-YAW-BATT",
-                        ["readingDisplay"] = $"{nextSoc:F1}% SoC (warn <= 35.0%)",
-                        ["sensorSource"] = $"Yaw Backup Battery State of Charge ({turbine.TurbineId}-PLC-YAWN)"
-                    }));
-            }
-
-            if (nextSoc > 0.5)
-            {
-                // Battery kept nacelle pointed safely into incoming storm winds!
-                return turbine with
-                {
-                    YawBackupBatterySocPct = nextSoc
-                };
-            }
-
-            // Battery depleted during this step -> fall through into broadside gust exposure!
-            turbine = turbine with { YawBackupBatterySocPct = 0.0 };
-        }
-
-        // Unequipped or depleted yaw backup battery during high-wind blackout -> nacelle stalls broadside (>35 deg)!
-        var tel = turbine.SafeTelemetry;
-        double broadsideErrDeg = Math.Round(Math.Clamp(Math.Max(Math.Abs(tel.YawErrorDeg), 44.0) + (wind.LocalTurbulenceRatio * 18.0), 42.0, 75.0), 1);
-        double nextTowerVib = Math.Round(Math.Max(tel.TowerVibrationMmS, 5.2 + (wind.EffectiveWindSpeedMps - 18.0) * 0.25), 2);
-        double nextBladeStrain = Math.Round(Math.Max(tel.BladeRootStrainUe, 1650.0 + (wind.EffectiveWindSpeedMps - 18.0) * 45.0), 0);
-        double nextYawWear = Math.Round(Math.Clamp(tel.YawWearPct + (0.35 * stepMinutes), 0.0, 100.0), 2);
-        double nextHealth = Math.Round(Math.Clamp(turbine.OverallHealthPct - (0.45 * stepMinutes), 5.0, 100.0), 2);
-
-        if (!turbine.StormBroadsideDamageActive)
-        {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-405-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_STORM_BROADSIDE_DAMAGE",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-405",
-                Summary: $"Yaw heading alignment fault (yaw error {broadsideErrDeg:F0} deg; yaw setting cannot be maintained). Yaw protection interlock engaged; remote restart disabled.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-ERR",
-                    ["readingDisplay"] = $"{broadsideErrDeg:F0} deg error (crit >= 35)",
-                    ["sensorSource"] = $"Nacelle Yaw Heading Error Sensor ({turbine.TurbineId}-PLC-YAWN)"
-                }));
-        }
-
-        return turbine with
-        {
-            OperationalState = TurbineOperationalState.FAULT_TRIP,
-            ActivePowerMw = 0.0,
-            ReactivePowerMvar = 0.0,
-            BreakerClosed = false,
-            StormBroadsideDamageActive = true,
-            OverallHealthPct = nextHealth,
-            Telemetry = tel with
-            {
-                YawErrorDeg = broadsideErrDeg,
-                TowerVibrationMmS = nextTowerVib,
-                BladeRootStrainUe = nextBladeStrain,
-                YawWearPct = nextYawWear
-            }
-        };
     }
 
     public static double ComputeAcousticNoiseDba(

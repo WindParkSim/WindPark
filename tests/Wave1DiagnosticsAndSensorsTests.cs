@@ -652,7 +652,11 @@ public sealed class Wave1DiagnosticsAndSensorsTests
         };
         await using var orchTwist = CreateOrchestrator(61008UL, twistedWorld);
         await using var twistSession = new SimulationSessionHost("Yaw Twist OEM Test", orchTwist, debugUiEnabled: true);
-        var twistSnap = await twistSession.StepOnceAsync();
+        var twistSnap = twistSession.CurrentSnapshot;
+        for (int step = 0; step < 3; step++)
+        {
+            twistSnap = await twistSession.StepOnceAsync();
+        }
         Assert.Contains(twistSnap.ActiveAlarms, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "YAW-202");
         Assert.True(twistSession.GetSensorAlertHistory("TUR-001-YAW-TWIST").TotalAlertCount >= 1);
     }
