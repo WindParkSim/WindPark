@@ -847,7 +847,10 @@ public sealed record TurbineComponentTelemetry(
     double PitchReservePct = 98.0,
     double BladeRootStrainUe = 420.0,
     int LightningStrikeCount = 0,
-    double IntakeFilterDeltaPPa = 68.0)
+    double IntakeFilterDeltaPPa = 68.0,
+    double YawBrakePadDepthMm = 18.0,
+    double YawMotorTempC = 28.0,
+    int YawBrakeLastServicedDay = 1)
 {
     public static readonly TurbineComponentTelemetry Default = new();
 }
@@ -936,7 +939,9 @@ public sealed record TurbineUnitState(
     double YawBackupBatterySocPct = 100.0,
     int YawBackupBatteryLastTestedDay = 1,
     TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
-    IReadOnlyList<string>? InstalledRetrofits = null)
+    IReadOnlyList<string>? InstalledRetrofits = null,
+    bool YawMotorThermalLockout = false,
+    bool YawMotorFailed = false)
 {
     public const int MaxCustomNameLength = 40;
     public const double YawSlewRateDegPerMin = 27.0;
@@ -1027,6 +1032,13 @@ public sealed record TurbineUnitState(
     {
         get => (LockoutReasons & TurbineLockoutReason.StormBroadsideLockout) != 0;
         init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.StormBroadsideLockout) : (LockoutReasons & ~TurbineLockoutReason.StormBroadsideLockout);
+    }
+
+    [JsonIgnore]
+    public bool YawBrakeDepletedLockout
+    {
+        get => (LockoutReasons & TurbineLockoutReason.YawBrakeDepletedLockout) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.YawBrakeDepletedLockout) : (LockoutReasons & ~TurbineLockoutReason.YawBrakeDepletedLockout);
     }
 
     [JsonIgnore]
@@ -1617,7 +1629,9 @@ public sealed record TurbineInternalState(
     double YawBackupBatteryHealthPct = 100.0,
     bool SubsurfaceDelaminationLatent = false,
     double PitchSealSeepageRate = 0.0,
-    double LpsReceptorIntegrityPct = 100.0)
+    double LpsReceptorIntegrityPct = 100.0,
+    double YawMotorWearPct = 0.0,
+    double YawBrakeDragMultiplier = 1.0)
 {
     public static readonly TurbineInternalState Default = new();
 }

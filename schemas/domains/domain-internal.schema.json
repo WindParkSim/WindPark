@@ -187,6 +187,16 @@
         "lpsReceptorIntegrityPct": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
           "description": "INTERNAL_ONLY blade lightning protection receptor integrity (0..100%), revealed via LPS continuity inspection."
+        },
+        "yawMotorWearPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY cumulative yaw drive motor winding/gear wear (0..100%), hidden from SCADA UI (BL-111)."
+        },
+        "yawBrakeDragMultiplier": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 5.0,
+          "description": "INTERNAL_ONLY yaw caliper drag friction multiplier (1.0 nominal; >1.0 under Chaos Chain 1 or botched caliper service, accelerating yaw motor heating/wear; BL-111)."
         }
       }
     }

@@ -64,9 +64,9 @@ public readonly record struct TurbineSensorContext(
 }
 
 /// <summary>
-/// Single-source declarative registry for all 54 per-turbine Tier-4 sensors covering Mechanical,
+/// Single-source declarative registry for all 56 per-turbine Tier-4 sensors covering Mechanical,
 /// Electrical, Safety, Security (4 single-contact PACS), Nacelle Met, Converter/XFMR, Generator/Bearings,
-/// Oil CMS, Blade Heaters, Active HVAC, Ice, Yaw, Reactive MVAr, and Yaw Backup Battery instrumentation.
+/// Oil CMS, Blade Heaters, Active HVAC, Ice, Yaw, Yaw Brake/Motor, Reactive MVAr, and Yaw Backup Battery instrumentation.
 /// </summary>
 public static class TurbineSensorDescriptors
 {
@@ -93,6 +93,11 @@ public static class TurbineSensorDescriptors
     public const double YawErrorCriticalDeg = 35.0;
     public const double YawBackupBatteryWarningSocPct = 35.0;
     public const double YawBackupBatteryCriticalSocPct = 15.0;
+    public const double YawBrakePadNominalDepthMm = 18.0;
+    public const double YawBrakePadWarningDepthMm = 4.5;
+    public const double YawBrakePadCriticalDepthMm = 2.0;
+    public const double YawMotorTempWarningC = 85.0;
+    public const double YawMotorTempCriticalC = 105.0;
     public const double TowerVibWarningMmS = 2.5;
     public const double TowerVibCriticalMmS = 4.5;
     public const double StatorTempWarningC = 92.0;
@@ -1672,6 +1677,100 @@ public static class TurbineSensorDescriptors
             OemAlerts =
             [
                 new("YAW-205", AlarmSeverity.WARNING, "<= 35.0 % SoC", "Yaw storm backup battery state of charge low")
+            ]
+        },
+
+        new()
+        {
+            Key = "YAW-BRK-DEP",
+            Category = "Mechanical",
+            ComponentKey = "yaw",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 260,
+            Unit = "mm",
+            Thresholds = SensorThresholdSpec.Lower(YawBrakePadWarningDepthMm, YawBrakePadCriticalDepthMm),
+            StrainDescription = "Yaw Brake Caliper Friction Pad Depth Gauge (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 82,
+            JitterLatencyMs = 14,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " mm",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-BRK-DEP",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
+            ResolveDisplayName = static (_, _) => "Yaw Brake Caliper Pad Depth Gauge",
+            ReadValue = static (_, ctx) => ctx.Telemetry.YawBrakePadDepthMm,
+            EvaluateStatus = static (unit, _, depthMm) =>
+            {
+                if (unit.HasLockout(TurbineLockoutReason.YawBrakeDepletedLockout) || depthMm <= 0.05)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "DEPLETED");
+                }
+
+                var sev = depthMm <= YawBrakePadCriticalDepthMm
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (depthMm <= YawBrakePadWarningDepthMm ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    SensorDescriptor<TurbineUnitState, TurbineSensorContext>.FormatDefaultStatusLabel(sev));
+            },
+            OemAlerts =
+            [
+                new("YAW-206", AlarmSeverity.WARNING, "<= 4.5 mm", "Yaw brake caliper pad depth low; service due"),
+                new("YAW-406", AlarmSeverity.CRITICAL, "<= 2.0 mm", "Yaw brake pad depth critical; high-wind yaw holding loss risk")
+            ]
+        },
+
+        new()
+        {
+            Key = "YAW-MOT-TMP",
+            Category = "Thermal",
+            ComponentKey = "yaw",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 240,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(YawMotorTempWarningC, YawMotorTempCriticalC),
+            StrainDescription = "Yaw Drive Motor Winding Temperature RTD (~8 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 74,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-MOT-TMP",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
+            ResolveDisplayName = static (_, _) => "Yaw Drive Motor Temperature RTD",
+            ReadValue = static (_, ctx) => ctx.Telemetry.YawMotorTempC,
+            EvaluateStatus = static (unit, _, tempC) =>
+            {
+                if (unit.YawMotorFailed)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "MOTOR FAULT");
+                }
+                if (tempC >= YawMotorTempCriticalC)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "CRITICAL");
+                }
+                if (unit.YawMotorThermalLockout)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "THERMAL HOLD");
+                }
+
+                var sev = tempC >= YawMotorTempWarningC
+                    ? SensorThresholdSeverity.WARNING
+                    : SensorThresholdSeverity.ONLINE;
+                return new SensorEvaluationResult(
+                    sev,
+                    SensorDescriptor<TurbineUnitState, TurbineSensorContext>.FormatDefaultStatusLabel(sev));
+            },
+            OemAlerts =
+            [
+                new("YAW-207", AlarmSeverity.WARNING, ">= 85.0 °C", "Yaw drive motor winding temperature elevated"),
+                new("YAW-407", AlarmSeverity.CRITICAL, ">= 105.0 °C", "Yaw drive motor over-temperature; yaw tracking paused or locked")
             ]
         }
     ];

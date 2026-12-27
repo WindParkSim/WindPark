@@ -215,7 +215,12 @@ public static class MapPresetLoader
                 NacelleHumidityPct: 46.0,
                 HeatersActive: false,
                 LpsIntact: true,
-                CmsLastServiceDay: 1);
+                CmsLastServiceDay: 1,
+                YawBrakePadDepthMm: string.Equals(map.MapId, "california-coastal-basin", StringComparison.OrdinalIgnoreCase)
+                    ? Math.Round(Math.Clamp(11.5 - ((i % 7) * 0.9), 5.5, 11.5), 1)
+                    : Math.Round(18.0 - ((i % 5) * 0.4), 1),
+                YawMotorTempC: Math.Round(Math.Max(18.0, map.EnvironmentProfile.BaselineAmbientTempC + 6.0), 1),
+                YawBrakeLastServicedDay: 1);
 
             turbines.Add(new TurbineUnitState(
                 TurbineId: placement.TurbineId,
