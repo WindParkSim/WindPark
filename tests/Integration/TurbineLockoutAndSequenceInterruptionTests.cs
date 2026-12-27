@@ -243,8 +243,9 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
                 break;
         }
 
-        // 3. Advance 30 ticks and verify every tick stays finite, consistent, and never sticks in a finite TransitionPhase
-        for (int i = 0; i < 30; i++)
+        // 3. Advance enough ticks (55 for physical 2.50-turn unwind + auto PLC re-alignment) and verify finite, non-stuck state.
+        int settleTicks = initialSequence == "YAW_UNTWIST" ? 55 : 30;
+        for (int i = 0; i < settleTicks; i++)
         {
             var r = await orch.StepTickAsync();
             var u = r.WorldState.TurbineFleet.Turbines[0];

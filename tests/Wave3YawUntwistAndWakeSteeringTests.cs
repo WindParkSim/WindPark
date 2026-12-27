@@ -169,7 +169,7 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         Assert.Contains(out2.EmittedEvents, e => e.AlarmCode == "YAW-103");
 
         var events = new List<EventEnvelope>(out2.EmittedEvents);
-        for (int t = 3; t <= 6; t++)
+        for (int t = 3; t <= 14; t++)
         {
             var outStep = await engine.ExecuteTickAsync(
                 new EngineTickInput(t, 5, world, [], [], new DeterministicRng(75039UL, "turbine-subsystems", t)),
@@ -180,20 +180,22 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
 
         var tUnwound = world.TurbineFleet.Turbines[0];
         Assert.False(tUnwound.IsYawUntwistSequenceActive);
+        Assert.False(tUnwound.YawUntwistRealigning);
         Assert.Equal(TurbineTransitionPhase.NONE, tUnwound.TransitionPhase);
         Assert.Equal(0, tUnwound.TransitionTicksRemaining);
-        Assert.True(Math.Abs(tUnwound.SafeTelemetry.CableTwistTurns) < 0.15, $"Expected cables unwound near 0.0, got {tUnwound.SafeTelemetry.CableTwistTurns}");
+        Assert.True(Math.Abs(tUnwound.SafeTelemetry.CableTwistTurns) <= 0.50, $"Expected cables unwound & re-aligned within +/-0.50 turns, got {tUnwound.SafeTelemetry.CableTwistTurns}");
+        Assert.True(Math.Abs(tUnwound.SafeTelemetry.YawErrorDeg) <= 1.0, $"Expected nacelle re-aligned into wind, got {tUnwound.SafeTelemetry.YawErrorDeg} deg");
         Assert.True(tUnwound.ParkedByOperator);
         Assert.False(tUnwound.BreakerClosed);
         Assert.Contains(events, e => e.AlarmCode == "YAW-104" && e.TargetEntityId == "TUR-001");
 
         // 3. Operator explicitly commands Spin-Up / Run -> turbine stages back online and closes breaker cleanly.
         var restartCmd = new CommandEnvelope(
-            "cmd-restart-after-untwist", 7, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            "cmd-restart-after-untwist", 15, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>());
-        for (int t = 7; t <= 12; t++)
+        for (int t = 15; t <= 20; t++)
         {
-            CommandEnvelope[] stepCmds = t == 7 ? [restartCmd] : [];
+            CommandEnvelope[] stepCmds = t == 15 ? [restartCmd] : [];
             var outStep = await engine.ExecuteTickAsync(
                 new EngineTickInput(t, 5, world, stepCmds, [], new DeterministicRng(75039UL, "turbine-subsystems", t)),
                 CancellationToken.None);

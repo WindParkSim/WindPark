@@ -134,7 +134,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                             TransitionTicksRemaining = 0,
                             TransitionTotalTicks = 0,
                             SpinDownEmergencyBraking = false,
-                            YawUntwistAfterSpinDown = false
+                            YawUntwistAfterSpinDown = false,
+                            YawUntwistRealigning = false
                         };
                     }
                     else if (workingTurbine.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
@@ -148,7 +149,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                             TransitionTicksRemaining = boostedRem,
                             TransitionTotalTicks = Math.Max(boostedRem, workingTurbine.TransitionTotalTicks),
                             SpinDownEmergencyBraking = true,
-                            YawUntwistAfterSpinDown = false
+                            YawUntwistAfterSpinDown = false,
+                            YawUntwistRealigning = false
                         };
                     }
                     else
@@ -162,7 +164,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                             TransitionTicksRemaining = pitchTicks,
                             TransitionTotalTicks = pitchTicks,
                             SpinDownEmergencyBraking = true,
-                            YawUntwistAfterSpinDown = false
+                            YawUntwistAfterSpinDown = false,
+                            YawUntwistRealigning = false
                         };
                     }
                 }

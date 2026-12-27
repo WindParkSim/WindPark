@@ -180,7 +180,8 @@ public sealed class SaveLoadResumeParityAndFirewallTests
             await using var resumedOrch = CreateFiveEngineOrchestrator(bundle, migrated.State, seed: migrated.MasterSeed);
             await using var resumedSession = new SimulationSessionHost(bundle.Map.DisplayName, resumedOrch, migrated.MapId);
 
-            for (int i = 0; i < 25; i++)
+            int resumeSteps = scenario == "ACTIVE_YAW_UNTWIST_AND_CHAOS" ? 55 : 25;
+            for (int i = 0; i < resumeSteps; i++)
             {
                 var snap = await resumedSession.StepOnceAsync();
                 Assert.True(double.IsFinite(snap.PlantBessGrid.CashBalanceUsd), $"[{scenario}] Non-finite CashBalanceUsd after reload.");
@@ -190,13 +191,14 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                 Assert.DoesNotContain(snap.SystemHealth, static h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
             }
 
-            // In yaw-untwist scenario, resumed unit must finish untwisting cleanly to 0.0 turns
+            // In yaw-untwist scenario, resumed unit must finish physical unwind to 0.00 and wind re-alignment (within [-0.50, +0.50])
             if (scenario == "ACTIVE_YAW_UNTWIST_AND_CHAOS")
             {
                 var uFinal = resumedOrch.CurrentState.TurbineFleet.Turbines[0];
                 Assert.False(uFinal.IsYawUntwistSequenceActive);
+                Assert.False(uFinal.YawUntwistRealigning);
                 Assert.Equal(0, uFinal.TransitionTicksRemaining);
-                Assert.Equal(0.0, uFinal.SafeTelemetry.CableTwistTurns);
+                Assert.True(Math.Abs(uFinal.SafeTelemetry.CableTwistTurns) <= 0.50, $"Expected unwound + re-aligned twist within [-0.50, +0.50], got {uFinal.SafeTelemetry.CableTwistTurns}.");
                 Assert.Equal(TurbineTransitionPhase.NONE, uFinal.TransitionPhase);
             }
         }

@@ -107,7 +107,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-103" && e.TargetEntityId == tid);
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-401" && e.TargetEntityId == tid);
 
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 80; i++)
         {
             var res = await sim.StepTickAsync();
             allEvents.AddRange(res.EmittedEvents);
@@ -157,7 +157,8 @@ public sealed class YawUntwistStagedSequenceTests
             Assert.True(uIdle.ParkedByOperator, "Unit must remain parked after untwist until operator commands restart.");
             Assert.False(uIdle.BreakerClosed);
             Assert.Equal(0.0, uIdle.ActivePowerMw);
-            Assert.Equal(0.0, uIdle.SafeTelemetry.CableTwistTurns);
+            Assert.True(Math.Abs(uIdle.SafeTelemetry.CableTwistTurns) <= 0.50, $"Expected unwound + re-aligned twist within [-0.50, +0.50], got {uIdle.SafeTelemetry.CableTwistTurns}.");
+            Assert.True(Math.Abs(uIdle.SafeTelemetry.YawErrorDeg) <= 18.0, $"Expected nacelle aligned into wind within parked deadband, got {uIdle.SafeTelemetry.YawErrorDeg}.");
             Assert.Equal(TurbineTransitionPhase.NONE, uIdle.TransitionPhase);
         }
 
@@ -219,7 +220,7 @@ public sealed class YawUntwistStagedSequenceTests
 
         bool sawUntwist = false;
         bool sawYaw104 = false;
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 70; i++)
         {
             var r = await runningSim.StepTickAsync();
             var u = r.WorldState.TurbineFleet.Turbines[0];
@@ -239,7 +240,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.True(afterRunningUntwist.ParkedByOperator);
         Assert.False(afterRunningUntwist.BreakerClosed);
         Assert.Equal(0.0, afterRunningUntwist.ActivePowerMw);
-        Assert.Equal(0.0, afterRunningUntwist.SafeTelemetry.CableTwistTurns);
+        Assert.True(Math.Abs(afterRunningUntwist.SafeTelemetry.CableTwistTurns) <= 0.50, $"Expected twist within [-0.50, +0.50], got {afterRunningUntwist.SafeTelemetry.CableTwistTurns}.");
 
         // 2. Already parked unit: COMMAND_YAW_UNTWIST unwinds directly without bogus spin-down and stays parked afterwards.
         var parkedSim = CreateOrchestrator(out string parkedTid, initialTwistTurns: -2.10, parkedByOperator: true);
@@ -253,7 +254,7 @@ public sealed class YawUntwistStagedSequenceTests
             Payload: new Dictionary<string, string>()));
 
         bool parkedSawYaw104 = false;
-        for (int i = 0; i < 25; i++)
+        for (int i = 0; i < 50; i++)
         {
             var r = await parkedSim.StepTickAsync();
             if (r.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == parkedTid))
@@ -265,7 +266,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.True(parkedSawYaw104);
         Assert.True(finalParked.ParkedByOperator);
         Assert.False(finalParked.BreakerClosed);
-        Assert.Equal(0.0, finalParked.SafeTelemetry.CableTwistTurns);
+        Assert.True(Math.Abs(finalParked.SafeTelemetry.CableTwistTurns) <= 0.50, $"Expected twist within [-0.50, +0.50], got {finalParked.SafeTelemetry.CableTwistTurns}.");
         Assert.Equal(0.0, finalParked.ActivePowerMw);
     }
 
