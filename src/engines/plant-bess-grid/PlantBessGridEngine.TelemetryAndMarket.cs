@@ -64,7 +64,10 @@ public sealed partial class PlantBessGridEngine
         BessThermalLoopState ThermalLoopState = BessThermalLoopState.STANDBY,
         double ThermalLoopBaselineTempC = 21.5,
         double ThermalLoopCoolantFlowPct = 88.0,
-        bool HasSubTxOnafCooling = false);
+        bool HasSubTxOnafCooling = false,
+        int NextSubstationTier = 1,
+        bool NextOffGasDetected = false,
+        bool BessFireExtinguishedThisTick = false);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -218,8 +221,20 @@ public sealed partial class PlantBessGridEngine
         double pcsIgbtTargetC = Math.Clamp(ambTempC + 18.0 + (cRateAbs * 36.0), 22.0, 96.0);
         double nextIgbtTempC = Math.Round(prevSubTel.BessPcsIgbtTempC + ((pcsIgbtTargetC - prevSubTel.BessPcsIgbtTempC) * 0.25), 1);
         double nextHvacTempC = Math.Round(Math.Clamp(21.5 + Math.Max(0.0, (ambTempC - 22.0) * 0.18) + (cRateAbs * 3.5), 18.0, 44.0), 1);
-        double nextOffGasPpm = (bessAsset?.FireActive == true) ? 185.0 : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1));
-        double nextOffGasCoPpm = (bessAsset?.FireActive == true) ? 210.0 : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1));
+        double nextOffGasPpm = (bessAsset?.FireActive == true)
+            ? 185.0
+            : (p.BessFireExtinguishedThisTick
+                ? Math.Min(8.0, Math.Round(prevSubTel.BessOffGasPpm * 0.25, 1))
+                : (p.NextOffGasDetected
+                    ? Math.Max(48.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))
+                    : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))));
+        double nextOffGasCoPpm = (bessAsset?.FireActive == true)
+            ? 210.0
+            : (p.BessFireExtinguishedThisTick
+                ? Math.Min(10.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.25, 1))
+                : (p.NextOffGasDetected
+                    ? Math.Max(65.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))
+                    : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))));
         double nextImdMohm = (bessAsset?.Faulted == true) ? 14.0 : Math.Round(Math.Clamp(485.0 - (input.ReadOnlyWorld.WeatherSite.PrecipitationMmph * 2.5), 220.0, 500.0), 1);
 
         // Dynamic per-rack LFP electrical, thermal-inrush cycle aging, 20% capacity fade & auto-EOL isolation physics.
@@ -301,10 +316,21 @@ public sealed partial class PlantBessGridEngine
                 -30.0,
                 95.0);
             double nextRackSingleTempC = Math.Round(r.RackTempC + ((rackTempTargetC - r.RackTempC) * thermalAlpha), 2);
-            if (nextHvacFaulted)
+            if (nextHvacFaulted
+                && nextRackTempC > restingBaselineC + 2.0
+                && (bessAsset?.FireActive == true
+                    || bessMode is not (BessPcsMode.IDLE or BessPcsMode.FAULT_ISOLATED)
+                    || nextRackTempC >= 55.0))
             {
-                // Keep individual rack temperature tracking container HVAC thermal runaway.
+                // Keep individual rack temperature tracking active container HVAC thermal runaway.
                 nextRackSingleTempC = Math.Round(Math.Max(nextRackSingleTempC, nextRackTempC - 1.0), 2);
+            }
+            else if (nextHvacFaulted
+                && bessMode is BessPcsMode.IDLE or BessPcsMode.FAULT_ISOLATED
+                && nextRackSingleTempC > nextRackTempC + 1.0)
+            {
+                // When idled/isolated/quenched and cooling, let individual rack temps track downward smoothly.
+                nextRackSingleTempC = Math.Round(Math.Min(nextRackSingleTempC, Math.Max(restingBaselineC, nextRackTempC)), 2);
             }
 
             double invTargetC = Math.Clamp(
@@ -450,121 +476,147 @@ public sealed partial class PlantBessGridEngine
             nextRackTempC = Math.Round(nextRacks.Max(static r => r.MaxTempC), 1);
         }
 
-        double loadRatio = Math.Clamp(Math.Max(totalMw, bessGridImportMw) / 24.0, 0.0, 1.4);
-        double xfmrFoulingRatePerMin = (weatherNow.DustStormIntensityRatio * 0.24) + (weatherNow.SmokePlumeDensityRatio * 0.10);
-        double nextXfmrFoulingPct = substationCoolingServiced
-            ? 0.0
-            : Math.Round(Math.Clamp(
-                Math.Max(prevSubTel.MainXfmrCoolingFoulingPct, xfmrDgaCreepTriggered ? 58.0 : 0.0) + (xfmrFoulingRatePerMin * stepMinutes),
-                0.0,
-                100.0), 2);
-        double onafCoolingOffsetC = p.HasSubTxOnafCooling ? 8.0 : 0.0;
-        double xfmrOilTargetC = Math.Clamp(
-            ambTempC + 24.0 + (loadRatio * 34.0) + (nextXfmrFoulingPct * 0.40) - onafCoolingOffsetC,
-            p.HasSubTxOnafCooling ? 22.0 : 25.0,
-            122.0);
-        double nextXfmrOilC = substationCoolingServiced
-            ? Math.Round(Math.Min(prevSubTel.MainXfmrTopOilTempC, Math.Max(22.0, ambTempC + 28.0 - onafCoolingOffsetC)), 1)
-            : Math.Round(prevSubTel.MainXfmrTopOilTempC + ((xfmrOilTargetC - prevSubTel.MainXfmrTopOilTempC) * 0.22), 1);
-        double dgaDelta = (nextXfmrOilC > PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC ? 0.55 * stepMinutes : 0.002) + (xfmrDgaCreepTriggered ? 32.0 : 0.0);
-        double nextDgaPpm = substationCoolingServiced
-            ? 22.0
-            : Math.Round(Math.Clamp(prevSubTel.MainXfmrDgaH2Ppm + dgaDelta, 18.0, 500.0), 1);
-        bool nextXfmrThermalDerate = !substationCoolingServiced && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrThermalDerateC;
-
-        if (prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC
-            && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC)
+        double nextXfmrFoulingPct;
+        double nextXfmrOilC;
+        double nextDgaPpm;
+        bool nextXfmrThermalDerate;
+        if (p.NextSubstationTier <= 0)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"xfmr-201-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "SUB-001",
-                EventType: "SUBSTATION_XFMR_OIL_TEMP_HIGH",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "XFMR-201",
-                Summary: $"SUB-001: Main 138 kV XFMR top-oil temperature exceeded threshold ({nextXfmrOilC:F1} °C, limit: 82.0 °C; radiator fouling {nextXfmrFoulingPct:F0}%).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Main 138kV XFMR Top-Oil & Winding RTD (SUB-001-RTU-XFMR)",
-                    ["sensorId"] = "SUB-001-XFMR-OIL",
-                    ["controllerModuleId"] = "SUB-001-RTU-XFMR"
-                }));
+            nextXfmrFoulingPct = 0.0;
+            nextXfmrOilC = Math.Round(ambTempC, 1);
+            nextDgaPpm = 18.0;
+            nextXfmrThermalDerate = false;
         }
-
-        if (prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm
-            && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm)
+        else
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"xfmr-202-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "SUB-001",
-                EventType: "SUBSTATION_XFMR_DGA_HIGH",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "XFMR-202",
-                Summary: $"SUB-001: Main 138 kV XFMR dissolved H₂ gas exceeded threshold ({nextDgaPpm:F1} ppm, limit: 120 ppm).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Main 138kV XFMR Online DGA (SUB-001-RTU-XFMR)",
-                    ["sensorId"] = "SUB-001-XFMR-DGA",
-                    ["controllerModuleId"] = "SUB-001-RTU-XFMR"
-                }));
-        }
+            bool subDeEnergized = substationOpen
+                || subAsset is null
+                || !subAsset.BreakerClosed
+                || subAsset.LotoLocked;
+            double loadRatio = subDeEnergized ? 0.0 : Math.Clamp(Math.Max(totalMw, bessGridImportMw) / 24.0, 0.0, 1.4);
+            double xfmrFoulingRatePerMin = (weatherNow.DustStormIntensityRatio * 0.24) + (weatherNow.SmokePlumeDensityRatio * 0.10);
+            nextXfmrFoulingPct = substationCoolingServiced
+                ? 0.0
+                : Math.Round(Math.Clamp(
+                    Math.Max(prevSubTel.MainXfmrCoolingFoulingPct, (!subDeEnergized && xfmrDgaCreepTriggered) ? 58.0 : 0.0) + (xfmrFoulingRatePerMin * stepMinutes),
+                    0.0,
+                    100.0), 2);
+            double onafCoolingOffsetC = p.HasSubTxOnafCooling ? 8.0 : 0.0;
+            double xfmrOilTargetC = subDeEnergized
+                ? Math.Clamp(ambTempC + 2.0, -20.0, 55.0)
+                : Math.Clamp(
+                    ambTempC + 24.0 + (loadRatio * 34.0) + (nextXfmrFoulingPct * 0.40) - onafCoolingOffsetC,
+                    p.HasSubTxOnafCooling ? 22.0 : 25.0,
+                    122.0);
+            nextXfmrOilC = substationCoolingServiced
+                ? Math.Round(Math.Min(prevSubTel.MainXfmrTopOilTempC, Math.Max(22.0, ambTempC + 28.0 - onafCoolingOffsetC)), 1)
+                : Math.Round(prevSubTel.MainXfmrTopOilTempC + ((xfmrOilTargetC - prevSubTel.MainXfmrTopOilTempC) * 0.22), 1);
+            double dgaDelta = subDeEnergized
+                ? 0.0
+                : ((nextXfmrOilC > PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC ? 0.55 * stepMinutes : 0.002) + (xfmrDgaCreepTriggered ? 32.0 : 0.0));
+            nextDgaPpm = substationCoolingServiced
+                ? 22.0
+                : Math.Round(Math.Clamp(prevSubTel.MainXfmrDgaH2Ppm + dgaDelta, 18.0, 500.0), 1);
+            nextXfmrThermalDerate = !subDeEnergized && !substationCoolingServiced && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrThermalDerateC;
 
-        bool xfmrOilTripped = prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilTripC
-            && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilTripC;
-        bool xfmrDgaTripped = prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm
-            && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm;
-        if (xfmrOilTripped || xfmrDgaTripped)
-        {
-            int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
-            if (subIdx >= 0)
-            {
-                assets[subIdx] = assets[subIdx] with { Faulted = true, BreakerClosed = false };
-                subAsset = assets[subIdx];
-            }
-            if (xfmrOilTripped)
+            if (!subDeEnergized
+                && prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC
+                && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC)
             {
                 emitted.Add(new EventEnvelope(
-                    EventId: $"xfmr-401-t{input.Tick}",
+                    EventId: $"xfmr-201-t{input.Tick}",
                     Tick: input.Tick,
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
-                    EventType: "SUBSTATION_XFMR_THERMAL_TRIP",
-                    Severity: AlarmSeverity.CRITICAL,
+                    EventType: "SUBSTATION_XFMR_OIL_TEMP_HIGH",
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "XFMR-401",
-                    Summary: $"Main 138 kV transformer top-oil temperature at {nextXfmrOilC:F1} C (critical limit >= 105.0 C). POI breaker automatically opened to isolate substation.",
+                    AlarmCode: "XFMR-201",
+                    Summary: $"SUB-001: Main 138 kV XFMR top-oil temperature exceeded threshold ({nextXfmrOilC:F1} °C, limit: 82.0 °C; radiator fouling {nextXfmrFoulingPct:F0}%).",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = "Main 138 kV XFMR Top-Oil RTD (SUB-001-RTU-XFMR)",
+                        ["sensorSource"] = "Main 138kV XFMR Top-Oil & Winding RTD (SUB-001-RTU-XFMR)",
                         ["sensorId"] = "SUB-001-XFMR-OIL",
-                        ["readingDisplay"] = $"{nextXfmrOilC:F1} C (crit >= 105.0 C)",
                         ["controllerModuleId"] = "SUB-001-RTU-XFMR"
                     }));
             }
-            if (xfmrDgaTripped)
+
+            if (!subDeEnergized
+                && prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm
+                && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm)
             {
                 emitted.Add(new EventEnvelope(
-                    EventId: $"xfmr-402-t{input.Tick}",
+                    EventId: $"xfmr-202-t{input.Tick}",
                     Tick: input.Tick,
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
-                    EventType: "SUBSTATION_XFMR_DGA_TRIP",
-                    Severity: AlarmSeverity.CRITICAL,
+                    EventType: "SUBSTATION_XFMR_DGA_HIGH",
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "XFMR-402",
-                    Summary: $"Main 138 kV transformer dissolved gas (H2) at {nextDgaPpm:F0} ppm (critical limit >= 350 ppm). POI breaker automatically opened to isolate substation.",
+                    AlarmCode: "XFMR-202",
+                    Summary: $"SUB-001: Main 138 kV XFMR dissolved H₂ gas exceeded threshold ({nextDgaPpm:F1} ppm, limit: 120 ppm).",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = "Main 138 kV XFMR DGA H2 Monitor (SUB-001-RTU-XFMR)",
+                        ["sensorSource"] = "Main 138kV XFMR Online DGA (SUB-001-RTU-XFMR)",
                         ["sensorId"] = "SUB-001-XFMR-DGA",
-                        ["readingDisplay"] = $"{nextDgaPpm:F0} ppm H2 (crit >= 350)",
                         ["controllerModuleId"] = "SUB-001-RTU-XFMR"
                     }));
+            }
+
+            bool xfmrOilTripped = !subDeEnergized
+                && prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilTripC
+                && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilTripC;
+            bool xfmrDgaTripped = !subDeEnergized
+                && prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm
+                && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm;
+            if (xfmrOilTripped || xfmrDgaTripped)
+            {
+                int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                if (subIdx >= 0)
+                {
+                    assets[subIdx] = assets[subIdx] with { Faulted = true, BreakerClosed = false };
+                    subAsset = assets[subIdx];
+                }
+                if (xfmrOilTripped)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"xfmr-401-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "SUBSTATION_XFMR_THERMAL_TRIP",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "XFMR-401",
+                        Summary: $"Main 138 kV transformer top-oil temperature at {nextXfmrOilC:F1} C (critical limit >= 105.0 C). POI breaker automatically opened to isolate substation.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Main 138 kV XFMR Top-Oil RTD (SUB-001-RTU-XFMR)",
+                            ["sensorId"] = "SUB-001-XFMR-OIL",
+                            ["readingDisplay"] = $"{nextXfmrOilC:F1} C (crit >= 105.0 C)",
+                            ["controllerModuleId"] = "SUB-001-RTU-XFMR"
+                        }));
+                }
+                if (xfmrDgaTripped)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"xfmr-402-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "SUBSTATION_XFMR_DGA_TRIP",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "XFMR-402",
+                        Summary: $"Main 138 kV transformer dissolved gas (H2) at {nextDgaPpm:F0} ppm (critical limit >= 350 ppm). POI breaker automatically opened to isolate substation.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Main 138 kV XFMR DGA H2 Monitor (SUB-001-RTU-XFMR)",
+                            ["sensorId"] = "SUB-001-XFMR-DGA",
+                            ["readingDisplay"] = $"{nextDgaPpm:F0} ppm H2 (crit >= 350)",
+                            ["controllerModuleId"] = "SUB-001-RTU-XFMR"
+                        }));
+                }
             }
         }
         bool buchholzOk = !(subAsset?.Faulted == true || subAsset?.FireActive == true);
@@ -750,7 +802,7 @@ public sealed partial class PlantBessGridEngine
         }
 
         // Authorized crew PACS access & fatigued DOOR_HELD_OPEN on Substation / BESS
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "CREW_PACS_ACCESS" && e.Tick == input.Tick - 1))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "CREW_PACS_ACCESS"))
         {
             bool heldOpen = ev.Metadata is not null
                 && ev.Metadata.TryGetValue("doorHeldOpen", out var ho)

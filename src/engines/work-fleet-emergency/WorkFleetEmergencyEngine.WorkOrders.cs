@@ -1280,7 +1280,7 @@ public sealed partial class WorkFleetEmergencyEngine
         {
             // Emergency 911 stand-down is ALWAYS free regardless of status, but needless-dispatch penalty tracking remains active!
             var targetTurbine = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-            var targetElec = electricalAssets.FirstOrDefault(a => string.Equals(a.AssetId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+            var targetElec = ResolveElectricalAssetForTarget(electricalAssets, wo.TargetEntityId);
             bool qualifying = HasQualifyingEmergency(wo, world, targetTurbine, targetElec, orders);
 
             orders[idx] = wo with

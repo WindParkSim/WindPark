@@ -227,6 +227,8 @@
       "properties": {
         "connected": { "type": "boolean" },
         "pspsShutdownActive": { "type": "boolean" },
+        "utilityBlackoutTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes until an active regional or PSPS utility blackout auto-restores (0 = no active countdown / indefinite debug override)." },
+        "agcCurtailmentEventTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes until an active ISO negative-pricing / AGC curtailment wave lifts automatically (0 = no active countdown / indefinite manual/debug cap)." },
         "exportMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "importMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Reverse-flow grid power imported at the POI to charge BESS during arbitrage." },
         "gridDemandMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },

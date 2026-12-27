@@ -849,7 +849,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             // 3C. CRITICAL SAFETY CHECK: Did the operator remove Turbine OR Electrical LOTO while crews were actively working?!
             if (wo.RequiresLoto
                 && wo.Status is WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS
-                && !IsLocationLotoReady(wo, targetTurbine, targetElec))
+                && !IsLocationLotoReady(wo, targetTurbine, targetElec, world.PlantBessGrid))
             {
                 orders[i] = wo with
                 {
@@ -1465,7 +1465,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 if (wo.RequiresLoto
                     && !wo.OshaProceduralViolationLogged
-                    && !IsLocationLotoReady(wo, targetTurbine, targetElec))
+                    && !IsLocationLotoReady(wo, targetTurbine, targetElec, world.PlantBessGrid))
                 {
                     HandleOshaProceduralLotoViolation(
                         wo,

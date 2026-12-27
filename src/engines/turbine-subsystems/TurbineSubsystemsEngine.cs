@@ -102,7 +102,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 ? sample
                 : new TurbineWindSample(weather.FreeStreamWindSpeedMps, 0.0, 0.1, 0.0);
 
-            var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
+            var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype).WithInstalledRetrofits(turbine.InstalledRetrofits);
             var turbineInternal = input.ReadOnlyWorld.SafeDomainInternal.GetTurbine(turbine.TurbineId);
             double prevYawDeg = turbine.SafeTelemetry.YawAngleDeg;
             double prevTwistTurns = turbine.SafeTelemetry.CableTwistTurns;
@@ -928,7 +928,8 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
         }
 
         var trigger = input.IncomingEvents.FirstOrDefault(e =>
-            e.Visibility == EventVisibility.INTERNAL_BUS_ONLY
+            e.Tick == input.Tick
+            && e.Visibility == EventVisibility.INTERNAL_BUS_ONLY
             && e.EventType == "INTERNAL_GROUND_FAULT_TRIGGER"
             && e.TargetEntityId == input.TurbineId);
 

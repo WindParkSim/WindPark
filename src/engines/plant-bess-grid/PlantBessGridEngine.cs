@@ -67,6 +67,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         var emitted = new List<EventEnvelope>();
 
         // 1. Apply incoming electrical LOTO breach, safety inspection, & completion events from WorkFleetEmergencyEngine.
+        bool bessFireExtinguishedThisTick = false;
         foreach (var ev in input.IncomingEvents)
         {
             if (ev.EventType == "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED"
@@ -82,7 +83,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && ev.Metadata.TryGetValue("lotoScope", out var scope)
                 && string.Equals(scope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
             {
-                int idx = assets.FindIndex(a => string.Equals(a.AssetId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                string normBreachTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                int idx = assets.FindIndex(a => string.Equals(a.AssetId, normBreachTarget, StringComparison.OrdinalIgnoreCase));
                 if (idx >= 0)
                 {
                     bool causeFire = ev.Metadata.TryGetValue("causeFire", out var cf) && string.Equals(cf, "true", StringComparison.OrdinalIgnoreCase);
@@ -97,20 +99,25 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
             }
             else if (ev.EventType == "WORK_ORDER_COMPLETED"
-                && ev.Metadata is not null
-                && !(ev.Metadata.TryGetValue("templateId", out var compTpl) && compTpl.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase))
-                && ev.Metadata.TryGetValue("lotoScope", out var compScope)
-                && string.Equals(compScope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
+                && ev.Metadata is not null)
             {
-                int idx = assets.FindIndex(a => string.Equals(a.AssetId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-                if (idx >= 0)
+                ev.Metadata.TryGetValue("templateId", out var compTpl);
+                ev.Metadata.TryGetValue("workType", out var compWorkType);
+                if (!IsNonRepairPlantTemplate(compTpl, compWorkType)
+                    && ev.Metadata.TryGetValue("lotoScope", out var compScope)
+                    && string.Equals(compScope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
                 {
-                    assets[idx] = assets[idx] with
+                    string normCompTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                    int idx = assets.FindIndex(a => string.Equals(a.AssetId, normCompTarget, StringComparison.OrdinalIgnoreCase));
+                    if (idx >= 0)
                     {
-                        Faulted = false,
-                        FireActive = false,
-                        EmergencyLockout = false
-                    };
+                        assets[idx] = assets[idx] with
+                        {
+                            Faulted = false,
+                            FireActive = false,
+                            EmergencyLockout = false
+                        };
+                    }
                 }
             }
             else if (ev.EventType == "EMERGENCY_RESCUE_COMPLETED"
@@ -118,10 +125,35 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && ev.Metadata.TryGetValue("emergencyAgency", out var ag)
                 && string.Equals(ag, nameof(EmergencyAgencyType.FIRE), StringComparison.OrdinalIgnoreCase))
             {
-                int idx = assets.FindIndex(a => string.Equals(a.AssetId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-                if (idx >= 0 && assets[idx].FireActive)
+                string normRescueTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                int idx = assets.FindIndex(a => string.Equals(a.AssetId, normRescueTarget, StringComparison.OrdinalIgnoreCase));
+                if (idx >= 0)
                 {
-                    assets[idx] = assets[idx] with { FireActive = false };
+                    bool isBessTarget = string.Equals(normRescueTarget, "BES-001", StringComparison.OrdinalIgnoreCase);
+                    if (assets[idx].FireActive)
+                    {
+                        assets[idx] = assets[idx] with
+                        {
+                            FireActive = false,
+                            Faulted = isBessTarget ? true : assets[idx].Faulted,
+                            EmergencyLockout = isBessTarget ? true : assets[idx].EmergencyLockout,
+                            BreakerClosed = isBessTarget ? false : assets[idx].BreakerClosed
+                        };
+                        if (isBessTarget)
+                        {
+                            bessFireExtinguishedThisTick = true;
+                        }
+                    }
+                    else if (isBessTarget && prev.BessOffGasDetected)
+                    {
+                        assets[idx] = assets[idx] with
+                        {
+                            Faulted = true,
+                            EmergencyLockout = true,
+                            BreakerClosed = false
+                        };
+                        bessFireExtinguishedThisTick = true;
+                    }
                 }
             }
         }
@@ -251,7 +283,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         bool nextThermalAutoPaused = prev.BessThermalAutoPaused;
         bool nextColdChargeLockout = prev.BessColdChargeLockoutActive;
         bool nextOffGasDetected = prev.BessOffGasDetected;
+        if (bessFireExtinguishedThisTick)
+        {
+            ApplyBessFireSuppressionQuench(input.ReadOnlyWorld.WeatherSite.AmbientTempC, workingRacks, ref nextOffGasDetected, ref nextThermalLockout, ref nextRackTempC);
+        }
         bool nextUtilityBlackout = prev.UtilityBlackoutActive;
+        int nextUtilityBlackoutTicks = Math.Max(0, prev.UtilityBlackoutTicksRemaining);
+        int nextAgcCurtailmentTicks = Math.Max(0, prev.AgcCurtailmentEventTicksRemaining);
         double nextDieselFuelPct = prev.DieselFuelReservePct;
         double dieselTankCapGal = prev.DieselTankCapacityGal > 0.0 ? prev.DieselTankCapacityGal : DispatchPricingPolicy.DieselTankCapacityGal;
         double nextDieselTotalHours = prev.DieselTotalRuntimeHours;
@@ -451,28 +489,18 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double? debugCashOverrideUsd = null;
         double? debugBessSocOverridePct = null;
 
-        // Clear BESS HVAC fault / thermal lockout / off-gas whenever BESS OEM maintenance completes on BES-001.
-        if (input.IncomingEvents.Any(static ev =>
-            ev.EventType == "WORK_ORDER_COMPLETED"
-            && string.Equals(ev.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)))
-        {
-            nextHvacFaulted = false;
-            nextThermalLockout = false;
-            nextOffGasDetected = false;
-            nextRackTempC = Math.Min(nextRackTempC, 26.0);
-        }
+        ApplyBessWorkOrderFaultClearing(
+            input.IncomingEvents, workingRacks,
+            ref nextHvacFaulted, ref nextThermalLockout, ref nextOffGasDetected, ref nextRackTempC);
 
-        // BL-032: Track main 138kV substation transformer radiator fouling & DGA cleanup on pw-substation-cooling / HV maintenance (exclude diesel generator jobs).
+        // BL-032: Track main 138kV substation transformer radiator fouling & DGA cleanup strictly on cooling/HV maintenance targeting SUB-001.
         bool substationCoolingServiced = input.IncomingEvents.Any(static ev =>
             ev.EventType == "WORK_ORDER_COMPLETED"
-            && ((ev.Metadata is not null && ev.Metadata.TryGetValue("templateId", out var tid)
-                    && (string.Equals(tid, "pw-substation-cooling", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(tid, "ec-hv-electrical-contractor", StringComparison.OrdinalIgnoreCase)))
-                || (string.Equals(ev.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
-                    && !(ev.Metadata is not null && ev.Metadata.TryGetValue("templateId", out var dTid)
-                        && (dTid.StartsWith("pw-diesel-gen-", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(dTid, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(dTid, "ec-diesel-gen-service", StringComparison.OrdinalIgnoreCase))))));
+            && ev.Metadata is not null
+            && ev.Metadata.TryGetValue("templateId", out var tid)
+            && (string.Equals(tid, "pw-substation-cooling", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(tid, "ec-hv-electrical-contractor", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(ev.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase))));
         bool xfmrDgaCreepTriggered = false;
 
         bool TryStartDieselGenerator(string contextLabel) =>
@@ -586,9 +614,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             dieselTankCapGal,
             dieselCurrentDay,
             dieselCurrentMin,
+            nextIsUpsBuilt,
+            nextIsAtsBuilt,
+            nextAtsMode,
+            nextDieselMode,
             TryStartDieselGenerator,
             ref auxBusSource,
             ref nextUpsChargePct,
+            ref nextDieselOutputV,
             ref nextDieselFuelPct,
             ref nextDieselTotalHours,
             ref nextDieselServiceHours,
@@ -602,8 +635,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ref nextDieselAtsAutoStarted,
             ref nextDieselAtsRetransferTicks);
 
+        AdvanceTimedGridAndAgcEvents(
+            input.Tick, input.SimulatedMinutesPerTick, emitted,
+            ref nextUtilityBlackout, ref nextUtilityBlackoutTicks,
+            ref nextAgcCap, ref nextAgcCurtailmentTicks);
+
         // Apply ChaosEngine INTERNAL_EVENT_EFFECT & INTERNAL_WRENCH_EFFECT targeting BESS / Substation / MV Feeders.
         bool injectPlantSensorGlitch = false;
+        var gridEventRng = input.Rng.DeriveSubstream("grid-event-duration");
         foreach (var ev in input.IncomingEvents.Where(e =>
             e.Tick == input.Tick
             && e.Metadata is not null
@@ -726,6 +765,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     double fleetRated = input.ReadOnlyWorld.TurbineFleet.Turbines.Sum(static t => t.RatedPowerMw);
                     nextAgcCap = Math.Round(Math.Max(2.0, fleetRated * 0.40), 2);
+                    nextAgcCurtailmentTicks = (int)gridEventRng.NextRange(240, 481);
                 }
                 else if (string.Equals(eid, "substation-xfmr-cooling-dga-creep", StringComparison.OrdinalIgnoreCase))
                 {
@@ -739,6 +779,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     bool isPsps = string.Equals(eid, "utility-psps-blackout", StringComparison.OrdinalIgnoreCase);
                     nextUtilityBlackout = true;
+                    nextUtilityBlackoutTicks = isPsps
+                        ? (int)gridEventRng.NextRange(480, 1441)
+                        : (int)gridEventRng.NextRange(180, 841);
+                    int subBlkIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                    if (subBlkIdx >= 0)
+                    {
+                        assets[subBlkIdx] = assets[subBlkIdx] with { BreakerClosed = false };
+                    }
                     emitted.Add(new EventEnvelope(
                         EventId: $"grid-blk-{eid}-t{input.Tick}",
                         Tick: input.Tick,
@@ -1288,6 +1336,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     {
                         // Already cranking/synchronizing — keep active spool-up running cleanly.
                     }
+                    else if (nextDieselMode == AuxUnitOperatingMode.IDLE_OFF)
+                    {
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.PLANT_BESS_GRID,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            "GEN-001 is in IDLE_OFF. Set GEN-001 to AUTO_STANDBY or START_RUN before black-start."));
+                    }
                     else if (TryStartDieselGenerator("manual transfer"))
                     {
                         nextDieselSpoolUpTicks = 3;
@@ -1527,6 +1584,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         break;
                     case "FORCE_GRID_BLACKOUT":
                         nextUtilityBlackout = true;
+                        nextUtilityBlackoutTicks = 0;
                         nextRampInActive = false;
                         nextRampInTicks = 0;
                         // BL-067: Match real utility blackouts (UtilityBlackoutActive + open SUB-001) without setting sticky EMERGENCY_PLANT_TRIP.
@@ -1586,6 +1644,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         break;
                     case "RESTORE_GRID":
                         nextUtilityBlackout = false;
+                        nextUtilityBlackoutTicks = 0;
+                        nextAgcCurtailmentTicks = 0;
                         posture = PlantPosture.NORMAL_AUTO_DISPATCH;
                         targetPosture = null;
                         postureTicksRemaining = 0;
@@ -1604,6 +1664,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         }
                         break;
                     case "SET_AGC_CURTAILMENT_CAP":
+                        nextAgcCurtailmentTicks = 0;
                         if (cmd.Payload.TryGetValue("value", out var rawAgc)
                             && double.TryParse(rawAgc, CultureInfo.InvariantCulture, out double parsedAgc)
                             && parsedAgc >= 0.0)
@@ -2671,7 +2732,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && nextDieselSpoolUpTicks == 0
                 && nextDieselAtsStartDelayTicks > 0
                 && nextAtsMode == AtsTransferMode.AUTO
-                && nextIsDieselBuilt)
+                && nextIsDieselBuilt
+                && nextDieselMode != AuxUnitOperatingMode.IDLE_OFF)
             {
                 nextDieselAtsStartDelayTicks = Math.Max(0, nextDieselAtsStartDelayTicks - Math.Max(1, input.SimulatedMinutesPerTick));
                 if (nextDieselAtsStartDelayTicks <= 0)
@@ -2728,7 +2790,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 input.Tick, tickHours, dieselBurnScale, emitted,
                 ref nextDieselMode, ref nextDieselOutputV,
                 ref nextDieselFuelPct, ref nextDieselTotalHours,
-                ref nextDieselServiceHours, ref nextDieselHealthPct, ref nextDieselLifespanPct);
+                ref nextDieselServiceHours, ref nextDieselHealthPct, ref nextDieselLifespanPct,
+                ref nextDieselLocked);
         }
 
         // BL-116 / BL-133: Starting battery lifecycle — paused only while GEN-001 is unbuilt.
@@ -2754,86 +2817,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
         double cRate = activeBessCycledMw / Math.Max(1.0, bessCapacityMwh);
         double ambientC = input.ReadOnlyWorld.WeatherSite.AmbientTempC;
-        if (nextBessCapacityMwh > 0.01)
-        {
-            if (nextHvacFaulted)
-            {
-                double heatRisePerTick = (0.35 + (cRate * 1.4) + Math.Max(0.0, (ambientC - 25.0) * 0.03)) * (input.SimulatedMinutesPerTick);
-                nextRackTempC = Math.Min(82.0, Math.Round(nextRackTempC + heatRisePerTick, 2));
-            }
-            else
-            {
-                double targetRackC = Math.Clamp(23.5 + ComputeBessChillerOffsetC(currentUpgrades) + (cRate * 8.0) + Math.Max(0.0, (ambientC - 32.0) * 0.25), 16.0, 42.0);
-                nextRackTempC = Math.Round(nextRackTempC + ((targetRackC - nextRackTempC) * 0.15), 2);
-                if (nextRackTempC < 44.0)
-                {
-                    nextThermalLockout = false;
-                }
-            }
-
-            // Container-level HVAC runaway escalation drives extreme temperature lockout/off-gas/fire,
-            // while individual rack cell health & 20% capacity fade are computed per-rack via thermal-inrush cycle aging below.
-
-            if (nextRackTempC >= 55.0 && !nextThermalLockout)
-            {
-                nextThermalLockout = true;
-                bessMode = BessPcsMode.IDLE;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-therm-lock-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_THERMAL_LOCKOUT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-301",
-                    Summary: $"BES-001: BMS thermal lockout engaged at {nextRackTempC:F1} °C. PCS forced IDLE.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
-            }
-
-            if (nextRackTempC >= 65.0 && !nextOffGasDetected)
-            {
-                nextOffGasDetected = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-offgas-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_OFFGAS_DETECTED",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-401",
-                    Summary: $"BES-001: LFP battery off-gas (H2/CO) detected at {nextRackTempC:F1} °C.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Off-Gas Detector (BES-001-RTU-SAFE)" }));
-            }
-
-            if (nextRackTempC >= 74.0)
-            {
-                int bessIdx = assets.FindIndex(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
-                if (bessIdx >= 0 && !assets[bessIdx].FireActive)
-                {
-                    assets[bessIdx] = assets[bessIdx] with { FireActive = true, Faulted = true, BreakerClosed = false };
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"bess-fire-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "BES-001",
-                        EventType: "BESS_THERMAL_FIRE",
-                        Severity: AlarmSeverity.EMERGENCY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "FIRE-402",
-                        Summary: "BES-001: Container thermal runaway fire detected.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Safety RTU (BES-001-RTU-SAFE)" }));
-                }
-            }
-        }
-        else
-        {
-            nextHvacFaulted = false;
-            nextThermalLockout = false;
-            nextOffGasDetected = false;
-            nextRackTempC = Math.Clamp(ambientC, 15.0, 30.0);
-        }
+        AdvanceBessContainerThermalAndSafety(
+            input.Tick, input.SimulatedMinutesPerTick, nextBessCapacityMwh, cRate, ambientC,
+            currentUpgrades, assets, emitted,
+            ref bessMode, ref nextRackTempC, ref nextHvacFaulted, ref nextThermalLockout, ref nextOffGasDetected);
 
         // Settle all work-order maintenance costs, construction CapEx, staging cancellation fees, compliance/regulatory fines,
         // LOTO breach fines, aborted-work penalties, municipal authority fines, and BL-024 security losses/forensic recoveries
@@ -2844,11 +2831,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double securityForensicRecoveryUsd = 0.0;
         foreach (var ev in input.IncomingEvents)
         {
-            long expectedEventTick = ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY
-                ? input.Tick - 1
-                : input.Tick;
-            if (ev.Tick != expectedEventTick
-                || ev.Metadata is null
+            if (ev.Metadata is null
                 || !ev.Metadata.TryGetValue("costUsd", out string? rawCost)
                 || !double.TryParse(rawCost, CultureInfo.InvariantCulture, out double cost)
                 || cost <= 0.0)
@@ -2888,8 +2871,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
         foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "SECURITY_FORENSIC_RECOVERY"))
         {
-            if (ev.Tick == input.Tick
-                && ev.Metadata is not null
+            if (ev.Metadata is not null
                 && ev.Metadata.TryGetValue("recoveryUsd", out string? rawRec)
                 && double.TryParse(rawRec, CultureInfo.InvariantCulture, out double rec))
             {
@@ -3081,7 +3063,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ThermalLoopState: thermalLoopOut.State,
             ThermalLoopBaselineTempC: thermalLoopOut.TargetBaselineTempC,
             ThermalLoopCoolantFlowPct: thermalLoopOut.CoolantFlowPct,
-            HasSubTxOnafCooling: hasSubTxOnafCooling));
+            HasSubTxOnafCooling: hasSubTxOnafCooling,
+            NextSubstationTier: nextSubstationTier,
+            NextOffGasDetected: nextOffGasDetected,
+            BessFireExtinguishedThisTick: bessFireExtinguishedThisTick));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -3182,6 +3167,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             BessThermalLockoutActive = nextThermalLockout,
             BessOffGasDetected = nextOffGasDetected,
             UtilityBlackoutActive = nextUtilityBlackout,
+            UtilityBlackoutTicksRemaining = nextUtilityBlackoutTicks,
+            AgcCurtailmentEventTicksRemaining = nextAgcCurtailmentTicks,
             DieselFuelReservePct = nextDieselFuelPct,
             DieselTankCapacityGal = dieselTankCapGal,
             DieselTotalRuntimeHours = nextDieselTotalHours,

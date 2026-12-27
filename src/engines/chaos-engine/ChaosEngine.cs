@@ -383,15 +383,13 @@ public sealed class ChaosEngine : ISimulationEngine
                 nextPublicSentiment = Math.Clamp(nextPublicSentiment + delta, 0.0, 100.0);
             }
         }
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.Tick == input.Tick - 1
-            && e.EventType is "COMPLIANCE_FINE_LEVIED" or "LOTO_BREACH_EMERGENCY" or "SHADOW_FLICKER_PERMIT_FINE"))
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.EventType is "COMPLIANCE_FINE_LEVIED" or "LOTO_BREACH_EMERGENCY" or "SHADOW_FLICKER_PERMIT_FINE"))
         {
             nextPublicSentiment = Math.Clamp(nextPublicSentiment - (4.5 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
         }
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.Tick == input.Tick - 1
-            && e.EventType == "NIGHTTIME_ACOUSTIC_BREACH"))
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.EventType == "NIGHTTIME_ACOUSTIC_BREACH"))
         {
             nextPublicSentiment = Math.Clamp(nextPublicSentiment - (1.8 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
         }
@@ -1352,10 +1350,21 @@ public sealed class ChaosEngine : ISimulationEngine
         bool isNuisanceTelemetryWrench = IsNuisanceTelemetryWrenchCategory(wrench.Category);
         int existingIdx = wrenchHistory.FindIndex(h => string.Equals(h.WrenchId, wrench.WrenchId, StringComparison.OrdinalIgnoreCase));
 
+        IReadOnlyList<TurbineUnitState> eligibleTurbines = string.Equals(wrench.Category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase)
+            ? turbines.Where(static t => !t.LotoLocked).ToList()
+            : turbines;
+        if (string.Equals(wrench.TargetSelection, "RANDOM_ACTIVE_TURBINE", StringComparison.Ordinal)
+            && string.Equals(wrench.Category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(explicitTargetId)
+            && eligibleTurbines.Count == 0)
+        {
+            return;
+        }
+
         string targetId = !string.IsNullOrWhiteSpace(explicitTargetId)
             ? explicitTargetId
-            : (wrench.TargetSelection == "RANDOM_ACTIVE_TURBINE" && turbines.Count > 0
-                ? turbines[(int)(wrenchRng.NextUnitDouble() * turbines.Count) % turbines.Count].TurbineId
+            : (wrench.TargetSelection == "RANDOM_ACTIVE_TURBINE" && eligibleTurbines.Count > 0
+                ? eligibleTurbines[(int)(wrenchRng.NextUnitDouble() * eligibleTurbines.Count) % eligibleTurbines.Count].TurbineId
                 : wrench.OtHierarchyMapping.Tier2HostTarget);
 
         int effectiveCooldownDays = isNuisanceTelemetryWrench

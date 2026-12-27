@@ -1410,7 +1410,9 @@ public sealed record PlantBessGridState(
     bool BessThermalAutoPaused = false,
     bool BessColdChargeLockoutActive = false,
     BessThermalLoopState BessThermalLoopState = BessThermalLoopState.STANDBY,
-    double BessThermalLoopLoadKw = 0.0)
+    double BessThermalLoopLoadKw = 0.0,
+    int UtilityBlackoutTicksRemaining = 0,
+    int AgcCurtailmentEventTicksRemaining = 0)
 {
     [JsonIgnore]
     public double SystemAvgTempC

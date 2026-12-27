@@ -55,9 +55,12 @@ public sealed partial class WorkFleetEmergencyEngine
             || anyForcedOrTamperPacs
             || (wo.EmergencyRole == EmergencyUnitRole.POLICE_INVESTIGATIVE && anyPendingForensics);
 
+        bool bessOffGasActive = world.PlantBessGrid.BessOffGasDetected
+            && (targetElec is null || string.Equals(targetElec.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+
         return wo.EmergencyAgency switch
         {
-            EmergencyAgencyType.FIRE => anyTurbineFire || anyElecFire || activeWildfire || anySecurityRequiresFire || (targetTurbine?.SafeTelemetry.SmokeDetected == true),
+            EmergencyAgencyType.FIRE => anyTurbineFire || anyElecFire || bessOffGasActive || activeWildfire || anySecurityRequiresFire || (targetTurbine?.SafeTelemetry.SmokeDetected == true),
             EmergencyAgencyType.EMS => anyTurbineFire || anyElecFire || anyCatastrophic || activeRescueNeeded || anySecurityRequiresEms,
             EmergencyAgencyType.SAR => anyTurbineFire || anyCatastrophic || activeWildfire || activeRescueNeeded || extremeFlood || anySecurityRequiresEms,
             EmergencyAgencyType.POLICE => policeQualifies,
@@ -516,11 +519,8 @@ public sealed partial class WorkFleetEmergencyEngine
         string? targetId)
     {
         if (string.IsNullOrWhiteSpace(targetId)) return null;
-        if (targetId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase))
-        {
-            return electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
-        }
-        return electricalAssets.FirstOrDefault(a => string.Equals(a.AssetId, targetId, StringComparison.OrdinalIgnoreCase));
+        string normalized = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(targetId);
+        return electricalAssets.FirstOrDefault(a => string.Equals(a.AssetId, normalized, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsLocationLotoReady(
@@ -539,7 +539,7 @@ public sealed partial class WorkFleetEmergencyEngine
             bool lotoOk = targetElec is not null && targetElec.LotoLocked && !targetElec.BreakerClosed;
             if (!lotoOk) return false;
 
-            if (plantBessGrid is not null && string.Equals(wo.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase))
+            if (plantBessGrid is not null && ElectricalAssetTargetNormalizer.IsBessPowerTarget(wo.TargetEntityId))
             {
                 var besAux = plantBessGrid.ElectricalAssets?.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
                 if (besAux is not null && (!besAux.LotoLocked || besAux.BreakerClosed))
@@ -1191,12 +1191,12 @@ public sealed partial class WorkFleetEmergencyEngine
         switch (zoneKey)
         {
             case "MAIN_GATE":
-                if (active911.Any(o => TargetMatches(o.TargetEntityId, "GATE-MAIN", "MAIN-GATE", "PERIM", "PIER", "SITE-GATE", "PLANT")))
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "GAT-001", "FNC-001", "FNC-002", "GATE-MAIN", "MAIN-GATE", "PERIM", "PIER", "SITE-GATE", "PLANT")))
                 {
                     reason = "active 911 emergency response in Main Access area";
                     return true;
                 }
-                if (security.ShelterInPlaceActive || unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "MAIN", "GATE", "PERIM") || i.ShelterInPlaceActive))
+                if (security.ShelterInPlaceActive || unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "GAT-001", "FNC-", "MAIN", "GATE", "PERIM") || i.ShelterInPlaceActive))
                 {
                     reason = "active perimeter security incident or lockdown";
                     return true;
@@ -1204,12 +1204,12 @@ public sealed partial class WorkFleetEmergencyEngine
                 break;
 
             case "ADMIN_BUILDING":
-                if (active911.Any(o => TargetMatches(o.TargetEntityId, "ADMIN", "OPS", "CTRL", "OFFICE")))
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "ADM-001", "BAY-001", "ADMIN", "OPS", "CTRL", "OFFICE")))
                 {
                     reason = "active 911 emergency response at Administrative Building";
                     return true;
                 }
-                if (security.ShelterInPlaceActive || unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "ADMIN", "OPS", "CTRL")))
+                if (security.ShelterInPlaceActive || unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "ADM-001", "BAY-001", "ADMIN", "OPS", "CTRL")))
                 {
                     reason = "active security incident at Administrative Building";
                     return true;
@@ -1222,9 +1222,10 @@ public sealed partial class WorkFleetEmergencyEngine
                     reason = "active 911 emergency response at Central Switchyard";
                     return true;
                 }
-                if (elecAssets.Any(a => a.AssetId.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase) && (a.FireActive || a.EmergencyLockout)))
+                // Step 8 gates strictly on active life-safety hazards; contained post-trip lockouts remain isolated until post-SYS-ARM repairs.
+                if (elecAssets.Any(a => a.AssetId.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase) && a.FireActive))
                 {
-                    reason = "active fire or emergency lockout at Central Switchyard";
+                    reason = "active fire at Central Switchyard";
                     return true;
                 }
                 if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "SUB", "SWITCH") || TargetMatches(i.TargetEntityId, "SUB-")))
@@ -1241,10 +1242,9 @@ public sealed partial class WorkFleetEmergencyEngine
                     return true;
                 }
                 if (world.PlantBessGrid.BessOffGasDetected
-                    || world.PlantBessGrid.BessThermalLockoutActive
-                    || elecAssets.Any(a => a.AssetId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase) && (a.FireActive || a.EmergencyLockout)))
+                    || elecAssets.Any(a => a.AssetId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase) && a.FireActive))
                 {
-                    reason = "active BESS fire, off-gas, or thermal safety lockout";
+                    reason = "active BESS fire or off-gas hazard";
                     return true;
                 }
                 if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "BES") || TargetMatches(i.TargetEntityId, "BES-")))
@@ -1260,9 +1260,9 @@ public sealed partial class WorkFleetEmergencyEngine
                     reason = "active 911 emergency response on Collector Feeders";
                     return true;
                 }
-                if (elecAssets.Any(a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) && (a.FireActive || a.EmergencyLockout)))
+                if (elecAssets.Any(a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) && a.FireActive))
                 {
-                    reason = "active collector feeder fire or emergency lockout";
+                    reason = "active collector feeder fire";
                     return true;
                 }
                 break;
@@ -1273,9 +1273,9 @@ public sealed partial class WorkFleetEmergencyEngine
                     reason = "active 911 emergency response in Wind Turbine Field";
                     return true;
                 }
-                if (world.TurbineFleet.Turbines.Any(static t => t.NacelleFireActive || t.CatastrophicFailure))
+                if (world.TurbineFleet.Turbines.Any(static t => t.NacelleFireActive))
                 {
-                    reason = "active turbine nacelle fire or catastrophic structural failure";
+                    reason = "active turbine nacelle fire";
                     return true;
                 }
                 if (unresolvedIncidents.Any(i => TargetMatches(i.TargetEntityId, "TUR-")))
@@ -1286,12 +1286,12 @@ public sealed partial class WorkFleetEmergencyEngine
                 break;
 
             case "AUXILIARY_GATE":
-                if (active911.Any(o => TargetMatches(o.TargetEntityId, "GATE-AUX", "AUX", "HELIDECK")))
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "GAT-002", "GATE-AUX", "HELIDECK", "REAR")))
                 {
                     reason = "active 911 emergency response at Auxiliary Access Gate";
                     return true;
                 }
-                if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "AUX", "HELIDECK", "REAR")))
+                if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "GAT-002", "GATE-AUX", "HELIDECK", "REAR")))
                 {
                     reason = "active security incident at Auxiliary Access Gate";
                     return true;

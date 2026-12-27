@@ -302,10 +302,12 @@ public sealed class BessConstructionAndDegradationTests
         Assert.True(rack2Eol.IsEolIsolated);
         Assert.Equal(3.0, orch.CurrentState.PlantBessGrid.BessRatedPowerMw, 2); // Only 3 active racks (BES-102 isolated offline!)
 
-        // Isolate BES-001 + engage LOTO, then dispatch ec-bess-rack-cell-refresh on BES-102 (racks already <= 45% SoC)!
+        // Isolate BES-001 + BES-AUX and engage dual LOTO, then dispatch ec-bess-rack-cell-refresh on BES-102 (racks already <= 45% SoC)!
         orch.EnqueueCommand(new CommandEnvelope("iso-rfrh", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("iso-aux-rfrh", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("loto-rfrh", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("loto-aux-rfrh", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         await orch.StepTickAsync();
 
         // Ensure BES-102 SoC is <= 45% before dispatching refresh

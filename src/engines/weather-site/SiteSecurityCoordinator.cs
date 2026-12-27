@@ -501,6 +501,27 @@ internal static class SiteSecurityCoordinator
                         clearedAny = true;
                     }
 
+                    // Also emit POLICE_SECURITY_CLEARED when Police sweeps lingering tamper/door-forced/intrusion lockouts
+                    // left behind by already-resolved incidents (e.g., ARSON, THEFT, VANDALISM, SABOTAGE_SUBTERFUGE).
+                    if (!clearedAny)
+                    {
+                        var subTelNow = input.ReadOnlyWorld.PlantBessGrid.SafeSubstationTelemetry;
+                        bool anyLingeringPlantTamper = subTelNow.SubstationSecurityStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.DOOR_FORCED or SecuritySensorStatus.DOOR_HELD_OPEN
+                            || subTelNow.BessSecurityStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.DOOR_FORCED or SecuritySensorStatus.DOOR_HELD_OPEN
+                            || subTelNow.SubstationThermalCamStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.DOOR_FORCED
+                            || subTelNow.BessThermalCamStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.DOOR_FORCED
+                            || subTelNow.SubstationOtIdsStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.MOTION_ALERT
+                            || subTelNow.BessOtIdsStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.MOTION_ALERT;
+                        bool anyLingeringTurbineLockout = input.ReadOnlyWorld.TurbineFleet.Turbines.Any(static t =>
+                            t.SecurityIntrusionLockout
+                            || t.SafeSecurityPacs.IntrusionLockoutActive
+                            || t.SafeSecurityPacs.SecurityStatus is SecuritySensorStatus.TAMPER or SecuritySensorStatus.DOOR_FORCED or SecuritySensorStatus.DOOR_HELD_OPEN);
+                        if (anyLingeringPlantTamper || anyLingeringTurbineLockout)
+                        {
+                            clearedAny = true;
+                        }
+                    }
+
                     if (clearedAny)
                     {
                         string roleCode = clearedSailboat ? "USCG-102" : (clearedHunter || isK9 ? "POL-102" : "POL-101");
@@ -742,14 +763,14 @@ internal static class SiteSecurityCoordinator
                 continue;
             }
 
-            // Stage transition: PROBE -> TRESPASS at tick 5
-            if (stage == SecurityIncidentStage.PROBE && elapsed >= 5)
+            // Stage transition: PROBE -> TRESPASS at tick 8
+            if (stage == SecurityIncidentStage.PROBE && elapsed >= 8)
             {
                 stage = SecurityIncidentStage.TRESPASS;
                 EmitEscalationBreachAlarm(inc, input.Tick, sensorHealthById, isOffshore, emitted);
             }
-            // Stage transition: TRESPASS -> SABOTAGE_RISK / 9-Outcome Resolution at tick 12 if Police did not intervene
-            else if (stage == SecurityIncidentStage.TRESPASS && elapsed >= 12)
+            // Stage transition: TRESPASS -> SABOTAGE_RISK / 9-Outcome Resolution at tick 24 if Police did not intervene
+            else if (stage == SecurityIncidentStage.TRESPASS && elapsed >= 24)
             {
                 inc = ResolveUnaddressedIntrusionOutcome(inc, input.Tick, sensorHealthById, rng, emitted);
                 incidents[i] = inc with { ElapsedTicks = elapsed };
@@ -955,7 +976,7 @@ internal static class SiteSecurityCoordinator
                     TargetEntityId: "ADM-001",
                     Stage: SecurityIncidentStage.TRESPASS,
                     StartedAtTick: tick,
-                    ElapsedTicks: 5,
+                    ElapsedTicks: 6,
                     Unresolved: true));
                 if (glassOnline)
                 {
@@ -974,7 +995,7 @@ internal static class SiteSecurityCoordinator
             TargetEntityId: "ADM-001",
             Stage: SecurityIncidentStage.TRESPASS,
             StartedAtTick: tick,
-            ElapsedTicks: 5,
+            ElapsedTicks: 6,
             Unresolved: true));
 
         if (pacsOnline)

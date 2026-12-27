@@ -269,4 +269,289 @@ public sealed partial class PlantBessGridEngine
 
         return (plannedWindMw, plannedGridMw);
     }
+
+    private static bool IsNonRepairPlantTemplate(string? templateId, string? workType)
+    {
+        if (!string.IsNullOrWhiteSpace(templateId))
+        {
+            if (templateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase)
+                || templateId.StartsWith("pw-sensor-", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(templateId, "pw-electrical-yard-inspection", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(templateId, "pw-routine-compliance", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(templateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(templateId, "pw-plant-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return string.Equals(workType, nameof(WorkOrderType.LONGEVITY_INSPECTION), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(workType, nameof(WorkOrderType.ROUTINE_COMPLIANCE), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void ApplyBessFireSuppressionQuench(
+        double ambientTempC,
+        List<BessRackTelemetry> workingRacks,
+        ref bool nextOffGasDetected,
+        ref bool nextThermalLockout,
+        ref double nextRackTempC)
+    {
+        double quenchTempC = Math.Round(Math.Clamp(Math.Max(34.0, ambientTempC + 8.0), 22.0, 44.0), 1);
+        nextOffGasDetected = false;
+        nextThermalLockout = true;
+        nextRackTempC = Math.Min(nextRackTempC, quenchTempC);
+        for (int ri = 0; ri < workingRacks.Count; ri++)
+        {
+            var rk = workingRacks[ri];
+            if (rk.RackTempC > quenchTempC || rk.MaxTempC > quenchTempC)
+            {
+                workingRacks[ri] = rk with
+                {
+                    RackTempC = Math.Min(rk.RackTempC, quenchTempC),
+                    MinTempC = Math.Min(rk.MinTempC, Math.Round(quenchTempC - 1.4, 1)),
+                    MaxTempC = Math.Min(rk.MaxTempC, quenchTempC)
+                };
+            }
+        }
+    }
+
+    private static void ApplyBessWorkOrderFaultClearing(
+        IReadOnlyList<EventEnvelope> incomingEvents,
+        List<BessRackTelemetry> workingRacks,
+        ref bool nextHvacFaulted,
+        ref bool nextThermalLockout,
+        ref bool nextOffGasDetected,
+        ref double nextRackTempC)
+    {
+        bool cleared = incomingEvents.Any(static ev =>
+        {
+            if (ev.EventType != "WORK_ORDER_COMPLETED"
+                || !ElectricalAssetTargetNormalizer.IsBessPowerTarget(ev.TargetEntityId))
+            {
+                return false;
+            }
+
+            string? tpl = null;
+            string? wt = null;
+            string? sub = null;
+            if (ev.Metadata is not null)
+            {
+                ev.Metadata.TryGetValue("templateId", out tpl);
+                ev.Metadata.TryGetValue("workType", out wt);
+                ev.Metadata.TryGetValue("repairedSubsystem", out sub);
+            }
+
+            if (IsNonRepairPlantTemplate(tpl, wt))
+            {
+                return false;
+            }
+
+            return string.IsNullOrWhiteSpace(tpl)
+                || string.Equals(tpl, "ec-bess-oem-service", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(tpl, "pw-electrical-preventive-service", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(sub, nameof(WorkOrderSubsystem.BESS_PCS), StringComparison.OrdinalIgnoreCase);
+        });
+
+        if (!cleared)
+        {
+            return;
+        }
+
+        nextHvacFaulted = false;
+        nextThermalLockout = false;
+        nextOffGasDetected = false;
+        nextRackTempC = Math.Min(nextRackTempC, 26.0);
+        for (int ri = 0; ri < workingRacks.Count; ri++)
+        {
+            var rk = workingRacks[ri];
+            if (rk.RackTempC > 28.0 || rk.MaxTempC > 28.0)
+            {
+                workingRacks[ri] = rk with
+                {
+                    RackTempC = Math.Min(rk.RackTempC, 26.0),
+                    MinTempC = Math.Min(rk.MinTempC, 24.6),
+                    MaxTempC = Math.Min(rk.MaxTempC, 27.4)
+                };
+            }
+        }
+    }
+
+    private static void AdvanceTimedGridAndAgcEvents(
+        long tick,
+        int simulatedMinutesPerTick,
+        List<EventEnvelope> emitted,
+        ref bool nextUtilityBlackout,
+        ref int nextUtilityBlackoutTicks,
+        ref double? nextAgcCap,
+        ref int nextAgcCurtailmentTicks)
+    {
+        int stepMinutes = Math.Max(1, simulatedMinutesPerTick);
+        if (nextUtilityBlackout && nextUtilityBlackoutTicks > 0)
+        {
+            nextUtilityBlackoutTicks = Math.Max(0, nextUtilityBlackoutTicks - stepMinutes);
+            if (nextUtilityBlackoutTicks == 0)
+            {
+                nextUtilityBlackout = false;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"grid-restored-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "UTILITY_GRID_RESTORED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "GRID-112",
+                    Summary: "138 kV utility transmission voltage restored. Substation POI breaker ready for synchronization and reclose.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-IED-POI",
+                        ["sensorId"] = "SUB-001-POI-SYNC",
+                        ["sensorSource"] = "POI ANSI 25 Synchroscope (SUB-001-IED-POI)"
+                    }));
+            }
+        }
+
+        if (nextAgcCap.HasValue && nextAgcCurtailmentTicks > 0)
+        {
+            nextAgcCurtailmentTicks = Math.Max(0, nextAgcCurtailmentTicks - stepMinutes);
+            if (nextAgcCurtailmentTicks == 0)
+            {
+                nextAgcCap = null;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"grid-agc-ended-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "ISO_AGC_CURTAILMENT_ENDED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "GRID-114",
+                    Summary: "SYSOP: Utility ISO curtailment order lifted. Full 138 kV export capacity restored.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-IED-POI",
+                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
+                    }));
+            }
+        }
+    }
+
+    private static void AdvanceBessContainerThermalAndSafety(
+        long tick,
+        int simulatedMinutesPerTick,
+        double nextBessCapacityMwh,
+        double cRate,
+        double ambientC,
+        IReadOnlyList<string> currentUpgrades,
+        List<ElectricalAssetState> assets,
+        List<EventEnvelope> emitted,
+        ref BessPcsMode bessMode,
+        ref double nextRackTempC,
+        ref bool nextHvacFaulted,
+        ref bool nextThermalLockout,
+        ref bool nextOffGasDetected)
+    {
+        if (nextBessCapacityMwh <= 0.01)
+        {
+            nextHvacFaulted = false;
+            nextThermalLockout = false;
+            nextOffGasDetected = false;
+            nextRackTempC = Math.Clamp(ambientC, 15.0, 30.0);
+            return;
+        }
+
+        var bessAssetNow = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+        bool bessIsolatedNow = bessAssetNow is null || !bessAssetNow.BreakerClosed || bessAssetNow.LotoLocked || bessAssetNow.Faulted || bessAssetNow.EmergencyLockout;
+        bool bessFireActiveNow = bessAssetNow?.FireActive == true;
+        bool bessNotCycling = bessMode is BessPcsMode.IDLE or BessPcsMode.FAULT_ISOLATED;
+        if (nextHvacFaulted)
+        {
+            double coolAlpha = Math.Clamp(1.0 - Math.Pow(1.0 - 0.05, Math.Max(1, simulatedMinutesPerTick)), 0.05, 0.50);
+            if (bessIsolatedNow && bessNotCycling && !bessFireActiveNow)
+            {
+                double coolTargetC = Math.Clamp(ambientC + 4.0, 18.0, 42.0);
+                nextRackTempC = Math.Round(nextRackTempC + ((coolTargetC - nextRackTempC) * coolAlpha), 2);
+            }
+            else if (bessNotCycling && !bessFireActiveNow)
+            {
+                if (nextRackTempC < 55.0)
+                {
+                    double holdTargetC = Math.Clamp(Math.Max(ambientC + 8.0, 38.0), 24.0, 46.0);
+                    nextRackTempC = Math.Round(nextRackTempC + ((holdTargetC - nextRackTempC) * coolAlpha), 2);
+                }
+                else
+                {
+                    double slowRisePerTick = (0.25 + Math.Max(0.0, (ambientC - 25.0) * 0.02)) * simulatedMinutesPerTick;
+                    nextRackTempC = Math.Min(82.0, Math.Round(nextRackTempC + slowRisePerTick, 2));
+                }
+            }
+            else
+            {
+                double heatRisePerTick = (0.35 + (cRate * 1.4) + Math.Max(0.0, (ambientC - 25.0) * 0.03)) * simulatedMinutesPerTick;
+                nextRackTempC = Math.Min(82.0, Math.Round(nextRackTempC + heatRisePerTick, 2));
+            }
+        }
+        else
+        {
+            double targetRackC = Math.Clamp(23.5 + ComputeBessChillerOffsetC(currentUpgrades) + (cRate * 8.0) + Math.Max(0.0, (ambientC - 32.0) * 0.25), 16.0, 42.0);
+            nextRackTempC = Math.Round(nextRackTempC + ((targetRackC - nextRackTempC) * 0.15), 2);
+            if (nextRackTempC < 44.0)
+            {
+                nextThermalLockout = false;
+            }
+        }
+
+        if (nextRackTempC >= 55.0 && !nextThermalLockout)
+        {
+            nextThermalLockout = true;
+            bessMode = BessPcsMode.IDLE;
+            emitted.Add(new EventEnvelope(
+                EventId: $"bess-therm-lock-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "BES-001",
+                EventType: "BESS_THERMAL_LOCKOUT",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BESS-301",
+                Summary: $"BES-001: BMS thermal lockout engaged at {nextRackTempC:F1} °C. PCS forced IDLE.",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+        }
+
+        if (nextRackTempC >= 65.0 && !nextOffGasDetected)
+        {
+            nextOffGasDetected = true;
+            emitted.Add(new EventEnvelope(
+                EventId: $"bess-offgas-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "BES-001",
+                EventType: "BESS_OFFGAS_DETECTED",
+                Severity: AlarmSeverity.EMERGENCY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BESS-401",
+                Summary: $"BES-001: LFP battery off-gas (H2/CO) detected at {nextRackTempC:F1} °C.",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Off-Gas Detector (BES-001-RTU-SAFE)" }));
+        }
+
+        if (nextRackTempC >= 74.0)
+        {
+            int bessIdx = assets.FindIndex(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+            if (bessIdx >= 0 && !assets[bessIdx].FireActive)
+            {
+                assets[bessIdx] = assets[bessIdx] with { FireActive = true, Faulted = true, BreakerClosed = false };
+                emitted.Add(new EventEnvelope(
+                    EventId: $"bess-fire-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "BES-001",
+                    EventType: "BESS_THERMAL_FIRE",
+                    Severity: AlarmSeverity.EMERGENCY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "FIRE-402",
+                    Summary: "BES-001: Container thermal runaway fire detected.",
+                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Safety RTU (BES-001-RTU-SAFE)" }));
+            }
+        }
+    }
 }
