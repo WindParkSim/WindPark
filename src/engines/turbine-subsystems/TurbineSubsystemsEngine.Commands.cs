@@ -280,8 +280,9 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 else if (string.Equals(eid, "yaw-brake-drag-heat-cascade", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
                 {
-                    // BL-006 Chain 1: Silent Yaw Brake Caliper Drag & Nacelle Heat Cascade
+                    // BL-006 Chain 1: Silent Yaw Brake Caliper Drag & Nacelle Heat Cascade (unified with BL-111 YawBrakeDragMultiplier)
                     current = current with { YawBrakeDragActive = true };
+                    internalState = internalState with { YawBrakeDragMultiplier = Math.Max(internalState.YawBrakeDragMultiplier, 2.5) };
                 }
                 else if (string.Equals(eid, "rime-icing-rotor-imbalance", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
                 {
@@ -1044,6 +1045,7 @@ public sealed partial class TurbineSubsystemsEngine
                         BrakeDiscTempC = Math.Max(22.0, weather.AmbientTempC + 12.0),
                         BrakeLastServiceDay = currentDay
                     };
+                    internalState = internalState with { YawBrakeDragMultiplier = 1.0 };
                     current = current with
                     {
                         YawBrakeDragActive = false,
@@ -1104,15 +1106,25 @@ public sealed partial class TurbineSubsystemsEngine
                             CableTwistTurns = 0.0,
                             YawWearPct = 0.0,
                             YawLastServiceDay = currentDay,
+                            YawBrakePadDepthMm = TurbineSensorDescriptors.YawBrakePadNominalDepthMm,
+                            YawBrakeLastServicedDay = currentDay,
                             SmokeDetected = false,
                             FireSuppressionArmed = true
                         };
-                        internalState = internalState with { YawBackupBatteryHealthPct = 100.0 };
+                        internalState = internalState with
+                        {
+                            YawBackupBatteryHealthPct = 100.0,
+                            YawMotorWearPct = 0.0,
+                            YawBrakeDragMultiplier = 1.0
+                        };
                         current = current with
                         {
                             NacelleFireActive = false,
                             YawTwistHangFault = false,
                             YawBrakeDragActive = false,
+                            YawBrakeDepletedLockout = false,
+                            YawMotorThermalLockout = false,
+                            YawMotorFailed = false,
                             StormBroadsideDamageActive = false,
                             YawBackupBatterySocPct = 100.0,
                             YawBackupBatteryLastTestedDay = currentDay,
