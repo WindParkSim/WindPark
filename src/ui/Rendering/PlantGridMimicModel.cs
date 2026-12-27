@@ -863,7 +863,7 @@ public static class PlantGridMimicModelBuilder
             {
                 rState = MimicBessRackVisualState.FAILED_EOL;
             }
-            else if (r.CellHealthWarnRaised || r.CellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct || r.MaxTempC >= 42.0)
+            else if (r.CellHealthWarnRaised || r.CellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct || r.MaxTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC)
             {
                 rState = MimicBessRackVisualState.WARNING;
             }

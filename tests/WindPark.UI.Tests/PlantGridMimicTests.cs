@@ -1374,4 +1374,18 @@ public sealed class PlantGridMimicTests
         Assert.True(derateModel.Substation.IsThermalWarning);
         Assert.Equal("XFMR THERMAL DERATE ACTIVE", derateModel.Substation.BannerOverrideText);
     }
+
+    [Fact]
+    public void PlantGridDiagramRenderer_BessSocAndUpsSeverity_AlignsWithCanonicalSensors()
+    {
+        Assert.Equal(SensorThresholdSeverity.ONLINE, PlantGridDiagramRenderer.ClassifyBessSocSeverity(20.0));
+        Assert.Equal(SensorThresholdSeverity.WARNING, PlantGridDiagramRenderer.ClassifyBessSocSeverity(19.9));
+        Assert.Equal(SensorThresholdSeverity.WARNING, PlantGridDiagramRenderer.ClassifyBessSocSeverity(10.0));
+        Assert.Equal(SensorThresholdSeverity.CRITICAL, PlantGridDiagramRenderer.ClassifyBessSocSeverity(9.9));
+
+        Assert.Equal(SensorThresholdSeverity.ONLINE, PlantGridDiagramRenderer.ClassifyUpsChargeSeverity(35.1));
+        Assert.Equal(SensorThresholdSeverity.WARNING, PlantGridDiagramRenderer.ClassifyUpsChargeSeverity(35.0));
+        Assert.Equal(SensorThresholdSeverity.WARNING, PlantGridDiagramRenderer.ClassifyUpsChargeSeverity(15.1));
+        Assert.Equal(SensorThresholdSeverity.CRITICAL, PlantGridDiagramRenderer.ClassifyUpsChargeSeverity(15.0));
+    }
 }

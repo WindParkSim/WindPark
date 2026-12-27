@@ -516,7 +516,8 @@ public sealed partial class PlantBessGridEngine
 
         bool xfmrOilTripped = prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilTripC
             && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilTripC;
-        bool xfmrDgaTripped = prevSubTel.MainXfmrDgaH2Ppm < 350.0 && nextDgaPpm >= 350.0;
+        bool xfmrDgaTripped = prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm
+            && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm;
         if (xfmrOilTripped || xfmrDgaTripped)
         {
             int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));

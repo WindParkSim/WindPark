@@ -732,6 +732,74 @@ public sealed class BessGridControlViewModelTests
         Assert.Equal(string.Empty, vm.HeroGenSubSuffix);
     }
 
+    [Fact]
+    public void SwitchyardAndThermalHeroes_AlignWithCanonicalUpsDieselAndRackTempSensorThresholds()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+        var p = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+        System.Windows.Media.Color nominalBorder = p.BorderMinor.Color;
+        System.Windows.Media.Color warnColor = p.AccentWarn.Color;
+        System.Windows.Media.Color critColor = p.AccentCrit.Color;
+        static System.Windows.Media.Color BrushColor(System.Windows.Media.Brush b) => Assert.IsType<System.Windows.Media.SolidColorBrush>(b).Color;
+
+        var basePlant = session.CurrentSnapshot.PlantBessGrid with
+        {
+            IsUpsBuilt = true,
+            IsDieselBuilt = true,
+            DieselStarterBatteryVoltageV = 26.4,
+            DieselFailedToStartLocked = false,
+            BessCapacityMwh = 16.0,
+            BessRatedPowerMw = 4.0,
+            BessHvacFaulted = false,
+            BessThermalAutoPaused = false,
+            BessThermalLockoutActive = false,
+            ElectricalAssets = DispatchPricingPolicy.CreateDefaultElectricalAssets()
+        };
+
+        void Apply(PlantBessGridState plant) =>
+            vm.RefreshFromSnapshot(session.CurrentSnapshot with { PlantBessGrid = plant });
+
+        // UPS SoC: > 35% nominal, <= 35% warning, <= 15% critical.
+        Apply(basePlant with { UpsChargePct = 36.0 });
+        Assert.Equal(nominalBorder, BrushColor(vm.HeroUpsBorderBrush));
+        Apply(basePlant with { UpsChargePct = 35.0 });
+        Assert.Equal(warnColor, BrushColor(vm.HeroUpsBorderBrush));
+        Apply(basePlant with { UpsChargePct = 15.0 });
+        Assert.Equal(critColor, BrushColor(vm.HeroUpsBorderBrush));
+
+        // Diesel Fuel: > 30% nominal, <= 30% warning, <= 12% critical.
+        Apply(basePlant with { DieselFuelReservePct = 31.0 });
+        Assert.Equal(nominalBorder, BrushColor(vm.HeroGenBorderBrush));
+        Apply(basePlant with { DieselFuelReservePct = 30.0 });
+        Assert.Equal(warnColor, BrushColor(vm.HeroGenBorderBrush));
+        Apply(basePlant with { DieselFuelReservePct = 12.0 });
+        Assert.Equal(critColor, BrushColor(vm.HeroGenBorderBrush));
+
+        // BESS Peak Rack Temp: < 42.0 C nominal, >= 42.0 C warning.
+        var rackTemplate = new BessRackTelemetry(
+            RackId: "BES-101",
+            NominalPowerMw: 1.0,
+            NominalCapacityKwh: 4000.0,
+            EffectiveCapacityKwh: 4000.0,
+            StoredEnergyKwh: 2000.0,
+            RackSocPct: 50.0,
+            MaxTempC: 41.5);
+        Apply(basePlant with
+        {
+            BessRackTempC = 41.5,
+            BessSubstationTelemetry = basePlant.SafeSubstationTelemetry with { BessRacks = [rackTemplate] }
+        });
+        Assert.Equal(nominalBorder, BrushColor(vm.BessHeroThermalBorderBrush));
+
+        Apply(basePlant with
+        {
+            BessRackTempC = 42.0,
+            BessSubstationTelemetry = basePlant.SafeSubstationTelemetry with { BessRacks = [rackTemplate with { MaxTempC = 42.0 }] }
+        });
+        Assert.Equal(warnColor, BrushColor(vm.BessHeroThermalBorderBrush));
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();

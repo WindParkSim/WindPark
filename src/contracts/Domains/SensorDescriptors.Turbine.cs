@@ -104,14 +104,15 @@ public static class TurbineSensorDescriptors
     public const double StatorTempCriticalC = 105.0;
     public const double ConverterTempWarningC = 78.0;
     public const double ConverterTempCriticalC = 95.0;
+    public const double ConverterTempTripC = 96.0;
     public const double NacelleAmbientTempWarningC = 45.0;
     public const double NacelleAmbientTempCriticalC = 65.0;
     public const double PitchAsymmetryWarningDeg = 1.5;
     public const double PitchAsymmetryCriticalDeg = 3.0;
     public const double PitchReserveWarningPct = 75.0;
     public const double PitchReserveCriticalPct = 55.0;
-    public const double BladeIceWarningPct = 25.0;
-    public const double BladeIceCriticalPct = 60.0;
+    public const double BladeIceWarningPct = 20.0;
+    public const double BladeIceCriticalPct = 45.0;
     public const double IntakeFilterWarningPa = 220.0;
     public const double IntakeFilterCriticalPa = 340.0;
     public const double RuntimeServiceWarningHours = 720.0;
@@ -1557,8 +1558,8 @@ public static class TurbineSensorDescriptors
             ReadValue = static (unit, _) => unit.BladeIceAccumulationPct,
             OemAlerts =
             [
-                new("ICE-201", AlarmSeverity.WARNING, ">= 25 %", "Blade ice accretion warning threshold reached"),
-                new("ICE-401", AlarmSeverity.CRITICAL, ">= 60 %", "Blade ice accretion critical threshold reached")
+                new("ICE-201", AlarmSeverity.WARNING, ">= 20 %", "Blade ice accretion warning threshold reached"),
+                new("ICE-401", AlarmSeverity.CRITICAL, ">= 45 %", "Blade ice accretion critical threshold reached")
             ]
         },
 

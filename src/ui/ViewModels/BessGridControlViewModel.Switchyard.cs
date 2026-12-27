@@ -465,8 +465,8 @@ public sealed partial class BessGridControlViewModel
         }
         else
         {
-            bool upsCrit = !ups.LotoLocked && plant.UpsChargePct <= 15.0;
-            bool upsWarn = !ups.LotoLocked && plant.UpsChargePct > 15.0 && plant.UpsChargePct < 50.0;
+            bool upsCrit = !ups.LotoLocked && plant.UpsChargePct <= PlantAndBessSensorDescriptors.UpsSocCriticalPct;
+            bool upsWarn = !ups.LotoLocked && !upsCrit && plant.UpsChargePct <= PlantAndBessSensorDescriptors.UpsSocWarningPct;
             HeroUpsValue = ups.LotoLocked
                 ? $"LOTO ({plant.UpsChargePct:F0}%)"
                 : $"{plant.UpsChargePct:F0}% | {plant.UpsOutputVoltageV:F0} V";
@@ -491,7 +491,11 @@ public sealed partial class BessGridControlViewModel
         else
         {
             bool genRunning = tel.DieselRunState == 1 || plant.DieselOutputVoltageV >= 400.0;
-            bool genWarn = !gen.LotoLocked && (plant.DieselFuelReservePct <= 5.0 || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV || plant.DieselFailedToStartLocked);
+            bool genCrit = !gen.LotoLocked && (plant.DieselFuelReservePct <= PlantAndBessSensorDescriptors.DieselFuelCriticalPct
+                || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV
+                || plant.DieselFailedToStartLocked);
+            bool genWarn = !gen.LotoLocked && !genCrit && (plant.DieselFuelReservePct <= PlantAndBessSensorDescriptors.DieselFuelWarningPct
+                || plant.DieselStarterBatteryVoltageV <= PlantAndBessSensorDescriptors.DieselStarterBatteryWarningV);
             HeroGenValue = gen.LotoLocked
                 ? "LOTO"
                 : (genRunning ? "RUN 480 V" : (plant.DieselSpoolUpTicksRemaining > 0 ? "SYNCH" : $"STBY {plant.DieselFuelReservePct:F0}%"));
@@ -502,8 +506,8 @@ public sealed partial class BessGridControlViewModel
                 ? NominalBrush
                 : (plant.DieselStarterBatteryVoltageV > DispatchPricingPolicy.DieselStarterBatteryMinCrankV ? WarningBrush : CriticalBrush);
             HeroGenSubSuffix = $" | {plant.DieselTotalRuntimeHours:F1} hr";
-            HeroGenValueBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : BrightTextBrush);
-            HeroGenBorderBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : NeutralRowBorderBrush);
+            HeroGenValueBrush = gen.LotoLocked ? LotoBrush : (genCrit ? CriticalBrush : (genWarn ? WarningBrush : BrightTextBrush));
+            HeroGenBorderBrush = gen.LotoLocked ? LotoBrush : (genCrit ? CriticalBrush : (genWarn ? WarningBrush : NeutralRowBorderBrush));
         }
 
         if (assets.Count == 0)

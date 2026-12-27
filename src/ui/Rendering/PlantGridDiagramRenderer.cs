@@ -29,6 +29,20 @@ public sealed class PlantGridDiagramRenderer
     public const double MinZoomFactor = 1.0;
     public const double MaxZoomFactor = 3.0;
 
+    public static SensorThresholdSeverity ClassifyBessSocSeverity(double socPct) =>
+        socPct < PlantAndBessSensorDescriptors.BessSysSocCriticalPct
+            ? SensorThresholdSeverity.CRITICAL
+            : (socPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct
+                ? SensorThresholdSeverity.WARNING
+                : SensorThresholdSeverity.ONLINE);
+
+    public static SensorThresholdSeverity ClassifyUpsChargeSeverity(double chargePct) =>
+        chargePct <= PlantAndBessSensorDescriptors.UpsSocCriticalPct
+            ? SensorThresholdSeverity.CRITICAL
+            : (chargePct <= PlantAndBessSensorDescriptors.UpsSocWarningPct
+                ? SensorThresholdSeverity.WARNING
+                : SensorThresholdSeverity.ONLINE);
+
     /// <summary>
     /// Exact repeating period of the Hybrid flow StrokeDashArray ([2.2, 4.8] -> 7.0 stroke-thickness units).
     /// </summary>
@@ -1231,16 +1245,23 @@ public sealed class PlantGridDiagramRenderer
             const double bh = 17.0;
             AddRect(root, bx, by, bw, bh, 3, RecessedBrush, BorderNominalBrush, 1.0);
             double socFrac = Math.Clamp(bess.SocPct / 100.0, 0.0, 1.0);
+            var bessSocSeverity = ClassifyBessSocSeverity(bess.SocPct);
             Brush socFill = (bess.CommsLoss || bess.LotoLocked)
                 ? TextDimBrush
-                : (bess.SocPct < 20.0 ? RedBrush : (bess.SocPct < 40.0 ? AmberBrush : (ReferenceEquals(bs.Accent, TextMutedBrush) ? TealBrush : bs.Accent)));
+                : (bessSocSeverity == SensorThresholdSeverity.CRITICAL
+                    ? RedBrush
+                    : (bessSocSeverity == SensorThresholdSeverity.WARNING
+                        ? AmberBrush
+                        : (ReferenceEquals(bs.Accent, TextMutedBrush) ? TealBrush : bs.Accent)));
             if (socFrac > 0.005)
             {
                 bool isLight = ScadaThemeManager.IsLightMode;
                 Brush barFill = isLight
                     ? ((bess.CommsLoss || bess.LotoLocked)
                         ? LotoBgBrush
-                        : (bess.SocPct < 20.0 ? RedDimBrush : (bess.SocPct < 40.0 ? AmberDimBrush : TealSoftBrush)))
+                        : (bessSocSeverity == SensorThresholdSeverity.CRITICAL
+                            ? RedDimBrush
+                            : (bessSocSeverity == SensorThresholdSeverity.WARNING ? AmberDimBrush : TealSoftBrush)))
                     : socFill;
                 AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, barFill, isLight ? socFill : null, isLight ? 0.8 : 0);
             }
@@ -1326,9 +1347,10 @@ public sealed class PlantGridDiagramRenderer
             && (aux.IsDeadBus
                 || aux.AtsPower.ActiveInputFeed != MimicAtsInputFeed.GRID_STATION_SERVICE
                 || aux.DieselStartFailed);
+        var upsSeverity = ClassifyUpsChargeSeverity(aux.UpsChargePct);
         Brush auxBorder = auxUnbuilt
             ? BorderNominalBrush
-            : (aux.IsDeadBus || aux.DieselStartFailed || (aux.AtsPower.UpsFeedLive && aux.UpsChargePct < 25.0))
+            : (aux.IsDeadBus || aux.DieselStartFailed || (aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL))
                 ? RedBrush
                 : (auxAbnormal ? AmberBrush : BorderNominalBrush);
 
@@ -1370,11 +1392,14 @@ public sealed class PlantGridDiagramRenderer
         bool upsToAtsAny = aux.UpsToAtsFlowActive || aux.UpsToAtsStandbyFlow;
         bool upsFloatChg = !upsToAtsAny && aux.AtsToUpsFlowActive;
         Brush upsLinkBrush = aux.UpsToAtsFlowActive
-            ? (aux.UpsChargePct <= 30.0 ? RedBrush : TealBrush)
+            ? (upsSeverity == SensorThresholdSeverity.CRITICAL
+                ? RedBrush
+                : (upsSeverity == SensorThresholdSeverity.WARNING ? AmberBrush : TealBrush))
             : (aux.UpsToAtsStandbyFlow ? AmberBrush : (upsFloatChg ? SkyBrush : AuxInactiveTrackBrush));
         DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, upsToAtsAny || upsFloatChg, 2.4, reverse: upsToAtsAny, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
 
-        bool upsCrit = aux.AtsPower.UpsFeedLive && aux.UpsChargePct <= 30.0;
+        bool upsCrit = aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL;
+        bool upsWarn = aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.WARNING;
         DrawAuxTile(
             root,
             xUps,
@@ -1385,7 +1410,7 @@ public sealed class PlantGridDiagramRenderer
             auxUnbuilt ? "--" : $"{aux.UpsChargePct:F0}%",
             aux.UpsSubLabel,
             !auxUnbuilt && (upsToAtsAny || aux.IsDeadBus),
-            auxUnbuilt ? TextDimBrush : ((upsCrit || aux.IsDeadBus) ? RedBrush : (aux.UpsToAtsFlowActive ? TealBrush : AmberBrush)));
+            auxUnbuilt ? TextDimBrush : ((upsCrit || aux.IsDeadBus) ? RedBrush : (upsWarn ? AmberBrush : (aux.UpsToAtsFlowActive ? TealBrush : AmberBrush))));
         DrawAuxTile(
             root,
             xAts,
