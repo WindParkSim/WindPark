@@ -60,6 +60,7 @@ public static class InspectionTrackerCatalog
 
     private const int ComplianceCycleDays = 30;
     private const int StandardTestCycleDays = 90;
+    private const int YawBrakeServiceCycleDays = 180;
 
     private static readonly IReadOnlyDictionary<string, string> SingleToFleetSweepMap =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -69,6 +70,7 @@ public static class InspectionTrackerCatalog
             ["pw-blade-heater-service"] = "pw-fleet-blade-heater-service",
             ["pw-hvac-damper-test"] = "pw-fleet-hvac-damper-test",
             ["pw-yaw-battery-test"] = "pw-fleet-yaw-battery-test",
+            ["pw-yaw-brake-service"] = "pw-fleet-yaw-brake-service",
             ["pw-cms-sensor-calibration"] = "pw-fleet-faa-beacon-audit",
             ["ec-blade-drone-inspect"] = "ec-fleet-drone-blade-survey"
         };
@@ -228,6 +230,26 @@ public static class InspectionTrackerCatalog
                     templatesById: templatesById,
                     openOrders: openOrders));
             }
+
+            // 1e. 180-Day Yaw Brake & Caliper Maintenance (universal across all turbines; BL-111)
+            individualRows.Add(BuildCalendarRow(
+                rowKey: $"builtin:{unit.TurbineId}:yaw-brake-service",
+                locationId: unit.TurbineId,
+                description: "Yaw Brake & Caliper Maintenance",
+                type: InspectionTrackerType.MAINTENANCE,
+                cycleDays: YawBrakeServiceCycleDays,
+                cycleWindowDisplay: "180-Day Maintenance Cycle",
+                lastCompletedDay: Math.Max(1, unit.SafeTelemetry.YawBrakeLastServicedDay),
+                daysUntilDueOverride: null,
+                currentDay: currentDay,
+                isCustom: false,
+                customTracker: null,
+                templateId: "pw-yaw-brake-service",
+                controllerModuleId: $"{unit.TurbineId}-PLC-YAWN",
+                notes: $"Scheduled 180-day yaw brake caliper pad and clearance service for {unit.TurbineId}.",
+                equipmentDetailTargetId: unit.TurbineId,
+                templatesById: templatesById,
+                openOrders: openOrders));
         }
 
         // 2. Balance-of-Plant Backup Diesel Generator (GEN-001) — capability-gated on IsDieselBuilt
@@ -362,6 +384,11 @@ public static class InspectionTrackerCatalog
             || id.Contains("gearbox", StringComparison.OrdinalIgnoreCase))
         {
             return (InspectionTrackerType.MAINTENANCE, 60);
+        }
+
+        if (id.Contains("yaw-brake", StringComparison.OrdinalIgnoreCase))
+        {
+            return (InspectionTrackerType.MAINTENANCE, YawBrakeServiceCycleDays);
         }
 
         if (id.Contains("drone", StringComparison.OrdinalIgnoreCase)

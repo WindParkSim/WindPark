@@ -37,20 +37,25 @@ public sealed class InspectionTrackerTests
         var snap = BuildSnapshot(dayNumber: 20, turbines: [t1, t2]);
         var rows = InspectionTrackerCatalog.BuildRows(snap, Array.Empty<CustomInspectionTracker>(), models);
 
-        // TUR-001 (no heaters, no active HVAC, no yaw battery): ONLY 30-day compliance!
+        // TUR-001 (no heaters, no active HVAC, no yaw battery): 30-day compliance + universal 180-day yaw brake service
         var t1Rows = rows.Where(r => r.RawLocationId == "TUR-001").ToList();
-        Assert.Single(t1Rows);
-        Assert.Equal("pw-routine-compliance", t1Rows[0].LinkedTemplateId);
+        Assert.Equal(2, t1Rows.Count);
+        Assert.Contains(t1Rows, r => r.LinkedTemplateId == "pw-routine-compliance");
+        var yawBrakeRow = Assert.Single(t1Rows, r => r.LinkedTemplateId == "pw-yaw-brake-service");
+        Assert.Equal("180-Day Maintenance Cycle", yawBrakeRow.CycleWindowDisplay);
+        Assert.Equal(DispatchTargetTier.CONTROLLER_SUBSYSTEM, yawBrakeRow.DispatchRequest.TargetTier);
+        Assert.Equal("TUR-001-PLC-YAWN", yawBrakeRow.DispatchRequest.TargetControllerModuleId);
 
-        // TUR-002 (heaters + active HVAC + retrofitted yaw battery): all 6 per-turbine built-in rows!
+        // TUR-002 (heaters + active HVAC + retrofitted yaw battery): all 7 per-turbine built-in rows!
         var t2Rows = rows.Where(r => r.RawLocationId == "TUR-002").ToList();
-        Assert.Equal(6, t2Rows.Count);
+        Assert.Equal(7, t2Rows.Count);
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-routine-compliance");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-blade-heater-test");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-blade-heater-service");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-hvac-damper-test");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-cooling-filter-service");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-yaw-battery-test");
+        Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-yaw-brake-service");
 
         // GEN-001 includes Backup Diesel Load Test + Backup Diesel Service when built
         var genRows = rows.Where(r => r.RawLocationId == "GEN-001").ToList();
@@ -179,6 +184,16 @@ public sealed class InspectionTrackerTests
         Assert.Equal(DispatchTargetTier.PLANT_WIDE, fleetComp.DispatchRequest.TargetTier);
         Assert.Equal("SITE-WIDE", fleetComp.DispatchRequest.LocationId);
         Assert.Equal("pw-fleet-compliance-sweep", fleetComp.DispatchRequest.TemplateId);
+
+        var fleetYawBrake = grouped.Single(r => r.RowKey == "fleet:pw-yaw-brake-service");
+        Assert.True(fleetYawBrake.IsFleetGrouped);
+        Assert.Equal("FLEET (3)", fleetYawBrake.LocationDisplay);
+        Assert.Equal(DispatchTargetTier.PLANT_WIDE, fleetYawBrake.DispatchRequest.TargetTier);
+        Assert.Equal("SITE-WIDE", fleetYawBrake.DispatchRequest.LocationId);
+        Assert.Equal("pw-fleet-yaw-brake-service", fleetYawBrake.DispatchRequest.TemplateId);
+
+        var yawBrakeTpl = DispatchCatalog.FindTemplate("pw-yaw-brake-service")!;
+        Assert.Equal((InspectionTrackerType.MAINTENANCE, 180), InspectionTrackerCatalog.SuggestDefaultsForTemplate(yawBrakeTpl));
     }
 
     [Fact]

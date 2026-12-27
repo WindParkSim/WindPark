@@ -664,21 +664,24 @@ public sealed partial class TurbineSubsystemsEngine
                         OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 10.0),
                         Telemetry = tel
                     };
+                    var (yawBrakeNote, yawMotorNote, yawFinding) = BuildYawBrakeAndMotorInspectionNotes(current, tel);
                     events.Add(new EventEnvelope(
                         EventId: $"maint-passed-{current.TurbineId}-t{input.Tick}",
                         Tick: input.Tick,
                         SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                         TargetEntityId: current.TurbineId,
                         EventType: "ROUTINE_COMPLIANCE_PASSED",
-                        Severity: AlarmSeverity.INFO,
+                        Severity: yawFinding ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAINT-104",
-                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.",
+                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.{yawBrakeNote}{yawMotorNote}",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "On-Site Compliance & Safety Inspector",
                             ["lastComplianceDay"] = currentDay.ToString(),
-                            ["nextComplianceDueDay"] = nextDue.ToString()
+                            ["nextComplianceDueDay"] = nextDue.ToString(),
+                            ["yawBrakePadDepthMm"] = $"{tel.YawBrakePadDepthMm:F1}",
+                            ["yawMotorTempC"] = $"{tel.YawMotorTempC:F1}"
                         }));
                     if (lpsNeededRefurb)
                     {
@@ -756,14 +759,16 @@ public sealed partial class TurbineSubsystemsEngine
                         string hvacNote = capabilities is null || capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER
                             ? $" Active HVAC: {current.HvacHoursSinceLastService:F1}/720 hr since service ({(current.HvacCoolingFaulted ? "CHILLER FAULT" : (current.HvacDamperJammed ? "DAMPER JAM" : "OK"))})."
                             : string.Empty;
+                        var (yawBrakeNote, yawMotorNote, yawFinding) = BuildYawBrakeAndMotorInspectionNotes(current, tel);
                         string sealNote = current.HousingSealIntegrityPct < 75.0
-                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}{hvacNote}"
-                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote}{hvacNote} Longevity boost applied.";
+                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}{hvacNote}{yawBrakeNote}{yawMotorNote}"
+                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote}{hvacNote}{yawBrakeNote}{yawMotorNote} Longevity boost applied.";
                         bool anyFinding = current.HousingSealIntegrityPct < 75.0
                             || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
                             || current.BladeHeaterFaulted
                             || current.HvacCoolingFaulted
-                            || current.HvacDamperJammed;
+                            || current.HvacDamperJammed
+                            || yawFinding;
                         events.Add(new EventEnvelope(
                             EventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
@@ -781,7 +786,9 @@ public sealed partial class TurbineSubsystemsEngine
                                 ["measuredSealPct"] = $"{current.HousingSealIntegrityPct:F0}%",
                                 ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%",
                                 ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}",
-                                ["hvacServiceHours"] = $"{current.HvacHoursSinceLastService:F1}"
+                                ["hvacServiceHours"] = $"{current.HvacHoursSinceLastService:F1}",
+                                ["yawBrakePadDepthMm"] = $"{tel.YawBrakePadDepthMm:F1}",
+                                ["yawMotorTempC"] = $"{tel.YawMotorTempC:F1}"
                             }));
                     }
                 }
@@ -1096,6 +1103,73 @@ public sealed partial class TurbineSubsystemsEngine
                                 Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
                                     extraKey: "yawBatteryHealthPct", extraValue: $"{internalState.YawBackupBatteryHealthPct:F0}%")));
                         }
+                    }
+                    else if (string.Equals(yawTpl, "pw-yaw-brake-service", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tel = tel with
+                        {
+                            YawBrakePadDepthMm = TurbineSensorDescriptors.YawBrakePadNominalDepthMm,
+                            YawBrakeLastServicedDay = currentDay
+                        };
+                        internalState = internalState with
+                        {
+                            YawBrakeDragMultiplier = 1.0
+                        };
+                        current = current with
+                        {
+                            YawBrakeDragActive = false,
+                            YawBrakeDepletedLockout = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 8.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"yaw-brake-svc-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "YAW_BRAKE_SERVICE_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "YAW-106",
+                            Summary: $"Yaw brake and caliper service complete ({current.TurbineId}-YAW-BRK-DEP restored to {TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1} mm; caliper drag cleared; 180-day maintenance window reset).",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Caliper Service",
+                                extraKey: "yawBrakePadDepthMm", extraValue: $"{TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1}")));
+                    }
+                    else if (string.Equals(yawTpl, "pw-yaw-motor-replacement", StringComparison.OrdinalIgnoreCase))
+                    {
+                        double ambientMotorTempC = Math.Round(Math.Max(18.0, weather.AmbientTempC + 6.0), 1);
+                        tel = tel with
+                        {
+                            YawMotorTempC = ambientMotorTempC,
+                            YawLastServiceDay = currentDay
+                        };
+                        internalState = internalState with
+                        {
+                            YawMotorWearPct = 0.0
+                        };
+                        current = current with
+                        {
+                            YawMotorFailed = false,
+                            YawMotorThermalLockout = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 15.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"yaw-motor-repl-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "YAW_MOTOR_REPLACED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "YAW-107",
+                            Summary: $"Yaw drive motor replaced ({current.TurbineId}-YAW-MOT-TMP reset to {ambientMotorTempC:F1} °C; thermal and motor fault lockouts cleared).",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Motor Replacement",
+                                extraKey: "yawMotorTempC", extraValue: $"{ambientMotorTempC:F1}")));
                     }
                     else
                     {
@@ -2819,5 +2893,32 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         return current;
+    }
+
+    private static (string BrakeNote, string MotorNote, bool HasFinding) BuildYawBrakeAndMotorInspectionNotes(
+        TurbineUnitState current,
+        TurbineComponentTelemetry tel)
+    {
+        string yawBrakeState = current.YawBrakeDepletedLockout
+            ? "DEPLETED LOCKOUT"
+            : (current.YawBrakeDragActive
+                ? "CALIPER DRAG"
+                : (tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadCriticalDepthMm
+                    ? "CRITICAL"
+                    : (tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm ? "LOW" : "OK")));
+        string yawBrakeNote = $" Yaw Brake: {tel.YawBrakePadDepthMm:F1}/{TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1} mm ({yawBrakeState}).";
+        string yawMotorState = current.YawMotorFailed
+            ? "MOTOR FAULT"
+            : (current.YawMotorThermalLockout
+                ? "THERMAL HOLD"
+                : (tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC ? "HIGH TEMP" : "OK"));
+        string yawMotorNote = $" Yaw Motor: {tel.YawMotorTempC:F1} °C ({yawMotorState}).";
+        bool hasFinding = tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm
+            || current.YawBrakeDragActive
+            || current.YawBrakeDepletedLockout
+            || current.YawMotorFailed
+            || current.YawMotorThermalLockout
+            || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC;
+        return (yawBrakeNote, yawMotorNote, hasFinding);
     }
 }
