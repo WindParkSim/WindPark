@@ -612,15 +612,20 @@ public sealed partial class TurbineDetailViewModel
         };
         var statusPres = WorkOrderStatusFormatter.Format(wo, plantEmergencyActive, plantEmergencyHoldMinutes);
         int totalMob = wo.RemainingStagingTicks + wo.RemainingTravelTicks;
-        string eta = wo.Status == WorkOrderStatus.SCHEDULED && wo.ScheduledArrivalTick.HasValue
-            ? FormatDurationTicks(Math.Max(0, wo.ScheduledArrivalTick.Value - currentTick))
-            : (wo.Status == WorkOrderStatus.DEMOBILIZING ? FormatDurationTicks(wo.RemainingDemobTicks + wo.RemainingReturnTicks)
-            : (wo.Status == WorkOrderStatus.RETURNING ? FormatDurationTicks(wo.RemainingReturnTicks)
-            : (totalMob > 0 ? FormatDurationTicks(totalMob) : "--")));
+        string eta = wo.Status == WorkOrderStatus.PENDING_APPROVAL
+            ? "Pending Approval"
+            : (wo.Status == WorkOrderStatus.SCHEDULED && wo.ScheduledArrivalTick.HasValue
+                ? FormatDurationTicks(Math.Max(0, wo.ScheduledArrivalTick.Value - currentTick))
+                : (wo.Status == WorkOrderStatus.DEMOBILIZING ? FormatDurationTicks(wo.RemainingDemobTicks + wo.RemainingReturnTicks)
+                : (wo.Status == WorkOrderStatus.RETURNING ? FormatDurationTicks(wo.RemainingReturnTicks)
+                : (totalMob > 0 ? FormatDurationTicks(totalMob) : "--"))));
         string work = wo.Status switch
         {
+            WorkOrderStatus.PENDING_APPROVAL => "Pending Approval",
             WorkOrderStatus.DEMOBILIZING => $"Demob {wo.RemainingDemobTicks}m",
             WorkOrderStatus.RETURNING => "To Bay",
+            WorkOrderStatus.IN_PROGRESS when wo.EmergencyAgency == EmergencyAgencyType.FIRE && wo.FireSuppressionCompleted =>
+                $"Overhaul {FormatDurationTicks(wo.FireOverhaulTicksRemaining)}",
             _ => wo.RemainingWorkTicks > 0 ? FormatDurationTicks(wo.RemainingWorkTicks) : "--"
         };
         string crew = !string.IsNullOrWhiteSpace(wo.AssignedUnitCallsign)

@@ -385,6 +385,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
     // Edit & Cancel gates
     public bool IsEmergencyServiceOrder => _order?.ResourceType == DispatchResourceType.EMERGENCY_SERVICES;
+    public bool IsPendingApproval => _order?.Status == WorkOrderStatus.PENDING_APPROVAL;
+    public Visibility ApproveButtonVisibility => IsPendingApproval ? Visibility.Visible : Visibility.Collapsed;
     public bool IsNonRecallableSentry => _order is not null
         && string.Equals(_order.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase)
         && _order.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS;
@@ -455,6 +457,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             }
             if (IsMasterOrder) return "Plant-Wide Master ticket rolls up live status from its linked child tickets.";
             if (IsEmergencyServiceOrder) return "Emergency Services (911 / USCG) orders stay on Immediate priority. Stand down anytime ($0).";
+            if (IsPendingApproval) return "Inspection follow-up order. Pending operator approval. Adjust priority, lead days, crew, or notes before approving, or dismiss ($0).";
             if (!IsNotYetStarted) return $"Order is {_order.Status}. Priority is locked during active work; operator notes and ticket links remain editable.";
             return "Unstarted work order. Priority, scheduled lead time (2 to 7 days), plant crew assignee, notes, and links are editable.";
         }
@@ -506,13 +509,25 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
     public string CancelButtonLabel => IsEmergencyServiceOrder
         ? "STAND DOWN 911 ($0)"
-        : (IsCapitalExpansionOrder
-            ? "CANCEL PROJECT (10% DEMOB FEE)"
-            : (IsMasterOrder
-                ? "CANCEL MASTER & UNSTARTED CHILDREN"
-                : (ComputedCancellationFeeUsd > 0.0
-                    ? $"CANCEL ORDER (10% FEE: ${ComputedCancellationFeeUsd:N0})"
-                    : "CANCEL WORK ORDER ($0)")));
+        : (IsPendingApproval
+            ? "DISMISS / CANCEL ($0)"
+            : (IsCapitalExpansionOrder
+                ? "CANCEL PROJECT (10% DEMOB FEE)"
+                : (IsMasterOrder
+                    ? "CANCEL MASTER & UNSTARTED CHILDREN"
+                    : (ComputedCancellationFeeUsd > 0.0
+                        ? $"CANCEL ORDER (10% FEE: ${ComputedCancellationFeeUsd:N0})"
+                        : "CANCEL WORK ORDER ($0)"))));
+
+    public string ApproveConfirmationSummary
+    {
+        get
+        {
+            if (_order is null) return string.Empty;
+            double estCost = ComputePreviewUpdatedCost(_order, SelectedPriority, ScheduledLeadDays);
+            return $"Approve and dispatch {_order.WorkOrderId} ({_order.DisplayTitle ?? _order.WorkType.ToString()}) at {_order.TargetEntityId}.\nPriority: {SelectedPriority} • Est. Cost: ${estCost:N0}";
+        }
+    }
 
     public double ComputedCancellationFeeUsd => _order is null ? 0.0 : DispatchPricingPolicy.ComputeCancellationFeeUsd(_order);
 
@@ -764,6 +779,10 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
             string baseDesc = template?.Description ?? $"Subsystem: {_order.TargetSubsystem} • Type: {_order.WorkType}";
             var descParts = new List<string> { baseDesc };
+            if (!string.IsNullOrWhiteSpace(_order.InspectionReportSummary))
+            {
+                descParts.Add($"Inspection Report: {_order.InspectionReportSummary}");
+            }
             if (!string.IsNullOrWhiteSpace(_order.GateBlockedReason))
             {
                 descParts.Add($"Gate Hold: {_order.GateBlockedReason}");
@@ -946,6 +965,31 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
                 ["workOrderId"] = _order.WorkOrderId,
                 ["operatorNotes"] = OperatorNotes?.Trim() ?? string.Empty
             });
+    }
+
+    public CommandEnvelope? BuildApproveCommand()
+    {
+        if (!IsPendingApproval || _order is null) return null;
+        var snap = _session.CurrentSnapshot;
+        var payload = new Dictionary<string, string>
+        {
+            ["workOrderId"] = _order.WorkOrderId,
+            ["dispatchPriority"] = SelectedPriority.ToString(),
+            ["scheduledLeadDays"] = ScheduledLeadDays.ToString(),
+            ["operatorNotes"] = OperatorNotes?.Trim() ?? string.Empty
+        };
+        if (CanEditAssignee && SelectedCrewAssignee is { IsAutoAssigned: false } pinned && !string.IsNullOrWhiteSpace(pinned.CrewId))
+        {
+            payload["requestedCrewId"] = pinned.CrewId;
+        }
+        return new CommandEnvelope(
+            CommandId: $"woapp-{snap.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: _order.TargetEntityId,
+            CommandType: CommandType.APPROVE_WORK_ORDER,
+            Payload: payload);
     }
 
     public CommandEnvelope? BuildCancelCommand()
@@ -1135,6 +1179,11 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
     private double ComputePreviewUpdatedCost(WorkOrderRecord order, DispatchPriority priority, int leadDays)
     {
+        if (string.Equals(order.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+        {
+            return order.EstimatedCostUsd;
+        }
+
         var template = DispatchCatalog.FindTemplate(order.TemplateId, _catalog);
         if (template is not null)
         {
@@ -1269,6 +1318,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         OnPropertyChanged(nameof(CanLinkTicketsVisibility));
         OnPropertyChanged(nameof(LockReasonDisplay));
         OnPropertyChanged(nameof(PriorityEditSectionVisibility));
+        OnPropertyChanged(nameof(IsPendingApproval));
+        OnPropertyChanged(nameof(ApproveButtonVisibility));
         OnPropertyChanged(nameof(CancelButtonLabel));
         OnPropertyChanged(nameof(LogisticsBannerVisibility));
         OnPropertyChanged(nameof(LogisticsSectionVisibility));

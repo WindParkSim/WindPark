@@ -859,14 +859,22 @@ public sealed partial class WorkFleetEmergencyEngine
 
         var template = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
         double baseCost = template?.BaseCostUsd ?? (wo.BaseCostUsd > 0.0 ? wo.BaseCostUsd : wo.EstimatedCostUsd);
-        double newCost = template is not null
-            ? DispatchPricingPolicy.ComputeEstimatedCostUsd(template, newPriority, newLeadDays)
-            : Math.Round(baseCost * (newPriority switch
-            {
-                DispatchPriority.SCHEDULE => DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(newLeadDays)),
-                DispatchPriority.EMERGENCY => DispatchPricingPolicy.EmergencyCostMultiplier,
-                _ => DispatchPricingPolicy.NormalCostMultiplier
-            }), 2);
+        double newCost;
+        if (string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+        {
+            newCost = wo.EstimatedCostUsd;
+        }
+        else
+        {
+            newCost = template is not null
+                ? DispatchPricingPolicy.ComputeEstimatedCostUsd(template, newPriority, newLeadDays)
+                : Math.Round(baseCost * (newPriority switch
+                {
+                    DispatchPriority.SCHEDULE => DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(newLeadDays)),
+                    DispatchPriority.EMERGENCY => DispatchPricingPolicy.EmergencyCostMultiplier,
+                    _ => DispatchPricingPolicy.NormalCostMultiplier
+                }), 2);
+        }
 
         var newMode = newPriority switch
         {
@@ -874,6 +882,45 @@ public sealed partial class WorkFleetEmergencyEngine
             DispatchPriority.SCHEDULE => WorkSchedulingMode.SCHEDULED_OFFLINE_WINDOW,
             _ => WorkSchedulingMode.PLANNED_WINDOW
         };
+
+        if (wo.Status == WorkOrderStatus.PENDING_APPROVAL)
+        {
+            bool keepFixedPending = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+                || string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+            int pendingWorkTicks = (template is not null && !keepFixedPending)
+                ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(template.WorkDurationTicks, newPriority)
+                : wo.RemainingWorkTicks;
+            orders[idx] = wo with
+            {
+                Priority = newPriority,
+                SchedulingMode = newMode,
+                RemainingWorkTicks = pendingWorkTicks,
+                EstimatedCostUsd = newCost,
+                ScheduledLeadDays = newLeadDays,
+                RequestedCrewId = nextRequestedCrewId,
+                OperatorNotes = nextNotes,
+                Status = WorkOrderStatus.PENDING_APPROVAL,
+                StatusReasonCode = WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL
+            };
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-pri-{wo.WorkOrderId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: wo.TargetEntityId,
+                EventType: "WORK_ORDER_PRIORITY_UPDATED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-105",
+                Summary: $"{wo.TargetEntityId}: Pending work order {wo.WorkOrderId} updated to {newPriority} (est. ${newCost:N0}). Still pending operator approval.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Work Order Management Console",
+                    ["workOrderId"] = wo.WorkOrderId,
+                    ["oldPriority"] = wo.Priority.ToString(),
+                    ["newPriority"] = newPriority.ToString()
+                }));
+            return;
+        }
 
         // Release any currently reserved crew before re-staging under the new priority.
         if (!string.IsNullOrWhiteSpace(wo.AssignedCrewId))
@@ -1011,6 +1058,276 @@ public sealed partial class WorkFleetEmergencyEngine
                 ["oldPriority"] = wo.Priority.ToString(),
                 ["newPriority"] = newPriority.ToString()
             }));
+    }
+
+    private void HandleApproveWorkOrder(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        SimulationWorldState world,
+        WeatherSiteState weather,
+        IReadOnlyList<TurbineUnitState> turbines,
+        IReadOnlyList<ElectricalAssetState> electricalAssets,
+        List<WorkOrderRecord> orders,
+        List<CrewUnitState> roster,
+        List<PartsShipmentRecord> shipments,
+        List<CraneBookingRecord> cranes,
+        List<EventEnvelope> emitted,
+        int currentDay,
+        ref double fatigueDelta)
+    {
+        string? woId = cmd.Payload.TryGetValue("workOrderId", out var pid) && !string.IsNullOrWhiteSpace(pid)
+            ? pid
+            : cmd.TargetEntityId;
+        if (string.IsNullOrWhiteSpace(woId)) return;
+
+        int idx = orders.FindIndex(o => string.Equals(o.WorkOrderId, woId, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0) return;
+
+        var wo = orders[idx];
+        if (wo.Status != WorkOrderStatus.PENDING_APPROVAL)
+        {
+            return;
+        }
+
+        var priority = wo.Priority;
+        if (cmd.Payload.TryGetValue("dispatchPriority", out var rawPri)
+            && Enum.TryParse<DispatchPriority>(rawPri, true, out var parsedPri))
+        {
+            priority = parsedPri;
+        }
+
+        int scheduledLeadDays = wo.ScheduledLeadDays;
+        if (cmd.Payload.TryGetValue("scheduledLeadDays", out var rawDays) && int.TryParse(rawDays, out int parsedDays))
+        {
+            scheduledLeadDays = Math.Clamp(parsedDays, DispatchPricingPolicy.MinScheduledLeadDays, DispatchPricingPolicy.MaxScheduledLeadDays);
+        }
+        else
+        {
+            scheduledLeadDays = Math.Clamp(scheduledLeadDays, DispatchPricingPolicy.MinScheduledLeadDays, DispatchPricingPolicy.MaxScheduledLeadDays);
+        }
+
+        string? nextNotes = cmd.Payload.TryGetValue("operatorNotes", out var updatedNotes)
+            ? (string.IsNullOrWhiteSpace(updatedNotes) ? null : updatedNotes.Trim())
+            : wo.OperatorNotes;
+        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId);
+        bool expeditedFreight = cmd.Payload.TryGetValue("expeditedFreight", out string? rawExp)
+            && string.Equals(rawExp, "true", StringComparison.OrdinalIgnoreCase);
+
+        var template = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
+        var upgMods = ComputeWorkforceUpgradeModifiers(world.PlantBessGrid, weather);
+        double finalCost;
+        if (string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+        {
+            var racks = world.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+            var matchedRack = racks.FirstOrDefault(r => string.Equals(r.RackId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase))
+                ?? racks.OrderBy(static r => r.CellHealthPct).FirstOrDefault();
+            double initialRackCapex = matchedRack is not null && matchedRack.InitialCapexUsd > 0.0
+                ? matchedRack.InitialCapexUsd
+                : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
+                    ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
+                    : 1_300_000.0);
+            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
+        }
+        else if (template is not null)
+        {
+            finalCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(template, priority, scheduledLeadDays);
+        }
+        else
+        {
+            finalCost = wo.EstimatedCostUsd;
+        }
+        if (finalCost > 0.0 && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            finalCost = Math.Round(finalCost * upgMods.MaintenanceCostScale, 2);
+        }
+
+        var mode = priority switch
+        {
+            DispatchPriority.EMERGENCY => WorkSchedulingMode.EMERGENCY_EXPEDITED,
+            DispatchPriority.SCHEDULE => WorkSchedulingMode.SCHEDULED_OFFLINE_WINDOW,
+            _ => WorkSchedulingMode.PLANNED_WINDOW
+        };
+
+        bool keepFixedDuration = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+            || string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        int durationTicks = (template is not null && !keepFixedDuration)
+            ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(template.WorkDurationTicks, priority)
+            : wo.RemainingWorkTicks;
+
+        long? scheduledArrivalTick = null;
+        int stagingTicks = 0;
+        int travelTicks = 0;
+        string? assignedCrewId = null;
+        string? assignedCrewName = null;
+        bool lotoWarningRaised = false;
+        WorkOrderStatus nextStatus;
+
+        if (priority == DispatchPriority.SCHEDULE)
+        {
+            scheduledArrivalTick = input.Tick + (scheduledLeadDays * 1440L);
+            nextStatus = WorkOrderStatus.SCHEDULED;
+        }
+        else if (priority == DispatchPriority.NORMAL)
+        {
+            bool isRapidSecurity = template is not null && template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2;
+            double plantStamina = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                ? ResolvePlantCrewStaminaForNormalBoost(roster, world.WorkEmergency.CrewFatiguePct, nextRequestedCrewId)
+                : 80.0;
+            (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
+                wo.ResourceType,
+                DispatchPriority.NORMAL,
+                plantStamina,
+                weather.RoadTransitMultiplier,
+                isRapidSecurity,
+                input.Rng,
+                wo.StagingDelayMultiplier);
+            nextStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
+        }
+        else
+        {
+            fatigueDelta -= 12.0;
+            (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
+                wo.ResourceType,
+                DispatchPriority.EMERGENCY,
+                plantStaminaPct: 80.0,
+                weather.RoadTransitMultiplier,
+                isRapidSecurity: false,
+                input.Rng,
+                wo.StagingDelayMultiplier);
+            WorkOrderStatus activeMobStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
+            var probe = wo with
+            {
+                Priority = DispatchPriority.EMERGENCY,
+                SchedulingMode = mode,
+                Status = activeMobStatus,
+                EstimatedCostUsd = finalCost,
+                AssignedCrewId = null,
+                AssignedCrewName = null,
+                RequestedCrewId = nextRequestedCrewId,
+                RemainingStagingTicks = stagingTicks,
+                RemainingTravelTicks = travelTicks
+            };
+            var assigned = TryAssignAvailableCrew(roster, probe, weather)
+                ?? TryPreemptWorkingCrewForEmergency(roster, orders, probe, input.Tick, emitted);
+            if (assigned is not null)
+            {
+                assignedCrewId = assigned.CrewId;
+                assignedCrewName = assigned.DisplayName;
+                nextStatus = activeMobStatus;
+            }
+            else
+            {
+                var targetTurbine = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                var targetElec = ResolveElectricalAssetForTarget(electricalAssets, wo.TargetEntityId);
+                bool lotoReady = IsLocationLotoReady(wo, targetTurbine, targetElec, world.PlantBessGrid);
+                nextStatus = (wo.RequiresLoto && !lotoReady) ? WorkOrderStatus.WAITING_OFFLINE_WINDOW : WorkOrderStatus.QUEUED;
+                lotoWarningRaised = wo.RequiresLoto && !lotoReady;
+            }
+        }
+
+        if (wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE)
+        {
+            double workScale = !string.IsNullOrWhiteSpace(wo.TargetSensorId)
+                ? upgMods.SensorWorkScale
+                : (wo.JobActionType is DispatchJobActionType.INSP or DispatchJobActionType.TEST
+                    ? upgMods.InspectionWorkScale
+                    : (wo.JobActionType == DispatchJobActionType.OVHL ? upgMods.OverhaulWorkScale : upgMods.ServiceWorkScale));
+            durationTicks = Math.Max(1, (int)Math.Round(durationTicks * workScale));
+            if (travelTicks > 0)
+            {
+                travelTicks = Math.Max(1, (int)Math.Round(travelTicks * upgMods.TravelTimeScale));
+            }
+        }
+
+        MajorComponentLogisticsSpec? logisticsSpec = MajorComponentLogisticsCatalog.ResolveForOrder(
+            wo.TemplateId, wo.WorkType, wo.TargetSubsystem, weather.SiteAccessMode, explicitHeavyCrane: false);
+        bool requiresHeavyCrane = logisticsSpec?.RequiresHeavyCrane ?? false;
+        string? majorComponentName = logisticsSpec?.ComponentName ?? wo.MajorComponentName;
+        if (logisticsSpec is not null)
+        {
+            int rawLeadMin = expeditedFreight ? logisticsSpec.ExpeditedDeliveryMinutes : logisticsSpec.NormalDeliveryMinutes;
+            int leadMin = Math.Max(0, (int)Math.Round(rawLeadMin * upgMods.PartsDeliveryScale));
+            shipments.Add(new PartsShipmentRecord(
+                ShipmentId: $"SHP-{wo.WorkOrderId}",
+                WorkOrderId: wo.WorkOrderId,
+                TargetEntityId: wo.TargetEntityId,
+                ComponentName: logisticsSpec.ComponentName,
+                DeliveryTicksRemaining: leadMin,
+                InitialDeliveryTicks: leadMin,
+                Expedited: expeditedFreight,
+                ExpediteFeeUsd: logisticsSpec.ExpediteFeeUsd,
+                Arrived: leadMin <= 0));
+
+            if (logisticsSpec.RequiresHeavyCrane)
+            {
+                int craneMobMin = Math.Max(15, (int)Math.Round(logisticsSpec.CraneMobilizationMinutes * upgMods.CraneMobScale));
+                cranes.Add(new CraneBookingRecord(
+                    BookingId: $"CRN-{wo.WorkOrderId}",
+                    WorkOrderId: wo.WorkOrderId,
+                    TargetEntityId: wo.TargetEntityId,
+                    AssetLabel: logisticsSpec.CraneAssetLabel,
+                    Status: CraneBookingStatus.MOBILIZING,
+                    MobilizationTicksRemaining: craneMobMin,
+                    DailyStandbyRateUsd: logisticsSpec.DailyStandbyRateUsd,
+                    AccruedStandbyFeesUsd: 0.0,
+                    IsOffshoreJackUp: weather.SiteAccessMode == SiteAccessMode.OFFSHORE));
+            }
+
+            if (leadMin > 0 || logisticsSpec.RequiresHeavyCrane)
+            {
+                nextStatus = WorkOrderStatus.WAITING_PARTS_OR_CRANE;
+                stagingTicks = 0;
+                travelTicks = 0;
+            }
+        }
+
+        orders[idx] = wo with
+        {
+            Priority = priority,
+            SchedulingMode = mode,
+            Status = nextStatus,
+            RemainingWorkTicks = durationTicks,
+            EstimatedCostUsd = finalCost,
+            ScheduledLeadDays = scheduledLeadDays,
+            ScheduledArrivalTick = scheduledArrivalTick,
+            RemainingStagingTicks = stagingTicks,
+            RemainingTravelTicks = travelTicks,
+            TwoHourHeadsUpSent = false,
+            AssignedCrewId = assignedCrewId,
+            AssignedCrewName = assignedCrewName,
+            AssignedUnitCallsign = string.IsNullOrWhiteSpace(assignedCrewId) ? null : wo.AssignedUnitCallsign,
+            RequestedCrewId = nextRequestedCrewId,
+            OperatorNotes = nextNotes,
+            LotoRequestRaised = wo.LotoRequestRaised || lotoWarningRaised,
+            RequiresHeavyCrane = requiresHeavyCrane,
+            ExpeditedFreight = expeditedFreight,
+            MajorComponentName = majorComponentName,
+            StatusReasonCode = nextStatus == WorkOrderStatus.WAITING_OFFLINE_WINDOW
+                ? WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE
+                : WorkOrderStatusReason.NONE
+        };
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"wo-appr-{wo.WorkOrderId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: wo.TargetEntityId,
+            EventType: "WORK_ORDER_APPROVED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "WO-101",
+            Summary: $"{wo.TargetEntityId}: Work order {wo.WorkOrderId} ({wo.DisplayTitle ?? wo.WorkType.ToString()}) approved and dispatched ({priority}, est. ${finalCost:N0}).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Work Order Management Console",
+                ["workOrderId"] = wo.WorkOrderId,
+                ["priority"] = priority.ToString()
+            }));
+
+        if (lotoWarningRaised)
+        {
+            EmitCrewLotoRequestWarning(emitted, input.Tick, wo.WorkOrderId, wo.TargetEntityId, wo.WorkType, wo.TargetSubsystem, wo.LotoScope);
+        }
     }
 
     private static void HandleCancelWorkOrder(
@@ -1698,6 +2015,37 @@ public sealed partial class WorkFleetEmergencyEngine
                 if (wo.Status == WorkOrderStatus.COMPLETED && wo.StatusReasonCode != WorkOrderStatusReason.NONE)
                 {
                     orders[i] = wo with { StatusReasonCode = WorkOrderStatusReason.NONE, StatusReasonMetric = null };
+                }
+                continue;
+            }
+
+            if (wo.Status == WorkOrderStatus.PENDING_APPROVAL)
+            {
+                if (wo.StatusReasonCode != WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL || wo.StatusReasonMetric is not null)
+                {
+                    orders[i] = wo with { StatusReasonCode = WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL, StatusReasonMetric = null };
+                }
+                continue;
+            }
+
+            if (wo.Status == WorkOrderStatus.IN_PROGRESS && wo.EmergencyAgency == EmergencyAgencyType.FIRE)
+            {
+                var fireReason = wo.FireSuppressionCompleted
+                    ? WorkOrderStatusReason.FIRE_OVERHAUL_AND_SMOKE_CLEARING
+                    : WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION;
+                if (wo.StatusReasonCode != fireReason || wo.StatusReasonMetric is not null)
+                {
+                    orders[i] = wo with { StatusReasonCode = fireReason, StatusReasonMetric = null };
+                }
+                continue;
+            }
+
+            if (wo.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW
+                && wo.StatusReasonCode == WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE)
+            {
+                if (wo.StatusReasonMetric is not null)
+                {
+                    orders[i] = wo with { StatusReasonMetric = null };
                 }
                 continue;
             }

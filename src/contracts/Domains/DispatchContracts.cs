@@ -913,7 +913,8 @@ public static class DispatchPricingPolicy
     }
 
     public static bool IsWorkOrderNotYetStarted(WorkOrderStatus status) =>
-        status is WorkOrderStatus.SCHEDULED
+        status is WorkOrderStatus.PENDING_APPROVAL
+            or WorkOrderStatus.SCHEDULED
             or WorkOrderStatus.STAGING
             or WorkOrderStatus.EN_ROUTE_STAGING
             or WorkOrderStatus.QUEUED

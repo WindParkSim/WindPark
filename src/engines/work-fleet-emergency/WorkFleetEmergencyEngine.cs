@@ -144,7 +144,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         for (int oi = 0; oi < orders.Count; oi++)
                         {
                             var ord = orders[oi];
-                            if (ord.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+                            if (ord.Status is WorkOrderStatus.PENDING_APPROVAL or WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
                             {
                                 continue;
                             }
@@ -237,6 +237,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             if (cmd.CommandType == CommandType.UPDATE_WORK_ORDER_PRIORITY)
             {
                 HandleUpdateWorkOrderPriority(cmd, input, weather, orders, roster, emitted, currentDay, ref fatigueDelta);
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.APPROVE_WORK_ORDER)
+            {
+                HandleApproveWorkOrder(cmd, input, world, weather, turbines, electricalAssets, orders, roster, shipments, cranes, emitted, currentDay, ref fatigueDelta);
                 continue;
             }
 
@@ -678,7 +684,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         for (int i = 0; i < orders.Count; i++)
         {
             var wo = orders[i];
-            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED or WorkOrderStatus.EMERGENCY_HOLD)
+            if (wo.Status is WorkOrderStatus.PENDING_APPROVAL or WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED or WorkOrderStatus.EMERGENCY_HOLD)
             {
                 continue;
             }
@@ -810,7 +816,17 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     }
 
                     // Legitimate emergency — begin on-scene intervention immediately!
-                    orders[i] = wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingTravelTicks = 0 };
+                    bool isFireDispatch = wo.EmergencyAgency == EmergencyAgencyType.FIRE;
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.IN_PROGRESS,
+                        RemainingTravelTicks = 0,
+                        FireSuppressionCompleted = false,
+                        FireOverhaulTicksRemaining = 0,
+                        StatusReasonCode = isFireDispatch
+                            ? WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION
+                            : WorkOrderStatusReason.NONE
+                    };
                     emitted.Add(new EventEnvelope(
                         EventId: $"ems-onscene-{wo.WorkOrderId}-t{input.Tick}",
                         Tick: input.Tick,
@@ -910,14 +926,17 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         SchedulingMode: WorkSchedulingMode.EMERGENCY_EXPEDITED,
                         Status: WorkOrderStatus.IN_PROGRESS,
                         RequiresLoto: false,
-                        RemainingWorkTicks: 6,
+                        RemainingWorkTicks: rescueAgency == EmergencyAgencyType.FIRE ? 30 : 6,
                         EstimatedCostUsd: 0.0,
                         ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
                         Priority: DispatchPriority.EMERGENCY,
                         EmergencyAgency: rescueAgency,
                         EmergencyRole: rescueRole,
                         DisplayTitle: "Emergency Rescue & Scene Stabilization",
-                        LotoScope: LotoScope.NONE),
+                        LotoScope: LotoScope.NONE,
+                        StatusReasonCode: rescueAgency == EmergencyAgencyType.FIRE
+                            ? WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION
+                            : WorkOrderStatusReason.NONE),
                     sourceLabel: "Emergency Response Auto-Dispatch",
                     detailSuffix: $" {rescueAgency} unit dispatched immediately after LOTO breach.");
                 continue;
@@ -984,8 +1003,22 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             }
 
             // 3E. Waiting gate: operator MUST safely Park/Isolate AND engage LOTO (plus <=45% SoC for BESS cell refresh) before crew enters hazardous zone.
+            bool holdForFireScene = wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
+                && wo.WorkType != WorkOrderType.EMERGENCY_RESCUE_RESPONSE
+                && !isEmergencySafetyInspection
+                && !IsWeatherBureauForecastTemplate(wo.TemplateId)
+                && IsFireSceneActiveForTarget(orders, wo.TargetEntityId);
+
             if (wo.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW)
             {
+                if (holdForFireScene)
+                {
+                    if (wo.StatusReasonCode != WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE)
+                    {
+                        orders[i] = wo with { StatusReasonCode = WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE };
+                    }
+                    continue;
+                }
                 bool ready = IsLocationLotoReady(wo, targetTurbine, targetElec, world.PlantBessGrid);
                 if (ready)
                 {
@@ -993,14 +1026,30 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     {
                         Status = (!isRoutineOrder || (clearWeather && !otherWarningOrCriticalActive))
                             ? WorkOrderStatus.QUEUED
-                            : WorkOrderStatus.WAITING_WEATHER_GATE
+                            : WorkOrderStatus.WAITING_WEATHER_GATE,
+                        StatusReasonCode = wo.StatusReasonCode == WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE
+                            ? WorkOrderStatusReason.NONE
+                            : wo.StatusReasonCode
                     };
+                }
+                else if (wo.StatusReasonCode == WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE)
+                {
+                    orders[i] = wo with { StatusReasonCode = WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE };
                 }
                 continue;
             }
 
             if (wo.Status == WorkOrderStatus.WAITING_WEATHER_GATE)
             {
+                if (holdForFireScene)
+                {
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                        StatusReasonCode = WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE
+                    };
+                    continue;
+                }
                 bool ready = IsLocationLotoReady(wo, targetTurbine, targetElec, world.PlantBessGrid);
                 bool iceExclusionBlocked = weather.IceThrowExclusionActive
                     && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
@@ -1023,6 +1072,15 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             // 3F. QUEUED: Ensure LOTO ready, weather/alert clear, shelter-in-place clear, ice-throw exclusion clear, AND an assigned NOMINAL crew is locked in!
             if (wo.Status == WorkOrderStatus.QUEUED)
             {
+                if (holdForFireScene)
+                {
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                        StatusReasonCode = WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE
+                    };
+                    continue;
+                }
                 if (weather.SafeSiteSecurity.ShelterInPlaceActive
                     && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
                     && !IsWeatherBureauForecastTemplate(wo.TemplateId))
@@ -1112,8 +1170,17 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 }
                 else
                 {
-                    orders[i] = wo with { Status = WorkOrderStatus.IN_PROGRESS };
-                    string activeVerb = wo.RequiresVehicleExit ? "Working" : "On Site";
+                    bool isFireStart = wo.EmergencyAgency == EmergencyAgencyType.FIRE;
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.IN_PROGRESS,
+                        FireSuppressionCompleted = isFireStart ? false : wo.FireSuppressionCompleted,
+                        FireOverhaulTicksRemaining = isFireStart ? 0 : wo.FireOverhaulTicksRemaining,
+                        StatusReasonCode = isFireStart
+                            ? WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION
+                            : wo.StatusReasonCode
+                    };
+                    string activeVerb = isFireStart ? "Active Fire Suppression" : (wo.RequiresVehicleExit ? "Working" : "On Site");
                     UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"{activeVerb}: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}");
                 }
 
@@ -1169,18 +1236,147 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     // High wind / wave gate safely pauses active heavy lift while crane accrues weather standby.
                     continue;
                 }
-                int remaining = Math.Max(0, wo.RemainingWorkTicks - stepMinutes);
+
+                // Multi-stage Fire Department lifecycle: Phase 1 Active Suppression -> Phase 2 Overhaul & Smoke Clearing -> DEMOBILIZING -> RETURNING -> COMPLETED.
+                if (wo.EmergencyAgency == EmergencyAgencyType.FIRE && wo.FireSuppressionCompleted)
+                {
+                    int remOverhaul = debugForceCompleteAll ? 0 : Math.Max(0, wo.FireOverhaulTicksRemaining - stepMinutes);
+                    if (remOverhaul > 0)
+                    {
+                        orders[i] = wo with
+                        {
+                            FireOverhaulTicksRemaining = remOverhaul,
+                            StatusReasonCode = WorkOrderStatusReason.FIRE_OVERHAUL_AND_SMOKE_CLEARING
+                        };
+                        continue;
+                    }
+
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"fire-ovhl-done-{wo.WorkOrderId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: wo.TargetEntityId,
+                        EventType: "FIRE_OVERHAUL_COMPLETE",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "FIRE-102",
+                        Summary: $"{wo.TargetEntityId}: Fire overhaul, hot-spot thermal checks, and smoke clearing complete. Apparatus demobilizing and packing gear.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Fire Department Incident Command",
+                            ["workOrderId"] = wo.WorkOrderId
+                        }));
+
+                    if (debugForceCompleteAll)
+                    {
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.COMPLETED,
+                            RemainingWorkTicks = 0,
+                            FireOverhaulTicksRemaining = 0,
+                            RemainingDemobTicks = 0,
+                            RemainingReturnTicks = 0,
+                            StatusReasonCode = WorkOrderStatusReason.NONE
+                        };
+                        ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"fire-rel-{wo.WorkOrderId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                            TargetEntityId: wo.TargetEntityId,
+                            EventType: "FIRE_SCENE_RELEASED",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "FIRE-100",
+                            Summary: $"{wo.TargetEntityId}: Fire apparatus demobilized and released scene. Safe for operator post-incident inspection and maintenance crews.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Fire Department Incident Command",
+                                ["workOrderId"] = wo.WorkOrderId
+                            }));
+                        continue;
+                    }
+
+                    var fireTpl = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
+                    int fireDemobTicks = Math.Max(60, fireTpl?.EffectiveDemobilizationBaseMinutes ?? 60);
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.DEMOBILIZING,
+                        RemainingWorkTicks = 0,
+                        FireOverhaulTicksRemaining = 0,
+                        RemainingDemobTicks = fireDemobTicks,
+                        RemainingReturnTicks = 15,
+                        StatusReasonCode = WorkOrderStatusReason.NONE
+                    };
+                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Fire: Packing Gear / Demobilizing @ {wo.TargetEntityId}");
+                    continue;
+                }
+
+                int remaining = debugForceCompleteAll ? 0 : Math.Max(0, wo.RemainingWorkTicks - stepMinutes);
                 if (remaining == 0)
                 {
                     double assignedFatigue = roster.FirstOrDefault(c => string.Equals(c.CrewId, wo.AssignedCrewId, StringComparison.OrdinalIgnoreCase))?.FatiguePct ?? prev.CrewFatiguePct;
 
                     if (wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES || wo.WorkType == WorkOrderType.EMERGENCY_RESCUE_RESPONSE)
                     {
+                        if (wo.EmergencyAgency == EmergencyAgencyType.FIRE)
+                        {
+                            bool isBessFire = ElectricalAssetTargetNormalizer.IsBessPowerTarget(wo.TargetEntityId) && world.PlantBessGrid.BessFireDamageActive;
+                            bool activeFireAtTarget = targetElec?.FireActive == true || targetTurbine?.NacelleFireActive == true || isBessFire;
+                            int overhaulTicks = debugForceCompleteAll
+                                ? 0
+                                : (string.Equals(wo.TemplateId, "es-fire-wildfire", StringComparison.OrdinalIgnoreCase)
+                                    ? 120
+                                    : (activeFireAtTarget ? 180 : 30));
+
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"ems-done-{wo.WorkOrderId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                TargetEntityId: wo.TargetEntityId,
+                                EventType: "EMERGENCY_RESCUE_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "FIRE-101",
+                                Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Fire Department"} extinguished active fire ({wo.DisplayTitle ?? "Fire Suppression"}). {(overhaulTicks > 0 ? $"Transitioning to overhaul, hot-spot monitoring, and smoke clearing ({overhaulTicks} min)." : "Scene stabilized.")}",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Fire Department Incident Command",
+                                    ["workOrderId"] = wo.WorkOrderId,
+                                    ["emergencyAgency"] = wo.EmergencyAgency.ToString(),
+                                    ["emergencyRole"] = wo.EmergencyRole.ToString()
+                                }));
+
+                            if (overhaulTicks > 0)
+                            {
+                                orders[i] = wo with
+                                {
+                                    RemainingWorkTicks = 0,
+                                    FireSuppressionCompleted = true,
+                                    FireOverhaulTicksRemaining = overhaulTicks,
+                                    StatusReasonCode = WorkOrderStatusReason.FIRE_OVERHAUL_AND_SMOKE_CLEARING
+                                };
+                                UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Fire Overhaul & Smoke Clearing @ {wo.TargetEntityId}");
+                            }
+                            else
+                            {
+                                orders[i] = wo with
+                                {
+                                    Status = WorkOrderStatus.COMPLETED,
+                                    RemainingWorkTicks = 0,
+                                    FireSuppressionCompleted = true,
+                                    FireOverhaulTicksRemaining = 0,
+                                    StatusReasonCode = WorkOrderStatusReason.NONE
+                                };
+                                ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                            }
+                            continue;
+                        }
+
                         orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0 };
                         ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
                         string agencyCode = wo.EmergencyAgency switch
                         {
-                            EmergencyAgencyType.FIRE => "FIRE-100",
                             EmergencyAgencyType.POLICE => "POL-100",
                             EmergencyAgencyType.SAR => "SAR-100",
                             _ => "EMS-100"
@@ -1421,6 +1617,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                             }));
                     }
 
+                    if (string.Equals(wo.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+                        && !isEmergencySafetyInspection)
+                    {
+                        ExecutePerAssetPostIncidentSurvey(orders, i, world, weather, input.Tick, ref orderIndex, emitted);
+                    }
+
                     emitted.Add(new EventEnvelope(
                         EventId: $"wo-done-{wo.WorkOrderId}-t{input.Tick}",
                         Tick: input.Tick,
@@ -1495,6 +1697,25 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingDemobTicks = 0, RemainingReturnTicks = 0 };
                     ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                }
+
+                if (wo.EmergencyAgency == EmergencyAgencyType.FIRE)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"fire-rel-{wo.WorkOrderId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: wo.TargetEntityId,
+                        EventType: "FIRE_SCENE_RELEASED",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "FIRE-100",
+                        Summary: $"{wo.TargetEntityId}: Fire apparatus demobilized and released scene. Safe for operator post-incident inspection and maintenance crews.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Fire Department Incident Command",
+                            ["workOrderId"] = wo.WorkOrderId
+                        }));
                 }
 
                 if (wo.RequiresLoto)

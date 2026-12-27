@@ -157,6 +157,7 @@ public sealed class ArchitecturalBoundaryGuardrailTests
             CommandType.SET_MANUAL_POI_CAP,
             CommandType.ENFORCE_EXCLUSION_LOCKOUT,
             CommandType.CREATE_WORK_ORDER,
+            CommandType.APPROVE_WORK_ORDER,
             CommandType.UPDATE_WORK_ORDER_PRIORITY,
             CommandType.UPDATE_WORK_ORDER_METADATA,
             CommandType.CANCEL_WORK_ORDER,

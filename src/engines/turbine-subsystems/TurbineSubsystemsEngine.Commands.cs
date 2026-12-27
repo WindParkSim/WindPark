@@ -493,6 +493,16 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 current = current with { LotoLocked = true, BreakerClosed = false, ParkedByOperator = true };
             }
+            else if (ev.EventType == "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR")
+            {
+                if (current.Sensors is { Count: > 0 })
+                {
+                    var clearedSensors = current.Sensors
+                        .Select(static s => (s.SoftGlitchActive && !s.HardwareFaultActive) ? s with { SoftGlitchActive = false } : s)
+                        .ToList();
+                    current = current with { Sensors = clearedSensors };
+                }
+            }
             else if (ev.EventType == "WORK_ORDER_LOTO_RELEASED")
             {
                 current = current with

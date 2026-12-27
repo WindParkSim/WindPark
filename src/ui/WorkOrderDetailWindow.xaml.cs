@@ -103,6 +103,36 @@ public partial class WorkOrderDetailWindow : Window
         linkedWin.ShowDialog();
     }
 
+    private void ApproveOrderButton_Click(object sender, RoutedEventArgs e)
+    {
+        var cmd = _viewModel.BuildApproveCommand();
+        if (cmd is null) return;
+
+        var confirm = new ConfirmActionDialog(
+            title: "CONFIRM WORK ORDER APPROVAL",
+            targetLine: $"APPROVE & DISPATCH  →  {_viewModel.WorkOrderId}",
+            impactSummary: _viewModel.ApproveConfirmationSummary,
+            isHighRisk: false)
+        {
+            Owner = this
+        };
+
+        if (confirm.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(cmd);
+        LastActionStatus = res.IsValid
+            ? $"Approved and dispatched work order {_viewModel.WorkOrderId}."
+            : $"Approval rejected: {res.RejectionReason}";
+
+        if (res.IsValid)
+        {
+            Close();
+        }
+    }
+
     private void CancelOrderButton_Click(object sender, RoutedEventArgs e)
     {
         var cmd = _viewModel.BuildCancelCommand();

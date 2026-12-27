@@ -376,6 +376,7 @@ public enum WorkSchedulingMode
 
 public enum WorkOrderStatus
 {
+    PENDING_APPROVAL,
     SCHEDULED,
     STAGING,
     EN_ROUTE_STAGING,
@@ -437,7 +438,11 @@ public enum WorkOrderStatusReason
     CONTRACTOR_SHELTER_IN_PLACE,
     SAFETY_INSPECTION_TRAVELING,
     SAFETY_INSPECTION_INSPECTING,
-    FAILED_SAFETY_INSPECTION_HAZARD
+    FAILED_SAFETY_INSPECTION_HAZARD,
+    PENDING_OPERATOR_APPROVAL,
+    FIRE_ACTIVE_SUPPRESSION,
+    FIRE_OVERHAUL_AND_SMOKE_CLEARING,
+    AWAITING_FIRE_SCENE_RELEASE
 }
 
 public sealed record WorkOrderRecord(
@@ -498,7 +503,10 @@ public sealed record WorkOrderRecord(
     string? SafetyInspectionZoneLabel = null,
     int SafetyInspectionZoneTicksRemaining = 0,
     string? RequestedCrewId = null,
-    IReadOnlyList<string>? LinkedChildWorkOrderIds = null);
+    IReadOnlyList<string>? LinkedChildWorkOrderIds = null,
+    int FireOverhaulTicksRemaining = 0,
+    bool FireSuppressionCompleted = false,
+    string? InspectionReportSummary = null);
 
 public enum CraneBookingStatus
 {
@@ -1412,7 +1420,8 @@ public sealed record PlantBessGridState(
     BessThermalLoopState BessThermalLoopState = BessThermalLoopState.STANDBY,
     double BessThermalLoopLoadKw = 0.0,
     int UtilityBlackoutTicksRemaining = 0,
-    int AgcCurtailmentEventTicksRemaining = 0)
+    int AgcCurtailmentEventTicksRemaining = 0,
+    bool BessFireDamageActive = false)
 {
     [JsonIgnore]
     public double SystemAvgTempC

@@ -2120,6 +2120,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.UPDATE_WORK_ORDER_PRIORITY => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Updated work order {(cmd.Payload.TryGetValue("workOrderId", out var uwo) ? uwo : target)} priority to {(cmd.Payload.TryGetValue("dispatchPriority", out var upri) ? upri : "?")}"),
+            CommandType.APPROVE_WORK_ORDER => (
+                OperationalLogCategory.WORK_ORDER,
+                $"Approved and dispatched work order {(cmd.Payload.TryGetValue("workOrderId", out var awo) ? awo : target)}."),
             CommandType.CANCEL_WORK_ORDER => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Cancelled / stood down work order {(cmd.Payload.TryGetValue("workOrderId", out var cwo) ? cwo : target)}."),
@@ -2193,6 +2196,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "TURBINE_CONTROLLER_REBOOTED" or
         "PLANT_POSTURE_APPLIED" or
         "WORK_ORDER_CREATED" or
+        "WORK_ORDER_APPROVED" or
+        "WORK_ORDER_PENDING_APPROVAL" or
+        "POST_INCIDENT_INSPECTION_REPORT" or
+        "FIRE_OVERHAUL_COMPLETE" or
+        "FIRE_SCENE_RELEASED" or
         "WORK_ORDER_COMPLETED" or
         "TURBINE_COMMISSIONED" or
         "TURBINE_REPOWERED" or

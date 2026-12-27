@@ -461,7 +461,11 @@ public sealed partial class ScadaMainViewModel
 
         string etaDisplay;
         int totalMobTicks = wo.RemainingStagingTicks + wo.RemainingTravelTicks;
-        if (wo.Status == WorkOrderStatus.SCHEDULED && wo.ScheduledArrivalTick.HasValue)
+        if (wo.Status == WorkOrderStatus.PENDING_APPROVAL)
+        {
+            etaDisplay = "Pending Approval";
+        }
+        else if (wo.Status == WorkOrderStatus.SCHEDULED && wo.ScheduledArrivalTick.HasValue)
         {
             long remTicks = Math.Max(0, wo.ScheduledArrivalTick.Value - currentTick);
             etaDisplay = remTicks >= 1440
@@ -515,8 +519,13 @@ public sealed partial class ScadaMainViewModel
 
         string workDisplay = wo.Status switch
         {
+            WorkOrderStatus.PENDING_APPROVAL => "Pending Approval",
             WorkOrderStatus.DEMOBILIZING => $"Demob {wo.RemainingDemobTicks}m",
             WorkOrderStatus.RETURNING => "To Bay",
+            WorkOrderStatus.IN_PROGRESS when wo.EmergencyAgency == EmergencyAgencyType.FIRE && wo.FireSuppressionCompleted =>
+                wo.FireOverhaulTicksRemaining >= 120
+                    ? $"Overhaul {wo.FireOverhaulTicksRemaining / 60.0:F1}h"
+                    : $"Overhaul {wo.FireOverhaulTicksRemaining}m",
             _ => wo.RemainingWorkTicks >= 120
                 ? $"{wo.RemainingWorkTicks / 60.0:F1}h"
                 : (wo.RemainingWorkTicks > 0 ? $"{wo.RemainingWorkTicks}m" : "--")
