@@ -102,6 +102,12 @@ public sealed class Wave2BessBlackStartTests
 
         await using var orch = new SimulationOrchestrator(50102UL, 5, world, engines, enforceWallClockWatchdog: false);
 
+        // Actively cycle BESS while ignoring the HVAC chiller fault to exercise full Phase 1 -> 2 -> 3 thermal runaway escalation
+        // (whereas setting PCS to IDLE in Phase 1 stabilizes safely per Issue #53).
+        orch.EnqueueCommand(new CommandEnvelope(
+            "cmd-bess-cycle", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.SET_BESS_PCS_MODE,
+            new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.CHARGE_ARBITRAGE) }));
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-hvac-fault", 0, CommandIssuer.DEBUG_TOOLS, EngineId.PLANT_BESS_GRID, "BES-001",
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE,

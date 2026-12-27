@@ -609,23 +609,44 @@ public sealed partial class TurbineSubsystemsEngine
         TurbineComponentTelemetry tel,
         WeatherSiteState weather,
         bool holdingBrake,
-        bool fireActive) =>
-        tel with
+        bool fireActive,
+        int stepMinutes = 1)
+    {
+        double coolAlpha = Math.Clamp(1.0 - Math.Pow(1.0 - 0.08, Math.Max(1, stepMinutes)), 0.08, 0.75);
+        double ambBase = weather.AmbientTempC + 4.0;
+        double CoolTemp(double prevC, double targetOffsetC = 0.0)
+        {
+            double target = ambBase + targetOffsetC;
+            return prevC <= target
+                ? Math.Round(prevC, 1)
+                : Math.Round(prevC - ((prevC - target) * coolAlpha), 1);
+        }
+
+        return tel with
         {
             RotorRpm = 0.0,
             PitchAngleDeg = 88.0,
             GeneratorRpm = 0.0,
             GearboxOilPressureBar = 0.0,
-            GearboxOilTempC = Math.Round(fireActive ? 192.0 : Math.Max(weather.AmbientTempC + 8.0, tel.GearboxOilTempC - 0.8), 1),
+            GearboxOilTempC = fireActive ? 192.0 : CoolTemp(tel.GearboxOilTempC, 4.0),
             GearboxVibrationMmS = 0.1,
             HoldingBrakeEngaged = holdingBrake,
             TowerVibrationMmS = 0.2,
             NacelleAmbientTempC = Math.Round(weather.AmbientTempC + (fireActive ? 110.0 : 4.0), 1),
+            BrakeDiscTempC = fireActive ? tel.BrakeDiscTempC : CoolTemp(tel.BrakeDiscTempC, 2.0),
+            StatorWindingTempC = fireActive ? tel.StatorWindingTempC : CoolTemp(tel.StatorWindingTempC, 2.0),
+            ConverterTempC = fireActive ? tel.ConverterTempC : CoolTemp(tel.ConverterTempC, 2.0),
+            ConverterCoolantTempC = fireActive ? tel.ConverterCoolantTempC : CoolTemp(tel.ConverterCoolantTempC, 0.0),
+            TransformerTempC = fireActive ? tel.TransformerTempC : CoolTemp(tel.TransformerTempC, 3.0),
+            MainBearingTempC = fireActive ? tel.MainBearingTempC : CoolTemp(tel.MainBearingTempC, 2.0),
+            GenBearingDeTempC = fireActive ? tel.GenBearingDeTempC : CoolTemp(tel.GenBearingDeTempC, 2.0),
+            GenBearingNdeTempC = fireActive ? tel.GenBearingNdeTempC : CoolTemp(tel.GenBearingNdeTempC, 2.0),
             HeatersActive = false,
             AcousticNoiseDba = Math.Round(32.0 + Math.Clamp(weather.FreeStreamWindSpeedMps * 0.45, 0.0, 12.0), 1),
             YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
             YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
         };
+    }
 
     private readonly record struct BladeHeaterStepResult(
         bool Engaged,

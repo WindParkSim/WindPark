@@ -182,7 +182,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
                 ["forcedOutcome"] = "VANDALISM"
             }));
 
-        for (int t = 0; t < 15; t++)
+        for (int t = 0; t < 28; t++)
         {
             await session.StepOnceAsync();
         }
@@ -372,7 +372,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
                     ["forcedOutcome"] = "PUBLIC_SENTIMENT_LEAK"
                 }));
 
-            for (int t = 0; t < 15; t++)
+            for (int t = 0; t < 28; t++)
             {
                 await session.StepOnceAsync();
             }

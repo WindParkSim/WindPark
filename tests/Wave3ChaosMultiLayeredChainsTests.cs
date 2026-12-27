@@ -184,8 +184,15 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
         var outTur = await turEngine.ExecuteTickAsync(
             new EngineTickInput(40, 5, fatiguedWorld, [], outManifest.EmittedEvents, new DeterministicRng(750063UL, "turbine-subsystems", 40)),
             CancellationToken.None);
-        Assert.Contains(outTur.EmittedEvents, e => e.AlarmCode == "INSP-105" && e.TargetEntityId == "TUR-001");
+        Assert.DoesNotContain(outTur.EmittedEvents, e => e.AlarmCode == "INSP-105" && e.TargetEntityId == "TUR-001");
         Assert.Contains(outTur.EmittedEvents, e => e.AlarmCode == "VIB-302" && e.TargetEntityId == "TUR-001");
+
+        // WorkFleetEmergencyEngine is the single canonical owner of INTERNAL_QUALITATIVE_CLUE -> INSP-105 (zero duplicates).
+        var wfEngine = new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels);
+        var outWf = await wfEngine.ExecuteTickAsync(
+            new EngineTickInput(40, 5, fatiguedWorld, [], outManifest.EmittedEvents, new DeterministicRng(750063UL, "work-fleet-emergency", 40)),
+            CancellationToken.None);
+        Assert.Contains(outWf.EmittedEvents, e => e.AlarmCode == "INSP-105" && e.TargetEntityId == "TUR-001");
 
         // 4. Chaos Visibility Firewall check: zero latent defect internals leak into ScadaSnapshot!
         var snap = ScadaSnapshotProjector.Project(outManifest.StatePatch!(fatiguedWorld), [], [], []);

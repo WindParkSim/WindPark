@@ -60,21 +60,21 @@ public sealed class SiteSecurityEscalationAndOutcomesTests
         string? offlineSensorId,
         string expectedAlarmCode)
     {
-        // Stage PROBE with ElapsedTicks = 4 -> stepping tick transitions to ElapsedTicks = 5 (TRESPASS) and fires EmitEscalationBreachAlarm!
+        // Stage PROBE with ElapsedTicks = 7 -> stepping tick transitions to ElapsedTicks = 8 (TRESPASS) and fires EmitEscalationBreachAlarm!
         var inc = new ActiveSecurityIncident(
             IncidentId: $"inc-{zoneId}",
             ZoneId: zoneId,
             TargetEntityId: "TUR-001",
             Stage: SecurityIncidentStage.PROBE,
             StartedAtTick: 0,
-            ElapsedTicks: 4,
+            ElapsedTicks: 7,
             Unresolved: true,
             TunnelingAttempt: tunneling);
 
         var world = SeedIncidentWorld(mapId, inc, offlineSensorId);
         var engine = new WeatherSiteEngine(enableDynamicRainFronts: false);
         var output = await engine.ExecuteTickAsync(
-            new EngineTickInput(5, 1, world, [], [], new DeterministicRng(119601UL, "weather-site", 5)),
+            new EngineTickInput(8, 1, world, [], [], new DeterministicRng(119601UL, "weather-site", 8)),
             CancellationToken.None);
 
         Assert.Contains(output.EmittedEvents, e => e.AlarmCode == expectedAlarmCode && e.Severity == AlarmSeverity.CRITICAL);
@@ -92,13 +92,13 @@ public sealed class SiteSecurityEscalationAndOutcomesTests
             TargetEntityId: "TUR-001",
             Stage: SecurityIncidentStage.PROBE,
             StartedAtTick: 0,
-            ElapsedTicks: 4,
+            ElapsedTicks: 7,
             Unresolved: true);
 
         var world = SeedIncidentWorld("virginia-atlantic-offshore", inc);
         var engine = new WeatherSiteEngine(enableDynamicRainFronts: false);
         var output = await engine.ExecuteTickAsync(
-            new EngineTickInput(5, 1, world, [], [], new DeterministicRng(119602UL, "weather-site", 5)),
+            new EngineTickInput(8, 1, world, [], [], new DeterministicRng(119602UL, "weather-site", 8)),
             CancellationToken.None);
 
         Assert.DoesNotContain(output.EmittedEvents, static e => e.AlarmCode is "SEC-401" or "SEC-413");
@@ -122,21 +122,21 @@ public sealed class SiteSecurityEscalationAndOutcomesTests
         bool expectedRequiresFire,
         bool expectedShelterInPlace)
     {
-        // Stage TRESPASS with ElapsedTicks = 11 -> next tick reaches ElapsedTicks = 12 and invokes ResolveUnaddressedIntrusionOutcome!
+        // Stage TRESPASS with ElapsedTicks = 23 -> next tick reaches ElapsedTicks = 24 and invokes ResolveUnaddressedIntrusionOutcome!
         var inc = new ActiveSecurityIncident(
             IncidentId: $"inc-{seededOutcome}",
             ZoneId: "FNC-001",
             TargetEntityId: "TUR-001",
             Stage: SecurityIncidentStage.TRESPASS,
             StartedAtTick: 0,
-            ElapsedTicks: 11,
+            ElapsedTicks: 23,
             Unresolved: true,
             ResolvedOutcome: seededOutcome);
 
         var world = SeedIncidentWorld("nebraska-great-plains", inc);
         var engine = new WeatherSiteEngine(enableDynamicRainFronts: false);
         var output = await engine.ExecuteTickAsync(
-            new EngineTickInput(12, 1, world, [], [], new DeterministicRng(119603UL, "weather-site", 12)),
+            new EngineTickInput(24, 1, world, [], [], new DeterministicRng(119603UL, "weather-site", 24)),
             CancellationToken.None);
 
         Assert.Contains(output.EmittedEvents, e => e.AlarmCode == expectedAlarmCode);
@@ -168,14 +168,14 @@ public sealed class SiteSecurityEscalationAndOutcomesTests
             TargetEntityId: "TUR-001",
             Stage: SecurityIncidentStage.TRESPASS,
             StartedAtTick: 0,
-            ElapsedTicks: 11,
+            ElapsedTicks: 23,
             Unresolved: true,
             CyberLateralAttempt: true);
 
         var world = SeedIncidentWorld("nebraska-great-plains", inc);
         var engine = new WeatherSiteEngine(enableDynamicRainFronts: false);
         var output = await engine.ExecuteTickAsync(
-            new EngineTickInput(12, 1, world, [], [], new DeterministicRng(119604UL, "weather-site", 12)),
+            new EngineTickInput(24, 1, world, [], [], new DeterministicRng(119604UL, "weather-site", 24)),
             CancellationToken.None);
 
         var nextWorld = output.StatePatch!(world);

@@ -467,36 +467,10 @@ public sealed partial class TurbineSubsystemsEngine
             }
         }
 
-        // BL-006: Surface non-spoiling qualitative field crew diagnostic observations emitted on inspection completion!
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.EventType == "INTERNAL_QUALITATIVE_CLUE"
-            && e.Metadata is not null
-            && (string.Equals(e.TargetEntityId, current.TurbineId, StringComparison.OrdinalIgnoreCase)
-                || (e.Metadata.TryGetValue("targetEntityId", out var tid) && string.Equals(tid, current.TurbineId, StringComparison.OrdinalIgnoreCase)))))
-        {
-            if (ev.Metadata!.TryGetValue("clueText", out var clueText) && !string.IsNullOrWhiteSpace(clueText))
-            {
-                events.Add(new EventEnvelope(
-                    EventId: $"insp-clue-{current.TurbineId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: current.TurbineId,
-                    EventType: "FIELD_CREW_INSPECTION_CLUE",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "INSP-105",
-                    Summary: $"{current.TurbineId}: Field Crew Diagnostic Observation: {clueText}",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "On-Site Field Crew Diagnostic Report"
-                    }));
-            }
-        }
-
         // Apply Work Engine LOTO and repair/service completion events.
         foreach (var ev in input.IncomingEvents.Where(e => e.TargetEntityId == current.TurbineId))
         {
-            if (ev.EventType == "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE" && ev.Tick == input.Tick - 1)
+            if (ev.EventType == "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE")
             {
                 double penalty = 10.0;
                 if (ev.Metadata is not null
@@ -571,10 +545,19 @@ public sealed partial class TurbineSubsystemsEngine
                 && string.Equals(ag, nameof(EmergencyAgencyType.FIRE), StringComparison.OrdinalIgnoreCase)
                 && current.NacelleFireActive)
             {
+                var fireTel = current.SafeTelemetry;
                 current = current with
                 {
                     NacelleFireActive = false,
-                    Telemetry = current.SafeTelemetry with { SmokeDetected = false }
+                    Telemetry = fireTel with
+                    {
+                        SmokeDetected = false,
+                        BrakeDiscTempC = Math.Min(fireTel.BrakeDiscTempC, Math.Max(weather.AmbientTempC + 18.0, 65.0)),
+                        GearboxOilTempC = Math.Min(fireTel.GearboxOilTempC, Math.Max(weather.AmbientTempC + 18.0, 58.0)),
+                        StatorWindingTempC = Math.Min(fireTel.StatorWindingTempC, Math.Max(weather.AmbientTempC + 18.0, 65.0)),
+                        ConverterTempC = Math.Min(fireTel.ConverterTempC, Math.Max(weather.AmbientTempC + 15.0, 55.0)),
+                        NacelleAmbientTempC = Math.Round(weather.AmbientTempC + 8.0, 1)
+                    }
                 };
             }
             else if (ev.EventType == "TURBINE_RETROFIT_INSTALLED"
@@ -631,9 +614,10 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
                 if (!string.IsNullOrWhiteSpace(completedTemplateId)
-                    && completedTemplateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase))
+                    && (completedTemplateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase)
+                        || completedTemplateId.StartsWith("pw-sensor-", StringComparison.OrdinalIgnoreCase)))
                 {
-                    // Security patrol, sentry, and sensor test/inspection jobs never auto-repair turbine faults or sensors.
+                    // Security patrol, sentry, and sensor inspect/test/service jobs never auto-repair turbine mechanical/electrical subsystems.
                     continue;
                 }
 
@@ -823,6 +807,36 @@ public sealed partial class TurbineSubsystemsEngine
                             AlarmCode: "GEAR-105",
                             Summary: $"Gearbox kidney-loop oil flush and filtration complete. {current.TurbineId}-OIL-DEBRIS cleared to nominal.",
                             Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
+                    }
+                    else if (string.Equals(gearTpl, "pw-gearbox-oil-service", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tel = tel with
+                        {
+                            GearboxOilLevelPct = 100.0,
+                            GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 30.0)),
+                            GearboxOilPressureBar = Math.Max(tel.GearboxOilPressureBar, 3.1),
+                            LubeFilterDeltaPBar = Math.Min(tel.LubeFilterDeltaPBar, 0.45),
+                            GearboxWearPct = Math.Max(0.0, Math.Round(tel.GearboxWearPct - 8.0, 2)),
+                            GearboxLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 10.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"gear-oil-svc-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "GEARBOX_OIL_SERVICE_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GEAR-106",
+                            Summary: $"Gearbox oil top-off and filter service complete ({current.TurbineId} oil restored to 100.0%).",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Oil Service")));
                     }
                     else
                     {
@@ -1019,6 +1033,31 @@ public sealed partial class TurbineSubsystemsEngine
                             }
                         }
                     }
+                    else if (string.Equals(genTpl, "pw-cooling-filter-service", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tel = tel with
+                        {
+                            CoolingFlowPct = 100.0,
+                            IntakeFilterDeltaPPa = 60.0,
+                            StatorWindingTempC = Math.Min(tel.StatorWindingTempC, Math.Max(weather.AmbientTempC + 25.0, 58.0)),
+                            ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 22.0, 52.0)),
+                            NacelleAmbientTempC = Math.Min(tel.NacelleAmbientTempC, Math.Round(weather.AmbientTempC + 8.0, 1))
+                        };
+                        current = current with
+                        {
+                            IntakeFilterFoulingPct = 0.0,
+                            ThermalDerateActive = false,
+                            AmbientThermalDeratePct = 0.0,
+                            HvacHoursSinceLastService = 0.0,
+                            HvacLastCheckedDay = currentDay,
+                            HvacCoolingFaulted = false,
+                            HvacDamperJammed = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 12.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                     else
                     {
                         tel = tel with
@@ -1026,10 +1065,12 @@ public sealed partial class TurbineSubsystemsEngine
                             CoolingFlowPct = 100.0,
                             IntakeFilterDeltaPPa = 60.0,
                             GeneratorWearPct = 0.0,
+                            StatorWindingTempC = Math.Min(tel.StatorWindingTempC, Math.Max(weather.AmbientTempC + 20.0, 52.0)),
                             GeneratorLastServiceDay = currentDay
                         };
                         current = current with
                         {
+                            CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
                             IntakeFilterFoulingPct = 0.0,
                             ThermalDerateActive = false,
                             AmbientThermalDeratePct = 0.0,
@@ -1055,6 +1096,7 @@ public sealed partial class TurbineSubsystemsEngine
                     internalState = internalState with { YawBrakeDragMultiplier = 1.0 };
                     current = current with
                     {
+                        CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
                         YawBrakeDragActive = false,
                         OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 20.0),
                         LastServiceDay = currentDay,
@@ -1067,7 +1109,8 @@ public sealed partial class TurbineSubsystemsEngine
                     ev.Metadata.TryGetValue("templateId", out string? yawTpl);
                     if (string.Equals(yawTpl, "pw-yaw-battery-test", StringComparison.OrdinalIgnoreCase))
                     {
-                        bool hasBatt = capabilities is not null && capabilities.HasYawBackupBattery;
+                        bool hasBatt = (capabilities is not null && capabilities.HasYawBackupBattery)
+                            || current.HasRetrofit("YAW_BACKUP_BATTERY");
                         if (!hasBatt)
                         {
                             events.Add(new EventEnvelope(
@@ -1173,16 +1216,18 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     else
                     {
+                        double cooledMotorTempC = Math.Min(tel.YawMotorTempC, Math.Round(Math.Max(18.0, weather.AmbientTempC + 8.0), 1));
                         tel = tel with
                         {
                             YawAngleDeg = NormalizeRoundedCompassDeg(weather.WindDirectionDeg),
                             YawErrorDeg = 0.0,
                             CableTwistTurns = 0.0,
                             YawWearPct = 0.0,
+                            YawMotorTempC = cooledMotorTempC,
                             YawLastServiceDay = currentDay,
                             YawBrakePadDepthMm = TurbineSensorDescriptors.YawBrakePadNominalDepthMm,
                             YawBrakeLastServicedDay = currentDay,
-                            SmokeDetected = false,
+                            SmokeDetected = current.NacelleFireActive ? tel.SmokeDetected : false,
                             FireSuppressionArmed = true
                         };
                         internalState = internalState with
@@ -1193,7 +1238,7 @@ public sealed partial class TurbineSubsystemsEngine
                         };
                         current = current with
                         {
-                            NacelleFireActive = false,
+                            CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
                             YawTwistHangFault = false,
                             YawBrakeDragActive = false,
                             YawBrakeDepletedLockout = false,
@@ -1238,14 +1283,16 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.CONVERTER_ELECTRICAL), StringComparison.OrdinalIgnoreCase))
                 {
-                    // Clears immediate electrical trip, but does NOT repair a degraded nacelle seal!
+                    // Clears immediate electrical trip and post-breach catastrophic lockout, but does NOT repair a degraded nacelle seal!
                     tel = tel with
                     {
                         ConverterWearPct = 0.0,
+                        ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 18.0, 48.0)),
                         ConverterLastServiceDay = currentDay
                     };
                     current = current with
                     {
+                        CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
                         GroundFaultAlarm = false,
                         OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 30.0),
                         LastServiceDay = currentDay,
@@ -1389,7 +1436,15 @@ public sealed partial class TurbineSubsystemsEngine
                         || string.Equals(workType, nameof(WorkOrderType.ROUTINE_COMPLIANCE), StringComparison.OrdinalIgnoreCase)
                         || string.Equals(workType, nameof(WorkOrderType.EMERGENCY_SAFETY_INSPECTION), StringComparison.OrdinalIgnoreCase);
 
+                    bool isDiagnosticTestTemplate = string.Equals(completedTemplateId, "pw-yaw-battery-test", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(completedTemplateId, "pw-hvac-damper-test", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(completedTemplateId, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase);
+
                     bool completedMechRepair = !completedInspection
+                        && !isDiagnosticTestTemplate
+                        && (string.Equals(workType, nameof(WorkOrderType.CORRECTIVE), StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(workType, nameof(WorkOrderType.MAJOR_COMPONENT_SWAP), StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(workType, nameof(WorkOrderType.PREVENTIVE), StringComparison.OrdinalIgnoreCase))
                         && (string.Equals(subsystem, nameof(WorkOrderSubsystem.BRAKING_SPEED), StringComparison.OrdinalIgnoreCase)
                             || string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase)
                             || string.Equals(subsystem, nameof(WorkOrderSubsystem.YAW_TOWER_NACELLE), StringComparison.OrdinalIgnoreCase)
@@ -1463,6 +1518,8 @@ public sealed partial class TurbineSubsystemsEngine
             bool allowWhilePlcOffline = cmd.Issuer == CommandIssuer.DEBUG_TOOLS
                 || cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE
                 || cmd.CommandType == CommandType.RENAME_TURBINE
+                || cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO
+                || cmd.CommandType == CommandType.REMOVE_TURBINE_LOTO
                 || (cmd.CommandType == CommandType.REBOOT_TURBINE_CONTROLLER && current.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING);
             if (plcOfflineOrRebooting && !allowWhilePlcOffline)
             {
@@ -2346,6 +2403,16 @@ public sealed partial class TurbineSubsystemsEngine
                         double yawErrDeg = ComputeYawErrorDeg(current.SafeTelemetry.YawAngleDeg, weather.WindDirectionDeg);
                         if (Math.Abs(yawErrDeg) > PreStartYawAlignEnterDeg)
                         {
+                            if (current.YawMotorFailed)
+                            {
+                                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                    input.Tick,
+                                    EngineId.TURBINE_SUBSYSTEMS,
+                                    cmd,
+                                    ActuatorProgressState.REJECTED,
+                                    $"{current.TurbineId}: Yaw motor failed; cannot perform pre-start yaw alignment."));
+                                break;
+                            }
                             var (_, alignTicks) = ComputePreStartYawAlignmentPlan(
                                 current.SafeTelemetry.YawAngleDeg,
                                 current.SafeTelemetry.CableTwistTurns,
@@ -2704,7 +2771,11 @@ public sealed partial class TurbineSubsystemsEngine
         if (clearSecurity)
         {
             pacs = TurbineSecurityPacsState.Default;
-            current = current with { SecurityPacs = pacs };
+            current = current with
+            {
+                SecurityPacs = pacs,
+                SecurityIntrusionLockout = false
+            };
         }
 
         // 2. Authorized crew PACS access (ENTRY -> ACCESS_GRANTED; EXIT -> ARMED or fatigued DOOR_HELD_OPEN)
@@ -2829,7 +2900,8 @@ public sealed partial class TurbineSubsystemsEngine
                     BreakerClosed = false,
                     OperationalState = TurbineOperationalState.STANDBY,
                     ActivePowerMw = 0.0,
-                    SecurityPacs = pacs
+                    SecurityPacs = pacs,
+                    SecurityIntrusionLockout = true
                 };
             }
             else

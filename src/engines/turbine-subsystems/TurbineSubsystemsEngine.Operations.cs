@@ -584,6 +584,39 @@ public sealed partial class TurbineSubsystemsEngine
                 };
             }
 
+            if (turbine.YawMotorFailed)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"yaw-untwist-abort-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "YAW_UNTWIST_ABORTED_MOTOR_FAILED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "YAW-304",
+                    Summary: $"{turbine.TurbineId}: Yaw cable untwist aborted. Yaw drive motor failed; unit parked for LOTO repair.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                        ["sensorSource"] = $"Yaw Drive Motor Controller ({turbine.TurbineId}-PLC-YAWN)"
+                    }));
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    YawUntwistAfterSpinDown = false,
+                    YawUntwistRealigning = false,
+                    ParkedByOperator = true,
+                    OperationalState = TurbineOperationalState.STANDBY,
+                    ActivePowerMw = 0.0,
+                    BreakerClosed = false,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false, stepMinutes: stepMinutes)
+                };
+            }
+
             TurbineModelCapabilities untwistCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
             if (models is not null && models.TryGetValue(turbine.ModelId, out var untwistModel))
             {
@@ -652,7 +685,7 @@ public sealed partial class TurbineSubsystemsEngine
                 ActivePowerMw = 0.0,
                 BreakerClosed = false,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false, stepMinutes: stepMinutes) with
                 {
                     CableTwistTurns = untwistStep.NextCableTwistTurns,
                     YawAngleDeg = untwistStep.NextYawAngleDeg,
@@ -665,6 +698,37 @@ public sealed partial class TurbineSubsystemsEngine
         // until |yawError| <= 10 deg before handing off to STARTING_BRAKE_RELEASE -> STARTING_GRID_SYNC.
         if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_YAW_ALIGNMENT)
         {
+            if (turbine.YawMotorFailed)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"yaw-align-abort-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "YAW_ALIGNMENT_ABORTED_MOTOR_FAILED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "YAW-304",
+                    Summary: $"{turbine.TurbineId}: Pre-start yaw alignment aborted. Yaw drive motor failed; unit parked for LOTO repair.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                        ["sensorSource"] = $"Yaw Drive Motor Controller ({turbine.TurbineId}-PLC-YAWN)"
+                    }));
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    ParkedByOperator = true,
+                    OperationalState = TurbineOperationalState.STANDBY,
+                    ActivePowerMw = 0.0,
+                    BreakerClosed = false,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false, stepMinutes: stepMinutes)
+                };
+            }
+
             TurbineModelCapabilities alignCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
             if (models is not null && models.TryGetValue(turbine.ModelId, out var alignModel))
             {

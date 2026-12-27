@@ -594,13 +594,18 @@ public sealed partial class TurbineSubsystemsEngine
         double windLoadFactor = 0.70 + Math.Clamp(wind.EffectiveWindSpeedMps / 15.0, 0.0, 1.8);
 
         double nextPadDepthMm = prevPadDepthMm;
+        bool yawMotorCanBeEnergized = !turbine.LotoLocked
+            && !turbine.ParkedByOperator
+            && !turbine.YawMotorThermalLockout
+            && !turbine.YawMotorFailed
+            && turbine.OperationalState is not (TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.STANDBY or TurbineOperationalState.LOTO_MAINTENANCE);
         if (!turbine.LotoLocked && !turbine.CatastrophicFailure)
         {
             double slewWearMm = Math.Abs(slewedDegThisTick) * YawBrakeWearMmPerDeg * windLoadFactor * effectiveDragMult;
             double clampWearMm = startStopClampCycle
                 ? (YawBrakeClampCycleWearMm * windLoadFactor * effectiveDragMult * (emergencyBrakingClamp ? 1.5 : 1.0))
                 : 0.0;
-            double dragRubMm = (effectiveDragMult > 1.05 && !turbine.ParkedByOperator)
+            double dragRubMm = (effectiveDragMult > 1.05 && yawMotorCanBeEnergized)
                 ? (0.0006 * (effectiveDragMult - 1.0) * windLoadFactor * stepMinutes)
                 : 0.0;
             nextPadDepthMm = Math.Round(
@@ -688,13 +693,14 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         double ambientBaseC = Math.Round(Math.Max(15.0, weather.AmbientTempC + 6.0), 1);
-        double coolRate = Math.Min(0.85, 0.09 * stepMinutes);
+        double coolRate = 1.0 - Math.Pow(1.0 - 0.09, Math.Max(1, stepMinutes));
         double cooledTempC = prevMotorTempC - ((prevMotorTempC - ambientBaseC) * coolRate);
         double slewHeatC = (!turbine.LotoLocked && Math.Abs(slewedDegThisTick) > 0.01)
             ? ((Math.Abs(slewedDegThisTick) / YawSlewRateDegPerMin) * 3.8 * windLoadFactor * effectiveDragMult * lowPadMotorStrain * (1.0 + (internalState.YawMotorWearPct / 120.0)))
             : 0.0;
-        double dragHoldHeatC = (!turbine.LotoLocked && effectiveDragMult > 1.05 && !turbine.ParkedByOperator)
-            ? ((effectiveDragMult - 1.0) * 2.2 * windLoadFactor * stepMinutes)
+        double effectiveHeatStepScale = coolRate / 0.09;
+        double dragHoldHeatC = (effectiveDragMult > 1.05 && yawMotorCanBeEnergized)
+            ? ((effectiveDragMult - 1.0) * 2.2 * windLoadFactor * effectiveHeatStepScale)
             : 0.0;
         double nextMotorTempC = Math.Round(Math.Clamp(cooledTempC + slewHeatC + dragHoldHeatC, ambientBaseC, 145.0), 1);
 

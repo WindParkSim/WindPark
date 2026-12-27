@@ -40,7 +40,8 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
     private readonly object _commandQueueLock = new();
     private readonly Queue<CommandEnvelope> _commandQueue = new();
     private long _lastDrainedTick;
-    private readonly List<EventEnvelope> _previousTickEvents = new();
+    private readonly Dictionary<EngineId, List<EventEnvelope>> _engineEventInboxes = FixedExecutionOrder
+        .ToDictionary(static id => id, static _ => new List<EventEnvelope>());
     private readonly bool _enableTickProfiling;
     private int _disposed;
 
@@ -138,12 +139,15 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
 
             var scopedCommands = tickCommands.Where(c => c.TargetEngine == engineId).ToList();
             var rng = new DeterministicRng(_masterSeed, host.ModuleId, nextTick);
+            var engineInbox = _engineEventInboxes[engineId];
+            var incomingForEngine = engineInbox.Count > 0 ? engineInbox.ToList() : new List<EventEnvelope>();
+            engineInbox.Clear();
             var input = new EngineTickInput(
                 Tick: nextTick,
                 SimulatedMinutesPerTick: _simulatedMinutesPerTick,
                 ReadOnlyWorld: _store.Snapshot,
                 Commands: scopedCommands,
-                IncomingEvents: _previousTickEvents.Concat(tickEvents).ToList(),
+                IncomingEvents: incomingForEngine,
                 Rng: rng);
 
             long engStartStamp = measureTimings ? Stopwatch.GetTimestamp() : 0L;
@@ -166,6 +170,7 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
             if (result.FaultEvent is not null)
             {
                 tickEvents.Add(result.FaultEvent);
+                RouteEventToPeerEngines(result.FaultEvent, result.FaultEvent.SourceEngine);
             }
 
             if (result.Succeeded && result.Output is not null)
@@ -188,11 +193,12 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
                 }
 
                 tickEvents.AddRange(readyOutput.EmittedEvents);
+                foreach (var emittedEv in readyOutput.EmittedEvents)
+                {
+                    RouteEventToPeerEngines(emittedEv, readyOutput.OwnerEngine);
+                }
             }
         }
-
-        _previousTickEvents.Clear();
-        _previousTickEvents.AddRange(tickEvents);
 
         double totalTickMs = measureTimings
             ? Stopwatch.GetElapsedTime(tickStartStamp).TotalMilliseconds
@@ -221,6 +227,18 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
         foreach (var host in _hosts.Values)
         {
             await host.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private void RouteEventToPeerEngines(EventEnvelope ev, EngineId sourceEngine)
+    {
+        for (int i = 0; i < FixedExecutionOrder.Length; i++)
+        {
+            var targetId = FixedExecutionOrder[i];
+            if (targetId != sourceEngine)
+            {
+                _engineEventInboxes[targetId].Add(ev);
+            }
         }
     }
 }

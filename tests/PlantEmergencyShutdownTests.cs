@@ -56,6 +56,14 @@ public sealed class PlantEmergencyShutdownTests
                 ParkedByOperator = true,
                 BreakerClosed = false
             };
+            // Keep an active unextinguished fire in Wind Turbine Field so Step 8 safety inspection
+            // fails on active life-safety hazard (SAFE-301), not solely on contained CatastrophicFailure.
+            turbines[3] = turbines[3] with
+            {
+                NacelleFireActive = true,
+                ParkedByOperator = true,
+                BreakerClosed = false
+            };
         }
 
         world = world with

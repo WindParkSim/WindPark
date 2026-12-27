@@ -1266,3 +1266,31 @@ public static class ExpansionPricingPolicy
         return MaxSubstationTier;
     }
 }
+
+/// <summary>
+/// Canonical normalizer mapping subcomponent targets (e.g., individual BESS racks BES-101..BES-199)
+/// to their owning electrical breaker/asset ID so Work/Fleet and Plant/BESS engines stay aligned
+/// without cross-engine imports.
+/// </summary>
+public static class ElectricalAssetTargetNormalizer
+{
+    public static string NormalizeToElectricalAssetId(string? targetEntityId)
+    {
+        string trimmed = targetEntityId?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (string.Equals(trimmed, "BES-001", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase))
+        {
+            return "BES-001";
+        }
+
+        return trimmed;
+    }
+
+    public static bool IsBessPowerTarget(string? targetEntityId) =>
+        string.Equals(NormalizeToElectricalAssetId(targetEntityId), "BES-001", StringComparison.OrdinalIgnoreCase);
+}
