@@ -6,6 +6,18 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-130]` Nevada Greenfield First Substation (Tier 1) Build-Out Audit, Bug Fixes & Regression Tests
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-23
+- **Details:** Walk through, fix, playtest, and lock down with automated regression tests every step of the greenfield first substation (`Tier 0 -> Tier 1`) build-out on Nevada (`nevada-mojave-desert`):
+  - **End-to-End First Substation Workflow Review:** Trace every step a player must follow from fresh Nevada start (`SubstationTier = 0`) to commissioning the Tier 1 substation (`SUB-001`), eliminating confusing dead-ends and silent/sudden completions.
+  - **Fix Switchyard `Unknown Asset` Error Before Commissioning:** When attempting to operate or open a substation breaker before Tier 1 is built, the console currently reports an unknown asset error because `ElectricalAssets` is empty at `SubstationTier <= 0`. Gate/hide or clearly message pre-commissioning switchyard controls so players are never led into invalid breaker commands.
+  - **Work Order Visibility, Progress & Crew/Contractor Clarity:** Investigate why initiating the first substation construction project does not clearly appear as an actionable work order, why nothing visibly seems to happen (with no clear crew/contractor assignment feedback), and why Tier 1 then completes unexpectedly/suddenly (currently a 5-tick stub with `RequiresFullSubstationLoto = false`). Ensure the construction project shows up cleanly in both Work Orders and Active Construction with clear status, contractor/crew role messaging, realistic build duration, and unambiguous commissioning completion feedback.
+  - **Live Playtest & Regression Test Suite:** Playtest the full greenfield Nevada Tier 0 -> Tier 1 flow end-to-end and add deterministic headless integration tests plus UI tests to keep greenfield build-out working permanently.
+- **Technical Notes:** Implemented realistic tier-scaled substation durations via ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks (360/480/600/720 min) stepped by stepMinutes; fixed greenfield Tier 0->1 work orders and SyncCapitalExpansionWorkOrders to progress cleanly across 2 no-LOTO contractor phases (EXT-HV, no false Awaiting SUB-001 LOTO text) with accurate progress/ETA in FarmExpansionViewModel and Step 3 ticket preview in NewProjectWalkthroughViewModel; removed phantom CreateDefaultElectricalAssets() fallback at Tier 0 in BessGridControlViewModel and added empty-state guidance + aux-control gating in BessGridControlWindow.xaml; updated Nevada map narrative in docs/catalog/maps/nevada-mojave-desert.md and regenerated data/maps/nevada-mojave-desert.json. Verified via headless integration and UI visual tests.
+
 ### ✅ `[BL-129]` Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)
 - **Status:** Complete
 - **Priority:** 🔵 Medium
