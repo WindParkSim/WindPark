@@ -30,7 +30,8 @@ public static class TurbineStatusFormatter
     public static TurbineStatusBannerState Evaluate(
         TurbineUnitState unit,
         double localWindMps,
-        PitchFeatherAlgorithm? pendingUiAlgorithm = null)
+        PitchFeatherAlgorithm? pendingUiAlgorithm = null,
+        bool plantEmergencyActive = false)
     {
         var tel = unit.SafeTelemetry;
         bool isLoto = unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
@@ -44,11 +45,43 @@ public static class TurbineStatusFormatter
             pendingSuffix += $"  •  Derate ramping → {unit.TargetDerateCapPct.Value:F0}%";
         }
 
+        // Priority hierarchy: Plant Emergency > Unit Emergency > Active Fire > Transitions > LOTO > Fault Trip > ...
+        if (plantEmergencyActive)
+        {
+            string msg = unit.NacelleFireActive
+                ? "Plant Emergency Shutdown active (NACELLE FIRE ACTIVE). Breaker open, holding brake set."
+                : "Plant Emergency Shutdown active. Unit isolated until plant reset.";
+            return new("PLANT EMERGENCY", msg, CriticalBrush, CriticalBgBrush);
+        }
+
+        if (unit.TransitionPhase != TurbineTransitionPhase.NONE && unit.SpinDownEmergencyBraking)
+        {
+            int rem = Math.Max(1, unit.TransitionTicksRemaining);
+            string fireTag = unit.NacelleFireActive ? "NACELLE FIRE ACTIVE. " : string.Empty;
+            return new(
+                "EMERG SPIN-DOWN",
+                $"{fireTag}Emergency spin-down active. Heavy braking and feathering blades (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min).",
+                CriticalBrush,
+                CriticalBgBrush);
+        }
+
+        if (unit.EmergencyStopLockout)
+        {
+            string insp = unit.EmergencyInspectionCompleted ? "DONE" : "REQUIRED";
+            string rep = unit.EmergencyRepairCompleted ? "DONE" : "REQUIRED";
+            string fireTag = unit.NacelleFireActive ? " (NACELLE FIRE ACTIVE)" : string.Empty;
+            return new(
+                "E-STOP LOCKOUT",
+                $"Unit locked out by Emergency Stop{fireTag}. Inspection: {insp}  •  Mechanical Repair: {rep}.",
+                CriticalBrush,
+                CriticalBgBrush);
+        }
+
         if (unit.NacelleFireActive)
         {
             return new(
                 "FIRE ACTIVE",
-                "Nacelle fire active. Breaker open, holding brake locked.",
+                "Nacelle fire active. Call 911 and dispatch fire response teams.",
                 CriticalBrush,
                 CriticalBgBrush);
         }
@@ -96,17 +129,6 @@ public static class TurbineStatusFormatter
                 _ => ("TRANSITION", $"Executing staged command ({unit.TransitionPhase}).")
             };
             return new(badge, text, NominalBrush, NominalBgBrush);
-        }
-
-        if (unit.EmergencyStopLockout)
-        {
-            string insp = unit.EmergencyInspectionCompleted ? "DONE" : "REQUIRED";
-            string rep = unit.EmergencyRepairCompleted ? "DONE" : "REQUIRED";
-            return new(
-                "E-STOP LOCKOUT",
-                $"Unit locked out by Emergency Stop. Inspection: {insp}  •  Mechanical Repair: {rep}.",
-                CriticalBrush,
-                CriticalBgBrush);
         }
 
         if (isLoto)

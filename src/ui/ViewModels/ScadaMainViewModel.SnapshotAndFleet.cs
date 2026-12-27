@@ -617,7 +617,7 @@ public sealed partial class ScadaMainViewModel
         }
         else
         {
-            var statusBanner = TurbineStatusFormatter.Evaluate(unit, localWindMps);
+            var statusBanner = TurbineStatusFormatter.Evaluate(unit, localWindMps, plantEmergencyActive: snapshot.PlantBessGrid.PlantEmergencyActive);
             SelectedStatusBadge = statusBanner.BadgeText;
             SelectedStatusDetailText = statusBanner.StatusText;
             SelectedStatusBannerBrush = statusBanner.AccentBrush;

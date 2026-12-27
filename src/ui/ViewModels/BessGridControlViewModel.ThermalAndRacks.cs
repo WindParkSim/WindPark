@@ -476,6 +476,30 @@ public sealed partial class BessGridControlViewModel
             BessIsolationBannerVisibility = Visibility.Collapsed;
             BessIsolationBannerText = string.Empty;
         }
+        else if (plant.PlantEmergencyActive)
+        {
+            BessHeaderStatusPillText = "PLANT EMERGENCY";
+            BessHeaderStatusPillForeground = CriticalBrush;
+            BessHeaderStatusPillBorder = CriticalBrush;
+            BessIsolationBannerVisibility = Visibility.Visible;
+            BessIsolationBannerBorderBrush = CriticalBrush;
+            BessIsolationBannerBackgroundBrush = FaultRowBgBrush;
+            BessIsolationBannerForegroundBrush = CriticalBrush;
+            BessIsolationBannerText = bes.FireActive
+                ? "PLANT EMERGENCY SHUTDOWN ACTIVE (BES-001 FIRE ACTIVE). Call 911 and dispatch fire response teams."
+                : "PLANT EMERGENCY SHUTDOWN ACTIVE. BESS normal modes locked out until plant reset.";
+        }
+        else if (bes.FireActive)
+        {
+            BessHeaderStatusPillText = "FIRE ACTIVE";
+            BessHeaderStatusPillForeground = CriticalBrush;
+            BessHeaderStatusPillBorder = CriticalBrush;
+            BessIsolationBannerVisibility = Visibility.Visible;
+            BessIsolationBannerBorderBrush = CriticalBrush;
+            BessIsolationBannerBackgroundBrush = FaultRowBgBrush;
+            BessIsolationBannerForegroundBrush = CriticalBrush;
+            BessIsolationBannerText = "BES-001: FIRE ACTIVE. Call 911 and dispatch fire response teams.";
+        }
         else if (isBesLoto)
         {
             BessHeaderStatusPillText = "BES-001 LOTO";
@@ -497,6 +521,19 @@ public sealed partial class BessGridControlViewModel
             BessIsolationBannerBackgroundBrush = WarnRowBgBrush;
             BessIsolationBannerForegroundBrush = WarningBrush;
             BessIsolationBannerText = "PLANT BLACKOUT: Manual charge set. Charging via auxiliary bus.";
+        }
+        else if (plant.BessOffGasDetected || plant.BessThermalLockoutActive)
+        {
+            BessHeaderStatusPillText = plant.BessOffGasDetected ? "OFF-GAS ALERT" : "THERMAL LOCKOUT";
+            BessHeaderStatusPillForeground = CriticalBrush;
+            BessHeaderStatusPillBorder = CriticalBrush;
+            BessIsolationBannerVisibility = Visibility.Visible;
+            BessIsolationBannerBorderBrush = CriticalBrush;
+            BessIsolationBannerBackgroundBrush = FaultRowBgBrush;
+            BessIsolationBannerForegroundBrush = CriticalBrush;
+            BessIsolationBannerText = plant.BessOffGasDetected
+                ? "BES-001 OFF-GAS DETECTED: Hydrogen/CO hazard alert active."
+                : "BES-001 THERMAL LOCKOUT: Battery yard isolated at BMS limit.";
         }
         else if (plant.BessThermalAutoPaused)
         {

@@ -1759,7 +1759,43 @@ public sealed partial class ScadaMainViewModel : ObservableBase
 
         bool atsDeEnergized = (pGrid.IsAtsBuilt || pGrid.SubstationTier >= 1) && pGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
 
-        if (atsDeEnergized)
+        var unitEmergencyIds = snapshot.TurbineFleet.Turbines
+            .Where(static t => (t.TransitionPhase != TurbineTransitionPhase.NONE && t.SpinDownEmergencyBraking) || t.EmergencyStopLockout)
+            .Select(static t => t.TurbineId)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var fireAssetIds = (pGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+            .Where(static a => a.FireActive)
+            .Select(static a => a.AssetId)
+            .Concat(snapshot.TurbineFleet.Turbines
+                .Where(static t => t.NacelleFireActive)
+                .Select(static t => t.TurbineId))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        static string FormatIdSummary(IReadOnlyList<string> ids) =>
+            ids.Count <= 3
+                ? string.Join(", ", ids)
+                : $"{string.Join(", ", ids.Take(3))} +{ids.Count - 3}";
+
+        if (unitEmergencyIds.Count > 0)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Critical;
+            _onlinePlantStatusBadgeText = "UNIT EMERGENCY";
+            string unitList = FormatIdSummary(unitEmergencyIds);
+            _onlinePlantStatusMessageText = fireAssetIds.Count > 0
+                ? $"UNIT EMERGENCY STOP ACTIVE // {unitList} • FIRE ACTIVE: {FormatIdSummary(fireAssetIds)}"
+                : $"UNIT EMERGENCY STOP ACTIVE // {unitList} • {onlineUnits}/{totalUnits} UNITS ONLINE";
+        }
+        else if (fireAssetIds.Count > 0)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Critical;
+            _onlinePlantStatusBadgeText = "FIRE ACTIVE";
+            _onlinePlantStatusMessageText = $"{FormatIdSummary(fireAssetIds)}: FIRE ACTIVE // CALL 911 AND DISPATCH FIRE RESPONSE TEAMS";
+        }
+        else if (atsDeEnergized)
         {
             _onlinePlantStatusSeverity = ScadaStatusSeverity.Critical;
             _onlinePlantStatusBadgeText = "PLANT BLACKOUT";

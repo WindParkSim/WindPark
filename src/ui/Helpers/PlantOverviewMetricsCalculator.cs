@@ -209,9 +209,24 @@ public static class PlantOverviewMetricsCalculator
             || t.NacelleFireActive
             || t.EmergencyStopLockout);
 
+        var unitEmergencyIds = turbines
+            .Where(static t => (t.TransitionPhase != TurbineTransitionPhase.NONE && t.SpinDownEmergencyBraking) || t.EmergencyStopLockout)
+            .Select(static t => t.TurbineId)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var fireAssetIds = assets
+            .Where(static a => a.FireActive)
+            .Select(static a => a.AssetId)
+            .Concat(turbines.Where(static t => t.NacelleFireActive).Select(static t => t.TurbineId))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         string fleetBadgeText = $"{onlineUnits}/{totalUnits} ONLINE";
         // Fleet online badge reflects ONLY fleet/grid health (stays calm teal during negative market price!).
-        OverviewStatusSeverity fleetSeverity = (plant.UtilityBlackoutActive || faultUnits > 0)
+        OverviewStatusSeverity fleetSeverity = (plant.PlantEmergencyActive || plant.UtilityBlackoutActive || faultUnits > 0 || fireAssetIds.Count > 0)
             ? OverviewStatusSeverity.CRITICAL
             : ((lotoUnits > 0 || curtailedUnits > 0) ? OverviewStatusSeverity.WARNING : OverviewStatusSeverity.NOMINAL);
 
@@ -224,13 +239,12 @@ public static class PlantOverviewMetricsCalculator
             _ => "GRID AUX"
         };
 
-        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
         var abnormalAssets = new List<string>();
         bool anyCriticalAsset = false;
         foreach (var a in assets)
         {
-            if (a.FireActive) { abnormalAssets.Add($"{a.AssetId}[FIRE]"); anyCriticalAsset = true; }
-            else if (a.Faulted || a.EmergencyLockout) { abnormalAssets.Add($"{a.AssetId}[FAULT]"); anyCriticalAsset = true; }
+            if (a.FireActive) { continue; } // Promoted to top-priority FIRE ACTIVE exception above.
+            if (a.Faulted || a.EmergencyLockout) { abnormalAssets.Add($"{a.AssetId}[FAULT]"); anyCriticalAsset = true; }
             else if (a.LotoLocked) { abnormalAssets.Add($"{a.AssetId}[LOTO]"); }
             else if (!a.BreakerClosed) { abnormalAssets.Add($"{a.AssetId}[OPEN]"); }
         }
@@ -246,6 +260,24 @@ public static class PlantOverviewMetricsCalculator
         OverviewStatusSeverity stripSeverity = OverviewStatusSeverity.NOMINAL;
 
         bool atsDeEnergized = (plant.IsAtsBuilt || plant.SubstationTier >= 1) && plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+
+        if (plant.PlantEmergencyActive)
+        {
+            exceptions.Add("PLANT EMERGENCY");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
+
+        if (unitEmergencyIds.Count > 0)
+        {
+            exceptions.Add($"UNIT EMERGENCY ({string.Join(", ", unitEmergencyIds.Take(2))})");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
+
+        if (fireAssetIds.Count > 0)
+        {
+            exceptions.Add($"FIRE ACTIVE ({string.Join(", ", fireAssetIds.Take(2))})");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
 
         if (atsDeEnergized)
         {
