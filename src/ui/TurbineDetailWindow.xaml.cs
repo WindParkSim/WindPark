@@ -46,14 +46,14 @@ public partial class TurbineDetailWindow : Window
 
         _viewTabItems =
         [
-            ScadaWindowMenuBar.CreateActionItem("Overview & Curve", () => SelectTab(0), "ScadaIconChart", "Ctrl+1", ScadaMenuSelectionKind.RadioDot, isChecked: true),
-            ScadaWindowMenuBar.CreateActionItem("Power & Pitch", () => SelectTab(1), "ScadaIconPitch", "Ctrl+2", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Thermal & Env", () => SelectTab(2), "ScadaIconSettings", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Components", () => SelectTab(3), "ScadaIconController", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Sensors", () => SelectTab(4), "ScadaIconSensor", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(5), "ScadaIconInspect", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(6), "ScadaIconAlertsMgmt", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Work Orders", () => SelectTab(7), "ScadaIconWorkOrder", "Ctrl+8", ScadaMenuSelectionKind.RadioDot)
+            ScadaWindowMenuBar.CreateActionItem("Overview", () => SelectTab(0), "ScadaIconTurbine", "Ctrl+1", ScadaMenuSelectionKind.RadioDot, isChecked: true),
+            ScadaWindowMenuBar.CreateActionItem("Power & Aero", () => SelectTab(1), "ScadaIconChart", "Ctrl+2", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(2), "ScadaIconWake", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Cooling & Thermal", () => SelectTab(3), "ScadaIconSettings", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Drivetrain & Bearings", () => SelectTab(4), "ScadaIconPitch", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(5), "ScadaIconController", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(6), "ScadaIconWorkOrder", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(7), "ScadaIconAlertsMgmt", "Ctrl+8", ScadaMenuSelectionKind.RadioDot)
         ];
         foreach (var item in _viewTabItems)
         {
@@ -392,14 +392,6 @@ public partial class TurbineDetailWindow : Window
         }
     }
 
-    private void TurbineSensorsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (WP_TDET_SENSORS_GRID.SelectedItem is TurbineSensorRowItem row)
-        {
-            OpenSensorDetail(row.SensorId);
-        }
-    }
-
     private void UnitAlarmCard_EntityLinkClicked(object sender, RoutedEventArgs e)
     {
         if (e is not AlarmEntityLinkRoutedEventArgs args) return;
@@ -416,11 +408,79 @@ public partial class TurbineDetailWindow : Window
         }
     }
 
-    private void UnitWorkOrdersList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void UnitWorkOrdersGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (WP_TDET_WOS_LIST.SelectedItem is TurbineWorkOrderRowItem row)
+        if (WP_TDET_WOS_GRID.SelectedItem is WorkOrderRowItem row)
         {
             OpenWorkOrderDetail(row.WorkOrderId);
+        }
+    }
+
+    private void UnitInspectionsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_TDET_INSPECTIONS_GRID.SelectedItem is not InspectionTrackerRowItem row) return;
+
+        if (row.Data.IsCustom && row.Data.CustomTracker is not null)
+        {
+            var dialog = new InspectionTrackerDialog(
+                snapshot: _session.CurrentSnapshot,
+                defaultLocationId: _viewModel.TurbineId,
+                editRow: row.Data,
+                onMarkCompletedToday: trackerId => _viewModel.MarkUnitCustomInspectionCompletedToday(trackerId),
+                onDispatchRequested: OpenPrepopulatedDispatch)
+            {
+                Owner = this
+            };
+            if (dialog.ShowDialog() == true && dialog.Result is { } res)
+            {
+                if (res.IsDeleted)
+                {
+                    _viewModel.DeleteUnitCustomInspectionTracker(row.Data.CustomTracker.TrackerId);
+                }
+                else
+                {
+                    _viewModel.UpdateUnitCustomInspectionTracker(
+                        row.Data.CustomTracker.TrackerId,
+                        res.LocationId,
+                        res.Description,
+                        res.Type,
+                        res.IntervalDays,
+                        res.LinkedTemplateId,
+                        res.Notes);
+                }
+            }
+            return;
+        }
+
+        var detailDialog = new InspectionDetailWindow(
+            row: row.Data,
+            onDispatchRequested: OpenPrepopulatedDispatch,
+            onViewEquipmentRequested: null)
+        {
+            Owner = this
+        };
+        detailDialog.ShowDialog();
+    }
+
+    private void AddUnitInspectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new InspectionTrackerDialog(
+            snapshot: _session.CurrentSnapshot,
+            defaultLocationId: _viewModel.TurbineId)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true && dialog.Result is { IsDeleted: false } res)
+        {
+            _viewModel.AddUnitCustomInspectionTracker(
+                res.LocationId,
+                res.ApplyToAllTurbines,
+                res.Description,
+                res.Type,
+                res.IntervalDays,
+                res.LinkedTemplateId,
+                res.Notes,
+                res.InitialLastCompletedDay);
         }
     }
 

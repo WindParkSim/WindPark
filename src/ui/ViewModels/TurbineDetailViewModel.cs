@@ -217,12 +217,16 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private string _turbineId;
     public const int OverviewTabIndex = 0;
     public const int PowerTabIndex = 1;
-    public const int ThermalTabIndex = 2;
-    public const int ComponentsTabIndex = 3;
-    public const int SensorsTabIndex = 4;
-    public const int MaintenanceTabIndex = 5;
-    public const int AlarmsTabIndex = 6;
-    public const int WorkOrdersTabIndex = 7;
+    public const int PositionTabIndex = 2;
+    public const int CoolingTabIndex = 3;
+    public const int ThermalTabIndex = CoolingTabIndex;
+    public const int DrivetrainTabIndex = 4;
+    public const int ControllersTabIndex = 5;
+    public const int ComponentsTabIndex = ControllersTabIndex;
+    public const int SensorsTabIndex = ControllersTabIndex;
+    public const int MaintenanceTabIndex = 6;
+    public const int WorkOrdersTabIndex = MaintenanceTabIndex;
+    public const int AlarmsTabIndex = 7;
 
     private ScadaSnapshot _lastSnapshot;
     private int _selectedTabIndex;
@@ -428,7 +432,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private string _hazardBannerText = string.Empty;
     private Visibility _hazardBannerVisibility = Visibility.Collapsed;
-    private string _dispatchStatus = "Click Inspect or Service Crew beside any component to dispatch technicians.";
+    private string _dispatchStatus = "Double-click rows to inspect details, or use Open Dispatch... for crew scheduling.";
 
     public TurbineDetailViewModel(ISimulationSessionHost session, string turbineId)
     {
@@ -455,6 +459,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
+        InitializeTabViews();
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
             WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
@@ -739,6 +744,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         _cleanedUp = true;
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
+        _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
     }
 
     private void OnActionButtonStatesChanged()

@@ -326,7 +326,7 @@ public sealed class Bl100ConstructionUiTests
                 try
                 {
                     var tvm = Assert.IsType<TurbineDetailViewModel>(tdet.DataContext);
-                    tvm.SelectedTabIndex = 5;
+                    tvm.SelectedTabIndex = TurbineDetailViewModel.OverviewTabIndex;
                     WpfVisualCaptureHelper.ShowAndCaptureWindow(tdet, null);
                     WpfVisualCaptureHelper.ScrollElementIntoViewAndCapture(tdet, "WP_TDET_RETROFITS_CARD", Out("13-turbine-detail-tab6.png"));
                 }

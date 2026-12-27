@@ -1252,6 +1252,7 @@ public sealed partial class TurbineDetailViewModel
         RefreshUnitAlarmsAndWorkOrders(snapshot, unit);
         RefreshMaintenanceLedger(unit, tel, currentDay);
         RefreshEnvironmentalOverridesAndRetrofits(snapshot, unit, tel, modelCaps);
+        RefreshLockedEightTabData(snapshot, unit, tel, modelPreset, modelCaps, localWindMps, isLoto, currentDay);
         RefreshTabAlertIndicators(unit, tel, nextComponents, nextSensors);
     }
 
