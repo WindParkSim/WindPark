@@ -155,7 +155,18 @@ public sealed class MultiMapSoakInvariantTests
 
                 foreach (var sensor in sensors)
                 {
-                    Assert.True(double.IsFinite(sensor.CurrentNumericValue), $"[{mapId}] t={step}: NaN sensor {sensor.SensorId}");
+                    bool isUnavailable = sensor.HealthLevel == ScadaSensorHealthLevel.COMMS_LOSS
+                        || sensor.HardwareFaultActive
+                        || sensor.SoftGlitchActive
+                        || sensor.RebootTicksRemaining > 0;
+                    if (isUnavailable)
+                    {
+                        Assert.True(double.IsNaN(sensor.CurrentNumericValue), $"[{mapId}] t={step}: unavailable sensor {sensor.SensorId} should be NaN, got {sensor.CurrentNumericValue}");
+                    }
+                    else
+                    {
+                        Assert.True(double.IsFinite(sensor.CurrentNumericValue), $"[{mapId}] t={step}: NaN sensor {sensor.SensorId}");
+                    }
                     var arch = archetypes.TryGetValue(sensor.HostEntityId, out var a) ? a : DrivetrainArchetype.GEARED_DFIG;
                     var ctrlDef = ControllerModuleCatalog.ResolveByModuleId(sensor.ControllerModuleId, arch);
                     Assert.NotNull(ctrlDef);

@@ -1551,7 +1551,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         ["targetSubsystem"] = wo.TargetSubsystem.ToString(),
                         ["workType"] = wo.WorkType.ToString(),
                         ["lotoScope"] = wo.LotoScope.ToString(),
-                        ["costUsd"] = wo.EstimatedCostUsd.ToString(CultureInfo.InvariantCulture),
+                        ["costUsd"] = wo.UpfrontCostSettled ? "0" : wo.EstimatedCostUsd.ToString(CultureInfo.InvariantCulture),
                         ["resourceType"] = wo.ResourceType.ToString(),
                         ["priority"] = wo.Priority.ToString(),
                         ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
@@ -1559,6 +1559,10 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     if (!string.IsNullOrWhiteSpace(wo.TargetSensorId))
                     {
                         completedMeta["targetSensorId"] = wo.TargetSensorId;
+                    }
+                    if (wo.UpfrontCostSettled)
+                    {
+                        completedMeta["upfrontCostSettled"] = "true";
                     }
 
                     if (IsSecurityDispatchTemplate(wo.TemplateId))
@@ -1629,7 +1633,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     }
 
                     string completionCostPart = wo.EstimatedCostUsd > 0.0
-                        ? $" (${wo.EstimatedCostUsd:N0})"
+                        ? (wo.UpfrontCostSettled
+                            ? $" (${wo.EstimatedCostUsd:N0}, paid upfront)"
+                            : $" (${wo.EstimatedCostUsd:N0})")
                         : string.Empty;
 
                     emitted.Add(new EventEnvelope(

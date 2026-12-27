@@ -537,6 +537,28 @@ public sealed partial class WorkFleetEmergencyEngine
             finalCost = Math.Round(finalCost * orderUpgMods.MaintenanceCostScale, 2);
         }
 
+        bool upfrontFunded = IsUpfrontFundedMaintenanceTemplate(templateId) && finalCost > 0.0;
+        if (upfrontFunded && input.ReadOnlyWorld.PlantBessGrid.CashBalanceUsd < finalCost)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-cash-rej-{woId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetId,
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-212",
+                Summary: $"{targetId}: Work order {template?.DisplayName ?? templateId} rejected. Insufficient funds (Required: ${finalCost:N0}. Available: ${input.ReadOnlyWorld.PlantBessGrid.CashBalanceUsd:N0}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Work Order Management Console",
+                    ["templateId"] = templateId ?? string.Empty,
+                    ["requiredCostUsd"] = finalCost.ToString(CultureInfo.InvariantCulture)
+                }));
+            return;
+        }
+
         if (logisticsSpec is not null)
         {
             int rawLeadMin = expeditedFreight ? logisticsSpec.ExpeditedDeliveryMinutes : logisticsSpec.NormalDeliveryMinutes;
@@ -631,7 +653,8 @@ public sealed partial class WorkFleetEmergencyEngine
             StagingDelayMultiplier: stagingDelayMultiplier,
             RequestedCrewId: requestedCrewId,
             PhaseIndex: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 1 : null,
-            PhaseTotalCount: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null);
+            PhaseTotalCount: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null,
+            UpfrontCostSettled: upfrontFunded);
 
         bool isSafetyInspectionCreated = IsPlantEmergencySafetyInspection(created);
         bool allowSafetyInspectionNow = isSafetyInspectionCreated
@@ -677,6 +700,26 @@ public sealed partial class WorkFleetEmergencyEngine
             created,
             sourceLabel: "Modular Dispatch Console (Operator Command)",
             detailSuffix: string.IsNullOrEmpty(costNote) ? statusHint : $" ({costNote.TrimStart(',', ' ')}).{statusHint}");
+
+        if (upfrontFunded)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-upfront-{woId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetId,
+                EventType: "WORK_ORDER_UPFRONT_COST",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: $"{targetId}: Upfront funds committed for {woId} (${finalCost:N0}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["workOrderId"] = woId,
+                    ["templateId"] = templateId ?? string.Empty,
+                    ["costUsd"] = finalCost.ToString(CultureInfo.InvariantCulture)
+                }));
+        }
 
         // Apply and reciprocally sync parent/child links (validates non-terminal targets, no self-link, no identical parent/child, no cycles).
         bool hasInitialParent = !string.IsNullOrWhiteSpace(requestedParentWorkOrderId);
@@ -1146,7 +1189,9 @@ public sealed partial class WorkFleetEmergencyEngine
                 : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
                     ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
                     : 1_300_000.0);
-            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
+            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(
+                initialRackCapex,
+                template?.BaseCostUsd ?? ExpansionPricingPolicy.BessMajorOverhaulFloorUsd);
         }
         else if (template is not null)
         {
@@ -1159,6 +1204,29 @@ public sealed partial class WorkFleetEmergencyEngine
         if (finalCost > 0.0 && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES)
         {
             finalCost = Math.Round(finalCost * upgMods.MaintenanceCostScale, 2);
+        }
+
+        bool settleUpfrontNow = IsUpfrontFundedMaintenanceTemplate(wo.TemplateId) && !wo.UpfrontCostSettled && finalCost > 0.0;
+        if (settleUpfrontNow && world.PlantBessGrid.CashBalanceUsd < finalCost)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-appr-cash-rej-{wo.WorkOrderId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: wo.TargetEntityId,
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-212",
+                Summary: $"{wo.TargetEntityId}: Approval of {wo.WorkOrderId} rejected. Insufficient funds (Required: ${finalCost:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Work Order Management Console",
+                    ["workOrderId"] = wo.WorkOrderId,
+                    ["templateId"] = wo.TemplateId ?? string.Empty,
+                    ["requiredCostUsd"] = finalCost.ToString(CultureInfo.InvariantCulture)
+                }));
+            return;
         }
 
         var mode = priority switch
@@ -1322,10 +1390,31 @@ public sealed partial class WorkFleetEmergencyEngine
             RequiresHeavyCrane = requiresHeavyCrane,
             ExpeditedFreight = expeditedFreight,
             MajorComponentName = majorComponentName,
+            UpfrontCostSettled = wo.UpfrontCostSettled || settleUpfrontNow,
             StatusReasonCode = nextStatus == WorkOrderStatus.WAITING_OFFLINE_WINDOW
                 ? WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE
                 : WorkOrderStatusReason.NONE
         };
+
+        if (settleUpfrontNow)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-upfront-{wo.WorkOrderId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: wo.TargetEntityId,
+                EventType: "WORK_ORDER_UPFRONT_COST",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: $"{wo.TargetEntityId}: Upfront funds committed for {wo.WorkOrderId} (${finalCost:N0}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["workOrderId"] = wo.WorkOrderId,
+                    ["templateId"] = wo.TemplateId ?? string.Empty,
+                    ["costUsd"] = finalCost.ToString(CultureInfo.InvariantCulture)
+                }));
+        }
 
         emitted.Add(new EventEnvelope(
             EventId: $"wo-appr-{wo.WorkOrderId}-t{input.Tick}",
@@ -1665,6 +1754,17 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         double cancelFeeUsd = DispatchPricingPolicy.ComputeCancellationFeeUsd(wo);
+        double refundUsd = 0.0;
+        double emittedCancelCostUsd = cancelFeeUsd;
+        if (wo.UpfrontCostSettled && wo.EstimatedCostUsd > 0.0)
+        {
+            emittedCancelCostUsd = 0.0;
+            bool beforeWork = wo.Status is not (WorkOrderStatus.IN_PROGRESS or WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING);
+            if (beforeWork)
+            {
+                refundUsd = Math.Max(0.0, Math.Round(wo.EstimatedCostUsd - cancelFeeUsd, 2));
+            }
+        }
         orders[idx] = wo with
         {
             Status = WorkOrderStatus.CANCELLED,
@@ -1679,9 +1779,32 @@ public sealed partial class WorkFleetEmergencyEngine
             ReleaseReservedCrewWithoutFatigue(roster, wo.AssignedCrewId);
         }
 
-        string feeText = cancelFeeUsd > 0.0
-            ? $"10% staging mobilization fee applied (${cancelFeeUsd:N0})."
-            : "Cancelled free of charge ($0).";
+        if (refundUsd > 0.0)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-refund-{wo.WorkOrderId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: wo.TargetEntityId,
+                EventType: "WORK_ORDER_UPFRONT_REFUND",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: $"{wo.TargetEntityId}: Refunded ${refundUsd:N0} for cancelled upfront-funded work order {wo.WorkOrderId}.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["workOrderId"] = wo.WorkOrderId,
+                    ["refundUsd"] = refundUsd.ToString(CultureInfo.InvariantCulture)
+                }));
+        }
+
+        string feeText = wo.UpfrontCostSettled && refundUsd > 0.0
+            ? (cancelFeeUsd > 0.0
+                ? $"Refunded ${refundUsd:N0} (10% staging mobilization fee withheld: ${cancelFeeUsd:N0})."
+                : $"Refunded ${refundUsd:N0} in full.")
+            : (cancelFeeUsd > 0.0
+                ? $"10% staging mobilization fee applied (${cancelFeeUsd:N0})."
+                : "Cancelled free of charge ($0).");
 
         emitted.Add(new EventEnvelope(
             EventId: $"wo-cancel-{wo.WorkOrderId}-t{input.Tick}",
@@ -1697,9 +1820,12 @@ public sealed partial class WorkFleetEmergencyEngine
             {
                 ["sensorSource"] = "Work Order Management Console",
                 ["workOrderId"] = wo.WorkOrderId,
-                ["costUsd"] = cancelFeeUsd.ToString(CultureInfo.InvariantCulture)
+                ["costUsd"] = emittedCancelCostUsd.ToString(CultureInfo.InvariantCulture)
             }));
     }
+
+    private static bool IsUpfrontFundedMaintenanceTemplate(string? templateId) =>
+        string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase);
 
     private static int NextWorkOrderSequence(IReadOnlyList<WorkOrderRecord> orders)
     {

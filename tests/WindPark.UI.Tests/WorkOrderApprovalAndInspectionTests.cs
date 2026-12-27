@@ -2,8 +2,10 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
@@ -176,5 +178,108 @@ public sealed class WorkOrderApprovalAndInspectionTests
         Assert.True(detailVm.IsImmediateLockedInspection);
         Assert.False(detailVm.CanEditPriority);
         Assert.Contains("Immediate priority ($0)", detailVm.LockReasonDisplay);
+    }
+
+    [Fact]
+    public async Task BessGridControlViewModel_MasksCommsLossRackAndFaultedSafetySensorsWithDashes()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
+        var racks = baseWorld.PlantBessGrid.SafeSubstationTelemetry.SafeRacks.ToList();
+        Assert.True(racks.Count >= 2);
+        racks[0] = racks[0] with { IsEolIsolated = true, CellHealthPct = 0.0 };
+
+        var sensors = (baseWorld.PlantBessGrid.SensorHealth ?? Array.Empty<SensorHealthRecord>()).ToList();
+        bool foundH2 = false;
+        bool foundHvac = false;
+        for (int i = 0; i < sensors.Count; i++)
+        {
+            if (string.Equals(sensors[i].SensorId, "BES-001-OFFGAS-H2", StringComparison.OrdinalIgnoreCase))
+            {
+                sensors[i] = sensors[i] with { HardwareFaultActive = true, HealthPct = 0.0 };
+                foundH2 = true;
+            }
+            else if (string.Equals(sensors[i].SensorId, "BES-001-HVAC-TMP", StringComparison.OrdinalIgnoreCase))
+            {
+                sensors[i] = sensors[i] with { HardwareFaultActive = true, HealthPct = 0.0 };
+                foundHvac = true;
+            }
+        }
+        if (!foundH2)
+        {
+            sensors.Add(new SensorHealthRecord(
+                "BES-001-OFFGAS-H2",
+                "BES-001",
+                "Safety",
+                "BESS Off-Gas H2 Detector",
+                HealthPct: 0.0,
+                ExpectedLifespanDays: 180,
+                LastServicedDay: 1,
+                HardwareFaultActive: true,
+                ComponentKey: "bess-safety",
+                ControllerModuleId: "BES-001-RTU-SAFE"));
+        }
+        if (!foundHvac)
+        {
+            sensors.Add(new SensorHealthRecord(
+                "BES-001-HVAC-TMP",
+                "BES-001",
+                "Thermal",
+                "BESS Enclosure HVAC Supply Temp",
+                HealthPct: 0.0,
+                ExpectedLifespanDays: 180,
+                LastServicedDay: 1,
+                HardwareFaultActive: true,
+                ComponentKey: "bess-racks",
+                ControllerModuleId: "BES-001-RTU-SAFE"));
+        }
+
+        var world = baseWorld with
+        {
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                SensorHealth = sensors,
+                BessSubstationTelemetry = baseWorld.PlantBessGrid.SafeSubstationTelemetry with { BessRacks = racks }
+            }
+        };
+
+        var orch = new SimulationOrchestrator(71101UL, 1, world, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        var vm = new BessGridControlViewModel(session);
+
+        var snap = ScadaSnapshotProjector.Project(
+            world,
+            Array.Empty<EventEnvelope>(),
+            [
+                new SubsystemSupervisionRecord("BES-101-IO-CELL", EngineId.PLANT_BESS_GRID, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.WATCHDOG_FAULT, 0, 1, 1, "Faulted"),
+                new SubsystemSupervisionRecord("BES-102-IO-CELL", EngineId.PLANT_BESS_GRID, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.ONLINE, 0, 1, 0, null),
+                new SubsystemSupervisionRecord("BES-001-RTU-SAFE", EngineId.PLANT_BESS_GRID, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.DEGRADED, 0, 1, 1, "Sensor fault")
+            ]);
+
+        vm.RefreshFromSnapshot(snap);
+
+        var ctrlRack = vm.Racks.Single(r => r.RackId == "BES-101");
+        Assert.Equal("COMMS LOSS", ctrlRack.StatusBadge);
+        Assert.Contains("BES-101-IO-CELL", ctrlRack.ControllerBadgeText);
+        Assert.Contains("COMMS LOSS", ctrlRack.ControllerBadgeText);
+        Assert.Equal("--- MW • --- A", ctrlRack.RateLine);
+        Assert.Contains("--- SoC", ctrlRack.EnergyLine);
+        Assert.Equal("Bus: --- V DC • Live RTE: ---", ctrlRack.BusAndRteLine);
+        Assert.Equal("Temp: --- °C", ctrlRack.TempLine);
+        Assert.Equal("Cell Health --- • Cycles ---", ctrlRack.HealthCycleLine);
+        Assert.Equal("Cell ΔV: --- mV", ctrlRack.DeltaMvLine);
+
+        var thermRack = vm.ThermalRacks.Single(r => r.RackId == "BES-101");
+        Assert.Equal("COMMS LOSS", thermRack.StatusBadge);
+        Assert.Equal("---", thermRack.RackTempText);
+        Assert.Equal("--- / ---", thermRack.PeakMinText);
+        Assert.Equal("---", thermRack.RiseDeltaText);
+        Assert.Equal("---", thermRack.LoopStatusText);
+        Assert.Equal("---", thermRack.InverterTempText);
+        Assert.Equal("---", thermRack.ChargerTempText);
+
+        Assert.Contains("---", vm.BessHeroSafetyValue);
+        Assert.Contains("---", vm.ThermalHeroSafetyValue);
     }
 }

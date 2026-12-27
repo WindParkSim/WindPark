@@ -2766,6 +2766,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
 
             if (ev.EventType is "WORK_ORDER_COMPLETED"
+                or "WORK_ORDER_UPFRONT_COST"
                 or "WORK_ORDER_CANCELLED"
                 or "PARTS_EXPEDITE_FEE"
                 or "CRANE_STANDBY_FEE")
@@ -2795,13 +2796,16 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "SECURITY_FORENSIC_RECOVERY"))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType is "SECURITY_FORENSIC_RECOVERY" or "WORK_ORDER_UPFRONT_REFUND"))
         {
-            if (ev.Metadata is not null
-                && ev.Metadata.TryGetValue("recoveryUsd", out string? rawRec)
-                && double.TryParse(rawRec, CultureInfo.InvariantCulture, out double rec))
+            if (ev.Metadata is not null)
             {
-                securityForensicRecoveryUsd += rec;
+                string key = ev.EventType == "WORK_ORDER_UPFRONT_REFUND" ? "refundUsd" : "recoveryUsd";
+                if (ev.Metadata.TryGetValue(key, out string? rawRec)
+                    && double.TryParse(rawRec, CultureInfo.InvariantCulture, out double rec))
+                {
+                    securityForensicRecoveryUsd += rec;
+                }
             }
         }
 

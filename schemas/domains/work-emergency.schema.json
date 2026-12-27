@@ -375,6 +375,11 @@
               { "type": "null" }
             ],
             "description": "Factual target-scoped post-incident inspection findings summary persisted on the completed survey ticket and linked follow-up repair orders."
+          },
+          "upfrontCostSettled": {
+            "type": "boolean",
+            "default": false,
+            "description": "True when the work order cost was settled upfront upon creation or approval (e.g., BESS major rack replacement) so completion does not double-charge."
           }
         }
       }

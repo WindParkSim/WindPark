@@ -173,7 +173,8 @@ public static partial class ScadaSensorStatusBuilder
             }
 
             double numericVal = descriptor.ReadValue(entity, context);
-            onSample(sensorId, double.IsFinite(numericVal) ? (float)numericVal : float.NaN);
+            var eval = descriptor.EvaluateReading(entity, context, numericVal);
+            onSample(sensorId, !eval.ForceTimeout && double.IsFinite(numericVal) ? (float)numericVal : float.NaN);
         }
     }
 
@@ -318,7 +319,7 @@ public static partial class ScadaSensorStatusBuilder
             IsCriticalControlSensor: isCritical,
             HighMechanicalStrain: highStrain,
             StrainDescription: strainDesc,
-            CurrentNumericValue: numericVal,
+            CurrentNumericValue: timedOut ? double.NaN : numericVal,
             CurrentValueDisplay: valDisplay,
             Unit: unit,
             WarningThreshold: warnT,

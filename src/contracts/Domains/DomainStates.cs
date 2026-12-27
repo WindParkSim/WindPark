@@ -506,7 +506,8 @@ public sealed record WorkOrderRecord(
     IReadOnlyList<string>? LinkedChildWorkOrderIds = null,
     int FireOverhaulTicksRemaining = 0,
     bool FireSuppressionCompleted = false,
-    string? InspectionReportSummary = null);
+    string? InspectionReportSummary = null,
+    bool UpfrontCostSettled = false);
 
 public enum CraneBookingStatus
 {

@@ -589,7 +589,9 @@ public sealed class SensorDetailViewModel : ObservableBase
                 _ruleEditorInitialized = true;
                 double suggested = _sensor.WarningThreshold > 0.0
                     ? _sensor.WarningThreshold
-                    : Math.Round(_sensor.CurrentNumericValue, ResolveValueDecimals());
+                    : (double.IsFinite(_sensor.CurrentNumericValue)
+                        ? Math.Round(_sensor.CurrentNumericValue, ResolveValueDecimals())
+                        : 0.0);
                 NewRuleThresholdText = suggested.ToString($"F{ResolveValueDecimals()}", CultureInfo.InvariantCulture);
                 NewRuleComparisonOp = _sensor.ThresholdMode == SensorThresholdMode.LOWER_BOUND
                     ? SensorAlarmComparisonOp.LESS_OR_EQUAL

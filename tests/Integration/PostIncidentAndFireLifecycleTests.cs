@@ -1,3 +1,5 @@
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
@@ -321,7 +323,27 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.Null(pendingChild.AssignedCrewId);
         Assert.True(Math.Abs(orch.CurrentState.PlantBessGrid.CashBalanceUsd - cashBeforeInspection) < 50_000.0, "Pending approval order must not deduct $650k overhaul cost.");
 
-        // Step 4: Approve the major overhaul — SoC is > 45% but fire-locked BESS MUST bypass SoC gate and complete recovery!
+        // Verify destroyed BESS rack controller is WATCHDOG_FAULT, all 12 sensors report COMMS_LOSS + NaN, and history records NaN.
+        var lastSupervision = (await orch.StepTickAsync()).SupervisionRecords;
+        var preRepairSnap = ScadaSnapshotProjector.Project(orch.CurrentState, inspEvents, lastSupervision);
+        string damagedRackId = pendingChild.TargetEntityId;
+        Assert.Contains(preRepairSnap.SystemHealth, h => string.Equals(h.ModuleId, $"{damagedRackId}-IO-CELL", StringComparison.OrdinalIgnoreCase) && h.HealthState == SupervisionHealthState.WATCHDOG_FAULT);
+        var damagedRackSensors = ScadaSensorStatusBuilder.BuildAllSensors(preRepairSnap)
+            .Where(s => string.Equals(s.HostEntityId, damagedRackId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.Equal(12, damagedRackSensors.Count);
+        Assert.All(damagedRackSensors, s =>
+        {
+            Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, s.HealthLevel);
+            Assert.True(double.IsNaN(s.CurrentNumericValue), $"Expected NaN for COMMS_LOSS sensor {s.SensorId}, got {s.CurrentNumericValue}.");
+        });
+        var histStore = new SensorHistoryStore();
+        histStore.RecordSnapshot(preRepairSnap);
+        Assert.True(float.IsNaN(histStore.GetHistory($"{damagedRackId}-TEMP")[^1].Value));
+        Assert.True(float.IsNaN(histStore.GetHistory($"{damagedRackId}-STORED")[^1].Value));
+
+        // Step 4: Approve the major overhaul — verify upfront $650k deduction immediately on approval and no double-charge on completion!
+        double cashBeforeApprove = orch.CurrentState.PlantBessGrid.CashBalanceUsd;
         orch.EnqueueCommand(MakeCmd(
             EngineId.WORK_FLEET_EMERGENCY,
             CommandType.APPROVE_WORK_ORDER,
@@ -334,9 +356,11 @@ public sealed class PostIncidentAndFireLifecycleTests
             }));
 
         bool approvedEventSeen = false;
+        double maxMaintTickSeen = 0.0;
         for (int i = 0; i < 40; i++)
         {
             var r = await orch.StepTickAsync();
+            maxMaintTickSeen = Math.Max(maxMaintTickSeen, r.WorldState.PlantBessGrid.TickMaintenanceUsd);
             if (r.EmittedEvents.Any(e => e.EventType == "WORK_ORDER_APPROVED" && e.AlarmCode == "WO-101"))
             {
                 approvedEventSeen = true;
@@ -344,6 +368,12 @@ public sealed class PostIncidentAndFireLifecycleTests
             }
         }
         Assert.True(approvedEventSeen);
+        Assert.True(maxMaintTickSeen >= 650_000.0, $"Expected >= $650,000 TickMaintenanceUsd on approval, got {maxMaintTickSeen}.");
+        var approvedOrder = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == pendingChild.WorkOrderId);
+        Assert.True(approvedOrder.UpfrontCostSettled);
+        double cashAfterApprove = orch.CurrentState.PlantBessGrid.CashBalanceUsd;
+        Assert.True(cashBeforeApprove - cashAfterApprove >= 640_000.0 && cashBeforeApprove - cashAfterApprove <= 665_000.0,
+            $"Expected ~$650,000 immediate cash deduction on approval, delta={cashBeforeApprove - cashAfterApprove:N2}.");
 
         // Wait for crew arrival/work entry or force-complete after confirming SoC gate did NOT block it into WAITING_OFFLINE_WINDOW.
         orch.EnqueueCommand(MakeCmd(
@@ -352,10 +382,16 @@ public sealed class PostIncidentAndFireLifecycleTests
             null,
             orch.CurrentState.Tick,
             payload: new Dictionary<string, string> { ["action"] = "COMPLETE_ALL_WORK_ORDERS" }));
+        IReadOnlyList<SubsystemSupervisionRecord> postSupervision = Array.Empty<SubsystemSupervisionRecord>();
         for (int i = 0; i < 5; i++)
         {
-            await orch.StepTickAsync();
+            var r = await orch.StepTickAsync();
+            postSupervision = r.SupervisionRecords;
         }
+
+        double cashAfterComplete = orch.CurrentState.PlantBessGrid.CashBalanceUsd;
+        Assert.True(Math.Abs(cashAfterComplete - cashAfterApprove) < 50_000.0,
+            $"Expected zero double-charge on overhaul completion, delta={cashAfterComplete - cashAfterApprove:N2}.");
 
         var recovered = orch.CurrentState.PlantBessGrid;
         Assert.False(recovered.BessFireDamageActive);
@@ -374,6 +410,62 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.All(
             recovered.SensorHealth!.Where(s => s.HostEntityId == "BES-001" || s.HostEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase)),
             s => Assert.False(s.HardwareFaultActive));
+        var postRepairSnap = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), postSupervision);
+        var restoredRackSensors = ScadaSensorStatusBuilder.BuildAllSensors(postRepairSnap)
+            .Where(s => string.Equals(s.HostEntityId, damagedRackId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.All(restoredRackSensors, s =>
+        {
+            Assert.Equal(ScadaSensorHealthLevel.ONLINE, s.HealthLevel);
+            Assert.True(double.IsFinite(s.CurrentNumericValue), $"Expected finite value after overhaul for {s.SensorId}, got {s.CurrentNumericValue}.");
+        });
+    }
+
+    [Fact]
+    public async Task ApproveBessMajorOverhaul_InsufficientCash_RejectedAndRemainsPendingApproval()
+    {
+        var pendingOverhaul = new WorkOrderRecord(
+            WorkOrderId: "ELC-RFRH-BES-101-001",
+            TargetEntityId: "BES-101",
+            TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.PENDING_APPROVAL,
+            RequiresLoto: true,
+            RemainingWorkTicks: 8640,
+            EstimatedCostUsd: 650_000.0,
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            Priority: DispatchPriority.NORMAL,
+            TemplateId: "ec-bess-rack-cell-refresh",
+            DisplayTitle: "BESS Rack LFP Cell Refresh & Post-Fire Major Overhaul",
+            LotoScope: LotoScope.ELECTRICAL_ASSET,
+            StatusReasonCode: WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL,
+            PhaseIndex: 1,
+            PhaseTotalCount: 2);
+
+        var (_, world, engines) = CreateHarness(worldMutator: w => w with
+        {
+            PlantBessGrid = w.PlantBessGrid with { CashBalanceUsd = 100_000.0 },
+            WorkEmergency = w.WorkEmergency with { WorkOrders = [pendingOverhaul] }
+        });
+
+        await using var orch = new SimulationOrchestrator(71006UL, 1, world, engines, enforceWallClockWatchdog: false);
+        orch.EnqueueCommand(MakeCmd(
+            EngineId.WORK_FLEET_EMERGENCY,
+            CommandType.APPROVE_WORK_ORDER,
+            "BES-101",
+            payload: new Dictionary<string, string>
+            {
+                ["workOrderId"] = pendingOverhaul.WorkOrderId,
+                ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
+            }));
+
+        var rep = await orch.StepTickAsync();
+        Assert.Contains(rep.EmittedEvents, e => e.AlarmCode == "WO-212" && e.EventType == "WORK_ORDER_REJECTED");
+        var stillPending = rep.WorldState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == pendingOverhaul.WorkOrderId);
+        Assert.Equal(WorkOrderStatus.PENDING_APPROVAL, stillPending.Status);
+        Assert.False(stillPending.UpfrontCostSettled);
+        Assert.True(rep.WorldState.PlantBessGrid.TickMaintenanceUsd < 1.0);
     }
 
     [Fact]
