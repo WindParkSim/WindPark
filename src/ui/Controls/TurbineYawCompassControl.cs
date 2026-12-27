@@ -1,0 +1,332 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using WindPark.UI.Audio;
+using WindPark.UI.Theme;
+
+namespace WindPark.UI.Controls;
+
+/// <summary>
+/// Pure static vector yaw compass matching the locked Wave 1 Rev 6 Final design (BL-138):
+/// N 0° bezel label only, yellow outer wind-direction pip, blue inner commanded pip (when active),
+/// green current nacelle heading, and static curved turn-direction arrow strictly on Untwist or Moving.
+/// Zero animations, zero timers.
+/// </summary>
+public sealed class TurbineYawCompassControl : FrameworkElement
+{
+    private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Brush WindPipDarkBrush = Freeze(Color.FromRgb(234, 179, 8));   // #EAB308
+    private static readonly Brush WindPipLightBrush = Freeze(Color.FromRgb(202, 138, 4));  // #CA8A04
+
+    public static readonly DependencyProperty YawAzimuthDegProperty = DependencyProperty.Register(
+        nameof(YawAzimuthDeg), typeof(double), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty WindDirectionDegProperty = DependencyProperty.Register(
+        nameof(WindDirectionDeg), typeof(double), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CommandedYawDegProperty = DependencyProperty.Register(
+        nameof(CommandedYawDeg), typeof(double?), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty YawSystemStateProperty = DependencyProperty.Register(
+        nameof(YawSystemState), typeof(string), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata("Holding", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CableTwistTurnsProperty = DependencyProperty.Register(
+        nameof(CableTwistTurns), typeof(double), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public TurbineYawCompassControl()
+    {
+        SnapsToDevicePixels = true;
+        UseLayoutRounding = true;
+        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public double YawAzimuthDeg
+    {
+        get => (double)GetValue(YawAzimuthDegProperty);
+        set => SetValue(YawAzimuthDegProperty, value);
+    }
+
+    public double WindDirectionDeg
+    {
+        get => (double)GetValue(WindDirectionDegProperty);
+        set => SetValue(WindDirectionDegProperty, value);
+    }
+
+    public double? CommandedYawDeg
+    {
+        get => (double?)GetValue(CommandedYawDegProperty);
+        set => SetValue(CommandedYawDegProperty, value);
+    }
+
+    public string YawSystemState
+    {
+        get => (string)GetValue(YawSystemStateProperty);
+        set => SetValue(YawSystemStateProperty, value);
+    }
+
+    public double CableTwistTurns
+    {
+        get => (double)GetValue(CableTwistTurnsProperty);
+        set => SetValue(CableTwistTurnsProperty, value);
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) InvalidateVisual();
+        else Dispatcher.BeginInvoke(InvalidateVisual);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 40 || h < 40) return;
+
+        var p = ScadaThemeManager.CurrentPalette;
+        bool isLight = ScadaThemeManager.IsLightMode;
+        Brush windPipBrush = isLight ? WindPipLightBrush : WindPipDarkBrush;
+
+        // Scale normalized 264x252 viewBox uniformly to control bounds.
+        double scale = Math.Min(w / 264.0, h / 252.0);
+        double offsetX = (w - (264.0 * scale)) * 0.5;
+        double offsetY = (h - (252.0 * scale)) * 0.5;
+
+        dc.PushTransform(new TranslateTransform(offsetX, offsetY));
+        dc.PushTransform(new ScaleTransform(scale, scale));
+
+        const double cx = 132.0;
+        const double cy = 128.0;
+        const double r = 88.0;
+        const double ri = 68.0;
+
+        // Outer faint ring + recessed main dial + inner dashed ring + crosshairs
+        var faintPen = MakePen(p.BorderMinor, 1.0);
+        var bezelPen = MakePen(p.BorderMajor, 1.4);
+        var dashedPen = MakePen(p.BorderMinor, 0.9, new DashStyle([3.0, 3.0], 0.0));
+        var gridPen = MakePen(p.BorderGrid, 0.8);
+
+        dc.DrawEllipse(null, faintPen, new Point(cx, cy), r + 2.0, r + 2.0);
+        dc.DrawEllipse(p.BgWell, bezelPen, new Point(cx, cy), r, r);
+        dc.DrawEllipse(null, dashedPen, new Point(cx, cy), ri, ri);
+        dc.DrawLine(gridPen, new Point(cx, cy - ri), new Point(cx, cy + ri));
+        dc.DrawLine(gridPen, new Point(cx - ri, cy), new Point(cx + ri, cy));
+
+        // Degree graduation ticks (10° minor, 30° major, 90° cardinal)
+        var minorTickPen = MakePen(p.BorderMinor, 0.75);
+        var majorTickPen = MakePen(p.BorderMajor, 1.0);
+        var cardTickPen = MakePen(p.TextSecondary, 1.4);
+
+        for (int deg = 0; deg < 360; deg += 10)
+        {
+            bool isCard = deg % 90 == 0;
+            bool isMaj = deg % 30 == 0;
+            double len = isCard ? 9.0 : (isMaj ? 6.5 : 3.5);
+            Pen pen = isCard ? cardTickPen : (isMaj ? majorTickPen : minorTickPen);
+
+            dc.PushTransform(new TranslateTransform(cx, cy));
+            dc.PushTransform(new RotateTransform(deg));
+            dc.DrawLine(pen, new Point(0, -r), new Point(0, -(r - len)));
+            dc.Pop();
+            dc.Pop();
+        }
+
+        // N 0° label ONLY at top bezel
+        var northText = new FormattedText(
+            "N 0°",
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            ConsolasBold,
+            10.5,
+            p.TextPrimary,
+            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        dc.DrawText(northText, new Point(cx - (northText.Width * 0.5), 6.0));
+
+        // 1) Outer wind direction arrow pip pointing INWARD — Yellow
+        DrawWindPip(dc, cx, cy, r, WindDirectionDeg, windPipBrush);
+
+        // 2) Inner commanded yaw position arrow pip — Blue (only when commanded target exists)
+        if (CommandedYawDeg.HasValue)
+        {
+            DrawCommandedPip(dc, cx, cy, ri, CommandedYawDeg.Value, p.AccentSteel);
+        }
+
+        // 3) Static curved turn-direction arrow — STRICTLY on Untwist or Moving
+        int turnDir = ResolveTurnDirection(YawSystemState, YawAzimuthDeg, CommandedYawDeg, CableTwistTurns);
+        if (turnDir != 0)
+        {
+            DrawTurnArrow(dc, cx, cy, YawAzimuthDeg, turnDir > 0, p.AccentSteel);
+        }
+
+        // 4) Current nacelle & rotor — Green
+        DrawNacelle(dc, cx, cy, YawAzimuthDeg, p.AccentNomBg, p.AccentNominal, p.BgPanel);
+
+        dc.Pop();
+        dc.Pop();
+    }
+
+    public static int ResolveTurnDirection(string? yawSystemState, double yawAzimuthDeg, double? commandedYawDeg, double cableTwistTurns)
+    {
+        if (string.Equals(yawSystemState, "Untwist", StringComparison.OrdinalIgnoreCase))
+        {
+            return cableTwistTurns >= 0.0 ? -1 : 1; // CCW to unwind positive twist, CW for negative twist
+        }
+
+        if (string.Equals(yawSystemState, "Moving", StringComparison.OrdinalIgnoreCase) && commandedYawDeg.HasValue)
+        {
+            double delta = ((commandedYawDeg.Value - yawAzimuthDeg + 540.0) % 360.0) - 180.0;
+            if (delta > 1.0) return 1;
+            if (delta < -1.0) return -1;
+        }
+
+        return 0;
+    }
+
+    private static void DrawWindPip(DrawingContext dc, double cx, double cy, double r, double windDirDeg, Brush brush)
+    {
+        var pen = MakePen(brush, 2.2);
+        dc.PushTransform(new TranslateTransform(cx, cy));
+        dc.PushTransform(new RotateTransform(windDirDeg));
+        dc.DrawLine(pen, new Point(0, -(r + 18.0)), new Point(0, -(r + 4.0)));
+        DrawTriangle(dc, brush, new Point(0, -(r + 1.0)), new Point(-6.5, -(r + 13.0)), new Point(6.5, -(r + 13.0)));
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static void DrawCommandedPip(DrawingContext dc, double cx, double cy, double ri, double cmdDeg, Brush brush)
+    {
+        var pen = MakePen(brush, 2.0);
+        dc.PushTransform(new TranslateTransform(cx, cy));
+        dc.PushTransform(new RotateTransform(cmdDeg));
+        dc.DrawLine(pen, new Point(0, -(ri + 10.0)), new Point(0, -(ri + 2.0)));
+        DrawTriangle(dc, brush, new Point(0, -(ri - 4.0)), new Point(-5.5, -(ri + 6.0)), new Point(5.5, -(ri + 6.0)));
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static void DrawTurnArrow(DrawingContext dc, double cx, double cy, double yawAzDeg, bool clockwise, Brush brush)
+    {
+        const double ar = 57.0;
+        double s = clockwise ? 1.0 : -1.0;
+
+        static Point ArcPt(double deg, double radius)
+        {
+            double rad = deg * Math.PI / 180.0;
+            return new Point(radius * Math.Sin(rad), -radius * Math.Cos(rad));
+        }
+
+        var sweep = clockwise ? SweepDirection.Clockwise : SweepDirection.Counterclockwise;
+        var trailPen = MakePen(brush, 1.8, new DashStyle([3.5, 2.5], 0.0));
+        var leadPen = MakePen(brush, 2.4);
+
+        dc.PushTransform(new TranslateTransform(cx, cy));
+        dc.PushTransform(new RotateTransform(yawAzDeg));
+
+        // Dashed trailing arc (14°..40°)
+        var trailGeo = new StreamGeometry();
+        using (var ctx = trailGeo.Open())
+        {
+            ctx.BeginFigure(ArcPt(s * 14.0, ar), false, false);
+            ctx.ArcTo(ArcPt(s * 40.0, ar), new Size(ar, ar), 0.0, false, sweep, true, false);
+        }
+        trailGeo.Freeze();
+        dc.PushOpacity(0.72);
+        dc.DrawGeometry(null, trailPen, trailGeo);
+        dc.Pop();
+
+        // Solid leading arc (40°..64°)
+        var leadGeo = new StreamGeometry();
+        using (var ctx = leadGeo.Open())
+        {
+            ctx.BeginFigure(ArcPt(s * 40.0, ar), false, false);
+            ctx.ArcTo(ArcPt(s * 64.0, ar), new Size(ar, ar), 0.0, false, sweep, true, false);
+        }
+        leadGeo.Freeze();
+        dc.DrawGeometry(null, leadPen, leadGeo);
+
+        // Arrowhead at 64°
+        dc.PushTransform(new RotateTransform(s * 64.0));
+        if (clockwise)
+        {
+            DrawTriangle(dc, brush, new Point(6.0, -ar), new Point(-4.0, -ar - 4.5), new Point(-4.0, -ar + 4.5));
+        }
+        else
+        {
+            DrawTriangle(dc, brush, new Point(-6.0, -ar), new Point(4.0, -ar - 4.5), new Point(4.0, -ar + 4.5));
+        }
+        dc.Pop();
+
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static void DrawNacelle(DrawingContext dc, double cx, double cy, double yawAzDeg, Brush fill, Brush stroke, Brush pivotFill)
+    {
+        var outlinePen = MakePen(stroke, 1.6);
+        var bladePen = MakePen(stroke, 3.2);
+        var spinePen = MakePen(stroke, 1.0);
+
+        dc.PushTransform(new TranslateTransform(cx, cy));
+        dc.PushTransform(new RotateTransform(yawAzDeg));
+
+        // Nacelle trapezoid
+        var body = new StreamGeometry();
+        using (var ctx = body.Open())
+        {
+            ctx.BeginFigure(new Point(-9.0, -34.0), true, true);
+            ctx.LineTo(new Point(9.0, -34.0), true, false);
+            ctx.LineTo(new Point(7.0, 12.0), true, false);
+            ctx.LineTo(new Point(-7.0, 12.0), true, false);
+        }
+        body.Freeze();
+        dc.DrawGeometry(fill, outlinePen, body);
+
+        // Rotor bar & nose cone
+        dc.DrawLine(bladePen, new Point(-26.0, -34.0), new Point(26.0, -34.0));
+        DrawTriangle(dc, stroke, new Point(0.0, -46.0), new Point(-6.0, -34.0), new Point(6.0, -34.0));
+
+        // Subtle nacelle spine
+        dc.PushOpacity(0.6);
+        dc.DrawLine(spinePen, new Point(0.0, -26.0), new Point(0.0, 5.0));
+        dc.Pop();
+
+        dc.Pop();
+        dc.Pop();
+
+        // Center pivot ring
+        dc.DrawEllipse(pivotFill, MakePen(stroke, 1.5), new Point(cx, cy), 5.0, 5.0);
+    }
+
+    private static void DrawTriangle(DrawingContext dc, Brush brush, Point a, Point b, Point c)
+    {
+        var tri = new StreamGeometry();
+        using (var ctx = tri.Open())
+        {
+            ctx.BeginFigure(a, true, true);
+            ctx.LineTo(b, true, false);
+            ctx.LineTo(c, true, false);
+        }
+        tri.Freeze();
+        dc.DrawGeometry(brush, null, tri);
+    }
+
+    private static Pen MakePen(Brush brush, double thickness, DashStyle? dash = null)
+    {
+        var pen = new Pen(brush, thickness) { DashStyle = dash ?? DashStyles.Solid };
+        pen.Freeze();
+        return pen;
+    }
+
+    private static SolidColorBrush Freeze(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+}

@@ -77,4 +77,30 @@
     <SolidColorBrush x:Key="ScadaDisabledBgBrush" Color="#191E24" />
     <SolidColorBrush x:Key="ScadaDisabledBorderBrush" Color="#2C343D" />
     <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#5D6A78" />
+
+    <!-- Subtle industrial black & yellow construction zebra border (V4 Chunky Hazard, 50/50) -->
+    <DrawingBrush x:Key="ScadaConstructionZebraBrush"
+                  TileMode="Tile"
+                  Viewport="0,0,32,32"
+                  ViewportUnits="Absolute"
+                  Viewbox="0,0,32,32"
+                  ViewboxUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#1A1E24">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,32,32" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#C89824">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <PathGeometry Figures="M 0,0 L 16,0 L 0,16 Z" />
+                            <PathGeometry Figures="M 32,0 L 32,16 L 16,32 L 0,32 Z" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
 </ResourceDictionary>

@@ -6,6 +6,26 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-129]` Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-23
+- **Details:** Standardize section/card header title styling across all WindPark SCADA consoles so card headers have one unified visual appearance instead of mixing grey and teal text:
+  - **Observed Inconsistency:** Card and panel titles currently alternate inconsistently between grey (`ScadaMutedBrush`) and teal (`ScadaNominalBrush`)—for example, `OPERATIONAL LOG` and `SCADA ALARMS` (and Dispatch cards) use grey text while `OPERATOR WATCHLIST`, `WORK ORDERS`, `PLANT-WIDE OPERATIONS`, and `SWITCHYARD` use teal text.
+  - **Unified Convention:** Select one canonical card/panel header appearance (color token, font size, weight, and casing) while keeping small KPI metric micro-labels visually distinct, document the rule in the UI style guide, and apply it consistently across all main-console tabs, side cards, and modal operational consoles.
+- **Technical Notes:** Added shared ScadaCardHeaderTextStyle (Teal #2DD4BF, Bold, ALL CAPS) in src/ui/Theme/ScadaTheme.xaml, documented the canonical rule in the UI style guide, and standardized primary card/panel titles across MainWindow.xaml, BessGridControlWindow.xaml, WorkTicketView.xaml, GlobalFeatheringWindow.xaml, PlantDashboardsWindow.xaml, SensorDetailWindow.xaml, TurbineDetailWindow.xaml, LinkWorkOrderDialog.xaml, NewProjectWalkthroughWindow.xaml, and ProjectCatalogBrowserWindow.xaml while preserving muted grey KPI/field micro-labels. Visually verified with 96-DPI PNG captures and automated tests.
+
+### ✅ `[BL-128]` Fix NewProjectWalkthroughWindow 'Next Step' Button Stuck Disabled on Substation Tier Expansion & Filter Toggle
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-23
+- **Details:** Fix the `NewProjectWalkthroughWindow` Step 1 selection and filter-refresh bug where the `Next Step ->` button stays incorrectly disabled (greyed out) on **Substation Sequential Tier Expansion**:
+  - **Observed Repro:** On the New Project screen, selecting Substation Sequential Tier Expansion while the buildable/ready filter checkbox is enabled leaves `Next Step ->` disabled. Unchecking the filter checkbox still does not re-enable `Next Step ->`. Only clicking a different project row and then clicking Substation Sequential Tier Expansion again causes `Next Step ->` to become enabled.
+  - **Expected Behavior:** Selecting any orderable project—and toggling the buildable filter checkbox, category chips, or search text—immediately re-evaluates `CanAdvance`, Step 2 options, and footer status without requiring the player to click away and back.
+- **Technical Notes:** Fixed NewProjectWalkthroughViewModel.RebuildStep1Rows() with a _rebuildingRows guard so clearing Step1Rows no longer thrashes SelectedRow=null without re-evaluating CanAdvance; always clears stale selection when filtered out and calls RebuildStep2Options() + EvaluateStepAndRefreshTicket() + NotifySelectedItemBindings(). Verified via Bl128_Bl131_NevadaWalkthrough_BuildReadyDefaultChecked_NextStepUpdatesOnFilterToggle_AndCatalogParity in tests/WindPark.UI.Tests/Bl100ConstructionUiTests.cs.
+
 ### ✅ `[BL-126]` Missing Physical Tier-4 Sensors Audit & 1:1 Alarm Hardware Parity (HVAC, Damper, Ice, Yaw, POI Voltage & Diesel OEM)
 - **Status:** Complete
 - **Priority:** 🟠 High

@@ -162,11 +162,21 @@
                 <MenuItem x:Name="WP_MENU_VIEW_POPOUTS"
                           Header="Pop-Outs"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconPopOut}">
+                    <MenuItem x:Name="WP_MENU_POPOUT_SITE_MAP"
+                              Header="2D Site Layout..."
+                              theme:ScadaMenu.IconData="{StaticResource ScadaIconMap}"
+                              theme:ScadaMenu.SelectionKind="Check"
+                              Click="OpenSiteMapPopoutButton_Click" />
                     <MenuItem x:Name="WP_MENU_POPOUT_PLANT_MIMIC"
                               Header="Plant &amp; Grid Mimic Wallboard..."
                               theme:ScadaMenu.IconData="{StaticResource ScadaIconMimic}"
                               theme:ScadaMenu.SelectionKind="Check"
                               Click="OpenPlantMimicPopoutButton_Click" />
+                    <MenuItem x:Name="WP_MENU_POPOUT_SWITCHYARD"
+                              Header="Switchyard One-Line..."
+                              theme:ScadaMenu.IconData="{StaticResource ScadaIconSwitchyard}"
+                              theme:ScadaMenu.SelectionKind="Check"
+                              Click="OpenSwitchyardPopoutButton_Click" />
                 </MenuItem>
                 <MenuItem x:Name="WP_MENU_VIEW_WAKES"
                           Header="Wake Cones"
@@ -970,6 +980,13 @@
                                         <Button x:Name="WP_MAP_RESET_VIEW" Content="Reset View (100%)" Style="{StaticResource ScadaButtonStyle}" Click="ResetMapViewButton_Click" FontSize="10.5" Padding="8,3"
                                                 debug:DebugTag.PlayerTip="Reset 2D map zoom and pan to auto-fit all commissioned turbines"
                                                 debug:DebugTag.Info="[WP-MAP-RESET-VIEW] Reset 2D Site Map Zoom &amp; Pan To Auto-Fit Bounds" />
+                                        <Button x:Name="WP_MAP_POPOUT_BTN"
+                                                Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                                Margin="5,0,0,0"
+                                                Click="OpenSiteMapPopoutButton_Click"
+                                                ToolTip="Pop out 2D Site Layout in a standalone window (F11 fullscreen)"
+                                                debug:DebugTag.PlayerTip="Pop out 2D Site Layout in a standalone window (F11 fullscreen)"
+                                                debug:DebugTag.Info="[WP-MAP-POPOUT-BTN] Open or Focus Standalone 2D Site Layout Pop-Out" />
                                     </StackPanel>
                                 </Grid>
                                 <Border x:Name="WP_MAP_VIEWPORT" Grid.Row="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" ClipToBounds="True"
@@ -1053,11 +1070,9 @@
                                                 debug:DebugTag.PlayerTip="Reset mimic viewport zoom and pan to 100% auto-fit"
                                                 debug:DebugTag.Info="[WP-PLANT-DIAG-RESET-BTN] Reset Embedded Plant Mimic Viewport Zoom &amp; Pan" />
                                         <Button x:Name="WP_PLANT_DIAG_POPOUT_BTN"
-                                                Content="Pop Out"
-                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Style="{StaticResource ScadaPopOutIconButtonStyle}"
                                                 Click="OpenPlantMimicPopoutButton_Click"
-                                                FontSize="10.5"
-                                                Padding="8,2"
+                                                ToolTip="Open Plant &amp; Grid Mimic in a standalone window (F11 fullscreen)"
                                                 debug:DebugTag.PlayerTip="Open Plant &amp; Grid Mimic in a standalone window for a second monitor (F11 fullscreen)"
                                                 debug:DebugTag.Info="[WP-PLANT-DIAG-POPOUT-BTN] Open or Focus Standalone Multi-Monitor Plant &amp; Grid Mimic Wallboard" />
                                     </StackPanel>
@@ -2247,17 +2262,25 @@
                                                 <ColumnDefinition Width="6" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Button x:Name="WP_ACT_FARM_EXPANSION"
+                                            <Border x:Name="WP_ACT_FARM_EXPANSION_FRAME"
                                                     Grid.Column="0"
-                                                    Content="Construction..."
-                                                    Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="28"
-                                                    FontSize="13.5"
-                                                    FontWeight="Bold"
-                                                    Click="OpenFarmExpansionButton_Click"
-                                                    HorizontalAlignment="Stretch"
-                                                    debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
-                                                    debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console" />
+                                                    Background="{DynamicResource ScadaConstructionZebraBrush}"
+                                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                                                    BorderThickness="1"
+                                                    Padding="2.5"
+                                                    CornerRadius="0"
+                                                    debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION-FRAME] Construction Zebra Accent Frame">
+                                                <Button x:Name="WP_ACT_FARM_EXPANSION"
+                                                        Content="Construction..."
+                                                        Style="{StaticResource ScadaButtonStyle}"
+                                                        MinHeight="28"
+                                                        FontSize="13.5"
+                                                        FontWeight="Bold"
+                                                        Click="OpenFarmExpansionButton_Click"
+                                                        HorizontalAlignment="Stretch"
+                                                        debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
+                                                        debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console" />
+                                            </Border>
                                             <Button x:Name="WP_ACT_PLANT_EMERGENCY"
                                                     Grid.Column="2"
                                                     Content="{Binding PlantEmergencyButtonLabel}"
@@ -2432,12 +2455,13 @@
                                         <Border Background="{DynamicResource ScadaPanelBrush}" Padding="8,2">
                                             <Button x:Name="WP_DETAIL_VIEW_DETAILS_BTN"
                                                     Content="Unit Details..."
-                                                    Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="24"
-                                                    FontSize="12"
+                                                    Style="{StaticResource ScadaDispatchButtonStyle}"
+                                                    MinHeight="26"
+                                                    FontSize="11.5"
+                                                    Padding="6,2"
                                                     Click="ViewDetailsButton_Click"
                                                     HorizontalAlignment="Stretch"
-                                                    debug:DebugTag.PlayerTip="Open full 8-tab Turbine Detail Console"
+                                                    debug:DebugTag.PlayerTip="Open full 9-tab Turbine Detail Console"
                                                     debug:DebugTag.Info="[WP-DETAIL-VIEW-DETAILS-BTN] Open Full Turbine Detail Console" />
                                         </Border>
                                     </StackPanel>
