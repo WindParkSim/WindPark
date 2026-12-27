@@ -896,8 +896,8 @@ public sealed partial class TurbineDetailViewModel
             ? $"  •  Runtime: {unit.BladeHeaterRuntimeHours:F1} hr  •  Last Check: {FormatServiceDay(unit.BladeHeaterLastCheckedDay, currentDay)}"
             : string.Empty;
         BladeHeaterStatusText = $"Blade Heaters: {heaterStateTxt}  •  Ice: {unit.BladeIceAccumulationPct:F1}%{heaterRunSuffix}";
-        BladeHeaterStatusBrush = unit.BladeHeaterFaulted || unit.BladeIceAccumulationPct >= 45.0 ? CriticalBrush
-            : (unit.BladeIceAccumulationPct >= 20.0 ? WarningBrush : (tel.HeatersActive ? InfoBrush : NominalBrush));
+        BladeHeaterStatusBrush = unit.BladeHeaterFaulted || unit.BladeIceAccumulationPct >= TurbineSensorDescriptors.BladeIceCriticalPct ? CriticalBrush
+            : (unit.BladeIceAccumulationPct >= TurbineSensorDescriptors.BladeIceWarningPct ? WarningBrush : (tel.HeatersActive ? InfoBrush : NominalBrush));
         HeaterAutoBorder = shownHeater == BladeHeaterMode.AUTO ? NominalBrush : NeutralBorderBrush;
         HeaterOnBorder = shownHeater == BladeHeaterMode.MANUAL_ON ? NominalBrush : NeutralBorderBrush;
         HeaterOffBorder = shownHeater == BladeHeaterMode.OFF ? NominalBrush : NeutralBorderBrush;
@@ -1457,8 +1457,8 @@ public sealed partial class TurbineDetailViewModel
         PowerTabAlertVisibility = (powerCrit || powerWarn) ? Visibility.Visible : Visibility.Collapsed;
         PowerTabAlertBrush = powerCrit ? CriticalBrush : WarningBrush;
 
-        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= 45.0 || unit.BladeHeaterFaulted || unit.HvacCoolingFaulted || unit.HvacDamperJammed;
-        bool thermalWarn = unit.BladeIceAccumulationPct >= 20.0 || unit.IntakeFilterFoulingPct >= 45.0;
+        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= TurbineSensorDescriptors.BladeIceCriticalPct || unit.BladeHeaterFaulted || unit.HvacCoolingFaulted || unit.HvacDamperJammed;
+        bool thermalWarn = unit.BladeIceAccumulationPct >= TurbineSensorDescriptors.BladeIceWarningPct || unit.IntakeFilterFoulingPct >= 45.0;
         ThermalTabAlertVisibility = (thermalCrit || thermalWarn) ? Visibility.Visible : Visibility.Collapsed;
         ThermalTabAlertBrush = thermalCrit ? CriticalBrush : WarningBrush;
 

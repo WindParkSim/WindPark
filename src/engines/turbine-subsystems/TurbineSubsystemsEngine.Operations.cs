@@ -1228,7 +1228,8 @@ public sealed partial class TurbineSubsystemsEngine
         double nextIcePct = Math.Round(Math.Clamp(prevIcePct + ((iceAccretionPerMin - iceMeltPerMin) * stepMinutes), 0.0, 100.0), 2);
         double iceAeroFactor = Math.Clamp(1.0 - (nextIcePct * 0.0085), 0.45, 1.0);
 
-        if (prevIcePct < 20.0 && nextIcePct >= 20.0)
+        if (prevIcePct < TurbineSensorDescriptors.BladeIceWarningPct
+            && nextIcePct >= TurbineSensorDescriptors.BladeIceWarningPct)
         {
             events.Add(new EventEnvelope(
                 EventId: $"ice-201-{turbine.TurbineId}-t{tick}",
@@ -1248,7 +1249,8 @@ public sealed partial class TurbineSubsystemsEngine
                     ["sensorSource"] = $"Blade Ice Accretion Detector ({turbine.TurbineId}-PLC-PTCH)"
                 }));
         }
-        else if (prevIcePct < 45.0 && nextIcePct >= 45.0)
+        else if (prevIcePct < TurbineSensorDescriptors.BladeIceCriticalPct
+            && nextIcePct >= TurbineSensorDescriptors.BladeIceCriticalPct)
         {
             events.Add(new EventEnvelope(
                 EventId: $"ice-401-{turbine.TurbineId}-t{tick}",
@@ -1400,7 +1402,7 @@ public sealed partial class TurbineSubsystemsEngine
                 }));
         }
 
-        if (nextStatorTempC >= 112.0 || nextConvTempC >= 96.0)
+        if (nextStatorTempC >= 112.0 || nextConvTempC >= TurbineSensorDescriptors.ConverterTempTripC)
         {
             thermalTripOccurred = true;
             finalPowerMw = 0.0;
@@ -1425,7 +1427,7 @@ public sealed partial class TurbineSubsystemsEngine
                         ["sensorSource"] = $"Generator Stator Winding RTD ({turbine.TurbineId}-IO-GENR)"
                     }));
             }
-            if (nextConvTempC >= 96.0)
+            if (nextConvTempC >= TurbineSensorDescriptors.ConverterTempTripC)
             {
                 events.Add(new EventEnvelope(
                     EventId: $"conv-401-{turbine.TurbineId}-t{tick}",

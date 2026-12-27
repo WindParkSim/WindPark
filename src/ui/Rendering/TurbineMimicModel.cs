@@ -258,9 +258,9 @@ public sealed record TurbineMimicModel(
         }
 
         bool isGeared = unit.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
-        bool gbxTrip = isGeared && (unit.CatastrophicFailure || tel.GearboxOilTempC >= 95.0 || hasGbxCritAlarm);
+        bool gbxTrip = isGeared && (unit.CatastrophicFailure || hasGbxCritAlarm);
         bool genFire = unit.NacelleFireActive;
-        bool convTrip = tel.ConverterTempC >= 92.0 || hasConvCritAlarm;
+        bool convTrip = tel.ConverterTempC >= TurbineSensorDescriptors.ConverterTempTripC || hasConvCritAlarm;
 
         MimicMechBrakeState mechState;
         string mechLabel;
@@ -298,7 +298,7 @@ public sealed record TurbineMimicModel(
         bool yawMotorWarn = unit.YawBrakeDragActive
             || unit.YawMotorThermalLockout
             || unit.YawMotorFailed
-            || tel.YawMotorTempC >= 85.0;
+            || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC;
 
         string yawDriveText;
         if (loto)
@@ -313,7 +313,7 @@ public sealed record TurbineMimicModel(
         {
             yawDriveText = "THERMAL HOLD";
         }
-        else if (unit.YawBrakeDragActive || unit.YawMotorFailed || tel.YawMotorTempC >= 85.0)
+        else if (unit.YawBrakeDragActive || unit.YawMotorFailed || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC)
         {
             yawDriveText = "DRAG / WARN";
         }
@@ -337,7 +337,7 @@ public sealed record TurbineMimicModel(
             calState = MimicYawCaliperState.EmergencyBrake;
             calLabel = "E-BRAKE";
         }
-        else if (unit.YawBrakeDragActive || unit.YawBrakeDepletedLockout || tel.YawBrakePadDepthMm <= 2.5)
+        else if (unit.YawBrakeDragActive || unit.YawBrakeDepletedLockout || tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm)
         {
             calState = MimicYawCaliperState.Warning;
             calLabel = "DRAG / WARN";

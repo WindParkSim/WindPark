@@ -80,9 +80,18 @@ public readonly record struct BessRackSensorContext(
 public static class PlantAndBessSensorDescriptors
 {
     public const double MainXfmrTopOilWarningC = 82.0;
+    public const double MainXfmrThermalDerateC = 95.0;
     public const double MainXfmrTopOilCriticalC = 98.0;
+    public const double MainXfmrTopOilTripC = 105.0;
     public const double MainXfmrDgaWarningPpm = 120.0;
     public const double MainXfmrDgaCriticalPpm = 300.0;
+    public const double MainXfmrDgaTripPpm = 350.0;
+    public const double BessSysSocWarningPct = 20.0;
+    public const double BessSysSocCriticalPct = 10.0;
+    public const double BessRackTempWarningC = 42.0;
+    public const double BessRackTempCriticalC = 55.0;
+    public const double UpsSocWarningPct = 35.0;
+    public const double UpsSocCriticalPct = 15.0;
     public const double BessHvacWarningC = 34.0;
     public const double BessHvacCriticalC = 42.0;
     public const double BessRackCoolantFlowWarningPct = 45.0;
@@ -287,7 +296,7 @@ public static class PlantAndBessSensorDescriptors
             ExpectedLifespanDays = 330,
             IsCriticalControlSensor = true,
             Unit = "%",
-            Thresholds = SensorThresholdSpec.Lower(20.0, 10.0, exclusiveWarning: true, exclusiveCritical: true),
+            Thresholds = SensorThresholdSpec.Lower(BessSysSocWarningPct, BessSysSocCriticalPct, exclusiveWarning: true, exclusiveCritical: true),
             StrainDescription = "Master BMS Coulomb-Counted System SoC Channel (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
@@ -305,9 +314,9 @@ public static class PlantAndBessSensorDescriptors
                     return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE");
                 }
 
-                var sev = soc < 10.0
+                var sev = soc < BessSysSocCriticalPct
                     ? SensorThresholdSeverity.CRITICAL
-                    : (soc < 20.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                    : (soc < BessSysSocWarningPct ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
                 return new SensorEvaluationResult(sev, SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev));
             }
         },
@@ -576,7 +585,7 @@ public static class PlantAndBessSensorDescriptors
             OemAlerts =
             [
                 new("XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer top-oil temperature elevated"),
-                new("XFMR-401", AlarmSeverity.CRITICAL, ">= 95.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
+                new("XFMR-401", AlarmSeverity.CRITICAL, ">= 105.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
             ]
         },
 
@@ -626,7 +635,7 @@ public static class PlantAndBessSensorDescriptors
             OemAlerts =
             [
                 new("XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) concentration elevated"),
-                new("XFMR-402", AlarmSeverity.CRITICAL, ">= 250 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
+                new("XFMR-402", AlarmSeverity.CRITICAL, ">= 350 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
             ]
         },
 
@@ -961,7 +970,7 @@ public static class PlantAndBessSensorDescriptors
             ExpectedLifespanDays = 340,
             IsCriticalControlSensor = true,
             Unit = "%",
-            Thresholds = SensorThresholdSpec.Lower(35.0, 15.0),
+            Thresholds = SensorThresholdSpec.Lower(UpsSocWarningPct, UpsSocCriticalPct),
             StrainDescription = "UPS-001 DC Battery Bank State-of-Charge Monitor (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ups",
@@ -1791,7 +1800,7 @@ public static class PlantAndBessSensorDescriptors
             ExpectedLifespanDays = 300,
             IsCriticalControlSensor = true,
             Unit = "°C",
-            Thresholds = SensorThresholdSpec.Upper(42.0, 55.0),
+            Thresholds = SensorThresholdSpec.Upper(BessRackTempWarningC, BessRackTempCriticalC),
             StrainDescription = "LFP Rack Cell Stack RTD Array (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",

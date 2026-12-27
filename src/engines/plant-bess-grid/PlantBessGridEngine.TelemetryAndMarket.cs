@@ -63,7 +63,8 @@ public sealed partial class PlantBessGridEngine
         double BessOneWayEff = 0.9487,
         BessThermalLoopState ThermalLoopState = BessThermalLoopState.STANDBY,
         double ThermalLoopBaselineTempC = 21.5,
-        double ThermalLoopCoolantFlowPct = 88.0);
+        double ThermalLoopCoolantFlowPct = 88.0,
+        bool HasSubTxOnafCooling = false);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -457,15 +458,19 @@ public sealed partial class PlantBessGridEngine
                 Math.Max(prevSubTel.MainXfmrCoolingFoulingPct, xfmrDgaCreepTriggered ? 58.0 : 0.0) + (xfmrFoulingRatePerMin * stepMinutes),
                 0.0,
                 100.0), 2);
-        double xfmrOilTargetC = Math.Clamp(ambTempC + 24.0 + (loadRatio * 34.0) + (nextXfmrFoulingPct * 0.40), 25.0, 122.0);
+        double onafCoolingOffsetC = p.HasSubTxOnafCooling ? 8.0 : 0.0;
+        double xfmrOilTargetC = Math.Clamp(
+            ambTempC + 24.0 + (loadRatio * 34.0) + (nextXfmrFoulingPct * 0.40) - onafCoolingOffsetC,
+            p.HasSubTxOnafCooling ? 22.0 : 25.0,
+            122.0);
         double nextXfmrOilC = substationCoolingServiced
-            ? Math.Round(Math.Min(prevSubTel.MainXfmrTopOilTempC, ambTempC + 28.0), 1)
+            ? Math.Round(Math.Min(prevSubTel.MainXfmrTopOilTempC, Math.Max(22.0, ambTempC + 28.0 - onafCoolingOffsetC)), 1)
             : Math.Round(prevSubTel.MainXfmrTopOilTempC + ((xfmrOilTargetC - prevSubTel.MainXfmrTopOilTempC) * 0.22), 1);
-        double dgaDelta = (nextXfmrOilC > 82.0 ? 0.55 * stepMinutes : 0.002) + (xfmrDgaCreepTriggered ? 32.0 : 0.0);
+        double dgaDelta = (nextXfmrOilC > PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC ? 0.55 * stepMinutes : 0.002) + (xfmrDgaCreepTriggered ? 32.0 : 0.0);
         double nextDgaPpm = substationCoolingServiced
             ? 22.0
             : Math.Round(Math.Clamp(prevSubTel.MainXfmrDgaH2Ppm + dgaDelta, 18.0, 500.0), 1);
-        bool nextXfmrThermalDerate = !substationCoolingServiced && nextXfmrOilC >= 95.0;
+        bool nextXfmrThermalDerate = !substationCoolingServiced && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrThermalDerateC;
 
         if (prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC
             && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC)
@@ -509,8 +514,10 @@ public sealed partial class PlantBessGridEngine
                 }));
         }
 
-        bool xfmrOilTripped = prevSubTel.MainXfmrTopOilTempC < 105.0 && nextXfmrOilC >= 105.0;
-        bool xfmrDgaTripped = prevSubTel.MainXfmrDgaH2Ppm < 350.0 && nextDgaPpm >= 350.0;
+        bool xfmrOilTripped = prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilTripC
+            && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilTripC;
+        bool xfmrDgaTripped = prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm
+            && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaTripPpm;
         if (xfmrOilTripped || xfmrDgaTripped)
         {
             int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));

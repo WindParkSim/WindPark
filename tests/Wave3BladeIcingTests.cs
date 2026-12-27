@@ -1,3 +1,4 @@
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -140,5 +141,35 @@ public sealed class Wave3BladeIcingTests
         var wo = orch.CurrentState.WorkEmergency.WorkOrders?.FirstOrDefault(w => w.TargetEntityId == "TUR-001");
         Assert.NotNull(wo);
         Assert.NotEqual(WorkOrderStatus.IN_PROGRESS, wo!.Status);
+    }
+
+    [Fact]
+    public void BladeIceSensorStatus_AlignsWithIce201AndIce401Thresholds()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "michigan-upper-peninsula");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+        string uid = baseWorld.TurbineFleet.Turbines[0].TurbineId;
+
+        ScadaSensorHealthLevel ReadIceStatus(double icePct)
+        {
+            var world = baseWorld with
+            {
+                TurbineFleet = baseWorld.TurbineFleet with
+                {
+                    Turbines = baseWorld.TurbineFleet.Turbines
+                        .Select((t, idx) => idx == 0 ? t with { BladeIceAccumulationPct = icePct } : t)
+                        .ToList()
+                }
+            };
+            var snap = ScadaSnapshotProjector.Project(world, [], []);
+            var sensor = ScadaSensorStatusBuilder.BuildAllSensors(snap)
+                .Single(s => string.Equals(s.SensorId, $"{uid}-ICE-DET", StringComparison.OrdinalIgnoreCase));
+            return sensor.HealthLevel;
+        }
+
+        Assert.Equal(ScadaSensorHealthLevel.ONLINE, ReadIceStatus(19.9));
+        Assert.Equal(ScadaSensorHealthLevel.WARNING, ReadIceStatus(20.0));
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, ReadIceStatus(45.0));
     }
 }

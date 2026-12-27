@@ -476,7 +476,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
             $"Main XFMR Oil: {tel.MainXfmrTopOilTempC:F1} °C  •  Substation Tier {plant.SubstationTier}";
         BessThermalBrush = (plant.BessOffGasDetected || plant.BessThermalLockoutActive)
             ? CriticalBrush
-            : (plant.BessHvacFaulted || plant.BessRackTempC >= 42.0 ? WarningBrush : NominalBrush);
+            : (plant.BessHvacFaulted || plant.BessRackTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC ? WarningBrush : NominalBrush);
 
         // BESS sub-window 4 hero tiles
         BessHeroCapacityValue = hasBess ? $"{plant.BessRatedPowerMw:F1} MW / {plant.BessCapacityMwh:F1} MWh" : "0.0 MW / 0.0 MWh";
@@ -495,7 +495,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         BessHeroThermalValueBrush = hasBess ? BessThermalBrush : BrightTextBrush;
         BessHeroThermalBorderBrush = (plant.BessOffGasDetected || plant.BessThermalLockoutActive)
             ? CriticalBrush
-            : (plant.BessHvacFaulted || plant.BessRackTempC >= 42.0 ? WarningBrush : NeutralRowBorderBrush);
+            : (plant.BessHvacFaulted || plant.BessRackTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC ? WarningBrush : NeutralRowBorderBrush);
 
         var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
         var bes = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));

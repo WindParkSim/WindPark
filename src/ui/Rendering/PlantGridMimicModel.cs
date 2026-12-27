@@ -272,7 +272,8 @@ public static class PlantGridMimicModelBuilder
             && (faultedModules.Contains("SUB-001-RTU-XFMR") || faultedModules.Contains("SUB-001-IED-POI"));
         var subTel = plant.SafeSubstationTelemetry;
         bool subBuchholzTrip = !subTel.MainXfmrBuchholzNormal;
-        bool subThermalWarn = subTel.MainXfmrThermalDerateActive || subTel.MainXfmrTopOilTempC >= 75.0;
+        bool subThermalWarn = subTel.MainXfmrThermalDerateActive
+            || subTel.MainXfmrTopOilTempC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC;
 
         // Determine per-feeder planned slot capacity from MapPreset (falling back gracefully when absent).
         var plannedSlotsByFeeder = ResolvePlannedSlotsByFeeder(mapPreset, turbines, work.ActiveConstructionProject, isOffshore, out int maxFeederCount, out int maxPadCount);
@@ -862,7 +863,7 @@ public static class PlantGridMimicModelBuilder
             {
                 rState = MimicBessRackVisualState.FAILED_EOL;
             }
-            else if (r.CellHealthWarnRaised || r.CellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct || r.MaxTempC >= 42.0)
+            else if (r.CellHealthWarnRaised || r.CellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct || r.MaxTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC)
             {
                 rState = MimicBessRackVisualState.WARNING;
             }
@@ -1004,7 +1005,9 @@ public static class PlantGridMimicModelBuilder
         }
         else if (subThermalWarn)
         {
-            bannerOverride = "XFMR THERMAL DERATE WARN";
+            bannerOverride = subTel.MainXfmrThermalDerateActive
+                ? "XFMR THERMAL DERATE ACTIVE"
+                : "XFMR TOP-OIL TEMP HIGH";
         }
 
         bool hardFaultOrBlackout = utilityBlackout || legacyEmergencyTrip || subAssetFault || subBuchholzTrip;

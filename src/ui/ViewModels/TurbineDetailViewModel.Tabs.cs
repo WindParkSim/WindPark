@@ -457,14 +457,14 @@ public sealed partial class TurbineDetailViewModel
         (string yawSt, Brush yawBr) = ResolveControllerStatus(snapshot, unit, "yaw",
             unit.NacelleFireActive || tel.SmokeDetected ? "FIRE / SMOKE"
             : (unit.YawMotorFailed || unit.YawBrakeDepletedLockout ? "FAULT"
-            : (unit.YawMotorThermalLockout || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC || tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm || Math.Abs(tel.CableTwistTurns) >= 2.2 ? "WARNING"
+            : (unit.YawMotorThermalLockout || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC || tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm || Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns ? "WARNING"
             : (isLoto ? "LOCKED" : "ONLINE"))));
         subRows.Add(new TurbineSubsystemControllerItem(
             Code: "YAW", StatusLabel: yawSt, StatusBrush: yawBr, ControllerModuleId: $"{unit.TurbineId}-PLC-YAWN",
             Lines:
             [
                 new($"Azimuth / Wind: {tel.YawAngleDeg:F0}° / {windDir:F0}°", p.TextPrimary, FontWeights.SemiBold),
-                new($"Yaw Error: {tel.YawErrorDeg:+0.0;-0.0;0.0}°", Math.Abs(tel.YawErrorDeg) > 25.0 ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                new($"Yaw Error: {tel.YawErrorDeg:+0.0;-0.0;0.0}°", Math.Abs(tel.YawErrorDeg) >= TurbineSensorDescriptors.YawErrorWarningDeg ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 new($"Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns", p.TextMuted, FontWeights.Normal),
                 new($"Yaw Brake Pad: {tel.YawBrakePadDepthMm:F1} mm", tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 new($"Yaw Motor Temp: {tel.YawMotorTempC:F1} °C", tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC ? WarningBrush : NominalBrush, FontWeights.Normal),
@@ -508,7 +508,7 @@ public sealed partial class TurbineDetailViewModel
                 ],
             ComponentKey: "drivetrain", ViewSensorsCommand: MakeOpenComponentSensorsCommand("drivetrain")));
 
-        (string genSt, Brush genBr) = ResolveControllerStatus(snapshot, unit, "generator", tel.StatorWindingTempC >= 105.0 ? "OVER-TEMP" : "ONLINE");
+        (string genSt, Brush genBr) = ResolveControllerStatus(snapshot, unit, "generator", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? "OVER-TEMP" : "ONLINE");
         subRows.Add(new TurbineSubsystemControllerItem(
             Code: "GENERATOR", StatusLabel: genSt, StatusBrush: genBr, ControllerModuleId: $"{unit.TurbineId}-IO-GENR",
             Lines:
@@ -522,13 +522,13 @@ public sealed partial class TurbineDetailViewModel
             ],
             ComponentKey: "generator", ViewSensorsCommand: MakeOpenComponentSensorsCommand("generator")));
 
-        (string brkSt, Brush brkBr) = ResolveControllerStatus(snapshot, unit, "brake", tel.BrakePadWearPct >= 65.0 ? "PADS WORN" : "ONLINE");
+        (string brkSt, Brush brkBr) = ResolveControllerStatus(snapshot, unit, "brake", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? "PADS WORN" : "ONLINE");
         subRows.Add(new TurbineSubsystemControllerItem(
             Code: "ROTOR BRAKE", StatusLabel: brkSt, StatusBrush: brkBr, ControllerModuleId: $"{unit.TurbineId}-IO-BRAK",
             Lines:
             [
                 new($"Holding Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
-                new($"Pad Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= 65.0 ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                new($"Pad Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 new($"Generator RPM: {tel.GeneratorRpm:F0} RPM", p.TextMuted, FontWeights.Normal),
                 new($"Last Service: D{tel.BrakeLastServiceDay}", p.TextMuted, FontWeights.Normal),
                 new($"E-Stop Lockout: {(unit.EmergencyStopLockout ? "ACTIVE" : "CLEAR")}", unit.EmergencyStopLockout ? CriticalBrush : NominalBrush, FontWeights.Normal),

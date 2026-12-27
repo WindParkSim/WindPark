@@ -410,6 +410,48 @@ public sealed class TurbineMimicRendererTests
         });
     }
 
+    [Fact]
+    public void TurbineMimicModel_TripAndWarningThresholds_AlignWithCanonicalSensorsAndAlarms()
+    {
+        var (snap, models) = LoadSampleWorld();
+        var preset = models["desert-high-temp-4mw"];
+        var baseUnit = snap.TurbineFleet.Turbines[0];
+
+        TurbineMimicModel BuildWith(
+            TurbineComponentTelemetry? tel = null,
+            bool catastrophic = false,
+            IReadOnlyList<EventEnvelope>? alarms = null)
+        {
+            var unit = baseUnit with
+            {
+                ModelId = preset.ModelId,
+                Archetype = preset.Archetype,
+                CatastrophicFailure = catastrophic,
+                Telemetry = tel ?? (baseUnit.SafeTelemetry with { GearboxOilTempC = 62.0, ConverterTempC = 62.0, YawBrakePadDepthMm = 12.0 })
+            };
+            var s = alarms is null ? snap : snap with { ActiveAlarms = alarms };
+            return TurbineMimicModel.FromSnapshot(unit, preset, s);
+        }
+
+        // Gearbox oil temp 95.0 C alone (no trip or critical gearbox alarm) must not show phantom TRIP.
+        var gbxWarm = BuildWith(baseUnit.SafeTelemetry with { GearboxOilTempC = 95.0 });
+        Assert.False(gbxWarm.GearboxTrip);
+        Assert.True(BuildWith(catastrophic: true).GearboxTrip);
+        var gbxAlarm = new EventEnvelope("ev-gbx", 1, EngineId.TURBINE_SUBSYSTEMS, baseUnit.TurbineId, "TURBINE_CATASTROPHIC_FAILURE", AlarmSeverity.EMERGENCY, EventVisibility.PLAYER_SCADA, "GEAR-501", "Gearbox failure");
+        Assert.True(BuildWith(alarms: [gbxAlarm]).GearboxTrip);
+
+        // Converter trip aligns with CONV-401 (>= 96.0 C), not 92.0 C.
+        Assert.False(BuildWith(baseUnit.SafeTelemetry with { ConverterTempC = 92.0 }).ConverterTrip);
+        Assert.False(BuildWith(baseUnit.SafeTelemetry with { ConverterTempC = 95.9 }).ConverterTrip);
+        Assert.True(BuildWith(baseUnit.SafeTelemetry with { ConverterTempC = 96.0 }).ConverterTrip);
+        var convAlarm = new EventEnvelope("ev-conv", 1, EngineId.TURBINE_SUBSYSTEMS, baseUnit.TurbineId, "TURBINE_CONVERTER_OVERTEMP_TRIP", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "CONV-401", "Converter overtemp");
+        Assert.True(BuildWith(baseUnit.SafeTelemetry with { ConverterTempC = 70.0 }, alarms: [convAlarm]).ConverterTrip);
+
+        // Yaw brake caliper warning aligns with YawBrakePadWarningDepthMm (4.5 mm), not 2.5 mm.
+        Assert.NotEqual(MimicYawCaliperState.Warning, BuildWith(baseUnit.SafeTelemetry with { YawBrakePadDepthMm = 4.6 }).YawCaliperState);
+        Assert.Equal(MimicYawCaliperState.Warning, BuildWith(baseUnit.SafeTelemetry with { YawBrakePadDepthMm = 4.5 }).YawCaliperState);
+    }
+
     private static Window WrapCanvas(Canvas canvas, bool isLight) => new()
     {
         Width = TurbineMimicRenderer.LogicalWidth,

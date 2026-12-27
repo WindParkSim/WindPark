@@ -393,7 +393,7 @@ public sealed partial class BessGridControlViewModel
         BessHeroThermalSub = isBesLoto ? "IDLE / OFF (LOTO) • 0% Flow" : $"{loopStateLabel} ({loopLabel}) • {avgCoolantPct:F0}% Flow";
         BessHeroThermalBorderBrush = isBesLoto
             ? LotoBrush
-            : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused || peakTempC >= 40.0 ? WarningBrush : (plant.BessThermalLoopState == BessThermalLoopState.HEATING || plant.BessColdChargeLockoutActive ? InfoBrush : NeutralRowBorderBrush)));
+            : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused || peakTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC ? WarningBrush : (plant.BessThermalLoopState == BessThermalLoopState.HEATING || plant.BessColdChargeLockoutActive ? InfoBrush : NeutralRowBorderBrush)));
         BessHeroThermalBgBrush = isBesLoto ? LotoRowBgBrush : (plant.BessThermalLockoutActive ? FaultRowBgBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused ? WarnRowBgBrush : DefaultRowBgBrush));
         BessHeroThermalValueBrush = hasBess ? (isBesLoto ? LotoBrush : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessThermalAutoPaused || plant.BessHvacFaulted ? WarningBrush : BrightTextBrush))) : BrightTextBrush;
 
