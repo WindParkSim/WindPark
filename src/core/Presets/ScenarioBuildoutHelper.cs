@@ -385,7 +385,10 @@ public static class ScenarioBuildoutHelper
             NacelleHumidityPct: 45.0,
             HeatersActive: false,
             LpsIntact: true,
-            CmsLastServiceDay: 1);
+            CmsLastServiceDay: 1,
+            YawBrakePadDepthMm: Math.Round(18.0 - ((index % 5) * 0.3), 1),
+            YawMotorTempC: Math.Round(Math.Max(18.0, map.EnvironmentProfile.BaselineAmbientTempC + 6.0), 1),
+            YawBrakeLastServicedDay: 1);
 
         return new TurbineUnitState(
             TurbineId: pad.TurbineId,

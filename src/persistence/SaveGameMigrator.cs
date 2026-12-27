@@ -31,20 +31,68 @@ public static class SaveGameMigrator
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
 
         var fleet = document.State.TurbineFleet;
+        int currentMigrationDay = Math.Max(1, normalizedWeather.DayNumber);
         bool fleetChanged = false;
         var normalizedTurbines = new List<TurbineUnitState>(fleet.Turbines.Count);
         foreach (var t in fleet.Turbines)
         {
+            var updatedT = t;
             string? sanitizedName = TurbineUnitState.SanitizeCustomName(t.CustomName);
             if (!string.Equals(t.CustomName, sanitizedName, StringComparison.Ordinal))
             {
+                updatedT = updatedT with { CustomName = sanitizedName };
                 fleetChanged = true;
-                normalizedTurbines.Add(t with { CustomName = sanitizedName });
             }
-            else
+
+            if (updatedT.Telemetry is not null)
             {
-                normalizedTurbines.Add(t);
+                double clampedDepth = Math.Clamp(updatedT.Telemetry.YawBrakePadDepthMm, 0.0, TurbineSensorDescriptors.YawBrakePadNominalDepthMm);
+                int clampedSvcDay = Math.Max(1, updatedT.Telemetry.YawBrakeLastServicedDay);
+                if (Math.Abs(clampedDepth - updatedT.Telemetry.YawBrakePadDepthMm) > 0.0001
+                    || clampedSvcDay != updatedT.Telemetry.YawBrakeLastServicedDay)
+                {
+                    updatedT = updatedT with
+                    {
+                        Telemetry = updatedT.Telemetry with
+                        {
+                            YawBrakePadDepthMm = clampedDepth,
+                            YawBrakeLastServicedDay = clampedSvcDay
+                        }
+                    };
+                    fleetChanged = true;
+                }
             }
+
+            // BL-111 Step 2A: Backfill ONLY missing universal YAW-BRK-DEP / YAW-MOT-TMP records on legacy saves
+            // (never calling EnsureAllTurbineSensors(..., capabilities: null), which would inject ghost optional sensors).
+            if (updatedT.Sensors is { Count: > 0 })
+            {
+                string brkDepId = $"{updatedT.TurbineId}-YAW-BRK-DEP";
+                string motTmpId = $"{updatedT.TurbineId}-YAW-MOT-TMP";
+                bool hasBrkDep = updatedT.Sensors.Any(s => string.Equals(s.SensorId, brkDepId, StringComparison.OrdinalIgnoreCase));
+                bool hasMotTmp = updatedT.Sensors.Any(s => string.Equals(s.SensorId, motTmpId, StringComparison.OrdinalIgnoreCase));
+                if (!hasBrkDep || !hasMotTmp)
+                {
+                    var defaults = TurbineSensorDescriptors.CreateDefaultHealthRecords(updatedT.TurbineId, updatedT.Archetype, currentMigrationDay);
+                    var nextSensors = updatedT.Sensors.ToList();
+                    foreach (var d in defaults)
+                    {
+                        if ((!hasBrkDep && string.Equals(d.SensorId, brkDepId, StringComparison.OrdinalIgnoreCase))
+                            || (!hasMotTmp && string.Equals(d.SensorId, motTmpId, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            nextSensors.Add(d);
+                        }
+                    }
+
+                    if (nextSensors.Count != updatedT.Sensors.Count)
+                    {
+                        updatedT = updatedT with { Sensors = nextSensors };
+                        fleetChanged = true;
+                    }
+                }
+            }
+
+            normalizedTurbines.Add(updatedT);
         }
 
         var nextState = document.State;
@@ -271,7 +319,11 @@ public static class SaveGameMigrator
                     YawBackupBatteryHealthPct: Math.Clamp(kv.Value.YawBackupBatteryHealthPct, 0.0, 100.0),
                     SubsurfaceDelaminationLatent: kv.Value.SubsurfaceDelaminationLatent,
                     PitchSealSeepageRate: Math.Clamp(kv.Value.PitchSealSeepageRate, 0.0, 1.0),
-                    LpsReceptorIntegrityPct: Math.Clamp(kv.Value.LpsReceptorIntegrityPct, 0.0, 100.0));
+                    LpsReceptorIntegrityPct: Math.Clamp(kv.Value.LpsReceptorIntegrityPct, 0.0, 100.0),
+                    YawMotorWearPct: Math.Clamp(kv.Value.YawMotorWearPct, 0.0, 100.0),
+                    YawBrakeDragMultiplier: kv.Value.YawBrakeDragMultiplier <= 0.0
+                        ? 1.0
+                        : Math.Clamp(kv.Value.YawBrakeDragMultiplier, 1.0, 5.0));
             }
         }
 
@@ -452,6 +504,17 @@ public static class SaveGameMigrator
             domainObj["turbines"] = turbinesIntObj;
         }
 
+        double fallbackAmbientC = TryGetObject(stateObj, "weatherSite", out var wxObjForDefaults)
+            && TryGetDouble(wxObjForDefaults, "ambientTempC", out double wxAmb)
+            ? wxAmb
+            : 20.0;
+        int fallbackDay = TryGetObject(stateObj, "weatherSite", out var wxObjForDay)
+            && TryGetInt64(wxObjForDay, "dayNumber", out long wxDay)
+            && wxDay >= 1
+            ? (int)Math.Min(int.MaxValue, wxDay)
+            : 1;
+        double defaultYawMotorTempC = Math.Round(Math.Max(18.0, fallbackAmbientC + 6.0), 1);
+
         if (TryGetObject(stateObj, "turbineFleet", out var fleetObj)
             && TryGetArray(fleetObj, "turbines", out var turbinesArr))
         {
@@ -468,6 +531,23 @@ public static class SaveGameMigrator
                 LiftLegacyTurbineLockoutBooleans(tObj);
                 LiftLegacyTurbineTransitionTimers(tObj);
 
+                // BL-111 Step 2A: Populate ambient-anchored defaults for legacy saves missing yaw brake/motor telemetry.
+                if (TryGetObject(tObj, "telemetry", out var telObj))
+                {
+                    if (!ContainsKeyIgnoreCase(telObj, "yawBrakePadDepthMm"))
+                    {
+                        telObj["yawBrakePadDepthMm"] = TurbineSensorDescriptors.YawBrakePadNominalDepthMm;
+                    }
+                    if (!ContainsKeyIgnoreCase(telObj, "yawMotorTempC"))
+                    {
+                        telObj["yawMotorTempC"] = defaultYawMotorTempC;
+                    }
+                    if (!ContainsKeyIgnoreCase(telObj, "yawBrakeLastServicedDay"))
+                    {
+                        telObj["yawBrakeLastServicedDay"] = fallbackDay;
+                    }
+                }
+
                 string tid = rawTid.Trim();
                 if (ContainsKeyIgnoreCase(turbinesIntObj, tid))
                 {
@@ -480,7 +560,9 @@ public static class SaveGameMigrator
                     ["yawBackupBatteryHealthPct"] = TryGetDouble(tObj, "yawBackupBatteryHealthPct", out double ybh) ? ybh : 100.0,
                     ["subsurfaceDelaminationLatent"] = TryGetBool(tObj, "subsurfaceDelaminationLatent", out bool sdl) && sdl,
                     ["pitchSealSeepageRate"] = TryGetDouble(tObj, "pitchSealSeepageRate", out double pssr) ? pssr : 0.0,
-                    ["lpsReceptorIntegrityPct"] = TryGetDouble(tObj, "lpsReceptorIntegrityPct", out double lps) ? lps : 100.0
+                    ["lpsReceptorIntegrityPct"] = TryGetDouble(tObj, "lpsReceptorIntegrityPct", out double lps) ? lps : 100.0,
+                    ["yawMotorWearPct"] = 0.0,
+                    ["yawBrakeDragMultiplier"] = 1.0
                 };
             }
         }

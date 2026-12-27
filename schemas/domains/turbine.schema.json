@@ -185,6 +185,14 @@
           "type": "boolean",
           "description": "True during Stage 2 of YAW_UNTWISTING after down-tower cable has unwound to 0.00 turns and the Yaw PLC is automatically re-aligning the nacelle into the wind before parking (BL-134)."
         },
+        "yawMotorThermalLockout": {
+          "type": "boolean",
+          "description": "True when yaw drive motor over-temperature pauses active yaw tracking until cooled below recovery threshold (BL-111)."
+        },
+        "yawMotorFailed": {
+          "type": "boolean",
+          "description": "True when sustained thermal overload or critical wear locks out the yaw drive until Yaw Motor Replacement completes (BL-111)."
+        },
         "yawBackupBatterySocPct": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
           "description": "Live state of charge (0..100%) of the external Yaw Control Power Backup battery exposed via single-value sensor {uid}-YAW-BATT on equipped/retrofitted models (BL-074)."
@@ -472,7 +480,22 @@
                 "smokeDetected": { "type": "boolean" },
                 "fireSuppressionArmed": { "type": "boolean" },
                 "housingSealIntegrityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
-                "intakeFilterDeltaPPa": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+                "intakeFilterDeltaPPa": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "yawBrakePadDepthMm": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 18.0,
+                  "description": "Remaining yaw brake caliper friction pad thickness in mm (18.0 mm fresh, <= 4.5 mm warning, <= 2.0 mm critical, 0.0 mm depleted; BL-111)."
+                },
+                "yawMotorTempC": {
+                  "type": "number",
+                  "description": "Yaw drive motor winding/housing temperature in degrees Celsius (BL-111)."
+                },
+                "yawBrakeLastServicedDay": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Simulation day of last Yaw Brake & Caliper Service (BL-111)."
+                }
               }
             },
             "converterElectrical": {
