@@ -40,8 +40,8 @@ Follow real-time energy movement from feeder-grouped turbines and your modular b
 
 ![WindPark Plant and Consumer Grid One-Line Mimic](docs/images/windpark-plant-mimic.jpg)
 
-### Six-Tab Turbine Detail, OEM Capabilities, and Tracked PLC/RTU Diagnostics
-Inspect live OEM power curves, command spin-downs, Flexible Power Rating, High-Wind Ride-Through, LOTO interlocks, blade heaters, or remote PLC reboots, and drill straight into each subsystem's tracked controller and sensors.
+### Nine-Tab Turbine Details Panel (Phase 1 Redesign) and PLC/RTU Diagnostics
+Inspect the redesigned Phase 1 Turbine Details panel featuring a locked 9-tab shell (`Overview`, `Switching`, `Power & Aero`, `Position`, `Cooling & Thermal`, `Drivetrain & Bearings`, `Controllers`, `Maintenance`, and `Alarms`), orthographic 2D turbine mimic across all 9 OEM turbine models, persistent right-hand Status Readout rail, anemometer yaw compass, live OEM power curves, supervisory commands (derate, park, LOTO, blade heaters, HVAC, and remote PLC reboots), and direct drill-down into each subsystem's tracked controller and sensors. More layout and interactive updates are planned in future phases.
 
 ![WindPark Turbine Detail and PLC/RTU Diagnostics](docs/images/windpark-turbine-detail.jpg)
 
