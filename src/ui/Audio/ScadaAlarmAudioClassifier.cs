@@ -33,9 +33,11 @@ public static class ScadaAlarmAudioClassifier
         }
 
         // 2. [P9] Fire Detection (Nacelle Fire, BESS Thermal Runaway Fire, Wildfire)
-        if (code.StartsWith("FIRE-", StringComparison.Ordinal)
+        if (code.StartsWith("FIRE-4", StringComparison.Ordinal)
+            || code.StartsWith("FIRE-5", StringComparison.Ordinal)
+            || (code.StartsWith("FIRE-", StringComparison.Ordinal) && ev.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
             || eventType is "TURBINE_NACELLE_FIRE" or "EMERGENCY_STOP_NACELLE_FIRE"
-            || eventType.Contains("WILDFIRE", StringComparison.Ordinal))
+            || (eventType.Contains("WILDFIRE", StringComparison.Ordinal) && ev.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY))
         {
             return FromDef(ScadaAudioSoundId.FIRE_EMERGENCY, repeats: true);
         }

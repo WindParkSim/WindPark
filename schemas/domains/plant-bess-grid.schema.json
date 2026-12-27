@@ -151,6 +151,11 @@
         "hvacFaulted": { "type": "boolean" },
         "thermalLockoutActive": { "type": "boolean" },
         "offGasDetected": { "type": "boolean" },
+        "fireDamageActive": {
+          "type": "boolean",
+          "default": false,
+          "description": "True once an active BESS enclosure fire has erupted; requires major overhaul (ec-bess-rack-cell-refresh) to clear instead of routine OEM service."
+        },
         "roundTripEfficiencyRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio", "description": "Live symmetric temperature-dependent BESS round-trip efficiency ratio (0.90 in 18-25 °C sweet spot down to 0.85 at <= 0 °C or >= 48 °C; +0.02 additive bonus with BESS_PCS_EFFICIENCY)." },
         "containerCount": { "type": "integer", "minimum": 0 },
         "unitEnergyMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },

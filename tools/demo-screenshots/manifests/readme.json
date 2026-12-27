@@ -74,11 +74,11 @@
         "selectedTurbineId": "TUR-004",
         "dialogTargetId": "TUR-004"
       },
-      "description": "Turbine Detail inspection window displaying live OEM power curve, supervisory commands (derate, park, LOTO, blade heaters, HVAC, PLC reboot), prop feathering profile, and tracked PLC/RTU subsystem diagnostics.",
+      "description": "Redesigned Phase 1 Turbine Details console featuring a locked 9-tab layout, orthographic 2D turbine mimic, Switching tab, persistent right-hand Status Readout rail, yaw compass, live OEM power curve, supervisory commands, and tracked PLC/RTU subsystem diagnostics.",
       "featuredControls": [
-        "Live OEM Power Curve & Supervisory Controls",
-        "LOTO Interlock & Remote PLC Reboot",
-        "7 Pluggable Subsystems with Tracked PLC/RTU Modules"
+        "Orthographic 2D Turbine Mimic & Switching Tab (9 OEM Models)",
+        "Persistent Status Readout Rail & Supervisory LOTO Controls",
+        "9-Tab Layout with Tracked PLC/RTU Controllers & Subsystems"
       ],
       "tags": [
         "readme",

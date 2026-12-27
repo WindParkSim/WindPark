@@ -1,8 +1,16 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
 using WindPark.UI.Audio;
 using WindPark.UI.Controls;
+using WindPark.UI.Helpers;
+using WindPark.UI.ViewModels;
 using Xunit;
 
 namespace WindPark.UI.Tests;
@@ -147,6 +155,159 @@ public sealed class ScadaStatusBarTests
                 win.Close();
             }
         });
+    }
+
+    [Fact]
+    public async Task TopPlantStatusBar_FollowsPriorityHierarchy_PlantEmergency_Over_UnitEmergency_Over_Fire_Over_Blackout()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(81001UL, 1, baseWorld, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        var vm = new ScadaMainViewModel(session);
+
+        static ElectricalAssetState[] WithBessFire(IReadOnlyList<ElectricalAssetState>? existing) =>
+            (existing ?? Array.Empty<ElectricalAssetState>())
+                .Select(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    ? a with { FireActive = true }
+                    : a)
+                .ToArray();
+
+        // 1. Active Fire preempts Plant Blackout (AUX-403), Utility Blackout, and BESS Thermal Lockout.
+        var fireWorld = baseWorld with
+        {
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UtilityBlackoutActive = true,
+                BessThermalLockoutActive = true,
+                ElectricalAssets = WithBessFire(baseWorld.PlantBessGrid.ElectricalAssets)
+            }
+        };
+        var fireSnap = ScadaSnapshotProjector.Project(fireWorld, Array.Empty<EventEnvelope>(), Array.Empty<WindPark.Contracts.Supervision.SubsystemSupervisionRecord>());
+        vm.ApplySnapshot(fireSnap);
+        Assert.Equal(ScadaStatusSeverity.Critical, vm.TopPlantStatusSeverity);
+        Assert.Equal("FIRE ACTIVE", vm.TopPlantStatusBadgeText);
+        Assert.Contains("BES-001", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("CALL 911", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+
+        var fireStrip = PlantOverviewMetricsCalculator.ComputeStatusStrip(fireSnap);
+        Assert.Equal(OverviewStatusSeverity.CRITICAL, fireStrip.Severity);
+        Assert.StartsWith("FIRE ACTIVE (BES-001)", fireStrip.SummaryText, StringComparison.Ordinal);
+
+        // 2. Unit Emergency preempts Active Fire (still mentions active fire in message).
+        var turbines = baseWorld.TurbineFleet.Turbines.ToList();
+        string tur0 = turbines[0].TurbineId;
+        turbines[0] = turbines[0] with { EmergencyStopLockout = true };
+        var unitEmergWorld = fireWorld with
+        {
+            TurbineFleet = fireWorld.TurbineFleet with { Turbines = turbines }
+        };
+        var unitEmergSnap = ScadaSnapshotProjector.Project(unitEmergWorld, Array.Empty<EventEnvelope>(), Array.Empty<WindPark.Contracts.Supervision.SubsystemSupervisionRecord>());
+        vm.ApplySnapshot(unitEmergSnap);
+        Assert.Equal(ScadaStatusSeverity.Critical, vm.TopPlantStatusSeverity);
+        Assert.Equal("UNIT EMERGENCY", vm.TopPlantStatusBadgeText);
+        Assert.Contains(tur0, vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("BES-001", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+
+        var unitStrip = PlantOverviewMetricsCalculator.ComputeStatusStrip(unitEmergSnap);
+        Assert.StartsWith($"UNIT EMERGENCY ({tur0})", unitStrip.SummaryText, StringComparison.Ordinal);
+        Assert.Contains("FIRE ACTIVE (BES-001)", unitStrip.SummaryText, StringComparison.Ordinal);
+
+        // 3. Plant Emergency preempts both Unit Emergency and Active Fire.
+        var plantEmergWorld = unitEmergWorld with
+        {
+            PlantBessGrid = unitEmergWorld.PlantBessGrid with { PlantEmergencyActive = true }
+        };
+        var plantEmergSnap = ScadaSnapshotProjector.Project(plantEmergWorld, Array.Empty<EventEnvelope>(), Array.Empty<WindPark.Contracts.Supervision.SubsystemSupervisionRecord>());
+        vm.ApplySnapshot(plantEmergSnap);
+        Assert.Equal(ScadaStatusSeverity.Critical, vm.TopPlantStatusSeverity);
+        Assert.Equal("GENERAL ALARM", vm.TopPlantStatusBadgeText);
+
+        var plantStrip = PlantOverviewMetricsCalculator.ComputeStatusStrip(plantEmergSnap);
+        Assert.StartsWith("PLANT EMERGENCY", plantStrip.SummaryText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TurbineStatusFormatter_FollowsPriorityHierarchy_PlantEmergency_Over_UnitEmergency_Over_Fire()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        var fireOnly = TurbineStatusFormatter.Evaluate(baseUnit with { NacelleFireActive = true }, 9.0);
+        Assert.Equal("FIRE ACTIVE", fireOnly.BadgeText);
+        Assert.Contains("911", fireOnly.StatusText, StringComparison.OrdinalIgnoreCase);
+
+        var emergSpinWithFire = TurbineStatusFormatter.Evaluate(
+            baseUnit with
+            {
+                NacelleFireActive = true,
+                TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                SpinDownEmergencyBraking = true,
+                TransitionTicksRemaining = 3
+            },
+            9.0);
+        Assert.Equal("EMERG SPIN-DOWN", emergSpinWithFire.BadgeText);
+        Assert.Contains("NACELLE FIRE ACTIVE", emergSpinWithFire.StatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentCrit, emergSpinWithFire.AccentBrush);
+
+        var eStopWithFire = TurbineStatusFormatter.Evaluate(
+            baseUnit with { NacelleFireActive = true, EmergencyStopLockout = true },
+            9.0);
+        Assert.Equal("E-STOP LOCKOUT", eStopWithFire.BadgeText);
+        Assert.Contains("NACELLE FIRE ACTIVE", eStopWithFire.StatusText, StringComparison.OrdinalIgnoreCase);
+
+        var plantEmerg = TurbineStatusFormatter.Evaluate(
+            baseUnit with { NacelleFireActive = true, EmergencyStopLockout = true },
+            9.0,
+            plantEmergencyActive: true);
+        Assert.Equal("PLANT EMERGENCY", plantEmerg.BadgeText);
+        Assert.Contains("NACELLE FIRE ACTIVE", plantEmerg.StatusText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task BessControlsBanner_FireActivePreemptsLotoAndLockout_AndPlantEmergencyPreemptsFire()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
+        var assets = (baseWorld.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+            .Select(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                ? a with { FireActive = true, LotoLocked = true, BreakerClosed = false }
+                : a)
+            .ToArray();
+
+        var fireWorld = baseWorld with
+        {
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                BessThermalLockoutActive = true,
+                BessOffGasDetected = true,
+                ElectricalAssets = assets
+            }
+        };
+
+        var orch = new SimulationOrchestrator(81002UL, 1, fireWorld, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        var vm = new BessGridControlViewModel(session);
+
+        var fireSnap = ScadaSnapshotProjector.Project(fireWorld, Array.Empty<EventEnvelope>(), Array.Empty<WindPark.Contracts.Supervision.SubsystemSupervisionRecord>());
+        vm.RefreshFromSnapshot(fireSnap);
+        Assert.Equal("FIRE ACTIVE", vm.BessHeaderStatusPillText);
+        Assert.Equal("BESS: FIRE ACTIVE", vm.HeaderBessPillText);
+        Assert.Contains("FIRE ACTIVE", vm.BessIsolationBannerText, StringComparison.OrdinalIgnoreCase);
+
+        var plantEmergWorld = fireWorld with
+        {
+            PlantBessGrid = fireWorld.PlantBessGrid with { PlantEmergencyActive = true }
+        };
+        var plantEmergSnap = ScadaSnapshotProjector.Project(plantEmergWorld, Array.Empty<EventEnvelope>(), Array.Empty<WindPark.Contracts.Supervision.SubsystemSupervisionRecord>());
+        vm.RefreshFromSnapshot(plantEmergSnap);
+        Assert.Equal("PLANT EMERGENCY", vm.BessHeaderStatusPillText);
+        Assert.Equal("BESS: PLANT EMERG", vm.HeaderBessPillText);
+        Assert.Contains("PLANT EMERGENCY", vm.BessIsolationBannerText, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string LocateRepoRoot()

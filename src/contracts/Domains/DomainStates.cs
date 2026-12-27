@@ -376,6 +376,7 @@ public enum WorkSchedulingMode
 
 public enum WorkOrderStatus
 {
+    PENDING_APPROVAL,
     SCHEDULED,
     STAGING,
     EN_ROUTE_STAGING,
@@ -437,7 +438,11 @@ public enum WorkOrderStatusReason
     CONTRACTOR_SHELTER_IN_PLACE,
     SAFETY_INSPECTION_TRAVELING,
     SAFETY_INSPECTION_INSPECTING,
-    FAILED_SAFETY_INSPECTION_HAZARD
+    FAILED_SAFETY_INSPECTION_HAZARD,
+    PENDING_OPERATOR_APPROVAL,
+    FIRE_ACTIVE_SUPPRESSION,
+    FIRE_OVERHAUL_AND_SMOKE_CLEARING,
+    AWAITING_FIRE_SCENE_RELEASE
 }
 
 public sealed record WorkOrderRecord(
@@ -498,7 +503,11 @@ public sealed record WorkOrderRecord(
     string? SafetyInspectionZoneLabel = null,
     int SafetyInspectionZoneTicksRemaining = 0,
     string? RequestedCrewId = null,
-    IReadOnlyList<string>? LinkedChildWorkOrderIds = null);
+    IReadOnlyList<string>? LinkedChildWorkOrderIds = null,
+    int FireOverhaulTicksRemaining = 0,
+    bool FireSuppressionCompleted = false,
+    string? InspectionReportSummary = null,
+    bool UpfrontCostSettled = false);
 
 public enum CraneBookingStatus
 {
@@ -1159,6 +1168,61 @@ public sealed record BessRackTelemetry(
         double retention = (1.0 - MaxCapacityFadeRatio) + (MaxCapacityFadeRatio * healthRatio);
         return Math.Round(Math.Max(0.0, nominalCapacityKwh * retention), 1);
     }
+
+    public static BessRackTelemetry CreateCommissionedRack(
+        string rackId,
+        int slotIndex,
+        double nominalPowerMw,
+        double nominalCapacityKwh,
+        double initialCapexUsd)
+    {
+        double initSoc = ConstructionMaxSocPct;
+        return new BessRackTelemetry(
+            RackId: rackId,
+            MinCellMv: 3260.0,
+            MaxCellMv: 3268.0,
+            DeltaCellMv: 8.0,
+            MinTempC: 21.5,
+            MaxTempC: 23.0,
+            SlotIndex: slotIndex,
+            NominalPowerMw: nominalPowerMw,
+            NominalCapacityKwh: nominalCapacityKwh,
+            EffectiveCapacityKwh: nominalCapacityKwh,
+            StoredEnergyKwh: Math.Round(nominalCapacityKwh * (initSoc / 100.0), 1),
+            RackSocPct: initSoc,
+            RackVoltageV: Math.Round(1215.0 + (initSoc * 2.15), 1),
+            RackTempC: 22.0,
+            RestingBaselineTempC: 22.0,
+            ChargeCurrentA: 0.0,
+            DischargeCurrentA: 0.0,
+            DcAcInverterTempC: 24.0,
+            AcDcChargerTempC: 24.0,
+            CellHealthPct: 100.0,
+            EquivalentChargeCycles: 0.0,
+            CoolantFlowPct: 92.0,
+            IsEolIsolated: false,
+            InitialCapexUsd: initialCapexUsd,
+            CellHealthWarnRaised: false,
+            CellHealthEolRaised: false);
+    }
+
+    public static BessRackTelemetry EqualizeToStorageSoc(BessRackTelemetry rack)
+    {
+        double storageSoc = ConstructionMaxSocPct;
+        double effCap = ComputeEffectiveCapacityKwh(rack.NominalCapacityKwh, rack.CellHealthPct);
+        return rack with
+        {
+            MinCellMv = 3260.0,
+            MaxCellMv = 3268.0,
+            DeltaCellMv = 8.0,
+            RackSocPct = storageSoc,
+            EffectiveCapacityKwh = effCap,
+            StoredEnergyKwh = Math.Round(effCap * (storageSoc / 100.0), 1),
+            RackVoltageV = Math.Round(1215.0 + (storageSoc * 2.15), 1),
+            ChargeCurrentA = 0.0,
+            DischargeCurrentA = 0.0
+        };
+    }
 }
 
 public sealed record PlantBessSubstationTelemetry(
@@ -1412,7 +1476,8 @@ public sealed record PlantBessGridState(
     BessThermalLoopState BessThermalLoopState = BessThermalLoopState.STANDBY,
     double BessThermalLoopLoadKw = 0.0,
     int UtilityBlackoutTicksRemaining = 0,
-    int AgcCurtailmentEventTicksRemaining = 0)
+    int AgcCurtailmentEventTicksRemaining = 0,
+    bool BessFireDamageActive = false)
 {
     [JsonIgnore]
     public double SystemAvgTempC

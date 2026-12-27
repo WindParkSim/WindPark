@@ -550,6 +550,16 @@ public sealed partial class WorkFleetEmergencyEngine
 
             if (plantBessGrid is not null && string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
             {
+                var bes001 = plantBessGrid.ElectricalAssets?.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+                bool isFireLocked = plantBessGrid.BessFireDamageActive
+                    || bes001?.Faulted == true
+                    || bes001?.EmergencyLockout == true;
+                if (isFireLocked)
+                {
+                    // Fire-damaged or fault-locked BESS cannot discharge to 45% SoC; allow overhaul under Electrical LOTO.
+                    return true;
+                }
+
                 var racks = plantBessGrid.SafeSubstationTelemetry.SafeRacks;
                 if (wo.TargetEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1301,5 +1311,388 @@ public sealed partial class WorkFleetEmergencyEngine
 
         reason = null;
         return false;
+    }
+
+    private static bool IsFireSceneActiveForTarget(IReadOnlyList<WorkOrderRecord> orders, string targetEntityId)
+    {
+        if (string.IsNullOrWhiteSpace(targetEntityId))
+        {
+            return false;
+        }
+
+        string normTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(targetEntityId);
+        for (int i = 0; i < orders.Count; i++)
+        {
+            var o = orders[i];
+            if (o.EmergencyAgency != EmergencyAgencyType.FIRE)
+            {
+                continue;
+            }
+            if (o.Status is not (WorkOrderStatus.IN_PROGRESS or WorkOrderStatus.DEMOBILIZING))
+            {
+                continue;
+            }
+            string normFireTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(o.TargetEntityId);
+            if (string.Equals(normFireTarget, normTarget, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private sealed record ProposedFollowUpSpec(
+        string TemplateId,
+        string TargetEntityId,
+        string Reason,
+        string? TargetSensorId = null);
+
+    private void ExecutePerAssetPostIncidentSurvey(
+        List<WorkOrderRecord> orders,
+        int inspectionOrderIndex,
+        SimulationWorldState world,
+        WeatherSiteState weather,
+        long tick,
+        ref int orderIndex,
+        List<EventEnvelope> emitted)
+    {
+        var wo = orders[inspectionOrderIndex];
+        string rawTarget = wo.TargetEntityId;
+        var findings = new List<string>();
+        var proposed = new List<ProposedFollowUpSpec>();
+        int softGlitchCount = 0;
+        string clearTargetId = rawTarget;
+
+        bool isBessTarget = ElectricalAssetTargetNormalizer.IsBessPowerTarget(rawTarget);
+        var targetTurbine = world.TurbineFleet.Turbines
+            .FirstOrDefault(t => string.Equals(t.TurbineId, rawTarget, StringComparison.OrdinalIgnoreCase));
+
+        if (isBessTarget)
+        {
+            clearTargetId = "BES-001";
+            var plant = world.PlantBessGrid;
+            var bessAsset = plant.ElectricalAssets?.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+            var racks = plant.SafeSubstationTelemetry.SafeRacks;
+            var destroyedRack = racks.FirstOrDefault(static r => r.IsEolIsolated && r.CellHealthPct <= 0.0);
+            var bessSensors = (plant.SensorHealth ?? Array.Empty<SensorHealthRecord>())
+                .Where(static s => string.Equals(s.HostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    || s.HostEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var hwFaultSensors = bessSensors.Where(static s => s.HardwareFaultActive).ToList();
+            softGlitchCount = bessSensors.Count(static s => s.SoftGlitchActive && !s.HardwareFaultActive);
+
+            bool hasFireDamage = plant.BessFireDamageActive || bessAsset?.FireActive == true || destroyedRack is not null;
+            bool hasPreFireFault = !hasFireDamage && (plant.BessHvacFaulted || plant.BessThermalLockoutActive || plant.BessOffGasDetected || bessAsset?.Faulted == true);
+
+            if (hasFireDamage)
+            {
+                string rackTarget = destroyedRack?.RackId ?? "BES-001";
+                findings.Add(destroyedRack is not null
+                    ? $"Severe fire damage on {destroyedRack.RackId} (0% cell health, EOL isolated) and enclosure safety systems."
+                    : "Severe post-fire enclosure and cell damage on BES-001.");
+                if (hwFaultSensors.Count > 0)
+                {
+                    findings.Add($"{hwFaultSensors.Count} hardware-faulted BESS sensor(s): {string.Join(", ", hwFaultSensors.Take(4).Select(static s => s.SensorId))}.");
+                }
+                proposed.Add(new ProposedFollowUpSpec(
+                    "ec-bess-rack-cell-refresh",
+                    rackTarget,
+                    "Post-fire major overhaul required to replace damaged LFP modules, clear thermal lockout, and restore enclosure sensors."));
+            }
+            else if (hasPreFireFault)
+            {
+                var preFireParts = new List<string>();
+                if (plant.BessHvacFaulted) preFireParts.Add("HVAC chiller fault");
+                if (plant.BessThermalLockoutActive) preFireParts.Add("thermal lockout");
+                if (plant.BessOffGasDetected) preFireParts.Add("off-gas alert");
+                if (bessAsset?.Faulted == true) preFireParts.Add("breaker/enclosure fault");
+                findings.Add($"Pre-fire equipment fault on BES-001: {string.Join(", ", preFireParts)}.");
+                proposed.Add(new ProposedFollowUpSpec(
+                    "ec-bess-oem-service",
+                    "BES-001",
+                    "Routine OEM service to restore HVAC chiller, thermal management, and clear pre-fire lockout."));
+
+                foreach (var sens in hwFaultSensors.Take(4))
+                {
+                    findings.Add($"Hardware sensor fault: {sens.SensorId}.");
+                    proposed.Add(new ProposedFollowUpSpec("pw-sensor-service", sens.HostEntityId, $"Replace failed sensor {sens.SensorId}.", sens.SensorId));
+                }
+            }
+            else if (hwFaultSensors.Count > 0)
+            {
+                foreach (var sens in hwFaultSensors.Take(4))
+                {
+                    findings.Add($"Hardware sensor fault: {sens.SensorId}.");
+                    proposed.Add(new ProposedFollowUpSpec("pw-sensor-service", sens.HostEntityId, $"Replace failed sensor {sens.SensorId}.", sens.SensorId));
+                }
+            }
+        }
+        else if (targetTurbine is not null)
+        {
+            clearTargetId = targetTurbine.TurbineId;
+            var turSensors = targetTurbine.Sensors ?? Array.Empty<SensorHealthRecord>();
+            var hwFaultSensors = turSensors.Where(static s => s.HardwareFaultActive).ToList();
+            softGlitchCount = turSensors.Count(static s => s.SoftGlitchActive && !s.HardwareFaultActive);
+
+            if (targetTurbine.CatastrophicFailure)
+            {
+                findings.Add($"Catastrophic drivetrain/major component failure on {targetTurbine.TurbineId}.");
+                proposed.Add(new ProposedFollowUpSpec("ec-major-drivetrain-overhaul", targetTurbine.TurbineId, "Major component overhaul required."));
+            }
+            if (targetTurbine.GroundFaultAlarm)
+            {
+                findings.Add($"Electrical ground fault alarm latched on {targetTurbine.TurbineId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-converter-electrical-repair", targetTurbine.TurbineId, "Converter/electrical ground fault repair."));
+            }
+            if (targetTurbine.YawMotorFailed)
+            {
+                findings.Add($"Yaw motor failure on {targetTurbine.TurbineId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-yaw-motor-replacement", targetTurbine.TurbineId, "Yaw drive motor replacement."));
+            }
+            if (targetTurbine.EmergencyStopLockout && !targetTurbine.EmergencyRepairCompleted && !targetTurbine.CatastrophicFailure && !targetTurbine.GroundFaultAlarm && !targetTurbine.YawMotorFailed)
+            {
+                findings.Add($"Post-emergency mechanical/brake inspection lockout on {targetTurbine.TurbineId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-brake-service", targetTurbine.TurbineId, "Emergency brake and safety system service."));
+            }
+            foreach (var sens in hwFaultSensors.Take(4))
+            {
+                findings.Add($"Hardware sensor fault: {sens.SensorId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-sensor-service", targetTurbine.TurbineId, $"Replace failed sensor {sens.SensorId}.", sens.SensorId));
+            }
+        }
+        else
+        {
+            string normElecId = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(rawTarget);
+            clearTargetId = normElecId;
+            var plant = world.PlantBessGrid;
+            var elecAsset = plant.ElectricalAssets?.FirstOrDefault(a => string.Equals(a.AssetId, normElecId, StringComparison.OrdinalIgnoreCase));
+            var assetSensors = (plant.SensorHealth ?? Array.Empty<SensorHealthRecord>())
+                .Where(s => string.Equals(s.HostEntityId, normElecId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var hwFaultSensors = assetSensors.Where(static s => s.HardwareFaultActive).ToList();
+            softGlitchCount = assetSensors.Count(static s => s.SoftGlitchActive && !s.HardwareFaultActive);
+
+            bool assetDamaged = elecAsset?.Faulted == true || elecAsset?.FireActive == true;
+            if (string.Equals(normElecId, "GEN-001", StringComparison.OrdinalIgnoreCase) && (assetDamaged || plant.DieselFailedToStartLocked))
+            {
+                findings.Add($"Backup diesel generator fault/lockout on {normElecId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-diesel-gen-service", normElecId, "Service backup diesel generator and clear lockout."));
+            }
+            else if (string.Equals(normElecId, "UPS-001", StringComparison.OrdinalIgnoreCase) && assetDamaged)
+            {
+                findings.Add($"Station UPS fault on {normElecId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-ups-battery-service", normElecId, "Service station emergency UPS bank."));
+            }
+            else if (assetDamaged || (string.Equals(normElecId, "SUB-001", StringComparison.OrdinalIgnoreCase) && plant.SafeSubstationTelemetry.MainXfmrThermalDerateActive))
+            {
+                findings.Add($"High-voltage electrical fault or thermal derate on {normElecId}.");
+                proposed.Add(new ProposedFollowUpSpec("ec-hv-electrical-contractor", normElecId, $"High-voltage contractor service on {normElecId}."));
+            }
+
+            foreach (var sens in hwFaultSensors.Take(4))
+            {
+                findings.Add($"Hardware sensor fault: {sens.SensorId}.");
+                proposed.Add(new ProposedFollowUpSpec("pw-sensor-service", normElecId, $"Replace failed sensor {sens.SensorId}.", sens.SensorId));
+            }
+        }
+
+        if (findings.Count == 0 && proposed.Count == 0)
+        {
+            string glitchNote = softGlitchCount > 0
+                ? $" Cleared {softGlitchCount} soft sensor comms glitch(es)."
+                : " All checked sensors online.";
+            string cleanSummary = $"{clearTargetId}: Post-incident inspection complete. Zero physical equipment damage found.{glitchNote} Unit cleared for normal return-to-service.";
+            orders[inspectionOrderIndex] = orders[inspectionOrderIndex] with
+            {
+                InspectionReportSummary = cleanSummary
+            };
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-pi-clr-{wo.WorkOrderId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: clearTargetId,
+                EventType: "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: cleanSummary,
+                Metadata: new Dictionary<string, string>
+                {
+                    ["workOrderId"] = wo.WorkOrderId
+                }));
+            emitted.Add(new EventEnvelope(
+                EventId: $"insp-106-{wo.WorkOrderId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: clearTargetId,
+                EventType: "POST_INCIDENT_INSPECTION_REPORT",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "INSP-106",
+                Summary: cleanSummary,
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
+                    ["workOrderId"] = wo.WorkOrderId
+                }));
+            return;
+        }
+
+        var existingLinks = (wo.LinkedChildWorkOrderIds ?? Array.Empty<string>()).ToList();
+        var createdChildIds = new List<string>();
+        var upgMods = ComputeWorkforceUpgradeModifiers(world.PlantBessGrid, weather);
+        var racksForPricing = world.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+        string reportSummary = $"{clearTargetId}: Post-incident inspection found damage. {string.Join(" ", findings)}";
+
+        foreach (var spec in proposed)
+        {
+            string normSpecTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(spec.TargetEntityId);
+            bool duplicate = orders.Any(o =>
+                o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+                && string.Equals(o.TemplateId, spec.TemplateId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(o.TargetEntityId), normSpecTarget, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(o.TargetSensorId ?? string.Empty, spec.TargetSensorId ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+            if (duplicate)
+            {
+                continue;
+            }
+
+            var tpl = DispatchCatalog.FindTemplate(spec.TemplateId, _catalog);
+            if (tpl is null)
+            {
+                continue;
+            }
+
+            double estCost;
+            if (string.Equals(spec.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+            {
+                var matchedRack = racksForPricing.FirstOrDefault(r => string.Equals(r.RackId, spec.TargetEntityId, StringComparison.OrdinalIgnoreCase))
+                    ?? racksForPricing.OrderBy(static r => r.CellHealthPct).FirstOrDefault();
+                double initialRackCapex = matchedRack is not null && matchedRack.InitialCapexUsd > 0.0
+                    ? matchedRack.InitialCapexUsd
+                    : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
+                        ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
+                        : 1_300_000.0);
+                estCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, tpl.BaseCostUsd);
+            }
+            else
+            {
+                estCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(tpl, DispatchPriority.NORMAL, DispatchPricingPolicy.MinScheduledLeadDays);
+            }
+            if (estCost > 0.0 && tpl.ResourceType != DispatchResourceType.EMERGENCY_SERVICES)
+            {
+                estCost = Math.Round(estCost * upgMods.MaintenanceCostScale, 2);
+            }
+
+            var (typeCode, roleCode) = ResolveWorkOrderCodes(tpl, tpl.MappedWorkType, tpl.MappedSubsystem, tpl.EmergencyAgency, tpl.EmergencyRole);
+            string childId = GenerateWorkOrderId(typeCode, roleCode, spec.TargetEntityId, orders, ref orderIndex);
+            string title = string.IsNullOrWhiteSpace(spec.TargetSensorId)
+                ? tpl.DisplayName
+                : $"{tpl.DisplayName} [{spec.TargetSensorId}]";
+            LotoScope childLotoScope = !tpl.RequiresLoto
+                ? LotoScope.NONE
+                : (spec.TargetEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase) ? LotoScope.TURBINE : LotoScope.ELECTRICAL_ASSET);
+
+            var childOrder = new WorkOrderRecord(
+                WorkOrderId: childId,
+                TargetEntityId: spec.TargetEntityId,
+                TargetSubsystem: tpl.MappedSubsystem,
+                WorkType: tpl.MappedWorkType,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.PENDING_APPROVAL,
+                RequiresLoto: tpl.RequiresLoto,
+                RemainingWorkTicks: tpl.WorkDurationTicks,
+                EstimatedCostUsd: estCost,
+                ResourceType: tpl.ResourceType,
+                Priority: DispatchPriority.NORMAL,
+                EmergencyAgency: tpl.EmergencyAgency,
+                EmergencyRole: tpl.EmergencyRole,
+                TemplateId: tpl.TemplateId,
+                DisplayTitle: title,
+                AssignedCrewId: null,
+                AssignedCrewName: null,
+                ScheduledArrivalTick: null,
+                RemainingTravelTicks: 0,
+                TwoHourHeadsUpSent: false,
+                LotoRequestRaised: false,
+                OperatorNotes: spec.Reason,
+                LotoScope: childLotoScope,
+                TargetSensorId: spec.TargetSensorId,
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
+                BaseCostUsd: tpl.BaseCostUsd,
+                RequiresHeavyCrane: false,
+                TargetTier: string.IsNullOrWhiteSpace(spec.TargetSensorId) ? DispatchTargetTier.ASSET_LOCATION : DispatchTargetTier.SENSOR,
+                ResponderGroup: tpl.EffectiveResponderGroup,
+                JobActionType: tpl.EffectiveJobActionType,
+                ParentWorkOrderId: wo.WorkOrderId,
+                RequiresVehicleExit: tpl.RequiresVehicleExit,
+                StagingDelayMultiplier: tpl.EffectiveStagingDelayMultiplier,
+                StatusReasonCode: WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL,
+                InspectionReportSummary: reportSummary,
+                PhaseIndex: string.Equals(tpl.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 1 : null,
+                PhaseTotalCount: string.Equals(tpl.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null);
+
+            RegisterWorkOrder(
+                orders,
+                emitted,
+                tick,
+                childOrder,
+                sourceLabel: $"Post-Incident Safety Survey ({wo.WorkOrderId})",
+                detailSuffix: " Queued pending operator approval.",
+                extraMetadata: new Dictionary<string, string>
+                {
+                    ["parentWorkOrderId"] = wo.WorkOrderId,
+                    ["templateId"] = tpl.TemplateId
+                });
+            createdChildIds.Add(childId);
+            if (!existingLinks.Contains(childId, StringComparer.OrdinalIgnoreCase))
+            {
+                existingLinks.Add(childId);
+            }
+
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-pend-{childId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: spec.TargetEntityId,
+                EventType: "WORK_ORDER_PENDING_APPROVAL",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-205",
+                Summary: $"{spec.TargetEntityId}: Follow-up repair order {childId} ({title}, est. ${estCost:N0}) queued. Pending operator approval.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
+                    ["workOrderId"] = childId,
+                    ["parentWorkOrderId"] = wo.WorkOrderId,
+                    ["templateId"] = tpl.TemplateId
+                }));
+        }
+
+        string finalSummary = createdChildIds.Count > 0
+            ? $"{reportSummary} Queued {createdChildIds.Count} follow-up order(s) pending operator approval: {string.Join(", ", createdChildIds)}."
+            : $"{reportSummary} Matching follow-up repair order(s) already active.";
+
+        orders[inspectionOrderIndex] = orders[inspectionOrderIndex] with
+        {
+            InspectionReportSummary = finalSummary,
+            LinkedChildWorkOrderIds = existingLinks.Count > 0 ? existingLinks : null
+        };
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"insp-206-{wo.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: clearTargetId,
+            EventType: "POST_INCIDENT_INSPECTION_REPORT",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "INSP-206",
+            Summary: finalSummary,
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
+                ["workOrderId"] = wo.WorkOrderId
+            }));
     }
 }

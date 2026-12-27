@@ -49,7 +49,8 @@ public sealed partial class PlantBessGridEngine
         for (int i = 0; i < assets.Count; i++)
         {
             var a = assets[i];
-            if (!a.Faulted && !a.FireActive) continue;
+            bool isBess = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase);
+            if (isBess ? !a.FireActive : (!a.Faulted && !a.FireActive)) continue;
             string? ctrlId = a.AssetId.ToUpperInvariant() switch
             {
                 "UPS-001" => "UPS-001-PLC",

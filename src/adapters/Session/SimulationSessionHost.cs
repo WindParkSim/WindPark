@@ -1885,6 +1885,15 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 t.Active))
             .ToList();
 
+        var wrenchHistory = (chaos.WrenchHistory ?? Array.Empty<WrenchHistoryRecord>())
+            .Select(static w => new DebugWrenchHistoryRow(
+                w.WrenchId,
+                w.TargetEntityId,
+                w.TriggerCount,
+                (int)Math.Ceiling(w.CooldownTicksRemaining / 1440.0),
+                w.LastTriggeredTick))
+            .ToList();
+
         return new DebugHiddenDiagnosticsSnapshot(
             Tick: world.Tick,
             DayNumber: world.WeatherSite.DayNumber,
@@ -1897,7 +1906,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             ActiveRootCauses: rootCauses,
             HiddenProperties: hiddenProps,
             HiddenSensors: sensors,
-            EventTrackers: trackers);
+            EventTrackers: trackers,
+            WrenchHistory: wrenchHistory);
     }
 
     /// <summary>
@@ -2120,6 +2130,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.UPDATE_WORK_ORDER_PRIORITY => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Updated work order {(cmd.Payload.TryGetValue("workOrderId", out var uwo) ? uwo : target)} priority to {(cmd.Payload.TryGetValue("dispatchPriority", out var upri) ? upri : "?")}"),
+            CommandType.APPROVE_WORK_ORDER => (
+                OperationalLogCategory.WORK_ORDER,
+                $"Approved and dispatched work order {(cmd.Payload.TryGetValue("workOrderId", out var awo) ? awo : target)}."),
             CommandType.CANCEL_WORK_ORDER => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Cancelled / stood down work order {(cmd.Payload.TryGetValue("workOrderId", out var cwo) ? cwo : target)}."),
@@ -2153,6 +2166,12 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE => (
                 OperationalLogCategory.ADJUSTMENT,
                 $"[DEBUG] Grid/Economy override: {(cmd.Payload.TryGetValue("action", out var geAct) ? geAct : "?")}"),
+            CommandType.DEBUG_TRIGGER_EVENT => (
+                OperationalLogCategory.ADJUSTMENT,
+                $"[DEBUG] Triggered scenario '{(cmd.Payload.TryGetValue("eventId", out var dbgEvId) ? dbgEvId : "?")}' targeting {target}."),
+            CommandType.DEBUG_TRIGGER_WRENCH => (
+                OperationalLogCategory.ADJUSTMENT,
+                $"[DEBUG] Triggered wrench '{(cmd.Payload.TryGetValue("wrenchId", out var dbgWrId) ? dbgWrId : "?")}' targeting {target}."),
             _ => (
                 OperationalLogCategory.COMMAND,
                 $"Dispatched {cmd.CommandType} targeting {target}.")
@@ -2193,6 +2212,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "TURBINE_CONTROLLER_REBOOTED" or
         "PLANT_POSTURE_APPLIED" or
         "WORK_ORDER_CREATED" or
+        "WORK_ORDER_APPROVED" or
+        "WORK_ORDER_PENDING_APPROVAL" or
+        "POST_INCIDENT_INSPECTION_REPORT" or
+        "FIRE_OVERHAUL_COMPLETE" or
+        "FIRE_SCENE_RELEASED" or
         "WORK_ORDER_COMPLETED" or
         "TURBINE_COMMISSIONED" or
         "TURBINE_REPOWERED" or

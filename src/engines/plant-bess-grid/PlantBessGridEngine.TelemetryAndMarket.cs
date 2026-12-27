@@ -67,7 +67,11 @@ public sealed partial class PlantBessGridEngine
         bool HasSubTxOnafCooling = false,
         int NextSubstationTier = 1,
         bool NextOffGasDetected = false,
-        bool BessFireExtinguishedThisTick = false);
+        bool BessFireExtinguishedThisTick = false,
+        bool FaultBessEnclosureSensors = false,
+        bool HealAllBessSensors = false,
+        IReadOnlySet<string>? ClearSoftGlitchAssetIds = null,
+        bool ZeroBessOffGas = false);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -179,6 +183,41 @@ public sealed partial class PlantBessGridEngine
         for (int s = 0; s < plantSensors.Count; s++)
         {
             var rec = plantSensors[s];
+            bool isBessSensor = string.Equals(rec.HostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                || rec.HostEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase);
+            if (p.HealAllBessSensors && isBessSensor)
+            {
+                plantSensors[s] = rec with
+                {
+                    HardwareFaultActive = false,
+                    SoftGlitchActive = false,
+                    RebootTicksRemaining = 0,
+                    HealthPct = 100.0,
+                    LastServicedDay = currentDay,
+                    LastServiceAction = SensorServiceAction.SERVICED,
+                    LastServiceType = SensorServiceType.CONTRACTOR
+                };
+                continue;
+            }
+            if (p.FaultBessEnclosureSensors
+                && (string.Equals(rec.SensorId, "BES-001-HVAC-TMP", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(rec.SensorId, "BES-001-OFFGAS-H2", StringComparison.OrdinalIgnoreCase)))
+            {
+                plantSensors[s] = rec with
+                {
+                    HardwareFaultActive = true,
+                    HealthPct = 0.0
+                };
+                continue;
+            }
+            if (p.ClearSoftGlitchAssetIds is { Count: > 0 }
+                && rec.SoftGlitchActive
+                && !rec.HardwareFaultActive
+                && p.ClearSoftGlitchAssetIds.Contains(ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(rec.HostEntityId)))
+            {
+                rec = rec with { SoftGlitchActive = false };
+                plantSensors[s] = rec;
+            }
             if (debugSensorActions.TryGetValue(rec.SensorId, out string? dbgAction))
             {
                 plantSensors[s] = SensorCatalog.ApplyDebugSensorAction(
@@ -223,18 +262,22 @@ public sealed partial class PlantBessGridEngine
         double nextHvacTempC = Math.Round(Math.Clamp(21.5 + Math.Max(0.0, (ambTempC - 22.0) * 0.18) + (cRateAbs * 3.5), 18.0, 44.0), 1);
         double nextOffGasPpm = (bessAsset?.FireActive == true)
             ? 185.0
-            : (p.BessFireExtinguishedThisTick
-                ? Math.Min(8.0, Math.Round(prevSubTel.BessOffGasPpm * 0.25, 1))
-                : (p.NextOffGasDetected
-                    ? Math.Max(48.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))
-                    : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))));
+            : (p.ZeroBessOffGas
+                ? 0.0
+                : (p.BessFireExtinguishedThisTick
+                    ? Math.Min(8.0, Math.Round(prevSubTel.BessOffGasPpm * 0.25, 1))
+                    : (p.NextOffGasDetected
+                        ? Math.Max(48.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1))
+                        : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasPpm * 0.85, 1)))));
         double nextOffGasCoPpm = (bessAsset?.FireActive == true)
             ? 210.0
-            : (p.BessFireExtinguishedThisTick
-                ? Math.Min(10.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.25, 1))
-                : (p.NextOffGasDetected
-                    ? Math.Max(65.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))
-                    : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))));
+            : (p.ZeroBessOffGas
+                ? 0.0
+                : (p.BessFireExtinguishedThisTick
+                    ? Math.Min(10.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.25, 1))
+                    : (p.NextOffGasDetected
+                        ? Math.Max(65.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1))
+                        : Math.Max(0.0, Math.Round(prevSubTel.BessOffGasCoPpm * 0.85, 1)))));
         double nextImdMohm = (bessAsset?.Faulted == true) ? 14.0 : Math.Round(Math.Clamp(485.0 - (input.ReadOnlyWorld.WeatherSite.PrecipitationMmph * 2.5), 220.0, 500.0), 1);
 
         // Dynamic per-rack LFP electrical, thermal-inrush cycle aging, 20% capacity fade & auto-EOL isolation physics.
@@ -1084,11 +1127,30 @@ public sealed partial class PlantBessGridEngine
         {
             var hostedSensors = plantSensors.Where(s => string.Equals(s.ControllerModuleId, mod.ControllerModuleId, StringComparison.OrdinalIgnoreCase)).ToList();
             bool anySensorFault = hostedSensors.Any(s => s.HardwareFaultActive || s.SoftGlitchActive);
-            var assetForMod = assets.FirstOrDefault(a => string.Equals(a.AssetId, mod.HostEntityId, StringComparison.OrdinalIgnoreCase))
-                ?? (mod.HostEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase) ? bessAsset : null);
-            var modState = assetForMod is not null && (assetForMod.Faulted || assetForMod.FireActive)
-                ? SupervisionHealthState.WATCHDOG_FAULT
-                : (anySensorFault ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE);
+            bool isBessRackMod = mod.HostEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase);
+            bool isBessEnclosureMod = string.Equals(mod.HostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase);
+            SupervisionHealthState modState;
+            if (isBessRackMod)
+            {
+                var matchingRack = nextRacks.FirstOrDefault(r => string.Equals(r.RackId, mod.HostEntityId, StringComparison.OrdinalIgnoreCase));
+                bool rackDestroyed = matchingRack is not null && matchingRack.IsEolIsolated && matchingRack.CellHealthPct <= 0.0;
+                modState = (bessAsset?.FireActive == true || rackDestroyed)
+                    ? SupervisionHealthState.WATCHDOG_FAULT
+                    : (anySensorFault ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE);
+            }
+            else if (isBessEnclosureMod)
+            {
+                modState = (bessAsset?.FireActive == true)
+                    ? SupervisionHealthState.WATCHDOG_FAULT
+                    : (anySensorFault ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE);
+            }
+            else
+            {
+                var assetForMod = assets.FirstOrDefault(a => string.Equals(a.AssetId, mod.HostEntityId, StringComparison.OrdinalIgnoreCase));
+                modState = assetForMod is not null && (assetForMod.Faulted || assetForMod.FireActive)
+                    ? SupervisionHealthState.WATCHDOG_FAULT
+                    : (anySensorFault ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE);
+            }
             plantControllerRecords.Add(new SubsystemSupervisionRecord(
                 ModuleId: mod.SupervisionModuleId,
                 OwnerEngine: EngineId.PLANT_BESS_GRID,

@@ -179,10 +179,11 @@
         "height": 1080,
         "dialogTargetId": "TUR-001-GEAR-OIL-T"
       },
-      "description": "Individual Physical Sensor Detail dialog showing live value history chart, parent tracked OT controller chain, OEM threshold bounds, Watchlist pinning, and remote sensor reboot.",
+      "description": "Redesigned Physical Sensor Detail dialog featuring a taller no-scroll telemetry history chart, explicit COMMS_LOSS/UNKN gaps, dual-metric hover tooltip, parent tracked OT controller chain, OEM/USR threshold bands, Reset History, Watchlist pinning, remote reboot, and three sensor service dispatches.",
       "featuredControls": [
-        "Single-Value Physical Sensor Telemetry & History Sparkline",
-        "4-Tier Facility -> Asset -> Controller -> Sensor Metadata"
+        "64-Point Ring Buffer Trend Chart with Threshold Bands & Hover Tooltip",
+        "4-Tier Facility -> Asset -> Controller -> Sensor Metadata",
+        "Reset History, Remote Reboot & Three Sensor Service Dispatches"
       ],
       "tags": [
         "promo",

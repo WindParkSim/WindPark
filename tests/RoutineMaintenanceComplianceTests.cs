@@ -178,7 +178,8 @@ public sealed class RoutineMaintenanceComplianceTests
         var emgWo = orders.Single(o => o.TargetEntityId == "TUR-002");
 
         Assert.Equal(WorkFleetEmergencyEngine.RoutineComplianceBaseCostUsd * 1.20, earlyWo.EstimatedCostUsd);
-        Assert.Equal(WorkFleetEmergencyEngine.RoutineComplianceBaseCostUsd * 1.50, emgWo.EstimatedCostUsd);
+        Assert.Equal(0.0, emgWo.EstimatedCostUsd);
+        Assert.Equal(DispatchPriority.EMERGENCY, emgWo.Priority);
     }
 
     [Fact]

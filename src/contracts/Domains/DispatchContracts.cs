@@ -913,7 +913,8 @@ public static class DispatchPricingPolicy
     }
 
     public static bool IsWorkOrderNotYetStarted(WorkOrderStatus status) =>
-        status is WorkOrderStatus.SCHEDULED
+        status is WorkOrderStatus.PENDING_APPROVAL
+            or WorkOrderStatus.SCHEDULED
             or WorkOrderStatus.STAGING
             or WorkOrderStatus.EN_ROUTE_STAGING
             or WorkOrderStatus.QUEUED
@@ -1167,8 +1168,10 @@ public static class ExpansionPricingPolicy
     public static double ComputeBessRackCapexUsd(WindPark.Contracts.Presets.BessExpansionSlotPreset slot, WindPark.Contracts.Presets.MapPreset map) =>
         Math.Round(slot.BaseCapexUsd * Math.Clamp(map.EconomyProfile.TurbineBuildCapexMultiplier, 0.75, 2.25), 0);
 
-    public static double ComputeBessRackCellRefreshCostUsd(double initialRackCapexUsd) =>
-        Math.Round(Math.Max(50_000.0, initialRackCapexUsd * 0.50), 0);
+    public const double BessMajorOverhaulFloorUsd = 650_000.0;
+
+    public static double ComputeBessRackCellRefreshCostUsd(double initialRackCapexUsd, double templateBaseCostUsd = BessMajorOverhaulFloorUsd) =>
+        Math.Round(Math.Max(templateBaseCostUsd, initialRackCapexUsd * 0.50), 0);
 
     public static double ComputeSubstationUpgradeCapexUsd(int targetTier, WindPark.Contracts.Presets.MapPreset map)
     {

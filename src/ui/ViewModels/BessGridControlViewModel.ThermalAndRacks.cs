@@ -279,7 +279,9 @@ public sealed partial class BessGridControlViewModel
         PlantBessGridState plant,
         PlantBessSubstationTelemetry tel,
         bool hasBess,
-        ActionButtonLifecycleState pausedOrExec)
+        ActionButtonLifecycleState pausedOrExec,
+        IReadOnlyDictionary<string, SupervisionHealthState> healthMap,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorMap)
     {
         var rules = plant.SafeEmsRules;
         var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
@@ -339,9 +341,13 @@ public sealed partial class BessGridControlViewModel
         LoopModeAutoActionState = effLoopMode == BessThermalLoopMode.AUTO_RUN ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
         LoopModeOffActionState = effLoopMode == BessThermalLoopMode.IDLE_OFF ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
 
-        double avgTempC = plant.SystemAvgTempC;
-        double peakTempC = tel.SafeRacks.Count > 0 ? Math.Max(plant.BessRackTempC, tel.SafeRacks.Max(static r => r.MaxTempC)) : plant.BessRackTempC;
-        double avgCoolantPct = tel.SafeRacks.Count > 0 ? tel.SafeRacks.Average(static r => r.CoolantFlowPct) : 0.0;
+        var onlineRacks = tel.SafeRacks
+            .Where(r => !IsControllerDown($"{r.RackId}-IO-CELL", healthMap))
+            .ToList();
+        bool hasOnlineRackData = onlineRacks.Count > 0;
+        double avgTempC = hasOnlineRackData ? onlineRacks.Average(static r => r.RackTempC) : double.NaN;
+        double peakTempC = hasOnlineRackData ? onlineRacks.Max(static r => r.MaxTempC) : double.NaN;
+        double avgCoolantPct = hasOnlineRackData ? onlineRacks.Average(static r => r.CoolantFlowPct) : double.NaN;
         double rtePct = (plant.BessRoundTripEfficiencyRatio > 0.0 ? plant.BessRoundTripEfficiencyRatio : 0.90) * 100.0;
         double lossPct = Math.Max(0.0, 100.0 - rtePct);
         double ambTempC = snapshot.WeatherSite.AmbientTempC;
@@ -369,9 +375,13 @@ public sealed partial class BessGridControlViewModel
                                 : "STANDBY 0.0 MW";
 
         // Charge Control Tab Hero Metrics (ordered per approved mock-up)
-        double storedMwh = tel.SafeRacks.Count > 0 ? tel.SafeRacks.Sum(static r => r.StoredEnergyKwh) / 1000.0 : plant.BessCapacityMwh * (plant.BessSocPct / 100.0);
-        BessHeroCapacityValue = hasBess ? $"{storedMwh:F1} / {plant.BessCapacityMwh:F1} MWh ({plant.BessSocPct:F1}%)" : "0.0 / 0.0 MWh";
-        BessHeroCapacitySub = hasBess ? $"{plant.BessRatedPowerMw:F1} MW Rated • SoH {plant.BessSohPct:F1}% • {tel.SafeRacks.Count} Racks" : "Build in Construction...";
+        double storedMwh = hasOnlineRackData ? onlineRacks.Sum(static r => r.StoredEnergyKwh) / 1000.0 : double.NaN;
+        BessHeroCapacityValue = !hasBess
+            ? "0.0 / 0.0 MWh"
+            : (hasOnlineRackData && double.IsFinite(storedMwh)
+                ? $"{storedMwh:F1} / {plant.BessCapacityMwh:F1} MWh ({plant.BessSocPct:F1}%)"
+                : $"--- / {plant.BessCapacityMwh:F1} MWh (---)");
+        BessHeroCapacitySub = hasBess ? $"{plant.BessRatedPowerMw:F1} MW Rated • SoH {plant.BessSohPct:F1}% • {onlineRacks.Count}/{tel.SafeRacks.Count} Racks Online" : "Build in Construction...";
         BessHeroEnergyBorderBrush = isBesLoto ? LotoBrush : (hasBess && plant.BessSocPct <= 10.0 ? WarningBrush : NeutralRowBorderBrush);
         BessHeroEnergyBgBrush = isBesLoto ? LotoRowBgBrush : DefaultRowBgBrush;
 
@@ -389,40 +399,62 @@ public sealed partial class BessGridControlViewModel
         BessHeroRateBorderBrush = BessHeroSocBorderBrush;
         BessHeroRateBgBrush = isBesLoto ? LotoRowBgBrush : (plant.BessThermalAutoPaused ? WarnRowBgBrush : DefaultRowBgBrush);
 
-        BessHeroThermalValue = hasBess ? $"Peak {peakTempC:F1} °C / Avg {avgTempC:F1} °C" : "---";
-        BessHeroThermalSub = isBesLoto ? "IDLE / OFF (LOTO) • 0% Flow" : $"{loopStateLabel} ({loopLabel}) • {avgCoolantPct:F0}% Flow";
+        BessHeroThermalValue = !hasBess
+            ? "---"
+            : (hasOnlineRackData ? $"Peak {peakTempC:F1} °C / Avg {avgTempC:F1} °C" : "Peak --- / Avg ---");
+        BessHeroThermalSub = isBesLoto
+            ? "IDLE / OFF (LOTO) • 0% Flow"
+            : $"{loopStateLabel} ({loopLabel}) • {(double.IsFinite(avgCoolantPct) ? $"{avgCoolantPct:F0}% Flow" : "--- Flow")}";
         BessHeroThermalBorderBrush = isBesLoto
             ? LotoBrush
-            : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused || peakTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC ? WarningBrush : (plant.BessThermalLoopState == BessThermalLoopState.HEATING || plant.BessColdChargeLockoutActive ? InfoBrush : NeutralRowBorderBrush)));
+            : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused || (double.IsFinite(peakTempC) && peakTempC >= PlantAndBessSensorDescriptors.BessRackTempWarningC) ? WarningBrush : (plant.BessThermalLoopState == BessThermalLoopState.HEATING || plant.BessColdChargeLockoutActive ? InfoBrush : NeutralRowBorderBrush)));
         BessHeroThermalBgBrush = isBesLoto ? LotoRowBgBrush : (plant.BessThermalLockoutActive ? FaultRowBgBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused ? WarnRowBgBrush : DefaultRowBgBrush));
         BessHeroThermalValueBrush = hasBess ? (isBesLoto ? LotoBrush : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessThermalAutoPaused || plant.BessHvacFaulted ? WarningBrush : BrightTextBrush))) : BrightTextBrush;
 
-        bool safetyBad = plant.BessOffGasDetected || plant.BessThermalLockoutActive;
-        BessHeroSafetyValue = !hasBess ? "---" : $"{(plant.BessOffGasDetected ? "OFF-GAS" : (plant.BessThermalLockoutActive ? "LOCKOUT" : "NOMINAL"))} • {tel.BessOffGasPpm:F1} ppm";
-        BessHeroSafetySub = $"CO {tel.BessOffGasCoPpm:F1} ppm • IMD {tel.BessInsulationMohm:F0} MΩ • Cam {tel.BessThermalCamMaxTempC:F1} °C";
+        bool h2Down = IsPlantSensorUnavailable("BES-001-OFFGAS-H2", "BES-001-RTU-SAFE", sensorMap, healthMap);
+        bool coDown = IsPlantSensorUnavailable("BES-001-OFFGAS-CO", "BES-001-RTU-SAFE", sensorMap, healthMap);
+        bool imdDown = IsPlantSensorUnavailable("BES-001-DC-IMD", "BES-001-PLC-PCS", sensorMap, healthMap);
+        bool camDown = IsPlantSensorUnavailable("BES-001-THRM-CAM", "BES-001-RTU-SAFE", sensorMap, healthMap);
+        bool anySafetySensorDown = h2Down || coDown || imdDown || camDown;
+        bool safetyBad = plant.BessOffGasDetected || plant.BessThermalLockoutActive || anySafetySensorDown;
+        string h2HeroTxt = h2Down ? "---" : $"{tel.BessOffGasPpm:F1} ppm";
+        string coHeroTxt = coDown ? "---" : $"{tel.BessOffGasCoPpm:F1} ppm";
+        string imdHeroTxt = imdDown ? "---" : $"{tel.BessInsulationMohm:F0} MΩ";
+        string camHeroTxt = camDown ? "---" : $"{tel.BessThermalCamMaxTempC:F1} °C";
+        string safetyStatus = IsControllerDown("BES-001-RTU-SAFE", healthMap)
+            ? "COMMS LOSS"
+            : (plant.BessOffGasDetected ? "OFF-GAS" : (plant.BessThermalLockoutActive ? "LOCKOUT" : (anySafetySensorDown ? "SENSOR FAULT" : "NOMINAL")));
+        BessHeroSafetyValue = !hasBess ? "---" : $"{safetyStatus} • {h2HeroTxt}";
+        BessHeroSafetySub = $"CO {coHeroTxt} • IMD {imdHeroTxt} • Cam {camHeroTxt}";
         BessHeroSafetyValueBrush = safetyBad ? CriticalBrush : BrightTextBrush;
         BessHeroSafetyBorderBrush = safetyBad ? CriticalBrush : NeutralRowBorderBrush;
         BessHeroSafetyBgBrush = safetyBad ? FaultRowBgBrush : DefaultRowBgBrush;
 
         // Thermal Tab Hero Metrics
-        ThermalHeroTempValue = hasBess ? $"Peak {peakTempC:F1} °C / Avg {avgTempC:F1} °C" : "---";
-        ThermalHeroTempSub = $"Ambient {ambTempC:F1} °C • Rise {(avgTempC - ambTempC >= 0 ? "+" : "")}{avgTempC - ambTempC:F1} °C";
+        ThermalHeroTempValue = !hasBess
+            ? "---"
+            : (hasOnlineRackData ? $"Peak {peakTempC:F1} °C / Avg {avgTempC:F1} °C" : "Peak --- / Avg ---");
+        ThermalHeroTempSub = hasOnlineRackData
+            ? $"Ambient {ambTempC:F1} °C • Rise {(avgTempC - ambTempC >= 0 ? "+" : "")}{avgTempC - ambTempC:F1} °C"
+            : $"Ambient {ambTempC:F1} °C • Rise ---";
         ThermalHeroTempBorderBrush = BessHeroThermalBorderBrush;
         ThermalHeroTempBgBrush = BessHeroThermalBgBrush;
 
         ThermalHeroLoopValue = isBesLoto ? "OFF • LOTO LOCKED" : $"{loopStateLabel} • {loopLabel}";
-        ThermalHeroLoopSub = $"{avgCoolantPct:F0}% Flow • {loopKw:F0} kW";
+        ThermalHeroLoopSub = $"{(double.IsFinite(avgCoolantPct) ? $"{avgCoolantPct:F0}% Flow" : "--- Flow")} • {loopKw:F0} kW";
         ThermalHeroLoopBorderBrush = isBesLoto ? LotoBrush : (effLoopMode == BessThermalLoopMode.IDLE_OFF || plant.BessHvacFaulted ? WarningBrush : (plant.BessThermalLoopState == BessThermalLoopState.HEATING || effLoopMode == BessThermalLoopMode.MAXIMUM ? InfoBrush : NeutralRowBorderBrush));
         ThermalHeroLoopBgBrush = isBesLoto ? LotoRowBgBrush : (effLoopMode == BessThermalLoopMode.IDLE_OFF || plant.BessHvacFaulted ? WarnRowBgBrush : DefaultRowBgBrush);
 
         ThermalHeroRteValue = $"{rtePct:F1}% ({lossPct:F1}% Loss)";
-        ThermalHeroRteSub = avgTempC >= 18.0 && avgTempC <= 25.0
-            ? (plant.HasPlantUpgrade("BESS_PCS_EFFICIENCY") ? "Sweet Spot 18-25 °C (+2% Upg)" : "Sweet Spot 18-25 °C (90% base)")
-            : (avgTempC < 18.0 ? "Cold-cell resistance penalty" : "High-temp slope (> 25 °C)");
+        ThermalHeroRteSub = !double.IsFinite(avgTempC)
+            ? "Rack telemetry unavailable"
+            : (avgTempC >= 18.0 && avgTempC <= 25.0
+                ? (plant.HasPlantUpgrade("BESS_PCS_EFFICIENCY") ? "Sweet Spot 18-25 °C (+2% Upg)" : "Sweet Spot 18-25 °C (90% base)")
+                : (avgTempC < 18.0 ? "Cold-cell resistance penalty" : "High-temp slope (> 25 °C)"));
         ThermalHeroRteBorderBrush = rtePct < 87.0 ? WarningBrush : NeutralRowBorderBrush;
         ThermalHeroRteBgBrush = rtePct < 87.0 ? WarnRowBgBrush : DefaultRowBgBrush;
 
-        ThermalHeroSafetyValue = hasBess ? $"{(plant.BessOffGasDetected ? "OFF-GAS" : (plant.BessThermalLockoutActive ? "LOCKOUT" : "NOMINAL"))} • {tel.BessOffGasPpm:F1} ppm H2" : "---";
+        ThermalHeroSafetyValue = !hasBess ? "---" : $"{safetyStatus} • {(h2Down ? "---" : $"{tel.BessOffGasPpm:F1} ppm H2")}";
         ThermalHeroSafetySub = BessHeroSafetySub;
         ThermalHeroSafetyBorderBrush = BessHeroSafetyBorderBrush;
         ThermalHeroSafetyBgBrush = BessHeroSafetyBgBrush;
@@ -443,6 +475,30 @@ public sealed partial class BessGridControlViewModel
             BessHeaderStatusPillBorder = NeutralRowBorderBrush;
             BessIsolationBannerVisibility = Visibility.Collapsed;
             BessIsolationBannerText = string.Empty;
+        }
+        else if (plant.PlantEmergencyActive)
+        {
+            BessHeaderStatusPillText = "PLANT EMERGENCY";
+            BessHeaderStatusPillForeground = CriticalBrush;
+            BessHeaderStatusPillBorder = CriticalBrush;
+            BessIsolationBannerVisibility = Visibility.Visible;
+            BessIsolationBannerBorderBrush = CriticalBrush;
+            BessIsolationBannerBackgroundBrush = FaultRowBgBrush;
+            BessIsolationBannerForegroundBrush = CriticalBrush;
+            BessIsolationBannerText = bes.FireActive
+                ? "PLANT EMERGENCY SHUTDOWN ACTIVE (BES-001 FIRE ACTIVE). Call 911 and dispatch fire response teams."
+                : "PLANT EMERGENCY SHUTDOWN ACTIVE. BESS normal modes locked out until plant reset.";
+        }
+        else if (bes.FireActive)
+        {
+            BessHeaderStatusPillText = "FIRE ACTIVE";
+            BessHeaderStatusPillForeground = CriticalBrush;
+            BessHeaderStatusPillBorder = CriticalBrush;
+            BessIsolationBannerVisibility = Visibility.Visible;
+            BessIsolationBannerBorderBrush = CriticalBrush;
+            BessIsolationBannerBackgroundBrush = FaultRowBgBrush;
+            BessIsolationBannerForegroundBrush = CriticalBrush;
+            BessIsolationBannerText = "BES-001: FIRE ACTIVE. Call 911 and dispatch fire response teams.";
         }
         else if (isBesLoto)
         {
@@ -465,6 +521,19 @@ public sealed partial class BessGridControlViewModel
             BessIsolationBannerBackgroundBrush = WarnRowBgBrush;
             BessIsolationBannerForegroundBrush = WarningBrush;
             BessIsolationBannerText = "PLANT BLACKOUT: Manual charge set. Charging via auxiliary bus.";
+        }
+        else if (plant.BessOffGasDetected || plant.BessThermalLockoutActive)
+        {
+            BessHeaderStatusPillText = plant.BessOffGasDetected ? "OFF-GAS ALERT" : "THERMAL LOCKOUT";
+            BessHeaderStatusPillForeground = CriticalBrush;
+            BessHeaderStatusPillBorder = CriticalBrush;
+            BessIsolationBannerVisibility = Visibility.Visible;
+            BessIsolationBannerBorderBrush = CriticalBrush;
+            BessIsolationBannerBackgroundBrush = FaultRowBgBrush;
+            BessIsolationBannerForegroundBrush = CriticalBrush;
+            BessIsolationBannerText = plant.BessOffGasDetected
+                ? "BES-001 OFF-GAS DETECTED: Hydrogen/CO hazard alert active."
+                : "BES-001 THERMAL LOCKOUT: Battery yard isolated at BMS limit.";
         }
         else if (plant.BessThermalAutoPaused)
         {

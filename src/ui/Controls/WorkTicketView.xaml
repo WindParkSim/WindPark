@@ -572,7 +572,8 @@
                                     BorderBrush="{DynamicResource ScadaRowHoverBrush}"
                                     BorderThickness="1"
                                     CornerRadius="0"
-                                    Height="92"
+                                    MinHeight="92"
+                                    MaxHeight="200"
                                     Padding="12,9">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <StackPanel>

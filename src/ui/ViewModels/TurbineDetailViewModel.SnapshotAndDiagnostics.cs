@@ -611,7 +611,7 @@ public sealed partial class TurbineDetailViewModel
         }
         else
         {
-            ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm));
+            ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm, snapshot.PlantBessGrid.PlantEmergencyActive));
         }
 
         // Unit Supervisory Controls left status badge

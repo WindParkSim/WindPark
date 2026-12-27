@@ -149,7 +149,7 @@ public sealed class SimulationLifecycleInvariantTests
             }));
 
         bool fireCleared = false;
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 110; i++)
         {
             var r = await orch.StepTickAsync();
             events.AddRange(r.EmittedEvents);
@@ -167,6 +167,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.False(orch.CurrentState.PlantBessGrid.BessOffGasDetected);
         Assert.True(orch.CurrentState.PlantBessGrid.BessHvacFaulted);
         Assert.True(orch.CurrentState.PlantBessGrid.BessThermalLockoutActive);
+        Assert.True(orch.CurrentState.PlantBessGrid.BessFireDamageActive);
 
         // 2. Advance 60 ticks and assert ZERO re-ignition loop!
         int fireEventsBefore = events.Count(e => e.AlarmCode == "FIRE-402");
@@ -197,7 +198,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.True(orch.CurrentState.PlantBessGrid.BessHvacFaulted);
         Assert.True(orch.CurrentState.PlantBessGrid.BessThermalLockoutActive);
 
-        // 4. Verify OEM repair event directly targeting dispatchTarget (BES-001 or BES-101) clears all faults cleanly.
+        // 4A. Pre-fire BESS damage (BessFireDamageActive == false): routine OEM service ($4,000) clears all faults cleanly.
         var (bundle2, world2, _) = CreateHarness(worldMutator: w => w with
         {
             PlantBessGrid = w.PlantBessGrid with
@@ -205,6 +206,7 @@ public sealed class SimulationLifecycleInvariantTests
                 BessHvacFaulted = true,
                 BessThermalLockoutActive = true,
                 BessOffGasDetected = false,
+                BessFireDamageActive = false,
                 BessRackTempC = 36.0,
                 ElectricalAssets = ReplaceAsset(
                     ReplaceAsset(w.PlantBessGrid.ElectricalAssets!, "BES-001", a => a with { Faulted = true, EmergencyLockout = true, BreakerClosed = false, LotoLocked = true }),
@@ -240,6 +242,49 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.False(besAfter.Faulted);
         Assert.False(besAfter.EmergencyLockout);
         Assert.True(afterRepair.BessRackTempC <= 26.0);
+
+        // 4B. Post-fire severe damage (BessFireDamageActive == true): routine $4,000 service CANNOT clear lockout; major overhaul required.
+        var postFireWorld = world2 with
+        {
+            PlantBessGrid = world2.PlantBessGrid with { BessFireDamageActive = true }
+        };
+        var outOemPostFire = await plantEngine.ExecuteTickAsync(
+            new EngineTickInput(2, 1, postFireWorld, Array.Empty<CommandEnvelope>(), [woDone with { Tick = 2 }], new WindPark.Core.Rng.DeterministicRng(2UL, "test", 2)),
+            CancellationToken.None);
+        var afterOemPostFire = outOemPostFire.StatePatch!(postFireWorld).PlantBessGrid;
+        var besPostOem = afterOemPostFire.ElectricalAssets!.First(a => a.AssetId == "BES-001");
+        Assert.True(afterOemPostFire.BessFireDamageActive);
+        Assert.True(afterOemPostFire.BessThermalLockoutActive);
+        Assert.True(besPostOem.Faulted);
+        Assert.True(besPostOem.EmergencyLockout);
+        Assert.Contains(outOemPostFire.EmittedEvents, e => e.AlarmCode == "BESS-206");
+
+        var woOverhaulDone = new EventEnvelope(
+            EventId: "wo-bess-overhaul-done",
+            Tick: 3,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: dispatchTarget,
+            EventType: "WORK_ORDER_COMPLETED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: "Major BESS overhaul complete",
+            Metadata: new Dictionary<string, string>
+            {
+                ["templateId"] = "ec-bess-rack-cell-refresh",
+                ["workType"] = nameof(WorkOrderType.MAJOR_COMPONENT_SWAP),
+                ["repairedSubsystem"] = nameof(WorkOrderSubsystem.BESS_PCS),
+                ["lotoScope"] = nameof(LotoScope.ELECTRICAL_ASSET)
+            });
+        var outOverhaul = await plantEngine.ExecuteTickAsync(
+            new EngineTickInput(3, 1, outOemPostFire.StatePatch!(postFireWorld), Array.Empty<CommandEnvelope>(), [woOverhaulDone], new WindPark.Core.Rng.DeterministicRng(3UL, "test", 3)),
+            CancellationToken.None);
+        var afterOverhaul = outOverhaul.StatePatch!(outOemPostFire.StatePatch!(postFireWorld)).PlantBessGrid;
+        var besAfterOverhaul = afterOverhaul.ElectricalAssets!.First(a => a.AssetId == "BES-001");
+        Assert.False(afterOverhaul.BessFireDamageActive);
+        Assert.False(afterOverhaul.BessThermalLockoutActive);
+        Assert.False(besAfterOverhaul.Faulted);
+        Assert.False(besAfterOverhaul.EmergencyLockout);
     }
 
     [Fact]
@@ -270,7 +315,7 @@ public sealed class SimulationLifecycleInvariantTests
             }));
 
         var events = new List<EventEnvelope>();
-        for (int i = 0; i < 30; i++)
+        for (int i = 0; i < 110; i++)
         {
             var r = await orch.StepTickAsync();
             events.AddRange(r.EmittedEvents);
@@ -278,6 +323,7 @@ public sealed class SimulationLifecycleInvariantTests
 
         Assert.DoesNotContain(events, e => e.EventType == "AUTHORITY_FALSE_DISPATCH_FINE");
         Assert.False(orch.CurrentState.PlantBessGrid.BessOffGasDetected);
+        Assert.False(orch.CurrentState.PlantBessGrid.BessFireDamageActive);
     }
 
     [Fact]

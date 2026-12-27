@@ -531,6 +531,18 @@ public sealed partial class BessGridControlViewModel
             HeaderBessPillForeground = MutedBrush;
             HeaderBessPillBorder = NeutralRowBorderBrush;
         }
+        else if (plant.PlantEmergencyActive)
+        {
+            HeaderBessPillText = "BESS: PLANT EMERG";
+            HeaderBessPillForeground = CriticalBrush;
+            HeaderBessPillBorder = CriticalBrush;
+        }
+        else if (bes.FireActive)
+        {
+            HeaderBessPillText = "BESS: FIRE ACTIVE";
+            HeaderBessPillForeground = CriticalBrush;
+            HeaderBessPillBorder = CriticalBrush;
+        }
         else
         {
             string modeShort = plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE ? "AUTO" : plant.BessPcsMode.ToString();

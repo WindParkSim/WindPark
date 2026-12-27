@@ -292,6 +292,34 @@ public static class WorkOrderStatusFormatter
                     MutedBrush,
                     MutedBgBrush);
 
+            case WorkOrderStatusReason.PENDING_OPERATOR_APPROVAL:
+                return new(
+                    "Pending Approval",
+                    "Follow-up work order queued by post-incident inspection. Pending operator approval.",
+                    AmberBrush,
+                    AmberBgBrush);
+
+            case WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION:
+                return new(
+                    "Fire: Active Suppression",
+                    "Fire Department actively suppressing and extinguishing fire on scene.",
+                    RedBrush,
+                    RedBgBrush);
+
+            case WorkOrderStatusReason.FIRE_OVERHAUL_AND_SMOKE_CLEARING:
+                return new(
+                    "Fire: Overhaul & Smoke Clearing",
+                    "Active fire extinguished. Fire Department performing hot-spot monitoring, overhaul, and smoke clearing.",
+                    AmberBrush,
+                    AmberBgBrush);
+
+            case WorkOrderStatusReason.AWAITING_FIRE_SCENE_RELEASE:
+                return new(
+                    "Held: Fire Scene Active",
+                    "Work held until Fire Department completes overhaul, demobilizes, and releases the scene.",
+                    AmberBrush,
+                    AmberBgBrush);
+
             case WorkOrderStatusReason.CANCELLED_OPERATOR:
                 return new("Cancelled", "Cancelled by operator.", MutedBrush, MutedBgBrush);
 
@@ -353,6 +381,12 @@ public static class WorkOrderStatusFormatter
         // 2. Fallback & active progression states when StatusReasonCode == NONE.
         return wo.Status switch
         {
+            WorkOrderStatus.PENDING_APPROVAL => new(
+                "Pending Approval",
+                "Follow-up work order queued by post-incident inspection. Pending operator approval.",
+                AmberBrush,
+                AmberBgBrush),
+
             WorkOrderStatus.SCHEDULED when wo.TwoHourHeadsUpSent => new(
                 "Arriving Soon",
                 "Scheduled crew approaching dispatch window.",
@@ -437,6 +471,14 @@ public static class WorkOrderStatusFormatter
                 TealBrush,
                 TealBgBrush),
 
+            WorkOrderStatus.IN_PROGRESS when string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) && wo.PhaseIndex is int bpx && wo.PhaseTotalCount is int bpt => new(
+                bpx == 1 ? $"Phase {bpx}/{bpt}: Rack Removal" : $"Phase {bpx}/{bpt}: Install & Equalize",
+                bpx == 1
+                    ? "Phase 1/2: Removing damaged BESS rack modules and clearing enclosure."
+                    : "Phase 2/2: Installing replacement rack, commissioning, and equalizing bank to 45% storage SoC.",
+                TealBrush,
+                TealBgBrush),
+
             WorkOrderStatus.IN_PROGRESS when !wo.RequiresVehicleExit => new(
                 "On Site",
                 "Crew on site conducting external inspection or patrol.",
@@ -448,6 +490,12 @@ public static class WorkOrderStatusFormatter
                 "Crew actively performing assigned work on site.",
                 TealBrush,
                 TealBgBrush),
+
+            WorkOrderStatus.DEMOBILIZING when wo.EmergencyAgency == EmergencyAgencyType.FIRE => new(
+                "Fire: Demobilizing",
+                "Fire overhaul complete. Apparatus packing gear and clearing scene.",
+                BlueBrush,
+                BlueBgBrush),
 
             WorkOrderStatus.DEMOBILIZING when wo.RequiresLoto => new(
                 "Demobilizing (LOTO)",

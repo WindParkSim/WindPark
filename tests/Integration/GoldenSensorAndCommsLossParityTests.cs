@@ -95,7 +95,18 @@ public sealed class GoldenSensorAndCommsLossParityTests
             Assert.False(string.IsNullOrWhiteSpace(s.StatusLabel), $"[{mapId}] {s.SensorId} missing StatusLabel");
             Assert.False(string.IsNullOrWhiteSpace(s.CurrentValueDisplay), $"[{mapId}] {s.SensorId} missing CurrentValueDisplay");
 
-            Assert.True(double.IsFinite(s.CurrentNumericValue), $"[{mapId}] {s.SensorId} non-finite value {s.CurrentNumericValue}");
+            bool isUnavailable = s.HealthLevel == ScadaSensorHealthLevel.COMMS_LOSS
+                || s.HardwareFaultActive
+                || s.SoftGlitchActive
+                || s.RebootTicksRemaining > 0;
+            if (isUnavailable)
+            {
+                Assert.True(double.IsNaN(s.CurrentNumericValue), $"[{mapId}] {s.SensorId} unavailable sensor should be NaN, got {s.CurrentNumericValue}");
+            }
+            else
+            {
+                Assert.True(double.IsFinite(s.CurrentNumericValue), $"[{mapId}] {s.SensorId} non-finite value {s.CurrentNumericValue}");
+            }
             Assert.True(double.IsFinite(s.WarningThreshold), $"[{mapId}] {s.SensorId} non-finite WarningThreshold");
             Assert.True(double.IsFinite(s.CriticalThreshold), $"[{mapId}] {s.SensorId} non-finite CriticalThreshold");
             Assert.InRange(s.HealthPct, 0.0, 100.0);
@@ -214,6 +225,7 @@ public sealed class GoldenSensorAndCommsLossParityTests
                             Assert.Equal("COMMS LOSS", sensor.StatusLabel);
                             Assert.Equal(0, sensor.LatencyMs);
                             Assert.Contains("COMMS LOSS", sensor.CurrentValueDisplay, StringComparison.OrdinalIgnoreCase);
+                            Assert.True(double.IsNaN(sensor.CurrentNumericValue), $"[{mapId}] Faulted child sensor '{sensor.SensorId}' must report NaN, got {sensor.CurrentNumericValue}.");
                         }
                     }
                     else

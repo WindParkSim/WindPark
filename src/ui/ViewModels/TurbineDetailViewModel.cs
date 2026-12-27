@@ -1016,7 +1016,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
                     double localWind = _session.CurrentSnapshot.WeatherSite.TurbineWindSamples.TryGetValue(unit.TurbineId, out var s)
                         ? s.EffectiveWindSpeedMps
                         : _session.CurrentSnapshot.WeatherSite.FreeStreamWindSpeedMps;
-                    ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWind, _pendingPitchAlgorithm));
+                    ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWind, _pendingPitchAlgorithm, _session.CurrentSnapshot.PlantBessGrid.PlantEmergencyActive));
                 }
             }
         }

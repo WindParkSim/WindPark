@@ -315,20 +315,254 @@ public sealed partial class PlantBessGridEngine
         }
     }
 
+    private static void ApplyIncomingElectricalSafetyAndRepairEvents(
+        IReadOnlyList<EventEnvelope> incomingEvents,
+        bool prevBessOffGasDetected,
+        bool plantEmergencyActive,
+        List<ElectricalAssetState> assets,
+        HashSet<string> clearSoftGlitchAssetIds,
+        ref bool plantSafetyInspectionPassed,
+        ref PlantEmergencyPhase plantEmergencyPhase,
+        ref bool bessFireExtinguishedThisTick,
+        ref bool nextFireDamageActive,
+        ref bool faultBessEnclosureSensors,
+        ref bool healAllBessSensors,
+        ref bool bessOffGasClearedThisTick)
+    {
+        foreach (var ev in incomingEvents)
+        {
+            if (ev.EventType is "FIRE_OVERHAUL_COMPLETE" or "FIRE_SCENE_RELEASED"
+                && ElectricalAssetTargetNormalizer.IsBessPowerTarget(ev.TargetEntityId))
+            {
+                bessOffGasClearedThisTick = true;
+                continue;
+            }
+            if (ev.EventType == "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED"
+                && plantEmergencyActive
+                && plantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION)
+            {
+                plantSafetyInspectionPassed = true;
+                plantEmergencyPhase = PlantEmergencyPhase.STEP_8_READY_FOR_RESET;
+                continue;
+            }
+            if (ev.EventType == "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR")
+            {
+                string normClearTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                clearSoftGlitchAssetIds.Add(normClearTarget);
+                int cIdx = assets.FindIndex(a => string.Equals(a.AssetId, normClearTarget, StringComparison.OrdinalIgnoreCase));
+                if (cIdx >= 0 && !assets[cIdx].FireActive && !assets[cIdx].Faulted)
+                {
+                    assets[cIdx] = assets[cIdx] with { EmergencyLockout = false };
+                }
+                continue;
+            }
+            if (ev.EventType == "LOTO_BREACH_EMERGENCY"
+                && ev.Metadata is not null
+                && ev.Metadata.TryGetValue("lotoScope", out var scope)
+                && string.Equals(scope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
+            {
+                string normBreachTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                int idx = assets.FindIndex(a => string.Equals(a.AssetId, normBreachTarget, StringComparison.OrdinalIgnoreCase));
+                if (idx >= 0)
+                {
+                    bool causeFire = ev.Metadata.TryGetValue("causeFire", out var cf) && string.Equals(cf, "true", StringComparison.OrdinalIgnoreCase);
+                    assets[idx] = assets[idx] with
+                    {
+                        BreakerClosed = false,
+                        LotoLocked = false,
+                        Faulted = true,
+                        FireActive = causeFire || assets[idx].FireActive,
+                        EmergencyLockout = true
+                    };
+                    if (causeFire && string.Equals(normBreachTarget, "BES-001", StringComparison.OrdinalIgnoreCase))
+                    {
+                        nextFireDamageActive = true;
+                        faultBessEnclosureSensors = true;
+                    }
+                }
+            }
+            else if (ev.EventType == "WORK_ORDER_COMPLETED"
+                && ev.Metadata is not null)
+            {
+                ev.Metadata.TryGetValue("templateId", out var compTpl);
+                ev.Metadata.TryGetValue("workType", out var compWorkType);
+                if (!IsNonRepairPlantTemplate(compTpl, compWorkType)
+                    && ev.Metadata.TryGetValue("lotoScope", out var compScope)
+                    && string.Equals(compScope, nameof(LotoScope.ELECTRICAL_ASSET), StringComparison.OrdinalIgnoreCase))
+                {
+                    string normCompTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                    int idx = assets.FindIndex(a => string.Equals(a.AssetId, normCompTarget, StringComparison.OrdinalIgnoreCase));
+                    if (idx >= 0)
+                    {
+                        bool isBessTarget = string.Equals(normCompTarget, "BES-001", StringComparison.OrdinalIgnoreCase);
+                        bool isMajorOverhaul = string.Equals(compTpl, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase);
+                        if (isBessTarget && nextFireDamageActive && !isMajorOverhaul)
+                        {
+                            // Routine OEM service cannot clear post-fire severe damage lockout.
+                            assets[idx] = assets[idx] with { FireActive = false };
+                        }
+                        else
+                        {
+                            assets[idx] = assets[idx] with
+                            {
+                                Faulted = false,
+                                FireActive = false,
+                                EmergencyLockout = false
+                            };
+                            if (isBessTarget && isMajorOverhaul)
+                            {
+                                nextFireDamageActive = false;
+                                healAllBessSensors = true;
+                            }
+                        }
+                    }
+                }
+            }
+            else if (ev.EventType == "EMERGENCY_RESCUE_COMPLETED"
+                && ev.Metadata is not null
+                && ev.Metadata.TryGetValue("emergencyAgency", out var ag)
+                && string.Equals(ag, nameof(EmergencyAgencyType.FIRE), StringComparison.OrdinalIgnoreCase))
+            {
+                string normRescueTarget = ElectricalAssetTargetNormalizer.NormalizeToElectricalAssetId(ev.TargetEntityId);
+                int idx = assets.FindIndex(a => string.Equals(a.AssetId, normRescueTarget, StringComparison.OrdinalIgnoreCase));
+                if (idx >= 0)
+                {
+                    bool isBessTarget = string.Equals(normRescueTarget, "BES-001", StringComparison.OrdinalIgnoreCase);
+                    if (assets[idx].FireActive)
+                    {
+                        assets[idx] = assets[idx] with
+                        {
+                            FireActive = false,
+                            Faulted = isBessTarget ? true : assets[idx].Faulted,
+                            EmergencyLockout = isBessTarget ? true : assets[idx].EmergencyLockout,
+                            BreakerClosed = isBessTarget ? false : assets[idx].BreakerClosed
+                        };
+                        if (isBessTarget)
+                        {
+                            bessFireExtinguishedThisTick = true;
+                            nextFireDamageActive = true;
+                            faultBessEnclosureSensors = true;
+                        }
+                    }
+                    else if (isBessTarget && prevBessOffGasDetected)
+                    {
+                        assets[idx] = assets[idx] with
+                        {
+                            Faulted = true,
+                            EmergencyLockout = true,
+                            BreakerClosed = false
+                        };
+                        bessFireExtinguishedThisTick = true;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void ClearBessAssetLockoutFlags(List<ElectricalAssetState> assets)
+    {
+        int bIdx = assets.FindIndex(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+        if (bIdx >= 0)
+        {
+            assets[bIdx] = assets[bIdx] with { Faulted = false, FireActive = false, EmergencyLockout = false };
+        }
+    }
+
+    private static bool ApplyBessRackCellRefreshedEvents(
+        long tick,
+        IReadOnlyList<EventEnvelope> incomingEvents,
+        List<ElectricalAssetState> assets,
+        List<BessRackTelemetry> workingRacks,
+        List<EventEnvelope> emitted,
+        ref bool nextFireDamageActive,
+        ref bool healAllBessSensors)
+    {
+        bool anyRefreshed = false;
+        foreach (var ev in incomingEvents.Where(static e => e.EventType == "BESS_RACK_CELLS_REFRESHED"))
+        {
+            anyRefreshed = true;
+            string? targetRackId = ev.Metadata is not null && ev.Metadata.TryGetValue("rackId", out var rId) ? rId : ev.TargetEntityId;
+            int rIdx = !string.IsNullOrWhiteSpace(targetRackId) && targetRackId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase)
+                ? workingRacks.FindIndex(r => string.Equals(r.RackId, targetRackId, StringComparison.OrdinalIgnoreCase))
+                : (workingRacks.Count > 0
+                    ? workingRacks.Select((r, idx) => (r, idx)).OrderBy(static x => x.r.CellHealthPct).First().idx
+                    : -1);
+            var refreshedIndices = new HashSet<int>();
+            if (rIdx >= 0)
+            {
+                refreshedIndices.Add(rIdx);
+            }
+            for (int di = 0; di < workingRacks.Count; di++)
+            {
+                if (workingRacks[di].IsEolIsolated && workingRacks[di].CellHealthPct <= 0.0)
+                {
+                    refreshedIndices.Add(di);
+                }
+            }
+            nextFireDamageActive = false;
+            healAllBessSensors = true;
+            ClearBessAssetLockoutFlags(assets);
+
+            for (int ri = 0; ri < workingRacks.Count; ri++)
+            {
+                var oldRack = workingRacks[ri];
+                if (refreshedIndices.Contains(ri))
+                {
+                    var rebuilt = BessRackTelemetry.CreateCommissionedRack(
+                        oldRack.RackId,
+                        oldRack.SlotIndex,
+                        oldRack.NominalPowerMw,
+                        oldRack.NominalCapacityKwh,
+                        oldRack.InitialCapexUsd);
+                    workingRacks[ri] = rebuilt;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"bess-refresh-ok-{oldRack.RackId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: oldRack.RackId,
+                        EventType: "BESS_RACK_CELLS_RESTORED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "BESS-108",
+                        Summary: $"{oldRack.RackId}: Replacement rack commissioned via standard storage profile (100.0% health, 0 cycles, {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC, {rebuilt.EffectiveCapacityKwh:N0} kWh). Entire bank equalized to {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = $"{oldRack.RackId}-IO-CELL",
+                            ["sensorId"] = $"{oldRack.RackId}-CELL-HLTH",
+                            ["sensorSource"] = $"BESS Rack {oldRack.RackId} Cell Health ({oldRack.RackId}-IO-CELL)"
+                        }));
+                }
+                else
+                {
+                    workingRacks[ri] = BessRackTelemetry.EqualizeToStorageSoc(oldRack);
+                }
+            }
+        }
+        return anyRefreshed;
+    }
+
     private static void ApplyBessWorkOrderFaultClearing(
+        long tick,
         IReadOnlyList<EventEnvelope> incomingEvents,
         List<BessRackTelemetry> workingRacks,
+        List<EventEnvelope> emitted,
         ref bool nextHvacFaulted,
         ref bool nextThermalLockout,
         ref bool nextOffGasDetected,
-        ref double nextRackTempC)
+        ref bool nextFireDamageActive,
+        ref double nextRackTempC,
+        out bool majorOverhaulCompleted)
     {
-        bool cleared = incomingEvents.Any(static ev =>
+        majorOverhaulCompleted = false;
+        bool hasMajorOverhaul = false;
+        bool hasRoutineOemService = false;
+
+        foreach (var ev in incomingEvents)
         {
             if (ev.EventType != "WORK_ORDER_COMPLETED"
                 || !ElectricalAssetTargetNormalizer.IsBessPowerTarget(ev.TargetEntityId))
             {
-                return false;
+                continue;
             }
 
             string? tpl = null;
@@ -343,22 +577,28 @@ public sealed partial class PlantBessGridEngine
 
             if (IsNonRepairPlantTemplate(tpl, wt))
             {
-                return false;
+                continue;
             }
 
-            return string.IsNullOrWhiteSpace(tpl)
+            if (string.Equals(tpl, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+            {
+                hasMajorOverhaul = true;
+            }
+            else if (string.IsNullOrWhiteSpace(tpl)
                 || string.Equals(tpl, "ec-bess-oem-service", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(tpl, "pw-electrical-preventive-service", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(sub, nameof(WorkOrderSubsystem.BESS_PCS), StringComparison.OrdinalIgnoreCase);
-        });
+                || string.Equals(sub, nameof(WorkOrderSubsystem.BESS_PCS), StringComparison.OrdinalIgnoreCase))
+            {
+                hasRoutineOemService = true;
+            }
+        }
 
-        if (!cleared)
+        if (!hasMajorOverhaul && !hasRoutineOemService)
         {
             return;
         }
 
         nextHvacFaulted = false;
-        nextThermalLockout = false;
         nextOffGasDetected = false;
         nextRackTempC = Math.Min(nextRackTempC, 26.0);
         for (int ri = 0; ri < workingRacks.Count; ri++)
@@ -373,6 +613,39 @@ public sealed partial class PlantBessGridEngine
                     MaxTempC = Math.Min(rk.MaxTempC, 27.4)
                 };
             }
+        }
+
+        if (hasMajorOverhaul)
+        {
+            majorOverhaulCompleted = true;
+            nextFireDamageActive = false;
+            nextThermalLockout = false;
+            return;
+        }
+
+        if (!nextFireDamageActive)
+        {
+            nextThermalLockout = false;
+        }
+        else
+        {
+            // Post-fire severe damage requires Major Overhaul (ec-bess-rack-cell-refresh); routine OEM service cannot clear lockout.
+            nextThermalLockout = true;
+            emitted.Add(new EventEnvelope(
+                EventId: $"bess-206-postfire-req-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "BES-001",
+                EventType: "BESS_POST_FIRE_OVERHAUL_REQUIRED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BESS-206",
+                Summary: "BES-001: Routine OEM service completed HVAC and cooling checks, but severe post-fire cell and enclosure damage remains. Major Overhaul (ec-bess-rack-cell-refresh) required to restore BES-001.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "BES-001-PLC-BMS",
+                    ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)"
+                }));
         }
     }
 
@@ -444,13 +717,17 @@ public sealed partial class PlantBessGridEngine
         double ambientC,
         IReadOnlyList<string> currentUpgrades,
         List<ElectricalAssetState> assets,
+        List<BessRackTelemetry> workingRacks,
         List<EventEnvelope> emitted,
         ref BessPcsMode bessMode,
         ref double nextRackTempC,
         ref bool nextHvacFaulted,
         ref bool nextThermalLockout,
-        ref bool nextOffGasDetected)
+        ref bool nextOffGasDetected,
+        ref bool nextFireDamageActive,
+        out bool fireIgnitedNow)
     {
+        fireIgnitedNow = false;
         if (nextBessCapacityMwh <= 0.01)
         {
             nextHvacFaulted = false;
@@ -495,7 +772,7 @@ public sealed partial class PlantBessGridEngine
         {
             double targetRackC = Math.Clamp(23.5 + ComputeBessChillerOffsetC(currentUpgrades) + (cRate * 8.0) + Math.Max(0.0, (ambientC - 32.0) * 0.25), 16.0, 42.0);
             nextRackTempC = Math.Round(nextRackTempC + ((targetRackC - nextRackTempC) * 0.15), 2);
-            if (nextRackTempC < 44.0)
+            if (nextRackTempC < 44.0 && !nextFireDamageActive)
             {
                 nextThermalLockout = false;
             }
@@ -539,7 +816,62 @@ public sealed partial class PlantBessGridEngine
             int bessIdx = assets.FindIndex(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
             if (bessIdx >= 0 && !assets[bessIdx].FireActive)
             {
-                assets[bessIdx] = assets[bessIdx] with { FireActive = true, Faulted = true, BreakerClosed = false };
+                assets[bessIdx] = assets[bessIdx] with { FireActive = true, Faulted = true, EmergencyLockout = true, BreakerClosed = false };
+                bessMode = BessPcsMode.FAULT_ISOLATED;
+                nextFireDamageActive = true;
+                fireIgnitedNow = true;
+
+                // Apply severe fire damage to the BESS rack bank: destroy the hottest active rack and degrade remaining racks.
+                if (workingRacks.Count > 0)
+                {
+                    int hottestIdx = -1;
+                    for (int ri = 0; ri < workingRacks.Count; ri++)
+                    {
+                        if (workingRacks[ri].IsEolIsolated && workingRacks[ri].CellHealthPct <= 0.0)
+                        {
+                            continue;
+                        }
+                        if (hottestIdx < 0
+                            || workingRacks[ri].RackTempC > workingRacks[hottestIdx].RackTempC
+                            || (Math.Abs(workingRacks[ri].RackTempC - workingRacks[hottestIdx].RackTempC) < 0.01
+                                && workingRacks[ri].CellHealthPct < workingRacks[hottestIdx].CellHealthPct))
+                        {
+                            hottestIdx = ri;
+                        }
+                    }
+
+                    if (hottestIdx >= 0)
+                    {
+                        for (int ri = 0; ri < workingRacks.Count; ri++)
+                        {
+                            var rk = workingRacks[ri];
+                            if (ri == hottestIdx)
+                            {
+                                workingRacks[ri] = rk with
+                                {
+                                    CellHealthPct = 0.0,
+                                    EffectiveCapacityKwh = 0.0,
+                                    StoredEnergyKwh = 0.0,
+                                    RackSocPct = 0.0,
+                                    IsEolIsolated = true,
+                                    CellHealthEolRaised = true
+                                };
+                            }
+                            else if (!rk.IsEolIsolated)
+                            {
+                                double nextHealth = Math.Max(20.0, Math.Round(rk.CellHealthPct - 15.0, 2));
+                                double nextEffCap = BessRackTelemetry.ComputeEffectiveCapacityKwh(rk.NominalCapacityKwh, nextHealth);
+                                workingRacks[ri] = rk with
+                                {
+                                    CellHealthPct = nextHealth,
+                                    EffectiveCapacityKwh = nextEffCap,
+                                    StoredEnergyKwh = Math.Min(rk.StoredEnergyKwh, Math.Round(nextEffCap, 1))
+                                };
+                            }
+                        }
+                    }
+                }
+
                 emitted.Add(new EventEnvelope(
                     EventId: $"bess-fire-t{tick}",
                     Tick: tick,
@@ -549,7 +881,7 @@ public sealed partial class PlantBessGridEngine
                     Severity: AlarmSeverity.EMERGENCY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "FIRE-402",
-                    Summary: "BES-001: Container thermal runaway fire detected.",
+                    Summary: "BES-001: Fire detected. Call 911 and dispatch fire response teams.",
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Safety RTU (BES-001-RTU-SAFE)" }));
             }
         }

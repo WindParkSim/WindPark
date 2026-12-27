@@ -88,6 +88,15 @@
                         debug:DebugTag.Info="[WP-WODET-CANCEL-ORDER-BTN] Cancel Unstarted Work Order or Stand Down Emergency Services" />
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="WP_WODET_APPROVE_BTN"
+                            Content="Approve &amp; Dispatch"
+                            Style="{StaticResource ScadaProceedButtonStyle}"
+                            Visibility="{Binding ApproveButtonVisibility}"
+                            FontWeight="SemiBold"
+                            Padding="15,7"
+                            Margin="0,0,10,0"
+                            Click="ApproveOrderButton_Click"
+                            debug:DebugTag.Info="[WP-WODET-APPROVE-BTN] Approve &amp; Dispatch Pending Follow-Up Work Order" />
                     <Button x:Name="WP_WODET_APPLY_PRI_BTN"
                             Content="Save Changes"
                             Style="{StaticResource ScadaProceedButtonStyle}"
