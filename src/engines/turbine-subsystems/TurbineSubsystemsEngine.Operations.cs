@@ -661,6 +661,76 @@ public sealed partial class TurbineSubsystemsEngine
             };
         }
 
+        // BL-134 Step 1C: Pre-start wind-envelope alignment gate holds blades feathered (88°) and holding brake engaged
+        // until |yawError| <= 10 deg before handing off to STARTING_BRAKE_RELEASE -> STARTING_GRID_SYNC.
+        if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_YAW_ALIGNMENT)
+        {
+            TurbineModelCapabilities alignCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
+            if (models is not null && models.TryGetValue(turbine.ModelId, out var alignModel))
+            {
+                alignCaps = alignModel.EffectiveCapabilities;
+            }
+            alignCaps = alignCaps.WithInstalledRetrofits(turbine.InstalledRetrofits);
+            bool canAlignYaw = CanActivelyTrackYaw(turbine, alignCaps, auxBusSource, plantEmergencyActive, anySubsystemFaulted);
+            var alignStep = StepPreStartYawAlignment(
+                tel.YawAngleDeg,
+                tel.CableTwistTurns,
+                weather.WindDirectionDeg,
+                stepMinutes,
+                canAlignYaw);
+
+            if (alignStep.Completed)
+            {
+                var (brakeRelTicks, _) = ComputeSpinUpStageTicks(nominalSpinUpTicks);
+                events.Add(new EventEnvelope(
+                    EventId: $"yaw-align-done-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_YAW_ALIGNMENT_COMPLETED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                    AlarmCode: null,
+                    Summary: $"{turbine.TurbineId}: Pre-start yaw alignment within envelope ({alignStep.NextYawErrorDeg:+0.0;-0.0;0.0} deg). Releasing holding brake."));
+
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
+                    TransitionTicksRemaining = brakeRelTicks,
+                    TransitionTotalTicks = brakeRelTicks,
+                    ParkedByOperator = false,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    ActivePowerMw = 0.0,
+                    BreakerClosed = false,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                    {
+                        YawAngleDeg = alignStep.NextYawAngleDeg,
+                        YawErrorDeg = alignStep.NextYawErrorDeg,
+                        CableTwistTurns = alignStep.NextCableTwistTurns
+                    }
+                };
+            }
+
+            return turbine with
+            {
+                TransitionPhase = TurbineTransitionPhase.STARTING_YAW_ALIGNMENT,
+                TransitionTicksRemaining = alignStep.EstimatedMinutesRemaining,
+                TransitionTotalTicks = Math.Max(turbine.TransitionTotalTicks, alignStep.EstimatedMinutesRemaining),
+                ParkedByOperator = false,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                BreakerClosed = false,
+                WindExposureTier = exposureTier,
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                {
+                    YawAngleDeg = alignStep.NextYawAngleDeg,
+                    YawErrorDeg = alignStep.NextYawErrorDeg,
+                    CableTwistTurns = alignStep.NextCableTwistTurns
+                }
+            };
+        }
+
         // Execute realistic staged startup sequence scaled by per-model rotor inertia (release brake -> freewheel & sync breaker -> ramp up)!
         if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_BRAKE_RELEASE)
         {

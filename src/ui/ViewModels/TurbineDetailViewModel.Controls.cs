@@ -654,7 +654,7 @@ public sealed partial class TurbineDetailViewModel
         bool willTakeUnitOffline = unit.BreakerClosed
             || unit.ActivePowerMw > 0.01
             || unit.SafeTelemetry.RotorRpm > 0.1
-            || unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC
+            || unit.TransitionPhase is TurbineTransitionPhase.STARTING_YAW_ALIGNMENT or TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC
             || (!unit.ParkedByOperator && unit.OperationalState is TurbineOperationalState.NOMINAL
                 or TurbineOperationalState.POWER_MAX
                 or TurbineOperationalState.DERATED

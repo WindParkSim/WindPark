@@ -88,7 +88,8 @@ public sealed partial class TurbineDetailViewModel
         bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
             or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
             or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
-        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
+            or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
             or TurbineTransitionPhase.STARTING_GRID_SYNC;
         bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
 
@@ -314,6 +315,7 @@ public sealed partial class TurbineDetailViewModel
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
                 TurbineTransitionPhase.SPINNING_DOWN_BRAKE => unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (BRAKE)" : "ENGAGING BRAKE",
+                TurbineTransitionPhase.STARTING_YAW_ALIGNMENT => "ALIGNING YAW",
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
                 TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",

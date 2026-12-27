@@ -99,6 +99,7 @@ public static class ScadaSnapshotProjector
                         EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
                     break;
 
+                case TurbineTransitionPhase.STARTING_YAW_ALIGNMENT:
                 case TurbineTransitionPhase.STARTING_BRAKE_RELEASE:
                 case TurbineTransitionPhase.STARTING_GRID_SYNC:
                     list.Add(new ActiveActuatorRecord(

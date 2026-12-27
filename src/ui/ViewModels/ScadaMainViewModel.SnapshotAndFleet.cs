@@ -525,6 +525,7 @@ public sealed partial class ScadaMainViewModel
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => "SPINNING DOWN (PITCH)",
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => "BREAKER TRIPPING",
                 TurbineTransitionPhase.SPINNING_DOWN_BRAKE => "ENGAGING BRAKE",
+                TurbineTransitionPhase.STARTING_YAW_ALIGNMENT => "ALIGNING YAW",
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
                 TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",

@@ -146,7 +146,8 @@ public sealed partial class TurbineSubsystemsEngine
                 unit.TurbineId, $"{scope}:RUN_STATE", ActuatorProgressState.REJECTED, reason));
             abortedAny = true;
         }
-        else if (unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+        else if (unit.TransitionPhase is TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
+            or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
             or TurbineTransitionPhase.STARTING_GRID_SYNC)
         {
             events.Add(ActionButtonCatalog.CreateReceiptEvent(

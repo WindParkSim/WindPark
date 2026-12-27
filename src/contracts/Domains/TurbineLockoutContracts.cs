@@ -201,7 +201,8 @@ public static class TurbineLockoutPolicy
             or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
 
     public static bool IsStarting(TurbineTransitionPhase phase) =>
-        phase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+        phase is TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
+            or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
             or TurbineTransitionPhase.STARTING_GRID_SYNC;
 
     public static bool IsInActiveTransition(TurbineUnitState unit) =>

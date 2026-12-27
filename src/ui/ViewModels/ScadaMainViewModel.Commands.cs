@@ -349,7 +349,8 @@ public sealed partial class ScadaMainViewModel
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH
                     or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
                     or TurbineTransitionPhase.SPINNING_DOWN_BRAKE => t.SpinDownEmergencyBraking ? "EMERG STOP" : "SPINNING DOWN",
-                TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+                TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
+                    or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
                     or TurbineTransitionPhase.STARTING_GRID_SYNC => "STARTING UP",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOT",
                 TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "SYS ARMING",
