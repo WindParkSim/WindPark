@@ -2123,6 +2123,106 @@
       "demobilizationBaseMinutes": 10
     },
     {
+      "templateId": "pw-yaw-brake-service",
+      "displayName": "Yaw Brake & Caliper Service",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 950,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 16,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Inspect and replace worn yaw brake caliper friction pads, verify hydraulic caliper release clearance, and clear caliper drag on the yaw ring.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "YBRK",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "yaw"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-fleet-yaw-brake-service",
+      "displayName": "Fleet-Wide Yaw Brake & Caliper Service Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 16,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Perform scheduled 180-day yaw brake caliper pad replacement and clearance service across all active turbines, spawning linked per-unit service tickets.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "FYBK",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "plantWideChildTemplateId": "pw-yaw-brake-service",
+      "plantWideChildScope": "ALL_TURBINES",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-yaw-motor-replacement",
+      "displayName": "Yaw Drive Motor Replacement",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 4800,
+      "normalPlanningHoursMin": 8,
+      "normalPlanningHoursMax": 24,
+      "emergencyStagingMin": 20,
+      "workDurationTicks": 240,
+      "description": "Remove and replace a thermally damaged or failed yaw drive motor assembly, verify winding insulation, and restore active nacelle slewing.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "YMOT",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "yaw"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.25,
+      "demobilizationBaseMinutes": 15
+    },
+    {
       "templateId": "ec-turbine-oem-retrofit",
       "displayName": "OEM Hardware Retrofit Package Installation",
       "resourceType": "EXTERNAL_CONTRACTOR",
