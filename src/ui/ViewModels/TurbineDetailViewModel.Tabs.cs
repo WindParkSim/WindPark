@@ -11,6 +11,7 @@ using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
 using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
+using WindPark.UI.Rendering;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -48,6 +49,9 @@ public sealed record TurbineSubsystemControllerItem(
 public sealed partial class TurbineDetailViewModel
 {
     private string _overviewTitleBannerText = "[ TUR-001 ]";
+    private string _switchingInterlockSummaryText = "52-WTG status initializing.";
+    private TurbineMimicModel? _currentMimicModel;
+    public event Action<TurbineMimicModel>? MimicModelUpdated;
     private string _overviewOemModelText = "";
     private string _overviewSiteDimensionsText = "";
     private string _overviewDrivetrainText = "";
@@ -110,6 +114,8 @@ public sealed partial class TurbineDetailViewModel
     public IReadOnlyList<string> UnitInspTypeFilters { get; } = ["All Types", "Safety", "Maintenance", "Other"];
 
     public string OverviewTitleBannerText { get => _overviewTitleBannerText; private set => SetProperty(ref _overviewTitleBannerText, value); }
+    public string SwitchingInterlockSummaryText { get => _switchingInterlockSummaryText; private set => SetProperty(ref _switchingInterlockSummaryText, value); }
+    public TurbineMimicModel? CurrentMimicModel => _currentMimicModel;
     public string OverviewOemModelText { get => _overviewOemModelText; private set => SetProperty(ref _overviewOemModelText, value); }
     public string OverviewSiteDimensionsText { get => _overviewSiteDimensionsText; private set => SetProperty(ref _overviewSiteDimensionsText, value); }
     public string OverviewDrivetrainText { get => _overviewDrivetrainText; private set => SetProperty(ref _overviewDrivetrainText, value); }
@@ -223,13 +229,48 @@ public sealed partial class TurbineDetailViewModel
     public string UnitInspMatchCountDisplay { get => _unitInspMatchCountDisplay; private set => SetProperty(ref _unitInspMatchCountDisplay, value); }
     public Visibility UnitInspFilteredEmptyVisibility { get => _unitInspFilteredEmptyVisibility; private set => SetProperty(ref _unitInspFilteredEmptyVisibility, value); }
 
+    public bool SelectTabByName(string? tabName)
+    {
+        if (string.IsNullOrWhiteSpace(tabName))
+        {
+            return false;
+        }
+
+        int? target = tabName.Trim().ToUpperInvariant() switch
+        {
+            "OVERVIEW" => OverviewTabIndex,
+            "SWITCHING" => SwitchingTabIndex,
+            "POWER & AERO" or "POWER" => PowerTabIndex,
+            "POSITION" or "YAW" => PositionTabIndex,
+            "COOLING & THERMAL" or "COOLING" or "THERMAL" => CoolingTabIndex,
+            "DRIVETRAIN & BEARINGS" or "DRIVETRAIN" => DrivetrainTabIndex,
+            "CONTROLLERS" or "COMPONENTS" or "SENSORS" => ControllersTabIndex,
+            "MAINTENANCE" or "WORK ORDERS" or "INSPECTIONS" => MaintenanceTabIndex,
+            "ALARMS" => AlarmsTabIndex,
+            _ => null
+        };
+
+        if (target.HasValue)
+        {
+            SelectedTabIndex = target.Value;
+            return true;
+        }
+
+        return false;
+    }
+
     private void InitializeTabViews()
     {
         SelectTabCommand = new RelayCommand(p =>
         {
-            if (int.TryParse(p?.ToString(), out int idx) && idx >= 0 && idx <= AlarmsTabIndex)
+            string? raw = p?.ToString();
+            if (int.TryParse(raw, out int idx) && idx >= 0 && idx <= AlarmsTabIndex)
             {
                 SelectedTabIndex = idx;
+            }
+            else
+            {
+                SelectTabByName(raw);
             }
         });
         ClearUnitWoFilterCommand = new RelayCommand(_ => UnitWoFilterText = string.Empty);
@@ -322,8 +363,18 @@ public sealed partial class TurbineDetailViewModel
         bool isDirectDrive = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         IsGearedDrivetrain = !isDirectDrive;
 
-        // 1. Overview 2.5D placeholder metadata
+        // 1. Overview metadata + live static 2D orthographic mimic & Switching one-line model
         OverviewTitleBannerText = $"[ {unit.TurbineId} · {CustomNameDisplay.ToUpperInvariant()} ]";
+        var mimicModel = TurbineMimicModel.FromSnapshot(unit, modelPreset, snapshot);
+        _currentMimicModel = mimicModel;
+        SwitchingInterlockSummaryText = mimicModel.LotoLocked
+            ? "LOTO engaged. 52-WTG locked open, 89G grounded."
+            : (mimicModel.PlcEstop
+                ? "Emergency stop active. 52-WTG open, mechanical brake set."
+                : (mimicModel.GridConnected
+                    ? $"52-WTG closed. Exporting {mimicModel.ActivePowerText} on {mimicModel.FeederId}."
+                    : "52-WTG open. Unit offline; LOTO and STATCOM controls gated by interlocks."));
+        MimicModelUpdated?.Invoke(mimicModel);
         OverviewOemModelText = $"{modelPreset?.DisplayName ?? unit.ModelId} · {unit.RatedPowerMw:F2} MW";
         string siteEnv = snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.OFFSHORE ? "OFFSHORE" : "ONSHORE";
         double hubH = modelPreset?.HubHeightM ?? 90.0;

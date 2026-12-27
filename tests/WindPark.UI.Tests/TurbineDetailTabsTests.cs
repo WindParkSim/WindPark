@@ -173,7 +173,7 @@ public sealed class TurbineDetailTabsTests
             {
                 var vm = (TurbineDetailViewModel)win.DataContext;
                 var tabs = Assert.IsType<TabControl>(win.FindName("WP_TDET_TABS"));
-                Assert.Equal(8, tabs.Items.Count);
+                Assert.Equal(9, tabs.Items.Count);
 
                 vm.ApplySnapshot(populatedSnap);
                 vm.SelectedTabIndex = TurbineDetailViewModel.AlarmsTabIndex;

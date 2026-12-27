@@ -349,6 +349,67 @@ public sealed class TurbineMimicRendererTests
         });
     }
 
+    [Fact]
+    public void LiveTurbineDetailWindow_MountsMimicAndSwitching_RoutesClicksAndTogglesCallouts()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+            var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+            var orch = new SimulationOrchestrator(138035UL, 1, world, [], enforceWallClockWatchdog: false);
+            var session = new WindPark.Adapters.Session.SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, debugUiEnabled: false);
+            try
+            {
+                string turId = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+                var win = new TurbineDetailWindow(session, turId);
+                try
+                {
+                    var vm = Assert.IsType<WindPark.UI.ViewModels.TurbineDetailViewModel>(win.DataContext);
+                    Assert.Null(win.FindName("WP_TDET_MIMIC_PLACEHOLDER"));
+
+                    var mimicCanvas = Assert.IsType<Canvas>(win.FindName("WP_TDET_MIMIC_CANVAS"));
+                    var swCanvas = Assert.IsType<Canvas>(win.FindName("WP_TDET_SWITCHING_CANVAS"));
+                    Assert.NotEmpty(mimicCanvas.Children);
+                    Assert.NotEmpty(swCanvas.Children);
+
+                    // Toggle Callout Cards off -> child count decreases cleanly
+                    int withCardsCount = mimicCanvas.Children.Count;
+                    var chk = Assert.IsType<CheckBox>(win.FindName("WP_TDET_MIMIC_CALLOUTS_CHK"));
+                    chk.IsChecked = false;
+                    int withoutCardsCount = mimicCanvas.Children.Count;
+                    Assert.True(withoutCardsCount < withCardsCount);
+                    chk.IsChecked = true;
+                    Assert.Equal(withCardsCount, mimicCanvas.Children.Count);
+
+                    // Click Switching callout card -> navigates to Switching tab (index 1)
+                    var swCard = mimicCanvas.Children.OfType<Canvas>().First(c => Equals(c.Tag, "Switching"));
+                    swCard.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    {
+                        RoutedEvent = UIElement.MouseLeftButtonUpEvent
+                    });
+                    Assert.Equal(WindPark.UI.ViewModels.TurbineDetailViewModel.SwitchingTabIndex, vm.SelectedTabIndex);
+
+                    // Click Position callout card -> navigates to Position tab (index 3)
+                    var posCard = mimicCanvas.Children.OfType<Canvas>().First(c => Equals(c.Tag, "Position"));
+                    posCard.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    {
+                        RoutedEvent = UIElement.MouseLeftButtonUpEvent
+                    });
+                    Assert.Equal(WindPark.UI.ViewModels.TurbineDetailViewModel.PositionTabIndex, vm.SelectedTabIndex);
+                }
+                finally { win.Close(); }
+            }
+            finally
+            {
+                WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
     private static Window WrapCanvas(Canvas canvas, bool isLight) => new()
     {
         Width = TurbineMimicRenderer.LogicalWidth,

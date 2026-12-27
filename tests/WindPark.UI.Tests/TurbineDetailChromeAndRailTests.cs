@@ -72,13 +72,13 @@ public sealed class TurbineDetailChromeAndRailTests
                     var renameItem = Assert.Single(fileMenu.Items.OfType<MenuItem>(), m => (string)m.Header == "Rename Turbine...");
                     Assert.Equal("F2", renameItem.InputGestureText);
 
-                    // 8 RadioDot tab switchers inside _View stay synced with SelectTab.
+                    // 9 RadioDot tab switchers inside _View stay synced with SelectTab.
                     var tabSwitchItems = viewMenu.Items.OfType<MenuItem>()
                         .Where(m => ScadaMenu.GetSelectionKind(m) == ScadaMenuSelectionKind.RadioDot && m.InputGestureText.StartsWith("Ctrl+", StringComparison.Ordinal))
                         .ToList();
-                    Assert.Equal(8, tabSwitchItems.Count);
-                    win.SelectTab(2);
-                    Assert.True(tabSwitchItems[2].IsChecked);
+                    Assert.Equal(9, tabSwitchItems.Count);
+                    win.SelectTab(3);
+                    Assert.True(tabSwitchItems[3].IsChecked);
                     Assert.False(tabSwitchItems[0].IsChecked);
 
                     // All 6 1-level non-LOTO submenus inside _Settings.

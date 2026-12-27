@@ -49,10 +49,12 @@ public sealed class TurbineDetailEightTabsTests
                 {
                     var vm = Assert.IsType<TurbineDetailViewModel>(win.DataContext);
                     var tabs = Assert.IsType<TabControl>(win.FindName("WP_TDET_TABS"));
-                    Assert.Equal(8, tabs.Items.Count);
+                    Assert.Equal(9, tabs.Items.Count);
 
-                    // Drill-down command navigates cleanly across tabs.
-                    vm.SelectTabCommand.Execute("2");
+                    // Drill-down command navigates cleanly across tabs (by name and index).
+                    vm.SelectTabCommand.Execute("Switching");
+                    Assert.Equal(TurbineDetailViewModel.SwitchingTabIndex, vm.SelectedTabIndex);
+                    vm.SelectTabCommand.Execute("Position");
                     Assert.Equal(TurbineDetailViewModel.PositionTabIndex, vm.SelectedTabIndex);
                     Assert.NotNull(win.FindName("WP_TDET_YAW_COMPASS"));
                     Assert.Null(win.FindName("WP_TDET_CALIPER_SERVICE_BTN"));
@@ -132,11 +134,22 @@ public sealed class TurbineDetailEightTabsTests
                 {
                     var vm = Assert.IsType<TurbineDetailViewModel>(win.DataContext);
 
-                    // 1. Overview
+                    // 1. Overview (with mounted 2D orthographic mimic)
                     vm.SelectedTabIndex = TurbineDetailViewModel.OverviewTabIndex;
+                    Assert.Null(win.FindName("WP_TDET_MIMIC_PLACEHOLDER"));
+                    var mimicCanvas = Assert.IsType<Canvas>(win.FindName("WP_TDET_MIMIC_CANVAS"));
+                    var swCanvas = Assert.IsType<Canvas>(win.FindName("WP_TDET_SWITCHING_CANVAS"));
+                    Assert.NotEmpty(mimicCanvas.Children);
+                    Assert.NotEmpty(swCanvas.Children);
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(
-                        WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("01-overview-dark.png")),
-                        "3D Overview Dark");
+                        WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("01-tdet-overview-dark.png")),
+                        "3E Overview Dark");
+
+                    // 1b. Switching (dedicated IEEE/IEC one-line + live controls)
+                    vm.SelectedTabIndex = TurbineDetailViewModel.SwitchingTabIndex;
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-tdet-switching-dark.png")),
+                        "3E Switching Dark");
 
                     // 2. Power & Aero
                     vm.SelectedTabIndex = TurbineDetailViewModel.PowerTabIndex;
@@ -227,8 +240,16 @@ public sealed class TurbineDetailEightTabsTests
                         WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("09-alarms-dark.png")),
                         "3D Alarms Dark");
 
-                    // 10. WinCC Light theme (Position tab compass contrast)
+                    // 10. WinCC Light theme (Overview, Switching, Position compass contrast)
                     ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                    vm.SelectedTabIndex = TurbineDetailViewModel.OverviewTabIndex;
+                    WpfVisualCaptureHelper.AssertLightScadaSurface(
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("03-tdet-overview-light.png")),
+                        "3E Overview Light");
+                    vm.SelectedTabIndex = TurbineDetailViewModel.SwitchingTabIndex;
+                    WpfVisualCaptureHelper.AssertLightScadaSurface(
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("04-tdet-switching-light.png")),
+                        "3E Switching Light");
                     vm.ApplySnapshot(untwistSnap);
                     vm.SelectedTabIndex = TurbineDetailViewModel.PositionTabIndex;
                     WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("10-position-light.png"));

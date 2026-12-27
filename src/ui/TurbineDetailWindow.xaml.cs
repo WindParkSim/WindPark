@@ -2,12 +2,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Audio;
 using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
+using WindPark.UI.Rendering;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
@@ -15,10 +17,27 @@ namespace WindPark.UI;
 
 public partial class TurbineDetailWindow : Window
 {
+    private sealed class ViewportPanZoomState
+    {
+        public double Scale { get; set; } = 1.0;
+        public double Tx { get; set; }
+        public double Ty { get; set; }
+        public bool IsDragging { get; set; }
+        public bool DragMoved { get; set; }
+        public Point StartPoint { get; set; }
+        public double OrigTx { get; set; }
+        public double OrigTy { get; set; }
+    }
+
     private readonly ISimulationSessionHost _session;
     private readonly TurbineDetailViewModel _viewModel;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private readonly MenuItem[] _viewTabItems;
+    private readonly TurbineMimicRenderer _mimicRenderer = new();
+    private readonly TurbineSwitchingRenderer _switchingRenderer = new();
+    private readonly ViewportPanZoomState _mimicZoom = new();
+    private readonly ViewportPanZoomState _switchingZoom = new();
+    private bool _showMimicCallouts = true;
 
     public TurbineDetailWindow(ISimulationSessionHost session, string turbineId)
     {
@@ -33,7 +52,13 @@ public partial class TurbineDetailWindow : Window
         _viewModel.OpenFilteredSensorsRequested = req => OpenFilteredSensorsRequested?.Invoke(req);
         _viewModel.OpenSensorDetailRequested = OpenSensorDetail;
         _viewModel.OpenWorkOrderDetailRequested = OpenWorkOrderDetail;
-        _viewModel.ActiveTurbineChanged = id => ActiveTurbineChanged?.Invoke(id);
+        _viewModel.ActiveTurbineChanged = id =>
+        {
+            ResetViewport(_mimicZoom, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+            ResetViewport(_switchingZoom, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+            ActiveTurbineChanged?.Invoke(id);
+        };
+        _viewModel.MimicModelUpdated += OnMimicModelUpdated;
         DataContext = _viewModel;
 
         // Wire standardized ScadaWindowMenuBar (_File, _View, _Settings)
@@ -47,13 +72,14 @@ public partial class TurbineDetailWindow : Window
         _viewTabItems =
         [
             ScadaWindowMenuBar.CreateActionItem("Overview", () => SelectTab(0), "ScadaIconTurbine", "Ctrl+1", ScadaMenuSelectionKind.RadioDot, isChecked: true),
-            ScadaWindowMenuBar.CreateActionItem("Power & Aero", () => SelectTab(1), "ScadaIconChart", "Ctrl+2", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(2), "ScadaIconWake", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Cooling & Thermal", () => SelectTab(3), "ScadaIconSettings", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Drivetrain & Bearings", () => SelectTab(4), "ScadaIconPitch", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(5), "ScadaIconController", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(6), "ScadaIconWorkOrder", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(7), "ScadaIconAlertsMgmt", "Ctrl+8", ScadaMenuSelectionKind.RadioDot)
+            ScadaWindowMenuBar.CreateActionItem("Switching", () => SelectTab(1), "ScadaIconSwitchyard", "Ctrl+2", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Power & Aero", () => SelectTab(2), "ScadaIconChart", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(3), "ScadaIconWake", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Cooling & Thermal", () => SelectTab(4), "ScadaIconSettings", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Drivetrain & Bearings", () => SelectTab(5), "ScadaIconPitch", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(6), "ScadaIconController", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(7), "ScadaIconWorkOrder", "Ctrl+8", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(8), "ScadaIconAlertsMgmt", "Ctrl+9", ScadaMenuSelectionKind.RadioDot)
         ];
         foreach (var item in _viewTabItems)
         {
@@ -74,14 +100,230 @@ public partial class TurbineDetailWindow : Window
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Loaded += (_, _) => RenderMimicCanvases(forceRebuild: false);
+        RenderMimicCanvases(forceRebuild: false);
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _viewModel.MimicModelUpdated -= OnMimicModelUpdated;
             _viewModel.Cleanup();
         };
     }
+
+    private void OnMimicModelUpdated(TurbineMimicModel model)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(() => RenderMimicCanvases(forceRebuild: false, model));
+            }
+            return;
+        }
+        RenderMimicCanvases(forceRebuild: false, model);
+    }
+
+    private void RenderMimicCanvases(bool forceRebuild, TurbineMimicModel? modelOverride = null)
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+        var model = modelOverride ?? _viewModel.CurrentMimicModel;
+        if (model is null || WP_TDET_MIMIC_CANVAS is null || WP_TDET_SWITCHING_CANVAS is null)
+        {
+            return;
+        }
+
+        _mimicRenderer.TryRender(
+            WP_TDET_MIMIC_CANVAS,
+            model,
+            _showMimicCallouts,
+            onDrillDownTab: tabName =>
+            {
+                if (_mimicZoom.DragMoved) return;
+                if (_viewModel.SelectTabByName(tabName))
+                {
+                    SyncViewMenuRadioDots(_viewModel.SelectedTabIndex);
+                }
+            },
+            forceRebuild: forceRebuild);
+
+        _switchingRenderer.TryRender(WP_TDET_SWITCHING_CANVAS, model, forceRebuild: forceRebuild);
+    }
+
+    private void MimicCalloutsCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        _showMimicCallouts = WP_TDET_MIMIC_CALLOUTS_CHK?.IsChecked == true;
+        RenderMimicCanvases(forceRebuild: false);
+    }
+
+    private static void ApplyViewportTransform(
+        ViewportPanZoomState state,
+        FrameworkElement? viewport,
+        ScaleTransform? scaleTx,
+        TranslateTransform? translateTx,
+        TextBlock? pctText,
+        Button? resetBtn)
+    {
+        if (viewport is null || scaleTx is null || translateTx is null) return;
+        double w = viewport.ActualWidth > 1 ? viewport.ActualWidth : 940.0;
+        double h = viewport.ActualHeight > 1 ? viewport.ActualHeight : 340.0;
+        if (state.Scale <= 1.001)
+        {
+            state.Scale = 1.0;
+            state.Tx = 0;
+            state.Ty = 0;
+        }
+        else
+        {
+            state.Tx = Math.Min(40, Math.Max(w * (1 - state.Scale) - 40, state.Tx));
+            state.Ty = Math.Min(40, Math.Max(h * (1 - state.Scale) - 40, state.Ty));
+        }
+
+        scaleTx.ScaleX = state.Scale;
+        scaleTx.ScaleY = state.Scale;
+        translateTx.X = state.Tx;
+        translateTx.Y = state.Ty;
+        if (pctText is not null) pctText.Text = $"{Math.Round(state.Scale * 100):F0}%";
+        if (resetBtn is not null) resetBtn.IsEnabled = state.Scale > 1.001 || Math.Abs(state.Tx) >= 1 || Math.Abs(state.Ty) >= 1;
+        viewport.Cursor = state.Scale > 1.001 ? (state.IsDragging ? Cursors.ScrollAll : Cursors.SizeAll) : Cursors.Arrow;
+    }
+
+    private static void SetViewportZoomAt(
+        ViewportPanZoomState state,
+        double newScale,
+        double anchorX,
+        double anchorY,
+        FrameworkElement? viewport,
+        ScaleTransform? scaleTx,
+        TranslateTransform? translateTx,
+        TextBlock? pctText,
+        Button? resetBtn)
+    {
+        double clamped = Math.Clamp(newScale, 1.0, 3.0);
+        double ratio = clamped / state.Scale;
+        state.Tx = anchorX - (anchorX - state.Tx) * ratio;
+        state.Ty = anchorY - (anchorY - state.Ty) * ratio;
+        state.Scale = clamped;
+        ApplyViewportTransform(state, viewport, scaleTx, translateTx, pctText, resetBtn);
+    }
+
+    private static void ResetViewport(
+        ViewportPanZoomState state,
+        FrameworkElement? viewport,
+        ScaleTransform? scaleTx,
+        TranslateTransform? translateTx,
+        TextBlock? pctText,
+        Button? resetBtn)
+    {
+        state.Scale = 1.0;
+        state.Tx = 0;
+        state.Ty = 0;
+        state.IsDragging = false;
+        state.DragMoved = false;
+        ApplyViewportTransform(state, viewport, scaleTx, translateTx, pctText, resetBtn);
+    }
+
+    private void MimicZoomIn_Click(object sender, RoutedEventArgs e)
+        => SetViewportZoomAt(_mimicZoom, _mimicZoom.Scale * 1.25, WP_TDET_MIMIC_VIEWPORT.ActualWidth * 0.5, WP_TDET_MIMIC_VIEWPORT.ActualHeight * 0.5, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+
+    private void MimicZoomOut_Click(object sender, RoutedEventArgs e)
+        => SetViewportZoomAt(_mimicZoom, _mimicZoom.Scale / 1.25, WP_TDET_MIMIC_VIEWPORT.ActualWidth * 0.5, WP_TDET_MIMIC_VIEWPORT.ActualHeight * 0.5, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+
+    private void MimicZoomReset_Click(object sender, RoutedEventArgs e)
+        => ResetViewport(_mimicZoom, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+
+    private void SwitchingZoomIn_Click(object sender, RoutedEventArgs e)
+        => SetViewportZoomAt(_switchingZoom, _switchingZoom.Scale * 1.25, WP_TDET_SWITCHING_VIEWPORT.ActualWidth * 0.5, WP_TDET_SWITCHING_VIEWPORT.ActualHeight * 0.5, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+
+    private void SwitchingZoomOut_Click(object sender, RoutedEventArgs e)
+        => SetViewportZoomAt(_switchingZoom, _switchingZoom.Scale / 1.25, WP_TDET_SWITCHING_VIEWPORT.ActualWidth * 0.5, WP_TDET_SWITCHING_VIEWPORT.ActualHeight * 0.5, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+
+    private void SwitchingZoomReset_Click(object sender, RoutedEventArgs e)
+        => ResetViewport(_switchingZoom, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+
+    private void MimicViewport_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var pos = e.GetPosition(WP_TDET_MIMIC_VIEWPORT);
+        SetViewportZoomAt(_mimicZoom, _mimicZoom.Scale * (e.Delta > 0 ? 1.15 : 1.0 / 1.15), pos.X, pos.Y, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+        e.Handled = true;
+    }
+
+    private void MimicViewport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _mimicZoom.DragMoved = false;
+        if (_mimicZoom.Scale <= 1.001) return;
+        _mimicZoom.IsDragging = true;
+        _mimicZoom.StartPoint = e.GetPosition(WP_TDET_MIMIC_VIEWPORT);
+        _mimicZoom.OrigTx = _mimicZoom.Tx;
+        _mimicZoom.OrigTy = _mimicZoom.Ty;
+        WP_TDET_MIMIC_VIEWPORT.CaptureMouse();
+    }
+
+    private void MimicViewport_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_mimicZoom.IsDragging) return;
+        var pos = e.GetPosition(WP_TDET_MIMIC_VIEWPORT);
+        double dx = pos.X - _mimicZoom.StartPoint.X;
+        double dy = pos.Y - _mimicZoom.StartPoint.Y;
+        if (Math.Sqrt(dx * dx + dy * dy) > 4.0) _mimicZoom.DragMoved = true;
+        _mimicZoom.Tx = _mimicZoom.OrigTx + dx;
+        _mimicZoom.Ty = _mimicZoom.OrigTy + dy;
+        ApplyViewportTransform(_mimicZoom, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+    }
+
+    private void MimicViewport_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_mimicZoom.IsDragging) return;
+        _mimicZoom.IsDragging = false;
+        WP_TDET_MIMIC_VIEWPORT.ReleaseMouseCapture();
+        ApplyViewportTransform(_mimicZoom, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
+    }
+
+    private void MimicViewport_LostMouseCapture(object sender, MouseEventArgs e) => _mimicZoom.IsDragging = false;
+
+    private void SwitchingViewport_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var pos = e.GetPosition(WP_TDET_SWITCHING_VIEWPORT);
+        SetViewportZoomAt(_switchingZoom, _switchingZoom.Scale * (e.Delta > 0 ? 1.15 : 1.0 / 1.15), pos.X, pos.Y, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+        e.Handled = true;
+    }
+
+    private void SwitchingViewport_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _switchingZoom.DragMoved = false;
+        if (_switchingZoom.Scale <= 1.001) return;
+        _switchingZoom.IsDragging = true;
+        _switchingZoom.StartPoint = e.GetPosition(WP_TDET_SWITCHING_VIEWPORT);
+        _switchingZoom.OrigTx = _switchingZoom.Tx;
+        _switchingZoom.OrigTy = _switchingZoom.Ty;
+        WP_TDET_SWITCHING_VIEWPORT.CaptureMouse();
+    }
+
+    private void SwitchingViewport_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_switchingZoom.IsDragging) return;
+        var pos = e.GetPosition(WP_TDET_SWITCHING_VIEWPORT);
+        double dx = pos.X - _switchingZoom.StartPoint.X;
+        double dy = pos.Y - _switchingZoom.StartPoint.Y;
+        if (Math.Sqrt(dx * dx + dy * dy) > 4.0) _switchingZoom.DragMoved = true;
+        _switchingZoom.Tx = _switchingZoom.OrigTx + dx;
+        _switchingZoom.Ty = _switchingZoom.OrigTy + dy;
+        ApplyViewportTransform(_switchingZoom, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+    }
+
+    private void SwitchingViewport_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_switchingZoom.IsDragging) return;
+        _switchingZoom.IsDragging = false;
+        WP_TDET_SWITCHING_VIEWPORT.ReleaseMouseCapture();
+        ApplyViewportTransform(_switchingZoom, WP_TDET_SWITCHING_VIEWPORT, WP_TDET_SW_SCALE, WP_TDET_SW_TRANSLATE, WP_TDET_SW_ZOOM_TEXT, WP_TDET_SW_ZOOM_RESET);
+    }
+
+    private void SwitchingViewport_LostMouseCapture(object sender, MouseEventArgs e) => _switchingZoom.IsDragging = false;
 
     public void SelectTab(int index)
     {
@@ -361,7 +603,7 @@ public partial class TurbineDetailWindow : Window
             CopyUnitTelemetrySummary();
             e.Handled = true;
         }
-        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D8)
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D9)
         {
             SelectTab(e.Key - Key.D1);
             e.Handled = true;
