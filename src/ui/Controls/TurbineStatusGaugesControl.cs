@@ -16,6 +16,7 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
     private SmoothedChannel _valChannel;
+    private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
     private bool _snapNext;
 
@@ -51,7 +52,8 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
-        _driver = new GaugeAnimationDriver(this, dt => !IsCommsLoss && _valChannel.Step(dt, isCircularAngle: false));
+        _driver = new GaugeAnimationDriver(this, dt =>
+            !IsCommsLoss && _valChannel.Step(dt, isCircularAngle: false, smoothTimeSeconds: _tickTracker.ComputeSmoothTime(0.30, 0.18, 1.2)));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Unloaded += (_, _) =>
         {
@@ -72,6 +74,7 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
     {
         var ctl = (TurbineMiniRadialGaugeControl)d;
         ctl._snapNext = true;
+        ctl._tickTracker.Reset();
         ctl._valChannel.Snap(ctl.Value, isCircularAngle: false);
         ctl.InvalidateVisual();
     }
@@ -81,6 +84,7 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
         var ctl = (TurbineMiniRadialGaugeControl)d;
         bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         ctl._snapNext = false;
+        if (!snap) ctl._tickTracker.RecordUpdate();
         bool anim = ctl._valChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();
@@ -117,8 +121,8 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
         dc.PushTransform(new ScaleTransform(scale, scale));
 
         const double cx = 58.0;
-        const double cy = 46.0;
-        const double r = 32.5;
+        const double cy = 50.5;
+        const double r = 31.0;
         const double startDeg = -125.0;
         const double sweepDeg = 250.0;
 
@@ -223,6 +227,7 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private SmoothedChannel _yawChannel;
     private SmoothedChannel _windChannel;
     private SmoothedChannel _cmdYawChannel;
+    private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
     private bool _snapNext;
 
@@ -269,6 +274,7 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     {
         var ctl = (TurbineMiniYawCompassControl)d;
         ctl._snapNext = true;
+        ctl._tickTracker.Reset();
         ctl._yawChannel.Snap(ctl.YawAzimuthDeg, isCircularAngle: true);
         ctl._windChannel.Snap(ctl.WindDirectionDeg, isCircularAngle: true);
         if (ctl.CommandedYawDeg.HasValue) ctl._cmdYawChannel.Snap(ctl.CommandedYawDeg.Value, isCircularAngle: true);
@@ -280,6 +286,7 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     {
         var ctl = (TurbineMiniYawCompassControl)d;
         bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        if (!snap) ctl._tickTracker.RecordUpdate();
         bool anim = ctl._yawChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();
@@ -321,9 +328,10 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private bool StepAnimation(double dtSeconds)
     {
         if (IsCommsLoss) return false;
-        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true);
-        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true);
-        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true);
+        double smoothTime = _tickTracker.ComputeSmoothTime(0.45, 0.25, 2.2);
+        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
+        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
+        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
         return a || b || c;
     }
 
@@ -352,8 +360,8 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         dc.PushTransform(new ScaleTransform(scale, scale));
 
         const double cx = 58.0;
-        const double cy = 41.0;
-        const double r = 27.5;
+        const double cy = 45.0;
+        const double r = 26.0;
 
         dc.DrawEllipse(null, TurbineMiniRadialGaugeControl.MakePen(p.BorderMajor, 1.2), new Point(cx, cy), r, r);
         TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "N", cx, cy - r + 6.5, ConsolasBold, 7.2, IsCommsLoss ? p.TextMuted : p.TextHdr, dpi);
@@ -437,6 +445,7 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
     private SmoothedChannel _pitchChannel;
+    private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
     private bool _snapNext;
 
@@ -460,7 +469,8 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
-        _driver = new GaugeAnimationDriver(this, dt => !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false));
+        _driver = new GaugeAnimationDriver(this, dt =>
+            !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false, smoothTimeSeconds: _tickTracker.ComputeSmoothTime(0.38, 0.22, 1.8)));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Unloaded += (_, _) =>
         {
@@ -478,6 +488,7 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
     {
         var ctl = (TurbineMiniPitchGaugeControl)d;
         ctl._snapNext = true;
+        ctl._tickTracker.Reset();
         ctl._pitchChannel.Snap(ctl.PitchAngleDeg, isCircularAngle: false);
         ctl.InvalidateVisual();
     }
@@ -487,6 +498,7 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
         var ctl = (TurbineMiniPitchGaugeControl)d;
         bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         ctl._snapNext = false;
+        if (!snap) ctl._tickTracker.RecordUpdate();
         bool anim = ctl._pitchChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();

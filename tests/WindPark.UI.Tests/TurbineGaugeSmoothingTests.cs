@@ -24,12 +24,12 @@ public sealed class TurbineGaugeSmoothingTests
         ch.Snap(350.0, isCircularAngle: true);
         Assert.True(ch.SetTarget(10.0, isCircularAngle: true));
 
-        // First step must move clockwise through 0° (e.g., 350 -> 354), NOT counter-clockwise through 180°.
+        // First step must accelerate gently clockwise through 0° (NOT jump or go CCW through 180°).
         Assert.True(ch.Step(0.033, isCircularAngle: true));
         double deltaFromStart = SmoothedChannel.ShortestAngleDelta(350.0, ch.Current);
-        Assert.InRange(deltaFromStart, 0.5, 19.9);
+        Assert.InRange(deltaFromStart, 0.05, 19.9);
 
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 120; i++)
         {
             if (!ch.Step(0.033, isCircularAngle: true)) break;
         }
@@ -39,7 +39,7 @@ public sealed class TurbineGaugeSmoothingTests
         Assert.True(ch.SetTarget(350.0, isCircularAngle: true));
         ch.Step(0.033, isCircularAngle: true);
         double reverseDelta = SmoothedChannel.ShortestAngleDelta(10.0, ch.Current);
-        Assert.InRange(reverseDelta, -19.9, -0.5);
+        Assert.InRange(reverseDelta, -19.9, -0.05);
     }
 
     [Fact]
@@ -52,11 +52,75 @@ public sealed class TurbineGaugeSmoothingTests
         Assert.True(ch.Step(0.033, isCircularAngle: false));
         Assert.InRange(ch.Current, 2.5, 87.5);
 
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 120; i++)
         {
             if (!ch.Step(0.033, isCircularAngle: false)) break;
         }
         Assert.Equal(88.0, ch.Current, precision: 2);
+    }
+
+    [Fact]
+    public void SmoothedChannel_SmoothDamp_PreservesVelocityContinuityWithoutOvershoot()
+    {
+        SmoothedChannel ch = default;
+        ch.Snap(100.0, isCircularAngle: true);
+        ch.SetTarget(120.0, isCircularAngle: true);
+
+        // Advance mid-flight so velocity is positive, then redirect target further clockwise.
+        for (int i = 0; i < 6; i++)
+        {
+            ch.Step(0.016, isCircularAngle: true, smoothTimeSeconds: 0.45);
+        }
+        double velBeforeRedirect = ch.Velocity;
+        Assert.True(velBeforeRedirect > 1.0);
+
+        ch.SetTarget(140.0, isCircularAngle: true);
+        Assert.Equal(velBeforeRedirect, ch.Velocity, precision: 5);
+
+        double prev = ch.Current;
+        for (int i = 0; i < 200; i++)
+        {
+            bool moving = ch.Step(0.016, isCircularAngle: true, smoothTimeSeconds: 0.45);
+            double delta = SmoothedChannel.ShortestAngleDelta(prev, ch.Current);
+            Assert.True(delta >= -0.001, $"Expected monotonic glide without reversal, got delta={delta:F4}");
+            Assert.True(SmoothedChannel.ShortestAngleDelta(ch.Current, 140.0) >= -0.001, "SmoothDamp must not overshoot target.");
+            prev = ch.Current;
+            if (!moving) break;
+        }
+        Assert.Equal(140.0, ch.Current, precision: 2);
+    }
+
+    [Fact]
+    public void TurbineDetailWindow_PowerCurve_HasPinnedUnitTitleTag()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            string dataDir = WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory();
+            var bundle = WindPark.Core.Presets.MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+            var world = WindPark.Core.Presets.MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+            var orch = new WindPark.Core.Orchestrator.SimulationOrchestrator(166099UL, 1, world, [], enforceWallClockWatchdog: false);
+            var session = new WindPark.Adapters.Session.SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+            bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            try
+            {
+                var win = new TurbineDetailWindow(session, world.TurbineFleet.Turbines[0].TurbineId);
+                try
+                {
+                    Assert.NotNull(win.FindName("WP_TDET_CURVE_UNIT_TAG"));
+                    Assert.IsType<Grid>(win.FindName("WP_TDET_UNIT_ALARMS_CARD"));
+                }
+                finally
+                {
+                    win.Close();
+                }
+            }
+            finally
+            {
+                WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
     }
 
     [Fact]

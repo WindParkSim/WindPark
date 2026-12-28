@@ -21,6 +21,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private SmoothedChannel _yawChannel;
     private SmoothedChannel _windChannel;
     private SmoothedChannel _cmdYawChannel;
+    private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
     private bool _snapNext;
 
@@ -75,6 +76,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     {
         var ctl = (TurbineYawCompassControl)d;
         ctl._snapNext = true;
+        ctl._tickTracker.Reset();
         ctl._yawChannel.Snap(ctl.YawAzimuthDeg, isCircularAngle: true);
         ctl._windChannel.Snap(ctl.WindDirectionDeg, isCircularAngle: true);
         if (ctl.CommandedYawDeg.HasValue) ctl._cmdYawChannel.Snap(ctl.CommandedYawDeg.Value, isCircularAngle: true);
@@ -86,6 +88,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     {
         var ctl = (TurbineYawCompassControl)d;
         bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        if (!snap) ctl._tickTracker.RecordUpdate();
         bool anim = ctl._yawChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();
@@ -127,9 +130,10 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private bool StepAnimation(double dtSeconds)
     {
         if (IsCommsLoss) return false;
-        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true);
-        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true);
-        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true);
+        double smoothTime = _tickTracker.ComputeSmoothTime(0.45, 0.25, 2.2);
+        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
+        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
+        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
         return a || b || c;
     }
 

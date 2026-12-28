@@ -16,6 +16,7 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
     private SmoothedChannel _azimuthChannel;
+    private SmoothedChannel _rpmChannel;
     private readonly GaugeAnimationDriver _driver;
     private bool _snapNext;
 
@@ -72,6 +73,7 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
         var ctl = (TurbineRotorHubDialControl)d;
         ctl._snapNext = true;
         ctl._azimuthChannel.Snap(ctl.HubAzimuthDeg, isCircularAngle: true);
+        ctl._rpmChannel.Snap(ctl.RotorRpm, isCircularAngle: false);
         ctl.InvalidateVisual();
     }
 
@@ -98,6 +100,8 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     private static void OnSpinStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineRotorHubDialControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
+        ctl._rpmChannel.SetTarget(ctl.RotorRpm, isCircularAngle: false, snapImmediately: snap);
         ctl.UpdateDriver();
         ctl.InvalidateVisual();
     }
@@ -124,7 +128,12 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
             return;
         }
 
-        if (RotorRpm > 0.05)
+        if (!_rpmChannel.IsInitialized)
+        {
+            _rpmChannel.Snap(RotorRpm, isCircularAngle: false);
+        }
+
+        if (RotorRpm > 0.05 || _rpmChannel.Current > 0.05)
         {
             if (!_azimuthChannel.IsInitialized)
             {
@@ -147,15 +156,18 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
             return false;
         }
 
-        if (RotorRpm > 0.05)
+        _rpmChannel.Step(dtSeconds, isCircularAngle: false, smoothTimeSeconds: 0.60);
+        double shownRpm = Math.Max(0.0, _rpmChannel.Current);
+
+        if (RotorRpm > 0.05 || shownRpm > 0.05)
         {
-            double degPerSec = Math.Min(RotorRpm * 6.0, 180.0);
+            double degPerSec = Math.Min(shownRpm * 6.0, 180.0);
             double nextAz = SmoothedChannel.NormalizeAngle360(_azimuthChannel.Current + (degPerSec * dtSeconds));
             _azimuthChannel.Snap(nextAz, isCircularAngle: true);
             return true;
         }
 
-        return _azimuthChannel.Step(dtSeconds, isCircularAngle: true);
+        return _azimuthChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: 0.75);
     }
 
     private void OnThemeChanged(UiThemeMode _)
@@ -225,8 +237,8 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
             {
                 double ang = ((displayHubAz + b.Off) % 360.0 + 360.0) % 360.0;
                 double rad = ang * Math.PI / 180.0;
-                double lx = cx + (36.0 * Math.Sin(rad)) + (b.Off == 0.0 && Math.Abs(Math.Sin(rad)) < 0.2 ? 12.0 : 0.0);
-                double ly = cy - (36.0 * Math.Cos(rad));
+                double lx = cx + (29.0 * Math.Sin(rad));
+                double ly = cy - (29.0 * Math.Cos(rad));
 
                 dc.PushTransform(new TranslateTransform(cx, cy));
                 dc.PushTransform(new RotateTransform(ang));
@@ -262,6 +274,7 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
     private SmoothedChannel _pitchChannel;
+    private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
     private bool _snapNext;
 
@@ -285,7 +298,8 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
-        _driver = new GaugeAnimationDriver(this, dt => !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false));
+        _driver = new GaugeAnimationDriver(this, dt =>
+            !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false, smoothTimeSeconds: _tickTracker.ComputeSmoothTime(0.38, 0.22, 1.8)));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Unloaded += (_, _) =>
         {
@@ -303,6 +317,7 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     {
         var ctl = (TurbineBladePitchDialControl)d;
         ctl._snapNext = true;
+        ctl._tickTracker.Reset();
         ctl._pitchChannel.Snap(ctl.PitchAngleDeg, isCircularAngle: false);
         ctl.InvalidateVisual();
     }
@@ -312,6 +327,7 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
         var ctl = (TurbineBladePitchDialControl)d;
         bool shouldSnap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         ctl._snapNext = false;
+        if (!shouldSnap) ctl._tickTracker.RecordUpdate();
         bool needsAnim = ctl._pitchChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: shouldSnap);
         ctl.InvalidateVisual();
         if (needsAnim) ctl._driver.EnsureRunning();

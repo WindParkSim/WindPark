@@ -156,6 +156,8 @@ public partial class TurbineVisualPopoutWindow : Window
         string unitDisplaySuffix = string.IsNullOrWhiteSpace(unit.CustomName) ? (preset?.DisplayName ?? unit.ModelId) : unit.CustomName!;
         WP_TURBINE_POPOUT_TAG_PREFIX.Text = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // ";
         WP_TURBINE_POPOUT_TAG_NAME.Text = unitDisplaySuffix;
+        WP_TURBINE_POPOUT_CURVE_TAG_PREFIX.Text = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // ";
+        WP_TURBINE_POPOUT_CURVE_TAG_NAME.Text = unitDisplaySuffix;
         WP_TURBINE_POPOUT_UNIT_TAG.Visibility = _kind == TurbinePopoutKind.PowerCurve ? Visibility.Collapsed : Visibility.Visible;
         WP_TURBINE_POPOUT_STATE_PILL.Text = unit.LotoLocked ? "LOTO" : unit.OperationalState.ToString();
         WP_TURBINE_POPOUT_STATE_PILL.Foreground = ScadaMainViewModel.GetStateBrush(unit.OperationalState);
