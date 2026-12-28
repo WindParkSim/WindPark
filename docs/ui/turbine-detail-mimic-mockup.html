@@ -786,6 +786,57 @@
     border-bottom: 1px solid var(--border-minor);
   }
 
+  /* Compact square instrument gauges in Status Readout rail (BL-166 Rev 3) */
+  .sq-gauge-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .sq-gauge-tile {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 3px 4px 3px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .sq-gauge-tile.comms-loss {
+    border: 1px dashed var(--amber-bar);
+  }
+  .sq-g-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    color: var(--secondary);
+    margin-bottom: 1px;
+  }
+  .sq-g-val {
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sq-g-val.comms-loss { color: var(--amber); }
+  .sq-g-sub {
+    font-family: "Consolas", monospace;
+    font-size: 8px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.15;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* Main Sub-Page Console Area */
   .console-shell {
     flex: 1;
@@ -934,6 +985,7 @@
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .hw-strip { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
   /* Maximized Interactive Orthographic / Switching Viewport */
@@ -1285,8 +1337,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 2)</div>
-      <div class="mockup-subtitle">Design gate for <code>BL-166</code>: state-focused <code>Status Readout</code> (Run Mode, RPM, Electrical, Wind, Position &amp; 4×3 switchyard-style lamp bank), Left (Yaw) / Right (Rotor &amp; Pitch) <code>Position</code> split, <code>COMMS_LOSS</code> masking (<code>BL-158</code>) &amp; <code>Local</code>/<code>Remote</code> readiness (<code>BL-161</code>).</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 3)</div>
+      <div class="mockup-subtitle">Design gate for <code>BL-166</code>: square instrument gauges &amp; LED power meter in <code>Status Readout</code> (RPM, Wind, Yaw Compass, Airfoil Pitch, Power, 4×3 Lamp Bank), renamed <code>ECS</code> tab with <code>Environmental Control System</code> hero row, Left/Right <code>Position</code> split &amp; <code>COMMS_LOSS</code> masking.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -1636,7 +1688,7 @@ const TABS = [
   { id: "switching",   label: "Switching",             key: "Ctrl+2" },
   { id: "power",       label: "Power & Aero",          key: "Ctrl+3" },
   { id: "position",    label: "Position",              key: "Ctrl+4" },
-  { id: "cooling",     label: "Cooling & Thermal",     key: "Ctrl+5" },
+  { id: "cooling",     label: "ECS",                   key: "Ctrl+5" },
   { id: "drivetrain",  label: "Drivetrain & Bearings", key: "Ctrl+6" },
   { id: "controllers", label: "Controllers",           key: "Ctrl+7" },
   { id: "maintenance", label: "Maintenance",           key: "Ctrl+8" },
@@ -5024,16 +5076,175 @@ function effectiveHoldingBrake(sc) {
 function effectiveLockPinned(sc) {
   return Boolean(sc.loto || (state.rotorLockPinned && sc.pwrRatio === 0 && !sc.commsLoss));
 }
+function buildMiniRadialGaugeSvg(val, maxVal, zoneVals, commsLoss) {
+  const cx = 50, cy = 38, r = 24.5;
+  const startDeg = -120, sweepDeg = 240;
+  const toXY = (rad, deg) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  };
+  const arcPath = (deg1, deg2, rad) => {
+    const [x1, y1] = toXY(rad, deg1);
+    const [x2, y2] = toXY(rad, deg2);
+    const large = Math.abs(deg2 - deg1) > 180 ? 1 : 0;
+    return `M ${x1.toFixed(1)},${y1.toFixed(1)} A ${rad} ${rad} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`;
+  };
+
+  if (commsLoss) {
+    return `<svg viewBox="0 0 100 60" style="width:100%;height:56px;display:block;">
+      <path d="${arcPath(startDeg, startDeg + sweepDeg, r)}" fill="none" stroke="var(--amber-bar)" stroke-width="4.5" stroke-dasharray="4 3" />
+      <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="var(--amber)">---</text>
+    </svg>`;
+  }
+
+  const ratio = Math.max(0, Math.min(1, val / Math.max(0.001, maxVal)));
+  const valDeg = startDeg + ratio * sweepDeg;
+  let ticks = "";
+  for (let i = 0; i <= 6; i++) {
+    const d = startDeg + (i / 6) * sweepDeg;
+    const [x1, y1] = toXY(r + 3.8, d);
+    const [x2, y2] = toXY(r + 6.5, d);
+    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--muted)" stroke-width="${i % 3 === 0 ? 1.1 : 0.7}" />`;
+  }
+  let zones = "";
+  if (Array.isArray(zoneVals) && zoneVals.length) {
+    zoneVals.forEach(z => {
+      if (z > 0 && z < maxVal) {
+        const zd = startDeg + (z / maxVal) * sweepDeg;
+        const [zx1, zy1] = toXY(r - 3.3, zd);
+        const [zx2, zy2] = toXY(r + 3.3, zd);
+        zones += `<line x1="${zx1.toFixed(1)}" y1="${zy1.toFixed(1)}" x2="${zx2.toFixed(1)}" y2="${zy2.toFixed(1)}" stroke="var(--secondary)" stroke-width="1" />`;
+      }
+    });
+  }
+  const activeArc = ratio > 0.005
+    ? `<path d="${arcPath(startDeg, valDeg, r)}" fill="none" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="butt" />`
+    : "";
+  const [nx, ny] = toXY(r - 3.8, valDeg);
+  const [l0x, l0y] = toXY(r - 2, startDeg);
+  const [l1x, l1y] = toXY(r - 2, startDeg + sweepDeg);
+
+  return `<svg viewBox="0 0 100 60" style="width:100%;height:56px;display:block;">
+    <path d="${arcPath(startDeg, startDeg + sweepDeg, r)}" fill="none" stroke="var(--border-grid)" stroke-width="4.5" />
+    ${ticks}
+    ${activeArc}
+    ${zones}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--text-bright)" stroke-width="1.6" stroke-linecap="round" />
+    <circle cx="${cx}" cy="${cy}" r="3" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.4" />
+    <text x="${(l0x - 4).toFixed(1)}" y="${(l0y + 10.5).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="7" fill="var(--muted)">0</text>
+    <text x="${(l1x + 4).toFixed(1)}" y="${(l1y + 10.5).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="7" fill="var(--muted)">${Math.round(maxVal)}</text>
+  </svg>`;
+}
+
+function buildMiniYawCompassSvg(sc, cmdYawDeg, commsLoss) {
+  const cx = 50, cy = 32, r = 21;
+  if (commsLoss) {
+    return `<svg viewBox="0 0 100 60" style="width:100%;height:56px;display:block;">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--amber-bar)" stroke-width="1.2" stroke-dasharray="4 3" />
+      <text x="${cx}" y="9" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" font-weight="700" fill="var(--amber)">N</text>
+      <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="var(--amber)">---</text>
+    </svg>`;
+  }
+  let ticks = "";
+  for (let deg = 0; deg < 360; deg += 30) {
+    const isCard = deg % 90 === 0;
+    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - (isCard ? 4 : 2.3))}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${isCard ? "var(--secondary)" : "var(--border-minor)"}" stroke-width="${isCard ? 1 : 0.7}" />`;
+  }
+  const windPip = `<g transform="translate(${cx},${cy}) rotate(${sc.windDir})">
+    <polygon points="0,${-(r + 1)} -3.5,${-(r + 6.5)} 3.5,${-(r + 6.5)}" fill="var(--wind-pip)" />
+  </g>`;
+  const cmdPip = (cmdYawDeg !== null && cmdYawDeg !== undefined)
+    ? `<g transform="translate(${cx},${cy}) rotate(${cmdYawDeg})">
+         <polygon points="0,${-(r - 4)} -2.8,${-(r - 0.5)} 2.8,${-(r - 0.5)}" fill="var(--accent)" />
+       </g>`
+    : "";
+  return `<svg viewBox="0 0 100 60" style="width:100%;height:56px;display:block;">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.1" />
+    <line x1="${cx}" y1="${cy - r + 4}" x2="${cx}" y2="${cy + r - 4}" stroke="var(--border-grid)" stroke-width="0.6" />
+    <line x1="${cx - r + 4}" y1="${cy}" x2="${cx + r - 4}" y2="${cy}" stroke="var(--border-grid)" stroke-width="0.6" />
+    ${ticks}
+    <text x="${cx}" y="8" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" font-weight="700" fill="var(--hdr-text)">N</text>
+    ${windPip}${cmdPip}
+    <g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
+      <polygon points="-3.8,-11 3.8,-11 2.8,5.5 -2.8,5.5" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.1" />
+      <line x1="-10.5" y1="-11" x2="10.5" y2="-11" stroke="var(--nominal)" stroke-width="2" />
+      <polygon points="0,-15.5 -2.5,-11 2.5,-11" fill="var(--nominal)" />
+    </g>
+    <circle cx="${cx}" cy="${cy}" r="2.2" fill="var(--recessed)" stroke="var(--nominal)" stroke-width="1" />
+  </svg>`;
+}
+
+function buildMiniPitchAirfoilSvg(pitchDeg, isFeathered, commsLoss) {
+  const px = 58, py = 36, r = 22;
+  if (commsLoss) {
+    return `<svg viewBox="0 0 100 60" style="width:100%;height:56px;display:block;">
+      <path d="M ${px},${py - r} A ${r} ${r} 0 0 1 ${px + r},${py}" fill="none" stroke="var(--amber-bar)" stroke-width="1.1" stroke-dasharray="3 2.5" />
+      <text x="${px + 6}" y="${py - 4}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="var(--amber)">---</text>
+    </svg>`;
+  }
+  const p = Math.max(0, Math.min(90, pitchDeg));
+  const aRad = (p - 90) * Math.PI / 180;
+  const ex = px + r * Math.cos(aRad);
+  const ey = py + r * Math.sin(aRad);
+  const strokeCol = isFeathered ? "var(--amber)" : "var(--accent)";
+  const fillCol = isFeathered ? "var(--amber-bg)" : "var(--accent-bg)";
+  const sector = p > 1
+    ? `<path d="M ${px},${py} L ${px},${py - r} A ${r} ${r} 0 0 1 ${ex.toFixed(1)},${ey.toFixed(1)} Z" fill="${fillCol}" opacity="0.72" />`
+    : "";
+  // Stylized blade airfoil cross-section: at 0 deg vertical (broadside to wind), at 90 deg horizontal (feathered edge-on into wind)
+  return `<svg viewBox="0 0 100 60" style="width:100%;height:56px;display:block;">
+    <g stroke="var(--muted)" stroke-width="0.95" opacity="0.72">
+      <line x1="7" y1="22" x2="27" y2="22" /><polyline points="24,19.8 27.5,22 24,24.2" fill="none" />
+      <line x1="5" y1="36" x2="29" y2="36" /><polyline points="26,33.8 29.5,36 26,38.2" fill="none" />
+      <line x1="7" y1="50" x2="27" y2="50" /><polyline points="24,47.8 27.5,50 24,52.2" fill="none" />
+    </g>
+    ${sector}
+    <path d="M ${px},${py - r} A ${r} ${r} 0 0 1 ${px + r},${py}" fill="none" stroke="var(--border)" stroke-width="1" />
+    <line x1="${px}" y1="${py}" x2="${px}" y2="${py - r - 2}" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="2 2" />
+    <line x1="${px}" y1="${py}" x2="${px + r + 2}" y2="${py}" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="2 2" />
+    <line x1="${(px + r * Math.cos(-45 * Math.PI / 180)).toFixed(1)}" y1="${(py + r * Math.sin(-45 * Math.PI / 180)).toFixed(1)}" x2="${(px + (r - 3.5) * Math.cos(-45 * Math.PI / 180)).toFixed(1)}" y2="${(py + (r - 3.5) * Math.sin(-45 * Math.PI / 180)).toFixed(1)}" stroke="var(--muted)" stroke-width="0.9" />
+    <text x="${px}" y="10" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" fill="var(--muted)">0°</text>
+    <text x="${px + r + 9}" y="${py + 2.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" fill="var(--muted)">90°</text>
+    <g transform="translate(${px},${py}) rotate(${p})">
+      <path d="M 0,-18 C 5.2,-12 4.8,3 0,18 C -2.8,5 -3.4,-11 0,-18 Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.5" />
+    </g>
+    <circle cx="${px}" cy="${py}" r="2.2" fill="var(--recessed)" stroke="${strokeCol}" stroke-width="1.1" />
+  </svg>`;
+}
+
+function buildMiniPowerMeterSvg(mw, ratedMw, maxBoostPct, commsLoss) {
+  const segs = 20;
+  const hasBoost = maxBoostPct > 100;
+  const maxScale = hasBoost ? ratedMw * 1.1 : ratedMw;
+  const filled = commsLoss ? 0 : Math.round(Math.max(0, Math.min(1, mw / Math.max(0.001, maxScale))) * segs);
+  let bars = "";
+  for (let i = 0; i < segs; i++) {
+    const x = 2 + i * 10.8;
+    const isOn = i < filled;
+    const fill = isOn ? "var(--accent)" : "var(--lamp-off-bg)";
+    const stroke = commsLoss ? "var(--amber-bar)" : (isOn ? "var(--accent)" : "var(--border-grid)");
+    bars += `<rect x="${x.toFixed(1)}" y="1" width="8.6" height="9.5" fill="${fill}" stroke="${stroke}" stroke-width="${commsLoss ? "0.6" : "0.7"}"${commsLoss ? ' stroke-dasharray="2 2"' : ""} />`;
+  }
+  const ratedX = hasBoost ? (2 + (ratedMw / maxScale) * (segs * 10.8) - 1.1) : (2 + segs * 10.8 - 2.2);
+  const ratedTick = hasBoost
+    ? `<line x1="${ratedX.toFixed(1)}" y1="0" x2="${ratedX.toFixed(1)}" y2="12" stroke="var(--secondary)" stroke-width="1" />`
+    : "";
+  return `<svg viewBox="0 0 220 19" style="width:100%;height:19px;display:block;margin:2px 0;">
+    ${bars}
+    ${ratedTick}
+    <text x="2" y="18" text-anchor="start" font-family="Consolas,monospace" font-size="6.6" fill="var(--muted)">0</text>
+    <text x="108" y="18" text-anchor="middle" font-family="Consolas,monospace" font-size="6.6" fill="var(--muted)">50%</text>
+    <text x="${hasBoost ? (ratedX - 2).toFixed(1) : "217"}" y="18" text-anchor="end" font-family="Consolas,monospace" font-size="6.5" fill="var(--muted)">100%</text>
+    ${hasBoost ? `<text x="218" y="18" text-anchor="end" font-family="Consolas,monospace" font-size="6.5" fill="var(--muted)">110</text>` : ""}
+  </svg>`;
+}
+
 function renderGaugeRail(m, sc) {
   const live = computeLive(m, sc);
   const st = state.settings;
   const cl = Boolean(sc.commsLoss);
   const isRemote = state.controlMode === "remote";
   const pwrPct = cl ? 0 : Math.round(Math.min(100, (live.mw / m.mw) * 100));
-  const rpmPct = cl ? 0 : Math.round(Math.min(100, (live.rpm / 16.0) * 100));
-  const windPct = cl ? 0 : Math.round(Math.min(100, (live.wind / m.cutOut) * 100));
-  const yawErrPct = cl ? 0 : Math.min(50, Math.abs(sc.yawErr) / 90 * 50);
-  const yawErrLeft = sc.yawErr < 0 ? (50 - yawErrPct) : 50;
   const brkTxt = effectiveHoldingBrake(sc);
   const isPinned = effectiveLockPinned(sc);
   const clTile = cl ? " comms-loss" : "";
@@ -5046,16 +5257,18 @@ function renderGaugeRail(m, sc) {
     : (sc.bannerCls === "loto" ? " loto"
     : (sc.bannerCls === "info" ? " remote"
     : (isRemote ? " remote" : " nominal")))));
-  const shaftTxt = cl ? "Shaft ---" : (isGeared(m) ? `Shaft ${Math.round(live.rpm * 98).toLocaleString("en-US")} RPM` : "Direct-Drive 1:1");
-  const pitchTxt = cl ? "---" : (state.pitchManualFeather ? "88.0°" : `${sc.pitch.toFixed(1)}°`);
-  const yawHdrTxt = cl ? "---" : `Yaw ${sc.yawAz}° (${sc.yawErr > 0 ? "+" : ""}${sc.yawErr.toFixed(1)}°)`;
+  const rpmMaxScale = Math.ceil(m.maxRpm * 1.15);
+  const shaftShort = cl ? "Shaft ---" : (isGeared(m) ? `Shaft ${Math.round(live.rpm * 98).toLocaleString("en-US")}` : "Direct 1:1");
+  const shownPitchNum = state.pitchManualFeather ? 88.0 : sc.pitch;
+  const cmdYawDeg = (!cl && sc.cmdYaw !== null) ? ((sc.cmdYaw + (sc.yawMode === "NORMAL" ? st.wakeDeg : 0) + 360) % 360) : null;
   const hubB1 = state.rotorAzimuthDeg % 360;
+  const yawReleased = sc.yawState === "Untwist" || sc.yawState === "Slewing" || sc.yawState === "Moving";
 
   const lamps = [
     { mn: "Bkr52",  st: cl ? "warn" : (sc.breaker === "CLOSED" ? "nominal" : "off"), tip: `MV/GIS Breaker 52: ${cl ? "COMMS LOSS" : sc.breaker}` },
     { mn: "RtrBrk", st: cl ? "warn" : (brkTxt === "E-BRAKE" ? "crit" : (brkTxt === "ENGAGED" ? "active" : "off")), tip: `Rotor Holding Brake: ${cl ? "COMMS LOSS" : brkTxt}` },
     { mn: "RtrPin", st: cl ? "warn" : (isPinned ? "warn" : "off"), tip: `Rotor Lock Pin: ${cl ? "COMMS LOSS" : (isPinned ? "ENGAGED" : "DISENGAGED")}` },
-    { mn: "YawBrk", st: cl ? "warn" : ((sc.yawState === "Untwist" || sc.yawState === "Slewing") ? "off" : "active"), tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : ((sc.yawState === "Untwist" || sc.yawState === "Slewing") ? "RELEASED" : "ENGAGED")}` },
+    { mn: "YawBrk", st: cl ? "warn" : (yawReleased ? "off" : "active"), tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : (yawReleased ? "RELEASED" : "ENGAGED")}` },
     { mn: "HiWnd",  st: (m.hwrt && st.hwrtEnabled) ? "active" : "off", tip: `High-Wind Ride-Through: ${m.hwrt ? (st.hwrtEnabled ? "ENABLED" : "OFF") : "NOT EQUIPPED"}` },
     { mn: "LoNois", st: st.nightLowNoise ? "active" : "off", tip: `Night Low-Noise Mode: ${st.nightLowNoise ? "ON" : "OFF"}` },
     { mn: "DeIce",  st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "active" : "off", tip: `Blade Anti-Ice Heaters: ${m.bladeIce ? st.antiIce : "NOT EQUIPPED"}` },
@@ -5078,58 +5291,52 @@ function renderGaugeRail(m, sc) {
       <span class="mono" style="font-size:8.5px;color:var(--muted);">PINNED</span>
     </div>
 
-    <div class="rail-group-label">Run Mode</div>
     <div class="gauge-tile${isRemote ? " remote-mode" : ""}${clTile}">
       <div class="g-top">
         <span class="g-lbl">RUN MODE</span>
         <span class="g-val mono${runModeCls}" style="font-size:9.5px;">${runModeLabel}</span>
       </div>
-      <div class="g-sub mono"><span class="${isRemote ? "remote" : "nominal"}" style="font-weight:700;color:${isRemote ? "var(--accent)" : "var(--nominal)"};">${isRemote ? "REMOTE • " + state.remoteGroupName : "LOCAL"}</span><span>Cap ${state.derateCapPct}%</span></div>
+      <div class="g-sub mono"><span style="font-weight:700;color:${isRemote ? "var(--accent)" : "var(--nominal)"};">${isRemote ? "REMOTE • " + state.remoteGroupName : "LOCAL"}</span><span>Cap ${state.derateCapPct}%</span></div>
     </div>
 
-    <div class="rail-group-label">Rotor / Shaft RPM</div>
-    <div class="gauge-tile${clTile}">
-      <div class="g-top"><span class="g-lbl">Rotor Speed</span><span class="g-val mono${clVal}">${cl ? "---" : live.rpm.toFixed(1) + " RPM"}</span></div>
-      <div class="g-bar"><div class="g-bar-fill" style="width:${rpmPct}%"></div></div>
-      <div class="g-sub mono"><span>${shaftTxt}</span><span>Pitch ${pitchTxt}</span></div>
-    </div>
-
-    <div class="rail-group-label">Electrical</div>
-    <div class="gauge-tile${clTile}">
-      <div class="g-top"><span class="g-lbl">Active Power</span><span class="g-val mono${clVal}" style="font-size:9.5px;">${cl ? "---" : live.mw.toFixed(2) + " / " + m.mw.toFixed(2) + " MW"}</span></div>
-      <div class="g-bar"><div class="g-bar-fill" style="width:${pwrPct}%"></div></div>
-      <div class="g-sub mono"><span>${cl ? "COMMS LOSS" : pwrPct + "% rated"}</span><span>Cap ${state.derateCapPct}%</span></div>
-    </div>
-    <div class="g-pair">
-      <div class="gauge-tile${clTile}">
-        <div class="g-lbl">Reactive Q</div>
-        <div class="g-val mono${clVal}" style="font-size:10px;">${cl ? "---" : (live.mvar >= 0 ? "+" : "") + live.mvar.toFixed(2) + " MVAr"}</div>
+    <div class="sq-gauge-grid">
+      <div class="sq-gauge-tile${clTile}">
+        <div class="sq-g-hdr"><span>ROTOR RPM</span></div>
+        ${buildMiniRadialGaugeSvg(live.rpm, rpmMaxScale, [], cl)}
+        <div class="sq-g-val${clVal}">${cl ? "---" : live.rpm.toFixed(1) + " RPM"}</div>
+        <div class="sq-g-sub">${shaftShort}</div>
       </div>
-      <div class="gauge-tile${clTile}">
-        <div class="g-lbl">Power Factor</div>
-        <div class="g-val mono${clVal}" style="font-size:10px;">${cl ? "---" : sc.pf.toFixed(3)}</div>
+      <div class="sq-gauge-tile${clTile}">
+        <div class="sq-g-hdr"><span>LOCAL WIND</span></div>
+        ${buildMiniRadialGaugeSvg(live.wind, 30, [m.cutIn, m.rated, m.cutOut], cl)}
+        <div class="sq-g-val${clVal}">${cl ? "---" : live.wind.toFixed(1) + " m/s"}</div>
+        <div class="sq-g-sub">${cl ? "Dir ---" : sc.windDir + "° · -" + sc.wakePct.toFixed(1) + "%"}</div>
       </div>
     </div>
 
-    <div class="rail-group-label">Wind</div>
-    <div class="gauge-tile${clTile}">
-      <div class="g-top"><span class="g-lbl">Local Wind</span><span class="g-val mono${clVal}" style="font-size:9.5px;">${cl ? "---" : live.wind.toFixed(1) + " m/s · " + sc.windDir + "°"}</span></div>
-      <div class="g-bar"><div class="g-bar-fill" style="width:${windPct}%"></div></div>
-      <div class="g-sub mono"><span>Rated ${m.rated.toFixed(1)} m/s</span><span>${cl ? "Wake ---" : "Wake -" + sc.wakePct.toFixed(1) + "%"}</span></div>
-    </div>
-
-    <div class="rail-group-label">Position</div>
-    <div class="gauge-tile${clTile}">
-      <div class="g-top"><span class="g-lbl">Yaw / Error</span><span class="g-val mono${clVal}" style="font-size:9.5px;">${yawHdrTxt}</span></div>
-      <div class="g-bar">
-        <div class="g-bar-center"></div>
-        <div class="g-bar-bi" style="left:${yawErrLeft.toFixed(1)}%;width:${yawErrPct.toFixed(1)}%;"></div>
+    <div class="sq-gauge-grid">
+      <div class="sq-gauge-tile${clTile}">
+        <div class="sq-g-hdr"><span>YAW POS</span></div>
+        ${buildMiniYawCompassSvg(sc, cmdYawDeg, cl)}
+        <div class="sq-g-val${clVal}">${cl ? "---" : sc.yawAz + "° (" + (sc.yawErr > 0 ? "+" : "") + sc.yawErr.toFixed(1) + "°)"}</div>
+        <div class="sq-g-sub">${cl ? "Twist ---" : "Twist " + (sc.twist > 0 ? "+" : "") + sc.twist.toFixed(2) + "t"}</div>
       </div>
-      <div class="g-sub mono"><span>${cl ? "Twist ---" : "Twist " + (sc.twist > 0 ? "+" : "") + sc.twist.toFixed(2) + "t"}</span><span>${cl ? "Hub B1 ---" : "Hub B1 " + hubB1 + "°"}</span></div>
+      <div class="sq-gauge-tile${clTile}">
+        <div class="sq-g-hdr"><span>BLADE PITCH</span></div>
+        ${buildMiniPitchAirfoilSvg(shownPitchNum, shownPitchNum >= 70, cl)}
+        <div class="sq-g-val${clVal}">${cl ? "---" : shownPitchNum.toFixed(1) + "°"}</div>
+        <div class="sq-g-sub">${cl ? "Hub B1 ---" : (shownPitchNum >= 70 ? "FEATHER · B1 " + hubB1 + "°" : "AUTO · B1 " + hubB1 + "°")}</div>
+      </div>
     </div>
 
-    <div class="rail-group-label">Modes &amp; Interlocks</div>
-    <div class="gauge-tile${clTile}" style="padding:4px 5px;">
+    <div class="gauge-tile${clTile}">
+      <div class="g-top"><span class="g-lbl" style="font-weight:700;">POWER</span><span class="g-val mono${clVal}" style="font-size:9.5px;">${cl ? "---" : live.mw.toFixed(2) + " / " + m.mw.toFixed(2) + " MW"}</span></div>
+      ${buildMiniPowerMeterSvg(live.mw, m.mw, m.maxBoostPct, cl)}
+      <div class="g-sub mono"><span>${cl ? "COMMS LOSS" : pwrPct + "% · Q " + (live.mvar >= 0 ? "+" : "") + live.mvar.toFixed(2)}</span><span>${cl ? "PF ---" : "PF " + sc.pf.toFixed(3)}</span></div>
+    </div>
+
+    <div class="rail-group-label" style="margin-top:1px;">Modes &amp; Interlocks</div>
+    <div class="gauge-tile${clTile}" style="padding:3px 4px;">
       <div class="lamp-grid">${lampHtml}</div>
     </div>
   `;
@@ -5234,6 +5441,7 @@ function wireViewport(key, vpId) {
           "Power & Aero": "power",
           "Position": "position",
           "Cooling & Thermal": "cooling",
+          "ECS": "cooling",
           "Drivetrain & Bearings": "drivetrain",
           "Switching": "switching",
           "Controllers": "controllers",
@@ -5550,10 +5758,52 @@ function renderSubpage(m, sc) {
         </div>
       </div>`;
   } else if (state.tab === "cooling") {
+    const cl = Boolean(sc.commsLoss);
+    const clCard = cl ? " comms-loss" : "";
+    const clCol = cl ? "color:var(--amber);" : "";
     const remoteLock = state.controlMode === "remote";
     const disR = (extra) => (remoteLock || extra) ? "disabled" : "";
     const rp = remoteLock ? `<span class="ctrl-group-pill">GROUP: ${state.remoteGroupName}</span>` : "";
+    const humVal = sc.genFire ? "18% RH" : (sc.ambC < 15 ? "68% RH" : "46% RH");
+    const iceVal = sc.ambC <= 2 ? "4.2%" : "0.0%";
+    const noiseVal = live.rpm <= 0.1 ? "42.0 dBA" : (st.nightLowNoise ? "94.2 dBA" : "101.6 dBA");
+    const airVal = sc.genFire ? "SMOKE ALARM" : (st.damper === "SMOKE_RECIRC" ? "RECIRC • 134 Pa" : "CLEAR • 118 Pa");
+    const airCol = cl ? "color:var(--amber);" : (sc.genFire ? "color:var(--red);" : "");
     html = `
+      <div class="card${clCard}" style="padding:8px 10px;">
+        <div class="card-head-row" style="margin-bottom:6px;">
+          <span class="card-header" style="font-size:10.5px;">ENVIRONMENTAL CONTROL SYSTEM</span>
+          <span class="mono" style="font-size:9.5px;color:var(--muted);">[${m.uid}-IO-NENV]</span>
+        </div>
+        <div class="grid-5">
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">NACELLE AMBIENT</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${cl ? "---" : sc.ambC.toFixed(1) + " °C"}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-NAC-AMB-TMP</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">NACELLE HUMIDITY</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${cl ? "---" : humVal}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-NAC-HUM</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">BLADE ICE</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${cl ? "---" : iceVal}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">Heaters: ${m.bladeIce ? (st.antiIce === "MANUAL_ON" ? "ACTIVE" : st.antiIce) : "PASSIVE"}</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">ACOUSTIC NOISE</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${cl ? "---" : noiseVal}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">Night Low-Noise: ${st.nightLowNoise ? "ON" : "OFF"}</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">AIR / SMOKE</div>
+            <div class="mono" style="font-size:11.5px;font-weight:700;margin-top:3px;${airCol}">${cl ? "---" : airVal}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-NAC-SMK / DP</div>
+          </div>
+        </div>
+      </div>
+
       <div class="card" style="padding:8px 10px;">
         <div class="card-head-row" style="margin-bottom:2px;">
           <div class="card-header" style="font-size:10.5px;">ELECTRO-THERMAL BLADE ANTI-ICING</div>${rp}
