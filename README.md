@@ -6,6 +6,7 @@
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/WindParkSim/WindPark?label=OpenSSF%20Scorecard&style=flat)](https://scorecard.dev/viewer/?uri=github.com/WindParkSim/WindPark)
 [![OpenSSF Best Practices](https://img.shields.io/cii/level/18374?label=OpenSSF%20Best%20Practices&style=flat)](https://www.bestpractices.dev/projects/18374)
 [![Build & Test](https://img.shields.io/github/actions/workflow/status/WindParkSim/WindPark/test-simulation.yml?branch=main&label=Build%20%26%20Test&style=flat)](https://github.com/WindParkSim/WindPark/actions/workflows/test-simulation.yml)
+[![Live-Verified in Awesome Games](https://img.shields.io/badge/Live_Verified-Awesome_Games-16a34a?style=flat&logo=github)](https://buttercannfly.github.io/awesome/games/)
 
 **Official Website:** **[https://windparksim.com/](https://windparksim.com/)** (Overview, Region Guides, Field Guide, [Changelog](https://windparksim.com/changelog.html), and [Downloads](https://windparksim.com/download.html))
 
