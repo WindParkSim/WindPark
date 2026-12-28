@@ -386,7 +386,7 @@ public sealed partial class TurbineMimicRenderer
             thirdCard: (194, 12, 118, 38, 278, 50, 332, 158), "ROTOR BRAKE", m.MechBrakeLabel, "Position", false,
             fourthCard: (324, 12, 118, 38, 382, 50, 372, 138), "RING GEN", m.GeneratorTempText, false,
             coolingCard: (564, 12, 138, 38, 586, 50, coolLeaderX, coolLeaderY), m.HasHighTempCooling ? "HT CHILLER" : "MARINE CHILLER",
-            sixthCard: (744, 168, 148, 40, 744, 188, 584, 190), "CONVERTER", m.ConverterLoadText, "Power & Aero", false, m.ConverterTrip,
+            sixthCard: (744, 168, 148, 40, 744, 188, 584, 190), "CONVERTER", m.ConverterLoadText, "Dynamics", false, m.ConverterTrip,
             yawDrive: (206, 310, 134, 40, 340, 326, cx - 42, 288),
             yawBrake: (544, 310, 134, 40, 568, 310, twR + 9, 272));
     }

@@ -17,7 +17,7 @@ namespace WindPark.UI.Tests;
 
 /// <summary>
 /// BL-138 Step 3D structural, behavioral, and visual capture tests covering the locked Wave 1
-/// 8-tab shell: Overview, Power &amp; Aero, Position (static N 0° yaw compass), Cooling &amp; Thermal,
+/// 8-tab shell: Overview, Switching, Dynamics, Position (static N 0° yaw compass), ECS,
 /// Drivetrain &amp; Bearings, BESS-matched Controllers, 2-card Maintenance, and Alarms.
 /// </summary>
 public sealed class TurbineDetailEightTabsTests
@@ -166,11 +166,11 @@ public sealed class TurbineDetailEightTabsTests
                         WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-tdet-switching-dark.png")),
                         "3E Switching Dark");
 
-                    // 2. Power & Aero
+                    // 2. Dynamics
                     vm.SelectedTabIndex = TurbineDetailViewModel.PowerTabIndex;
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(
                         WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-power-aero-dark.png")),
-                        "3D Power & Aero Dark");
+                        "3D Dynamics Dark");
 
                     // 3. Position (Holding — no turn arrow)
                     vm.SelectedTabIndex = TurbineDetailViewModel.PositionTabIndex;

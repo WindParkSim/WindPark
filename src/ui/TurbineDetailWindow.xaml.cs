@@ -73,7 +73,7 @@ public partial class TurbineDetailWindow : Window
         [
             ScadaWindowMenuBar.CreateActionItem("Overview", () => SelectTab(0), "ScadaIconTurbine", "Ctrl+1", ScadaMenuSelectionKind.RadioDot, isChecked: true),
             ScadaWindowMenuBar.CreateActionItem("Switching", () => SelectTab(1), "ScadaIconSwitchyard", "Ctrl+2", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Power & Aero", () => SelectTab(2), "ScadaIconChart", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Dynamics", () => SelectTab(2), "ScadaIconChart", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(3), "ScadaIconWake", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("ECS", () => SelectTab(4), "ScadaIconSettings", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(5), "ScadaIconController", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),

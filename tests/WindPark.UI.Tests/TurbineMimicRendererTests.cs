@@ -207,7 +207,7 @@ public sealed class TurbineMimicRendererTests
                 }
             }
 
-            Assert.Contains("Power & Aero", cardTargets);
+            Assert.Contains("Dynamics", cardTargets);
             Assert.Contains("Position", cardTargets);
             Assert.Contains("ECS", cardTargets);
             Assert.DoesNotContain("Cooling & Thermal", cardTargets);

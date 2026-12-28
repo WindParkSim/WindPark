@@ -137,7 +137,7 @@ public static class UiWalkthroughCatalog
                     "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / OFF, or a remote PLC reboot here. Always park a turbine before applying LOTO, and wait until crews clear the zone before removing it."),
                 new(
                     "WP_TDET_TABS",
-                    "Overview, Switching, Power, Position, ECS, Controllers, Maintenance & Alarms",
+                    "Overview, Switching, Dynamics, Position, ECS, Controllers, Maintenance & Alarms",
                     "Use these eight tabs to inspect the full-bleed 2D orthographic mimic, electrical one-line, power curve, yaw/rotor/pitch position controls, ECS & drivetrain CMS, Controllers (with Sensors links), Maintenance, and Alarms.")
             ]),
 

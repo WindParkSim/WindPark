@@ -18,7 +18,6 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     private SmoothedChannel _azimuthChannel;
     private SmoothedChannel _rpmChannel;
     private readonly GaugeAnimationDriver _driver;
-    private bool _snapNext;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineRotorHubDialControl),
@@ -71,9 +70,8 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineRotorHubDialControl)d;
-        ctl._snapNext = true;
-        ctl._azimuthChannel.Snap(ctl.HubAzimuthDeg, isCircularAngle: true);
-        ctl._rpmChannel.Snap(ctl.RotorRpm, isCircularAngle: false);
+        ctl._azimuthChannel.Reset();
+        ctl._rpmChannel.Reset();
         ctl.InvalidateVisual();
     }
 
@@ -81,8 +79,7 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     {
         var ctl = (TurbineRotorHubDialControl)d;
         double nextVal = (double)e.NewValue;
-        bool shouldSnap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
-        ctl._snapNext = false;
+        bool shouldSnap = !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
 
         if (ctl.RotorRpm > 0.05 && !shouldSnap)
         {
@@ -100,7 +97,7 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     private static void OnSpinStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineRotorHubDialControl)d;
-        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
+        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
         ctl._rpmChannel.SetTarget(ctl.RotorRpm, isCircularAngle: false, snapImmediately: snap);
         ctl.UpdateDriver();
         ctl.InvalidateVisual();
@@ -276,7 +273,6 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private SmoothedChannel _pitchChannel;
     private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
-    private bool _snapNext;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineBladePitchDialControl),
@@ -316,18 +312,16 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineBladePitchDialControl)d;
-        ctl._snapNext = true;
         ctl._tickTracker.Reset();
-        ctl._pitchChannel.Snap(ctl.PitchAngleDeg, isCircularAngle: false);
+        ctl._pitchChannel.Reset();
         ctl.InvalidateVisual();
     }
 
     private static void OnPitchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineBladePitchDialControl)d;
-        bool shouldSnap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        ctl._snapNext = false;
-        if (!shouldSnap) ctl._tickTracker.RecordUpdate();
+        bool shouldSnap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        if (!shouldSnap && ctl._pitchChannel.IsInitialized) ctl._tickTracker.RecordUpdate();
         bool needsAnim = ctl._pitchChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: shouldSnap);
         ctl.InvalidateVisual();
         if (needsAnim) ctl._driver.EnsureRunning();

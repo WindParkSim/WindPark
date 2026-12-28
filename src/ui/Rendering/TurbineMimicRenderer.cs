@@ -706,10 +706,10 @@ public sealed partial class TurbineMimicRenderer
             return;
         }
 
-        DrawMetricCard(c, cad, rotor.X, rotor.Y, rotor.W, rotor.H, "ROTOR", m.RpmText, "Power & Aero", onDrillDownTab,
+        DrawMetricCard(c, cad, rotor.X, rotor.Y, rotor.W, rotor.H, "ROTOR", m.RpmText, "Dynamics", onDrillDownTab,
             leader: (rotor.Lx1, rotor.Ly1, rotor.Lx2, rotor.Ly2));
 
-        DrawMetricCard(c, cad, pitch.X, pitch.Y, pitch.W, pitch.H, "PITCH", m.PitchLabel, "Power & Aero", onDrillDownTab,
+        DrawMetricCard(c, cad, pitch.X, pitch.Y, pitch.W, pitch.H, "PITCH", m.PitchLabel, "Dynamics", onDrillDownTab,
             leader: (pitch.Lx1, pitch.Ly1, pitch.Lx2, pitch.Ly2),
             dotColor: ResolvePitchDot(m, cad),
             valueColor: ResolvePitchColor(m, cad),

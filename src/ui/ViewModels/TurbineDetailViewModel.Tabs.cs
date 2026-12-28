@@ -62,6 +62,7 @@ public sealed partial class TurbineDetailViewModel
     private double _compassWindDirectionDeg;
     private double? _compassCommandedYawDeg;
     private double _compassCableTwistTurns;
+    private bool _compassIsUntwistRealigning;
     private string _compassTurnDirectionLegend = "";
     private Visibility _compassShowCommandedLegend = Visibility.Visible;
     private Visibility _compassShowTurnLegend = Visibility.Collapsed;
@@ -125,6 +126,7 @@ public sealed partial class TurbineDetailViewModel
     public double CompassWindDirectionDeg { get => _compassWindDirectionDeg; private set => SetProperty(ref _compassWindDirectionDeg, value); }
     public double? CompassCommandedYawDeg { get => _compassCommandedYawDeg; private set => SetProperty(ref _compassCommandedYawDeg, value); }
     public double CompassCableTwistTurns { get => _compassCableTwistTurns; private set => SetProperty(ref _compassCableTwistTurns, value); }
+    public bool CompassIsUntwistRealigning { get => _compassIsUntwistRealigning; private set => SetProperty(ref _compassIsUntwistRealigning, value); }
     public string CompassTurnDirectionLegend { get => _compassTurnDirectionLegend; private set => SetProperty(ref _compassTurnDirectionLegend, value); }
     public Visibility CompassShowCommandedLegend { get => _compassShowCommandedLegend; private set => SetProperty(ref _compassShowCommandedLegend, value); }
     public Visibility CompassShowTurnLegend { get => _compassShowTurnLegend; private set => SetProperty(ref _compassShowTurnLegend, value); }
@@ -238,7 +240,7 @@ public sealed partial class TurbineDetailViewModel
         {
             "OVERVIEW" => OverviewTabIndex,
             "SWITCHING" => SwitchingTabIndex,
-            "POWER & AERO" or "POWER" => PowerTabIndex,
+            "DYNAMICS" or "POWER & AERO" or "POWER" => PowerTabIndex,
             "POSITION" or "YAW" => PositionTabIndex,
             "ECS" or "COOLING & THERMAL" or "COOLING" or "THERMAL" or "DRIVETRAIN & BEARINGS" or "DRIVETRAIN" => EcsTabIndex,
             "CONTROLLERS" or "COMPONENTS" or "SENSORS" => ControllersTabIndex,
@@ -386,9 +388,16 @@ public sealed partial class TurbineDetailViewModel
         CompassWindDirectionDeg = windDir;
         CompassCommandedYawDeg = cmdYaw;
         CompassCableTwistTurns = tel.CableTwistTurns;
+        CompassIsUntwistRealigning = unit.YawUntwistRealigning;
         CompassShowCommandedLegend = cmdYaw.HasValue ? Visibility.Visible : Visibility.Collapsed;
 
-        int turnDir = TurbineYawCompassControl.ResolveTurnDirection(RailYawSystemStateText, tel.YawAngleDeg, cmdYaw, tel.CableTwistTurns);
+        int turnDir = TurbineYawCompassControl.ResolveTurnDirection(
+            RailYawSystemStateText,
+            tel.YawAngleDeg,
+            cmdYaw,
+            tel.CableTwistTurns,
+            unit.YawUntwistRealigning,
+            windDir);
         CompassShowTurnLegend = turnDir != 0 ? Visibility.Visible : Visibility.Collapsed;
         CompassTurnDirectionLegend = turnDir > 0 ? "↻ Yaw Right (CW)" : (turnDir < 0 ? "↺ Yaw Left (CCW)" : string.Empty);
 

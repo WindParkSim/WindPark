@@ -23,7 +23,6 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private SmoothedChannel _cmdYawChannel;
     private TickIntervalTracker _tickTracker;
     private readonly GaugeAnimationDriver _driver;
-    private bool _snapNext;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineYawCompassControl),
@@ -48,6 +47,10 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     public static readonly DependencyProperty CableTwistTurnsProperty = DependencyProperty.Register(
         nameof(CableTwistTurns), typeof(double), typeof(TurbineYawCompassControl),
         new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsUntwistRealigningProperty = DependencyProperty.Register(
+        nameof(IsUntwistRealigning), typeof(bool), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineYawCompassControl),
@@ -75,20 +78,18 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        ctl._snapNext = true;
         ctl._tickTracker.Reset();
-        ctl._yawChannel.Snap(ctl.YawAzimuthDeg, isCircularAngle: true);
-        ctl._windChannel.Snap(ctl.WindDirectionDeg, isCircularAngle: true);
-        if (ctl.CommandedYawDeg.HasValue) ctl._cmdYawChannel.Snap(ctl.CommandedYawDeg.Value, isCircularAngle: true);
-        else ctl._cmdYawChannel.Reset();
+        ctl._yawChannel.Reset();
+        ctl._windChannel.Reset();
+        ctl._cmdYawChannel.Reset();
         ctl.InvalidateVisual();
     }
 
     private static void OnYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        if (!snap) ctl._tickTracker.RecordUpdate();
+        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        if (!snap && ctl._yawChannel.IsInitialized) ctl._tickTracker.RecordUpdate();
         bool anim = ctl._yawChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();
@@ -97,8 +98,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static void OnWindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        ctl._snapNext = false;
+        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         bool anim = ctl._windChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();
@@ -114,7 +114,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
             ctl.InvalidateVisual();
             return;
         }
-        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         bool anim = ctl._cmdYawChannel.SetTarget(next.Value, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
         if (anim) ctl._driver.EnsureRunning();
@@ -130,7 +130,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private bool StepAnimation(double dtSeconds)
     {
         if (IsCommsLoss) return false;
-        double smoothTime = _tickTracker.ComputeSmoothTime(0.45, 0.25, 2.2);
+        double smoothTime = _tickTracker.ComputeSmoothTime(0.55, 0.25, 3.8);
         bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
         bool b = _windChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
         bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
@@ -165,6 +165,12 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     {
         get => (double)GetValue(CableTwistTurnsProperty);
         set => SetValue(CableTwistTurnsProperty, value);
+    }
+
+    public bool IsUntwistRealigning
+    {
+        get => (bool)GetValue(IsUntwistRealigningProperty);
+        set => SetValue(IsUntwistRealigningProperty, value);
     }
 
     public bool IsCommsLoss
@@ -277,7 +283,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         }
 
         // 3) Static curved turn-direction arrow — STRICTLY on Untwist or Moving
-        int turnDir = ResolveTurnDirection(YawSystemState, drawYaw, drawCmd, CableTwistTurns);
+        int turnDir = ResolveTurnDirection(YawSystemState, drawYaw, drawCmd, CableTwistTurns, IsUntwistRealigning, drawWind);
         if (turnDir != 0)
         {
             DrawTurnArrow(dc, cx, cy, drawYaw, turnDir > 0, p.AccentSteel);
@@ -290,10 +296,23 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         dc.Pop();
     }
 
-    public static int ResolveTurnDirection(string? yawSystemState, double yawAzimuthDeg, double? commandedYawDeg, double cableTwistTurns)
+    public static int ResolveTurnDirection(
+        string? yawSystemState,
+        double yawAzimuthDeg,
+        double? commandedYawDeg,
+        double cableTwistTurns,
+        bool isUntwistRealigning = false,
+        double? windDirectionDeg = null)
     {
         if (string.Equals(yawSystemState, "Untwist", StringComparison.OrdinalIgnoreCase))
         {
+            if ((isUntwistRealigning || Math.Abs(cableTwistTurns) < 0.005) && windDirectionDeg.HasValue)
+            {
+                double alignDelta = ((windDirectionDeg.Value - yawAzimuthDeg + 540.0) % 360.0) - 180.0;
+                if (alignDelta > 1.0) return 1;
+                if (alignDelta < -1.0) return -1;
+                return 0;
+            }
             return cableTwistTurns >= 0.0 ? -1 : 1; // CCW to unwind positive twist, CW for negative twist
         }
 

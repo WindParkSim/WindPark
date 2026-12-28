@@ -124,6 +124,19 @@ public sealed class TurbineGaugeSmoothingTests
     }
 
     [Fact]
+    public void ResolveTurnDirection_HandlesUntwistUnwindAndStage2Realign()
+    {
+        // Stage 1: unwind positive twist -> CCW (-1), negative twist -> CW (+1)
+        Assert.Equal(-1, TurbineYawCompassControl.ResolveTurnDirection("Untwist", 200.0, null, 2.0, isUntwistRealigning: false, windDirectionDeg: 240.0));
+        Assert.Equal(1, TurbineYawCompassControl.ResolveTurnDirection("Untwist", 200.0, null, -2.0, isUntwistRealigning: false, windDirectionDeg: 240.0));
+
+        // Stage 2: realign shortest arc from current yaw toward wind direction
+        Assert.Equal(1, TurbineYawCompassControl.ResolveTurnDirection("Untwist", 200.0, null, 0.0, isUntwistRealigning: true, windDirectionDeg: 240.0));
+        Assert.Equal(-1, TurbineYawCompassControl.ResolveTurnDirection("Untwist", 280.0, null, 0.0, isUntwistRealigning: true, windDirectionDeg: 240.0));
+        Assert.Equal(0, TurbineYawCompassControl.ResolveTurnDirection("Untwist", 240.0, null, 0.0, isUntwistRealigning: true, windDirectionDeg: 240.0));
+    }
+
+    [Fact]
     public void MenuItemRadioDot_UsesConcentricSiblingEllipses_AndCapturesCleanPreview()
     {
         string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
