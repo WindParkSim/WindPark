@@ -219,15 +219,15 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public const int SwitchingTabIndex = 1;
     public const int PowerTabIndex = 2;
     public const int PositionTabIndex = 3;
-    public const int CoolingTabIndex = 4;
-    public const int ThermalTabIndex = CoolingTabIndex;
-    public const int DrivetrainTabIndex = 5;
-    public const int ControllersTabIndex = 6;
+    public const int EcsTabIndex = 4;
+    public const int CoolingTabIndex = EcsTabIndex;
+    public const int ThermalTabIndex = EcsTabIndex;
+    public const int ControllersTabIndex = 5;
     public const int ComponentsTabIndex = ControllersTabIndex;
     public const int SensorsTabIndex = ControllersTabIndex;
-    public const int MaintenanceTabIndex = 7;
+    public const int MaintenanceTabIndex = 6;
     public const int WorkOrdersTabIndex = MaintenanceTabIndex;
-    public const int AlarmsTabIndex = 8;
+    public const int AlarmsTabIndex = 7;
 
     private ScadaSnapshot _lastSnapshot;
     private int _selectedTabIndex;
@@ -460,7 +460,9 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
+        _session.PlaybackStateChanged += OnPlaybackStateChanged;
         InitializeTabViews();
+        InitializeBl166Commands();
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
             WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
@@ -739,13 +741,40 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public Brush MaintenanceTabAlertBrush { get => _maintenanceTabAlertBrush; private set => SetProperty(ref _maintenanceTabAlertBrush, value); }
 
     private volatile bool _cleanedUp;
+    private int _lastKnownSpeedMultiplier = 1;
+
+    public bool IsSimulationPaused => _session.IsPaused;
+    public int SimulationSpeedMultiplier => Math.Max(1, _session.SpeedMultiplier);
 
     public void Cleanup()
     {
         _cleanedUp = true;
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
+        _session.PlaybackStateChanged -= OnPlaybackStateChanged;
         _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        if (_cleanedUp) return;
+        var disp = _ownerDispatcher;
+        if (disp is not null && !disp.CheckAccess())
+        {
+            disp.BeginInvoke(() =>
+            {
+                if (!_cleanedUp)
+                {
+                    _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
+                    OnPropertyChanged(nameof(IsSimulationPaused));
+                    OnPropertyChanged(nameof(SimulationSpeedMultiplier));
+                }
+            });
+            return;
+        }
+        _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
+        OnPropertyChanged(nameof(IsSimulationPaused));
+        OnPropertyChanged(nameof(SimulationSpeedMultiplier));
     }
 
     private void OnActionButtonStatesChanged()

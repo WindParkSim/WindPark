@@ -59,8 +59,16 @@ public sealed class TurbineDetailChromeAndRailTests
                     var menuBar = Assert.IsType<ScadaWindowMenuBar>(win.FindName("WP_TDET_MENUBAR"));
                     var statusBar = Assert.IsType<ScadaStatusBar>(win.FindName("WP_TDET_STATUS_BAR"));
                     Assert.Equal(48.0, statusBar.Height);
-                    Assert.NotNull(win.FindName("WP_TDET_LAST_SERVICE"));
-                    Assert.NotNull(win.FindName("WP_TDET_RAIL_YAW_STATE"));
+                    Assert.NotNull(win.FindName("WP_TDET_RAIL_RUN_MODE"));
+                    Assert.NotNull(win.FindName("WP_TDET_ANNUNCIATOR"));
+                    Assert.NotNull(win.FindName("WP_TDET_LAMP_TEST_BTN"));
+                    Assert.Null(win.FindName("WP_TDET_LAST_SERVICE"));
+                    Assert.Null(win.FindName("WP_TDET_RAIL_YAW_STATE"));
+
+                    // Quiet footer (no DispatchStatus message text).
+                    var footer = Assert.IsType<Border>(win.FindName("WP_TDET_FOOTER"));
+                    var footerGrid = Assert.IsType<Grid>(footer.Child);
+                    Assert.Empty(footerGrid.Children.OfType<TextBlock>());
 
                     // Menu structure: _File, _View, _Settings, _Help
                     var topMenus = menuBar.Items.OfType<MenuItem>().ToList();
@@ -72,16 +80,17 @@ public sealed class TurbineDetailChromeAndRailTests
                     var renameItem = Assert.Single(fileMenu.Items.OfType<MenuItem>(), m => (string)m.Header == "Rename Turbine...");
                     Assert.Equal("F2", renameItem.InputGestureText);
 
-                    // 9 RadioDot tab switchers inside _View stay synced with SelectTab.
+                    // 8 RadioDot tab switchers inside _View stay synced with SelectTab.
                     var tabSwitchItems = viewMenu.Items.OfType<MenuItem>()
                         .Where(m => ScadaMenu.GetSelectionKind(m) == ScadaMenuSelectionKind.RadioDot && m.InputGestureText.StartsWith("Ctrl+", StringComparison.Ordinal))
                         .ToList();
-                    Assert.Equal(9, tabSwitchItems.Count);
+                    Assert.Equal(8, tabSwitchItems.Count);
+                    Assert.Equal("ECS", (string)tabSwitchItems[4].Header);
                     win.SelectTab(3);
                     Assert.True(tabSwitchItems[3].IsChecked);
                     Assert.False(tabSwitchItems[0].IsChecked);
 
-                    // All 6 1-level non-LOTO submenus inside _Settings.
+                    // All 7 1-level non-LOTO submenus inside _Settings (including Pitch Profile).
                     string[] expectedSubmenus =
                     [
                         "Environmental & Acoustic",
@@ -89,7 +98,8 @@ public sealed class TurbineDetailChromeAndRailTests
                         "Nacelle Ventilation & HVAC",
                         "Reactive Power & STATCOM",
                         "High-Wind Operation",
-                        "Wake Steering Offset"
+                        "Wake Steering Offset",
+                        "Pitch Profile"
                     ];
                     var submenuHeaders = settingsMenu.Items.OfType<MenuItem>()
                         .Where(m => m.Items.Count > 0)
@@ -99,6 +109,10 @@ public sealed class TurbineDetailChromeAndRailTests
                     {
                         Assert.Contains(expected, submenuHeaders);
                     }
+                    var wakeSub = settingsMenu.Items.OfType<MenuItem>().Single(m => (string)m.Header == "Wake Steering Offset");
+                    Assert.Equal(7, wakeSub.Items.OfType<MenuItem>().Count());
+                    var pitchSub = settingsMenu.Items.OfType<MenuItem>().Single(m => (string)m.Header == "Pitch Profile");
+                    Assert.Equal(7, pitchSub.Items.OfType<MenuItem>().Count());
 
                     // All walkthrough targets resolve cleanly.
                     var wt = UiWalkthroughCatalog.FindBySurfaceId(UiWalkthroughCatalog.TurbineDetailSurfaceId);
@@ -196,10 +210,45 @@ public sealed class TurbineDetailChromeAndRailTests
                     var hotRtb = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("03-overheat-dark.png"));
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(hotRtb, "TurbineDetail 3C Overheat Dark");
 
-                    // 4. WinCC Light theme (Nominal)
+                    // 4. COMMS_LOSS neutral masking: all 20 IEC 60073 lamps OFF, '---' gauges; Lamp Test illuminates all 20.
+                    Assert.Equal(10, vm.UnitAnnunciatorRows.Count);
+                    var clUnit = baseUnit with { PlcHeartbeatOk = false, HighWindOperationMode = HighWindOperationMode.HIGH_WIND_RIDE_THROUGH };
+                    var clSnap = baseSnap with
+                    {
+                        TurbineFleet = baseSnap.TurbineFleet with { Turbines = [clUnit, .. baseSnap.TurbineFleet.Turbines.Skip(1)] }
+                    };
+                    vm.ApplySnapshot(clSnap);
+                    Assert.True(vm.IsRailCommsLoss);
+                    Assert.Equal("---", vm.RailRotorRpmText);
+                    Assert.Equal("---", vm.RailLocalWindText);
+                    Assert.Equal("---", vm.RailActivePowerText);
+                    Assert.All(vm.UnitAnnunciatorRows, r =>
+                    {
+                        Assert.EndsWith(": COMMS LOSS", r.LeftToolTip);
+                        Assert.EndsWith(": COMMS LOSS", r.RightToolTip);
+                    });
+                    vm.IsLampTestActive = true;
+                    Assert.All(vm.UnitAnnunciatorRows, r =>
+                    {
+                        Assert.EndsWith(": LAMP TEST", r.LeftToolTip);
+                        Assert.EndsWith(": LAMP TEST", r.RightToolTip);
+                    });
+                    vm.IsLampTestActive = false;
+                    Assert.All(vm.UnitAnnunciatorRows, r => Assert.EndsWith(": COMMS LOSS", r.LeftToolTip));
+
+                    // 5. WinCC Light theme (Nominal, dark-neutral annunciator faceplate)
                     ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
                     vm.ApplySnapshot(baseSnap);
                     WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("04-nominal-light.png"));
+
+                    // 6. BL-166 zero-scroll rail regression check at 1280x800
+                    win.Width = 1280;
+                    win.Height = 800;
+                    win.UpdateLayout();
+                    var railBorder = Assert.IsType<Border>(win.FindName("WP_TDET_STATUS_RAIL"));
+                    var railScroll = Assert.IsType<ScrollViewer>(railBorder.Child);
+                    railScroll.UpdateLayout();
+                    Assert.True(railScroll.ScrollableHeight <= 0.5, $"Expected zero vertical scroll on STATUS READOUT rail at 1280x800, got ScrollableHeight={railScroll.ScrollableHeight:F1}px.");
                 }
                 finally
                 {

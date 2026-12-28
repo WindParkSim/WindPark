@@ -68,6 +68,10 @@ public sealed class ScadaThemePalette
     public required SolidColorBrush SoftDangerBg { get; init; }
     public required SolidColorBrush White { get; init; }
 
+    public required SolidColorBrush AnnunciatorBg { get; init; }
+    public required SolidColorBrush AnnunciatorText { get; init; }
+    public required SolidColorBrush AnnunciatorDivider { get; init; }
+
     public static ScadaThemePalette GraphiteDark { get; } = new()
     {
         BgChrome = Freeze(0x1B, 0x1F, 0x24),
@@ -128,7 +132,10 @@ public sealed class ScadaThemePalette
         ProceedBorder = Freeze(0xA8, 0x55, 0xF7),
         SoftDangerText = Freeze(0xFD, 0xA4, 0xAF),
         SoftDangerBg = Freeze(0x30, 0x16, 0x19),
-        White = Freeze(0xFF, 0xFF, 0xFF)
+        White = Freeze(0xFF, 0xFF, 0xFF),
+        AnnunciatorBg = Freeze(0x0E, 0x11, 0x14),
+        AnnunciatorText = Freeze(0xD5, 0xDC, 0xE3),
+        AnnunciatorDivider = Freeze(0x2C, 0x34, 0x3D)
     };
 
     public static ScadaThemePalette WinCcLight { get; } = new()
@@ -191,7 +198,10 @@ public sealed class ScadaThemePalette
         ProceedBorder = Freeze(0x7E, 0x22, 0xCE),
         SoftDangerText = Freeze(0xA6, 0x1B, 0x22),
         SoftDangerBg = Freeze(0xF8, 0xDF, 0xDF),
-        White = Freeze(0xFF, 0xFF, 0xFF)
+        White = Freeze(0xFF, 0xFF, 0xFF),
+        AnnunciatorBg = Freeze(0x2E, 0x35, 0x3E),
+        AnnunciatorText = Freeze(0xE5, 0xEB, 0xF1),
+        AnnunciatorDivider = Freeze(0x4A, 0x54, 0x60)
     };
 
     private static SolidColorBrush Freeze(byte r, byte g, byte b)

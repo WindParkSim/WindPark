@@ -51,41 +51,12 @@ public sealed class TurbineSwitchingRenderer
         canvas.Height = LogicalHeight;
         canvas.Background = cad.BgWell;
 
-        // Engineering grid
-        for (double x = 16; x < LogicalWidth; x += 16)
-        {
-            bool major = ((int)x % 64) == 0;
-            TurbineMimicRenderer.AddLine(canvas, x, 6, x, LogicalHeight - 6, major ? cad.GridMajor : cad.GridMinor, major ? 0.8 : 0.55);
-        }
-        for (double y = 16; y < LogicalHeight; y += 16)
-        {
-            bool major = ((int)y % 64) == 0;
-            TurbineMimicRenderer.AddLine(canvas, 6, y, LogicalWidth - 6, y, major ? cad.GridMajor : cad.GridMinor, major ? 0.8 : 0.55);
-        }
-        TurbineMimicRenderer.AddRect(canvas, 6, 6, LogicalWidth - 12, LogicalHeight - 12, null, cad.BorderMajor, 1.2);
-
         bool isDd = model.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         bool isDfig = model.Archetype == DrivetrainArchetype.GEARED_DFIG;
-        string archLabel = model.Archetype switch
-        {
-            DrivetrainArchetype.GEARED_DFIG => "TYPE 3 GEARED DFIG",
-            DrivetrainArchetype.GEARED_FULL_CONVERTER => "TYPE 4 GEARED FC",
-            _ => "TYPE 4 DIRECT-DRIVE"
-        };
 
         Brush busLv = model.GridConnected ? cad.AccentNom : (model.LotoLocked ? cad.AccentLoto : cad.CadDeenergized);
         Brush busMv = model.GroundSwitchClosed ? cad.AccentAmber : (model.IsolatorClosed ? (model.BreakerClosed ? cad.AccentNom : cad.AccentAmber) : cad.CadDeenergized);
         Brush genLine = model.GridConnected ? cad.AccentNom : cad.CadDeenergized;
-
-        // Header
-        TurbineMimicRenderer.AddText(canvas, 18, 26,
-            $"SWITCHING  |  {model.DisplayName.ToUpperInvariant()}  |  {archLabel}  |  {model.VoltageRatioLabel}",
-            cad.CadInk, 10.0, bold: true);
-        string statusRight = model.GridConnected
-            ? $"EXPORTING {model.ActivePowerText}"
-            : (model.LotoLocked ? "LOTO GROUNDED" : "ISOLATED / 0.00 MW");
-        Brush statusCol = model.GridConnected ? cad.AccentNom : (model.LotoLocked ? cad.AccentLoto : cad.AccentAmber);
-        TurbineMimicRenderer.AddText(canvas, 922, 26, statusRight, statusCol, 9.8, bold: true, align: "end");
 
         // Generator & Converter Topology
         if (isDfig)
@@ -208,15 +179,6 @@ public sealed class TurbineSwitchingRenderer
             TurbineMimicRenderer.AddText(canvas, 808, 168, model.FeederId, cad.CadSub, 9.2, bold: true);
             TurbineMimicRenderer.AddText(canvas, 808, 186, model.ActivePowerText, model.GridConnected ? cad.AccentNom : cad.CadDeenergized, 11.5, bold: true);
         }
-
-        // Compact legend (bottom-right)
-        TurbineMimicRenderer.AddRect(canvas, 704, 318, 218, 32, cad.CadBlockFill, cad.BorderMajor, 1.0);
-        TurbineMimicRenderer.AddCircle(canvas, 717, 334, 3.6, cad.AccentNom, cad.AccentNom, 0.4);
-        TurbineMimicRenderer.AddText(canvas, 724, 337, "LIVE", cad.CadSub, 7.4, bold: true);
-        TurbineMimicRenderer.AddCircle(canvas, 766, 334, 3.6, cad.AccentAmber, cad.AccentAmber, 0.4);
-        TurbineMimicRenderer.AddText(canvas, 773, 337, "OPEN/GND", cad.CadSub, 7.4, bold: true);
-        TurbineMimicRenderer.AddCircle(canvas, 840, 334, 3.6, cad.CadDeenergized, cad.CadDeenergized, 0.4);
-        TurbineMimicRenderer.AddText(canvas, 847, 337, "DEAD", cad.CadSub, 7.4, bold: true);
 
         return true;
     }

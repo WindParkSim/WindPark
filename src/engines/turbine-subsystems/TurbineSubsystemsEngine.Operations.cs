@@ -114,6 +114,160 @@ public sealed partial class TurbineSubsystemsEngine
 
         // Handle multi-tick pulsing-Red Unit SYS ARM re-arming sequence before LOTO/lockout early returns
         // (post-E-Stop units remain LOTO-locked until the operator explicitly removes LOTO after SYS ARM).
+        if (turbine.TransitionPhase == TurbineTransitionPhase.ROTOR_INDEXING)
+        {
+            double targetAz = NormalizeCompassDeg(turbine.TargetRotorHubAzimuthDeg ?? tel.RotorHubAzimuthDeg);
+            int remIdx = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            if (remIdx <= 0)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"rotor-idx-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_ROTOR_INDEX_COMPLETED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "ROTOR-103",
+                    Summary: $"{turbine.TurbineId}: Rotor hub indexed to {targetAz:F0}°. Holding brake engaged.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-BRAK",
+                        ["sensorSource"] = $"Rotor Hub Index Drive ({turbine.TurbineId}-IO-BRAK)"
+                    }));
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    "ACTION_BTN:TURBINE:ROTOR_INDEX:ACTIVE",
+                    CommandType.COMMAND_TURBINE_ROTOR_INDEX,
+                    ActionButtonKind.ONE_SHOT,
+                    turbine.TurbineId,
+                    $"{turbine.TurbineId.ToUpperInvariant()}:ROTOR_INDEX",
+                    ActuatorProgressState.COMPLETED,
+                    $"{turbine.TurbineId}: Rotor indexed to {targetAz:F0}°."));
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    TargetRotorHubAzimuthDeg = null,
+                    ParkedByOperator = true,
+                    BreakerClosed = false,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    ActivePowerMw = 0.0,
+                    ReactivePowerMvar = 0.0,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                    {
+                        RotorHubAzimuthDeg = Math.Round(targetAz, 1),
+                        PitchAngleDeg = turbine.ManualFeatherOverride ? 88.0 : tel.PitchAngleDeg
+                    }
+                };
+            }
+
+            double deltaAz = ((targetAz - tel.RotorHubAzimuthDeg + 540.0) % 360.0) - 180.0;
+            double midAz = NormalizeCompassDeg(tel.RotorHubAzimuthDeg + (deltaAz * 0.5));
+            return turbine with
+            {
+                TransitionTicksRemaining = remIdx,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
+                BreakerClosed = false,
+                WindExposureTier = exposureTier,
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
+                {
+                    RotorHubAzimuthDeg = Math.Round(midAz, 1),
+                    HoldingBrakeEngaged = false,
+                    PitchAngleDeg = turbine.ManualFeatherOverride ? 88.0 : tel.PitchAngleDeg
+                }
+            };
+        }
+
+        if (turbine.TransitionPhase == TurbineTransitionPhase.PITCH_EXERCISING)
+        {
+            int remEx = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            if (remEx >= 2)
+            {
+                return turbine with
+                {
+                    TransitionTicksRemaining = remEx,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    ActivePowerMw = 0.0,
+                    ReactivePowerMvar = 0.0,
+                    BreakerClosed = false,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                    {
+                        PitchAngleDeg = 44.0
+                    }
+                };
+            }
+            if (remEx == 1)
+            {
+                return turbine with
+                {
+                    TransitionTicksRemaining = remEx,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    ActivePowerMw = 0.0,
+                    ReactivePowerMvar = 0.0,
+                    BreakerClosed = false,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                    {
+                        PitchAngleDeg = 0.0
+                    }
+                };
+            }
+
+            double nextExDelta = internalState.PitchSealSeepageRate > 0.0
+                ? Math.Round(Math.Min(tel.BladePitchDeltaDeg >= 2.95 ? tel.BladePitchDeltaDeg : 2.95, tel.BladePitchDeltaDeg + 0.25), 2)
+                : Math.Round(Math.Max(0.15, tel.BladePitchDeltaDeg - 0.08), 2);
+            events.Add(new EventEnvelope(
+                EventId: $"pitch-ex-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_PITCH_EXERCISE_COMPLETED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "PITCH-105",
+                Summary: $"{turbine.TurbineId}: Full-stroke pitch exercise complete (88° -> 0° -> 88°). Asymmetry {nextExDelta:F2}°, reserve {tel.PitchReservePct:F0}%.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
+                    ["sensorId"] = $"{turbine.TurbineId}-PITCH-ASYM",
+                    ["sensorSource"] = $"Hub Pitch PLC ({turbine.TurbineId}-PLC-PTCH)"
+                }));
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick,
+                EngineId.TURBINE_SUBSYSTEMS,
+                "ACTION_BTN:TURBINE:PITCH_EXERCISE",
+                CommandType.COMMAND_TURBINE_PITCH_EXERCISE,
+                ActionButtonKind.ONE_SHOT,
+                turbine.TurbineId,
+                $"{turbine.TurbineId.ToUpperInvariant()}:PITCH_EXERCISE",
+                ActuatorProgressState.COMPLETED,
+                $"{turbine.TurbineId}: Pitch exercise complete."));
+            return turbine with
+            {
+                TransitionPhase = TurbineTransitionPhase.NONE,
+                TransitionTicksRemaining = 0,
+                TransitionTotalTicks = 0,
+                ParkedByOperator = true,
+                BreakerClosed = false,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
+                WindExposureTier = exposureTier,
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                {
+                    PitchAngleDeg = 88.0,
+                    BladePitchDeltaDeg = nextExDelta
+                }
+            };
+        }
+
         if (turbine.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
         {
             int remArm = Math.Max(0, turbine.TransitionTicksRemaining - 1);
@@ -281,10 +435,11 @@ public sealed partial class TurbineSubsystemsEngine
             int totalPitch = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
             int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
             double progress = Math.Clamp(1.0 - (rem / (double)totalPitch), 0.0, 1.0);
-            double pitchVal = Math.Round(Math.Clamp(Math.Max(tel.PitchAngleDeg, 20.0 + (56.0 * progress)), 20.0, 76.0), 1);
+            int stepsLeft = rem + 1;
+            double startPitch = Math.Clamp(tel.PitchAngleDeg, 0.0, 76.0);
+            double pitchVal = Math.Round(Math.Clamp(startPitch + ((76.0 - startPitch) / stepsLeft), startPitch, 76.0), 1);
 
             double handoffRpm = Math.Min(tel.RotorRpm, 2.2);
-            int stepsLeft = rem + 1;
             double nextRpm = tel.RotorRpm <= 0.1
                 ? 0.0
                 : (tel.RotorRpm <= handoffRpm
@@ -912,7 +1067,8 @@ public sealed partial class TurbineSubsystemsEngine
                 : TurbineOperationalState.PITCH_TO_FEATHER;
             var stoppedTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
             {
-                HeatersActive = parkedHtr.Engaged
+                HeatersActive = parkedHtr.Engaged,
+                PitchAngleDeg = turbine.ManualFeatherOverride ? 88.0 : tel.PitchAngleDeg
             };
             if (stoppedOpState != TurbineOperationalState.FAULT_TRIP)
             {
@@ -1948,6 +2104,12 @@ public sealed partial class TurbineSubsystemsEngine
             Math.Max(tel.BladePitchDeltaDeg, 0.15 + (wind.LocalTurbulenceRatio * 0.45)) + (internalState.PitchSealSeepageRate * 0.15 * stepMinutes),
             0.15,
             10.0), 2);
+        // Hybrid Option A sensors / Option B mechanical coupling: blade pitch imbalance feeds into drivetrain/tower vibration & root strain.
+        double pitchImbalanceExcess = Math.Max(0.0, nextBladePitchDelta - 0.6);
+        if (!nextCatastrophic && pitchImbalanceExcess > 0.0)
+        {
+            gearVibMmS = Math.Round(gearVibMmS + (pitchImbalanceExcess * 0.45), 2);
+        }
         bool nextPitchLockout = turbine.PitchLockoutActive;
 
         if (prevPitchReserve > 75.0 && nextPitchReserve <= 75.0)
@@ -2023,9 +2185,14 @@ public sealed partial class TurbineSubsystemsEngine
         double statcomConvThermalC = Math.Abs(nextReactiveMvar) * 2.4;
         double nextConvTempWithQ = Math.Round(nextConvTempC + statcomConvThermalC, 1);
 
+        double nextHubAzimuthDeg = rotorRpm > 0.05
+            ? Math.Round(NormalizeCompassDeg(tel.RotorHubAzimuthDeg + (rotorRpm * 6.0 * stepMinutes * 0.37)), 1)
+            : NormalizeCompassDeg(tel.RotorHubAzimuthDeg);
+
         var nextTel = tel with
         {
             RotorRpm = rotorRpm,
+            RotorHubAzimuthDeg = nextHubAzimuthDeg,
             PitchAngleDeg = pitchDeg,
             LeadingEdgeErosionPct = Math.Round(nextLeadingEdgeErosion, 2),
             GearboxOilLevelPct = Math.Round(nextOilPct, 3),
@@ -2044,7 +2211,7 @@ public sealed partial class TurbineSubsystemsEngine
             YawAngleDeg = yawStep.NextYawAngleDeg,
             YawErrorDeg = yawStep.NextYawErrorDeg,
             CableTwistTurns = nextCableTwist,
-            TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045) + hwrtTowerVibExtra, 2),
+            TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045) + hwrtTowerVibExtra + (pitchImbalanceExcess * 0.35), 2),
             YawWearPct = Math.Round(nextYawWear, 2),
             SmokeDetected = nextSmoke,
             ConverterTempC = nextConvTempWithQ,
@@ -2065,7 +2232,7 @@ public sealed partial class TurbineSubsystemsEngine
             LubeFilterDeltaPBar = nextLubeFilterDpBar,
             BladePitchDeltaDeg = nextBladePitchDelta,
             PitchReservePct = nextPitchReserve,
-            BladeRootStrainUe = Math.Round(240.0 + (loadRatio * 640.0) + (nextIcePct * 11.5) + (nextLeadingEdgeErosion * 4.2) + (internalState.SubsurfaceDelaminationLatent ? 420.0 : 0.0) + (wind.LocalTurbulenceRatio * 220.0), 0),
+            BladeRootStrainUe = Math.Round(240.0 + (loadRatio * 640.0) + (nextIcePct * 11.5) + (nextLeadingEdgeErosion * 4.2) + (internalState.SubsurfaceDelaminationLatent ? 420.0 : 0.0) + (wind.LocalTurbulenceRatio * 220.0) + (pitchImbalanceExcess * 95.0), 0),
             LightningStrikeCount = tel.LightningStrikeCount,
             IntakeFilterDeltaPPa = nextIntakeDpPa
         };

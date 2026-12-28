@@ -148,8 +148,19 @@
                                    FontSize="11.5"
                                    Foreground="{DynamicResource ScadaTextBrush}"
                                    Margin="0,0,0,6" />
-                        <controls:TurbinePowerCurveControl x:Name="WP_TURBINE_POPOUT_CURVE_CONTROL"
-                                                           Grid.Row="1" />
+                        <Grid Grid.Row="1">
+                            <controls:TurbinePowerCurveControl x:Name="WP_TURBINE_POPOUT_CURVE_CONTROL" />
+                            <Border x:Name="WP_TURBINE_POPOUT_CURVE_UNIT_TAG"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Margin="52,5,0,0"
+                                    Background="Transparent"
+                                    IsHitTestVisible="False">
+                                <TextBlock FontSize="13" FontWeight="Bold">
+                                    <Run x:Name="WP_TURBINE_POPOUT_CURVE_TAG_PREFIX" Foreground="{DynamicResource ScadaSteelAccentBrush}" Text="TURBINE TUR-001 // " /><Run x:Name="WP_TURBINE_POPOUT_CURVE_TAG_NAME" Foreground="{DynamicResource ScadaTextBrush}" Text="MODEL" />
+                                </TextBlock>
+                            </Border>
+                        </Grid>
                         <TextBlock x:Name="WP_TURBINE_POPOUT_CURVE_FOOTER"
                                    Grid.Row="2"
                                    FontFamily="Consolas"
@@ -167,6 +178,20 @@
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                Visibility="Collapsed" />
+
+                    <!-- MINIMAL PINNED UPPER-LEFT UNIT IDENTIFIER (BL-166 Rev 13) -->
+                    <Border x:Name="WP_TURBINE_POPOUT_UNIT_TAG"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Margin="14,10,0,0"
+                            Padding="0"
+                            Background="Transparent"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed">
+                        <TextBlock FontSize="13" FontWeight="Bold">
+                            <Run x:Name="WP_TURBINE_POPOUT_TAG_PREFIX" Foreground="{DynamicResource ScadaSteelAccentBrush}" Text="TURBINE TUR-001 // " /><Run x:Name="WP_TURBINE_POPOUT_TAG_NAME" Foreground="{DynamicResource ScadaTextBrush}" Text="MODEL" />
+                        </TextBlock>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>

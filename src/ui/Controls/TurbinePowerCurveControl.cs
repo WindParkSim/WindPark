@@ -163,7 +163,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
 
         const double padLeft = 46;
         const double padRight = 16;
-        const double padTop = 18;
+        const double padTop = 28;
         const double padBottom = 26;
         double plotW = Math.Max(40, w - padLeft - padRight);
         double plotH = Math.Max(30, h - padTop - padBottom);

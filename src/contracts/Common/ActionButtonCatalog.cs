@@ -210,6 +210,26 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 $"{scope}:PITCH"),
 
+            CommandType.SET_TURBINE_ROTOR_LOCK_PIN => new(
+                $"ACTION_BTN:TURBINE:ROTOR_PIN:{(string.Equals(GetParam("engaged"), "true", StringComparison.OrdinalIgnoreCase) ? "ENGAGE" : "RELEASE")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ROTOR_PIN"),
+
+            CommandType.COMMAND_TURBINE_ROTOR_INDEX => new(
+                $"ACTION_BTN:TURBINE:ROTOR_INDEX:{ResolveRotorIndexToken(GetParam("mode"), GetParam("angleDeg"))}",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:ROTOR_INDEX"),
+
+            CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER => new(
+                $"ACTION_BTN:TURBINE:PITCH_MODE:{(string.Equals(GetParam("enabled"), "true", StringComparison.OrdinalIgnoreCase) ? "MANUAL_FEATHER" : "AUTO")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:PITCH_MODE"),
+
+            CommandType.COMMAND_TURBINE_PITCH_EXERCISE => new(
+                "ACTION_BTN:TURBINE:PITCH_EXERCISE",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:PITCH_EXERCISE"),
+
             CommandType.SET_TURBINE_BLADE_HEATER_MODE => new(
                 $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:BLADE_HEATER" : "ACTION_BTN:TURBINE:BLADE_HEATER")}:{SanitizeToken(GetParam("mode", "bladeHeaterMode"), "AUTO")}",
                 ActionButtonKind.STATEFUL,
@@ -469,6 +489,17 @@ public static class ActionButtonCatalog
         }
 
         return resolved;
+    }
+
+    private static string ResolveRotorIndexToken(string? mode, string? angleDeg)
+    {
+        bool isJog = string.Equals(mode, "JOG", StringComparison.OrdinalIgnoreCase);
+        if (double.TryParse(angleDeg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double deg))
+        {
+            int rounded = (int)Math.Round(Math.Abs(deg));
+            return isJog ? $"JOG_{rounded}" : $"ABS_{rounded}";
+        }
+        return isJog ? "JOG_15" : "ABS_0";
     }
 
     private static string NormalizePercentToken(string? raw)

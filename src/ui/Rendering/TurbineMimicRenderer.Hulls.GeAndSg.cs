@@ -95,10 +95,10 @@ public sealed partial class TurbineMimicRenderer
         DrawNineStandardCards(c, m, cad, showCards, onTab,
             rotor: (24, 118, 120, 38, 144, 148, 258, 196),
             pitch: (24, 242, 128, 38, 152, 252, 286, 224),
-            thirdCard: (344, 18, 114, 40, 392, 58, 392, 168), "ROTOR BRAKE", m.MechBrakeLabel, "Drivetrain & Bearings", false,
+            thirdCard: (344, 18, 114, 40, 392, 58, 392, 168), "ROTOR BRAKE", m.MechBrakeLabel, "Position", false,
             fourthCard: (470, 18, 114, 40, 496, 58, 470, 154), "RING GEN", m.GeneratorTempText, false,
             coolingCard: (724, 52, 148, 40, 724, 72, coolLeaderX, coolLeaderY), m.HasHighTempCooling ? "HT COOLER" : "ROOF COOLER",
-            sixthCard: (724, 134, 148, 40, 724, 156, 610, 174), "CONVERTER", m.ConverterLoadText, "Power & Aero", false, m.ConverterTrip,
+            sixthCard: (724, 134, 148, 40, 724, 156, 610, 174), "CONVERTER", m.ConverterLoadText, "Dynamics", false, m.ConverterTrip,
             yawDrive: (176, 310, 134, 40, 310, 324, cx - 35, 298),
             yawBrake: (524, 310, 134, 40, 548, 310, twR + 6, 276));
     }
@@ -179,10 +179,10 @@ public sealed partial class TurbineMimicRenderer
         DrawNineStandardCards(c, m, cad, showCards, onTab,
             rotor: (24, 118, 120, 38, 144, 148, 282, 178),
             pitch: (24, 236, 128, 38, 152, 246, 306, 206),
-            thirdCard: (176, 18, 118, 40, 272, 58, 368, 146), "ROTOR BRAKE", m.MechBrakeLabel, "Drivetrain & Bearings", false,
+            thirdCard: (176, 18, 118, 40, 272, 58, 368, 146), "ROTOR BRAKE", m.MechBrakeLabel, "Position", false,
             fourthCard: (342, 18, 118, 40, 406, 58, 406, 100), "RING GEN", m.GeneratorTempText, false,
             coolingCard: (578, 18, 144, 40, 604, 58, coolLeaderX, coolLeaderY), m.HasHighTempCooling ? "HT COOLER" : "ROOF COOLER",
-            sixthCard: (724, 134, 148, 40, 724, 158, 578, 174), "CONVERTER", m.ConverterLoadText, "Power & Aero", false, m.ConverterTrip,
+            sixthCard: (724, 134, 148, 40, 724, 158, 578, 174), "CONVERTER", m.ConverterLoadText, "Dynamics", false, m.ConverterTrip,
             yawDrive: (212, 310, 134, 40, 346, 326, cx - 42, 294),
             yawBrake: (574, 310, 134, 40, 598, 310, twR + 6, 276));
     }
@@ -275,10 +275,10 @@ public sealed partial class TurbineMimicRenderer
         DrawNineStandardCards(c, m, cad, showCards, onTab,
             rotor: (24, 114, 118, 38, 142, 146, 244, 186),
             pitch: (24, 240, 128, 38, 152, 248, 280, 216),
-            thirdCard: (354, 12, 110, 38, 422, 50, 474, 174), "GEARBOX", m.GearboxTempText, "Drivetrain & Bearings", m.GearboxTrip,
+            thirdCard: (354, 12, 110, 38, 422, 50, 474, 174), "GEARBOX", m.GearboxTempText, "ECS", m.GearboxTrip,
             fourthCard: (476, 12, 114, 38, 522, 50, 506, 176), "HSS BRAKE", m.MechBrakeLabel, true,
             coolingCard: (602, 12, 132, 38, 608, 50, coolLeaderX, coolLeaderY), m.HasHighTempCooling ? "HT AUX HOOD" : "FORCED AIR HX",
-            sixthCard: (744, 206, 146, 40, 744, 226, 594, 214), "GENERATOR (DFIG)", m.GeneratorTempText, "Drivetrain & Bearings", m.GeneratorFire, false,
+            sixthCard: (744, 206, 146, 40, 744, 226, 594, 214), "GENERATOR (DFIG)", m.GeneratorTempText, "ECS", m.GeneratorFire, false,
             yawDrive: (216, 310, 134, 40, 350, 324, cx - 35, 294),
             yawBrake: (558, 310, 134, 40, 584, 310, twR + 6, 276));
     }
@@ -358,10 +358,10 @@ public sealed partial class TurbineMimicRenderer
         DrawNineStandardCards(c, m, cad, showCards, onTab,
             rotor: (24, 118, 120, 38, 144, 148, 248, 186),
             pitch: (24, 236, 128, 38, 152, 246, 274, 212),
-            thirdCard: (194, 12, 118, 38, 278, 50, 321, 158), "ROTOR BRAKE", m.MechBrakeLabel, "Drivetrain & Bearings", false,
+            thirdCard: (194, 12, 118, 38, 278, 50, 321, 158), "ROTOR BRAKE", m.MechBrakeLabel, "Position", false,
             fourthCard: (324, 12, 118, 38, 382, 50, 366, 134), "RING GEN", m.GeneratorTempText, false,
             coolingCard: (454, 12, 130, 38, 492, 50, coolLeaderX, coolLeaderY), m.HasHighTempCooling ? "HT CHILLER" : "DORSAL FIN",
-            sixthCard: (744, 148, 148, 40, 744, 168, 592, 186), "CONVERTER", m.ConverterLoadText, "Power & Aero", false, m.ConverterTrip,
+            sixthCard: (744, 148, 148, 40, 744, 168, 592, 186), "CONVERTER", m.ConverterLoadText, "Dynamics", false, m.ConverterTrip,
             yawDrive: (206, 310, 134, 40, 340, 326, cx - 42, 290),
             yawBrake: (544, 310, 134, 40, 568, 310, twR + 6, 272));
     }
@@ -451,10 +451,10 @@ public sealed partial class TurbineMimicRenderer
         DrawNineStandardCards(c, m, cad, showCards, onTab,
             rotor: (24, 118, 120, 38, 144, 148, 256, 188),
             pitch: (24, 236, 128, 38, 152, 246, 280, 212),
-            thirdCard: (318, 12, 110, 38, 380, 50, 392, 168), "GEARBOX", m.GearboxTempText, "Drivetrain & Bearings", m.GearboxTrip,
+            thirdCard: (318, 12, 110, 38, 380, 50, 392, 168), "GEARBOX", m.GearboxTempText, "ECS", m.GearboxTrip,
             fourthCard: (438, 12, 112, 38, 480, 50, 448, 170), "HSS BRAKE", m.MechBrakeLabel, true,
             coolingCard: (560, 12, 138, 38, 584, 50, coolLeaderX, coolLeaderY), m.HasHighTempCooling ? "HT V-RADIATOR" : "DESERT RADIATOR",
-            sixthCard: (744, 206, 148, 40, 744, 226, 534, 212), "GENERATOR (PMG)", m.GeneratorTempText, "Drivetrain & Bearings", m.GeneratorFire, false,
+            sixthCard: (744, 206, 148, 40, 744, 226, 534, 212), "GENERATOR (PMG)", m.GeneratorTempText, "ECS", m.GeneratorFire, false,
             yawDrive: (176, 310, 134, 40, 310, 326, cx - 38, 290),
             yawBrake: (436, 310, 130, 40, 446, 310, twR + 9, 276));
     }

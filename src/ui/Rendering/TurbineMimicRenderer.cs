@@ -213,14 +213,13 @@ public sealed partial class TurbineMimicRenderer
         for (double x = 16; x < LogicalWidth; x += 16)
         {
             bool major = ((int)x % 64) == 0;
-            AddLine(c, x, 6, x, LogicalHeight - 6, major ? cad.GridMajor : cad.GridMinor, major ? 0.8 : 0.55);
+            AddLine(c, x, 0, x, LogicalHeight, major ? cad.GridMajor : cad.GridMinor, major ? 0.8 : 0.55);
         }
         for (double y = 16; y < LogicalHeight; y += 16)
         {
             bool major = ((int)y % 64) == 0;
-            AddLine(c, 6, y, LogicalWidth - 6, y, major ? cad.GridMajor : cad.GridMinor, major ? 0.8 : 0.55);
+            AddLine(c, 0, y, LogicalWidth, y, major ? cad.GridMajor : cad.GridMinor, major ? 0.8 : 0.55);
         }
-        AddRect(c, 6, 6, LogicalWidth - 12, LogicalHeight - 12, null, cad.BorderMajor, 1.2);
     }
 
     internal static Brush ResolveMechBrakeColor(TurbineMimicModel m, CadBrushSet cad) => m.MechBrakeState switch
@@ -707,10 +706,10 @@ public sealed partial class TurbineMimicRenderer
             return;
         }
 
-        DrawMetricCard(c, cad, rotor.X, rotor.Y, rotor.W, rotor.H, "ROTOR", m.RpmText, "Power & Aero", onDrillDownTab,
+        DrawMetricCard(c, cad, rotor.X, rotor.Y, rotor.W, rotor.H, "ROTOR", m.RpmText, "Dynamics", onDrillDownTab,
             leader: (rotor.Lx1, rotor.Ly1, rotor.Lx2, rotor.Ly2));
 
-        DrawMetricCard(c, cad, pitch.X, pitch.Y, pitch.W, pitch.H, "PITCH", m.PitchLabel, "Power & Aero", onDrillDownTab,
+        DrawMetricCard(c, cad, pitch.X, pitch.Y, pitch.W, pitch.H, "PITCH", m.PitchLabel, "Dynamics", onDrillDownTab,
             leader: (pitch.Lx1, pitch.Ly1, pitch.Lx2, pitch.Ly2),
             dotColor: ResolvePitchDot(m, cad),
             valueColor: ResolvePitchColor(m, cad),
@@ -732,7 +731,7 @@ public sealed partial class TurbineMimicRenderer
         var fourthBorder = fourthIsBrake
             ? (m.MechBrakeState == MimicMechBrakeState.Released ? cad.BorderMajor : ResolveMechBrakeColor(m, cad))
             : (m.GeneratorFire ? cad.AccentDanger : cad.BorderMajor);
-        DrawMetricCard(c, cad, fourthCard.X, fourthCard.Y, fourthCard.W, fourthCard.H, fourthLabel, fourthValue, "Drivetrain & Bearings", onDrillDownTab,
+        DrawMetricCard(c, cad, fourthCard.X, fourthCard.Y, fourthCard.W, fourthCard.H, fourthLabel, fourthValue, fourthIsBrake ? "Position" : "ECS", onDrillDownTab,
             leader: (fourthCard.Lx1, fourthCard.Ly1, fourthCard.Lx2, fourthCard.Ly2),
             border: fourthBorder,
             valueColor: fourthColor,
@@ -742,7 +741,7 @@ public sealed partial class TurbineMimicRenderer
             flagBg: cad.AccentDangerBg,
             doubleRing: !fourthIsBrake && m.GeneratorFire);
 
-        DrawMetricCard(c, cad, coolingCard.X, coolingCard.Y, coolingCard.W, coolingCard.H, "COOLING", coolingLabel, "Cooling & Thermal", onDrillDownTab,
+        DrawMetricCard(c, cad, coolingCard.X, coolingCard.Y, coolingCard.W, coolingCard.H, "COOLING", coolingLabel, "ECS", onDrillDownTab,
             leader: (coolingCard.Lx1, coolingCard.Ly1, coolingCard.Lx2, coolingCard.Ly2),
             valueFontSize: coolingLabel.Length > 12 ? 10.0 : 10.6);
 

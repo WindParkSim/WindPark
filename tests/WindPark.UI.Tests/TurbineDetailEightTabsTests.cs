@@ -17,7 +17,7 @@ namespace WindPark.UI.Tests;
 
 /// <summary>
 /// BL-138 Step 3D structural, behavioral, and visual capture tests covering the locked Wave 1
-/// 8-tab shell: Overview, Power &amp; Aero, Position (static N 0° yaw compass), Cooling &amp; Thermal,
+/// 8-tab shell: Overview, Switching, Dynamics, Position (static N 0° yaw compass), ECS,
 /// Drivetrain &amp; Bearings, BESS-matched Controllers, 2-card Maintenance, and Alarms.
 /// </summary>
 public sealed class TurbineDetailEightTabsTests
@@ -49,14 +49,29 @@ public sealed class TurbineDetailEightTabsTests
                 {
                     var vm = Assert.IsType<TurbineDetailViewModel>(win.DataContext);
                     var tabs = Assert.IsType<TabControl>(win.FindName("WP_TDET_TABS"));
-                    Assert.Equal(9, tabs.Items.Count);
+                    Assert.Equal(8, tabs.Items.Count);
+                    Assert.Null(win.FindName("WP_TDET_TAB_DRIVETRAIN"));
+                    Assert.Null(win.FindName("WP_TDET_YAW_HW_CARD"));
 
                     // Drill-down command navigates cleanly across tabs (by name and index).
                     vm.SelectTabCommand.Execute("Switching");
                     Assert.Equal(TurbineDetailViewModel.SwitchingTabIndex, vm.SelectedTabIndex);
+                    vm.SelectTabCommand.Execute("ECS");
+                    Assert.Equal(TurbineDetailViewModel.EcsTabIndex, vm.SelectedTabIndex);
                     vm.SelectTabCommand.Execute("Position");
                     Assert.Equal(TurbineDetailViewModel.PositionTabIndex, vm.SelectedTabIndex);
                     Assert.NotNull(win.FindName("WP_TDET_YAW_COMPASS"));
+                    Assert.NotNull(win.FindName("WP_TDET_ROTOR_HUB_DIAL"));
+                    Assert.NotNull(win.FindName("WP_TDET_BLADE_PITCH_DIAL"));
+                    Assert.NotNull(win.FindName("WP_TDET_FEATHER_COMBO"));
+                    Assert.NotNull(win.FindName("WP_TDET_YAW_M5_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_YAW_P5_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_PIN_ENGAGE_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_PIN_RELEASE_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_INDEX_0_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_AUTO_PITCH_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_MAN_FEATHER_BTN"));
+                    Assert.NotNull(win.FindName("WP_TDET_PITCH_EXERCISE_BTN"));
                     Assert.Null(win.FindName("WP_TDET_CALIPER_SERVICE_BTN"));
                     Assert.Null(win.FindName("WP_TDET_REPLACE_MOTOR_BTN"));
 
@@ -151,11 +166,11 @@ public sealed class TurbineDetailEightTabsTests
                         WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-tdet-switching-dark.png")),
                         "3E Switching Dark");
 
-                    // 2. Power & Aero
+                    // 2. Dynamics
                     vm.SelectedTabIndex = TurbineDetailViewModel.PowerTabIndex;
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(
                         WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("02-power-aero-dark.png")),
-                        "3D Power & Aero Dark");
+                        "3D Dynamics Dark");
 
                     // 3. Position (Holding — no turn arrow)
                     vm.SelectedTabIndex = TurbineDetailViewModel.PositionTabIndex;
@@ -188,17 +203,28 @@ public sealed class TurbineDetailEightTabsTests
                     // Restore nominal snapshot for remaining tabs
                     vm.ApplySnapshot(baseSnap);
 
-                    // 5. Cooling & Thermal
-                    vm.SelectedTabIndex = TurbineDetailViewModel.CoolingTabIndex;
+                    // 5. ECS (with moved Drivetrain & Condition Monitoring strip)
+                    vm.SelectedTabIndex = TurbineDetailViewModel.EcsTabIndex;
+                    Assert.NotNull(win.FindName("WP_TDET_ECS_HERO_CARD"));
+                    Assert.NotNull(win.FindName("WP_TDET_CMS_PREDICTIVE_STRIP"));
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(
-                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("05-cooling-thermal-dark.png")),
-                        "3D Cooling & Thermal Dark");
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("05-ecs-dark.png")),
+                        "BL-166 ECS Dark");
 
-                    // 6. Drivetrain & Bearings
-                    vm.SelectedTabIndex = TurbineDetailViewModel.DrivetrainTabIndex;
+                    // 6. Position COMMS_LOSS Dark (neutral '---' + all 20 lamps off)
+                    var clSnap = baseSnap with
+                    {
+                        TurbineFleet = baseSnap.TurbineFleet with
+                        {
+                            Turbines = [baseUnit with { PlcHeartbeatOk = false }, .. baseSnap.TurbineFleet.Turbines.Skip(1)]
+                        }
+                    };
+                    vm.ApplySnapshot(clSnap);
+                    vm.SelectedTabIndex = TurbineDetailViewModel.PositionTabIndex;
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(
-                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("06-drivetrain-bearings-dark.png")),
-                        "3D Drivetrain & Bearings Dark");
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("06-position-commsloss-dark.png")),
+                        "BL-166 Position COMMS_LOSS Dark");
+                    vm.ApplySnapshot(baseSnap);
 
                     // 7. Controllers (BESS-matched)
                     vm.SelectedTabIndex = TurbineDetailViewModel.ControllersTabIndex;
@@ -253,6 +279,18 @@ public sealed class TurbineDetailEightTabsTests
                     vm.ApplySnapshot(untwistSnap);
                     vm.SelectedTabIndex = TurbineDetailViewModel.PositionTabIndex;
                     WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("10-position-light.png"));
+                    vm.ApplySnapshot(baseSnap);
+                    vm.SelectedTabIndex = TurbineDetailViewModel.EcsTabIndex;
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("11-ecs-light.png"));
+
+                    // 11. 1280x800 Rail Zero-Scroll Check (Dark & Light)
+                    win.Width = 1280.0;
+                    win.Height = 800.0;
+                    vm.SelectedTabIndex = TurbineDetailViewModel.PositionTabIndex;
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("12-rail-1280x800-dark.png"));
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("13-rail-1280x800-light.png"));
                 }
                 finally
                 {

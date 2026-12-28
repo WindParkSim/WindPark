@@ -70,7 +70,15 @@ public sealed record TurbineSupervisoryEvaluation(
     string ThermalAuxDisabledReason = "",
     string ThermalAuxSkipBucket = "",
     bool CanChangeEnvOverrides = true,
-    string EnvOverridesDisabledReason = "")
+    string EnvOverridesDisabledReason = "",
+    bool CanToggleRotorLockPin = false,
+    string RotorLockPinDisabledReason = "",
+    bool CanIndexRotor = false,
+    string RotorIndexDisabledReason = "",
+    bool CanToggleManualFeather = true,
+    string ManualFeatherDisabledReason = "",
+    bool CanRunPitchExercise = false,
+    string PitchExerciseDisabledReason = "")
 {
     public bool CanSelectDerateChoice =>
         !IsUnderConstruction
@@ -510,6 +518,18 @@ public static class TurbineSupervisoryEligibility
             restartReason = $"Spin-Up / Run locked while {unit.TurbineId} spin-down sequence is in progress.";
             restartBucket = "spinning down";
         }
+        else if (unit.EffectiveRotorLockPinEngaged)
+        {
+            canRestart = false;
+            restartReason = $"Spin-Up / Run disabled while mechanical rotor lock pin is engaged on {unit.TurbineId}.";
+            restartBucket = "rotor pin locked";
+        }
+        else if (unit.ManualFeatherOverride)
+        {
+            canRestart = false;
+            restartReason = $"Spin-Up / Run disabled while Manual Feather (88°) override is active on {unit.TurbineId}.";
+            restartBucket = "manual feather";
+        }
         else if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(
             unit.LockoutReasons,
             unit.TurbineId,
@@ -616,6 +636,11 @@ public static class TurbineSupervisoryEligibility
             && !isRebootingPlc
             && !isSysArming;
 
+        bool rotorPinBlocked = TurbineLockoutPolicy.TryGetRotorLockPinBlocker(unit, false, false, out string rotorPinReason, out _);
+        bool rotorIdxBlocked = TurbineLockoutPolicy.TryGetRotorIndexBlocker(unit, false, false, out string rotorIdxReason, out _);
+        bool manualFeatherBlocked = TurbineLockoutPolicy.TryGetManualFeatherBlocker(unit, false, false, out string manualFeatherReason, out _);
+        bool pitchExerciseBlocked = TurbineLockoutPolicy.TryGetPitchExerciseBlocker(unit, false, false, out string pitchExerciseReason, out _);
+
         return new TurbineSupervisoryEvaluation(
             TurbineId: unit.TurbineId,
             IsUnderConstruction: false,
@@ -642,7 +667,15 @@ public static class TurbineSupervisoryEligibility
             CanChangeHighWindMode: canHighWind, HighWindModeDisabledReason: highWindReason, HighWindModeSkipBucket: highWindBucket,
             CanChangeReactiveMode: canReactive, ReactiveModeDisabledReason: reactiveReason, ReactiveModeSkipBucket: reactiveBucket,
             CanControlThermalAux: canThermalAux, ThermalAuxDisabledReason: thermalReason, ThermalAuxSkipBucket: thermalBucket,
-            CanChangeEnvOverrides: canChangeEnvOverrides, EnvOverridesDisabledReason: envOverrideReason);
+            CanChangeEnvOverrides: canChangeEnvOverrides, EnvOverridesDisabledReason: envOverrideReason,
+            CanToggleRotorLockPin: !isHardLocked && !rotorPinBlocked,
+            RotorLockPinDisabledReason: isHardLocked ? $"Rotor lock pin disabled during {hardLockLabel} on {unit.TurbineId}." : (rotorPinBlocked ? rotorPinReason : string.Empty),
+            CanIndexRotor: !isHardLocked && !rotorIdxBlocked,
+            RotorIndexDisabledReason: isHardLocked ? $"Rotor indexing disabled during {hardLockLabel} on {unit.TurbineId}." : (rotorIdxBlocked ? rotorIdxReason : string.Empty),
+            CanToggleManualFeather: !isHardLocked && !manualFeatherBlocked,
+            ManualFeatherDisabledReason: isHardLocked ? $"Manual feather override disabled during {hardLockLabel} on {unit.TurbineId}." : (manualFeatherBlocked ? manualFeatherReason : string.Empty),
+            CanRunPitchExercise: !isHardLocked && !pitchExerciseBlocked,
+            PitchExerciseDisabledReason: isHardLocked ? $"Full-stroke pitch exercise disabled during {hardLockLabel} on {unit.TurbineId}." : (pitchExerciseBlocked ? pitchExerciseReason : string.Empty));
     }
 
     public static FleetSupervisoryPlan BuildFleetPlan(

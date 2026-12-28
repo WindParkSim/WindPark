@@ -69,7 +69,9 @@
         "STARTING_GRID_SYNC",
         "PLC_REBOOTING",
         "EMERGENCY_SYS_ARMING",
-        "YAW_UNTWISTING"
+        "YAW_UNTWISTING",
+        "ROTOR_INDEXING",
+        "PITCH_EXERCISING"
       ],
       "description": "Mutually exclusive physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, PLC reboots, safety interlocks arm, or nacelle unwinds cable twist (BL-135 Wave 3C)."
     },
@@ -263,6 +265,21 @@
         "operatedWithoutCompliance": { "type": "boolean" },
         "complianceFineLeviedForCycle": { "type": "boolean" },
         "pitchAlgorithm": { "$ref": "#/$defs/PitchFeatherAlgorithm" },
+        "manualFeatherOverride": {
+          "type": "boolean",
+          "description": "True when operator manual feather (88 deg) override holds blades feathered and blocks Spin-Up / Run until Auto Pitch is restored (BL-166)."
+        },
+        "rotorLockPinEngaged": {
+          "type": "boolean",
+          "description": "True when the operator-controlled mechanical rotor lock pin is engaged while parked at 0 RPM (LOTO auto-secures the pin effectively without mutating this manual flag; BL-166)."
+        },
+        "targetRotorHubAzimuthDeg": {
+          "oneOf": [
+            { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+            { "type": "null" }
+          ],
+          "description": "Target rotor hub azimuth (0..360 deg) during a multi-tick ROTOR_INDEXING operation (BL-166)."
+        },
         "bladeHeaterMode": {
           "type": "string",
           "enum": ["AUTO", "MANUAL_ON", "OFF"]
@@ -412,6 +429,7 @@
                 "health": { "$ref": "#/$defs/SubsystemHealth" },
                 "rotorRpm": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
                 "pitchAngleDeg": { "type": "number", "minimum": -5, "maximum": 95 },
+                "rotorHubAzimuthDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
                 "pitchBackupReady": { "type": "boolean" },
                 "leadingEdgeErosionPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
                 "bladePitchDeltaDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
