@@ -1489,8 +1489,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 9 — Locked Design)</div>
-      <div class="mockup-subtitle">Locked design gate for <code>BL-166</code>: momentary hold-to-test <code>Lamp Test</code>, enlarged <code>11px</code>/<code>12px</code> <code>UNIT ANNUNCIATOR</code>, right-aligned Yaw Compass with 4 large-type hero readouts &amp; unified metric names.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 10 — Locked Design)</div>
+      <div class="mockup-subtitle">Locked visual layout for <code>BL-166</code>: ECS-matched Drivetrain hero strip, taller Power Curve, pinned <code>Commanded Yaw / Yaw Error</code>, flush Position columns &amp; zoomed Yaw/Rotor dials.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -5006,7 +5006,7 @@ function interpolatePowerMw(m, windMps) {
 }
 
 function buildPowerCurveSvg(m, sc, live) {
-  const W = 820, H = 145;
+  const W = 820, H = 220;
   const padL = 46, padR = 16, padT = 18, padB = 26;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
@@ -5017,7 +5017,7 @@ function buildPowerCurveSvg(m, sc, live) {
   const mx = w => padL + Math.max(0, Math.min(1, w / maxWind)) * plotW;
   const my = mw => padT + (1 - Math.max(0, Math.min(1, mw / maxMw))) * plotH;
 
-  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:145px;display:block;background:var(--recessed);border:1px solid var(--border);">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:220px;display:block;background:var(--recessed);border:1px solid var(--border);">`;
   // Horizontal gridlines (0%, 25%, 50%, 75%, 100%)
   for (let i = 0; i <= 4; i++) {
     const mwT = m.mw * (i * 0.25);
@@ -5161,7 +5161,7 @@ function buildYawCompassSvg(sc, cmdYawDeg, turnDir) {
          <line x1="0" y1="-26" x2="0" y2="5" stroke="var(--nominal)" stroke-width="1" opacity="0.6" />
        </g>
        <circle cx="${cx}" cy="${cy}" r="5" fill="var(--panel)" stroke="var(--nominal)" stroke-width="1.5" />`;
-  return `<svg viewBox="0 0 264 250" style="width:236px;height:224px;display:block;margin:0 auto;">
+  return `<svg viewBox="12 6 240 236" style="width:248px;height:242px;display:block;margin:0 auto;">
     <circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="none" stroke="var(--border-minor)" stroke-width="1" />
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="${bezelStroke}" stroke-width="1.4" />
     <circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="3 3" />
@@ -5204,7 +5204,7 @@ function buildRotorHubDialSvg(hubAzDeg, brakeLabel, isPinned, commsLoss) {
   const pinFill = commsLoss ? "none" : (isPinned ? "var(--loto-bg)" : "var(--recessed)");
   const pinX = isPinned ? cx + 10 : cx + 20;
 
-  return `<svg viewBox="0 0 160 134" style="width:204px;height:172px;display:block;flex-shrink:0;">
+  return `<svg viewBox="16 2 128 122" style="width:204px;height:172px;display:block;flex-shrink:0;">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="${ringStroke}" stroke-width="1.3" />
     <circle cx="${cx}" cy="${cy}" r="12.5" fill="var(--panel)" stroke="var(--border)" stroke-width="1.2" />
     ${ticks}
@@ -5844,10 +5844,6 @@ function renderSubpage(m, sc) {
             <button class="btn ${st.reactive === 'STOPPED_ROTOR_STATCOM' ? 'confirmed-selected' : ''}" ${disIf(!m.statcom)} onclick="setSetting('reactive', 'STOPPED_ROTOR_STATCOM')">STATCOM</button>
           </div>
         </div>
-      </div>
-
-      <div class="card recessed" style="padding:7px 10px;">
-        <span class="mono" style="font-size:10px;color:var(--muted);">BL-166: Pitch Profile selector moved to the Position tab alongside blade pitch, rotor lock pin, indexing, and yaw steering controls.</span>
       </div>`;
   } else if (state.tab === "position") {
     const cl = Boolean(sc.commsLoss);
@@ -5886,13 +5882,16 @@ function renderSubpage(m, sc) {
     const yawReleasedPos = sc.yawState === "Untwist" || sc.yawState === "Slewing" || sc.yawState === "Moving";
     const clTxt = cl ? ' style="color:var(--muted);"' : "";
 
+    const cmdYawTxt = cl ? "---" : (cmdYawDeg === null ? "—" : cmdYawDeg + "°");
+    const yawErrTxt = cl ? "---" : ((sc.yawErr > 0 ? "+" : "") + sc.yawErr.toFixed(1) + "°");
+
     html = `
-      <div class="grid-2" style="align-items:start;">
+      <div class="grid-2" style="align-items:stretch;">
         <!-- LEFT PANEL — YAW (Azimuth, Steering, Brake & Drive) -->
         <div style="display:flex;flex-direction:column;gap:7px;">
           <div class="pos-col-hdr">YAW — AZIMUTH, STEERING &amp; DRIVE</div>
 
-          <div class="card" style="padding:7px 10px;">
+          <div class="card" style="padding:7px 10px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
             <div class="card-head-row" style="margin-bottom:5px;">
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="card-header" style="font-size:10.5px;">YAW COMPASS &amp; ANEMOMETER</span>
@@ -5910,9 +5909,12 @@ function renderSubpage(m, sc) {
                   <span class="yaw-hero-lbl">Wind Speed</span>
                   <span class="yaw-hero-val"${clTxt}>${cl ? "---" : sc.wind.toFixed(1) + " m/s"}</span>
                 </div>
-                <div class="yaw-hero-tile" title="PLC commanded target azimuth (including wake steering offset)">
-                  <span class="yaw-hero-lbl">Commanded Yaw</span>
-                  <span class="yaw-hero-val"${clTxt}>${cmdYawDeg === null ? (cl ? "---" : "—") : cmdYawDeg + "°"}${(!cl && cmdYawDeg !== null && st.wakeDeg !== 0 && sc.yawMode === "NORMAL") ? `<span class="yaw-hero-sub">${st.wakeDeg > 0 ? "+" : ""}${st.wakeDeg}° wake</span>` : ""}</span>
+                <div class="yaw-hero-tile" title="PLC commanded target azimuth / live yaw error (wake steering offset noted top-right)">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;">
+                    <span class="yaw-hero-lbl">Commanded Yaw / Yaw Error</span>
+                    ${(!cl && cmdYawDeg !== null && st.wakeDeg !== 0 && sc.yawMode === "NORMAL") ? `<span class="yaw-hero-sub" style="margin-left:0;">${st.wakeDeg > 0 ? "+" : ""}${st.wakeDeg}° wake</span>` : ""}
+                  </div>
+                  <span class="yaw-hero-val"${clTxt}><span style="display:inline-block;width:4ch;text-align:right;">${cmdYawTxt}</span><span style="color:var(--muted);padding:0 3px;">/</span><span style="display:inline-block;width:7ch;text-align:left;">${yawErrTxt}</span></span>
                 </div>
                 <div class="yaw-hero-tile" title="Current nacelle heading azimuth">
                   <span class="yaw-hero-lbl">Nacelle Yaw</span>
@@ -5931,7 +5933,7 @@ function renderSubpage(m, sc) {
             </div>
             <div class="grid-2 pos-kv" style="gap:5px;">
               <div class="card recessed" style="padding:3px 6px;">
-                <div class="kv-row"><span class="kv-k">Yaw Error</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (sc.yawErr > 0 ? "+" : "") + sc.yawErr.toFixed(1) + "°"}</span></div>
+                <div class="kv-row"><span class="kv-k">Yaw Error</span><span class="kv-v mono"${clTxt}>${yawErrTxt}</span></div>
                 <div class="kv-row"><span class="kv-k">Cable Twist</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (sc.twist > 0 ? "+" : "") + sc.twist.toFixed(2) + " turns"}</span></div>
                 <div class="kv-row"><span class="kv-k">Max Slew Rate</span><span class="kv-v mono">27.0 deg/min</span></div>
                 <div class="kv-row"><span class="kv-k">Yaw Backup Battery</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (effRet.YAW_BACKUP_BATTERY ? "100% SoC" : "NONE")}</span></div>
@@ -6112,13 +6114,36 @@ function renderSubpage(m, sc) {
         </div>
       </div>`;
   } else if (state.tab === "drivetrain") {
+    const cl = Boolean(sc.commsLoss);
+    const clCol = cl ? "color:var(--muted);" : "";
+    const debrisTxt = cl ? "---" : (effRet.OIL_DEBRIS_CMS ? `${sc.cmsDebris.toFixed(1)} ppm` : (geared ? "Not Equipped" : "N/A (Direct-Drive)"));
     html = `
       <div class="card" style="padding:8px 10px;">
+        <div class="card-head-row" style="margin-bottom:6px;">
+          <span class="card-header" style="font-size:10.5px;">DRIVETRAIN &amp; CONDITION MONITORING</span>
+          <span class="mono" style="font-size:9.5px;color:var(--muted);">[${m.uid}-IO-DRVT]</span>
+        </div>
         <div class="grid-4">
-          <div><div style="font-size:9px;font-weight:700;color:var(--secondary);">OIL FERROUS DEBRIS</div><div class="mono" style="font-size:12px;font-weight:700;margin-top:2px;">${effRet.OIL_DEBRIS_CMS ? `${sc.cmsDebris.toFixed(1)} ppm` : (geared ? "Not Equipped" : "N/A (Direct-Drive)")}</div></div>
-          <div><div style="font-size:9px;font-weight:700;color:var(--secondary);">LUBE FILTER ΔP</div><div class="mono" style="font-size:12px;font-weight:700;margin-top:2px;">${sc.cmsDp.toFixed(2)} bar</div></div>
-          <div><div style="font-size:9px;font-weight:700;color:var(--secondary);">CMS VIBRATION</div><div class="mono" style="font-size:12px;font-weight:700;margin-top:2px;">${sc.cmsVib.toFixed(2)} mm/s</div></div>
-          <div><div style="font-size:9px;font-weight:700;color:var(--secondary);">PREDICTIVE CMS STATUS</div><div class="mono" style="font-size:11px;font-weight:700;margin-top:2px;">${sc.cmsStatus}</div></div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">OIL FERROUS DEBRIS</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${debrisTxt}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-OIL-DEBRIS</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">LUBE FILTER ΔP</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${cl ? "---" : sc.cmsDp.toFixed(2) + " bar"}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-LUBE-DP</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">CMS VIBRATION</div>
+            <div class="mono" style="font-size:12.5px;font-weight:700;margin-top:2px;${clCol}">${cl ? "---" : sc.cmsVib.toFixed(2) + " mm/s"}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-${geared ? "GBX" : "HUB"}-VIB</div>
+          </div>
+          <div class="card recessed" style="padding:5px 7px;">
+            <div style="font-size:8.5px;font-weight:700;color:var(--secondary);letter-spacing:0.35px;">PREDICTIVE CMS STATUS</div>
+            <div class="mono" style="font-size:11.5px;font-weight:700;margin-top:3px;${clCol}">${cl ? "---" : sc.cmsStatus}</div>
+            <div class="mono" style="font-size:8.5px;color:var(--muted);margin-top:1px;">${m.uid}-RTU-CMS</div>
+          </div>
         </div>
       </div>
       <div class="card recessed" style="padding:10px;">
@@ -6638,13 +6663,11 @@ function startLampTest(ev) {
   if (ev && ev.type === "pointerdown" && ev.button !== 0) return;
   if (!state.lampTest) {
     setLampTest(true);
-    showToast("Lamp Test held: all 20 unit annunciator lamps illuminated.");
   }
 }
 function endLampTest() {
   if (state.lampTest) {
     setLampTest(false);
-    showToast("Lamp Test released: restored live annunciator status.");
   }
 }
 window.addEventListener("pointerup", endLampTest);
