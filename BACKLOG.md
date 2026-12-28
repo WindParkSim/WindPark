@@ -28,10 +28,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (26)
+## 📋 Planned (27)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** | Deps: `BL-166` |
 | [`BL-167`](docs/backlog/BL-167.md) | 🔵 Medium | Medium | **Audit All SCADA Annunciator Panels, Lamps & Indicators for IEC 60073 4-Color Parity** | Deps: `BL-166` |
 | [`BL-163`](docs/backlog/BL-163.md) | 🔵 Medium | Medium | **Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation** | — |
 | [`BL-162`](docs/backlog/BL-162.md) | 🔵 Medium | Medium | **Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)** | — |
