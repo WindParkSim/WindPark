@@ -1,0 +1,529 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using WindPark.UI.Audio;
+using WindPark.UI.Theme;
+
+namespace WindPark.UI.Controls;
+
+/// <summary>
+/// Lightweight static vector instrument gauges for the TurbineDetailWindow Status Readout rail (BL-166 Rev 13).
+/// Zero animations, zero timers, dual-theme parity, and quiet neutral COMMS_LOSS '---' masking.
+/// </summary>
+public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
+{
+    private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+
+    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
+        nameof(Value), typeof(double), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty MaxValueProperty = DependencyProperty.Register(
+        nameof(MaxValue), typeof(double), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(20.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CutInValueProperty = DependencyProperty.Register(
+        nameof(CutInValue), typeof(double?), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty RatedValueProperty = DependencyProperty.Register(
+        nameof(RatedValue), typeof(double?), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CutOutValueProperty = DependencyProperty.Register(
+        nameof(CutOutValue), typeof(double?), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
+        nameof(IsCommsLoss), typeof(bool), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public TurbineMiniRadialGaugeControl()
+    {
+        SnapsToDevicePixels = true;
+        UseLayoutRounding = true;
+        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
+    public double MaxValue { get => (double)GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
+    public double? CutInValue { get => (double?)GetValue(CutInValueProperty); set => SetValue(CutInValueProperty, value); }
+    public double? RatedValue { get => (double?)GetValue(RatedValueProperty); set => SetValue(RatedValueProperty, value); }
+    public double? CutOutValue { get => (double?)GetValue(CutOutValueProperty); set => SetValue(CutOutValueProperty, value); }
+    public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) InvalidateVisual();
+        else Dispatcher.BeginInvoke(InvalidateVisual);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 20 || h < 20) return;
+
+        var p = ScadaThemeManager.CurrentPalette;
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        double scale = Math.Min(w / 116.0, h / 76.0);
+        double ox = (w - (116.0 * scale)) * 0.5;
+        double oy = (h - (76.0 * scale)) * 0.5;
+
+        dc.PushTransform(new TranslateTransform(ox, oy));
+        dc.PushTransform(new ScaleTransform(scale, scale));
+
+        const double cx = 58.0;
+        const double cy = 46.0;
+        const double r = 32.5;
+        const double startDeg = -125.0;
+        const double sweepDeg = 250.0;
+
+        static Point ToXY(double rad, double deg)
+        {
+            double a = (deg - 90.0) * Math.PI / 180.0;
+            return new Point(cx + rad * Math.Cos(a), cy + rad * Math.Sin(a));
+        }
+
+        static StreamGeometry ArcGeo(double deg1, double deg2, double rad)
+        {
+            var g = new StreamGeometry();
+            using (var ctx = g.Open())
+            {
+                ctx.BeginFigure(ToXY(rad, deg1), false, false);
+                ctx.ArcTo(ToXY(rad, deg2), new Size(rad, rad), 0.0, Math.Abs(deg2 - deg1) > 180.0, SweepDirection.Clockwise, true, false);
+            }
+            g.Freeze();
+            return g;
+        }
+
+        var bgArcPen = MakePen(p.BorderGrid, 5.5);
+        dc.DrawGeometry(null, bgArcPen, ArcGeo(startDeg, startDeg + sweepDeg, r));
+
+        if (IsCommsLoss)
+        {
+            dc.Pop();
+            dc.Pop();
+            return;
+        }
+
+        double maxV = Math.Max(0.001, MaxValue);
+        double ratio = Math.Clamp(Value / maxV, 0.0, 1.0);
+        double valDeg = startDeg + (ratio * sweepDeg);
+
+        var minorTickPen = MakePen(p.TextMuted, 0.8);
+        var majorTickPen = MakePen(p.TextMuted, 1.2);
+        for (int i = 0; i <= 6; i++)
+        {
+            double d = startDeg + (i / 6.0) * sweepDeg;
+            dc.DrawLine(i % 3 == 0 ? majorTickPen : minorTickPen, ToXY(r + 3.5, d), ToXY(r + 6.5, d));
+        }
+
+        if (ratio > 0.005)
+        {
+            dc.DrawGeometry(null, MakePen(p.AccentSteel, 5.5), ArcGeo(startDeg, valDeg, r));
+        }
+
+        // Optional cut-in / rated / cut-out rim markers (for Wind Speed gauge)
+        var zonePen = MakePen(p.TextSecondary, 1.2);
+        foreach (double? z in new[] { CutInValue, RatedValue, CutOutValue })
+        {
+            if (z.HasValue && z.Value > 0 && z.Value < maxV)
+            {
+                double zd = startDeg + (z.Value / maxV) * sweepDeg;
+                dc.DrawLine(zonePen, ToXY(r - 3.8, zd), ToXY(r + 3.8, zd));
+            }
+        }
+
+        var needlePen = MakePen(p.TextPrimary, 2.0, PenLineCap.Round);
+        dc.DrawLine(needlePen, new Point(cx, cy), ToXY(r - 4.2, valDeg));
+        dc.DrawEllipse(p.BgPanel, MakePen(p.AccentSteel, 1.5), new Point(cx, cy), 3.4, 3.4);
+
+        dc.Pop();
+        dc.Pop();
+    }
+
+    internal static void DrawCenteredText(DrawingContext dc, string text, double cx, double cy, Typeface tf, double size, Brush brush, double dpi)
+    {
+        var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, size, brush, dpi);
+        dc.DrawText(ft, new Point(cx - (ft.Width * 0.5), cy - (ft.Height * 0.5)));
+    }
+
+    internal static Pen MakePen(Brush brush, double thickness, PenLineCap cap = PenLineCap.Flat, DashStyle? dash = null)
+    {
+        var pen = new Pen(brush, thickness) { StartLineCap = cap, EndLineCap = cap, DashStyle = dash ?? DashStyles.Solid };
+        pen.Freeze();
+        return pen;
+    }
+
+    internal static void DrawTriangle(DrawingContext dc, Brush? fill, Pen? pen, Point a, Point b, Point c)
+    {
+        var tri = new StreamGeometry();
+        using (var ctx = tri.Open())
+        {
+            ctx.BeginFigure(a, fill is not null, true);
+            ctx.LineTo(b, true, false);
+            ctx.LineTo(c, true, false);
+        }
+        tri.Freeze();
+        dc.DrawGeometry(fill, pen, tri);
+    }
+}
+
+public sealed class TurbineMiniYawCompassControl : FrameworkElement
+{
+    private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Brush WindPipDark = Freeze(Color.FromRgb(234, 179, 8));
+    private static readonly Brush WindPipLight = Freeze(Color.FromRgb(202, 138, 4));
+
+    public static readonly DependencyProperty YawAzimuthDegProperty = DependencyProperty.Register(
+        nameof(YawAzimuthDeg), typeof(double), typeof(TurbineMiniYawCompassControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty WindDirectionDegProperty = DependencyProperty.Register(
+        nameof(WindDirectionDeg), typeof(double), typeof(TurbineMiniYawCompassControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CommandedYawDegProperty = DependencyProperty.Register(
+        nameof(CommandedYawDeg), typeof(double?), typeof(TurbineMiniYawCompassControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
+        nameof(IsCommsLoss), typeof(bool), typeof(TurbineMiniYawCompassControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public TurbineMiniYawCompassControl()
+    {
+        SnapsToDevicePixels = true;
+        UseLayoutRounding = true;
+        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public double YawAzimuthDeg { get => (double)GetValue(YawAzimuthDegProperty); set => SetValue(YawAzimuthDegProperty, value); }
+    public double WindDirectionDeg { get => (double)GetValue(WindDirectionDegProperty); set => SetValue(WindDirectionDegProperty, value); }
+    public double? CommandedYawDeg { get => (double?)GetValue(CommandedYawDegProperty); set => SetValue(CommandedYawDegProperty, value); }
+    public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) InvalidateVisual();
+        else Dispatcher.BeginInvoke(InvalidateVisual);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 20 || h < 20) return;
+
+        var p = ScadaThemeManager.CurrentPalette;
+        Brush windPip = ScadaThemeManager.IsLightMode ? WindPipLight : WindPipDark;
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        double scale = Math.Min(w / 116.0, h / 76.0);
+        double ox = (w - (116.0 * scale)) * 0.5;
+        double oy = (h - (76.0 * scale)) * 0.5;
+
+        dc.PushTransform(new TranslateTransform(ox, oy));
+        dc.PushTransform(new ScaleTransform(scale, scale));
+
+        const double cx = 58.0;
+        const double cy = 40.0;
+        const double r = 23.5;
+
+        dc.DrawEllipse(null, TurbineMiniRadialGaugeControl.MakePen(p.BorderMajor, 1.2), new Point(cx, cy), r, r);
+        TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "N", cx, cy - r + 6.5, ConsolasBold, 6.8, IsCommsLoss ? p.TextMuted : p.TextHdr, dpi);
+
+        if (IsCommsLoss)
+        {
+            dc.Pop();
+            dc.Pop();
+            return;
+        }
+
+        var gridPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderGrid, 0.7);
+        dc.DrawLine(gridPen, new Point(cx, cy - r + 10.5), new Point(cx, cy + r - 4.5));
+        dc.DrawLine(gridPen, new Point(cx - r + 4.5, cy), new Point(cx + r - 4.5, cy));
+
+        var cardPen = TurbineMiniRadialGaugeControl.MakePen(p.TextSecondary, 1.2);
+        var tickPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 0.8);
+        for (int deg = 0; deg < 360; deg += 30)
+        {
+            bool isCard = deg % 90 == 0;
+            dc.PushTransform(new TranslateTransform(cx, cy));
+            dc.PushTransform(new RotateTransform(deg));
+            dc.DrawLine(isCard ? cardPen : tickPen, new Point(0, -r), new Point(0, -(r - (isCard ? 4.2 : 2.5))));
+            dc.Pop();
+            dc.Pop();
+        }
+
+        // Wind outer yellow pip
+        dc.PushTransform(new TranslateTransform(cx, cy));
+        dc.PushTransform(new RotateTransform(WindDirectionDeg));
+        TurbineMiniRadialGaugeControl.DrawTriangle(dc, windPip, null, new Point(0, -(r + 0.5)), new Point(-3.8, -(r + 6.2)), new Point(3.8, -(r + 6.2)));
+        dc.Pop();
+        dc.Pop();
+
+        // Commanded yaw inner blue pip
+        if (CommandedYawDeg.HasValue)
+        {
+            dc.PushTransform(new TranslateTransform(cx, cy));
+            dc.PushTransform(new RotateTransform(CommandedYawDeg.Value));
+            TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentSteel, null, new Point(0, -(r - 4.5)), new Point(-3.0, -(r - 0.5)), new Point(3.0, -(r - 0.5)));
+            dc.Pop();
+            dc.Pop();
+        }
+
+        // Nacelle green arrow
+        dc.PushTransform(new TranslateTransform(cx, cy));
+        dc.PushTransform(new RotateTransform(YawAzimuthDeg));
+        var body = new StreamGeometry();
+        using (var ctx = body.Open())
+        {
+            ctx.BeginFigure(new Point(-4.0, -12.0), true, true);
+            ctx.LineTo(new Point(4.0, -12.0), true, false);
+            ctx.LineTo(new Point(2.8, 6.2), true, false);
+            ctx.LineTo(new Point(-2.8, 6.2), true, false);
+        }
+        body.Freeze();
+        dc.DrawGeometry(p.AccentNomBg, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.3), body);
+        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 2.2), new Point(-11.5, -12.0), new Point(11.5, -12.0));
+        TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentNominal, null, new Point(0, -16.8), new Point(-2.8, -12.0), new Point(2.8, -12.0));
+        dc.Pop();
+        dc.Pop();
+
+        dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.15), new Point(cx, cy), 2.3, 2.3);
+
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+}
+
+public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
+{
+    private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+
+    public static readonly DependencyProperty PitchAngleDegProperty = DependencyProperty.Register(
+        nameof(PitchAngleDeg), typeof(double), typeof(TurbineMiniPitchGaugeControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsFeatheredProperty = DependencyProperty.Register(
+        nameof(IsFeathered), typeof(bool), typeof(TurbineMiniPitchGaugeControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
+        nameof(IsCommsLoss), typeof(bool), typeof(TurbineMiniPitchGaugeControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public TurbineMiniPitchGaugeControl()
+    {
+        SnapsToDevicePixels = true;
+        UseLayoutRounding = true;
+        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public double PitchAngleDeg { get => (double)GetValue(PitchAngleDegProperty); set => SetValue(PitchAngleDegProperty, value); }
+    public bool IsFeathered { get => (bool)GetValue(IsFeatheredProperty); set => SetValue(IsFeatheredProperty, value); }
+    public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) InvalidateVisual();
+        else Dispatcher.BeginInvoke(InvalidateVisual);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 20 || h < 20) return;
+
+        var p = ScadaThemeManager.CurrentPalette;
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        double scale = Math.Min(w / 116.0, h / 76.0);
+        double ox = (w - (116.0 * scale)) * 0.5;
+        double oy = (h - (76.0 * scale)) * 0.5;
+
+        dc.PushTransform(new TranslateTransform(ox, oy));
+        dc.PushTransform(new ScaleTransform(scale, scale));
+
+        const double px = 82.0;
+        const double py = 56.0;
+        const double r = 33.0;
+
+        var arcGeo = new StreamGeometry();
+        using (var ctx = arcGeo.Open())
+        {
+            ctx.BeginFigure(new Point(px, py - r), false, false);
+            ctx.ArcTo(new Point(px - r, py), new Size(r, r), 0.0, false, SweepDirection.Counterclockwise, true, false);
+        }
+        arcGeo.Freeze();
+        dc.DrawGeometry(null, TurbineMiniRadialGaugeControl.MakePen(p.BorderMajor, 1.2), arcGeo);
+
+        if (IsCommsLoss)
+        {
+            dc.Pop();
+            dc.Pop();
+            return;
+        }
+
+        // Oncoming wind arrows left -> right
+        var windPen = TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 1.0);
+        dc.PushOpacity(0.68);
+        foreach ((double y, double xEnd) in new[] { (30.0, 29.0), (48.0, 32.0), (64.0, 29.0) })
+        {
+            double xStart = y == 48.0 ? 4.0 : 6.0;
+            dc.DrawLine(windPen, new Point(xStart, y), new Point(xEnd, y));
+            dc.DrawLine(windPen, new Point(xEnd - 3.5, y - 2.5), new Point(xEnd + 0.5, y));
+            dc.DrawLine(windPen, new Point(xEnd - 3.5, y + 2.5), new Point(xEnd + 0.5, y));
+        }
+        dc.Pop();
+
+        double deg = Math.Clamp(PitchAngleDeg, 0.0, 90.0);
+        double aRad = (-90.0 - deg) * Math.PI / 180.0;
+        Point endPt = new(px + r * Math.Cos(aRad), py + r * Math.Sin(aRad));
+        Brush strokeCol = IsFeathered ? p.AccentWarn : p.AccentSteel;
+        Brush fillCol = IsFeathered ? p.AccentWarnBg : p.AccentSteelBg;
+
+        if (deg > 1.0)
+        {
+            var sec = new StreamGeometry();
+            using (var ctx = sec.Open())
+            {
+                ctx.BeginFigure(new Point(px, py), true, true);
+                ctx.LineTo(new Point(px, py - r), true, false);
+                ctx.ArcTo(endPt, new Size(r, r), 0.0, false, SweepDirection.Counterclockwise, true, false);
+            }
+            sec.Freeze();
+            dc.PushOpacity(0.72);
+            dc.DrawGeometry(fillCol, null, sec);
+            dc.Pop();
+        }
+
+        var dashPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 1.0, dash: new DashStyle([2.5, 2.5], 0.0));
+        dc.DrawLine(dashPen, new Point(px, py), new Point(px, py - r - 2.5));
+        dc.DrawLine(dashPen, new Point(px, py), new Point(px - r - 2.5, py));
+
+        TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "0°", px - 7.0, py - r - 4.0, ConsolasNormal, 7.2, p.TextMuted, dpi);
+        TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "90°", px - r - 1.0, py + 8.0, ConsolasNormal, 7.2, p.TextMuted, dpi);
+
+        // Counter-clockwise airfoil rotated into oncoming wind
+        dc.PushTransform(new TranslateTransform(px, py));
+        dc.PushTransform(new RotateTransform(-deg));
+        var airfoil = Geometry.Parse("M 0,-24 C 8.6,-22.0 9.4,-5.8 5.0,9.8 L 0,19.8 L -2.7,9.8 C -4.4,-5.8 -4.9,-22.0 0,-24 Z");
+        dc.DrawGeometry(fillCol, TurbineMiniRadialGaugeControl.MakePen(strokeCol, 1.65), airfoil);
+        dc.DrawEllipse(strokeCol, null, new Point(0, -17.6), 1.8, 1.8);
+        dc.Pop();
+        dc.Pop();
+
+        dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(strokeCol, 1.25), new Point(px, py), 2.5, 2.5);
+
+        dc.Pop();
+        dc.Pop();
+    }
+}
+
+public sealed class TurbinePowerBargraphControl : FrameworkElement
+{
+    private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+
+    public static readonly DependencyProperty ActivePowerMwProperty = DependencyProperty.Register(
+        nameof(ActivePowerMw), typeof(double), typeof(TurbinePowerBargraphControl),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty RatedPowerMwProperty = DependencyProperty.Register(
+        nameof(RatedPowerMw), typeof(double), typeof(TurbinePowerBargraphControl),
+        new FrameworkPropertyMetadata(3.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty MaxRatingPctProperty = DependencyProperty.Register(
+        nameof(MaxRatingPct), typeof(double), typeof(TurbinePowerBargraphControl),
+        new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
+        nameof(IsCommsLoss), typeof(bool), typeof(TurbinePowerBargraphControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public TurbinePowerBargraphControl()
+    {
+        SnapsToDevicePixels = true;
+        UseLayoutRounding = true;
+        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+    }
+
+    public double ActivePowerMw { get => (double)GetValue(ActivePowerMwProperty); set => SetValue(ActivePowerMwProperty, value); }
+    public double RatedPowerMw { get => (double)GetValue(RatedPowerMwProperty); set => SetValue(RatedPowerMwProperty, value); }
+    public double MaxRatingPct { get => (double)GetValue(MaxRatingPctProperty); set => SetValue(MaxRatingPctProperty, value); }
+    public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) InvalidateVisual();
+        else Dispatcher.BeginInvoke(InvalidateVisual);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w < 40 || h < 14) return;
+
+        var p = ScadaThemeManager.CurrentPalette;
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+
+        const int segs = 20;
+        bool hasBoost = MaxRatingPct > 100.5;
+        double rated = Math.Max(0.001, RatedPowerMw);
+        double maxScale = hasBoost ? rated * (MaxRatingPct / 100.0) : rated;
+        int filled = IsCommsLoss ? 0 : (int)Math.Round(Math.Clamp(ActivePowerMw / maxScale, 0.0, 1.0) * segs);
+
+        double pad = 2.0;
+        double slotW = (w - (pad * 2.0)) / segs;
+        double barW = Math.Max(2.0, slotW - 2.2);
+        double barH = Math.Min(9.5, Math.Max(6.0, h - 10.5));
+
+        var onBrush = p.AccentSteel;
+        var offBrush = p.BgWell;
+        var onPen = TurbineMiniRadialGaugeControl.MakePen(p.AccentSteel, 0.7);
+        var offPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderGrid, 0.7);
+
+        for (int i = 0; i < segs; i++)
+        {
+            double x = pad + (i * slotW);
+            bool on = i < filled;
+            dc.DrawRectangle(on ? onBrush : offBrush, on ? onPen : offPen, new Rect(x, 1.0, barW, barH));
+        }
+
+        double ratedX = hasBoost ? (pad + (rated / maxScale) * (w - (pad * 2.0))) : (w - pad);
+        if (hasBoost)
+        {
+            dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.TextSecondary, 1.0), new Point(ratedX, 0.0), new Point(ratedX, barH + 2.5));
+        }
+
+        double lblY = barH + 5.8;
+        var ft0 = new FormattedText("0%", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, ConsolasNormal, 6.8, p.TextMuted, dpi);
+        dc.DrawText(ft0, new Point(pad, lblY - (ft0.Height * 0.5)));
+
+        var ft50 = new FormattedText("50%", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, ConsolasNormal, 6.8, p.TextMuted, dpi);
+        dc.DrawText(ft50, new Point((w * 0.5) - (ft50.Width * 0.5), lblY - (ft50.Height * 0.5)));
+
+        string rightText = hasBoost
+            ? $"{Math.Round(MaxRatingPct).ToString(CultureInfo.InvariantCulture)}%"
+            : "100%";
+        var ftRight = new FormattedText(rightText, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, ConsolasNormal, 6.8, p.TextMuted, dpi);
+        dc.DrawText(ftRight, new Point(w - pad - ftRight.Width, lblY - (ftRight.Height * 0.5)));
+    }
+}

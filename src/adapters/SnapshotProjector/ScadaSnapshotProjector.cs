@@ -136,6 +136,30 @@ public static class ScadaSnapshotProjector
                         tick,
                         EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
                     break;
+
+                case TurbineTransitionPhase.ROTOR_INDEXING:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:ROTOR_INDEX:ACTIVE",
+                        CommandType.COMMAND_TURBINE_ROTOR_INDEX,
+                        ActionButtonKind.ONE_SHOT,
+                        t.TurbineId,
+                        $"{scope}:ROTOR_INDEX",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
+
+                case TurbineTransitionPhase.PITCH_EXERCISING:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:PITCH_EXERCISE",
+                        CommandType.COMMAND_TURBINE_PITCH_EXERCISE,
+                        ActionButtonKind.ONE_SHOT,
+                        t.TurbineId,
+                        $"{scope}:PITCH_EXERCISE",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
             }
 
             if (t.TargetDerateCapPct.HasValue)

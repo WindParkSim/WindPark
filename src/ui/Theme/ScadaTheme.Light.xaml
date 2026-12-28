@@ -39,6 +39,27 @@
     <SolidColorBrush x:Key="ScadaLotoBarBrush" Color="#6E7A86" />
     <SolidColorBrush x:Key="ScadaLotoBgBrush" Color="#DFE4E8" />
 
+    <!-- IEC 60073 Flat 4-Color Unit Annunciator Faceplate & Lamps (Dark-neutral in WinCC Light for cross-theme safety parity) -->
+    <SolidColorBrush x:Key="ScadaAnnunciatorBgBrush" Color="#2E353E" />
+    <SolidColorBrush x:Key="ScadaAnnunciatorTextBrush" Color="#E5EBF1" />
+    <SolidColorBrush x:Key="ScadaAnnunciatorDividerBrush" Color="#4A5460" />
+    <SolidColorBrush x:Key="ScadaIecRedLitBrush" Color="#EF4444" />
+    <SolidColorBrush x:Key="ScadaIecRedRimBrush" Color="#FCA5A5" />
+    <SolidColorBrush x:Key="ScadaIecRedOffBrush" Color="#451A1C" />
+    <SolidColorBrush x:Key="ScadaIecRedOffRimBrush" Color="#6B272A" />
+    <SolidColorBrush x:Key="ScadaIecYellowLitBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="ScadaIecYellowRimBrush" Color="#FEF08A" />
+    <SolidColorBrush x:Key="ScadaIecYellowOffBrush" Color="#4A3D12" />
+    <SolidColorBrush x:Key="ScadaIecYellowOffRimBrush" Color="#6E5B1C" />
+    <SolidColorBrush x:Key="ScadaIecGreenLitBrush" Color="#22C55E" />
+    <SolidColorBrush x:Key="ScadaIecGreenRimBrush" Color="#4ADE80" />
+    <SolidColorBrush x:Key="ScadaIecGreenOffBrush" Color="#133A24" />
+    <SolidColorBrush x:Key="ScadaIecGreenOffRimBrush" Color="#215B3A" />
+    <SolidColorBrush x:Key="ScadaIecWhiteLitBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaIecWhiteRimBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaIecWhiteOffBrush" Color="#2A313A" />
+    <SolidColorBrush x:Key="ScadaIecWhiteOffRimBrush" Color="#434D59" />
+
     <SolidColorBrush x:Key="ScadaEstopBgBrush" Color="#9E1C22" />
     <SolidColorBrush x:Key="ScadaEstopHoverBrush" Color="#B52229" />
     <SolidColorBrush x:Key="ScadaEstopBorderBrush" Color="#691015" />

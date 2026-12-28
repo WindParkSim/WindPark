@@ -240,8 +240,7 @@ public sealed partial class TurbineDetailViewModel
             "SWITCHING" => SwitchingTabIndex,
             "POWER & AERO" or "POWER" => PowerTabIndex,
             "POSITION" or "YAW" => PositionTabIndex,
-            "COOLING & THERMAL" or "COOLING" or "THERMAL" => CoolingTabIndex,
-            "DRIVETRAIN & BEARINGS" or "DRIVETRAIN" => DrivetrainTabIndex,
+            "ECS" or "COOLING & THERMAL" or "COOLING" or "THERMAL" or "DRIVETRAIN & BEARINGS" or "DRIVETRAIN" => EcsTabIndex,
             "CONTROLLERS" or "COMPONENTS" or "SENSORS" => ControllersTabIndex,
             "MAINTENANCE" or "WORK ORDERS" or "INSPECTIONS" => MaintenanceTabIndex,
             "ALARMS" => AlarmsTabIndex,
@@ -463,10 +462,10 @@ public sealed partial class TurbineDetailViewModel
             Code: "YAW", StatusLabel: yawSt, StatusBrush: yawBr, ControllerModuleId: $"{unit.TurbineId}-PLC-YAWN",
             Lines:
             [
-                new($"Azimuth / Wind: {tel.YawAngleDeg:F0}° / {windDir:F0}°", p.TextPrimary, FontWeights.SemiBold),
+                new($"Nacelle Yaw / Wind: {tel.YawAngleDeg:F0}° / {windDir:F0}°", p.TextPrimary, FontWeights.SemiBold),
                 new($"Yaw Error: {tel.YawErrorDeg:+0.0;-0.0;0.0}°", Math.Abs(tel.YawErrorDeg) >= TurbineSensorDescriptors.YawErrorWarningDeg ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 new($"Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns", p.TextMuted, FontWeights.Normal),
-                new($"Yaw Brake Pad: {tel.YawBrakePadDepthMm:F1} mm", tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                new($"Yaw Brake Pad Depth: {tel.YawBrakePadDepthMm:F1} mm", tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 new($"Yaw Motor Temp: {tel.YawMotorTempC:F1} °C", tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC ? WarningBrush : NominalBrush, FontWeights.Normal),
                 new($"State: {RailYawSystemStateText}", p.TextMuted, FontWeights.Normal)
             ],
@@ -478,7 +477,7 @@ public sealed partial class TurbineDetailViewModel
             Lines:
             [
                 new($"Blade Pitch: {tel.PitchAngleDeg:F1}°", p.TextPrimary, FontWeights.SemiBold),
-                new($"Rotor Speed: {tel.RotorRpm:F1} RPM", p.TextPrimary, FontWeights.SemiBold),
+                new($"Rotor RPM: {tel.RotorRpm:F1} RPM", p.TextPrimary, FontWeights.SemiBold),
                 new($"HWRT Mode: {(modelCaps.HighWindRideThroughSupported ? unit.HighWindOperationMode.ToString() : "N/A")}", p.TextMuted, FontWeights.Normal),
                 new($"Blade Anti-Ice: {(modelCaps.HasBladeHeaterSystem ? unit.BladeHeaterMode.ToString() : "NONE")}", p.TextPrimary, FontWeights.SemiBold),
                 new($"Wake Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°", NominalBrush, FontWeights.Normal),
@@ -492,18 +491,18 @@ public sealed partial class TurbineDetailViewModel
             Lines: isDirectDrive
                 ? [
                     new($"Main Bearing RTD: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
-                    new($"Hub Vibration: {tel.GearboxVibrationMmS:F2} mm/s", p.TextPrimary, FontWeights.SemiBold),
+                    new($"CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s", p.TextPrimary, FontWeights.SemiBold),
                     new("Gearbox Sensors: N/A (Direct-Drive)", p.TextMuted, FontWeights.Normal),
-                    new($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "CLAMPED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
+                    new($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
                     new("Archetype: DIRECT_DRIVE", NominalBrush, FontWeights.Normal),
                     new($"Last Service: D{tel.GearboxLastServiceDay}", p.TextMuted, FontWeights.Normal)
                 ]
                 : [
                     new($"Oil Level: {tel.GearboxOilLevelPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
-                    new($"Oil Sump Temp: {tel.GearboxOilTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
+                    new($"Gearbox Oil Temp: {tel.GearboxOilTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
                     new($"Oil Pressure: {tel.GearboxOilPressureBar:F2} bar", p.TextMuted, FontWeights.Normal),
-                    new($"Oil Debris: {tel.OilDebrisPpm:F1} ppm", p.TextPrimary, FontWeights.SemiBold),
-                    new($"Vibration: {tel.GearboxVibrationMmS:F2} mm/s", NominalBrush, FontWeights.Normal),
+                    new($"Oil Ferrous Debris: {tel.OilDebrisPpm:F1} ppm", p.TextPrimary, FontWeights.SemiBold),
+                    new($"CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s", NominalBrush, FontWeights.Normal),
                     new($"Last Service: D{tel.GearboxLastServiceDay}", p.TextMuted, FontWeights.Normal)
                 ],
             ComponentKey: "drivetrain", ViewSensorsCommand: MakeOpenComponentSensorsCommand("drivetrain")));
@@ -513,7 +512,7 @@ public sealed partial class TurbineDetailViewModel
             Code: "GENERATOR", StatusLabel: genSt, StatusBrush: genBr, ControllerModuleId: $"{unit.TurbineId}-IO-GENR",
             Lines:
             [
-                new($"Active Output: {unit.ActivePowerMw:F2} MW", p.TextPrimary, FontWeights.SemiBold),
+                new($"Active Power: {unit.ActivePowerMw:F2} MW", p.TextPrimary, FontWeights.SemiBold),
                 new($"Reactive / PF: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr ({tel.PowerFactor:F3})", p.TextPrimary, FontWeights.SemiBold),
                 new($"Stator Temp: {tel.StatorWindingTempC:F1} °C", p.TextMuted, FontWeights.Normal),
                 new($"Main Bearing: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
@@ -527,8 +526,8 @@ public sealed partial class TurbineDetailViewModel
             Code: "ROTOR BRAKE", StatusLabel: brkSt, StatusBrush: brkBr, ControllerModuleId: $"{unit.TurbineId}-IO-BRAK",
             Lines:
             [
-                new($"Holding Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
-                new($"Pad Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                new($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
+                new($"Rotor Brake Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 new($"Generator RPM: {tel.GeneratorRpm:F0} RPM", p.TextMuted, FontWeights.Normal),
                 new($"Last Service: D{tel.BrakeLastServiceDay}", p.TextMuted, FontWeights.Normal),
                 new($"E-Stop Lockout: {(unit.EmergencyStopLockout ? "ACTIVE" : "CLEAR")}", unit.EmergencyStopLockout ? CriticalBrush : NominalBrush, FontWeights.Normal),
@@ -543,7 +542,7 @@ public sealed partial class TurbineDetailViewModel
             [
                 new($"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}", tel.LpsIntact ? p.TextPrimary : WarningBrush, FontWeights.SemiBold),
                 new($"Overall Health: {unit.OverallHealthPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
-                new($"Heaters Active: {(tel.HeatersActive ? "ON" : "OFF")}", p.TextMuted, FontWeights.Normal),
+                new($"Blade Anti-Ice: {(tel.HeatersActive ? "ON" : "OFF")}", p.TextMuted, FontWeights.Normal),
                 new($"30d Compliance: D{unit.NextComplianceDueDay}", p.TextPrimary, FontWeights.SemiBold),
                 new($"Longevity Boost: {unit.InspectionBoostTicksRemaining} min", NominalBrush, FontWeights.Normal),
                 new($"Last Service: D{tel.CmsLastServiceDay}", p.TextMuted, FontWeights.Normal)

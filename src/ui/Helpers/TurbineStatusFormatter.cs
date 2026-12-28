@@ -121,6 +121,12 @@ public static class TurbineStatusFormatter
                 TurbineTransitionPhase.PLC_REBOOTING => (
                     "PLC REBOOTING",
                     $"Turbine PLC cycling and running relay self-test (~{rem} min)."),
+                TurbineTransitionPhase.ROTOR_INDEXING => (
+                    "ROTOR INDEX",
+                    $"Indexing rotor hub to target azimuth ({tel.RotorHubAzimuthDeg:F0}° → {(unit.TargetRotorHubAzimuthDeg ?? tel.RotorHubAzimuthDeg):F0}°, ~{rem} min)."),
+                TurbineTransitionPhase.PITCH_EXERCISING => (
+                    "PITCH EXERCISE",
+                    $"Running parked full-stroke blade pitch exercise (~{rem} min)."),
                 TurbineTransitionPhase.YAW_UNTWISTING => (
                     "YAW UNTWIST",
                     unit.YawUntwistRealigning
@@ -162,9 +168,13 @@ public static class TurbineStatusFormatter
 
         if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER)
         {
+            var notes = new List<string>(2);
+            if (unit.ManualFeatherOverride) notes.Add("Manual Feather (88°)");
+            if (unit.EffectiveRotorLockPinEngaged) notes.Add("Rotor Lock Pin engaged");
+            string suffix = notes.Count > 0 ? $" ({string.Join(", ", notes)})" : string.Empty;
             return new(
                 "PARKED / SAFE",
-                "Unit parked. Breaker open, holding brake engaged.",
+                $"Unit parked{suffix}. Breaker open, holding brake engaged.",
                 InfoBrush,
                 InfoBgBrush);
         }

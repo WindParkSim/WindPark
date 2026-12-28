@@ -219,15 +219,15 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public const int SwitchingTabIndex = 1;
     public const int PowerTabIndex = 2;
     public const int PositionTabIndex = 3;
-    public const int CoolingTabIndex = 4;
-    public const int ThermalTabIndex = CoolingTabIndex;
-    public const int DrivetrainTabIndex = 5;
-    public const int ControllersTabIndex = 6;
+    public const int EcsTabIndex = 4;
+    public const int CoolingTabIndex = EcsTabIndex;
+    public const int ThermalTabIndex = EcsTabIndex;
+    public const int ControllersTabIndex = 5;
     public const int ComponentsTabIndex = ControllersTabIndex;
     public const int SensorsTabIndex = ControllersTabIndex;
-    public const int MaintenanceTabIndex = 7;
+    public const int MaintenanceTabIndex = 6;
     public const int WorkOrdersTabIndex = MaintenanceTabIndex;
-    public const int AlarmsTabIndex = 8;
+    public const int AlarmsTabIndex = 7;
 
     private ScadaSnapshot _lastSnapshot;
     private int _selectedTabIndex;
@@ -461,6 +461,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         InitializeTabViews();
+        InitializeBl166Commands();
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
             WorkOrderSubsystem.DRIVETRAIN_GEARBOX,

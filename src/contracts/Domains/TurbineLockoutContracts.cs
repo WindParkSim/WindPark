@@ -210,7 +210,9 @@ public static class TurbineLockoutPolicy
         || IsStarting(unit.TransitionPhase)
         || unit.IsYawUntwistSequenceActive
         || unit.TransitionPhase is TurbineTransitionPhase.PLC_REBOOTING
-            or TurbineTransitionPhase.EMERGENCY_SYS_ARMING;
+            or TurbineTransitionPhase.EMERGENCY_SYS_ARMING
+            or TurbineTransitionPhase.ROTOR_INDEXING
+            or TurbineTransitionPhase.PITCH_EXERCISING;
 
     public static bool TryGetTransitionBlocker(
         TurbineUnitState unit,
@@ -250,6 +252,20 @@ public static class TurbineLockoutPolicy
         {
             disabledReason = $"{controlName} disabled while {unit.TurbineId} emergency interlocks are arming.";
             skipBucket = "arming interlocks";
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.ROTOR_INDEXING)
+        {
+            disabledReason = $"{controlName} locked while {unit.TurbineId} rotor indexing is in progress.";
+            skipBucket = "rotor indexing";
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.PITCH_EXERCISING)
+        {
+            disabledReason = $"{controlName} locked while {unit.TurbineId} full-stroke pitch exercise is in progress.";
+            skipBucket = "pitch exercise";
             return true;
         }
 
@@ -435,6 +451,118 @@ public static class TurbineLockoutPolicy
         skipBucket = string.Empty;
         return false;
     }
+
+    public static bool TryGetRotorLockPinBlocker(
+        TurbineUnitState unit,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (TryGetStandardSubsystemControlBlocker(
+            unit, "Rotor lock pin", stationAuxDeEnergized, underConstruction, lockWhenParked: false,
+            out disabledReason, out skipBucket))
+        {
+            return true;
+        }
+
+        var tel = unit.SafeTelemetry;
+        if (!unit.ParkedByOperator || tel.RotorRpm > 0.05 || !tel.HoldingBrakeEngaged)
+        {
+            disabledReason = $"Rotor lock pin requires {unit.TurbineId} parked at 0.0 RPM with holding brake engaged.";
+            skipBucket = "not parked";
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    public static bool TryGetRotorIndexBlocker(
+        TurbineUnitState unit,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (TryGetStandardSubsystemControlBlocker(
+            unit, "Rotor indexing", stationAuxDeEnergized, underConstruction, lockWhenParked: false,
+            out disabledReason, out skipBucket))
+        {
+            return true;
+        }
+
+        var tel = unit.SafeTelemetry;
+        if (!unit.ParkedByOperator || tel.RotorRpm > 0.05 || !tel.HoldingBrakeEngaged)
+        {
+            disabledReason = $"Rotor indexing requires {unit.TurbineId} parked at 0.0 RPM with holding brake engaged.";
+            skipBucket = "not parked";
+            return true;
+        }
+
+        if (unit.EffectiveRotorLockPinEngaged)
+        {
+            disabledReason = $"Rotor indexing blocked while mechanical rotor lock pin is engaged on {unit.TurbineId}.";
+            skipBucket = "rotor pin locked";
+            return true;
+        }
+
+        if (unit.HighWindCutOutLatched)
+        {
+            disabledReason = $"Rotor indexing blocked during high-wind cut-out latch on {unit.TurbineId}.";
+            skipBucket = "high wind";
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    public static bool TryGetPitchExerciseBlocker(
+        TurbineUnitState unit,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (TryGetStandardSubsystemControlBlocker(
+            unit, "Full-stroke pitch exercise", stationAuxDeEnergized, underConstruction, lockWhenParked: false,
+            out disabledReason, out skipBucket))
+        {
+            return true;
+        }
+
+        var tel = unit.SafeTelemetry;
+        if (!unit.ParkedByOperator || tel.RotorRpm > 0.05 || !tel.HoldingBrakeEngaged)
+        {
+            disabledReason = $"Full-stroke pitch exercise requires {unit.TurbineId} parked at 0.0 RPM with holding brake engaged.";
+            skipBucket = "not parked";
+            return true;
+        }
+
+        if (unit.PitchLockoutActive)
+        {
+            disabledReason = $"Full-stroke pitch exercise blocked while pitch safety lockout is active on {unit.TurbineId}.";
+            skipBucket = "pitch safety locked";
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    public static bool TryGetManualFeatherBlocker(
+        TurbineUnitState unit,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        out string disabledReason,
+        out string skipBucket) =>
+        TryGetStandardSubsystemControlBlocker(
+            unit, "Manual feather override", stationAuxDeEnergized, underConstruction, lockWhenParked: false,
+            out disabledReason, out skipBucket);
 }
 
 /// <summary>

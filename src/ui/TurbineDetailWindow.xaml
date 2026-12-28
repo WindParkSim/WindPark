@@ -14,7 +14,7 @@
         PreviewKeyDown="Window_PreviewKeyDown"
         Background="{DynamicResource ScadaBgBrush}"
         Foreground="{DynamicResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-TDET-WINDOW] 8-Tab Turbine SCADA Detail, Power Curve, Sensors, Maintenance, Alarms &amp; Work Orders Console (BL-066 / BL-098 / BL-138)">
+        debug:DebugTag.Info="[WP-TDET-WINDOW] 8-Tab Turbine SCADA Detail, Power Curve, Position, ECS, Controllers, Maintenance &amp; Alarms Console (BL-066 / BL-098 / BL-138 / BL-166)">
     
     <DockPanel LastChildFill="True">
         <controls:ScadaWindowMenuBar x:Name="WP_TDET_MENUBAR" DockPanel.Dock="Top" WalkthroughSurfaceId="turbine-detail" />
@@ -174,11 +174,11 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="248" />
+                <ColumnDefinition Width="268" />
             </Grid.ColumnDefinitions>
 
         <TabControl x:Name="WP_TDET_TABS" Grid.Column="0" SelectedIndex="{Binding SelectedTabIndex}" SelectionChanged="TurbineTabs_SelectionChanged" Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderBrush}" BorderThickness="1" Padding="0"
-                    debug:DebugTag.Info="[WP-TDET-TABS] Locked 9-Tab Turbine SCADA Console (Overview, Switching, Power &amp; Aero, Position, Cooling &amp; Thermal, Drivetrain &amp; Bearings, Controllers, Maintenance, Alarms)">
+                    debug:DebugTag.Info="[WP-TDET-TABS] Locked 8-Tab Turbine SCADA Console (Overview, Switching, Power &amp; Aero, Position, ECS, Controllers, Maintenance, Alarms)">
             <TabControl.Resources>
                 <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
                     <Setter Property="Padding" Value="5,4" />
@@ -186,130 +186,135 @@
                 </Style>
             </TabControl.Resources>
 
-            <!-- TAB 1: OVERVIEW (MAXIMIZED STATIC 2D ORTHOGRAPHIC ENGINEERING MIMIC) -->
+            <!-- TAB 1: OVERVIEW (FULL-BLEED STATIC 2D ORTHOGRAPHIC ENGINEERING MIMIC) -->
             <TabItem x:Name="WP_TDET_TAB_OVERVIEW"
-                     debug:DebugTag.Info="[WP-TDET-TAB-OVERVIEW] Tab 1: Maximized Static 2D Orthographic Mimic">
+                     debug:DebugTag.Info="[WP-TDET-TAB-OVERVIEW] Tab 1: Full-Bleed Static 2D Orthographic Mimic">
                 <TabItem.Header>
                     <TextBlock Text="Overview" FontSize="10.5" FontWeight="SemiBold" />
                 </TabItem.Header>
-                <Grid Margin="10">
-                    <Border x:Name="WP_TDET_MIMIC_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
-                            debug:DebugTag.Info="[WP-TDET-MIMIC-CARD] Static 2D Orthographic Engineering Cutaway Mimic (Zero Animations, Zoom/Pan)">
+                <Grid x:Name="WP_TDET_MIMIC_CARD" Background="{DynamicResource ScadaWellBrush}"
+                      debug:DebugTag.Info="[WP-TDET-MIMIC-CARD] Static 2D Orthographic Engineering Cutaway Mimic (Zero Animations, Zoom/Pan)">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,4">
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="ORTHOGRAPHIC ENGINEERING MIMIC" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <TextBlock Text="{Binding OverviewOemModelText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <CheckBox x:Name="WP_TDET_MIMIC_CALLOUTS_CHK" Content="Callout Cards" IsChecked="True" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
-                                              Checked="MimicCalloutsCheckBox_Changed" Unchecked="MimicCalloutsCheckBox_Changed" />
-                                    <Button x:Name="WP_TDET_MIMIC_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="MimicZoomOut_Click" ToolTip="Zoom out" />
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
-                                        <TextBlock x:Name="WP_TDET_MIMIC_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <Button x:Name="WP_TDET_MIMIC_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="MimicZoomIn_Click" ToolTip="Zoom in" />
-                                    <Button x:Name="WP_TDET_MIMIC_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,6,0" Click="MimicZoomReset_Click" />
-                                    <Button x:Name="WP_TDET_MIMIC_POPOUT_BTN"
-                                            Style="{StaticResource ScadaPopOutIconButtonStyle}"
-                                            Click="MimicPopout_Click"
-                                            ToolTip="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)"
-                                            debug:DebugTag.PlayerTip="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)"
-                                            debug:DebugTag.Info="[WP-TDET-MIMIC-POPOUT-BTN] Open or Focus Pinned Turbine Orthographic Mimic Pop-Out" />
-                                </StackPanel>
-                            </Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="ORTHOGRAPHIC ENGINEERING MIMIC" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox x:Name="WP_TDET_MIMIC_CALLOUTS_CHK" Content="Callout Cards" IsChecked="True" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                          Checked="MimicCalloutsCheckBox_Changed" Unchecked="MimicCalloutsCheckBox_Changed" />
+                                <Button x:Name="WP_TDET_MIMIC_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="MimicZoomOut_Click" ToolTip="Zoom out" />
+                                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
+                                    <TextBlock x:Name="WP_TDET_MIMIC_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Button x:Name="WP_TDET_MIMIC_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="MimicZoomIn_Click" ToolTip="Zoom in" />
+                                <Button x:Name="WP_TDET_MIMIC_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,6,0" Click="MimicZoomReset_Click" />
+                                <Button x:Name="WP_TDET_MIMIC_POPOUT_BTN"
+                                        Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                        Click="MimicPopout_Click"
+                                        ToolTip="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)"
+                                        debug:DebugTag.PlayerTip="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)"
+                                        debug:DebugTag.Info="[WP-TDET-MIMIC-POPOUT-BTN] Open or Focus Pinned Turbine Orthographic Mimic Pop-Out" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
-                            <Border x:Name="WP_TDET_MIMIC_VIEWPORT" Grid.Row="1" ClipToBounds="True"
-                                    Background="{DynamicResource ScadaWellBrush}"
-                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
-                                    ToolTip="Wheel: zoom 100%-300% | Drag to pan | Click callout card to inspect subsystem"
-                                    PreviewMouseWheel="MimicViewport_PreviewMouseWheel"
-                                    PreviewMouseLeftButtonDown="MimicViewport_PreviewMouseLeftButtonDown"
-                                    PreviewMouseMove="MimicViewport_PreviewMouseMove"
-                                    PreviewMouseLeftButtonUp="MimicViewport_PreviewMouseLeftButtonUp"
-                                    LostMouseCapture="MimicViewport_LostMouseCapture">
-                                <Grid x:Name="WP_TDET_MIMIC_TRANSFORM_HOST" RenderTransformOrigin="0,0">
-                                    <Grid.RenderTransform>
-                                        <TransformGroup>
-                                            <ScaleTransform x:Name="WP_TDET_MIMIC_SCALE" ScaleX="1" ScaleY="1" />
-                                            <TranslateTransform x:Name="WP_TDET_MIMIC_TRANSLATE" X="0" Y="0" />
-                                        </TransformGroup>
-                                    </Grid.RenderTransform>
-                                    <Viewbox Stretch="Uniform">
-                                        <Canvas x:Name="WP_TDET_MIMIC_CANVAS" Width="940" Height="370" />
-                                    </Viewbox>
-                                </Grid>
-                            </Border>
+                    <Border x:Name="WP_TDET_MIMIC_VIEWPORT" Grid.Row="1" ClipToBounds="True"
+                            Background="{DynamicResource ScadaWellBrush}"
+                            BorderThickness="0"
+                            ToolTip="Wheel: zoom 100%-300% | Drag to pan | Click callout card to inspect subsystem"
+                            PreviewMouseWheel="MimicViewport_PreviewMouseWheel"
+                            PreviewMouseLeftButtonDown="MimicViewport_PreviewMouseLeftButtonDown"
+                            PreviewMouseMove="MimicViewport_PreviewMouseMove"
+                            PreviewMouseLeftButtonUp="MimicViewport_PreviewMouseLeftButtonUp"
+                            LostMouseCapture="MimicViewport_LostMouseCapture">
+                        <Grid>
+                            <Grid x:Name="WP_TDET_MIMIC_TRANSFORM_HOST" RenderTransformOrigin="0,0">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="WP_TDET_MIMIC_SCALE" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="WP_TDET_MIMIC_TRANSLATE" X="0" Y="0" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Viewbox Stretch="Uniform">
+                                    <Canvas x:Name="WP_TDET_MIMIC_CANVAS" Width="940" Height="370" />
+                                </Viewbox>
+                            </Grid>
+                            <TextBlock x:Name="WP_TDET_MIMIC_UNIT_TAG" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0"
+                                       FontFamily="Consolas" FontSize="11" FontWeight="Bold" IsHitTestVisible="False">
+                                <Run Text="{Binding HeaderPrefix, Mode=OneWay}" Foreground="{DynamicResource ScadaSteelAccentBrush}" /><Run Text="{Binding CustomNameDisplay, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" />
+                            </TextBlock>
                         </Grid>
                     </Border>
                 </Grid>
             </TabItem>
 
-            <!-- TAB 2: SWITCHING (MAXIMIZED IEEE/IEC UNIT ELECTRICAL ONE-LINE) -->
+            <!-- TAB 2: SWITCHING (FULL-BLEED IEEE/IEC UNIT ELECTRICAL ONE-LINE) -->
             <TabItem x:Name="WP_TDET_TAB_SWITCHING"
-                     debug:DebugTag.Info="[WP-TDET-TAB-SWITCHING] Tab 2: Maximized Unit Electrical One-Line &amp; 480V Internal Aux Bus">
+                     debug:DebugTag.Info="[WP-TDET-TAB-SWITCHING] Tab 2: Full-Bleed Unit Electrical One-Line &amp; 480V Internal Aux Bus">
                 <TabItem.Header>
                     <TextBlock Text="Switching" FontSize="10.5" FontWeight="SemiBold" />
                 </TabItem.Header>
-                <Grid Margin="10">
-                    <Border x:Name="WP_TDET_SWITCHING_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
-                            debug:DebugTag.Info="[WP-TDET-SWITCHING-CARD] Static IEEE/IEC Unit Electrical One-Line (Zero Animations, Zoom/Pan)">
+                <Grid x:Name="WP_TDET_SWITCHING_CARD" Background="{DynamicResource ScadaWellBrush}"
+                      debug:DebugTag.Info="[WP-TDET-SWITCHING-CARD] Static IEEE/IEC Unit Electrical One-Line (Zero Animations, Zoom/Pan)">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,4">
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="UNIT ELECTRICAL ONE-LINE &amp; SWITCHGEAR" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button x:Name="WP_TDET_SW_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="SwitchingZoomOut_Click" ToolTip="Zoom out" />
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
-                                        <TextBlock x:Name="WP_TDET_SW_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <Button x:Name="WP_TDET_SW_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="SwitchingZoomIn_Click" ToolTip="Zoom in" />
-                                    <Button x:Name="WP_TDET_SW_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,6,0" Click="SwitchingZoomReset_Click" />
-                                    <Button x:Name="WP_TDET_SW_POPOUT_BTN"
-                                            Style="{StaticResource ScadaPopOutIconButtonStyle}"
-                                            Click="SwitchingPopout_Click"
-                                            ToolTip="Pop out Switching One-Line pinned to this unit (F11 fullscreen)"
-                                            debug:DebugTag.PlayerTip="Pop out Switching One-Line pinned to this unit (F11 fullscreen)"
-                                            debug:DebugTag.Info="[WP-TDET-SW-POPOUT-BTN] Open or Focus Pinned Turbine Switching One-Line Pop-Out" />
-                                </StackPanel>
-                            </Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="UNIT ELECTRICAL ONE-LINE &amp; SWITCHGEAR" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="WP_TDET_SW_ZOOM_OUT" Content="−" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,3,0" Click="SwitchingZoomOut_Click" ToolTip="Zoom out" />
+                                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" MinWidth="44" Margin="0,0,3,0">
+                                    <TextBlock x:Name="WP_TDET_SW_ZOOM_TEXT" Text="100%" FontFamily="Consolas" FontSize="9.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Button x:Name="WP_TDET_SW_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="SwitchingZoomIn_Click" ToolTip="Zoom in" />
+                                <Button x:Name="WP_TDET_SW_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,6,0" Click="SwitchingZoomReset_Click" />
+                                <Button x:Name="WP_TDET_SW_POPOUT_BTN"
+                                        Style="{StaticResource ScadaPopOutIconButtonStyle}"
+                                        Click="SwitchingPopout_Click"
+                                        ToolTip="Pop out Switching One-Line pinned to this unit (F11 fullscreen)"
+                                        debug:DebugTag.PlayerTip="Pop out Switching One-Line pinned to this unit (F11 fullscreen)"
+                                        debug:DebugTag.Info="[WP-TDET-SW-POPOUT-BTN] Open or Focus Pinned Turbine Switching One-Line Pop-Out" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
-                            <Border x:Name="WP_TDET_SWITCHING_VIEWPORT" Grid.Row="1" ClipToBounds="True"
-                                    Background="{DynamicResource ScadaWellBrush}"
-                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
-                                    ToolTip="Wheel: zoom 100%-300% | Drag to pan"
-                                    PreviewMouseWheel="SwitchingViewport_PreviewMouseWheel"
-                                    PreviewMouseLeftButtonDown="SwitchingViewport_PreviewMouseLeftButtonDown"
-                                    PreviewMouseMove="SwitchingViewport_PreviewMouseMove"
-                                    PreviewMouseLeftButtonUp="SwitchingViewport_PreviewMouseLeftButtonUp"
-                                    LostMouseCapture="SwitchingViewport_LostMouseCapture">
-                                <Grid RenderTransformOrigin="0,0">
-                                    <Grid.RenderTransform>
-                                        <TransformGroup>
-                                            <ScaleTransform x:Name="WP_TDET_SW_SCALE" ScaleX="1" ScaleY="1" />
-                                            <TranslateTransform x:Name="WP_TDET_SW_TRANSLATE" X="0" Y="0" />
-                                        </TransformGroup>
-                                    </Grid.RenderTransform>
-                                    <Viewbox Stretch="Uniform">
-                                        <Canvas x:Name="WP_TDET_SWITCHING_CANVAS" Width="940" Height="370" />
-                                    </Viewbox>
-                                </Grid>
-                            </Border>
+                    <Border x:Name="WP_TDET_SWITCHING_VIEWPORT" Grid.Row="1" ClipToBounds="True"
+                            Background="{DynamicResource ScadaWellBrush}"
+                            BorderThickness="0"
+                            ToolTip="Wheel: zoom 100%-300% | Drag to pan"
+                            PreviewMouseWheel="SwitchingViewport_PreviewMouseWheel"
+                            PreviewMouseLeftButtonDown="SwitchingViewport_PreviewMouseLeftButtonDown"
+                            PreviewMouseMove="SwitchingViewport_PreviewMouseMove"
+                            PreviewMouseLeftButtonUp="SwitchingViewport_PreviewMouseLeftButtonUp"
+                            LostMouseCapture="SwitchingViewport_LostMouseCapture">
+                        <Grid>
+                            <Grid RenderTransformOrigin="0,0">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="WP_TDET_SW_SCALE" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="WP_TDET_SW_TRANSLATE" X="0" Y="0" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Viewbox Stretch="Uniform">
+                                    <Canvas x:Name="WP_TDET_SWITCHING_CANVAS" Width="940" Height="370" />
+                                </Viewbox>
+                            </Grid>
+                            <TextBlock x:Name="WP_TDET_SW_UNIT_TAG" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0"
+                                       FontFamily="Consolas" FontSize="11" FontWeight="Bold" IsHitTestVisible="False">
+                                <Run Text="{Binding HeaderPrefix, Mode=OneWay}" Foreground="{DynamicResource ScadaSteelAccentBrush}" /><Run Text="{Binding CustomNameDisplay, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" />
+                            </TextBlock>
                         </Grid>
                     </Border>
                 </Grid>
@@ -351,7 +356,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <controls:TurbinePowerCurveControl x:Name="WP_TDET_CURVE_CANVAS"
-                                                                   Height="145"
+                                                                   Height="220"
                                                                    ModelPreset="{Binding ActiveModelPreset}"
                                                                    LocalWindMps="{Binding CurveLocalWindMps}"
                                                                    ActivePowerMw="{Binding CurveActivePowerMw}"
@@ -414,29 +419,13 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
-
-                        <Border x:Name="WP_TDET_FEATHER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
-                                debug:DebugTag.Info="[WP-TDET-FEATHER-CARD] Individual Blade Pitch &amp; Feathering Profile Selector">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="260" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="PITCH PROFILE" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
-                                <ComboBox x:Name="WP_TDET_FEATHER_COMBO" Grid.Column="2" ItemsSource="{Binding AvailablePitchAlgorithms}" SelectedItem="{Binding SelectedPitchAlgorithmSpec}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanChangePitchProfile}" ToolTip="{Binding PitchProfileToolTip}" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Center" />
-                                <TextBlock x:Name="WP_TDET_FEATHER_ACTUATION" Grid.Column="4" Text="{Binding FeatherActuationStatusText}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            </Grid>
-                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
-            <!-- TAB 3: POSITION (N 0° YAW COMPASS, BL-111 READOUTS, WAKE STEERING & UNTWIST) -->
+            <!-- TAB 3: POSITION (FLUSH LEFT/RIGHT DOMAIN SPLIT: YAW LEFT, ROTOR & BLADE PITCH RIGHT) -->
             <TabItem x:Name="WP_TDET_TAB_POSITION"
-                     debug:DebugTag.Info="[WP-TDET-TAB-POSITION] Tab 3: Yaw Compass, Position State, Brake/Motor Readouts, Wake Steering &amp; Untwist">
+                     debug:DebugTag.Info="[WP-TDET-TAB-POSITION] Tab 3: Flush Yaw Left / Rotor &amp; Blade Pitch Right Position Controls">
                 <TabItem.Header>
                     <TextBlock Text="Position" FontSize="10.5" FontWeight="SemiBold" />
                 </TabItem.Header>
@@ -448,127 +437,284 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left: Yaw Compass & Anemometer -->
-                        <Border x:Name="WP_TDET_YAW_COMPASS_CARD" Grid.Column="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
-                                debug:DebugTag.Info="[WP-TDET-YAW-COMPASS-CARD] Static N 0° Yaw Compass, Pips &amp; Position Readout">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="YAW COMPASS &amp; ANEMOMETER" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
-                                    <Border Grid.Column="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,2">
-                                        <TextBlock Text="{Binding RailYawSystemStateText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                    </Border>
+                        <!-- LEFT COLUMN: YAW — AZIMUTH, STEERING & DRIVE -->
+                        <Grid Grid.Column="0" VerticalAlignment="Stretch">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="YAW — AZIMUTH, STEERING &amp; DRIVE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="2,0,0,5" />
+
+                            <Border x:Name="WP_TDET_YAW_COMPASS_CARD" Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,7" VerticalAlignment="Stretch"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-COMPASS-CARD] Static N 0° Yaw Compass, 4 Hero Readouts &amp; Balanced 4x4 Yaw Telemetry">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="YAW COMPASS &amp; ANEMOMETER" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding PositionPlcYawnIdText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+
+                                    <Grid Grid.Row="1" VerticalAlignment="Center" Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <!-- 4 Stacked 18px Hero Readouts -->
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,5" Margin="0,0,0,5">
+                                                <StackPanel>
+                                                    <TextBlock Text="WIND DIRECTION" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                                    <TextBlock Text="{Binding PositionWindDirText}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,5" Margin="0,0,0,5">
+                                                <StackPanel>
+                                                    <TextBlock Text="WIND SPEED" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                                    <TextBlock Text="{Binding PositionWindSpeedText}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,5" Margin="0,0,0,5">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <TextBlock Text="COMMANDED YAW / YAW ERROR" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                                        <TextBlock Text="{Binding PositionWakeOffsetBadgeText}" Visibility="{Binding PositionWakeOffsetBadgeVisibility}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaSteelAccentBrush}" HorizontalAlignment="Right" />
+                                                    </Grid>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="WP_TDET_POS_CMD_YAW" Text="{Binding PositionCommandedYawNumberText}" MinWidth="46" TextAlignment="Right" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                                        <TextBlock Text="/" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" Margin="5,0" />
+                                                        <TextBlock Text="{Binding PositionYawErrorNumberText}" MinWidth="78" TextAlignment="Left" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,5">
+                                                <StackPanel>
+                                                    <TextBlock Text="NACELLE YAW" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                                    <TextBlock Text="{Binding PositionNacelleYawText}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Zoomed Right-Aligned Yaw Compass -->
+                                        <controls:TurbineYawCompassControl x:Name="WP_TDET_YAW_COMPASS"
+                                                                           Grid.Column="2"
+                                                                           Width="248" Height="242"
+                                                                           VerticalAlignment="Center"
+                                                                           YawAzimuthDeg="{Binding CompassYawAzimuthDeg}"
+                                                                           WindDirectionDeg="{Binding CompassWindDirectionDeg}"
+                                                                           CommandedYawDeg="{Binding CompassCommandedYawDeg}"
+                                                                           YawSystemState="{Binding RailYawSystemStateText}"
+                                                                           CableTwistTurns="{Binding CompassCableTwistTurns}"
+                                                                           IsCommsLoss="{Binding IsRailCommsLoss}"
+                                                                           debug:DebugTag.Info="[WP-TDET-YAW-COMPASS] N 0° Compass With Wind, Commanded, Nacelle &amp; Conditional Turn Arrow" />
+                                    </Grid>
+
+                                    <WrapPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,2,0,7">
+                                        <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0">
+                                            <Run Text="▼ " Foreground="#EAB308" FontWeight="Bold" /><Run Text="Wind In" />
+                                        </TextBlock>
+                                        <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Visibility="{Binding CompassShowCommandedLegend}" Margin="0,0,10,0">
+                                            <Run Text="▼ " Foreground="{DynamicResource ScadaSteelAccentBrush}" FontWeight="Bold" /><Run Text="Commanded" />
+                                        </TextBlock>
+                                        <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0">
+                                            <Run Text="■ " Foreground="{DynamicResource ScadaNominalBrush}" FontWeight="Bold" /><Run Text="Nacelle" />
+                                        </TextBlock>
+                                        <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontWeight="SemiBold" Visibility="{Binding CompassShowTurnLegend}" Text="{Binding CompassTurnDirectionLegend}" />
+                                    </WrapPanel>
+
+                                    <UniformGrid Grid.Row="3" Columns="2" Margin="-3,0">
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,5" Margin="3,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,2"><TextBlock Text="Yaw Error" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawErrorText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                                <Grid Margin="0,0,0,2"><TextBlock Text="Cable Twist" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionCableTwistText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                                <Grid Margin="0,0,0,2"><TextBlock Text="Max Slew Rate" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionMaxSlewRateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                                <Grid><TextBlock Text="Yaw Backup Battery" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawBackupBatteryText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,5" Margin="3,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,2" ToolTip="{Binding PositionYawPadSensorId}"><TextBlock Text="Yaw Brake Pad Depth" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawPadReading}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                                <Grid Margin="0,0,0,2" ToolTip="{Binding PositionYawMotorSensorId}"><TextBlock Text="Yaw Motor Temp" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawMotorReading}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                                <Grid Margin="0,0,0,2"><TextBlock Text="Yaw Brake" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawBrakeStateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                                <Grid><TextBlock Text="Yaw Brake Service" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding RailYawBrakeDueText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
                                 </Grid>
+                            </Border>
 
-                                <controls:TurbineYawCompassControl x:Name="WP_TDET_YAW_COMPASS"
-                                                                   Width="248" Height="236"
-                                                                   HorizontalAlignment="Center"
-                                                                   YawAzimuthDeg="{Binding CompassYawAzimuthDeg}"
-                                                                   WindDirectionDeg="{Binding CompassWindDirectionDeg}"
-                                                                   CommandedYawDeg="{Binding CompassCommandedYawDeg}"
-                                                                   YawSystemState="{Binding RailYawSystemStateText}"
-                                                                   CableTwistTurns="{Binding CompassCableTwistTurns}"
-                                                                   debug:DebugTag.Info="[WP-TDET-YAW-COMPASS] N 0° Compass With Wind, Commanded, Nacelle &amp; Conditional Turn Arrow" />
+                            <Border x:Name="WP_TDET_YAW_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-CARD] Per-Turbine 7-Step Yaw Wake-Steering Offset &amp; Down-Tower Cable Untwist">
+                                <StackPanel>
+                                    <TextBlock Text="WAKE STEERING &amp; CABLE UNTWIST" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" Margin="0,0,0,2" />
+                                    <TextBlock Text="Unwinds cable to 0.00 turns neutral, then re-aligns into wind before entering Parked." FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <Button x:Name="WP_TDET_YAW_M15_BTN" Content="-15°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-15" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:-15" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawM15ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,3" />
+                                        <Button x:Name="WP_TDET_YAW_M10_BTN" Content="-10°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-10" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:-10" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawM10ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,3" />
+                                        <Button x:Name="WP_TDET_YAW_M5_BTN" Content="-5°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-5" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:-5" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawM5ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,3" />
+                                        <Button x:Name="WP_TDET_YAW_ZERO_BTN" Content="0°" Command="{Binding SetYawOffsetCommand}" CommandParameter="0" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:0" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawZeroActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,3" />
+                                        <Button x:Name="WP_TDET_YAW_P5_BTN" Content="+5°" Command="{Binding SetYawOffsetCommand}" CommandParameter="5" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:5" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawP5ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,3" />
+                                        <Button x:Name="WP_TDET_YAW_P10_BTN" Content="+10°" Command="{Binding SetYawOffsetCommand}" CommandParameter="10" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:10" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawP10ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,3" />
+                                        <Button x:Name="WP_TDET_YAW_P15_BTN" Content="+15°" Command="{Binding SetYawOffsetCommand}" CommandParameter="15" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:15" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawP15ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,8,3" />
+                                        <Button x:Name="WP_TDET_YAW_UNTWIST_BTN" Content="Start Untwist" Command="{Binding YawUntwistCommand}" IsEnabled="{Binding CanYawUntwist}" ToolTip="{Binding YawUntwistToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:YAW_UNTWIST" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding YawUntwistActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,3" Margin="0,0,0,3" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
-                                <WrapPanel HorizontalAlignment="Center" Margin="0,2,0,8">
-                                    <TextBlock FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0">
-                                        <Run Text="▼ " Foreground="#EAB308" FontWeight="Bold" /><Run Text="Wind In" />
-                                    </TextBlock>
-                                    <TextBlock FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Visibility="{Binding CompassShowCommandedLegend}" Margin="0,0,10,0">
-                                        <Run Text="▼ " Foreground="{DynamicResource ScadaSteelAccentBrush}" FontWeight="Bold" /><Run Text="Commanded" />
-                                    </TextBlock>
-                                    <TextBlock FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0">
-                                        <Run Text="■ " Foreground="{DynamicResource ScadaNominalBrush}" FontWeight="Bold" /><Run Text="Nacelle" />
-                                    </TextBlock>
-                                    <TextBlock FontSize="9.5" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontWeight="SemiBold" Visibility="{Binding CompassShowTurnLegend}" Text="{Binding CompassTurnDirectionLegend}" />
-                                </WrapPanel>
+                        <!-- RIGHT COLUMN: ROTOR & BLADE PITCH — HUB, BRAKE & ACTUATORS -->
+                        <Grid Grid.Column="2" VerticalAlignment="Stretch">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="ROTOR &amp; BLADE PITCH — HUB, BRAKE &amp; ACTUATORS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="2,0,0,5" />
 
-                                <UniformGrid Columns="2" Margin="-3,0">
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
-                                        <StackPanel>
-                                            <Grid Margin="0,0,0,3"><TextBlock Text="Yaw System State" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding RailYawSystemStateText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                            <Grid Margin="0,0,0,3"><TextBlock Text="Current Yaw" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionCurrentYawText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                            <Grid><TextBlock Text="Commanded Yaw" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock x:Name="WP_TDET_POS_CMD_YAW" Text="{Binding PositionCommandedYawText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
-                                        <StackPanel>
-                                            <Grid Margin="0,0,0,3"><TextBlock Text="Anemometer" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionAnemometerText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                            <Grid Margin="0,0,0,3"><TextBlock Text="Yaw Error" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawErrorText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                            <Grid><TextBlock Text="Cable Twist" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionCableTwistText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </UniformGrid>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Right: BL-111 Brake & Motor Readout + Wake Steering/Untwist + Placeholder -->
-                        <StackPanel Grid.Column="2">
-                            <Border x:Name="WP_TDET_YAW_HW_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
-                                    debug:DebugTag.Info="[WP-TDET-YAW-HW-CARD] Yaw Brake &amp; Motor Readout (BL-111; No Inline Service Buttons)">
+                            <Border x:Name="WP_TDET_ROTOR_CARD" Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,7"
+                                    debug:DebugTag.Info="[WP-TDET-ROTOR-CARD] Rotor Orientation Hub Dial, Lock Pin &amp; Indexing Controls">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,6">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="YAW BRAKE &amp; YAW MOTOR" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding PositionPlcYawnIdText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="ROTOR ORIENTATION, BRAKE &amp; LOCK PIN" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Text="{Binding TurbineId, StringFormat=[{0}-IO-BRAK]}" />
                                     </Grid>
-                                    <Grid Margin="0,0,0,4"><TextBlock Text="{Binding PositionYawPadSensorId}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawPadReading}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                    <Grid Margin="0,0,0,4"><TextBlock Text="{Binding PositionYawMotorSensorId}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawMotorReading}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                    <Grid Margin="0,0,0,4"><TextBlock Text="Max Slew Rate" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionMaxSlewRateText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                    <Grid Margin="0,0,0,4"><TextBlock Text="180d Caliper Service" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding RailYawBrakeDueText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                    <Grid><TextBlock Text="Yaw Backup Battery" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionYawBackupBatteryText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <controls:TurbineRotorHubDialControl x:Name="WP_TDET_ROTOR_HUB_DIAL"
+                                                                             Grid.Column="0"
+                                                                             Width="204" Height="172"
+                                                                             HubAzimuthDeg="{Binding PositionRotorHubAzimuthValue}"
+                                                                             IsLockPinEngaged="{Binding PositionRotorLockPinEngaged}"
+                                                                             IsCommsLoss="{Binding IsRailCommsLoss}" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <Grid Margin="0,0,0,3"><TextBlock Text="Hub Azimuth" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionRotorHubAzimuthText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,3"><TextBlock Text="Rotor Brake" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionRotorBrakeStateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,3"><TextBlock Text="Rotor Lock Pin" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionRotorLockPinText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,3" ToolTip="{Binding TurbineId, StringFormat=Sensor: {0}-BRK-WEAR}"><TextBlock Text="Rotor Brake Wear" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionRotorBrakeWearText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,7" ToolTip="{Binding TurbineId, StringFormat=Sensor: {0}-BRK-TEMP}"><TextBlock Text="Rotor Brake Temp" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionRotorBrakeTempText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <WrapPanel Margin="0,0,0,4">
+                                                <Button x:Name="WP_TDET_INDEX_0_BTN" Content="Index 0°" Command="{Binding IndexRotorCommand}" CommandParameter="0" IsEnabled="{Binding CanIndexRotor}" ToolTip="{Binding RotorIndexToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ROTOR_INDEX:ABS_0" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RotorIndex0ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,4,2" />
+                                                <Button x:Name="WP_TDET_INDEX_60_BTN" Content="Index 60°" Command="{Binding IndexRotorCommand}" CommandParameter="60" IsEnabled="{Binding CanIndexRotor}" ToolTip="{Binding RotorIndexToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ROTOR_INDEX:ABS_60" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RotorIndex60ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,4,2" />
+                                                <Button x:Name="WP_TDET_INDEX_JOG_BTN" Content="Jog +15°" Command="{Binding IndexRotorCommand}" CommandParameter="+15" IsEnabled="{Binding CanIndexRotor}" ToolTip="{Binding RotorIndexToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ROTOR_INDEX:JOG_15" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RotorJog15ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,0,2" />
+                                            </WrapPanel>
+                                            <WrapPanel>
+                                                <Button x:Name="WP_TDET_PIN_ENGAGE_BTN" Content="Engage Lock Pin" Command="{Binding EngageRotorLockPinCommand}" IsEnabled="{Binding CanEngageRotorLockPin}" ToolTip="{Binding RotorLockPinToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ROTOR_PIN:ENGAGE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RotorPinEngageActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,4,2" />
+                                                <Button x:Name="WP_TDET_PIN_RELEASE_BTN" Content="Release Lock Pin" Command="{Binding ReleaseRotorLockPinCommand}" IsEnabled="{Binding CanReleaseRotorLockPin}" ToolTip="{Binding RotorLockPinToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ROTOR_PIN:RELEASE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RotorPinReleaseActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,0,2" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
-                            <Border x:Name="WP_TDET_YAW_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
-                                    debug:DebugTag.Info="[WP-TDET-YAW-CARD] Per-Turbine Yaw Wake-Steering Offset &amp; Down-Tower Cable Untwist">
+                            <Border x:Name="WP_TDET_PITCH_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" VerticalAlignment="Stretch"
+                                    debug:DebugTag.Info="[WP-TDET-PITCH-CARD] Blade Pitch Airfoil Dial, Pitch Profile Selector, Manual Feather &amp; Exercise Controls">
                                 <StackPanel>
-                                    <TextBlock Text="WAKE STEERING &amp; MANUAL CABLE UNTWIST" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,3" />
-                                    <TextBlock Text="Unwinds cable to 0.00 turns neutral, then re-aligns into wind before entering Parked." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,7" TextWrapping="Wrap" />
-                                    <WrapPanel VerticalAlignment="Center">
-                                        <Button x:Name="WP_TDET_YAW_M15_BTN" Content="-15°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-15" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:-15" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawM15ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,4,3" />
-                                        <Button x:Name="WP_TDET_YAW_M10_BTN" Content="-10°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-10" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:-10" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawM10ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,4,3" />
-                                        <Button x:Name="WP_TDET_YAW_ZERO_BTN" Content="0°" Command="{Binding SetYawOffsetCommand}" CommandParameter="0" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:0" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawZeroActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,4,3" />
-                                        <Button x:Name="WP_TDET_YAW_P10_BTN" Content="+10°" Command="{Binding SetYawOffsetCommand}" CommandParameter="10" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:10" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawP10ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,4,3" />
-                                        <Button x:Name="WP_TDET_YAW_P15_BTN" Content="+15°" Command="{Binding SetYawOffsetCommand}" CommandParameter="15" IsEnabled="{Binding CanChangeYawOffset}" ToolTip="{Binding YawOffsetToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:WAKE_STEER:15" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding YawP15ActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,10,3" />
-                                        <Button x:Name="WP_TDET_YAW_UNTWIST_BTN" Content="Start Untwist" Command="{Binding YawUntwistCommand}" IsEnabled="{Binding CanYawUntwist}" ToolTip="{Binding YawUntwistToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:YAW_UNTWIST" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding YawUntwistActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="10,4" Margin="0,0,0,3" />
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-
-                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="10">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,3">
-                                        <TextBlock Text="ROTOR, FEATHERING &amp; INDEX CONTROLS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
-                                        <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" HorizontalAlignment="Right">
-                                            <TextBlock Text="FUTURE PLACEHOLDER" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                        </Border>
+                                    <Grid Margin="0,0,0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="BLADE PITCH &amp; FEATHERING CONTROLS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Text="{Binding TurbineId, StringFormat=[{0}-PLC-PTCH]}" />
                                     </Grid>
-                                    <TextBlock Text="Reserved for future position controls: blade feathering overrides, rotor lock/pin status, and indexing details." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Pitch Profile" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="WP_TDET_FEATHER_COMBO" Grid.Column="2" ItemsSource="{Binding AvailablePitchAlgorithms}" SelectedItem="{Binding SelectedPitchAlgorithmSpec}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanChangePitchProfile}" ToolTip="{Binding PitchProfileToolTip}" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <controls:TurbineBladePitchDialControl x:Name="WP_TDET_BLADE_PITCH_DIAL"
+                                                                               Grid.Column="0"
+                                                                               Width="204" Height="172"
+                                                                               PitchAngleDeg="{Binding PositionBladePitchValue}"
+                                                                               IsFeathered="{Binding PositionIsFeathered}"
+                                                                               IsCommsLoss="{Binding IsRailCommsLoss}" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <Grid Margin="0,0,0,3" ToolTip="{Binding TurbineId, StringFormat=Sensor: {0}-PITCH-RES}"><TextBlock Text="Blade Pitch" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionBladePitchText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,3" ToolTip="{Binding TurbineId, StringFormat=Sensor: {0}-PITCH-ASYM}"><TextBlock Text="Pitch Asymmetry (B1–B3)" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionPitchAsymmetryText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,3" ToolTip="{Binding TurbineId, StringFormat=Sensor: {0}-PITCH-RESV}"><TextBlock Text="Pitch Reserve" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionPitchReserveText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,3"><TextBlock Text="Profile Pitch Offset" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionProfilePitchOffsetText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <Grid Margin="0,0,0,7"><TextBlock Text="Actuator Mode" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionActuatorModeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid>
+                                            <WrapPanel Margin="0,0,0,4">
+                                                <Button x:Name="WP_TDET_AUTO_PITCH_BTN" Content="Auto Pitch" Command="{Binding SetManualFeatherCommand}" CommandParameter="false" IsEnabled="{Binding CanToggleManualFeather}" ToolTip="{Binding ManualFeatherToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_MODE:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPitchActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,4,2" />
+                                                <Button x:Name="WP_TDET_MAN_FEATHER_BTN" Content="Manual Feather (88°)" Command="{Binding SetManualFeatherCommand}" CommandParameter="true" IsEnabled="{Binding CanToggleManualFeather}" ToolTip="{Binding ManualFeatherToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_MODE:MANUAL_FEATHER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ManualFeatherActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,0,2" />
+                                            </WrapPanel>
+                                            <WrapPanel>
+                                                <Button x:Name="WP_TDET_PITCH_EXERCISE_BTN" Content="Full-Stroke Exercise" Command="{Binding RunPitchExerciseCommand}" IsEnabled="{Binding CanRunPitchExercise}" ToolTip="{Binding PitchExerciseToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_EXERCISE" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding PitchExerciseActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
+                        </Grid>
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <!-- TAB 4: COOLING & THERMAL (LIVE + BL-137 PLACEHOLDER) -->
+            <!-- TAB 4: ECS (ENVIRONMENTAL CONTROL SYSTEM + TEMPORARY DRIVETRAIN CMS STRIP) -->
             <TabItem x:Name="WP_TDET_TAB_THERMAL"
-                     debug:DebugTag.Info="[WP-TDET-TAB-THERMAL] Tab 4: Blade Anti-Icing, Nacelle HVAC, Acoustic/Env &amp; BL-137 Multi-Loop Placeholders">
+                     debug:DebugTag.Info="[WP-TDET-TAB-THERMAL] Tab 4: Environmental Control System (ECS), Anti-Icing, HVAC, Compliance &amp; Drivetrain CMS">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Cooling &amp; Thermal" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="ECS" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <Ellipse Width="6" Height="6" Fill="{Binding ThermalTabAlertBrush}" Visibility="{Binding ThermalTabAlertVisibility}" Margin="4,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
                     <StackPanel>
+                        <Border x:Name="WP_TDET_ECS_HERO_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,8"
+                                debug:DebugTag.Info="[WP-TDET-ECS-HERO-CARD] Environmental Control System 5-Tile Hero Readout">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="ENVIRONMENTAL CONTROL SYSTEM" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding EcsNenvControllerIdText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <UniformGrid Columns="5" Margin="-3,0">
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="NACELLE AMBIENT" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding EcsNacelleAmbientText}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="NACELLE HUMIDITY" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding EcsNacelleHumidityText}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="BLADE ICE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding EcsBladeIceText}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="ACOUSTIC NOISE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding EcsAcousticNoiseText}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="AIR / SMOKE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding EcsAirSmokeText}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
                         <Border x:Name="WP_TDET_HEATER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,8">
                             <StackPanel>
                                 <TextBlock Text="ELECTRO-THERMAL BLADE ANTI-ICING" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" Margin="0,0,0,2" />
@@ -615,40 +761,26 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- BL-137 Multi-Loop Cooling Placeholder -->
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="10">
+                        <!-- TEMPORARY HOME: DRIVETRAIN & CONDITION MONITORING (BL-166 Rev 11; styled identically to ECS hero strip) -->
+                        <Border x:Name="WP_TDET_CMS_PREDICTIVE_STRIP" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
+                                debug:DebugTag.Info="[WP-TDET-CMS-PREDICTIVE-STRIP] Leading-Indicator Oil Ferrous Wear Debris, Lube Filter ΔP &amp; CMS Vibration Predictive Diagnostics">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="MULTI-LOOP COOLING SUBCOMPONENTS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" HorizontalAlignment="Right">
-                                        <TextBlock Text="PLACEHOLDER - BL-137" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    </Border>
+                                    <TextBlock Text="DRIVETRAIN &amp; CONDITION MONITORING" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding EcsDrvtControllerIdText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
-                                <UniformGrid Columns="2" Margin="-3,0">
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="GEARBOX OIL LOOP" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                            <TextBlock Text="Pending BL-137 multi-loop cooling model." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" Visibility="{Binding DrivetrainGearedVisibility}" />
-                                            <TextBlock Text="Direct-drive turbine (excluded)." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" Visibility="{Binding DrivetrainDirectDriveVisibility}" />
-                                        </StackPanel>
+                                <UniformGrid Columns="4" Margin="-3,0">
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="OIL FERROUS DEBRIS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsOilDebrisDisplay}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
                                     </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="CONVERTER GLYCOL LOOP" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                            <TextBlock Text="{Binding RailConverterTempText, StringFormat=Coolant {0}}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,2,0,0" />
-                                        </StackPanel>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="LUBE FILTER ΔP" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsFilterDpDisplay}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
                                     </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="GENERATOR COOLING" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                            <TextBlock Text="{Binding CoolingArchitectureSummaryText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,2,0,0" />
-                                        </StackPanel>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="CMS VIBRATION" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsVibrationDisplay}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
                                     </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="EXTERNAL COOLERTOP" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                            <TextBlock Text="Pending BL-137 radiator rejection delta-T." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
-                                        </StackPanel>
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
+                                        <StackPanel><TextBlock Text="PREDICTIVE CMS STATUS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsPredictiveStatusText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextWrapping="Wrap" /></StackPanel>
                                     </Border>
                                 </UniformGrid>
                             </StackPanel>
@@ -657,85 +789,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- TAB 5: DRIVETRAIN & BEARINGS (LIVE CMS + BL-114 PLACEHOLDER) -->
-            <TabItem x:Name="WP_TDET_TAB_DRIVETRAIN"
-                     debug:DebugTag.Info="[WP-TDET-TAB-DRIVETRAIN] Tab 5: Predictive CMS Strip &amp; BL-114 5-Bearing Hybrid Health Placeholders">
-                <TabItem.Header>
-                    <TextBlock Text="Drivetrain &amp; Bearings" FontSize="10.5" FontWeight="SemiBold" />
-                </TabItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
-                    <StackPanel>
-                        <Border x:Name="WP_TDET_CMS_PREDICTIVE_STRIP" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,0,8"
-                                debug:DebugTag.Info="[WP-TDET-CMS-PREDICTIVE-STRIP] Leading-Indicator Oil Ferrous Wear Debris, Lube Filter ΔP &amp; CMS Vibration Predictive Diagnostics">
-                            <UniformGrid Columns="4">
-                                <StackPanel>
-                                    <TextBlock Text="OIL FERROUS DEBRIS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding CmsOilDebrisDisplay}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock Text="LUBE FILTER ΔP" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding CmsFilterDpDisplay}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock Text="CMS VIBRATION" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding CmsVibrationDisplay}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock Text="PREDICTIVE CMS STATUS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding CmsPredictiveStatusText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </UniformGrid>
-                        </Border>
-
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="10">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="5-BEARING HYBRID HEALTH &amp; DRIVETRAIN" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,1" HorizontalAlignment="Right">
-                                        <TextBlock Text="PLACEHOLDER - BL-114" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    </Border>
-                                </Grid>
-                                <TextBlock Text="Internal bearing fatigue remains hidden. Surfaced through Tier-4 RTD/CMS sensors and field inspection findings." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                                <UniformGrid Columns="3" Margin="-3,0">
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,7" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="MAIN SHAFT BEARING" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
-                                            <Grid><TextBlock Text="{Binding DrivetrainMainBearingSensorId}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" /><TextBlock Text="{Binding DrivetrainMainBearingTempText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,7" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="GEARBOX BEARINGS" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
-                                            <Grid Visibility="{Binding DrivetrainGearedVisibility}"><TextBlock Text="{Binding DrivetrainOilDebrisSensorId}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" /><TextBlock Text="{Binding CmsOilDebrisDisplay}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                            <TextBlock Text="Direct-drive (excluded)." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Visibility="{Binding DrivetrainDirectDriveVisibility}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,7" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="GENERATOR DE / NDE" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
-                                            <Grid><TextBlock Text="{Binding DrivetrainGenBearingSensorId}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" /><TextBlock Text="{Binding DrivetrainGenStatorTempText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,7" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="PITCH BEARINGS" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
-                                            <TextBlock Text="Pending BL-114 full-stroke exercise tracking." FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,7" Margin="3">
-                                        <StackPanel>
-                                            <TextBlock Text="YAW BEARING" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
-                                            <Grid><TextBlock Text="Motor Temp Cue" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" /><TextBlock Text="{Binding RailYawMotorTempText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" /></Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </UniformGrid>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- TAB 6: CONTROLLERS (BESS-MATCHED LAYOUT, ZERO PURPLE TEXT, LINKS TO SENSORS FILTER) -->
+            <!-- TAB 5: CONTROLLERS (BESS-MATCHED LAYOUT, ZERO PURPLE TEXT, LINKS TO SENSORS FILTER) -->
             <TabItem x:Name="WP_TDET_TAB_CONTROLLERS"
                      debug:DebugTag.Info="[WP-TDET-TAB-CONTROLLERS] Tab 6: BESS-Matched Master PLC, Secondary Controllers &amp; Supervised Subsystem Rows">
                 <TabItem.Header>
@@ -1101,12 +1155,12 @@
             </TabItem>
         </TabControl>
 
-            <!-- PERSISTENT RIGHT STATUS READOUT RAIL (STRICTLY NEUTRAL TELEMETRY; ALERTS IN STATUS BAR & SCADA ALARMS) -->
-            <Border x:Name="WP_TDET_STATUS_RAIL" Grid.Column="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="7,5"
-                    debug:DebugTag.Info="[WP-TDET-STATUS-RAIL] Persistent Right Status Readout Telemetry Rail (Electrical, Wind, Position &amp; Yaw, Thermal, Compliance)">
+            <!-- PERSISTENT RIGHT STATUS READOUT RAIL (BL-166 Rev 13: ZERO-SCROLL, 4 ZOOMED GAUGES, BARGRAPH, IEC 60073 UNIT ANNUNCIATOR) -->
+            <Border x:Name="WP_TDET_STATUS_RAIL" Grid.Column="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="6,4"
+                    debug:DebugTag.Info="[WP-TDET-STATUS-RAIL] Persistent Right Status Readout Telemetry Rail (Run Mode, 4 Zoomed Gauges, Power Bargraph &amp; IEC 60073 Unit Annunciator)">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="0,0,2,0">
-                        <Grid Margin="0,0,0,4">
+                    <StackPanel Margin="0,0,1,0">
+                        <Grid Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -1115,193 +1169,123 @@
                             <TextBlock Grid.Column="1" Text="PINNED" FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                         </Grid>
 
-                        <!-- Electrical -->
-                        <TextBlock Text="ELECTRICAL" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,1,0,2" />
+                        <!-- Run Mode Tile -->
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3" Margin="0,0,0,3">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Active Power" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailActivePowerText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Grid Height="3" Margin="0,2,0,2" Background="{DynamicResource ScadaBorderGridBrush}">
-                                    <Viewbox Stretch="Fill" Height="3">
-                                        <Canvas Width="100" Height="3">
-                                            <Rectangle Canvas.Left="0" Canvas.Top="0" Width="{Binding RailActivePowerPct}" Height="3" Fill="{DynamicResource ScadaSteelAccentBrush}" />
-                                        </Canvas>
-                                    </Viewbox>
-                                </Grid>
-                                <Grid>
-                                    <TextBlock Text="{Binding RailActivePowerPctText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock Text="{Binding RailRatedPowerText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="RUN MODE" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                    <TextBlock x:Name="WP_TDET_RAIL_RUN_MODE" Text="{Binding RailRunModeText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                    <TextBlock Text="OUTPUT CAP" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding RailOutputCapText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
-                        <Grid Margin="0,0,0,3">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="4" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                                <StackPanel>
-                                    <TextBlock Text="Reactive" FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailReactiveText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
+
+                        <!-- 2x2 Square Zoomed Gauges (76px height, zero grey sub-text lines) -->
+                        <UniformGrid Columns="2" Margin="-2,0,-2,3">
+                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,3" Padding="3,2" Height="76">
+                                <Grid>
+                                    <controls:TurbineMiniRadialGaugeControl Value="{Binding RailRotorRpmValue}" MaxValue="{Binding RailRotorRpmMax}" IsCommsLoss="{Binding IsRailCommsLoss}" />
+                                    <TextBlock Text="ROTOR RPM" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
+                                    <TextBlock Text="{Binding RailRotorRpmText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2" Typography.NumeralAlignment="Tabular" />
+                                </Grid>
                             </Border>
-                            <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                                <StackPanel>
-                                    <TextBlock Text="Power Factor" FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailPowerFactorText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
+                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,3" Padding="3,2" Height="76">
+                                <Grid>
+                                    <controls:TurbineMiniRadialGaugeControl Value="{Binding RailWindSpeedValue}" MaxValue="30" CutInValue="{Binding RailCutInMps}" RatedValue="{Binding RailRatedWindMps}" CutOutValue="{Binding RailCutOutMps}" IsCommsLoss="{Binding IsRailCommsLoss}" />
+                                    <TextBlock Text="WIND SPEED" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
+                                    <TextBlock Text="{Binding RailLocalWindText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2" Typography.NumeralAlignment="Tabular" />
+                                </Grid>
                             </Border>
-                        </Grid>
+                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="76">
+                                <Grid>
+                                    <controls:TurbineMiniYawCompassControl YawAzimuthDeg="{Binding RailYawAzimuthValue}" WindDirectionDeg="{Binding RailWindDirectionValue}" CommandedYawDeg="{Binding RailCommandedYawValue}" IsCommsLoss="{Binding IsRailCommsLoss}" />
+                                    <TextBlock Text="NACELLE YAW" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
+                                    <TextBlock Text="{Binding RailYawAzimuthText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,1" Typography.NumeralAlignment="Tabular" />
+                                </Grid>
+                            </Border>
+                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="76">
+                                <Grid>
+                                    <controls:TurbineMiniPitchGaugeControl PitchAngleDeg="{Binding RailBladePitchValue}" IsFeathered="{Binding RailIsFeathered}" IsCommsLoss="{Binding IsRailCommsLoss}" />
+                                    <TextBlock Text="BLADE PITCH" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
+                                    <TextBlock Text="{Binding RailBladePitchText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
+                                </Grid>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Active Power 20-Segment Stepped LED Bargraph -->
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3" Margin="0,0,0,4">
                             <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Breaker / PLC" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailBreakerText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                <Grid Margin="0,0,0,1">
+                                    <TextBlock Text="ACTIVE POWER" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RailActivePowerText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
+                                <controls:TurbinePowerBargraphControl Height="20"
+                                                                      ActivePowerMw="{Binding RailActivePowerMw}"
+                                                                      RatedPowerMw="{Binding RailRatedPowerMw}"
+                                                                      MaxRatingPct="{Binding RailMaxRatingPct}"
+                                                                      IsCommsLoss="{Binding IsRailCommsLoss}" />
                                 <Grid Margin="0,1,0,0">
-                                    <TextBlock Text="OT Controllers" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    <TextBlock Text="{Binding RailPlcCountText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular">
+                                        <Run Text="{Binding RailActivePowerPctText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding RailReactiveText, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock FontFamily="Consolas" FontSize="8.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular">
+                                        <Run Text="PF " /><Run Text="{Binding RailPowerFactorText, Mode=OneWay}" />
+                                    </TextBlock>
                                 </Grid>
                             </StackPanel>
                         </Border>
 
-                        <!-- Wind & Aerodynamics -->
-                        <TextBlock Text="WIND &amp; AERODYNAMICS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,1,0,2" />
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3" Margin="0,0,0,3">
+                        <!-- IEC 60073 Flat 4-Color UNIT ANNUNCIATOR (Dark-neutral faceplate in BOTH themes) -->
+                        <TextBlock Text="UNIT ANNUNCIATOR" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="1,0,0,2" />
+                        <Border x:Name="WP_TDET_ANNUNCIATOR"
+                                Background="{DynamicResource ScadaAnnunciatorBgBrush}"
+                                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                                BorderThickness="1"
+                                Padding="6,4">
                             <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Local Wind" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailLocalWindText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Grid Margin="0,1,0,0">
-                                    <TextBlock Text="{Binding RailWindDirText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock Text="{Binding RailWakeText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                        <Grid Margin="0,0,0,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="4" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                                <StackPanel>
-                                    <TextBlock Text="Rotor Speed" FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailRotorRpmText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                                <StackPanel>
-                                    <TextBlock Text="Blade Pitch" FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailBladePitchText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
+                                <ItemsControl x:Name="WP_TDET_ANNUNCIATOR_LIST" ItemsSource="{Binding UnitAnnunciatorRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,1.0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="1" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Ellipse Grid.Column="0" Width="11" Height="11" Fill="{Binding LeftFill}" Stroke="{Binding LeftRim}" StrokeThickness="1" VerticalAlignment="Center" ToolTip="{Binding LeftToolTip}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding LeftLabel}" FontFamily="Segoe UI" FontSize="10.5" FontWeight="Normal" Foreground="{DynamicResource ScadaAnnunciatorTextBrush}" Margin="6,0,6,0" VerticalAlignment="Center" ToolTip="{Binding LeftToolTip}" />
+                                                <Rectangle Grid.Column="2" Fill="{DynamicResource ScadaAnnunciatorDividerBrush}" VerticalAlignment="Stretch" />
+                                                <TextBlock Grid.Column="3" Text="{Binding RightLabel}" FontFamily="Segoe UI" FontSize="10.5" FontWeight="Normal" Foreground="{DynamicResource ScadaAnnunciatorTextBrush}" Margin="6,0,6,0" TextAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding RightToolTip}" />
+                                                <Ellipse Grid.Column="4" Width="11" Height="11" Fill="{Binding RightFill}" Stroke="{Binding RightRim}" StrokeThickness="1" VerticalAlignment="Center" ToolTip="{Binding RightToolTip}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
 
-                        <!-- Position & Yaw -->
-                        <TextBlock Text="POSITION &amp; YAW" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,1,0,2" />
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3" Margin="0,0,0,3">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Yaw Error" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailYawErrorText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Grid Height="3" Margin="0,2,0,2" Background="{DynamicResource ScadaBorderGridBrush}">
-                                    <Viewbox Stretch="Fill" Height="3">
-                                        <Canvas Width="100" Height="3">
-                                            <Rectangle Canvas.Left="{Binding RailYawErrorBarLeft}" Canvas.Top="0" Width="{Binding RailYawErrorBarWidth}" Height="3" Fill="{DynamicResource ScadaSteelAccentBrush}" />
-                                        </Canvas>
-                                    </Viewbox>
-                                    <Border Width="1" HorizontalAlignment="Center" Background="{DynamicResource ScadaMutedBrush}" />
-                                </Grid>
-                                <Grid>
-                                    <TextBlock Text="{Binding RailYawAzimuthText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock Text="{Binding RailYawTwistText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3" Margin="0,0,0,3">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Yaw Brake Pad" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailYawBrakePadText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Grid Height="3" Margin="0,2,0,2" Background="{DynamicResource ScadaBorderGridBrush}">
-                                    <Viewbox Stretch="Fill" Height="3">
-                                        <Canvas Width="100" Height="3">
-                                            <Rectangle Canvas.Left="0" Canvas.Top="0" Width="{Binding RailYawBrakePadPct}" Height="3" Fill="{DynamicResource ScadaSteelAccentBrush}" />
-                                        </Canvas>
-                                    </Viewbox>
-                                </Grid>
-                                <Grid>
-                                    <TextBlock Text="Warn &lt;=4.5" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    <TextBlock Text="New 18.0 mm" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3" Margin="0,0,0,4">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Yaw Motor Temp" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailYawMotorTempText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Grid Height="3" Margin="0,2,0,2" Background="{DynamicResource ScadaBorderGridBrush}">
-                                    <Viewbox Stretch="Fill" Height="3">
-                                        <Canvas Width="100" Height="3">
-                                            <Rectangle Canvas.Left="0" Canvas.Top="0" Width="{Binding RailYawMotorTempPct}" Height="3" Fill="{DynamicResource ScadaSteelAccentBrush}" />
-                                        </Canvas>
-                                    </Viewbox>
-                                </Grid>
-                                <Grid>
-                                    <TextBlock Text="Warn &gt;=85 °C" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    <TextBlock x:Name="WP_TDET_RAIL_YAW_STATE" Text="{Binding RailYawSystemStateText}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Thermal -->
-                        <TextBlock Text="THERMAL" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,1,0,2" />
-                        <Grid Margin="0,0,0,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="4" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding RailDrivetrainTempLabel}" FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailDrivetrainTempText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                                <StackPanel>
-                                    <TextBlock Text="Converter" FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                    <TextBlock Text="{Binding RailConverterTempText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-
-                        <!-- Compliance -->
-                        <TextBlock Text="COMPLIANCE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,1,0,2" />
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="6,3">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Text="Last Service" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    <TextBlock x:Name="WP_TDET_LAST_SERVICE" Text="{Binding RailLastServiceText}" FontFamily="Consolas" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular"
-                                               debug:DebugTag.Info="[WP-TDET-LAST-SERVICE] Last Service Day" />
-                                </Grid>
-                                <Grid Margin="0,1,0,0">
-                                    <TextBlock Text="30d Comply" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    <TextBlock Text="{Binding RailComplianceDueText}" FontFamily="Consolas" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
-                                <Grid Margin="0,1,0,0">
-                                    <TextBlock Text="180d Yaw Brk" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                    <TextBlock Text="{Binding RailYawBrakeDueText}" FontFamily="Consolas" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                                </Grid>
+                                <Button x:Name="WP_TDET_LAMP_TEST_BTN"
+                                        Content="Lamp Test"
+                                        Style="{StaticResource ScadaButtonStyle}"
+                                        Margin="0,5,0,0"
+                                        Padding="8,3"
+                                        FontSize="10.5"
+                                        HorizontalAlignment="Stretch"
+                                        ToolTip="Hold to test all 20 unit annunciator lamps; release to restore live status"
+                                        PreviewMouseLeftButtonDown="LampTestButton_PreviewMouseLeftButtonDown"
+                                        PreviewMouseLeftButtonUp="LampTestButton_PreviewMouseLeftButtonUp"
+                                        LostMouseCapture="LampTestButton_LostMouseCapture"
+                                        PreviewKeyDown="LampTestButton_PreviewKeyDown"
+                                        PreviewKeyUp="LampTestButton_PreviewKeyUp"
+                                        LostKeyboardFocus="LampTestButton_LostKeyboardFocus"
+                                        debug:DebugTag.Info="[WP-TDET-LAMP-TEST-BTN] Momentary Hold-To-Test IEC 60073 Unit Annunciator Lamp Test" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1309,27 +1293,25 @@
             </Border>
         </Grid>
 
-        <!-- ROW 3: PINNED FOOTER STATUS & ACTIONS -->
+        <!-- ROW 3: QUIET PINNED FOOTER ACTIONS (ZERO STATUS/TOAST TEXT) -->
         <Border x:Name="WP_TDET_FOOTER" Grid.Row="3" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,8,0,0" Padding="10,6"
-                debug:DebugTag.Info="[WP-TDET-FOOTER] Maintenance Crew Dispatch Confirmation &amp; Window Close Controls">
+                debug:DebugTag.Info="[WP-TDET-FOOTER] Maintenance Crew Dispatch &amp; Window Close Controls">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding DispatchStatus}" FontSize="11.5" Foreground="{DynamicResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <Button x:Name="WP_TDET_DISPATCH_BTN" Grid.Column="2" Content="Open Dispatch..." Style="{StaticResource ScadaButtonStyle}" Command="{Binding OpenUnitDispatchCommand}" Padding="12,5"
+                <Button x:Name="WP_TDET_DISPATCH_BTN" Grid.Column="1" Content="Open Dispatch..." Style="{StaticResource ScadaButtonStyle}" Command="{Binding OpenUnitDispatchCommand}" Padding="12,5"
                         debug:DebugTag.PlayerTip="Open Dispatch &amp; CMMS Ticketing pre-scoped to this turbine"
                         debug:DebugTag.Info="[WP-TDET-DISPATCH-BTN] Open Dispatch Console Scoped To This Turbine" />
-                <Button x:Name="WP_TDET_REPOWER_BTN" Grid.Column="4" Content="Repower / Upgrade..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Click="RepowerUpgradeButton_Click" Padding="12,5"
+                <Button x:Name="WP_TDET_REPOWER_BTN" Grid.Column="3" Content="Repower / Upgrade..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Click="RepowerUpgradeButton_Click" Padding="12,5"
                         debug:DebugTag.PlayerTip="Open Repower / Upgrade dialog pre-selected to this turbine"
                         debug:DebugTag.Info="[WP-TDET-REPOWER-BTN] Open Turbine Repower &amp; Upgrade Dialog Pre-Selected To This Unit" />
-                <Button x:Name="WP_TDET_CLOSE_BTN" Grid.Column="6" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="16,5"
+                <Button x:Name="WP_TDET_CLOSE_BTN" Grid.Column="5" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="16,5"
                         debug:DebugTag.Info="[WP-TDET-CLOSE-BTN] Close Detailed Turbine Inspection Window" />
             </Grid>
         </Border>

@@ -293,7 +293,9 @@ public enum TurbineTransitionPhase
     STARTING_GRID_SYNC,
     PLC_REBOOTING,
     EMERGENCY_SYS_ARMING,
-    YAW_UNTWISTING
+    YAW_UNTWISTING,
+    ROTOR_INDEXING,
+    PITCH_EXERCISING
 }
 
 public sealed record PitchAlgorithmSpec(
@@ -859,7 +861,8 @@ public sealed record TurbineComponentTelemetry(
     double IntakeFilterDeltaPPa = 68.0,
     double YawBrakePadDepthMm = 18.0,
     double YawMotorTempC = 28.0,
-    int YawBrakeLastServicedDay = 1)
+    int YawBrakeLastServicedDay = 1,
+    double RotorHubAzimuthDeg = 0.0)
 {
     public static readonly TurbineComponentTelemetry Default = new();
 }
@@ -950,8 +953,13 @@ public sealed record TurbineUnitState(
     TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
     IReadOnlyList<string>? InstalledRetrofits = null,
     bool YawMotorThermalLockout = false,
-    bool YawMotorFailed = false)
+    bool YawMotorFailed = false,
+    bool RotorLockPinEngaged = false,
+    bool ManualFeatherOverride = false,
+    double? TargetRotorHubAzimuthDeg = null)
 {
+    [JsonIgnore]
+    public bool EffectiveRotorLockPinEngaged => LotoLocked || RotorLockPinEngaged;
     public const int MaxCustomNameLength = 40;
     public const double YawSlewRateDegPerMin = 27.0;
 

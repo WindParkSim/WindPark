@@ -954,13 +954,17 @@ public sealed partial class TurbineDetailViewModel
         bool yawSlewing = unit.TargetWakeSteeringOffsetDeg.HasValue || (_pendingYawOffsetDeg.HasValue && Math.Abs(_pendingYawOffsetDeg.Value - unit.WakeSteeringOffsetDeg) >= 0.2);
         YawM15ActionState = ResolveYawState(-15.0, unit, yawSlewing);
         YawM10ActionState = ResolveYawState(-10.0, unit, yawSlewing);
+        YawM5ActionState = ResolveYawState(-5.0, unit, yawSlewing);
         YawZeroActionState = ResolveYawState(0.0, unit, yawSlewing);
+        YawP5ActionState = ResolveYawState(5.0, unit, yawSlewing);
         YawP10ActionState = ResolveYawState(10.0, unit, yawSlewing);
         YawP15ActionState = ResolveYawState(15.0, unit, yawSlewing);
         YawUntwistActionState = _session.ResolveOneShot("ACTION_BTN:TURBINE:YAW_UNTWIST", _turbineId, unit.IsYawUntwistSequenceActive);
         OnPropertyChanged(nameof(YawM15ActionState));
         OnPropertyChanged(nameof(YawM10ActionState));
+        OnPropertyChanged(nameof(YawM5ActionState));
         OnPropertyChanged(nameof(YawZeroActionState));
+        OnPropertyChanged(nameof(YawP5ActionState));
         OnPropertyChanged(nameof(YawP10ActionState));
         OnPropertyChanged(nameof(YawP15ActionState));
         OnPropertyChanged(nameof(YawUntwistActionState));
@@ -1253,6 +1257,7 @@ public sealed partial class TurbineDetailViewModel
         RefreshMaintenanceLedger(unit, tel, currentDay);
         RefreshEnvironmentalOverridesAndRetrofits(snapshot, unit, tel, modelCaps);
         RefreshLockedEightTabData(snapshot, unit, tel, modelPreset, modelCaps, localWindMps, isLoto, currentDay);
+        RefreshBl166State(snapshot, unit, tel, modelPreset, modelCaps, eval, localWindMps, isLoto);
         RefreshTabAlertIndicators(unit, tel, nextComponents, nextSensors);
     }
 

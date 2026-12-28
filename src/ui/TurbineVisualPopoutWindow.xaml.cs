@@ -153,6 +153,10 @@ public partial class TurbineVisualPopoutWindow : Window
             : _latestSnapshot.WeatherSite.FreeStreamWindSpeedMps;
 
         WP_TURBINE_POPOUT_MODEL_PILL.Text = preset?.DisplayName ?? unit.ModelId;
+        string unitDisplaySuffix = string.IsNullOrWhiteSpace(unit.CustomName) ? (preset?.DisplayName ?? unit.ModelId) : unit.CustomName!;
+        WP_TURBINE_POPOUT_TAG_PREFIX.Text = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // ";
+        WP_TURBINE_POPOUT_TAG_NAME.Text = unitDisplaySuffix;
+        WP_TURBINE_POPOUT_UNIT_TAG.Visibility = _kind == TurbinePopoutKind.PowerCurve ? Visibility.Collapsed : Visibility.Visible;
         WP_TURBINE_POPOUT_STATE_PILL.Text = unit.LotoLocked ? "LOTO" : unit.OperationalState.ToString();
         WP_TURBINE_POPOUT_STATE_PILL.Foreground = ScadaMainViewModel.GetStateBrush(unit.OperationalState);
         WP_TURBINE_POPOUT_TELEMETRY.Text =
@@ -207,6 +211,7 @@ public partial class TurbineVisualPopoutWindow : Window
         WP_TURBINE_POPOUT_CURVE_HOST.Visibility = Visibility.Collapsed;
         WP_TURBINE_POPOUT_EMPTY.Text = message;
         WP_TURBINE_POPOUT_EMPTY.Visibility = Visibility.Visible;
+        WP_TURBINE_POPOUT_UNIT_TAG.Visibility = Visibility.Collapsed;
     }
 
     private IReadOnlyDictionary<string, TurbineModelPreset> ResolveCachedModels()

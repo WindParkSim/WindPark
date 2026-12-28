@@ -75,11 +75,10 @@ public partial class TurbineDetailWindow : Window
             ScadaWindowMenuBar.CreateActionItem("Switching", () => SelectTab(1), "ScadaIconSwitchyard", "Ctrl+2", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("Power & Aero", () => SelectTab(2), "ScadaIconChart", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(3), "ScadaIconWake", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Cooling & Thermal", () => SelectTab(4), "ScadaIconSettings", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Drivetrain & Bearings", () => SelectTab(5), "ScadaIconPitch", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(6), "ScadaIconController", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(7), "ScadaIconWorkOrder", "Ctrl+8", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(8), "ScadaIconAlertsMgmt", "Ctrl+9", ScadaMenuSelectionKind.RadioDot)
+            ScadaWindowMenuBar.CreateActionItem("ECS", () => SelectTab(4), "ScadaIconSettings", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(5), "ScadaIconController", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(6), "ScadaIconWorkOrder", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(7), "ScadaIconAlertsMgmt", "Ctrl+8", ScadaMenuSelectionKind.RadioDot)
         ];
         foreach (var item in _viewTabItems)
         {
@@ -459,10 +458,24 @@ public partial class TurbineDetailWindow : Window
         settings.Items.Add(hwMenu);
 
         var wakeMenu = CreateSubmenu("Wake Steering Offset", "ScadaIconTurbine");
+        wakeMenu.Items.Add(CreateBoundSettingItem("-15°", "SetYawOffsetCommand", "-15", "IsWakeSteerMinus15Selected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
         wakeMenu.Items.Add(CreateBoundSettingItem("-10°", "SetYawOffsetCommand", "-10", "IsWakeSteerMinus10Selected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
+        wakeMenu.Items.Add(CreateBoundSettingItem("-5°", "SetYawOffsetCommand", "-5", "IsWakeSteerMinus5Selected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
         wakeMenu.Items.Add(CreateBoundSettingItem("0° (Aligned)", "SetYawOffsetCommand", "0", "IsWakeSteerZeroSelected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
+        wakeMenu.Items.Add(CreateBoundSettingItem("+5°", "SetYawOffsetCommand", "5", "IsWakeSteerPlus5Selected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
         wakeMenu.Items.Add(CreateBoundSettingItem("+10°", "SetYawOffsetCommand", "10", "IsWakeSteerPlus10Selected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
+        wakeMenu.Items.Add(CreateBoundSettingItem("+15°", "SetYawOffsetCommand", "15", "IsWakeSteerPlus15Selected", "CanChangeYawOffset", ScadaMenuSelectionKind.RadioDot));
         settings.Items.Add(wakeMenu);
+
+        var pitchMenu = CreateSubmenu("Pitch Profile", "ScadaIconPitch");
+        pitchMenu.Items.Add(CreateBoundSettingItem("Balanced Nominal (OEM Default)", "SetPitchProfileCommand", "BALANCED_NOMINAL", "IsPitchAlgoBalancedSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        pitchMenu.Items.Add(CreateBoundSettingItem("Wake-Shadow Recovery", "SetPitchProfileCommand", "WAKE_SHADOW_RECOVERY", "IsPitchAlgoWakeRecoverySelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        pitchMenu.Items.Add(CreateBoundSettingItem("Leading-Edge Low-Wind Capture", "SetPitchProfileCommand", "LEADING_LOW_WIND_BOOST", "IsPitchAlgoLowWindBoostSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        pitchMenu.Items.Add(CreateBoundSettingItem("High-Wind Load Shedding", "SetPitchProfileCommand", "HIGH_WIND_LOAD_SHED", "IsPitchAlgoHighWindShedSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        pitchMenu.Items.Add(CreateBoundSettingItem("Aggressive Over-Boost (Max Yield)", "SetPitchProfileCommand", "AGGRESSIVE_MAX_OUTPUT", "IsPitchAlgoAggressiveSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        pitchMenu.Items.Add(CreateBoundSettingItem("Conservative Low-Demand / Low-Wear", "SetPitchProfileCommand", "CONSERVATIVE_LOW_WEAR", "IsPitchAlgoConservativeSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        pitchMenu.Items.Add(CreateBoundSettingItem("Noise Suppression / Reduce Tip Turbulence", "SetPitchProfileCommand", "NOISE_SUPPRESSION_TIP_TURBULENCE", "IsPitchAlgoNoiseSuppressSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
+        settings.Items.Add(pitchMenu);
 
         settings.Items.Add(new Separator());
         settings.Items.Add(ScadaWindowMenuBar.CreateActionItem("Open Filtered Sensors...", () => _viewModel.OpenAllUnitSensorsCommand.Execute(null), "ScadaIconSensor"));
@@ -621,7 +634,7 @@ public partial class TurbineDetailWindow : Window
             CopyUnitTelemetrySummary();
             e.Handled = true;
         }
-        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D9)
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D8)
         {
             SelectTab(e.Key - Key.D1);
             e.Handled = true;
@@ -754,6 +767,40 @@ public partial class TurbineDetailWindow : Window
     }
 
     private void RepowerUpgradeButton_Click(object sender, RoutedEventArgs e) => OpenRepowerDialog();
+
+    private void LampTestButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _viewModel.IsLampTestActive = true;
+        if (sender is UIElement el) el.CaptureMouse();
+    }
+
+    private void LampTestButton_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _viewModel.IsLampTestActive = false;
+        if (sender is UIElement el && el.IsMouseCaptured) el.ReleaseMouseCapture();
+    }
+
+    private void LampTestButton_LostMouseCapture(object sender, MouseEventArgs e) => _viewModel.IsLampTestActive = false;
+
+    private void LampTestButton_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Space or Key.Enter)
+        {
+            _viewModel.IsLampTestActive = true;
+            e.Handled = true;
+        }
+    }
+
+    private void LampTestButton_PreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Space or Key.Enter)
+        {
+            _viewModel.IsLampTestActive = false;
+            e.Handled = true;
+        }
+    }
+
+    private void LampTestButton_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.IsLampTestActive = false;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

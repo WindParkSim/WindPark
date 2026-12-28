@@ -48,19 +48,28 @@ public static class SaveGameMigrator
             {
                 double clampedDepth = Math.Clamp(updatedT.Telemetry.YawBrakePadDepthMm, 0.0, TurbineSensorDescriptors.YawBrakePadNominalDepthMm);
                 int clampedSvcDay = Math.Max(1, updatedT.Telemetry.YawBrakeLastServicedDay);
+                double normHubAz = ((updatedT.Telemetry.RotorHubAzimuthDeg % 360.0) + 360.0) % 360.0;
                 if (Math.Abs(clampedDepth - updatedT.Telemetry.YawBrakePadDepthMm) > 0.0001
-                    || clampedSvcDay != updatedT.Telemetry.YawBrakeLastServicedDay)
+                    || clampedSvcDay != updatedT.Telemetry.YawBrakeLastServicedDay
+                    || Math.Abs(normHubAz - updatedT.Telemetry.RotorHubAzimuthDeg) > 0.0001)
                 {
                     updatedT = updatedT with
                     {
                         Telemetry = updatedT.Telemetry with
                         {
                             YawBrakePadDepthMm = clampedDepth,
-                            YawBrakeLastServicedDay = clampedSvcDay
+                            YawBrakeLastServicedDay = clampedSvcDay,
+                            RotorHubAzimuthDeg = Math.Round(normHubAz, 2)
                         }
                     };
                     fleetChanged = true;
                 }
+            }
+
+            if (updatedT.TransitionPhase != TurbineTransitionPhase.ROTOR_INDEXING && updatedT.TargetRotorHubAzimuthDeg.HasValue)
+            {
+                updatedT = updatedT with { TargetRotorHubAzimuthDeg = null };
+                fleetChanged = true;
             }
 
             // BL-111 Step 2A: Backfill ONLY missing universal YAW-BRK-DEP / YAW-MOT-TMP records on legacy saves

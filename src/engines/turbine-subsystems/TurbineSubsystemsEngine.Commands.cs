@@ -2130,6 +2130,158 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     break;
 
+                case CommandType.SET_TURBINE_ROTOR_LOCK_PIN:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetRotorLockPinBlocker(current, stationAuxDeEnergized: false, underConstruction: false, out string pinBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, pinBlockReason));
+                        break;
+                    }
+                    if (cmd.Payload.TryGetValue("engaged", out string? rawPin) && bool.TryParse(rawPin, out bool targetPinEngaged))
+                    {
+                        current = current with { RotorLockPinEngaged = targetPinEngaged };
+                        events.Add(new EventEnvelope(
+                            EventId: $"rotor-pin-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: targetPinEngaged ? "TURBINE_ROTOR_LOCK_PIN_ENGAGED" : "TURBINE_ROTOR_LOCK_PIN_RELEASED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: targetPinEngaged ? "ROTOR-101" : "ROTOR-102",
+                            Summary: targetPinEngaged
+                                ? $"{current.TurbineId}: Mechanical rotor lock pin engaged (hub azimuth {current.SafeTelemetry.RotorHubAzimuthDeg:F0}°)."
+                                : $"{current.TurbineId}: Mechanical rotor lock pin released.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-BRAK",
+                                ["sensorSource"] = $"Rotor Lock Pin Interlock ({current.TurbineId}-IO-BRAK)"
+                            }));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.COMPLETED,
+                            targetPinEngaged ? $"{current.TurbineId}: Rotor lock pin engaged." : $"{current.TurbineId}: Rotor lock pin released."));
+                    }
+                    break;
+
+                case CommandType.COMMAND_TURBINE_ROTOR_INDEX:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetRotorIndexBlocker(current, stationAuxDeEnergized: false, underConstruction: false, out string idxBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, idxBlockReason));
+                        break;
+                    }
+                    {
+                        cmd.Payload.TryGetValue("mode", out string? idxMode);
+                        double angleDeg = 0.0;
+                        if (cmd.Payload.TryGetValue("angleDeg", out string? rawAng))
+                        {
+                            double.TryParse(rawAng, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out angleDeg);
+                        }
+                        double curAz = current.SafeTelemetry.RotorHubAzimuthDeg;
+                        double targetAz = string.Equals(idxMode, "JOG", StringComparison.OrdinalIgnoreCase)
+                            ? NormalizeCompassDeg(curAz + angleDeg)
+                            : NormalizeCompassDeg(angleDeg);
+                        current = current with
+                        {
+                            TransitionPhase = TurbineTransitionPhase.ROTOR_INDEXING,
+                            TransitionTicksRemaining = 2,
+                            TransitionTotalTicks = 2,
+                            TargetRotorHubAzimuthDeg = targetAz
+                        };
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.EXECUTING,
+                            $"{current.TurbineId}: Rotor indexing to {targetAz:F0}°.",
+                            estimatedTicksRemaining: 2));
+                    }
+                    break;
+
+                case CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetManualFeatherBlocker(current, stationAuxDeEnergized: false, underConstruction: false, out string mfBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, mfBlockReason));
+                        break;
+                    }
+                    if (cmd.Payload.TryGetValue("enabled", out string? rawMf) && bool.TryParse(rawMf, out bool mfEnabled))
+                    {
+                        if (mfEnabled)
+                        {
+                            bool needsSpinDown = current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01;
+                            if (needsSpinDown)
+                            {
+                                double localWindMps = weather.TurbineWindSamples.TryGetValue(current.TurbineId, out var mfWs)
+                                    ? mfWs.EffectiveWindSpeedMps
+                                    : weather.FreeStreamWindSpeedMps;
+                                var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
+                                var (pitchTicks, _) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false);
+                                current = current with
+                                {
+                                    ManualFeatherOverride = true,
+                                    TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                                    TransitionTicksRemaining = pitchTicks,
+                                    TransitionTotalTicks = pitchTicks,
+                                    SpinDownEmergencyBraking = false
+                                };
+                            }
+                            else
+                            {
+                                current = current with
+                                {
+                                    ManualFeatherOverride = true,
+                                    ParkedByOperator = true,
+                                    BreakerClosed = false,
+                                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                                    Telemetry = current.SafeTelemetry with { PitchAngleDeg = 88.0 }
+                                };
+                            }
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.TURBINE_SUBSYSTEMS,
+                                cmd,
+                                ActuatorProgressState.COMPLETED,
+                                $"{current.TurbineId}: Manual feather (88°) override engaged."));
+                        }
+                        else
+                        {
+                            current = current with { ManualFeatherOverride = false };
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.TURBINE_SUBSYSTEMS,
+                                cmd,
+                                ActuatorProgressState.COMPLETED,
+                                $"{current.TurbineId}: Auto pitch mode restored."));
+                        }
+                    }
+                    break;
+
+                case CommandType.COMMAND_TURBINE_PITCH_EXERCISE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetPitchExerciseBlocker(current, stationAuxDeEnergized: false, underConstruction: false, out string exBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, exBlockReason));
+                        break;
+                    }
+                    current = current with
+                    {
+                        TransitionPhase = TurbineTransitionPhase.PITCH_EXERCISING,
+                        TransitionTicksRemaining = 3,
+                        TransitionTotalTicks = 3
+                    };
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick,
+                        EngineId.TURBINE_SUBSYSTEMS,
+                        cmd,
+                        ActuatorProgressState.EXECUTING,
+                        $"{current.TurbineId}: Full-stroke pitch exercise started.",
+                        estimatedTicksRemaining: 3));
+                    break;
+
                 case CommandType.ENGAGE_TURBINE_LOTO:
                     if (current.LotoLocked)
                     {
@@ -2519,6 +2671,16 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Spin-down in progress; wait for rotor park."));
                         break;
                     }
+                    if (current.EffectiveRotorLockPinEngaged)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Rotor lock pin engaged; release lock pin before Spin-Up / Run."));
+                        break;
+                    }
+                    if (current.ManualFeatherOverride)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before Spin-Up / Run."));
+                        break;
+                    }
                     if (current.ParkedByOperator || !current.BreakerClosed)
                     {
                         var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
@@ -2662,6 +2824,16 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, closeBrkTransReason));
                         break;
                     }
+                    if (current.EffectiveRotorLockPinEngaged)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Rotor lock pin engaged; release lock pin before closing breaker."));
+                        break;
+                    }
+                    if (current.ManualFeatherOverride)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before closing breaker."));
+                        break;
+                    }
                     if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(
                         current.LockoutReasons,
                         current.TurbineId,
@@ -2789,6 +2961,9 @@ public sealed partial class TurbineSubsystemsEngine
                         TargetDerateCapPct = null,
                         TargetPitchAlgorithm = null,
                         PitchAlgorithmTransitionTicks = 0,
+                        RotorLockPinEngaged = false,
+                        ManualFeatherOverride = false,
+                        TargetRotorHubAzimuthDeg = null,
                         Telemetry = tel,
                         Sensors = SensorCatalog.CreateDefaultTurbineSensors(current.TurbineId, current.Archetype, currentDay, capabilities),
                         SecurityPacs = TurbineSecurityPacsState.Default

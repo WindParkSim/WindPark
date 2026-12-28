@@ -38,6 +38,10 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         nameof(CableTwistTurns), typeof(double), typeof(TurbineYawCompassControl),
         new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
+        nameof(IsCommsLoss), typeof(bool), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public TurbineYawCompassControl()
     {
         SnapsToDevicePixels = true;
@@ -76,6 +80,12 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         set => SetValue(CableTwistTurnsProperty, value);
     }
 
+    public bool IsCommsLoss
+    {
+        get => (bool)GetValue(IsCommsLossProperty);
+        set => SetValue(IsCommsLossProperty, value);
+    }
+
     private void OnThemeChanged(UiThemeMode _)
     {
         if (Dispatcher.CheckAccess()) InvalidateVisual();
@@ -93,8 +103,8 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         bool isLight = ScadaThemeManager.IsLightMode;
         Brush windPipBrush = isLight ? WindPipLightBrush : WindPipDarkBrush;
 
-        // Scale normalized 264x252 viewBox uniformly to control bounds.
-        double scale = Math.Min(w / 264.0, h / 252.0);
+        // Slightly zoomed 232x222 effective framing so compass fills the box cleanly without clipping N 0° or outer wind pip.
+        double scale = Math.Min(w / 232.0, h / 222.0);
         double offsetX = (w - (264.0 * scale)) * 0.5;
         double offsetY = (h - (252.0 * scale)) * 0.5;
 
@@ -147,6 +157,22 @@ public sealed class TurbineYawCompassControl : FrameworkElement
             p.TextPrimary,
             VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(northText, new Point(cx - (northText.Width * 0.5), 6.0));
+
+        if (IsCommsLoss)
+        {
+            var clText = new FormattedText(
+                "---",
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                ConsolasBold,
+                16.0,
+                p.TextMuted,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            dc.DrawText(clText, new Point(cx - (clText.Width * 0.5), cy - (clText.Height * 0.5)));
+            dc.Pop();
+            dc.Pop();
+            return;
+        }
 
         // 1) Outer wind direction arrow pip pointing INWARD — Yellow
         DrawWindPip(dc, cx, cy, r, WindDirectionDeg, windPipBrush);

@@ -129,16 +129,16 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_TDET_STATUS_RAIL",
-                    "Status Readout & Fleet Navigation",
-                    "Check live active power, wind speed, rotor speed, yaw position, brake pad depth, motor temperature, and compliance dates in the pinned right-hand rail. Use the Previous and Next arrows in the header to step through your fleet without closing this window."),
+                    "Status Readout & Unit Annunciator",
+                    "Check live run mode, RPM, wind speed, yaw, pitch, active power, and the 20-lamp IEC 60073 Unit Annunciator in the pinned right rail. Hold Lamp Test to check all lamps; use Previous and Next in the header to step through turbines."),
                 new(
                     "WP_TDET_UNIT_ACTIONS_CARD",
                     "Supervisory Controls & LOTO",
                     "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / OFF, or a remote PLC reboot here. Always park a turbine before applying LOTO, and wait until crews clear the zone before removing it."),
                 new(
                     "WP_TDET_TABS",
-                    "Overview, Switching, Power, Position, Cooling, Drivetrain, Controllers, Maintenance & Alarms",
-                    "Use these nine tabs to inspect the 2D orthographic mimic, Switching one-line, power curve, yaw compass and position controls, cooling, drivetrain, Controllers (with Sensors links), Maintenance, and Alarms.")
+                    "Overview, Switching, Power, Position, ECS, Controllers, Maintenance & Alarms",
+                    "Use these eight tabs to inspect the full-bleed 2D orthographic mimic, electrical one-line, power curve, yaw/rotor/pitch position controls, ECS & drivetrain CMS, Controllers (with Sensors links), Maintenance, and Alarms.")
             ]),
 
         new(
