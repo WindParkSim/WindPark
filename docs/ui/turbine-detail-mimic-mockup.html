@@ -57,12 +57,14 @@
     --yellow-bg: #332B0D;
     --lamp-off-bg: #1D2228;      /* Switchyard lamp off fill (BgToolbar) */
     --annun-bezel: #090C0F;      /* Dead-front engraved annunciator bezel */
-    --lens-red-off: #2A1416;    --lens-red-off-txt: #7A4B4E;
-    --lens-yellow-off: #272210; --lens-yellow-off-txt: #7C7044;
-    --lens-amber-off: #281D10;  --lens-amber-off-txt: #7E6240;
-    --lens-green-off: #122319;  --lens-green-off-txt: #4A735A;
-    --lens-blue-off: #12202C;   --lens-blue-off-txt: #4E6F88;
-    --lens-loto-off: #1C2026;   --lens-loto-off-txt: #646E79;
+    --lens-red-off: #33171A;    --lens-red-off-txt: #8A555A;
+    --lens-yellow-off: #302912; --lens-yellow-off-txt: #8A7C48;
+    --lens-green-off: #142B1E;  --lens-green-off-txt: #4E7F62;
+    --lens-white-off: #222830;  --lens-white-off-txt: #6B7785;
+    --dot-red-off: #521E23;     --dot-red-off-bdr: #782C34;
+    --dot-yellow-off: #524414;  --dot-yellow-off-bdr: #78641F;
+    --dot-green-off: #184029;   --dot-green-off-bdr: #276340;
+    --dot-white-off: #303741;   --dot-white-off-bdr: #4A5563;
     --backdrop: #0A0D10;
 
     /* CAD / Orthographic Mimic & Switching One-Line Tokens */
@@ -147,12 +149,14 @@
     --yellow-bg: #FEF3C7;
     --lamp-off-bg: #D7DDE3;      /* Switchyard lamp off fill (WinCC Light BgToolbar) */
     --annun-bezel: #222830;      /* Authentic dark annunciator bezel even on light console */
-    --lens-red-off: #3A2225;    --lens-red-off-txt: #A8767A;
-    --lens-yellow-off: #383320; --lens-yellow-off-txt: #ABA06B;
-    --lens-amber-off: #3A2C1D;  --lens-amber-off-txt: #AD8D68;
-    --lens-green-off: #1E3327;  --lens-green-off-txt: #72A184;
-    --lens-blue-off: #1F2F3D;   --lens-blue-off-txt: #7899B4;
-    --lens-loto-off: #2C323A;   --lens-loto-off-txt: #919BA6;
+    --lens-red-off: #422226;    --lens-red-off-txt: #B37E83;
+    --lens-yellow-off: #3F371E; --lens-yellow-off-txt: #B3A56E;
+    --lens-green-off: #1D3B2A;  --lens-green-off-txt: #72A888;
+    --lens-white-off: #323942;  --lens-white-off-txt: #95A1AE;
+    --dot-red-off: #D9A7AC;     --dot-red-off-bdr: #B8767D;
+    --dot-yellow-off: #E0D29A;  --dot-yellow-off-bdr: #B8A354;
+    --dot-green-off: #A3D1B5;   --dot-green-off-bdr: #6AA882;
+    --dot-white-off: #C4CCD4;   --dot-white-off-bdr: #8D98A5;
     --backdrop: #B8C2CC;
 
     /* CAD / Orthographic Mimic & Switching One-Line Tokens (WinCC Light) */
@@ -773,19 +777,17 @@
     border: 1.2px solid var(--border-minor);
     flex-shrink: 0;
   }
-  .lamp-dot.nominal { background: #38C96D; border-color: #4ADE80; box-shadow: 0 0 4px rgba(56, 201, 109, 0.55); }
-  .lamp-dot.active  { background: #58A4D6; border-color: #7DD3FC; box-shadow: 0 0 4px rgba(88, 164, 214, 0.50); }
-  .lamp-dot.yellow  { background: #FACC15; border-color: #FEF08A; box-shadow: 0 0 4px rgba(250, 204, 21, 0.55); }
-  .lamp-dot.warn    { background: #F59E0B; border-color: #FCD34D; box-shadow: 0 0 4px rgba(245, 158, 11, 0.50); }
-  .lamp-dot.crit    { background: #EF4444; border-color: #FCA5A5; box-shadow: 0 0 5px rgba(239, 68, 68, 0.65); }
-  .lamp-dot.loto    { background: #A2ADB8; border-color: #CBD5E1; }
+  /* Rev 7: Flat unified 4-color palette (White / Green / Yellow / Red — zero gradients, zero glows) */
+  .lamp-dot.green  { background: #22C55E; border-color: #4ADE80; }
+  .lamp-dot.yellow { background: #FACC15; border-color: #FEF08A; }
+  .lamp-dot.red    { background: #EF4444; border-color: #FCA5A5; }
+  .lamp-dot.white  { background: #F1F5F9; border-color: #FFFFFF; }
+  body.light-theme .lamp-dot.white { background: #FFFFFF; border-color: #334155; border-width: 1.5px; }
   /* Dimmed color-keyed unlit circular LED dots */
-  .lamp-dot.off-red    { background: #4C1D22; border-color: #702A31; }
-  .lamp-dot.off-yellow { background: #4A3E12; border-color: #6E5D1E; }
-  .lamp-dot.off-amber  { background: #4A3114; border-color: #6E4A20; }
-  .lamp-dot.off-green  { background: #183A26; border-color: #275B3D; }
-  .lamp-dot.off-blue   { background: #1A3348; border-color: #2B5273; }
-  .lamp-dot.off-loto   { background: #2C333B; border-color: #46505C; }
+  .lamp-dot.off-red    { background: var(--dot-red-off);    border-color: var(--dot-red-off-bdr); }
+  .lamp-dot.off-yellow { background: var(--dot-yellow-off); border-color: var(--dot-yellow-off-bdr); }
+  .lamp-dot.off-green  { background: var(--dot-green-off);  border-color: var(--dot-green-off-bdr); }
+  .lamp-dot.off-white  { background: var(--dot-white-off);  border-color: var(--dot-white-off-bdr); }
   .lamp-lbl {
     font-family: "Consolas", monospace;
     font-size: 8.5px;
@@ -793,9 +795,8 @@
     color: var(--muted);
     white-space: nowrap;
   }
-  .lamp-cell.lit .lamp-lbl { color: var(--text); font-weight: 700; }
 
-  /* Rev 6: Mirrored 2-column annunciator list: left lamps | left labels | divider | right labels | right lamps */
+  /* Rev 7: Mirrored 2-column annunciator list (constant label font & color — only lamps change) */
   .annun-2col-split {
     display: grid;
     grid-template-columns: 1fr 1px 1fr;
@@ -805,7 +806,7 @@
   .annun-col {
     display: flex;
     flex-direction: column;
-    gap: 1.5px;
+    gap: 2px;
     min-width: 0;
   }
   .annun-sep {
@@ -816,7 +817,7 @@
   .annun-row {
     display: flex;
     align-items: center;
-    gap: 4.5px;
+    gap: 5px;
     min-width: 0;
     padding: 0.5px 1px;
     cursor: default;
@@ -827,22 +828,21 @@
     text-align: right;
   }
   .annun-row .lamp-dot {
-    width: 8px;
-    height: 8px;
+    width: 9.5px;
+    height: 9.5px;
   }
   .annun-desc {
     font-family: "Segoe UI", system-ui, sans-serif;
-    font-size: 9px;
-    line-height: 1.15;
-    color: var(--muted);
+    font-size: 9.8px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .annun-row.lit .annun-desc { color: var(--text); font-weight: 600; }
-  .annun-row.crit .annun-desc { color: var(--red); font-weight: 700; }
 
-  /* Rev 6: Classic 3-column backlit engraved annunciator window panel (3 cols x 7 rows = 20 windows + Lamp Test) */
+  /* Rev 7: Flat 3-column engraved annunciator windows (3 cols x 7 rows = 20 windows + Lamp Test, zero gradients) */
   .annun-bezel {
     background: var(--annun-bezel);
     padding: 3px;
@@ -855,7 +855,7 @@
   }
   .annun-win {
     height: 21px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -871,20 +871,18 @@
     white-space: nowrap;
     overflow: hidden;
   }
-  /* Dimmed color-keyed unlit engraved lenses */
+  /* Flat dimmed color-keyed unlit lenses */
   .annun-win.off-red    { background: var(--lens-red-off);    color: var(--lens-red-off-txt); }
   .annun-win.off-yellow { background: var(--lens-yellow-off); color: var(--lens-yellow-off-txt); }
-  .annun-win.off-amber  { background: var(--lens-amber-off);  color: var(--lens-amber-off-txt); }
   .annun-win.off-green  { background: var(--lens-green-off);  color: var(--lens-green-off-txt); }
-  .annun-win.off-blue   { background: var(--lens-blue-off);   color: var(--lens-blue-off-txt); }
-  .annun-win.off-loto   { background: var(--lens-loto-off);   color: var(--lens-loto-off-txt); }
-  /* Backlit illuminated lens states */
-  .annun-win.crit    { background: radial-gradient(circle at 50% 42%, #FF6B5E 0%, #D92B2B 85%); border-color: #FF8A80; color: #FFFFFF; box-shadow: 0 0 6px rgba(239, 68, 68, 0.55); position: relative; z-index: 2; }
-  .annun-win.yellow  { background: radial-gradient(circle at 50% 42%, #FEF08A 0%, #EAB308 88%); border-color: #FDE047; color: #1C1400; box-shadow: 0 0 6px rgba(234, 179, 8, 0.52); position: relative; z-index: 2; }
-  .annun-win.warn    { background: radial-gradient(circle at 50% 42%, #FDE68A 0%, #D97706 88%); border-color: #FBBF24; color: #1F1000; box-shadow: 0 0 5px rgba(245, 158, 11, 0.48); position: relative; z-index: 2; }
-  .annun-win.nominal { background: radial-gradient(circle at 50% 42%, #86EFAC 0%, #22C55E 85%); border-color: #4ADE80; color: #052010; box-shadow: 0 0 6px rgba(34, 197, 94, 0.50); position: relative; z-index: 2; }
-  .annun-win.active  { background: radial-gradient(circle at 50% 42%, #93C5FD 0%, #3B82C4 88%); border-color: #7DD3FC; color: #061829; box-shadow: 0 0 5px rgba(88, 164, 214, 0.45); position: relative; z-index: 2; }
-  .annun-win.loto    { background: linear-gradient(180deg, #94A3B8 0%, #64748B 100%); border-color: #CBD5E1; color: #0F172A; position: relative; z-index: 2; }
+  .annun-win.off-white  { background: var(--lens-white-off);  color: var(--lens-white-off-txt); }
+  /* Flat solid illuminated lens states */
+  .annun-win.red    { background: #DC2626; border-color: #F87171; color: #FFFFFF; }
+  .annun-win.yellow { background: #EAB308; border-color: #FDE047; color: #1A1300; }
+  .annun-win.green  { background: #22C55E; border-color: #4ADE80; color: #052010; }
+  .annun-win.white  { background: #E2E8F0; border-color: #FFFFFF; color: #0F172A; }
+  /* Compact KV rows inside Position tab so enlarged gauges fit 100% above the fold */
+  .pos-kv .kv-row { padding: 1.5px 0; font-size: 9.5px; }
   /* Built-in green push-button Lamp Test cell (matches reference panel) */
   .annun-lamptest {
     height: 21px;
@@ -1472,8 +1470,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 6)</div>
-      <div class="mockup-subtitle">Design gate for <code>BL-166</code>: backlit <code>3-Col Tiles</code> engraved windows with dimmed color-keyed lenses + <code>LAMP TEST</code>, mirrored <code>2-Col</code> split lamps, yellow <code>FEATHERED</code> lamp, cleaned Rotor &amp; Pitch dials, and no Pitch Profile yield/wear spoiler text.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 7)</div>
+      <div class="mockup-subtitle">Design gate for <code>BL-166</code>: flat 4-color annunciators (<code>White</code> / <code>Green</code> / <code>Yellow</code> / <code>Red</code>, zero gradients), OT-hierarchy <code>2-Col</code> &amp; <code>3-Col Tiles</code>, <code>EMGCY LOCK</code>, larger Position dials &amp; fixed quiet <code>COMMS_LOSS</code>.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -5154,7 +5152,7 @@ function buildYawCompassSvg(sc, cmdYawDeg, turnDir) {
          <line x1="0" y1="-26" x2="0" y2="5" stroke="var(--nominal)" stroke-width="1" opacity="0.6" />
        </g>
        <circle cx="${cx}" cy="${cy}" r="5" fill="var(--panel)" stroke="var(--nominal)" stroke-width="1.5" />`;
-  return `<svg viewBox="0 0 264 250" style="width:192px;height:182px;display:block;margin:0 auto;">
+  return `<svg viewBox="0 0 264 250" style="width:236px;height:224px;display:block;margin:0 auto;">
     <circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="none" stroke="var(--border-minor)" stroke-width="1" />
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="${bezelStroke}" stroke-width="1.4" />
     <circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="3 3" />
@@ -5197,7 +5195,7 @@ function buildRotorHubDialSvg(hubAzDeg, brakeLabel, isPinned, commsLoss) {
   const pinFill = commsLoss ? "none" : (isPinned ? "var(--loto-bg)" : "var(--recessed)");
   const pinX = isPinned ? cx + 10 : cx + 20;
 
-  return `<svg viewBox="0 0 160 134" style="width:154px;height:130px;display:block;flex-shrink:0;">
+  return `<svg viewBox="0 0 160 134" style="width:204px;height:172px;display:block;flex-shrink:0;">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--recessed)" stroke="${ringStroke}" stroke-width="1.3" />
     <circle cx="${cx}" cy="${cy}" r="12.5" fill="var(--panel)" stroke="var(--border)" stroke-width="1.2" />
     ${ticks}
@@ -5419,7 +5417,7 @@ function buildLargePitchAirfoilSvg(pitchDeg, isFeathered, commsLoss) {
       <circle cx="${px}" cy="${py}" r="3.4" fill="var(--recessed)" stroke="${strokeCol}" stroke-width="1.4" />`;
   }
 
-  return `<svg viewBox="0 0 160 134" style="width:154px;height:130px;display:block;flex-shrink:0;">
+  return `<svg viewBox="0 0 160 134" style="width:204px;height:172px;display:block;flex-shrink:0;">
     <rect x="4" y="4" width="152" height="126" fill="var(--recessed)" stroke="var(--border)" stroke-width="1.1" />
     <text x="12" y="18" font-family="Consolas,monospace" font-size="7.5" font-weight="700" fill="${commsLoss ? "var(--muted)" : "var(--secondary)"}">WIND →</text>
     <g stroke="${commsLoss ? "var(--border-minor)" : "var(--muted)"}" stroke-width="1.05" opacity="${commsLoss ? "0.45" : "0.75"}">
@@ -5500,35 +5498,34 @@ function renderGaugeRail(m, sc) {
   const emgcyActive = Boolean(sc.plcEstop || state.plantEmergency);
 
   const isFeathered = Boolean(!cl && shownPitchVal !== null && shownPitchVal >= 70);
-  const lensToLit = { red: "crit", yellow: "yellow", amber: "warn", green: "nominal", blue: "active", loto: "loto" };
 
-  // 20 annunciators with dimmed color-keyed unlit lenses (10 left + 10 right in 2-Col; 3 cols x 7 rows with Lamp Test in 3-Col Tiles).
+  // 20 annunciators ordered strictly by OT hierarchy & importance (row-major: Row 1 highest criticality).
+  // Unified flat 4-color palette: white (benign ON), green (expected nominal), yellow (warn/isolated), red (alert/fault).
+  // On COMMS_LOSS, ALL live lamps are forced OFF (quiet neutral).
   const annunciators = [
-    // Left column (10 items — Safety, Pitch/Brakes & Electrical)
-    { tile: "FIRE ALARM", desc: "Fire Alarm",    base: "red",    st: cl ? "off" : (sc.genFire ? "crit" : "off"),                                                tip: `Unit/Nacelle Fire (${m.uid}-SMOKE-OPT / FIRE-TMP): ${cl ? "COMMS LOSS" : (sc.genFire ? "FIRE ALARM" : "CLEAR")}` },
-    { tile: "EMERGENCY",  desc: "Emergency",     base: "red",    st: cl ? "off" : (emgcyActive ? "crit" : "off"),                                               tip: `Unit/Plant Emergency Stop: ${cl ? "COMMS LOSS" : (emgcyActive ? "ACTIVE" : "CLEAR")}` },
-    { tile: "FEATHERED",  desc: "Feathered",     base: "yellow", st: isFeathered ? "yellow" : "off",                                                            tip: `Blade Feather State: ${cl ? "COMMS LOSS" : (isFeathered ? "FEATHERED (" + shownPitchVal.toFixed(1) + "°)" : "AUTO TRACK (" + shownPitchVal.toFixed(1) + "°)")}` },
-    { tile: "ROTOR BRK",  desc: "Rotor Brake",   base: "blue",   st: cl ? "off" : (brkTxt === "E-BRAKE" ? "crit" : (brkTxt === "ENGAGED" ? "active" : "off")), tip: `Rotor Holding Brake: ${cl ? "COMMS LOSS" : brkTxt}` },
-    { tile: "ROTOR PIN",  desc: "Rotor Pin",     base: "amber",  st: cl ? "off" : (isPinned ? "warn" : "off"),                                                  tip: `Rotor Lock Pin: ${cl ? "COMMS LOSS" : (isPinned ? "ENGAGED" : "DISENGAGED")}` },
-    { tile: "YAW BRAKE",  desc: "Yaw Brake",     base: "blue",   st: cl ? "off" : (yawReleased ? "off" : "active"),                                             tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : (yawReleased ? "RELEASED" : "ENGAGED")}` },
-    { tile: "52-WTG BKR", desc: "52-WTG Bkr",    base: "green",  st: cl ? "off" : (sc.brkClosed ? "nominal" : "off"),                                           tip: `Unit MV Circuit Breaker 52-WTG: ${cl ? "COMMS LOSS" : (sc.brkClosed ? "CLOSED" : "OPEN")}` },
-    { tile: "52-FDR BKR", desc: "52-FDR Feeder", base: "green",  st: cl ? "off" : (fdrClosed ? "nominal" : "off"),                                              tip: `Switchyard Collector Feeder / Array Breaker (52-FDR): ${cl ? "COMMS LOSS" : (fdrClosed ? "ENERGIZED" : "OPEN")}` },
-    { tile: "480V AUX",   desc: "480V Aux Bus",  base: "green",  st: cl ? "off" : (auxBusLive ? "nominal" : "off"),                                             tip: `480V Internal Aux Bus: ${cl ? "COMMS LOSS" : (auxBusLive ? "ENERGIZED" : "DE-ENERGIZED")}` },
-    { tile: "89G EARTH",  desc: "89G Earthing",  base: "amber",  st: cl ? "off" : (sc.gndClosed ? "warn" : "off"),                                              tip: `89G Earthing / Grounding Switch: ${cl ? "COMMS LOSS" : (sc.gndClosed ? "GROUNDED" : "OPEN")}` },
-    // Right column (10 items — Yaw Batt, LOTO, Protection, ECS & Security)
-    { tile: "YAW BATT",   desc: "Yaw Batt UPS",  base: "yellow", st: cl ? "off" : (yawBattOn ? "yellow" : "off"),                                               tip: `Yaw Backup Battery / UPS: ${cl ? "COMMS LOSS" : (yawBattOn ? "ON BATTERY" : (effRet.YAW_BACKUP_BATTERY ? "STANDBY" : "NOT EQUIPPED"))}` },
-    { tile: "UNIT LOTO",  desc: "Unit LOTO",     base: "loto",   st: sc.loto ? "loto" : "off",                                                                  tip: `Unit LOTO Lockout: ${sc.loto ? "LOCKED" : "OPEN"}` },
-    { tile: "LPS GROUND", desc: "LPS Ground",    base: "green",  st: cl ? "off" : (state.lpsFault ? "crit" : "nominal"),                                        tip: `Lightning Protection System (${m.uid}-LPS-MON): ${cl ? "COMMS LOSS" : (state.lpsFault ? "CONTINUITY FAULT" : "INTACT")}` },
-    { tile: "NAC INTAKE", desc: "Nac. Intake",   base: "green",  st: cl ? "off" : (st.damper === "SMOKE_RECIRC" ? "warn" : (m.cool !== "PASSIVE_VENT" ? "nominal" : "off")), tip: `Nacelle Intake Louver Damper (${m.uid}-DAMP-POS): ${cl ? "COMMS LOSS" : (m.cool === "PASSIVE_VENT" ? "PASSIVE VENT" : st.damper)}` },
-    { tile: "BLADE ICE",  desc: "Blade De-Ice",  base: "blue",   st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "active" : "off",                             tip: `Blade Anti-Ice Heaters: ${m.bladeIce ? st.antiIce : "NOT EQUIPPED"}` },
-    { tile: "LOW-NOISE",  desc: "Low-Noise",     base: "blue",   st: st.nightLowNoise ? "active" : "off",                                                       tip: `Night Low-Noise Mode: ${st.nightLowNoise ? "ON" : "OFF"}` },
-    { tile: "HWRT MODE",  desc: "HWRT Mode",     base: "blue",   st: (m.hwrt && st.hwrtEnabled) ? "active" : "off",                                             tip: `High-Wind Ride-Through: ${m.hwrt ? (st.hwrtEnabled ? "ENABLED" : "OFF") : "NOT EQUIPPED"}` },
-    { tile: "FAA STROBE", desc: "FAA Strobe",    base: "amber",  st: cl ? "off" : (strobeOn ? "warn" : "off"),                                                  tip: `FAA Aviation Obstruction Beacon (${m.uid}-AVIA-LGT): ${cl ? "COMMS LOSS" : (strobeOn ? "NIGHT ON" : "DAY OFF")}` },
-    { tile: "TOWER DOOR", desc: "Tower Door",    base: "amber",  st: cl ? "off" : (twrDoorTripped ? "warn" : "off"),                                            tip: `Tower Base Door (${m.uid}-BASE-DOOR): ${cl ? "COMMS LOSS" : (twrDoorTripped ? "OPEN" : "CLOSED")}` },
-    { tile: "NAC HATCH",  desc: "Nac. Hatch",    base: "amber",  st: cl ? "off" : (nacDoorTripped ? "warn" : "off"),                                            tip: `Nacelle Roof Hatch (${m.uid}-HATCH-TMPR): ${cl ? "COMMS LOSS" : (nacDoorTripped ? "OPEN" : "CLOSED")}` }
+    { tile: "FIRE ALARM", desc: "Fire Alarm",    base: "red",    st: sc.genFire ? "red" : "off",                                                            tip: `Unit/Nacelle Fire (${m.uid}-SMOKE-OPT / FIRE-TMP): ${cl ? "COMMS LOSS" : (sc.genFire ? "FIRE ALARM" : "CLEAR")}` },
+    { tile: "EMGCY LOCK", desc: "Emgcy Lockout", base: "red",    st: emgcyActive ? "red" : "off",                                                           tip: `Unit/Plant Emergency Lockout: ${cl ? "COMMS LOSS" : (emgcyActive ? "LOCKED OUT" : "CLEAR")}` },
+    { tile: "UNIT LOTO",  desc: "Unit LOTO",     base: "yellow", st: sc.loto ? "yellow" : "off",                                                            tip: `Unit LOTO Lockout: ${cl ? "COMMS LOSS" : (sc.loto ? "LOCKED" : "OPEN")}` },
+    { tile: "89G EARTH",  desc: "89G Earthing",  base: "yellow", st: sc.gndClosed ? "yellow" : "off",                                                       tip: `89G Earthing / Grounding Switch: ${cl ? "COMMS LOSS" : (sc.gndClosed ? "GROUNDED" : "OPEN")}` },
+    { tile: "52-WTG BKR", desc: "52-WTG Bkr",    base: "green",  st: sc.brkClosed ? "green" : "off",                                                        tip: `Unit MV Circuit Breaker 52-WTG: ${cl ? "COMMS LOSS" : (sc.brkClosed ? "CLOSED" : "OPEN")}` },
+    { tile: "52-FDR BKR", desc: "52-FDR Bkr",    base: "green",  st: fdrClosed ? "green" : "off",                                                           tip: `Switchyard Collector Feeder / Array Breaker (52-FDR): ${cl ? "COMMS LOSS" : (fdrClosed ? "ENERGIZED" : "OPEN")}` },
+    { tile: "480V AUX",   desc: "480V Aux Bus",  base: "green",  st: auxBusLive ? "green" : "off",                                                          tip: `480V Internal Aux Bus: ${cl ? "COMMS LOSS" : (auxBusLive ? "ENERGIZED" : "DE-ENERGIZED")}` },
+    { tile: "YAW BATT",   desc: "Yaw Batt UPS",  base: "yellow", st: yawBattOn ? "yellow" : "off",                                                          tip: `Yaw Backup Battery / UPS: ${cl ? "COMMS LOSS" : (yawBattOn ? "ON BATTERY" : (effRet.YAW_BACKUP_BATTERY ? "STANDBY" : "NOT EQUIPPED"))}` },
+    { tile: "LPS GROUND", desc: "LPS Ground",    base: "green",  st: state.lpsFault ? "red" : "green",                                                      tip: `Lightning Protection System (${m.uid}-LPS-MON): ${cl ? "COMMS LOSS" : (state.lpsFault ? "CONTINUITY FAULT" : "INTACT")}` },
+    { tile: "FEATHERED",  desc: "Feathered",     base: "yellow", st: isFeathered ? "yellow" : "off",                                                        tip: `Blade Feather State: ${cl ? "COMMS LOSS" : (isFeathered ? "FEATHERED (" + shownPitchVal.toFixed(1) + "°)" : "AUTO TRACK (" + shownPitchVal.toFixed(1) + "°)")}` },
+    { tile: "ROTOR PIN",  desc: "Rotor Pin",     base: "yellow", st: isPinned ? "yellow" : "off",                                                           tip: `Rotor Lock Pin: ${cl ? "COMMS LOSS" : (isPinned ? "ENGAGED" : "DISENGAGED")}` },
+    { tile: "ROTOR BRK",  desc: "Rotor Brake",   base: "white",  st: brkTxt === "E-BRAKE" ? "red" : (brkTxt === "ENGAGED" ? "white" : "off"),               tip: `Rotor Holding Brake: ${cl ? "COMMS LOSS" : brkTxt}` },
+    { tile: "YAW BRAKE",  desc: "Yaw Brake",     base: "white",  st: !yawReleased ? "white" : "off",                                                        tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : (yawReleased ? "RELEASED" : "ENGAGED")}` },
+    { tile: "NAC INTAKE", desc: "Nac. Intake",   base: "green",  st: st.damper === "SMOKE_RECIRC" ? "yellow" : (m.cool !== "PASSIVE_VENT" ? "green" : "off"), tip: `Nacelle Intake Louver Damper (${m.uid}-DAMP-POS): ${cl ? "COMMS LOSS" : (m.cool === "PASSIVE_VENT" ? "PASSIVE VENT" : st.damper)}` },
+    { tile: "BLADE ICE",  desc: "Blade De-Ice",  base: "white",  st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "white" : "off",                          tip: `Blade Anti-Ice Heaters: ${cl ? "COMMS LOSS" : (m.bladeIce ? st.antiIce : "NOT EQUIPPED")}` },
+    { tile: "HWRT MODE",  desc: "HWRT Mode",     base: "white",  st: (m.hwrt && st.hwrtEnabled) ? "white" : "off",                                          tip: `High-Wind Ride-Through: ${cl ? "COMMS LOSS" : (m.hwrt ? (st.hwrtEnabled ? "ENABLED" : "OFF") : "NOT EQUIPPED")}` },
+    { tile: "LOW-NOISE",  desc: "Low-Noise",     base: "white",  st: st.nightLowNoise ? "white" : "off",                                                    tip: `Night Low-Noise Mode: ${cl ? "COMMS LOSS" : (st.nightLowNoise ? "ON" : "OFF")}` },
+    { tile: "FAA STROBE", desc: "FAA Strobe",    base: "white",  st: strobeOn ? "white" : "off",                                                            tip: `FAA Aviation Obstruction Beacon (${m.uid}-AVIA-LGT): ${cl ? "COMMS LOSS" : (strobeOn ? "NIGHT ON" : "DAY OFF")}` },
+    { tile: "TOWER DOOR", desc: "Tower Door",    base: "yellow", st: twrDoorTripped ? "yellow" : "off",                                                     tip: `Tower Base Door (${m.uid}-BASE-DOOR): ${cl ? "COMMS LOSS" : (twrDoorTripped ? "OPEN" : "CLOSED")}` },
+    { tile: "NAC HATCH",  desc: "Nac. Hatch",    base: "yellow", st: nacDoorTripped ? "yellow" : "off",                                                     tip: `Nacelle Roof Hatch (${m.uid}-HATCH-TMPR): ${cl ? "COMMS LOSS" : (nacDoorTripped ? "OPEN" : "CLOSED")}` }
   ];
 
-  const effState = (a) => state.lampTest ? lensToLit[a.base] : a.st;
+  const effState = (a) => state.lampTest ? a.base : (cl ? "off" : a.st);
   let annunHtml = "";
   if (state.annunStyle === "tiles") {
     annunHtml = `<div class="annun-bezel"><div class="annun-tiles-3col">${annunciators.map(a => {
@@ -5537,14 +5534,17 @@ function renderGaugeRail(m, sc) {
       return `<div class="${cls}" title="${a.tip}">${a.tile}</div>`;
     }).join("")}<button class="annun-lamptest${state.lampTest ? " on" : ""}" onclick="toggleLampTest()" title="Test all annunciator lamps"><span class="annun-lamptest-dot"></span><span>LAMP TEST</span></button></div></div>`;
   } else {
+    // Row-major pairing so Row 1 is Fire Alarm | Emgcy Lockout, etc.
+    const leftItems = annunciators.filter((_, i) => i % 2 === 0);
+    const rightItems = annunciators.filter((_, i) => i % 2 === 1);
     const renderCol = (items, isRight) => items.map(a => {
       const es = effState(a);
       const lit = es !== "off";
-      const rowCls = `annun-row${isRight ? " lamp-right" : ""}${lit ? " lit" : ""}${es === "crit" ? " crit" : ""}`;
+      const rowCls = `annun-row${isRight ? " lamp-right" : ""}`;
       const dotCls = lit ? `lamp-dot ${es}` : `lamp-dot off-${a.base}`;
       return `<div class="${rowCls}" title="${a.tip}"><span class="${dotCls}"></span><span class="annun-desc">${a.desc}</span></div>`;
     }).join("");
-    annunHtml = `<div class="annun-2col-split"><div class="annun-col">${renderCol(annunciators.slice(0, 10), false)}</div><div class="annun-sep"></div><div class="annun-col">${renderCol(annunciators.slice(10, 20), true)}</div></div>`;
+    annunHtml = `<div class="annun-2col-split"><div class="annun-col">${renderCol(leftItems, false)}</div><div class="annun-sep"></div><div class="annun-col">${renderCol(rightItems, true)}</div></div>`;
   }
 
   document.getElementById("gaugeRail").innerHTML = `
@@ -5924,8 +5924,8 @@ function renderSubpage(m, sc) {
               <span><strong style="color:var(--nominal);">■</strong> Nacelle</span>
               ${turnDir ? `<span style="color:var(--accent);font-weight:600;">${turnDir === "cw" ? "↻ Yaw Right (CW)" : "↺ Yaw Left (CCW)"}</span>` : ""}
             </div>
-            <div class="grid-2" style="gap:5px;">
-              <div class="card recessed" style="padding:4px 7px;">
+            <div class="grid-2 pos-kv" style="gap:5px;">
+              <div class="card recessed" style="padding:3px 6px;">
                 <div class="kv-row"><span class="kv-k">Yaw State</span><span class="kv-v mono"${clTxt}>${sc.yawState}</span></div>
                 <div class="kv-row"><span class="kv-k">Current Yaw</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.yawAz + "°"}</span></div>
                 <div class="kv-row"><span class="kv-k">Commanded Yaw</span><span class="kv-v mono"${clTxt}>${cmdYawDisplay}</span></div>
@@ -5933,7 +5933,7 @@ function renderSubpage(m, sc) {
                 <div class="kv-row"><span class="kv-k">Cable Twist</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (sc.twist > 0 ? "+" : "") + sc.twist.toFixed(2) + " turns"}</span></div>
                 <div class="kv-row"><span class="kv-k">Max Slew Rate</span><span class="kv-v mono">27.0 deg/min</span></div>
               </div>
-              <div class="card recessed" style="padding:4px 7px;">
+              <div class="card recessed" style="padding:3px 6px;">
                 <div class="kv-row"><span class="kv-k">Anemometer</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.windDir + "° · " + sc.wind.toFixed(1) + " m/s"}</span></div>
                 <div class="kv-row" title="Sensor: ${m.uid}-YAW-BRK-DEP"><span class="kv-k">Yaw Brake Pad Depth</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.yawPadMm.toFixed(1) + " mm"}</span></div>
                 <div class="kv-row" title="Sensor: ${m.uid}-YAW-MOT-TMP"><span class="kv-k">Yaw Motor Temp</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.yawMotC.toFixed(1) + " °C"}</span></div>
@@ -5968,8 +5968,8 @@ function renderSubpage(m, sc) {
             </div>
             <div style="display:flex;gap:10px;align-items:flex-start;">
               ${buildRotorHubDialSvg(b1, brkState, isPinned, cl)}
-              <div style="flex:1;min-width:0;">
-                <div style="margin-bottom:6px;">
+              <div class="flex-pos-ro pos-kv" style="flex:1;min-width:0;">
+                <div style="margin-bottom:5px;">
                   <div class="kv-row"><span class="kv-k">Hub Azimuth</span><span class="kv-v mono"${clTxt}>${cl ? "---" : `${b1}° (${b1}/${b2}/${b3})`}</span></div>
                   <div class="kv-row"><span class="kv-k">Holding Brake</span><span class="kv-v mono"${clTxt}>${brkState}</span></div>
                   <div class="kv-row"><span class="kv-k">Rotor Lock Pin</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (isPinned ? "ENGAGED" : "DISENGAGED")}</span></div>
@@ -6003,8 +6003,8 @@ function renderSubpage(m, sc) {
             </div>
             <div style="display:flex;gap:10px;align-items:flex-start;">
               ${buildLargePitchAirfoilSvg(effPitch === null ? 0 : effPitch, !cl && effPitch !== null && effPitch >= 70, cl)}
-              <div style="flex:1;min-width:0;">
-                <div style="margin-bottom:6px;">
+              <div class="flex-pos-pt pos-kv" style="flex:1;min-width:0;">
+                <div style="margin-bottom:5px;">
                   <div class="kv-row" title="Sensor: ${m.uid}-PITCH-RES"><span class="kv-k">Blade Pitch Angle</span><span class="kv-v mono"${clTxt}>${shownPitchDeg}</span></div>
                   <div class="kv-row" title="Sensor: ${m.uid}-PITCH-ASYM"><span class="kv-k">Pitch Asymmetry (B1–B3)</span><span class="kv-v mono"${clTxt}>${cl ? "---" : "Δ" + sc.pitchAsymDeg.toFixed(1) + "°"}</span></div>
                   <div class="kv-row" title="Sensor: ${m.uid}-PITCH-RESV"><span class="kv-k">Emergency Feather Reserve</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.pitchResvPct + "%"}</span></div>
