@@ -1169,6 +1169,19 @@
   }
   .mimic-viewport.zoomed { cursor: grab; }
   .mimic-viewport.panning { cursor: grabbing; }
+  .mimic-unit-id {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    z-index: 5;
+    pointer-events: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .mimic-unit-id .id-prefix { color: var(--accent); }
+  .mimic-unit-id .id-name { color: var(--text-bright); }
   .mimic-viewport-inner {
     width: 100%;
     height: 100%;
@@ -1503,8 +1516,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 12 — Locked Design)</div>
-      <div class="mockup-subtitle">Locked visual layout for <code>BL-166</code>: 8-tab console (Drivetrain CMS under <code>ECS</code>), full-bleed mimic/switching tabs with original CAD grid &amp; quiet footer.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 13 — Locked Design)</div>
+      <div class="mockup-subtitle">Locked visual layout for <code>BL-166</code>: gridless/keyless electrical one-line, canonical <code>TUR-###</code> IDs &amp; pinned upper-left unit title on Overview &amp; Switching.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -1579,7 +1592,7 @@
   <div class="win-frame size-1400" id="winFrame">
     <!-- OS Titlebar -->
     <div class="os-titlebar">
-      <span id="osTitle">WindPark SCADA - Turbine WTG-005 (Vestas V136-3.6 Cold-Climate) Detail Console</span>
+      <span id="osTitle">WindPark SCADA - Turbine TUR-005 (Vestas V136-3.6 Cold-Climate) Detail Console</span>
       <div class="os-win-controls"><span>─</span><span>□</span><span>✕</span></div>
     </div>
 
@@ -1621,7 +1634,7 @@
             </div>
             <div class="hdr-titles">
               <div class="hdr-title-line">
-                <span class="hdr-prefix" id="hdrUid">TURBINE WTG-005 // </span>
+                <span class="hdr-prefix" id="hdrUid">TURBINE TUR-005 // </span>
                 <span class="hdr-name" id="hdrName">Vestas V136-3.6 Cold-Climate</span>
               </div>
               <div class="hdr-sub mono" id="hdrSub">Vestas V136-3.6 Cold-Climate • Geared DFIG • Feeder FEEDER F-02 • Rotor 136 m • Rated 3.60 MW</div>
@@ -1695,7 +1708,7 @@
 // Exact 14-model dataset mirrored from data/turbines/*.json + TurbineModelVisualCatalog.cs
 const MODELS = [
   {
-    id: "compact-starter-0p85mw", uid: "WTG-001", name: "Vestas V52-850 kW",
+    id: "compact-starter-0p85mw", uid: "TUR-001", name: "Vestas V52-850 kW",
     oem: "Vestas", env: "ONSHORE", arch: "GEARED_DFIG", hull: "VestasV52", profile: "v52",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-01",
     mw: 0.85, hub: 55, rotor: 52, cool: "PASSIVE_VENT",
@@ -1706,7 +1719,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "RADAR_AVIATION_STROBE"]
   },
   {
-    id: "legacy-geared-1p5mw", uid: "WTG-002", name: "GE 1.5sle (1.5 MW)",
+    id: "legacy-geared-1p5mw", uid: "TUR-002", name: "GE 1.5sle (1.5 MW)",
     oem: "GE", env: "ONSHORE", arch: "GEARED_DFIG", hull: "GeOnshoreGeared", profile: "ge-1p5",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-01",
     mw: 1.5, hub: 75, rotor: 82, cool: "FORCED_AIR_FANS",
@@ -1717,7 +1730,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "RADAR_AVIATION_STROBE", "OIL_DEBRIS_CMS"]
   },
   {
-    id: "starter-low-wind-2p2mw", uid: "WTG-003", name: "Vestas V110-2.2 MW",
+    id: "starter-low-wind-2p2mw", uid: "TUR-003", name: "Vestas V110-2.2 MW",
     oem: "Vestas", env: "ONSHORE", arch: "GEARED_DFIG", hull: "Vestas4Mw", profile: "vestas-2mw",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-02",
     mw: 2.2, hub: 80, rotor: 110, cool: "FORCED_AIR_FANS",
@@ -1728,7 +1741,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "geared-dfig-3mw", uid: "WTG-004", name: "GE 3.0-127 (3.0 MW)",
+    id: "geared-dfig-3mw", uid: "TUR-004", name: "GE 3.0-127 (3.0 MW)",
     oem: "GE", env: "ONSHORE", arch: "GEARED_DFIG", hull: "GeOnshoreGeared", profile: "ge-3x",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-02",
     mw: 3.0, hub: 89, rotor: 127, cool: "FORCED_AIR_FANS",
@@ -1739,7 +1752,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "cold-climate-dfig-3p6mw", uid: "WTG-005", name: "Vestas V136-3.6 Cold-Climate",
+    id: "cold-climate-dfig-3p6mw", uid: "TUR-005", name: "Vestas V136-3.6 Cold-Climate",
     oem: "Vestas", env: "ONSHORE", arch: "GEARED_DFIG", hull: "Vestas4Mw", profile: "vestas-4mw",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-02",
     mw: 3.6, hub: 105, rotor: 136, cool: "ACTIVE_HVAC_CHILLER",
@@ -1750,7 +1763,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "desert-high-temp-4mw", uid: "WTG-006", name: "Siemens Gamesa SG 4.0-142 Desert",
+    id: "desert-high-temp-4mw", uid: "TUR-006", name: "Siemens Gamesa SG 4.0-142 Desert",
     oem: "Siemens Gamesa", env: "ONSHORE", arch: "GEARED_FULL_CONVERTER", hull: "SgOnshore4x", profile: "sg-4x",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-03",
     mw: 4.0, hub: 110, rotor: 142, cool: "ACTIVE_HVAC_CHILLER",
@@ -1761,7 +1774,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "high-wind-class1-4p2mw", uid: "WTG-007", name: "Vestas V126-4.2 Class IA",
+    id: "high-wind-class1-4p2mw", uid: "TUR-007", name: "Vestas V126-4.2 Class IA",
     oem: "Vestas", env: "ONSHORE", arch: "GEARED_FULL_CONVERTER", hull: "Vestas4Mw", profile: "vestas-4mw-hd",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-03",
     mw: 4.2, hub: 95, rotor: 126, cool: "ACTIVE_HVAC_CHILLER",
@@ -1772,7 +1785,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "mega-onshore-7p5mw", uid: "WTG-008", name: "Vestas V172-7.5 MW Mega",
+    id: "mega-onshore-7p5mw", uid: "TUR-008", name: "Vestas V172-7.5 MW Mega",
     oem: "Vestas", env: "ONSHORE", arch: "GEARED_FULL_CONVERTER", hull: "VestasEnventus", profile: "enventus",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-04",
     mw: 7.5, hub: 125, rotor: 172, cool: "ACTIVE_HVAC_CHILLER",
@@ -1783,7 +1796,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "direct-drive-6mw", uid: "WTG-009", name: "GE Cypress 6.1-158 (6.1 MW)",
+    id: "direct-drive-6mw", uid: "TUR-009", name: "GE Cypress 6.1-158 (6.1 MW)",
     oem: "GE", env: "ONSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS", hull: "GeCypress", profile: "cypress",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-04",
     mw: 6.1, hub: 117, rotor: 158, cool: "ACTIVE_HVAC_CHILLER",
@@ -1794,7 +1807,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "mega-onshore-9mw", uid: "WTG-010", name: "GE 9.0-185 Plains Mega",
+    id: "mega-onshore-9mw", uid: "TUR-010", name: "GE 9.0-185 Plains Mega",
     oem: "GE", env: "ONSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS", hull: "GeCypress", profile: "ge-mega-dd",
     kv: "0.69/34.5 kV", feeder: "FEEDER F-05",
     mw: 9.0, hub: 132, rotor: 185, cool: "ACTIVE_HVAC_CHILLER",
@@ -1805,7 +1818,7 @@ const MODELS = [
     retrofits: ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "offshore-starter-6mw", uid: "OSW-001", name: "Siemens Gamesa SG 6.0-154 Offshore",
+    id: "offshore-starter-6mw", uid: "TUR-011", name: "Siemens Gamesa SG 6.0-154 Offshore",
     oem: "Siemens Gamesa", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS", hull: "SgOffshoreDirectDrive", profile: "sg-6-dd",
     kv: "0.69/66 kV", feeder: "ARRAY A-01",
     mw: 6.0, hub: 108, rotor: 154, cool: "ACTIVE_HVAC_CHILLER",
@@ -1816,7 +1829,7 @@ const MODELS = [
     retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "offshore-direct-drive-10mw", uid: "OSW-002", name: "MHI Vestas V164-10.0 MW Offshore",
+    id: "offshore-direct-drive-10mw", uid: "TUR-012", name: "MHI Vestas V164-10.0 MW Offshore",
     oem: "MHI Vestas", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS", hull: "VestasV164", profile: "v164",
     kv: "0.69/66 kV", feeder: "ARRAY A-01",
     mw: 10.0, hub: 115, rotor: 164, cool: "ACTIVE_HVAC_CHILLER",
@@ -1827,7 +1840,7 @@ const MODELS = [
     retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "offshore-mega-15mw", uid: "OSW-003", name: "GE Haliade-X 15.0 MW Offshore Mega",
+    id: "offshore-mega-15mw", uid: "TUR-013", name: "GE Haliade-X 15.0 MW Offshore Mega",
     oem: "GE", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS", hull: "GeHaliadeX", profile: "haliade-x",
     kv: "0.69/66 kV", feeder: "ARRAY A-02",
     mw: 15.0, hub: 150, rotor: 220, cool: "ACTIVE_HVAC_CHILLER",
@@ -1838,7 +1851,7 @@ const MODELS = [
     retrofits: ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY"]
   },
   {
-    id: "offshore-mega-18mw", uid: "OSW-004", name: "Siemens Gamesa SG 18-260 Offshore Mega",
+    id: "offshore-mega-18mw", uid: "TUR-014", name: "Siemens Gamesa SG 18-260 Offshore Mega",
     oem: "Siemens Gamesa", env: "OFFSHORE", arch: "DIRECT_DRIVE_SYNCHRONOUS", hull: "SgOffshoreDirectDrive", profile: "sg-18-dd",
     kv: "0.69/66 kV", feeder: "ARRAY A-02",
     mw: 18.0, hub: 165, rotor: 260, cool: "ACTIVE_HVAC_CHILLER",
@@ -4907,9 +4920,7 @@ function buildScenarioData(model) {
         var busMv = op.busMvColor;
         var genLine = op.gridConnected ? "var(--accent-nom)" : "var(--cad-deenergized)";
 
-        var s = drawDefs(prefix);
-        s += tx(18, 26, "SWITCHING  |  " + model.name.toUpperCase() + "  |  " + archLabel(model.arch) + "  |  " + model.kv, { sz: 10.2, wt: "700", fill: "var(--text-header)" });
-        s += tx(922, 26, op.gridConnected ? ("EXPORTING " + op.mw) : (op.loto ? "LOTO GROUNDED" : "ISOLATED / 0.00 MW"), { sz: 9.8, wt: "700", an: "end", fill: op.gridConnected ? "var(--accent-nom)" : (op.loto ? "var(--accent-loto)" : "var(--accent-amber)") });
+        var s = "";
 
         // Generator & Converter Topology
         if (isDfig) {
@@ -4993,11 +5004,6 @@ function buildScenarioData(model) {
           s += tx(808, 152, "34.5 kV", { sz: 11.0, wt: "700" }) + tx(808, 168, model.feeder, { cls: "cad-s", sz: 9.2, wt: "700" }) + tx(808, 186, op.mw, { sz: 11.5, wt: "700", fill: op.gridConnected ? "var(--accent-nom)" : "var(--cad-deenergized)" });
         }
 
-        // Compact Legend (bottom-right, clear of battery branch)
-        s += r(704, 318, 218, 32, "var(--cad-block-fill)", "var(--border-major)", 1.0);
-        s += ci(717, 334, 3.6, "var(--accent-nom)", "var(--accent-nom)", 0.4) + tx(724, 337, "LIVE", { cls: "cad-s", sz: 7.4, wt: "700" });
-        s += ci(766, 334, 3.6, "var(--accent-amber)", "var(--accent-amber)", 0.4) + tx(773, 337, "OPEN/GND", { cls: "cad-s", sz: 7.4, wt: "700" });
-        s += ci(840, 334, 3.6, "var(--cad-deenergized)", "var(--cad-deenergized)", 0.4) + tx(847, 337, "DEAD", { cls: "cad-s", sz: 7.4, wt: "700" });
 
         return s;
       }
@@ -5743,10 +5749,7 @@ function renderSubpage(m, sc) {
     const svgInner = renderOverviewSvg(m, "ov-main", effRet);
     html = `
       <div class="mimic-topbar">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <span class="card-header">ORTHOGRAPHIC ENGINEERING MIMIC</span>
-          <span class="mono" style="font-size:10px;color:var(--secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name} · ${m.mw.toFixed(2)} MW</span>
-        </div>
+        <span class="card-header">ORTHOGRAPHIC ENGINEERING MIMIC</span>
         <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
           <label style="font-size:10px;color:var(--secondary);display:inline-flex;align-items:center;gap:4px;margin-right:6px;cursor:pointer;">
             <input type="checkbox" ${state.showCallouts ? "checked" : ""} onchange="state.showCallouts=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
@@ -5760,6 +5763,7 @@ function renderSubpage(m, sc) {
         </div>
       </div>
       <div class="mimic-viewport" id="mimicViewport" title="Wheel: zoom 100%-300% | Drag to pan | Click callout card to inspect subsystem">
+        <div class="mimic-unit-id"><span class="id-prefix">TURBINE ${m.uid} // </span><span class="id-name">${displayNameFor(m)}</span></div>
         <div class="mimic-viewport-inner" id="mimicViewportInner">
           <svg viewBox="0 0 940 370" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Turbine Orthographic Mimic">${svgInner}</svg>
         </div>
@@ -5783,6 +5787,7 @@ function renderSubpage(m, sc) {
         </div>
       </div>
       <div class="mimic-viewport" id="switchingViewport" title="Wheel: zoom 100%-300% | Drag to pan">
+        <div class="mimic-unit-id"><span class="id-prefix">TURBINE ${m.uid} // </span><span class="id-name">${displayNameFor(m)}</span></div>
         <div class="mimic-viewport-inner" id="switchingViewportInner">
           <svg viewBox="0 0 940 370" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unit Electrical One-Line">${svgInner}</svg>
         </div>
