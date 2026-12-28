@@ -26,10 +26,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (29)
+## 📋 Planned (30)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** | — |
 | [`BL-170`](docs/backlog/BL-170.md) | 🔵 Medium | Medium | **Add Missing Weather/Moisture SCADA Alarms (Heat, Smoke, Nacelle Moisture) and Fix Ground-Fault Breaker & Plant Banner Parity** | — |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** | — |
 | [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** | Deps: `BL-166` ✅ |

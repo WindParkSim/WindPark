@@ -350,3 +350,53 @@
     }
   });
 })();
+
+// 8. Client-Side Search Filter (changelog.html)
+(function () {
+  "use strict";
+
+  const searchInput = document.querySelector("[data-changelog-search]");
+  if (!searchInput) {
+    return;
+  }
+
+  const entries = Array.from(document.querySelectorAll("[data-changelog-entry]"));
+  const countLabel = document.querySelector("[data-changelog-count]");
+  const emptyState = document.querySelector("[data-changelog-empty]");
+  const clearBtn = document.querySelector("[data-changelog-clear]");
+
+  function applyChangelogFilter() {
+    const q = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+
+    entries.forEach(function (entry) {
+      const match = !q || entry.textContent.toLowerCase().indexOf(q) !== -1;
+      entry.hidden = !match;
+      if (match) {
+        visible += 1;
+      }
+    });
+
+    if (countLabel) {
+      countLabel.textContent = q
+        ? "Showing " + visible + " of " + entries.length + " release entries"
+        : entries.length + " release entries";
+    }
+    if (emptyState) {
+      emptyState.hidden = visible > 0;
+    }
+    if (clearBtn) {
+      clearBtn.hidden = !q;
+    }
+  }
+
+  searchInput.addEventListener("input", applyChangelogFilter);
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      searchInput.value = "";
+      applyChangelogFilter();
+      searchInput.focus();
+    });
+  }
+  applyChangelogFilter();
+})();

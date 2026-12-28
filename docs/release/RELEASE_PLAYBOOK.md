@@ -27,6 +27,7 @@ The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.y
 3. **Publish & lock immutable:** Click **Publish release** in the GitHub UI (or run `gh release edit v0.6.2-playtest --draft=false`). Because **GitHub Immutable Releases** is enabled, publishing creates the `v*` tag and permanently locks the tag and uploaded assets against tampering.
    - Any version containing a hyphen (such as `0.6.2-playtest` or `1.0.0-rc1`) is automatically marked as a GitHub **Pre-release** under `prerelease: auto`.
    - Stable versions (such as `1.0.0`) are published as full releases.
+4. **Update the promotional site (`site/`):** Prepend the new release's sanitized `## What's Changed` summary to `site/changelog.html` (stripping installer boilerplate, `@handles`, internal IDs, and trademarked brand names), bump version links/checksums in `site/download.html`, `site/index.html`, and `site/assets/app.js`, and update `<lastmod>` dates in `site/sitemap.xml`.
 
 ---
 

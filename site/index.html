@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Google tag -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M2J8LC6R"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
-  <title>WindPark | Industrial SCADA Simulation for Utility-Scale Wind Power Plants</title>
-  <meta name="description" content="Explore how utility-scale wind power plants really work. WindPark is a free, open-source Windows 11 SCADA simulation game featuring realistic turbines, battery storage, switchgear, crew dispatch, 4-tier OT telemetry, and eight US operating regions.">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>WindPark | Wind Turbine &amp; Power Plant SCADA Simulation Game</title>
+  <meta name="description" content="Operate a utility-scale wind power plant in a Windows 11 SCADA simulation game. Manage turbines, BESS storage, switchgear, crews, and grid demand.">
   <meta name="keywords" content="WindPark, wind power plant simulation, SCADA simulation, utility wind simulator, BESS battery storage, LOTO safety interlocks, Windows 11 simulation game, educational energy simulation">
   <meta name="author" content="WindParkSim Contributors">
   <meta name="application-name" content="WindPark">
@@ -22,7 +22,7 @@
   <meta property="og:site_name" content="WindPark">
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://windparksim.com/">
-  <meta property="og:title" content="WindPark: Industrial SCADA Simulation, Built to Explore and Play">
+  <meta property="og:title" content="WindPark | Wind Turbine &amp; Power Plant SCADA Simulation Game">
   <meta property="og:description" content="Step inside a utility-scale wind power plant control room on Windows 11. Operate turbines, battery storage, switchgear, live telemetry, and emergency response across eight US regions.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -31,7 +31,7 @@
   <meta property="og:image:alt" content="WindPark flat clinical Graphite Dark SCADA console displaying the Amarillo High Plains Wind Station.">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="WindPark: Industrial SCADA Simulation, Built to Explore and Play">
+  <meta name="twitter:title" content="WindPark | Wind Turbine &amp; Power Plant SCADA Simulation Game">
   <meta name="twitter:description" content="Free Windows 11 simulation game built to explore real utility-scale wind power plant SCADA operations, markets, BESS, and troubleshooting.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
 
@@ -65,9 +65,18 @@
         "genre": ["Simulation", "Educational", "Management"],
         "operatingSystem": "Windows 11, Windows 10 (64-bit)",
         "isAccessibleForFree": true,
+        "license": "https://github.com/WindParkSim/WindPark/blob/main/LICENSE",
+        "description": "A deep-technical Windows 11 SCADA simulation game where you operate a utility-scale wind power plant, manage BESS battery storage, handle faults, and balance grid demand.",
         "softwareVersion": "0.8.1-playtest",
         "downloadUrl": "https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip",
         "image": "https://windparksim.com/assets/images/og-preview.jpg",
+        "screenshot": [
+          "https://windparksim.com/assets/images/hero-scada-overview.webp",
+          "https://windparksim.com/assets/images/overview-plant-mimic.webp",
+          "https://windparksim.com/assets/images/dialog-turbine-detail.webp",
+          "https://windparksim.com/assets/images/dialog-bess-switchgear.webp",
+          "https://windparksim.com/assets/images/market-24h-forecast.webp"
+        ],
         "author": {
           "@type": "Organization",
           "name": "WindParkSim Contributors",
@@ -89,11 +98,14 @@
   </script>
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand" href="index.html" aria-label="WindPark Home">
+      <a class="brand" href="/" aria-label="WindPark Home">
         <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
         <span class="brand-title">WINDPARK</span>
         <span class="brand-tag">SCADA SIM</span>
@@ -110,6 +122,7 @@
             <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
             <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
             <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
           </div>
         </div>
         <a class="nav-link" href="regions.html">Regions</a>
@@ -145,6 +158,7 @@
           <a href="features.html">All Features</a>
           <a href="about.html">About &amp; Security</a>
           <a href="download.html">Install &amp; Verification Guide</a>
+          <a href="changelog.html">Changelog &amp; Release Notes</a>
           <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
@@ -168,7 +182,7 @@
       <div class="container hero-grid">
         <div>
           <p class="meta-label" style="color: #8cc4eb; margin: 0 0 14px;">Windows 11 SCADA Simulation Game &bull; Free Open Playtest</p>
-          <h1>Industrial SCADA Craft, Built to Explore and Play.</h1>
+          <h1>Utility-Scale Wind Turbine &amp; SCADA Simulation Game.</h1>
           <p class="hero-lead">
             Ever wondered what really happens inside the control room of a utility-scale wind power plant? WindPark is a hands-on desktop simulation game built with real engineering rigor, inviting you to monitor live turbines, balance battery storage and volatile power markets, protect field crews, and learn how modern energy grids stay online.
           </p>
@@ -426,7 +440,7 @@
             <div>
               <div class="portal-kicker">Physical Assets</div>
               <h3>Systems Detail</h3>
-              <p>Walk through utility wind turbines, modular lithium-iron-phosphate battery storage, high-voltage switchgear, Automatic Transfer Switches, station UPS, and black-start diesel backup.</p>
+              <p>Walk through utility wind turbines with pitch-to-feather control and high-wind cut-out, modular battery storage (BESS SoC/SoH), high-voltage switchgear, ATS, station UPS, and black-start diesel backup.</p>
             </div>
             <a class="arrow-link" href="systems.html">Open Systems Detail &rarr;</a>
           </article>
@@ -435,7 +449,7 @@
             <div>
               <div class="portal-kicker">Daily Operations</div>
               <h3>Resource Management</h3>
-              <p>See how dispatch ticketing, fatigued field crews, cranes and spare parts, substation expansions, daily P&amp;L ledgers, and 24-hour electricity market forecasts connect on every shift.</p>
+              <p>See how CMMS dispatch, PPC/EMS setpoints, grid curtailment, fatigued field crews, cranes and spare parts, substation expansions, daily P&amp;L ledgers, and 24-hour market forecasts connect on every shift.</p>
             </div>
             <a class="arrow-link" href="operations.html">Open Resource Management &rarr;</a>
           </article>
@@ -444,7 +458,7 @@
             <div>
               <div class="portal-kicker">Diagnostics &amp; Incidents</div>
               <h3>Troubleshooting</h3>
-              <p>Discover how 4-tier OT controllers, single-value sensors, compliance inspections, severity-coded SCADA alarms, wildfires, visitor security responses, and high-angle SAR rescues unfold.</p>
+              <p>Discover how 4-tier OT controllers, single-value sensors, LOTO safety interlocks, compliance inspections, severity-coded SCADA alarms, wildfires, security responses, and high-angle SAR rescues unfold.</p>
             </div>
             <a class="arrow-link" href="troubleshooting.html">Open Troubleshooting &rarr;</a>
           </article>
@@ -580,7 +594,7 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
-          <a class="brand" href="index.html">
+          <a class="brand" href="/">
             <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
             <span class="brand-title">WINDPARK</span>
             <span class="brand-tag">SCADA SIM</span>
@@ -588,8 +602,8 @@
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation designed for curious operators, engineers, and simulation players.</p>
           <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
-        <div class="footer-col"><h3>Explore</h3><ul><li><a href="index.html">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
-        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li></ul></div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="/">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li><li><a href="changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
         <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/docs/release/CODE_SIGNING_POLICY.md" target="_blank" rel="noopener noreferrer">Code Signing Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
         <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://github.com/WindParkSim/WindPark/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Feedback</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
       </div>
@@ -603,7 +617,7 @@
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
     <div class="lightbox-dialog">
       <div class="lightbox-header">
-        <div><h2 id="lightbox-title" class="lightbox-title">WindPark Screenshot</h2><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
         <div class="lightbox-controls">
           <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
           <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
@@ -611,7 +625,7 @@
           <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
         </div>
       </div>
-      <div class="lightbox-body"><img id="lightbox-img" src="" alt=""></div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
     </div>
   </div>
   <script src="assets/app.js" defer></script>
