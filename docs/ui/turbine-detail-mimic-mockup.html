@@ -675,7 +675,7 @@
 
   /* Persistent Status Readout Rail (matches compact XAML WP_TDET_STATUS_RAIL) */
   .gauge-rail {
-    width: 256px;
+    width: 268px;
     flex-shrink: 0;
     background: var(--panel);
     border: 1px solid var(--border);
@@ -784,25 +784,25 @@
     white-space: nowrap;
   }
 
-  /* Rev 8 (Locked): Dark-neutral faceplate mirrored 2-column UNIT ANNUNCIATOR + Lamp Test */
+  /* Rev 9 (Locked): Dark-neutral faceplate mirrored 2-column UNIT ANNUNCIATOR + momentary Lamp Test */
   .annun-panel {
     background: var(--annun-bg);
     border: 1px solid var(--annun-border);
     padding: 4px 4px 4px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
   }
   .annun-2col-split {
     display: grid;
     grid-template-columns: 1fr 1px 1fr;
     gap: 0 5px;
-    padding: 1px 2px;
+    padding: 1px 1px;
   }
   .annun-col {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2.5px;
     min-width: 0;
   }
   .annun-sep {
@@ -824,20 +824,20 @@
     text-align: right;
   }
   .annun-row .lamp-dot {
-    width: 9.5px;
-    height: 9.5px;
+    width: 12px;
+    height: 12px;
   }
   .annun-desc {
     font-family: "Segoe UI", system-ui, sans-serif;
-    font-size: 9.8px;
+    font-size: 11px;
     font-weight: 400;
-    line-height: 1.2;
+    line-height: 1.18;
     color: var(--annun-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* Compact Lamp Test push-button directly beneath the 2-column annunciator */
+  /* Momentary hold-to-test Lamp Test push-button directly beneath the 2-column annunciator */
   .annun-lamptest-btn {
     width: 100%;
     height: 22px;
@@ -847,28 +847,68 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     font-family: "Segoe UI", system-ui, sans-serif;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.35px;
     cursor: pointer;
     border-radius: 0;
     padding: 0 6px;
+    user-select: none;
+    touch-action: none;
   }
   .annun-lamptest-btn:hover { background: var(--annun-btn-hover); border-color: #6B7785; }
-  .annun-lamptest-btn.on { border-color: #4ADE80; color: #FFFFFF; background: #163623; }
-  .annun-lamptest-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #1B472E;
-    border: 1px solid #2C6E48;
-    flex-shrink: 0;
+  .annun-lamptest-btn.pressed,
+  .annun-lamptest-btn:active {
+    background: var(--accent-bg);
+    border: 1.5px solid var(--accent);
+    color: #FFFFFF;
   }
-  .annun-lamptest-btn.on .annun-lamptest-dot {
-    background: #22C55E;
-    border-color: #4ADE80;
+
+  /* Position tab Yaw hero readouts (left of right-aligned Yaw Compass) */
+  .yaw-top-split {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .yaw-hero-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .yaw-hero-tile {
+    background: var(--recessed);
+    border: 1px solid var(--border-minor);
+    padding: 5px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .yaw-hero-lbl {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.45px;
+    text-transform: uppercase;
+    color: var(--secondary);
+  }
+  .yaw-hero-val {
+    font-family: "Consolas", monospace;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .yaw-hero-sub {
+    font-family: "Consolas", monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-left: 6px;
   }
 
   /* Compact KV rows inside Position tab so enlarged gauges fit 100% above the fold */
@@ -1449,8 +1489,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 8 — Locked Design)</div>
-      <div class="mockup-subtitle">Locked design gate for <code>BL-166</code>: zoomed full-square gauges, mirrored 2-col <code>UNIT ANNUNCIATOR</code> (IEC 60073 flat 4-color, non-bold labels, dark-grey light faceplate &amp; <code>Lamp Test</code>), cleaned <code>ECS</code> tab &amp; quiet <code>COMMS_LOSS</code>.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 9 — Locked Design)</div>
+      <div class="mockup-subtitle">Locked design gate for <code>BL-166</code>: momentary hold-to-test <code>Lamp Test</code>, enlarged <code>11px</code>/<code>12px</code> <code>UNIT ANNUNCIATOR</code>, right-aligned Yaw Compass with 4 large-type hero readouts &amp; unified metric names.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -5269,25 +5309,25 @@ function buildMiniRadialGaugeSvg(val, maxVal, zoneVals, commsLoss) {
 }
 
 function buildMiniYawCompassSvg(sc, cmdYawDeg, commsLoss) {
-  const cx = 58, cy = 43, r = 30.5;
+  const cx = 58, cy = 46, r = 27.5;
   if (commsLoss) {
     return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.2" />
-      <text x="${cx}" y="10" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" font-weight="700" fill="var(--muted)">N</text>
+      <text x="${cx}" y="15" text-anchor="middle" font-family="Consolas,monospace" font-size="7.2" font-weight="700" fill="var(--muted)">N</text>
       <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="Consolas,monospace" font-size="13" font-weight="700" fill="var(--muted)">---</text>
     </svg>`;
   }
   let ticks = "";
   for (let deg = 0; deg < 360; deg += 30) {
     const isCard = deg % 90 === 0;
-    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - (isCard ? 5.2 : 3.0))}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${isCard ? "var(--secondary)" : "var(--border-minor)"}" stroke-width="${isCard ? 1.2 : 0.8}" />`;
+    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - (isCard ? 4.8 : 2.8))}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${isCard ? "var(--secondary)" : "var(--border-minor)"}" stroke-width="${isCard ? 1.2 : 0.8}" />`;
   }
   const windPip = `<g transform="translate(${cx},${cy}) rotate(${sc.windDir})">
-    <polygon points="0,${-(r + 0.5)} -4.5,${-(r + 8)} 4.5,${-(r + 8)}" fill="var(--wind-pip)" />
+    <polygon points="0,${-(r + 0.5)} -4.2,${-(r + 7.2)} 4.2,${-(r + 7.2)}" fill="var(--wind-pip)" />
   </g>`;
   const cmdPip = (cmdYawDeg !== null && cmdYawDeg !== undefined)
     ? `<g transform="translate(${cx},${cy}) rotate(${cmdYawDeg})">
-         <polygon points="0,${-(r - 5.2)} -3.5,${-(r - 0.5)} 3.5,${-(r - 0.5)}" fill="var(--accent)" />
+         <polygon points="0,${-(r - 5)} -3.3,${-(r - 0.5)} 3.3,${-(r - 0.5)}" fill="var(--accent)" />
        </g>`
     : "";
   return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
@@ -5295,14 +5335,14 @@ function buildMiniYawCompassSvg(sc, cmdYawDeg, commsLoss) {
     <line x1="${cx}" y1="${cy - r + 5}" x2="${cx}" y2="${cy + r - 5}" stroke="var(--border-grid)" stroke-width="0.7" />
     <line x1="${cx - r + 5}" y1="${cy}" x2="${cx + r - 5}" y2="${cy}" stroke="var(--border-grid)" stroke-width="0.7" />
     ${ticks}
-    <text x="${cx}" y="10" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" font-weight="700" fill="var(--hdr-text)">N</text>
+    <text x="${cx}" y="15" text-anchor="middle" font-family="Consolas,monospace" font-size="7.2" font-weight="700" fill="var(--hdr-text)">N</text>
     ${windPip}${cmdPip}
     <g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
-      <polygon points="-5,-15.5 5,-15.5 3.6,8 -3.6,8" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.4" />
-      <line x1="-15" y1="-15.5" x2="15" y2="-15.5" stroke="var(--nominal)" stroke-width="2.6" />
-      <polygon points="0,-21.5 -3.4,-15.5 3.4,-15.5" fill="var(--nominal)" />
+      <polygon points="-4.6,-14 4.6,-14 3.3,7.2 -3.3,7.2" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.35" />
+      <line x1="-13.5" y1="-14" x2="13.5" y2="-14" stroke="var(--nominal)" stroke-width="2.4" />
+      <polygon points="0,-19.5 -3.1,-14 3.1,-14" fill="var(--nominal)" />
     </g>
-    <circle cx="${cx}" cy="${cy}" r="2.8" fill="var(--recessed)" stroke="var(--nominal)" stroke-width="1.2" />
+    <circle cx="${cx}" cy="${cy}" r="2.6" fill="var(--recessed)" stroke="var(--nominal)" stroke-width="1.2" />
   </svg>`;
 }
 
@@ -5480,13 +5520,13 @@ function renderGaugeRail(m, sc) {
     { desc: "Rotor Pin",     base: "yellow", st: isPinned ? "yellow" : "off",                                                           tip: `Rotor Lock Pin: ${cl ? "COMMS LOSS" : (isPinned ? "ENGAGED" : "DISENGAGED")}` },
     { desc: "Rotor Brake",   base: "white",  st: brkTxt === "E-BRAKE" ? "red" : (brkTxt === "ENGAGED" ? "white" : "off"),               tip: `Rotor Holding Brake: ${cl ? "COMMS LOSS" : brkTxt}` },
     { desc: "Yaw Brake",     base: "white",  st: !yawReleased ? "white" : "off",                                                        tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : (yawReleased ? "RELEASED" : "ENGAGED")}` },
-    { desc: "Nac. Intake",   base: "green",  st: st.damper === "SMOKE_RECIRC" ? "yellow" : (m.cool !== "PASSIVE_VENT" ? "green" : "off"), tip: `Nacelle Intake Louver Damper (${m.uid}-DAMP-POS): ${cl ? "COMMS LOSS" : (m.cool === "PASSIVE_VENT" ? "PASSIVE VENT" : st.damper)}` },
-    { desc: "Blade De-Ice",  base: "white",  st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "white" : "off",                          tip: `Blade Anti-Ice Heaters: ${cl ? "COMMS LOSS" : (m.bladeIce ? st.antiIce : "NOT EQUIPPED")}` },
+    { desc: "Intake Damper", base: "green",  st: st.damper === "SMOKE_RECIRC" ? "yellow" : (m.cool !== "PASSIVE_VENT" ? "green" : "off"), tip: `Nacelle Intake Louver Damper (${m.uid}-DAMP-POS): ${cl ? "COMMS LOSS" : (m.cool === "PASSIVE_VENT" ? "PASSIVE VENT" : st.damper)}` },
+    { desc: "Blade Anti-Ice", base: "white", st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "white" : "off",                          tip: `Blade Anti-Ice Heaters: ${cl ? "COMMS LOSS" : (m.bladeIce ? st.antiIce : "NOT EQUIPPED")}` },
     { desc: "HWRT Mode",     base: "white",  st: (m.hwrt && st.hwrtEnabled) ? "white" : "off",                                          tip: `High-Wind Ride-Through: ${cl ? "COMMS LOSS" : (m.hwrt ? (st.hwrtEnabled ? "ENABLED" : "OFF") : "NOT EQUIPPED")}` },
     { desc: "Low-Noise",     base: "white",  st: st.nightLowNoise ? "white" : "off",                                                    tip: `Night Low-Noise Mode: ${cl ? "COMMS LOSS" : (st.nightLowNoise ? "ON" : "OFF")}` },
     { desc: "FAA Strobe",    base: "white",  st: strobeOn ? "white" : "off",                                                            tip: `FAA Aviation Obstruction Beacon (${m.uid}-AVIA-LGT): ${cl ? "COMMS LOSS" : (strobeOn ? "NIGHT ON" : "DAY OFF")}` },
     { desc: "Tower Door",    base: "yellow", st: twrDoorTripped ? "yellow" : "off",                                                     tip: `Tower Base Door (${m.uid}-BASE-DOOR): ${cl ? "COMMS LOSS" : (twrDoorTripped ? "OPEN" : "CLOSED")}` },
-    { desc: "Nac. Hatch",    base: "yellow", st: nacDoorTripped ? "yellow" : "off",                                                     tip: `Nacelle Roof Hatch (${m.uid}-HATCH-TMPR): ${cl ? "COMMS LOSS" : (nacDoorTripped ? "OPEN" : "CLOSED")}` }
+    { desc: "Nacelle Hatch", base: "yellow", st: nacDoorTripped ? "yellow" : "off",                                                     tip: `Nacelle Roof Hatch (${m.uid}-HATCH-TMPR): ${cl ? "COMMS LOSS" : (nacDoorTripped ? "OPEN" : "CLOSED")}` }
   ];
 
   const effState = (a) => state.lampTest ? a.base : (cl ? "off" : a.st);
@@ -5494,13 +5534,14 @@ function renderGaugeRail(m, sc) {
   const leftItems = annunciators.filter((_, i) => i % 2 === 0);
   const rightItems = annunciators.filter((_, i) => i % 2 === 1);
   const renderCol = (items, isRight) => items.map(a => {
+    const liveSt = cl ? "off" : a.st;
+    const liveCls = liveSt !== "off" ? `lamp-dot ${liveSt}` : `lamp-dot off-${a.base}`;
     const es = effState(a);
-    const lit = es !== "off";
+    const dotCls = es !== "off" ? `lamp-dot ${es}` : `lamp-dot off-${a.base}`;
     const rowCls = `annun-row${isRight ? " lamp-right" : ""}`;
-    const dotCls = lit ? `lamp-dot ${es}` : `lamp-dot off-${a.base}`;
-    return `<div class="${rowCls}" title="${a.tip}"><span class="${dotCls}"></span><span class="annun-desc">${a.desc}</span></div>`;
+    return `<div class="${rowCls}" title="${a.tip}"><span class="${dotCls}" data-live-cls="${liveCls}" data-base="${a.base}"></span><span class="annun-desc">${a.desc}</span></div>`;
   }).join("");
-  const annunHtml = `<div class="annun-panel"><div class="annun-2col-split"><div class="annun-col">${renderCol(leftItems, false)}</div><div class="annun-sep"></div><div class="annun-col">${renderCol(rightItems, true)}</div></div><button class="annun-lamptest-btn${state.lampTest ? " on" : ""}" onclick="toggleLampTest()" title="Test all 20 unit annunciator lamps"><span class="annun-lamptest-dot"></span><span>${state.lampTest ? "Lamp Test (Active)" : "Lamp Test"}</span></button></div>`;
+  const annunHtml = `<div class="annun-panel"><div class="annun-2col-split"><div class="annun-col">${renderCol(leftItems, false)}</div><div class="annun-sep"></div><div class="annun-col">${renderCol(rightItems, true)}</div></div><button id="annunLampTestBtn" class="annun-lamptest-btn${state.lampTest ? " pressed" : ""}" onpointerdown="startLampTest(event)" onpointerup="endLampTest()" onpointercancel="endLampTest()" onpointerleave="endLampTest()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();startLampTest(event);}" onkeyup="if(event.key===' '||event.key==='Enter'){endLampTest();}" onblur="endLampTest()" title="Hold to test all 20 unit annunciator lamps; release to restore live status">Lamp Test</button></div>`;
 
   document.getElementById("gaugeRail").innerHTML = `
     <div class="rail-title-row">
@@ -5531,7 +5572,7 @@ function renderGaugeRail(m, sc) {
 
     <div class="sq-gauge-grid">
       <div class="sq-gauge-tile">
-        <div class="sq-g-hdr"><span>YAW POS</span></div>
+        <div class="sq-g-hdr"><span>NACELLE YAW</span></div>
         ${buildMiniYawCompassSvg(sc, cmdYawDeg, cl)}
         ${cl ? "" : `<div class="sq-g-val-wrap"><span class="sq-g-val">${sc.yawAz}° (${sc.yawErr > 0 ? "+" : ""}${sc.yawErr.toFixed(1)}°)</span></div>`}
       </div>
@@ -5543,7 +5584,7 @@ function renderGaugeRail(m, sc) {
     </div>
 
     <div class="gauge-tile">
-      <div class="g-top"><span class="g-lbl" style="font-weight:700;">POWER</span><span class="g-val mono${clVal}" style="font-size:9.5px;">${cl ? "---" : live.mw.toFixed(2) + " / " + m.mw.toFixed(2) + " MW"}</span></div>
+      <div class="g-top"><span class="g-lbl" style="font-weight:700;">ACTIVE POWER</span><span class="g-val mono${clVal}" style="font-size:9.5px;">${cl ? "---" : live.mw.toFixed(2) + " / " + m.mw.toFixed(2) + " MW"}</span></div>
       ${buildMiniPowerMeterSvg(live.mw, m.mw, m.maxBoostPct, cl)}
       <div class="g-sub mono"><span>${cl ? "COMMS LOSS" : pwrPct + "% · Q " + (live.mvar >= 0 ? "+" : "") + live.mvar.toFixed(2)}</span><span>${cl ? "PF ---" : "PF " + sc.pf.toFixed(3)}</span></div>
     </div>
@@ -5852,36 +5893,54 @@ function renderSubpage(m, sc) {
           <div class="pos-col-hdr">YAW — AZIMUTH, STEERING &amp; DRIVE</div>
 
           <div class="card" style="padding:7px 10px;">
-            <div class="card-head-row" style="margin-bottom:3px;">
+            <div class="card-head-row" style="margin-bottom:5px;">
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="card-header" style="font-size:10.5px;">YAW COMPASS &amp; ANEMOMETER</span>
                 <span class="mono" style="font-size:9px;color:var(--muted);">[${m.uid}-PLC-YAWN]</span>
               </div>
               <span class="pill" style="font-weight:700;">${sc.yawState.toUpperCase()}</span>
             </div>
-            ${buildYawCompassSvg(sc, cmdYawDeg, turnDir)}
-            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:9px;color:var(--secondary);margin:1px 0 6px;">
-              <span><strong style="color:var(--wind-pip);">▼</strong> Wind In</span>
-              ${cmdYawDeg !== null ? `<span><strong style="color:var(--accent);">▼</strong> Commanded</span>` : ""}
-              <span><strong style="color:var(--nominal);">■</strong> Nacelle</span>
-              ${turnDir ? `<span style="color:var(--accent);font-weight:600;">${turnDir === "cw" ? "↻ Yaw Right (CW)" : "↺ Yaw Left (CCW)"}</span>` : ""}
+            <div class="yaw-top-split">
+              <div class="yaw-hero-stack">
+                <div class="yaw-hero-tile" title="Wind vane direction (incoming)">
+                  <span class="yaw-hero-lbl">Wind Direction</span>
+                  <span class="yaw-hero-val"${clTxt}>${cl ? "---" : sc.windDir + "°"}</span>
+                </div>
+                <div class="yaw-hero-tile" title="Nacelle anemometer wind speed">
+                  <span class="yaw-hero-lbl">Wind Speed</span>
+                  <span class="yaw-hero-val"${clTxt}>${cl ? "---" : sc.wind.toFixed(1) + " m/s"}</span>
+                </div>
+                <div class="yaw-hero-tile" title="PLC commanded target azimuth (including wake steering offset)">
+                  <span class="yaw-hero-lbl">Commanded Yaw</span>
+                  <span class="yaw-hero-val"${clTxt}>${cmdYawDeg === null ? (cl ? "---" : "—") : cmdYawDeg + "°"}${(!cl && cmdYawDeg !== null && st.wakeDeg !== 0 && sc.yawMode === "NORMAL") ? `<span class="yaw-hero-sub">${st.wakeDeg > 0 ? "+" : ""}${st.wakeDeg}° wake</span>` : ""}</span>
+                </div>
+                <div class="yaw-hero-tile" title="Current nacelle heading azimuth">
+                  <span class="yaw-hero-lbl">Nacelle Yaw</span>
+                  <span class="yaw-hero-val"${clTxt}>${cl ? "---" : sc.yawAz + "°"}</span>
+                </div>
+              </div>
+              <div>
+                ${buildYawCompassSvg(sc, cmdYawDeg, turnDir)}
+                <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:9px;color:var(--secondary);margin-top:2px;">
+                  <span><strong style="color:var(--wind-pip);">▼</strong> Wind In</span>
+                  ${cmdYawDeg !== null ? `<span><strong style="color:var(--accent);">▼</strong> Commanded</span>` : ""}
+                  <span><strong style="color:var(--nominal);">■</strong> Nacelle</span>
+                  ${turnDir ? `<span style="color:var(--accent);font-weight:600;">${turnDir === "cw" ? "↻ CW" : "↺ CCW"}</span>` : ""}
+                </div>
+              </div>
             </div>
             <div class="grid-2 pos-kv" style="gap:5px;">
               <div class="card recessed" style="padding:3px 6px;">
-                <div class="kv-row"><span class="kv-k">Yaw State</span><span class="kv-v mono"${clTxt}>${sc.yawState}</span></div>
-                <div class="kv-row"><span class="kv-k">Current Yaw</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.yawAz + "°"}</span></div>
-                <div class="kv-row"><span class="kv-k">Commanded Yaw</span><span class="kv-v mono"${clTxt}>${cmdYawDisplay}</span></div>
                 <div class="kv-row"><span class="kv-k">Yaw Error</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (sc.yawErr > 0 ? "+" : "") + sc.yawErr.toFixed(1) + "°"}</span></div>
                 <div class="kv-row"><span class="kv-k">Cable Twist</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (sc.twist > 0 ? "+" : "") + sc.twist.toFixed(2) + " turns"}</span></div>
                 <div class="kv-row"><span class="kv-k">Max Slew Rate</span><span class="kv-v mono">27.0 deg/min</span></div>
+                <div class="kv-row"><span class="kv-k">Yaw Backup Battery</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (effRet.YAW_BACKUP_BATTERY ? "100% SoC" : "NONE")}</span></div>
               </div>
               <div class="card recessed" style="padding:3px 6px;">
-                <div class="kv-row"><span class="kv-k">Anemometer</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.windDir + "° · " + sc.wind.toFixed(1) + " m/s"}</span></div>
                 <div class="kv-row" title="Sensor: ${m.uid}-YAW-BRK-DEP"><span class="kv-k">Yaw Brake Pad Depth</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.yawPadMm.toFixed(1) + " mm"}</span></div>
                 <div class="kv-row" title="Sensor: ${m.uid}-YAW-MOT-TMP"><span class="kv-k">Yaw Motor Temp</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.yawMotC.toFixed(1) + " °C"}</span></div>
-                <div class="kv-row"><span class="kv-k">Caliper Brake</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (yawReleasedPos ? "RELEASED" : "ENGAGED")}</span></div>
-                <div class="kv-row"><span class="kv-k">Backup Battery</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (effRet.YAW_BACKUP_BATTERY ? "100% SoC" : "NONE")}</span></div>
-                <div class="kv-row"><span class="kv-k">180d Caliper Service</span><span class="kv-v mono">${sc.yawSvcDue}</span></div>
+                <div class="kv-row"><span class="kv-k">Yaw Brake</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (yawReleasedPos ? "RELEASED" : "ENGAGED")}</span></div>
+                <div class="kv-row"><span class="kv-k">Yaw Brake Service</span><span class="kv-v mono">${sc.yawSvcDue}</span></div>
               </div>
             </div>
           </div>
@@ -5912,10 +5971,10 @@ function renderSubpage(m, sc) {
               <div class="flex-pos-ro pos-kv" style="flex:1;min-width:0;">
                 <div style="margin-bottom:5px;">
                   <div class="kv-row"><span class="kv-k">Hub Azimuth</span><span class="kv-v mono"${clTxt}>${cl ? "---" : `${b1}° (${b1}/${b2}/${b3})`}</span></div>
-                  <div class="kv-row"><span class="kv-k">Holding Brake</span><span class="kv-v mono"${clTxt}>${brkState}</span></div>
+                  <div class="kv-row"><span class="kv-k">Rotor Brake</span><span class="kv-v mono"${clTxt}>${brkState}</span></div>
                   <div class="kv-row"><span class="kv-k">Rotor Lock Pin</span><span class="kv-v mono"${clTxt}>${cl ? "---" : (isPinned ? "ENGAGED" : "DISENGAGED")}</span></div>
-                  <div class="kv-row" title="Sensor: ${m.uid}-BRK-WEAR"><span class="kv-k">Brake Pad Wear</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.brakeWearPct.toFixed(1) + "%"}</span></div>
-                  <div class="kv-row" title="Sensor: ${m.uid}-BRK-TEMP"><span class="kv-k">Brake Disc Temp</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.brakeTempC.toFixed(1) + " °C"}</span></div>
+                  <div class="kv-row" title="Sensor: ${m.uid}-BRK-WEAR"><span class="kv-k">Rotor Brake Wear</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.brakeWearPct.toFixed(1) + "%"}</span></div>
+                  <div class="kv-row" title="Sensor: ${m.uid}-BRK-TEMP"><span class="kv-k">Rotor Brake Temp</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.brakeTempC.toFixed(1) + " °C"}</span></div>
                 </div>
                 <div style="display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px;">
                   <button class="btn" style="padding:3px 6px;font-size:10px;" ${canIndex ? "" : "disabled"} onclick="indexRotor(0)">Index 0°</button>
@@ -5945,9 +6004,9 @@ function renderSubpage(m, sc) {
               ${buildLargePitchAirfoilSvg(effPitch === null ? 0 : effPitch, !cl && effPitch !== null && effPitch >= 70, cl)}
               <div class="flex-pos-pt pos-kv" style="flex:1;min-width:0;">
                 <div style="margin-bottom:5px;">
-                  <div class="kv-row" title="Sensor: ${m.uid}-PITCH-RES"><span class="kv-k">Blade Pitch Angle</span><span class="kv-v mono"${clTxt}>${shownPitchDeg}</span></div>
+                  <div class="kv-row" title="Sensor: ${m.uid}-PITCH-RES"><span class="kv-k">Blade Pitch</span><span class="kv-v mono"${clTxt}>${shownPitchDeg}</span></div>
                   <div class="kv-row" title="Sensor: ${m.uid}-PITCH-ASYM"><span class="kv-k">Pitch Asymmetry (B1–B3)</span><span class="kv-v mono"${clTxt}>${cl ? "---" : "Δ" + sc.pitchAsymDeg.toFixed(1) + "°"}</span></div>
-                  <div class="kv-row" title="Sensor: ${m.uid}-PITCH-RESV"><span class="kv-k">Emergency Feather Reserve</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.pitchResvPct + "%"}</span></div>
+                  <div class="kv-row" title="Emergency feather battery/hydraulic reserve (${m.uid}-PITCH-RESV)"><span class="kv-k">Pitch Reserve</span><span class="kv-v mono"${clTxt}>${cl ? "---" : sc.pitchResvPct + "%"}</span></div>
                   <div class="kv-row"><span class="kv-k">Profile Pitch Offset</span><span class="kv-v mono"${clTxt}>${biasTxt}</span></div>
                   <div class="kv-row"><span class="kv-k">Actuator Mode</span><span class="kv-v mono"${clTxt}>${actuatorMode}</span></div>
                 </div>
@@ -6088,10 +6147,10 @@ function renderSubpage(m, sc) {
         status: sc.genFire ? "FIRE / SMOKE" : (sc.yawMode === "OVERHEAT" ? "WARNING" : (sc.loto ? "LOCKED" : "ONLINE")),
         stCls: sc.genFire ? "bess-status-crit" : (sc.yawMode === "OVERHEAT" ? "bess-status-warn" : (sc.loto ? "bess-status-loto" : "bess-status-nominal")),
         lines: [
-          [`Azimuth / Wind: ${sc.yawAz}° / ${sc.windDir}°`, "var(--text)", 600],
+          [`Nacelle Yaw / Wind: ${sc.yawAz}° / ${sc.windDir}°`, "var(--text)", 600],
           [`Yaw Error: ${sc.yawErr > 0 ? "+" : ""}${sc.yawErr.toFixed(1)}°`, Math.abs(sc.yawErr) > 25 ? "var(--amber)" : "var(--text)", 600],
           [`Cable Twist: ${sc.twist > 0 ? "+" : ""}${sc.twist.toFixed(2)} turns`, "var(--muted)", 400],
-          [`Yaw Brake Pad: ${sc.yawPadMm.toFixed(1)} mm`, sc.yawPadMm <= 4.5 ? "var(--amber)" : "var(--text)", 600],
+          [`Yaw Brake Pad Depth: ${sc.yawPadMm.toFixed(1)} mm`, sc.yawPadMm <= 4.5 ? "var(--amber)" : "var(--text)", 600],
           [`Yaw Motor Temp: ${sc.yawMotC.toFixed(1)} °C`, sc.yawMotC >= 85 ? "var(--amber)" : "var(--nominal)", 400],
           [`State: ${sc.yawState}`, "var(--muted)", 400]
         ]
@@ -6100,7 +6159,7 @@ function renderSubpage(m, sc) {
         code: "PITCH", ctrl: `${m.uid}-PLC-PTCH`, status: "ONLINE", stCls: "bess-status-nominal",
         lines: [
           [`Blade Pitch: ${sc.pitch.toFixed(1)}°`, "var(--text)", 600],
-          [`Rotor Speed: ${live.rpm.toFixed(1)} RPM`, "var(--text)", 600],
+          [`Rotor RPM: ${live.rpm.toFixed(1)} RPM`, "var(--text)", 600],
           [`HWRT Mode: ${m.hwrt ? (st.hwrtEnabled ? "HIGH_WIND_RIDE_THROUGH" : "STANDARD_CUTOUT") : "N/A"}`, "var(--muted)", 400],
           [`Blade Anti-Ice: ${m.bladeIce ? st.antiIce : "NONE"}`, "var(--text)", 600],
           [`Wake Offset: ${st.wakeDeg > 0 ? "+" : ""}${st.wakeDeg}°`, "var(--nominal)", 400],
@@ -6113,14 +6172,14 @@ function renderSubpage(m, sc) {
         stCls: sc.gbxTrip && geared ? "bess-status-crit" : "bess-status-nominal",
         lines: geared ? [
           [`Oil Level: 91.4%`, "var(--text)", 600],
-          [`Oil Sump Temp: ${live.drvtC.toFixed(1)} °C`, "var(--text)", 600],
+          [`Gearbox Oil Temp: ${live.drvtC.toFixed(1)} °C`, "var(--text)", 600],
           [`Oil Pressure: 3.12 bar`, "var(--muted)", 400],
-          [`Oil Debris: ${sc.cmsDebris.toFixed(1)} ppm`, "var(--text)", 600],
-          [`Vibration: ${sc.cmsVib.toFixed(2)} mm/s`, sc.cmsVib >= 5 ? "var(--red)" : "var(--nominal)", 400],
+          [`Oil Ferrous Debris: ${sc.cmsDebris.toFixed(1)} ppm`, "var(--text)", 600],
+          [`CMS Vibration: ${sc.cmsVib.toFixed(2)} mm/s`, sc.cmsVib >= 5 ? "var(--red)" : "var(--nominal)", 400],
           [`Last Service: D142`, "var(--muted)", 400]
         ] : [
           [`Main Bearing RTD: ${(live.drvtC - 7.4).toFixed(1)} °C`, "var(--text)", 600],
-          [`Hub Vibration: ${sc.cmsVib.toFixed(2)} mm/s`, "var(--text)", 600],
+          [`CMS Vibration: ${sc.cmsVib.toFixed(2)} mm/s`, "var(--text)", 600],
           [`Gearbox Sensors: N/A (Direct-Drive)`, "var(--muted)", 400],
           [`Rotor Brake: ${sc.pwrRatio === 0 ? "CLAMPED" : "RELEASED"}`, "var(--text)", 600],
           [`Archetype: DIRECT_DRIVE`, "var(--nominal)", 400],
@@ -6132,7 +6191,7 @@ function renderSubpage(m, sc) {
         status: sc.genFire ? "OVER-TEMP" : "ONLINE",
         stCls: sc.genFire ? "bess-status-crit" : "bess-status-nominal",
         lines: [
-          [`Active Output: ${live.mw.toFixed(2)} MW`, "var(--text)", 600],
+          [`Active Power: ${live.mw.toFixed(2)} MW`, "var(--text)", 600],
           [`Reactive / PF: +${live.mvar.toFixed(2)} MVAr (${sc.pf.toFixed(3)})`, "var(--text)", 600],
           [`Stator Temp: ${live.genC.toFixed(1)} °C`, "var(--muted)", 400],
           [`Main Bearing: ${(live.drvtC - 7.4).toFixed(1)} °C`, "var(--text)", 600],
@@ -6145,8 +6204,8 @@ function renderSubpage(m, sc) {
         status: sc.eStopMode === "sysarm" ? "LOCKED" : "ONLINE",
         stCls: sc.eStopMode === "sysarm" ? "bess-status-crit" : "bess-status-nominal",
         lines: [
-          [`Holding Brake: ${sc.pwrRatio === 0 ? "ENGAGED" : "RELEASED"}`, "var(--text)", 600],
-          [`Pad Wear: 14.2%`, "var(--text)", 600],
+          [`Rotor Brake: ${sc.pwrRatio === 0 ? "ENGAGED" : "RELEASED"}`, "var(--text)", 600],
+          [`Rotor Brake Wear: 14.2%`, "var(--text)", 600],
           [`Generator RPM: ${(live.rpm * (geared ? 98 : 1)).toFixed(0)} RPM`, "var(--muted)", 400],
           [`Last Service: D142`, "var(--muted)", 400],
           [`E-Stop Lockout: ${sc.eStopMode === "sysarm" ? "ACTIVE" : "CLEAR"}`, sc.eStopMode === "sysarm" ? "var(--red)" : "var(--nominal)", 400],
@@ -6158,7 +6217,7 @@ function renderSubpage(m, sc) {
         lines: [
           [`LPS Continuity: INTACT`, "var(--text)", 600],
           [`Overall Health: 94.8%`, "var(--text)", 600],
-          [`Heaters Active: OFF`, "var(--muted)", 400],
+          [`Blade Anti-Ice: OFF`, "var(--muted)", 400],
           [`30d Compliance: ${sc.compDue.split(" ")[0]} ${sc.compDue.split(" ")[1]}`, "var(--text)", 600],
           [`Longevity Boost: 0 min`, "var(--nominal)", 400],
           [`Last Service: D142`, "var(--muted)", 400]
@@ -6195,7 +6254,7 @@ function renderSubpage(m, sc) {
               <span class="ats-chip">AUX POWER</span>
               <span class="ats-chip">SAFETY CHAIN</span>
             </div>
-            <div class="bess-metrics-line">State: ${sc.label}  •  Output: ${live.mw.toFixed(2)} MW  •  Wind: ${live.wind.toFixed(1)} m/s  •  MV Breaker: ${sc.breaker}</div>
+            <div class="bess-metrics-line">State: ${sc.label}  •  Active Power: ${live.mw.toFixed(2)} MW  •  Wind Speed: ${live.wind.toFixed(1)} m/s  •  MV Breaker: ${sc.breaker}</div>
           </div>
           <button class="btn btn-sensors" onclick="showToast('MainWindow.OpenFilteredSensors(${m.uid}, all) — mock-up')">Sensors</button>
         </div>
@@ -6565,11 +6624,31 @@ function setDerate(pct) {
   renderAll();
   showToast(`Derate cap set to ${pct}% (mock-up).`);
 }
-function toggleLampTest() {
-  state.lampTest = !state.lampTest;
-  renderGaugeRail(currentModel(), SCENARIOS[state.scenario]);
-  showToast(state.lampTest ? "Lamp Test active: all 20 unit annunciator lamps illuminated." : "Lamp Test cleared.");
+function setLampTest(on) {
+  state.lampTest = Boolean(on);
+  const btn = document.getElementById("annunLampTestBtn");
+  if (btn) btn.classList.toggle("pressed", state.lampTest);
+  document.querySelectorAll(".annun-2col-split .lamp-dot").forEach(dot => {
+    const base = dot.getAttribute("data-base");
+    const liveCls = dot.getAttribute("data-live-cls");
+    dot.className = state.lampTest ? `lamp-dot ${base}` : (liveCls || "lamp-dot");
+  });
 }
+function startLampTest(ev) {
+  if (ev && ev.type === "pointerdown" && ev.button !== 0) return;
+  if (!state.lampTest) {
+    setLampTest(true);
+    showToast("Lamp Test held: all 20 unit annunciator lamps illuminated.");
+  }
+}
+function endLampTest() {
+  if (state.lampTest) {
+    setLampTest(false);
+    showToast("Lamp Test released: restored live annunciator status.");
+  }
+}
+window.addEventListener("pointerup", endLampTest);
+window.addEventListener("blur", endLampTest);
 function indexRotor(deg) {
   state.rotorAzimuthDeg = ((deg % 360) + 360) % 360;
   renderAll();

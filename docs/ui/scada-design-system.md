@@ -31,7 +31,7 @@ Mandatory annunciator construction rules:
 - **Constant Label Typography:** In mirrored 2-column annunciator lists (`left lamps | left labels | 1px divider | right labels | right lamps`), label text stays regular weight (`400`) and constant color regardless of lamp state — only the lamp dot changes.
 - **OT Hierarchy Ordering:** Order rows top-to-bottom by safety criticality and OT hierarchy (e.g., Fire & Emergency Lockout on Row 1, LOTO/Earthing on Row 2, Electrical/Aux on Rows 3–4, LPS/Mechanical/Environmental modes below).
 - **Quiet `COMMS_LOSS` Masking:** When controller telemetry is lost, force **every** live lamp off (including mode lamps) — never leave stale states lit.
-- **Built-In `Lamp Test`:** Provide a dedicated `Lamp Test` push-button directly beneath the annunciator grid so operators can illuminate all lamps simultaneously (and verify future simulated failed-lamp faults).
+- **Built-In Momentary `Lamp Test`:** Provide a dedicated momentary hold-to-test **`Lamp Test`** push-button (no indicator dot) directly beneath the annunciator grid: holding illuminates all lamps simultaneously, and releasing automatically restores live status (supporting future simulated failed-lamp faults).
 
 ## Non-Negotiable UI Discipline Rules
 
