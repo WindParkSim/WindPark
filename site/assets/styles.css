@@ -2429,6 +2429,7 @@ table.spec-table {
 .lightbox-title {
   margin: 0;
   font-size: 0.98rem;
+  font-weight: 600;
   color: var(--dark-text-hi);
 }
 
@@ -2568,5 +2569,117 @@ table.spec-table {
 
   .cta-banner {
     padding: 24px 20px;
+  }
+}
+
+/* Changelog & Release History */
+.release-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.release-entry {
+  background: var(--light-panel);
+  border: 1px solid var(--light-border-minor);
+  border-radius: var(--radius-sm);
+  padding: 24px 26px;
+  scroll-margin-top: 84px;
+}
+
+.release-entry[hidden] {
+  display: none;
+}
+
+.release-entry--foundation {
+  border-left: 3px solid var(--light-accent);
+}
+
+.release-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--light-border-minor);
+}
+
+.release-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.release-date {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--light-text-muted);
+}
+
+.release-title {
+  margin: 0;
+  font-size: 1.28rem;
+  line-height: 1.25;
+  color: var(--light-text-hi);
+}
+
+.release-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.release-lead {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--light-text-sec);
+}
+
+.release-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: var(--light-well);
+  border-left: 3px solid var(--light-accent);
+  font-size: 0.88rem;
+  color: var(--light-text-sec);
+}
+
+.release-group {
+  margin-top: 16px;
+}
+
+.release-group h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  color: var(--light-text-hi);
+}
+
+.release-bullets {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.release-bullets li {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--light-text-sec);
+}
+
+.release-bullets li strong {
+  color: var(--light-text-hi);
+}
+
+@media (max-width: 640px) {
+  .release-entry {
+    padding: 18px 16px;
   }
 }

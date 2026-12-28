@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Changelog &amp; Release Notes | WindPark SCADA Simulation</title>
+  <meta name="description" content="Full WindPark release notes and changelog covering turbines, SCADA alarms, BESS, LOTO interlocks, CMMS dispatch, OT sensors, and pre-release history.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/changelog.html">
+  <meta property="og:title" content="Changelog &amp; Release Notes | WindPark SCADA Simulation">
+  <meta property="og:description" content="Browse every WindPark playtest release and pre-release milestone, from the core SCADA prototype to the latest Windows 11 build.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Changelog &amp; Release Notes | WindPark SCADA Simulation">
+  <meta name="twitter:description" content="Browse every WindPark playtest release and pre-release milestone, from the core SCADA prototype to the latest Windows 11 build.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/images/favicon-48x48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/changelog.html">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": "https://windparksim.com/changelog.html#webpage",
+        "url": "https://windparksim.com/changelog.html",
+        "name": "WindPark Changelog & Release Notes",
+        "description": "Full release history and pre-release engineering milestones for the WindPark Windows 11 wind power plant SCADA simulation.",
+        "inLanguage": "en-US"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://windparksim.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Changelog", "item": "https://windparksim.com/changelog.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/" aria-label="WindPark Home">
+        <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="changelog.html" aria-current="page"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="regions.html">Regions</a>
+        <a class="nav-link" href="learn.html">Field Guide</a>
+        <a class="nav-link" href="features.html">All Features</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="systems.html">Systems Detail</a>
+          <a href="operations.html">Resource Management</a>
+          <a href="troubleshooting.html">Troubleshooting</a>
+          <a href="more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="regions.html">8 US Operating Regions</a>
+          <a href="learn.html">Wind &amp; SCADA Field Guide</a>
+          <a href="features.html">All Features</a>
+          <a href="about.html">About &amp; Security</a>
+          <a href="download.html">Install &amp; Verification Guide</a>
+          <a href="changelog.html" aria-current="page">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero band--dark">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">WindPark</a><span aria-hidden="true">/</span><span>Changelog</span>
+        </nav>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Release History &amp; Engineering Milestones</span></div>
+        <h1>Changelog &amp; Release Notes</h1>
+        <p class="page-lead">
+          Track every public WindPark playtest release alongside the five-day pre-release foundation that built the core simulation, SCADA console, and eight US operating regions.
+        </p>
+        <div class="jump-bar" aria-label="Jump to release version">
+          <a class="jump-pill" href="#v0-8-1-playtest">v0.8.1</a>
+          <a class="jump-pill" href="#v0-8-0-playtest">v0.8.0</a>
+          <a class="jump-pill" href="#v0-7-3-playtest">v0.7.3</a>
+          <a class="jump-pill" href="#v0-7-2-playtest">v0.7.2</a>
+          <a class="jump-pill" href="#v0-7-0-playtest">v0.7.0</a>
+          <a class="jump-pill" href="#v0-6-2-playtest">v0.6.2</a>
+          <a class="jump-pill" href="#v0-6-1-playtest">v0.6.1</a>
+          <a class="jump-pill" href="#pre-release-foundation">Pre-Release (Dec 14 to 18)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section band--light">
+      <div class="container">
+        <div class="filter-toolbar">
+          <input type="search" class="search-input" data-changelog-search placeholder="Filter releases (e.g. LOTO, BESS, yaw, mimic, fire, diesel, icing)..." aria-label="Filter changelog releases">
+          <button type="button" class="btn btn-sm" data-changelog-clear hidden>Clear</button>
+          <span class="filter-count" data-changelog-count></span>
+        </div>
+
+        <div class="release-list">
+        <article class="release-entry" id="v0-8-1-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--nominal">Latest</span>
+                <span class="release-date">Published 2026-12-27</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.8.1-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              <a class="btn btn-primary btn-sm" href="download.html">Download Guide</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.8.1-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.8.0-playtest...v0.8.1-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <div class="release-group">
+            <h3>Turbine Details Panel Redesign (Phase 1)</h3>
+            <p class="release-note"><strong>Note:</strong> The Turbine Details panel updates in this release are a <strong>Phase 1</strong> redesign, with more layout and interactive changes coming soon.</p>
+            <ul class="release-bullets">
+              <li><strong>New 9-Tab Console Shell:</strong> Locked 9-tab Turbine Details layout (<code>Overview</code>, <code>Switching</code>, <code>Power &amp; Aero</code>, <code>Position</code>, <code>Cooling &amp; Thermal</code>, <code>Drivetrain &amp; Bearings</code>, <code>Controllers</code>, <code>Maintenance</code>, and <code>Alarms</code>) with a persistent right-hand <strong>Status Readout</strong> rail, integrated menu bar, and locked header chrome for faster scanning during active shifts.</li>
+              <li><strong>Orthographic 2D Turbine Mimic &amp; Switching Tab:</strong> Live orthographic cutaway mimic and dedicated <strong>Switching</strong> tab across all 9 OEM turbine models.</li>
+              <li><strong>Yaw Compass &amp; Streamlined Sub-Tabs:</strong> Added an anemometer yaw compass, a BESS-matched <strong>Controllers</strong> tab, a compact two-card <strong>Maintenance</strong> layout, and relocated hardware retrofits for cleaner control-room grouping.</li>
+              <li><strong>Six Pop-Out Views &amp; Hazard Styling:</strong> Added 6 pop-out views for multi-monitor setups and updated the <strong>Construction</strong> button with a high-visibility chunky hazard zebra pattern.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Physical Yaw Systems, Brake Wear &amp; Pre-Start Alignment</h3>
+            <ul class="release-bullets">
+              <li><strong>Rate-Limited Yaw Slew &amp; Cable Untwist:</strong> Added physical yaw slew rates, unified yaw heading error geometry, and full cable untwist cycles that return smoothly to zero before automatically re-aligning into the wind.</li>
+              <li><strong>Pre-Start Yaw Alignment Gate:</strong> Turbines now align with the wind prior to rotor start-up, displaying live alignment ETA feedback on the primary action button.</li>
+              <li><strong>Yaw Brake &amp; Motor Physics:</strong> Modeled yaw brake pad wear, motor thermal holds, dedicated yaw physical sensors, targeted repair dispatch templates, and a 180-day compliance inspection row.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Post-Incident Inspections, Fire Response &amp; BESS Recovery</h3>
+            <ul class="release-bullets">
+              <li><strong>Realistic Multi-Stage Fire Response:</strong> Extended Fire Department active suppression durations (60 to 90 minutes), followed by multi-hour overhaul and smoke clearing, gear demobilization, and scene release so emergency scenes unfold realistically.</li>
+              <li><strong>Off-Gas Clearing &amp; Safe Re-Entry:</strong> Cleared residual BESS hydrogen and carbon monoxide off-gas readings at the completion of fire intervention and scene stabilization, while holding affected Power Conversion System (PCS) gear in <code>FAULT_ISOLATED</code> until repaired.</li>
+              <li><strong>Post-Incident Safety &amp; Service Inspection (<code>INS-SAFE</code>):</strong> Renamed and hardened post-incident inspections to target the specific affected asset (or plant-wide after a plant-wide emergency). This job is locked to <strong>IMMEDIATE</strong> priority, costs <code>$0</code>, and is guaranteed to complete with a structured inspection report.</li>
+              <li><strong>Operator-Approved Repair Queuing:</strong> Post-incident inspections now queue follow-up repair work orders in <code>Pending Operator Approval</code> state with a dedicated SCADA alarm and an <strong>Approve &amp; Dispatch</strong> workflow inside Work Order Detail.</li>
+              <li><strong>Damage-Tiered BESS Recovery, Upfront Overhaul Billing &amp; 2x Overhaul Durations:</strong> Tied required BESS recovery work directly to damage severity (<code>$4,000</code> pre-fire service versus <code>$650,000</code> 6-day major overhaul that rebuilds and equalizes all racks to 45% storage state of charge). Major BESS overhaul costs are now deducted upfront when approved or dispatched (with insufficient-funds protection, zero double-charging on completion, and an automatic refund if canceled before work begins), and major overhauls across BESS (6 days), UPS (8 hours), and backup diesel (12 hours) now take twice as long as initial construction.</li>
+              <li><strong>Fire Alarm Horn &amp; Message Fixes:</strong> Corrected annunciator audio classification so non-emergency follow-up actions no longer re-trigger the repeating fire alarm horn, tightened <code>FIRE-402</code> alert text, removed the obsolete free-service note from <code>WO-100</code>, and cleaned up stray metadata text in completed <code>WO-200</code> summaries.</li>
+              <li><strong>Unified Emergency &amp; Fire Status Bar Priority:</strong> Standardized status bar and banner precedence across the main console, overview rail, turbine panels, and BESS/Switchyard screens so <strong>Plant Emergency</strong>, <strong>Unit Emergency</strong>, and <strong>Active Fire</strong> alerts always take priority over blackouts, grid outages, lockouts, and weather advisories.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Sensor Diagnostics, BESS Controls &amp; Substation Alignment</h3>
+            <ul class="release-bullets">
+              <li><strong>Redesigned Sensor Detail Window:</strong> Taller no-scroll trend chart with explicit <code>COMMS_LOSS</code> / <code>UNKN</code> null gaps, jitter-free dual-metric hover tooltips, <strong>Reset History</strong>, <strong>Copy-to-All</strong> preview, and three dedicated sensor field-service dispatch jobs.</li>
+              <li><strong><code>COMMS_LOSS</code> Telemetry &amp; BESS Dash Masking:</strong> Timed-out and <code>COMMS_LOSS</code> sensors now record <code>NaN</code> gaps instead of stale values, and offline BESS racks and faulted safety sensors display clean <code>---</code> placeholders across the BESS management console until communications are restored.</li>
+              <li><strong>Expanded BESS Master Controls &amp; Thermal Loop:</strong> Added expanded EMS wholesale arbitrage rules, improved bidirectional thermal cooling behavior (including a standby coolant-flow warning threshold fix), and aligned substation transformer thermal warnings and mimic thresholds with live physical sensors (<code>XFMR-401</code> and ONAF cooling offsets).</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Playtester Debug Tools &amp; Simulation Reliability</h3>
+            <ul class="release-bullets">
+              <li><strong>Map-Matched Debug Triggers:</strong> Updated Debug and Test mode so operators can trigger any scenario or ambient condition matching the currently loaded map, removed duplicate controls, and added a history readout.</li>
+              <li><strong>Lifecycle &amp; Walkthrough Polish:</strong> Hardened simulation lifecycle invariants so quenched fires stay extinguished and LOTO/shutdown interlocks stay consistent across engines, refined first-shift walkthrough spotlight targets, and refreshed documentation and website screenshots.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-8-0-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--accent">Pre-Release</span>
+                <span class="release-date">Published 2026-12-26</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.8.0-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.8.0-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.7.3-playtest...v0.8.0-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <div class="release-group">
+            <h3>Major SCADA UI Redesign (Flat Clinical Dual-Theme HMI)</h3>
+            <ul class="release-bullets">
+              <li><strong>New Dual-Theme Flat Clinical Interface:</strong> Complete visual overhaul across every window, dialog, DataGrid, menu, and live canvas, with instant runtime switching between <strong>Graphite Dark</strong> and <strong>Daylight Light Mode</strong> from the <code>View</code> menu.</li>
+              <li><strong>Redesigned Control-Room Chrome:</strong> New 8-menu industrial top bar, status-bar guidance hints, filterable five-tier SCADA alarm counter pills, persistent sticky notes on active alarms for shift handoff, and a pinned right-rail Dispatch and Emergency Services (911) deck.</li>
+              <li><strong>New Tier-3 OT Controllers Console:</strong> Dedicated supervision console listing every PLC, RTU, IED, I/O module, PIDS/PACS security panel, and OT gateway with live health, child sensor counts, and one-click jumps to host assets, sensors, or crew dispatch.</li>
+              <li><strong>Refreshed Map Selector, Fleet Policies &amp; Icons:</strong> Redesigned US-state Map Selector with layout previews and regional briefings, updated 3-tab Fleet Policies and Sensor Detail windows, sharper zoomed-out Plant &amp; Grid Mimic rendering, blade yaw indicators on the 2D site map, and a new flat clinical desktop icon.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Switchyard, Auxiliary Power &amp; Operations</h3>
+            <ul class="release-bullets">
+              <li><strong>Interactive Switchyard &amp; Auxiliary One-Line:</strong> Visualized live energized feeds, standby feeds, UPS float charging, diesel starter battery crank-health voltage, and sensor-verified breaker control-power status lamps.</li>
+              <li><strong>Buildable Auxiliary Power Assets &amp; UPS LOTO:</strong> Construct and manage station UPS (<code>UPS-001</code>), Automatic Transfer Switch (<code>ATS-001</code> with 6 transfer modes), and backup diesel generator (<code>GEN-001</code>) on greenfield sites, isolate the <code>BES-AUX</code> tap, and apply 2-step electrical LOTO to the station UPS.</li>
+              <li><strong>Dark-Blackout Recovery &amp; Emergency Sequencing:</strong> Full zero-crew recovery path when the plant loses all auxiliary power and <code>GEN-001</code> is isolated, plus corrected Plant Emergency Shutdown power handover sequencing so Steps 1 through 5 stay energized cleanly.</li>
+              <li><strong>BESS Charge-Source &amp; Safety Interlocks:</strong> Automatic BESS internal charge sourcing (substation first, backup diesel fallback), persistent critical alarm cards on Unit Emergency Stop, unified turbine control lockouts during spin-down and LOTO transitions, and suppressed repeating alarm horns while paused.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Quality of Life, Performance &amp; Reliability</h3>
+            <ul class="release-bullets">
+              <li><strong>Smoother High-Speed &amp; Large-Fleet Shifts:</strong> Major simulation and UI hot-path optimizations (VSync-driven 30 FPS Plant Mimic animation, hidden-tab gating, reduced UI churn, and compact streaming save files) for noticeably faster performance on large multi-feeder plants.</li>
+              <li><strong>Pause &amp; Focus Improvements:</strong> Automatic pause when opening the Game Menu or Settings (with auto-resume on return) and fixed <code>Spacebar</code> pause shortcut focus lockouts.</li>
+              <li><strong>Website &amp; Verification Pipeline:</strong> Refreshed documentation screenshots, overhauled <code>https://windparksim.com</code>, and added automated PE64 and boot verification to the Windows 11 release packaging workflow.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-7-3-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--accent">Pre-Release</span>
+                <span class="release-date">Published 2026-12-24</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.7.3-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.7.3-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.7.2-playtest...v0.7.3-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <p class="release-lead"><code>v0.7.3-playtest</code> sharpens WindPark's SCADA alarm experience, turbine mechanical realism, backup diesel operations, and control-room responsiveness ahead of our next major internal architecture milestone. Since <code>v0.7.2-playtest</code>, every alarm surface now shares one unified visual language with direct clickable navigation, turbines obey realistic rotational inertia and staged yaw cable untwist sequences, backup diesel generation carries full instrumentation and Lock-Out / Tag-Out (LOTO) controls, and the Plant &amp; Grid Mimic runs noticeably smoother under heavy fleet loads.</p>
+          <div class="release-group">
+            <h3>Unified SCADA Alarm Cards, Clickable Shortcuts, and 1:1 Physical Sensor Parity</h3>
+            <p class="release-note">When multiple faults hit during a storm or grid disturbance, operators need clean, scannable annunciator cards that point straight to the affected hardware without clutter. Every SCADA alarm surface across WindPark now uses a single consistent severity system and links directly to the underlying equipment.</p>
+            <ul class="release-bullets">
+              <li><strong>Canonical Five-Tier Alarm System:</strong> Unified all six alarm views (left-rail annunciator, inline inspection drawer, Alarms History, Turbine Detail, and Sensor Detail) around consistent <code>Short</code>, <code>Long</code>, and <code>Info</code> cards with clear five-tier severity styling (<code>Emergency/Critical</code>, <code>Warning</code>, <code>Advisory</code>, <code>Info</code>, and <code>LOTO</code>) and unread-to-read tracking.</li>
+              <li><strong>Clickable Asset, Controller, Sensor, and Work Order Links:</strong> Click any Asset (<code>TUR-<em></code>, <code>SUB-001</code>, <code>BES-</em></code>, <code>FDR-*</code>, <code>GEN-001</code>), Controller, Sensor, or Work Order (<code>WO-XXXX</code>) identifier directly inside an alarm card to open its corresponding console.</li>
+              <li><strong>Dedicated Turbine Detail Tabs and Sensor Matrix ID Search:</strong> Moved Active Unit Alarms (with a new <code>Hide History</code> toggle and chronological timeline) and Open Work Orders into dedicated <code>Alarms</code> and <code>Work Orders</code> tabs inside the Turbine Detail console, and added a full Sensor ID column, Sensor ID search, and cascading filters to the Sensor Matrix.</li>
+              <li><strong>1:1 Physical Sensor Hardware Parity:</strong> Added six dedicated physical sensors (nacelle HVAC run status, damper position, blade ice detector, yaw alignment error, POI voltage, and auxiliary bus voltage), completed 1:1 sensor-to-alarm mappings, audited all 307 alarm entries for strict factual phrasing, and added paired completion alerts.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Realistic Rotor Inertia, 2x Emergency Braking, and Staged Yaw Cable Untwist</h3>
+            <p class="release-note">Utility-scale wind turbines carry massive rotational momentum; they do not snap from full generation to a standstill in an instant. This release brings authentic physical spin-down, emergency stopping tradeoffs, and staged cable-untwist behavior across every turbine model in the fleet.</p>
+            <ul class="release-bullets">
+              <li><strong>Per-Model Rotor Inertia and Coast-Down:</strong> Calibrated spin-up and spin-down inertia profiles across all 14 OEM turbine models by size class, featuring staged spin-down (pitch feathering, generator breaker open, hydraulic holding brake, parked), staged spin-up (brake release, aerodynamic acceleration, grid sync ramp-in), and natural coast-down during wind lulls and high-wind cut-outs.</li>
+              <li><strong>2x Emergency Braking Tradeoffs:</strong> Unit Emergency and Plant Emergency stops now engage 2x emergency braking for faster rotor arrest, trading rapid deceleration for real brake pad wear, disc heating, gearbox stress, and leading-edge erosion.</li>
+              <li><strong>Staged Yaw Cable Untwist:</strong> Replaced instantaneous untwist stops with staged spin-down, dedicated offline unwind status, conflicting spin-control interlocks, parked handover after completion, and calibrated starter cable twists across all eight operating regions (with zero twist on newly commissioned turbines).</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Backup Diesel Telemetry, Electrical LOTO, and Emergency Recovery Realism</h3>
+            <p class="release-note">During a regional utility blackout, your station's backup diesel generator (<code>GEN-001</code>) is the lifeline keeping auxiliary systems and battery charging alive. <code>GEN-001</code> now behaves like a full first-class plant asset with its own sensor suite, breaker controls, and maintenance interlocks.</p>
+            <ul class="release-bullets">
+              <li><strong>Expanded <code>GEN-001</code> Instrumentation and ATS Auto-Shutoff:</strong> Added seven load-coupled backup diesel sensors (including starting battery voltage), live mimic MW output, automatic ATS shutoff when utility grid power returns, and seamless save-file migration for existing careers.</li>
+              <li><strong>Backup Diesel Breaker, 2-Step Electrical LOTO, and Blackout Strain:</strong> Added a dedicated <code>GEN-001</code> circuit breaker, 2-step Electrical LOTO safety gate for major overhauls and upgrades, and realistic strain penalties (3x fuel burn and cumulative lifespan wear) when running the diesel hard to charge the BESS during a blackout.</li>
+              <li><strong>Refined Plant Emergency and 7-Area Safety Inspection Workflow:</strong> Synchronized the <code>EMERG-400</code> SCADA alarm with the emergency klaxon, enabled BESS reconnect, black-start, and diesel charging during later Plant Emergency recovery stages, added rejected command feedback on interlocked switchyard breakers, and wired per-location access-control alarms into the 7-area post-emergency safety inspection.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Greenfield Commissioning Fixes, 30 FPS Mimic Performance, and Control-Room Polish</h3>
+            <ul class="release-bullets">
+              <li><strong>Nevada Tier-1 Greenfield Buildout and Safe Contractor LOTO Handover:</strong> Fixed Nevada's From-Scratch Tier 1 substation buildout and New Project Walkthrough filter behavior, defaulted the Construction Hub to a clear Buildable filter, and ensured all contractor-installed circuits and turbines are handed over open and in LOTO for safe operator commissioning.</li>
+              <li><strong>Smoother UI and 30 FPS Plant &amp; Grid Mimic:</strong> Coalesced UI snapshot updates, deferred hidden Sensors tab refreshes, fixed phantom ATS-to-UPS flow in the one-line mimic, and optimized 30 FPS flow animations for smoother responsiveness on large multi-feeder plants.</li>
+              <li><strong>Control-Room Quality-of-Life:</strong> Added a first-start warm-up step so live telemetry is populated immediately on launch, unified card and panel header styling across SCADA consoles, standardized work-order creation notices (<code>WO-100</code>), added the <code>--start-muted</code> command-line launch flag, and refreshed screenshots and copy across <code>https://windparksim.com</code> and <code>README.md</code>.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Verification and Reliability</h3>
+            <ul class="release-bullets">
+              <li><strong>Expanded Automated Verification:</strong> Grown to <strong>502</strong> passing automated tests (<code>333</code> core simulation and property-based fuzz tests plus <code>169</code> WPF UI and ViewModel tests), <code>20</code> JSON Schemas, and <code>99</code> validated data presets.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-7-2-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--accent">Pre-Release</span>
+                <span class="release-date">Published 2026-12-22</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.7.2-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.7.2-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.7.0-playtest...v0.7.2-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <p class="release-lead"><code>v0.7.2-playtest</code> marks a huge step forward for daily life inside the WindPark control room. Since <code>v0.7.0-playtest</code>, we have overhauled how you see power moving across your plant, how you coordinate crews and maintenance tickets, and how you reinvest hard-earned profits into mega-scale infrastructure and practical field retrofits. Every screen has been tightened for faster situational awareness, sharper control-room feedback, and effortless offline playtester troubleshooting.</p>
+          <div class="release-group">
+            <h3>Unified Construction Hub, 52-Item Upgrade Catalog, and 3-Step Project Walkthrough</h3>
+            <p class="release-note">Running a profitable wind power plant is not just about keeping existing turbines spinning; it is about deciding where every capital dollar makes your station stronger, safer, and more resilient. Real utility operators balance major capacity buildouts against targeted, high-impact retrofits across the substation, battery yard, maintenance shop, and site perimeter. With the new unified Construction Hub, every infrastructure expansion, aging-pad repowering, and field retrofit now lives in one clean, system-organized workspace.</p>
+            <ul class="release-bullets">
+              <li><strong>Unified Construction, Infrastructure, and Capability Matrix:</strong> Brought Substation Tiers, modular BESS bays, phased turbine builds, aging-pad repowering, and plant upgrades together under six clear system tabs (<code>Turbines</code>, <code>Substation &amp; Grid</code>, <code>BESS</code>, <code>Workforce &amp; Bay</code>, <code>Plant &amp; Access</code>, and <code>Admin HQ</code>), complete with an interactive <strong>Turbine Fleet &amp; Retrofit Capability Matrix</strong> showing installed versus available retrofits across your fleet at a glance.</li>
+              <li><strong>52 Real-World Plant Upgrades and Retrofits:</strong> Added a rich, industry-authentic catalog spanning 13 turbine OEM retrofits (leading-edge erosion protection, aerodynamic vortex generators, serrated low-noise blades, enhanced nacelle weather seals, lightning brush kits, blade heaters, high-temp cooling, Oil Debris CMS, High-Wind Ride-Through, storm yaw backup batteries, ultrasonic bat deterrents, radar aviation strobes, and stopped-rotor STATCOM reactive kits), substation ONAF cooling and online DGA sensors, BESS early off-gas thermal-runaway arrays, faster utility service trucks and all-terrain UTVs, diagnostic toolkits, field rest trailers, wildlife deterrents, perimeter security hardening, road/dock stabilization, and <code>ADM-001</code> operational offices.</li>
+              <li><strong>3-Step New Project Walkthrough and Searchable Catalog Browser:</strong> Launch any capital build or retrofit through a guided <code>Select -&gt; Configure -&gt; Review &amp; Confirm</code> stepper displaying CapEx, salvage credits, LOTO safety gates, and project ticket previews, or explore all 52 projects side by side in the searchable <strong>Project &amp; Infrastructure Catalog Browser</strong>.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Redesigned Plant &amp; Grid One-Line Mimic and Multi-Monitor Wallboard</h3>
+            <p class="release-note">When wind gusts climb, batteries swing from charging to discharging, or a regional utility blackout hits, control-room operators turn to the one-line mimic to read the entire electrical life of the plant in a single glance. WindPark's Plant &amp; Grid Mimic has been rebuilt from the ground up to scale gracefully from starter stations to massive multi-feeder arrays, and it can now live permanently on a second screen.</p>
+            <ul class="release-bullets">
+              <li><strong>Map-Adaptive Electrical Topology:</strong> Dynamically renders onshore collector feeder networks, Virginia's Offshore Collector Substation and Subsea Export Cable, and Nevada's From-Scratch expansion bays as your plant grows, backed by balanced N+1 dual-bus feeder layouts across all eight US operating regions.</li>
+              <li><strong>Feeder-Grouped Spinning Turbines and Seamless 3-Path Flows:</strong> Displays individual spinning turbines grouped cleanly onto each medium-voltage feeder alongside empty growth slots, hazard construction overlays, shape-coded circuit breakers, and smooth directional power flow separating wind charging, substation arbitrage, and backup diesel or islanded black-start paths.</li>
+              <li><strong>Inline Zoom/Pan, Resizable Workspace, and Pop-Out Wallboard:</strong> Zoom up to <code>300%</code> and drag-pan right inside the tab, drag the new horizontal splitter to balance map height against the bottom operational tables, or click <strong>Pop Out</strong> to open a standalone multi-monitor SCADA Wallboard with live clock, wind telemetry, and <code>F11</code> fullscreen mode.</li>
+              <li><strong>Authentic Diesel Spool-Up and Islanded BESS Transfer:</strong> Refined blackout recovery with realistic backup diesel spool-up transfer, islanded BESS charging, automatic diesel shutdown once BESS assumes islanded load, interlocked normal PCS modes during islanded states, clean utility grid return, and a dedicated <strong>Sequential Ramp-In</strong> control.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Unified CMMS Work Tickets and Redesigned Crew Resource Status</h3>
+            <p class="release-note">A generating station runs on the people keeping steel spinning in the field. Whether you are planning a discounted routine inspection during an overnight low-price trough or scrambling emergency teams during a storm, clear work tickets and honest workload visibility make the difference between a smooth shift and a fatigued crew making a costly mistake.</p>
+            <ul class="release-bullets">
+              <li><strong>Unified Work Ticket Experience:</strong> Unified the Dispatch and Work Order Detail consoles around one shared industrial CMMS ticket layout featuring four-tier targeting (including the dedicated Maintenance Bay <code>BAY-001</code>), an always-open standardized job template chooser across 60+ audited templates, a real-time Ticket Details Preview sidebar, specific Plant Crew pinning, always-editable operator notes, reciprocal Parent/Child linked work orders, and specific-location 911 coverage across every site zone.</li>
+              <li><strong>Redesigned Crew &amp; Emergency Resource Status Report:</strong> Replaced the legacy crew list with a 4-tile workforce KPI strip featuring a rolling <strong>7-Day Crew Load</strong> sparkline (<code>Underutilized</code>, <code>Balanced</code>, <code>High Load</code>, <code>Overworked</code>), 30-day 911 and OSHA citation and fine tracking, and three unified DataGrid tabs (<code>Plant Field Crews</code>, <code>External Contractors</code>, and <code>Emergency Services 911 / USCG</code> with pinned <code>MA-01</code> Regional Mutual Aid).</li>
+              <li><strong>Custom Plant Crew Names, Clickable WO Tags, and 50-Job History:</strong> Order inline <strong>Crew Rest</strong>, click any <code>WO-XXXX</code> badge to jump directly to the active ticket, or double-click any crew row to rename Plant Field Crews, inspect cumulative spend, and filter their last 50 completed jobs.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Zero-Jitter Control Room, Tactile Commands, and Offline Playtester Diagnostics</h3>
+            <p class="release-note">Small control-room friction adds up fast over a multi-hour shift. This update eliminates layout jitter during startup and emergencies, sharpens every interactive button press, and gives playtesters a painless, privacy-first way to share diagnostic reports without ever breaking WindPark's offline zero-telemetry guarantee.</p>
+            <ul class="release-bullets">
+              <li><strong>Zero-Jitter Top Bar and Unified Status Bars:</strong> Relocated Cash Balance into the 3-column Plant-Wide Operations hero card (alongside live hourly cashflow), retired the redundant top-bar POI pill, and introduced a permanent fixed-height Plant-Wide Status Bar inside the top bar plus consistent status bars across all operational dialogs.</li>
+              <li><strong>Tactile Supervisory Commands and Clean Controls:</strong> Standardized interactive command buttons with zero-latency click response, executing lock-in progress, deliberate safety arming on high-risk actions, a crisp vector pause control with speed separator, accidental double-click launch protection on Save Slot and Map dialogs, configurable hover tooltip settings, and an overhauled first-shift console walkthrough.</li>
+              <li><strong>100% Offline Diagnostic Report Bundler:</strong> Added bounded local crash and session logging with a one-click in-app <strong>Export Diagnostic Bundle...</strong> action (plus a standalone <code>Collect-WindParkDiagnostics.ps1</code> fallback script in every release ZIP) that automatically scrubs local Windows usernames and profile paths before zipping for easy bug reporting via GitHub Issues or <code>maintainers@windparksim.com</code>.</li>
+              <li><strong>Refreshed Website and Control-Room Showcase:</strong> Updated <code>https://windparksim.com</code>, the full 12-zone Feature List, and <code>README.md</code> with refreshed promotional copy and 25 new and updated screenshots.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Verification and Reliability</h3>
+            <ul class="release-bullets">
+              <li><strong>Expanded Automated Verification:</strong> Grown to <strong>435</strong> passing automated tests (<code>294</code> core simulation and property-based fuzz tests plus <code>141</code> WPF UI and ViewModel tests), <code>20</code> JSON Schemas, and <code>99</code> validated data presets.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-7-0-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--accent">Pre-Release</span>
+                <span class="release-date">Published 2026-12-20</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.7.0-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.7.0-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.6.2-playtest...v0.7.0-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <p class="release-lead"><code>v0.7.0-playtest</code> is WindPark's largest operational milestone to date. This release deepens every layer of utility-scale wind power plant operations, from capability-differentiated OEM turbine hardware and eight authentic US wind regimes to a redesigned Plant-Wide Operations console, a dedicated operator Inspections tracker, an overhauled Plant Emergency Shutdown protocol, and a refined first-shift startup experience.</p>
+          <div class="release-group">
+            <h3>Utility-Grade Turbine Depth and 6-Tab Turbine Detail Console</h3>
+            <p class="release-note">In the early decades of commercial wind power, turbines were largely uniform machines that spun up at cut-in and tripped hard the moment gusts climbed past 25 m/s. Modern utility fleets are a very different story: OEM platforms compete fiercely on storm ride-through, cold-climate anti-icing, grid-forming reactive support, and predictive drivetrain monitoring, turning fleet selection and mid-life retrofits into high-stakes engineering decisions. In WindPark <code>v0.7.0-playtest</code>, every turbine model brings distinct real-world hardware capabilities to your control room, rewarding operators who know their machines inside and out.</p>
+            <ul class="release-bullets">
+              <li><strong>6-Tab Turbine Detail Console:</strong> Rebuilt <code>Turbine Detail</code> into six dedicated tabs featuring a live OEM power curve plotter, a filter-free per-turbine <code>Sensors</code> tab, custom unit renaming, and <code>Prev</code> / <code>Next</code> fleet navigation.</li>
+              <li><strong>Capability-Driven OEM Models and Zero-Ghost Sensors:</strong> Added declarative hardware capability profiles across all OEM turbine models so each unit only exposes physical sensors for subsystems it actually carries, paired with side-by-side capability delta previews in Construction and Repowering dialogs.</li>
+              <li><strong>Flexible Power Rating and Health-Gated Power Boost:</strong> Supported turbines can push above baseline nameplate rating during high-value pricing windows, gated dynamically by drivetrain thermal and mechanical condition.</li>
+              <li><strong>High-Wind Ride-Through (HWRT) and Re-Cut-In Hysteresis:</strong> Equipped turbines smoothly taper active power across gale-force winds rather than suffering abrupt high-wind cutout cliffs, with realistic wind-speed hysteresis before resuming full generation.</li>
+              <li><strong>Blade Anti-Ice Heater Lifecycle:</strong> Added dedicated heater runtime hours tracking (<code>HTR-HRS</code>), dry-cold <code>AUTO</code> thermostat wear behavior, and recurring service lifecycles for cold-climate units.</li>
+              <li><strong>OEM Ambient Thermal Envelopes and Nacelle Cooling Classes:</strong> Modeled extreme hot and cold operating limits, tiered active nacelle cooling systems, and HVAC intake damper reliability during wildfire smoke and dust storms.</li>
+              <li><strong>Predictive Oil Debris Condition Monitoring (CMS):</strong> Equipped gearboxes report leading-indicator metallic wear debris trends ahead of severe bearing damage, paired with proactive gearbox oil flush CMMS work orders.</li>
+              <li><strong>Stopped-Rotor STATCOM Reactive Power:</strong> Supported models can supply reactive voltage support (<code>MVAr</code>) at the Point of Interconnection (POI) even while parked in calm winds, capturing ancillary grid-support economics.</li>
+              <li><strong>Storm Yaw Backup Battery:</strong> Battery-backed yaw drives keep nacelles pointed into gale-force gusts during grid blackouts to reduce broadside structural loading.</li>
+              <li><strong>Per-Unit Environmental Overrides and OEM Hardware Retrofits:</strong> Operators can configure individual acoustic and environmental curtailment overrides per unit and dispatch specialist contractors to install eligible OEM hardware retrofits onto existing turbines.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Regional US Wind Regimes and Location Pacing</h3>
+            <p class="release-note">Ask any operator who has moved from West Texas to the Rocky Mountain Front Range or an Atlantic offshore array: no two wind corridors behave alike. Great Plains low-level jets, afternoon desert lulls, mountain rotor gusts, and rapid frontal wind flips have shaped utility dispatch strategies since the first megawatt-class corridors went online. WindPark now models a distinct wind climate and operational tempo for every playable US location, so the playbook that thrives under wide-open Texas skies will be put to the test against California's aging infrastructure or Michigan's lake-effect winters.</p>
+            <ul class="release-bullets">
+              <li><strong>Eight Map-Specific Wind Regimes:</strong> Modeled distinct diurnal wind profiles, prevailing directional corridors, calm lulls, high-wind gales, and frontal wind shifts across Texas, Nebraska, Nevada, Colorado, Utah, Michigan, California, and Virginia.</li>
+              <li><strong>Location-Tuned Operational Tempo:</strong> Introductory maps such as Texas give new operators realistic breathing room to establish baseline shift routines, while California introduces immediate aging-infrastructure operational pressure starting on day one.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Plant-Wide Operations Overview and Unified 4-Tab Plant Dashboards</h3>
+            <p class="release-note">Utility control rooms evolved past walls of undifferentiated analog gauges for a simple reason: when wholesale prices invert overnight or a front drops fleet output in minutes, an operator needs instant situational clarity before drilling into individual breakers and sensors. The redesigned Plant-Wide Operations card and unified Plant Dashboards pull live generation, grid demand, storage dispatch, and wholesale pricing into one high-contrast hierarchy so you can spot imbalances early and protect your margins.</p>
+            <ul class="release-bullets">
+              <li><strong>Redesigned Plant-Wide Operations Hero KPIs:</strong> Decluttered Generation and Demand readouts with a live moving-pip Power Balance bar, a split-color Market Price chart separating positive and negative wholesale pricing (LMP), and consolidated global plant controls directly inside the operations card.</li>
+              <li><strong>Unified 4-Tab Plant Dashboards (<code>Dashboards...</code>):</strong> Consolidated historical station analytics into four tabs (<code>Generation and Fleet</code>, <code>Grid Demand and BESS</code>, <code>Market and Prices</code>, and <code>Financials and P&amp;L</code>) with switchable <code>1m</code>, <code>15m</code>, and <code>60m</code> resolutions and automatic first-open window sizing.</li>
+              <li><strong>Decluttered Selected Turbine Summary Card:</strong> Removed artificial health and wear percentages from the main console summary card in favor of authentic operational telemetry, and tightened right-rail spacing so key cards fit without vertical scrolling.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Equipment Inspections, Safety Compliance, and Maintenance Tracker</h3>
+            <p class="release-note">In real utility-scale wind power plant operations, regulatory compliance and preventive inspections are never managed by waiting for an alarm horn to sound. From FAA aviation obstruction lighting checks and crane certifications to switchgear testing and oil sampling, staying ahead of statutory cycles is the difference between a clean audit and a costly forced outage. The new <code>Inspections</code> tab gives you a quiet, operator-owned ledger to organize recurring inspections, spot upcoming due dates, and hand off work directly to your crews.</p>
+            <ul class="release-bullets">
+              <li><strong>Dedicated <code>Inspections</code> Tab:</strong> Added a pure operator tracking tool on the main telemetry tab bar with zero unsolicited alarms or action prompts.</li>
+              <li><strong>Capability-Gated Engineered Cycles and Custom Trackers:</strong> Automatically tracks recurring OEM and compliance intervals matched to the equipment installed at your facility, plus a lower-right <code>+</code> dialog to author and edit custom user-defined inspection items.</li>
+              <li><strong>Fleet Sweep Grouping and Direct Dispatch Handoff:</strong> Added <code>Group Fleet Sweeps</code>, <code>Due Soon Only</code>, Type, and Search filters, double-click detail and edit dialogs, pre-filtered <code>Dispatch &amp; Ticketing...</code> handoff, and automatic <code>Last Test</code> resets upon matching CMMS work-order completion.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Plant Emergency Shutdown V2 and Work Order Diagnostics</h3>
+            <p class="release-note">When a substation fault, encroaching wildfire, or life-safety emergency strikes an active generating station, partial isolation or guesswork can turn a serious incident into a catastrophe. Real utility emergency action plans enforce ordered isolation sequences, clean auxiliary failover, and formal post-incident walkdowns before a single breaker is reclosed. WindPark's overhauled Plant Emergency Shutdown brings that full industrial procedure into the control room, alongside plain-English work-order diagnostics that keep field holds clear without giving away operator safety decisions.</p>
+            <ul class="release-bullets">
+              <li><strong>Ordered 8-Step Emergency Shutdown and Global Interlocks:</strong> Activating Plant Emergency Shutdown triggers a full-width red status banner, an ANSI S3.41 industrial evacuation klaxon, an ordered 8-step turbine, feeder, and POI isolation sequence, and global command interlocks.</li>
+              <li><strong>Natural Auxiliary Failover and 7-Area Safety Inspection:</strong> Station auxiliary power transitions naturally through 125 V DC UPS and Automatic Transfer Switch (ATS) auto-start onto the backup diesel generator, enforcing a mandatory 30-minute safety hold and a 7-area post-emergency safety inspection prior to reset and restoration.</li>
+              <li><strong>Plain-English Work Order Diagnostics and Legacy Cleanup:</strong> Added clear, fact-only status reasons and hover tooltips explaining why field jobs are held (without hinting which specific LOTO lock to toggle or duplicating arrival ETAs), fixed emergency safety inspection weather-gate deadlocks, removed the redundant top-bar Global Posture dropdown, and resolved blackout stuck-loop states.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Control-Room Startup, Onboarding, and SCADA UI Polish</h3>
+            <p class="release-note">Stepping into an industrial SCADA console for the first time can feel like taking the seat in an airliner cockpit. A great operations simulator should welcome you onto shift smoothly without diluting the authenticity of the panel in front of you. This release polishes the entire launch-to-operations experience, keeping startup responsive, walkthroughs concise, and dialogs crisp across modern multi-monitor Windows 11 setups.</p>
+            <ul class="release-bullets">
+              <li><strong>Startup Flow and Progressive SCADA Reveal:</strong> Added a single-instance application guard, bundled opening title audio on initial launch, a framed first-run Welcome dialog, an offline Standby shell matching the live console layout, off-UI-thread map and save loading with an immediate status banner, and a progressive SCADA section reveal as data acquisition links online.</li>
+              <li><strong>Unified Selection UX and Window Placement:</strong> Standardized both the Map Selector and dynamic Save Slot list on unselected-by-default Purple-to-Proceed selection, enabled clicking anywhere on empty save slot cards to start a new career, added monitor-aware maximized startup with persistent window placement, and added a <code>--fixed-screen-size=WxH</code> launch override.</li>
+              <li><strong>Streamlined Interactive Spotlight Walkthroughs:</strong> Added sharp, pixel-snapped spotlight walkthroughs covering the main console (4 to 5 concise steps) and key sub-panels (2 to 3 steps), with a confirmation dialog to disable tours and replay or reset controls under <code>MENU -&gt; Settings... -&gt; Plant &amp; Career</code>.</li>
+              <li><strong>Console Consolidation and Layout Fixes:</strong> Consolidated Dispatch and Switchyard into a tabbed control workflow, ensured confirmation and notice dialogs fit their content with visible pinned footer buttons on first open, aligned the <code>TUR-000</code> fleet master row width in <code>Global Fleet Policies &amp; Blade Pitch Manager</code>, and standardized in-app UI and documentation on IEEE <code>wind power plant</code> terminology.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Stability, Verification, and Documentation</h3>
+            <ul class="release-bullets">
+              <li><strong>At-Scale Endurance Verification:</strong> Added a 48-turbine endurance stress-test profiler validating bounded memory and sustained performance at full utility scale.</li>
+              <li><strong>Expanded Automated Test Suite:</strong> Increased automated test coverage to 362 passing tests (<code>269</code> simulation and property-based fuzz tests plus <code>93</code> WPF UI and ViewModel tests), alongside 18 JSON Schemas and 98 validated presets.</li>
+              <li><strong>Refreshed Documentation and Screenshots:</strong> Updated <code>README.md</code>, <code>ARCHITECTURE.md</code>, and live SCADA console and 6-tab Turbine Detail screenshots for <code>v0.7.0-playtest</code>.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-6-2-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--accent">Pre-Release</span>
+                <span class="release-date">Published 2026-12-19</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.6.2-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.6.2-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.6.1-playtest...v0.6.2-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <div class="release-group">
+            <h3>Operations &amp; Simulation</h3>
+            <ul class="release-bullets">
+              <li><strong>Emergency Backup Diesel Generator:</strong> Added dedicated sensors (Fuel Level, Temperature, Oil Pressure, Run State, and Runtime Hours) plus four new CMMS work orders to inspect, service, test (burning live fuel), and bulk-refuel the generator. Each map now starts with its own fuel reserve (such as 25% in California and 82% in Texas) with 14+ days of endurance, 30-day continuous runtime service limits, 90-day periodic test reliability, and station blackout lockout protection when auxiliary power is lost.</li>
+              <li><strong>Yaw Wake Steering Alignment:</strong> Fixed 2D SCADA wake-cone geometry so yawing a leading-edge turbine visibly shifts its wake shadow off downstream turbines and restores downwind output as expected.</li>
+              <li><strong>Negative-Price BESS Charging Revenue:</strong> Grid-import BESS charging during negative wholesale pricing (negative LMP) now clearly appears as positive revenue in the Financial Ledger.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>SCADA Controls &amp; Dispatch UI</h3>
+            <ul class="release-bullets">
+              <li><strong>Unified Unit &amp; Fleet Supervisory Controls:</strong> Reorganized <code>Turbine Detail</code> and <code>Fleet Policies &amp; Pitch</code> commands into two consistent rows (<strong>Active Power Limit</strong>: <code>Derate 70%</code> / <code>Full 100%</code>; <strong>Unit/Fleet Commands</strong>: <code>Spin-Down / Park</code>, <code>Spin-Up / Run</code>, <code>LOTO ON</code>, <code>LOTO OFF</code>, <code>Reboot PLC</code>) with immediate pulsing-to-confirmed selection feedback.</li>
+              <li><strong>Dispatch &amp; CMMS Ticketing Improvements:</strong> Consolidated responder selection to three primary groups (<code>Plant Crew</code>, <code>Contractor</code>, <code>911 / USCG</code>), added <strong>Survey / Diagnosis</strong> and <strong>Compliance Inspection</strong> job actions, fixed the Job Action dropdown clearing to blank when switching responder teams, enlarged and centered the Dispatch window, promoted <code>Dispatch &amp; Ticketing...</code> to a full-width main-console button, and aligned dialog titles with their launching buttons (<code>DISPATCH &amp; CMMS TICKETING</code>, <code>Fleet Policies &amp; Pitch...</code>).</li>
+              <li><strong>Fact-Only SCADA Alarms &amp; Work Orders:</strong> Audited alarms and work-order messages to stay strictly factual without prompting operator decisions, reserving direct action text solely for life-safety emergencies.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Security &amp; Tooling</h3>
+            <ul class="release-bullets">
+              <li><strong>Release &amp; Verification Pipeline:</strong> Embedded live Microsoft Defender signature/engine scan metadata and public CI build logs into release notes, attached offline-verifiable SLSA Sigstore provenance bundles, and added an automated demo/screenshot capture pipeline for up-to-date documentation visuals.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-6-1-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--accent">Pre-Release</span>
+                <span class="release-date">Published 2026-12-19</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.6.1-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.6.1-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.6.0-playtest...v0.6.1-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+
+          <div class="release-group">
+            <h3>Security, Tooling &amp; Governance</h3>
+            <ul class="release-bullets">
+              <li><strong>OpenSSF Scorecard Hardening:</strong> Pinned GitHub Actions workflows to commit SHAs, enabled NuGet lockfiles, added property-based fuzz tests, and attached Sigstore provenance bundles to releases.</li>
+              <li><strong>OpenSSF Best Practices Badge:</strong> Added the OpenSSF Best Practices Passing badge to the project documentation.</li>
+              <li><strong>Contributor Guidelines:</strong> Added <code>CONTRIBUTING.md</code> covering pull request workflow and Developer Certificate of Origin (DCO 1.1) sign-off guidelines.</li>
+              <li><strong>CI Dependency Updates:</strong> Updated GitHub Actions dependencies across automated workflows.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry release-entry--foundation" id="pre-release-foundation" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
+                <span class="pill pill--purple">Foundation</span>
+                <span class="release-date">Dec 14 to Dec 18, 2026</span>
+              </div>
+              <h2 class="release-title">Pre-Release Foundation &amp; Initial Public Release (<code>v0.6.0-playtest</code>)</h2>
+            </div>
+            <div class="release-links">
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a>
+              <a class="btn btn-sm" href="about.html#story">Origin Story</a>
+            </div>
+          </div>
+          <p class="release-lead">Before our first public playtest tag, WindPark moved from an initial architecture layout to a complete utility-scale SCADA simulation over five rapid engineering days. Below is a chronological summary of those foundation milestones.</p>
+
+          <div class="release-group">
+            <h3>Dec 18, 2026: Initial Public Release (<code>v0.6.0-playtest</code>) &amp; Single-Value Sensor Parity</h3>
+            <ul class="release-bullets">
+              <li><strong>Single-Value Physical Sensor Architecture:</strong> Enforced strict 1:1 single-value sensors across every BESS rack (12 sensors per rack) and plant subsystem, paired with dynamic Tier-3 controllers, sequential 3-day rack buildouts, end-of-life isolation, and 50% cell refresh workflows.</li>
+              <li><strong>Hierarchy-First CMMS &amp; Capital Projects:</strong> Introduced 4-tier hierarchy-first CMMS ticketing with master and child work orders for phased capital expansion, sequential unit callsigns, newest-first sorting, and stamina-scaled crew dispatch speeds.</li>
+              <li><strong>Ledger, Arbitrage &amp; Construction Upgrades:</strong> Unified CapEx accounting inside the financial ledger, enabled wind-first grid-to-BESS spot arbitrage charging and settlement, redesigned Construction with a 4-tier substation progression and Nevada Tier 0 greenfield start, and added a 7-day NWS weather forecast queue.</li>
+              <li><strong>8-Region Lineup, 14 OEM Models &amp; Copy Calibration:</strong> Realigned the playable map lineup with West Texas as the beginner default and four-season climates, expanded the 14-model OEM turbine catalog with phased repowering, added fleet supervisory commands, and standardized player-facing copy and UI styling.</li>
+              <li><strong>Public Security &amp; Release Pipeline:</strong> Published the initial public release with automated GitHub Releases packaging, single-file portable ZIP distribution, CodeQL static analysis, OpenSSF Scorecard, Microsoft Defender scanning, SHA-256 manifests, and SLSA build provenance.</li>
+            </ul>
+          </div>
+
+          <div class="release-group">
+            <h3>Dec 17, 2026: Utility Physics, BESS, Markets, Security &amp; Multi-Region Maps</h3>
+            <ul class="release-bullets">
+              <li><strong>Deep Turbine Physics &amp; Environmental Stewardship:</strong> Modeled blade icing, electro-thermal anti-icing heaters, and ice-throw exclusion zones; leading-edge erosion with drone inspections and rope-access repairs; pitch actuator reliability; heat-wave air density, smoke/dust intake fouling, and transformer thermal protection; lightning strikes and LPS continuity; yaw cable untwist cycles and wake steering; avian and bat smart curtailment; and shadow-flicker limits with synchronized FAA beacons.</li>
+              <li><strong>Modular BESS, Switchyard &amp; Grid Market Forecasting:</strong> Added containerized LFP battery scaling, <code>AUTO_PLANT_BALANCE</code> mode, black-start recovery, diurnal and seasonal power demand, three-cause curtailment, baseload outage capacity requests, and the 24-hour Grid Market &amp; Export Forecast dashboard.</li>
+              <li><strong>Multi-Region Maps, Expansion &amp; Logistics:</strong> Launched the 7-map onshore and offshore US selector, phased 48-pad expansion buildouts, major-component supply-chain lead times, and heavy crane or offshore jack-up standby logistics.</li>
+              <li><strong>4-Tier OT Hierarchy, Industrial Security &amp; Audio:</strong> Codified the 4-tier Asset-to-Sensor hierarchy with 1:1 OEM controller alerts; added perimeter intrusion detection (PIDS/PACS), radar, buried seismic, thermal cameras, and lateral OT-IDS security sensors with patrol and Police responses; and shipped a dual-channel SCADA audio engine with an extensible Settings console.</li>
+              <li><strong>Workforce Stamina, Multi-Layered Faults &amp; Standalone Packaging:</strong> Added crew stamina scales with mandatory 24-hour rest and low-stamina task failure risks, multi-layered diagnostic fault chains, plant rename and configurable autosave, headless UI ViewModel tests, and standalone Windows 11 packaging scripts.</li>
+            </ul>
+          </div>
+
+          <div class="release-group">
+            <h3>Dec 16, 2026: Dispatch, Save System, Financials, Watchlists &amp; Custom Alerts</h3>
+            <ul class="release-bullets">
+              <li><strong>Modular Dispatch &amp; Electrical LOTO:</strong> Built tiered plant crew, contractor, and 911 dispatch with fatigue lockouts, emergency reassignment, electrical isolation and LOTO workflows, authority fines, sliding 3 to 10 day scheduled discounts, and dedicated Work Order and Sensor Detail windows.</li>
+              <li><strong>Persistence, Hiring &amp; Financial Ledger:</strong> Added versioned save/load with automatic autosave, a Main Game Menu with a 5-slot save manager, plant crew hiring and payroll OpEx, and a 60-day P&amp;L Financial Ledger with Lost-MWh attribution.</li>
+              <li><strong>Sensors Tab, Custom Alerts &amp; Handbook:</strong> Shipped the Plant-Wide Sensors tab with bounded telemetry history, custom user-defined <code>USR-*</code> sensor alarms, central Alerts Management, operator Watchlist pinning, acoustic dBA telemetry, keyboard shortcuts, search filters, and the built-in Control-Room Handbook (<code>F1</code>).</li>
+            </ul>
+          </div>
+
+          <div class="release-group">
+            <h3>Dec 15, 2026: Control Room Operations, LOTO &amp; Physical Delays</h3>
+            <ul class="release-bullets">
+              <li><strong>SCADA Alarm Rail, History &amp; Operational Log:</strong> Built the vertical alarms rail, color-coded Alarms History cards, Plant &amp; Grid Diagram tab, Operational Log with shift notes, and 1X/10X/50X/100X speed controls with automatic slowdown on <code>WARNING+</code> alerts.</li>
+              <li><strong>Interlocks, Compliance &amp; Weather Mechanics:</strong> Implemented operator-controlled LOTO workflows with breach emergencies, unit and plant E-Stop lockouts, prop feathering algorithms with custom fleet profiles, unified wake cone geometry, progressive turbine wear, 30-day routine compliance inspections, and multi-hour weather forecasts.</li>
+            </ul>
+          </div>
+
+          <div class="release-group">
+            <h3>Dec 14, 2026: Core Multi-Engine Architecture &amp; SCADA Vertical Slice</h3>
+            <ul class="release-bullets">
+              <li><strong>Contracts &amp; Simulation Kernel:</strong> Established JSON Schema Draft 2020-12 data contracts, automated validation tooling, a .NET 10 multi-engine deterministic simulation kernel, and unit test foundations.</li>
+              <li><strong>Native Windows 11 WPF Vertical Slice:</strong> Built the initial dark industrial SCADA console with live 2D wake-cone rendering, preset loading, and diagnostic tooltips.</li>
+            </ul>
+          </div>
+        </article>
+        </div>
+
+        <p data-changelog-empty hidden style="margin-top: 20px; color: var(--light-text-sec);">No release entries match your search. Try clearing the filter.</p>
+
+        <nav class="pager-bar" aria-label="Page navigation">
+          <a class="pager-link" href="download.html">
+            <span class="pager-dir">&larr; Previous</span>
+            <span class="pager-title">Download &amp; Quick Start</span>
+          </a>
+          <a class="pager-link pager-link--next" href="about.html">
+            <span class="pager-dir">Next &rarr;</span>
+            <span class="pager-title">About WindPark</span>
+          </a>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/">
+            <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="/">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li><li><a href="changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
