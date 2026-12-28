@@ -1088,6 +1088,21 @@
   .subpage-body.fill-tab {
     overflow: hidden;
   }
+  .subpage-body.fill-canvas {
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+  .mimic-topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border-minor);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
 
   /* Cards */
   .card {
@@ -1140,18 +1155,12 @@
   .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .hw-strip { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
-  /* Maximized Interactive Orthographic / Switching Viewport (seamless edge-to-edge CAD grid) */
+  /* Maximized Interactive Orthographic / Switching Viewport (full-bleed, zero nested border) */
   .mimic-viewport {
     flex: 1;
     min-height: 0;
-    background-color: var(--bg-well);
-    background-image:
-      linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
-      linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
-    background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
-    border: 1px solid var(--border);
+    background: var(--bg-well);
+    border: none;
     overflow: hidden;
     position: relative;
     cursor: default;
@@ -1494,8 +1503,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 11 — Locked Design)</div>
-      <div class="mockup-subtitle">Locked visual layout for <code>BL-166</code>: 8-tab console (Drivetrain CMS moved under <code>ECS</code>), seamless mimic/switching CAD viewport &amp; quiet footer with no status notes.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 12 — Locked Design)</div>
+      <div class="mockup-subtitle">Locked visual layout for <code>BL-166</code>: 8-tab console (Drivetrain CMS under <code>ECS</code>), full-bleed mimic/switching tabs with original CAD grid &amp; quiet footer.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -2332,7 +2341,8 @@ function buildScenarioData(model) {
             '<rect width="64" height="64" fill="url(#' + prefix + '-gmin)"/>' +
             '<path d="M 64 0 L 0 0 0 64" fill="none" stroke="var(--grid-major)" stroke-width="0.8"/>' +
           '</pattern>' +
-        '</defs>';
+        '</defs>' +
+        '<rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#' + prefix + '-gmaj)"/>';
       }
 
       /* Single-Metric Anchored Callout Card (1 metric per card + optional dot/flag + leader line) */
@@ -5724,34 +5734,34 @@ function renderSubpage(m, sc) {
   syncExplorerAdapter(m, sc);
 
   const isFill = state.tab === "overview" || state.tab === "switching" || state.tab === "maintenance";
+  const isCanvas = state.tab === "overview" || state.tab === "switching";
   body.classList.toggle("fill-tab", isFill);
+  body.classList.toggle("fill-canvas", isCanvas);
   let html = "";
 
   if (state.tab === "overview") {
     const svgInner = renderOverviewSvg(m, "ov-main", effRet);
     html = `
-      <div class="card fill-card" style="padding:8px 10px;">
-        <div class="card-head-row" style="margin-bottom:6px;flex-shrink:0;">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <span class="card-header">ORTHOGRAPHIC ENGINEERING MIMIC</span>
-            <span class="mono" style="font-size:10px;color:var(--secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name} · ${m.mw.toFixed(2)} MW</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-            <label style="font-size:10px;color:var(--secondary);display:inline-flex;align-items:center;gap:4px;margin-right:6px;cursor:pointer;">
-              <input type="checkbox" ${state.showCallouts ? "checked" : ""} onchange="state.showCallouts=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
-              Callout Cards
-            </label>
-            <button class="zoom-btn" onclick="zoomStep('overview', 1/1.25)" title="Zoom out">−</button>
-            <span class="zoom-pct-box" id="mimicZoomPct">100%</span>
-            <button class="zoom-btn" onclick="zoomStep('overview', 1.25)" title="Zoom in">+</button>
-            <button class="zoom-btn reset" id="mimicZoomReset" onclick="zoomReset('overview')" style="margin-right:4px;" disabled>Reset (100%)</button>
-            <button class="popout-btn" title="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)" onclick="showToast('Open TurbineVisualPopoutWindow (OrthographicMimic) for ${m.uid} (mock-up)')">${POPOUT_SVG}</button>
-          </div>
+      <div class="mimic-topbar">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span class="card-header">ORTHOGRAPHIC ENGINEERING MIMIC</span>
+          <span class="mono" style="font-size:10px;color:var(--secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name} · ${m.mw.toFixed(2)} MW</span>
         </div>
-        <div class="mimic-viewport" id="mimicViewport" title="Wheel: zoom 100%-300% | Drag to pan | Click callout card to inspect subsystem">
-          <div class="mimic-viewport-inner" id="mimicViewportInner">
-            <svg viewBox="0 0 940 370" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Turbine Orthographic Mimic">${svgInner}</svg>
-          </div>
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <label style="font-size:10px;color:var(--secondary);display:inline-flex;align-items:center;gap:4px;margin-right:6px;cursor:pointer;">
+            <input type="checkbox" ${state.showCallouts ? "checked" : ""} onchange="state.showCallouts=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />
+            Callout Cards
+          </label>
+          <button class="zoom-btn" onclick="zoomStep('overview', 1/1.25)" title="Zoom out">−</button>
+          <span class="zoom-pct-box" id="mimicZoomPct">100%</span>
+          <button class="zoom-btn" onclick="zoomStep('overview', 1.25)" title="Zoom in">+</button>
+          <button class="zoom-btn reset" id="mimicZoomReset" onclick="zoomReset('overview')" style="margin-right:4px;" disabled>Reset (100%)</button>
+          <button class="popout-btn" title="Pop out Orthographic Mimic pinned to this unit (F11 fullscreen)" onclick="showToast('Open TurbineVisualPopoutWindow (OrthographicMimic) for ${m.uid} (mock-up)')">${POPOUT_SVG}</button>
+        </div>
+      </div>
+      <div class="mimic-viewport" id="mimicViewport" title="Wheel: zoom 100%-300% | Drag to pan | Click callout card to inspect subsystem">
+        <div class="mimic-viewport-inner" id="mimicViewportInner">
+          <svg viewBox="0 0 940 370" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Turbine Orthographic Mimic">${svgInner}</svg>
         </div>
       </div>`;
     body.innerHTML = html;
@@ -5762,21 +5772,19 @@ function renderSubpage(m, sc) {
   if (state.tab === "switching") {
     const svgInner = renderSwitchingSvg(m, "sw-main", effRet);
     html = `
-      <div class="card fill-card" style="padding:8px 10px;">
-        <div class="card-head-row" style="margin-bottom:6px;flex-shrink:0;">
-          <span class="card-header">UNIT ELECTRICAL ONE-LINE &amp; SWITCHGEAR</span>
-          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-            <button class="zoom-btn" onclick="zoomStep('switching', 1/1.25)" title="Zoom out">−</button>
-            <span class="zoom-pct-box" id="swZoomPct">100%</span>
-            <button class="zoom-btn" onclick="zoomStep('switching', 1.25)" title="Zoom in">+</button>
-            <button class="zoom-btn reset" id="swZoomReset" onclick="zoomReset('switching')" style="margin-right:4px;" disabled>Reset (100%)</button>
-            <button class="popout-btn" title="Pop out Switching One-Line pinned to this unit (F11 fullscreen)" onclick="showToast('Open TurbineVisualPopoutWindow (SwitchingOneLine) for ${m.uid} (mock-up)')">${POPOUT_SVG}</button>
-          </div>
+      <div class="mimic-topbar">
+        <span class="card-header">UNIT ELECTRICAL ONE-LINE &amp; SWITCHGEAR</span>
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <button class="zoom-btn" onclick="zoomStep('switching', 1/1.25)" title="Zoom out">−</button>
+          <span class="zoom-pct-box" id="swZoomPct">100%</span>
+          <button class="zoom-btn" onclick="zoomStep('switching', 1.25)" title="Zoom in">+</button>
+          <button class="zoom-btn reset" id="swZoomReset" onclick="zoomReset('switching')" style="margin-right:4px;" disabled>Reset (100%)</button>
+          <button class="popout-btn" title="Pop out Switching One-Line pinned to this unit (F11 fullscreen)" onclick="showToast('Open TurbineVisualPopoutWindow (SwitchingOneLine) for ${m.uid} (mock-up)')">${POPOUT_SVG}</button>
         </div>
-        <div class="mimic-viewport" id="switchingViewport" title="Wheel: zoom 100%-300% | Drag to pan">
-          <div class="mimic-viewport-inner" id="switchingViewportInner">
-            <svg viewBox="0 0 940 370" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unit Electrical One-Line">${svgInner}</svg>
-          </div>
+      </div>
+      <div class="mimic-viewport" id="switchingViewport" title="Wheel: zoom 100%-300% | Drag to pan">
+        <div class="mimic-viewport-inner" id="switchingViewportInner">
+          <svg viewBox="0 0 940 370" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unit Electrical One-Line">${svgInner}</svg>
         </div>
       </div>`;
     body.innerHTML = html;
