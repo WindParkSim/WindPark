@@ -741,8 +741,10 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public Brush MaintenanceTabAlertBrush { get => _maintenanceTabAlertBrush; private set => SetProperty(ref _maintenanceTabAlertBrush, value); }
 
     private volatile bool _cleanedUp;
+    private int _lastKnownSpeedMultiplier = 1;
 
     public bool IsSimulationPaused => _session.IsPaused;
+    public int SimulationSpeedMultiplier => Math.Max(1, _session.SpeedMultiplier);
 
     public void Cleanup()
     {
@@ -761,11 +763,18 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         {
             disp.BeginInvoke(() =>
             {
-                if (!_cleanedUp) OnPropertyChanged(nameof(IsSimulationPaused));
+                if (!_cleanedUp)
+                {
+                    _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
+                    OnPropertyChanged(nameof(IsSimulationPaused));
+                    OnPropertyChanged(nameof(SimulationSpeedMultiplier));
+                }
             });
             return;
         }
+        _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
         OnPropertyChanged(nameof(IsSimulationPaused));
+        OnPropertyChanged(nameof(SimulationSpeedMultiplier));
     }
 
     private void OnActionButtonStatesChanged()

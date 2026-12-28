@@ -435,10 +435,11 @@ public sealed partial class TurbineSubsystemsEngine
             int totalPitch = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
             int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
             double progress = Math.Clamp(1.0 - (rem / (double)totalPitch), 0.0, 1.0);
-            double pitchVal = Math.Round(Math.Clamp(Math.Max(tel.PitchAngleDeg, 20.0 + (56.0 * progress)), 20.0, 76.0), 1);
+            int stepsLeft = rem + 1;
+            double startPitch = Math.Clamp(tel.PitchAngleDeg, 0.0, 76.0);
+            double pitchVal = Math.Round(Math.Clamp(startPitch + ((76.0 - startPitch) / stepsLeft), startPitch, 76.0), 1);
 
             double handoffRpm = Math.Min(tel.RotorRpm, 2.2);
-            int stepsLeft = rem + 1;
             double nextRpm = tel.RotorRpm <= 0.1
                 ? 0.0
                 : (tel.RotorRpm <= handoffRpm

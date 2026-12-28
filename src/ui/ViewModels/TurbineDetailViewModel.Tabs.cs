@@ -16,35 +16,203 @@ using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
-public sealed record TurbineMasterPlcViewItem(
-    string DisplayName,
-    string BadgeText,
-    Brush BadgeBrush,
-    bool ChipGridSyncLit,
-    bool ChipAuxPowerLit,
-    bool ChipYawBackupLit,
-    bool ChipSafetyChainLit,
-    string MetricsSummary,
-    RelayCommand OpenSensorsCommand);
+public sealed class TurbineMasterPlcViewItem : ObservableBase
+{
+    private string _displayName;
+    private string _badgeText;
+    private Brush _badgeBrush;
+    private bool _chipGridSyncLit;
+    private bool _chipAuxPowerLit;
+    private bool _chipYawBackupLit;
+    private bool _chipSafetyChainLit;
+    private string _metricsSummary;
 
-public sealed record TurbineSecondaryControllerItem(
-    string DisplayName,
-    string BadgeText,
-    Brush BadgeBrush,
-    string DetailLine,
-    string ComponentKey,
-    RelayCommand ViewSensorsCommand);
+    public TurbineMasterPlcViewItem(
+        string displayName,
+        string badgeText,
+        Brush badgeBrush,
+        bool chipGridSyncLit,
+        bool chipAuxPowerLit,
+        bool chipYawBackupLit,
+        bool chipSafetyChainLit,
+        string metricsSummary,
+        RelayCommand openSensorsCommand)
+    {
+        _displayName = displayName;
+        _badgeText = badgeText;
+        _badgeBrush = badgeBrush;
+        _chipGridSyncLit = chipGridSyncLit;
+        _chipAuxPowerLit = chipAuxPowerLit;
+        _chipYawBackupLit = chipYawBackupLit;
+        _chipSafetyChainLit = chipSafetyChainLit;
+        _metricsSummary = metricsSummary;
+        OpenSensorsCommand = openSensorsCommand;
+    }
 
-public sealed record TurbineControllerMetricLine(string Text, Brush Foreground, FontWeight Weight);
+    public string DisplayName { get => _displayName; private set => SetProperty(ref _displayName, value); }
+    public string BadgeText { get => _badgeText; private set => SetProperty(ref _badgeText, value); }
+    public Brush BadgeBrush { get => _badgeBrush; private set => SetProperty(ref _badgeBrush, value); }
+    public bool ChipGridSyncLit { get => _chipGridSyncLit; private set => SetProperty(ref _chipGridSyncLit, value); }
+    public bool ChipAuxPowerLit { get => _chipAuxPowerLit; private set => SetProperty(ref _chipAuxPowerLit, value); }
+    public bool ChipYawBackupLit { get => _chipYawBackupLit; private set => SetProperty(ref _chipYawBackupLit, value); }
+    public bool ChipSafetyChainLit { get => _chipSafetyChainLit; private set => SetProperty(ref _chipSafetyChainLit, value); }
+    public string MetricsSummary { get => _metricsSummary; private set => SetProperty(ref _metricsSummary, value); }
+    public RelayCommand OpenSensorsCommand { get; }
 
-public sealed record TurbineSubsystemControllerItem(
-    string Code,
-    string StatusLabel,
-    Brush StatusBrush,
-    string ControllerModuleId,
-    IReadOnlyList<TurbineControllerMetricLine> Lines,
-    string ComponentKey,
-    RelayCommand ViewSensorsCommand);
+    public void Update(
+        string displayName,
+        string badgeText,
+        Brush badgeBrush,
+        bool chipGridSyncLit,
+        bool chipAuxPowerLit,
+        bool chipYawBackupLit,
+        bool chipSafetyChainLit,
+        string metricsSummary)
+    {
+        DisplayName = displayName;
+        BadgeText = badgeText;
+        BadgeBrush = badgeBrush;
+        ChipGridSyncLit = chipGridSyncLit;
+        ChipAuxPowerLit = chipAuxPowerLit;
+        ChipYawBackupLit = chipYawBackupLit;
+        ChipSafetyChainLit = chipSafetyChainLit;
+        MetricsSummary = metricsSummary;
+    }
+}
+
+public sealed class TurbineSecondaryControllerItem : ObservableBase
+{
+    private string _displayName;
+    private string _badgeText;
+    private Brush _badgeBrush;
+    private string _detailLine;
+    private string _componentKey;
+
+    public TurbineSecondaryControllerItem(
+        string displayName,
+        string badgeText,
+        Brush badgeBrush,
+        string detailLine,
+        string componentKey,
+        RelayCommand viewSensorsCommand)
+    {
+        _displayName = displayName;
+        _badgeText = badgeText;
+        _badgeBrush = badgeBrush;
+        _detailLine = detailLine;
+        _componentKey = componentKey;
+        ViewSensorsCommand = viewSensorsCommand;
+    }
+
+    public string DisplayName { get => _displayName; private set => SetProperty(ref _displayName, value); }
+    public string BadgeText { get => _badgeText; private set => SetProperty(ref _badgeText, value); }
+    public Brush BadgeBrush { get => _badgeBrush; private set => SetProperty(ref _badgeBrush, value); }
+    public string DetailLine { get => _detailLine; private set => SetProperty(ref _detailLine, value); }
+    public string ComponentKey { get => _componentKey; private set => SetProperty(ref _componentKey, value); }
+    public RelayCommand ViewSensorsCommand { get; }
+
+    public void Update(string displayName, string badgeText, Brush badgeBrush, string detailLine, string componentKey)
+    {
+        DisplayName = displayName;
+        BadgeText = badgeText;
+        BadgeBrush = badgeBrush;
+        DetailLine = detailLine;
+        ComponentKey = componentKey;
+    }
+}
+
+public sealed class TurbineControllerMetricLine : ObservableBase
+{
+    private string _text;
+    private Brush _foreground;
+    private FontWeight _weight;
+
+    public TurbineControllerMetricLine(string text, Brush foreground, FontWeight weight)
+    {
+        _text = text;
+        _foreground = foreground;
+        _weight = weight;
+    }
+
+    public string Text { get => _text; private set => SetProperty(ref _text, value); }
+    public Brush Foreground { get => _foreground; private set => SetProperty(ref _foreground, value); }
+    public FontWeight Weight { get => _weight; private set => SetProperty(ref _weight, value); }
+
+    public void Update(string text, Brush foreground, FontWeight weight)
+    {
+        Text = text;
+        Foreground = foreground;
+        Weight = weight;
+    }
+}
+
+public sealed class TurbineSubsystemControllerItem : ObservableBase
+{
+    private string _code;
+    private string _statusLabel;
+    private Brush _statusBrush;
+    private string _controllerModuleId;
+    private string _componentKey;
+
+    public TurbineSubsystemControllerItem(
+        string code,
+        string statusLabel,
+        Brush statusBrush,
+        string controllerModuleId,
+        IReadOnlyList<(string Text, Brush Foreground, FontWeight Weight)> lines,
+        string componentKey,
+        RelayCommand viewSensorsCommand)
+    {
+        _code = code;
+        _statusLabel = statusLabel;
+        _statusBrush = statusBrush;
+        _controllerModuleId = controllerModuleId;
+        _componentKey = componentKey;
+        ViewSensorsCommand = viewSensorsCommand;
+        Lines = new ObservableCollection<TurbineControllerMetricLine>(
+            lines.Select(l => new TurbineControllerMetricLine(l.Text, l.Foreground, l.Weight)));
+    }
+
+    public string Code { get => _code; private set => SetProperty(ref _code, value); }
+    public string StatusLabel { get => _statusLabel; private set => SetProperty(ref _statusLabel, value); }
+    public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
+    public string ControllerModuleId { get => _controllerModuleId; private set => SetProperty(ref _controllerModuleId, value); }
+    public ObservableCollection<TurbineControllerMetricLine> Lines { get; }
+    public string ComponentKey { get => _componentKey; private set => SetProperty(ref _componentKey, value); }
+    public RelayCommand ViewSensorsCommand { get; }
+
+    public void Update(
+        string code,
+        string statusLabel,
+        Brush statusBrush,
+        string controllerModuleId,
+        IReadOnlyList<(string Text, Brush Foreground, FontWeight Weight)> lines,
+        string componentKey)
+    {
+        Code = code;
+        StatusLabel = statusLabel;
+        StatusBrush = statusBrush;
+        ControllerModuleId = controllerModuleId;
+        ComponentKey = componentKey;
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var next = lines[i];
+            if (i < Lines.Count)
+            {
+                Lines[i].Update(next.Text, next.Foreground, next.Weight);
+            }
+            else
+            {
+                Lines.Add(new TurbineControllerMetricLine(next.Text, next.Foreground, next.Weight));
+            }
+        }
+        while (Lines.Count > lines.Count)
+        {
+            Lines.RemoveAt(Lines.Count - 1);
+        }
+    }
+}
 
 public sealed partial class TurbineDetailViewModel
 {
@@ -427,138 +595,165 @@ public sealed partial class TurbineDetailViewModel
         DrivetrainGenStatorTempText = $"{tel.StatorWindingTempC:F1} °C";
         CoolingArchitectureSummaryText = modelCaps.NacelleCoolingType.ToString();
 
-        // 4. BESS-Matched Controllers Tab (zero purple text; strictly neutral card borders)
+        // 4. BESS-Matched Controllers Tab (in-place updates prevent layout/visual-tree jitter on ticks)
         Brush masterBrush = !unit.PlcHeartbeatOk ? CriticalBrush
             : (isLoto ? LotoBorderBrush : (unit.EmergencyStopLockout ? CriticalBrush : NominalBrush));
         string masterStatus = !unit.PlcHeartbeatOk ? "COMMS LOSS"
             : (isLoto ? "ISOLATED" : (unit.EmergencyStopLockout ? "LOCKED OUT" : "ONLINE"));
-        MasterPlcItem = new TurbineMasterPlcViewItem(
-            DisplayName: "Turbine Master Supervisory PLC",
-            BadgeText: $"[{unit.TurbineId}-PLC-CONV • {masterStatus}]",
-            BadgeBrush: masterBrush,
-            ChipGridSyncLit: unit.BreakerClosed && !isLoto,
-            ChipAuxPowerLit: snapshot.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED,
-            ChipYawBackupLit: hasYawBatt && unit.YawBackupBatterySocPct > 15.0,
-            ChipSafetyChainLit: !unit.EmergencyStopLockout && !unit.CatastrophicFailure && !unit.NacelleFireActive,
-            MetricsSummary: $"State: {StateLabel}  •  Output: {unit.ActivePowerMw:F2} MW  •  Wind: {localWindMps:F1} m/s  •  MV Breaker: {RailBreakerText}",
-            OpenSensorsCommand: OpenAllUnitSensorsCommand);
+        string masterBadge = $"[{unit.TurbineId}-PLC-CONV • {masterStatus}]";
+        bool chipGridSync = unit.BreakerClosed && !isLoto;
+        bool chipAuxPower = snapshot.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED;
+        bool chipYawBatt = hasYawBatt && unit.YawBackupBatterySocPct > 15.0;
+        bool chipSafety = !unit.EmergencyStopLockout && !unit.CatastrophicFailure && !unit.NacelleFireActive;
+        string masterSummary = $"State: {StateLabel}  •  Output: {unit.ActivePowerMw:F2} MW  •  Wind: {localWindMps:F1} m/s  •  MV Breaker: {RailBreakerText}";
+        if (MasterPlcItem is null)
+        {
+            MasterPlcItem = new TurbineMasterPlcViewItem(
+                "Turbine Master Supervisory PLC", masterBadge, masterBrush,
+                chipGridSync, chipAuxPower, chipYawBatt, chipSafety, masterSummary, OpenAllUnitSensorsCommand);
+        }
+        else
+        {
+            MasterPlcItem.Update(
+                "Turbine Master Supervisory PLC", masterBadge, masterBrush,
+                chipGridSync, chipAuxPower, chipYawBatt, chipSafety, masterSummary);
+        }
 
         (string convSt, Brush convBr) = ResolveControllerStatus(snapshot, unit, "converter", unit.GroundFaultAlarm || !unit.PlcHeartbeatOk ? "FAULT" : (isLoto ? "ISOLATED" : "ONLINE"));
-        ConverterPlcItem = new TurbineSecondaryControllerItem(
-            DisplayName: "Converter & MV Breaker PLC",
-            BadgeText: $"[{unit.TurbineId}-PLC-CONV • {convSt}]",
-            BadgeBrush: convBr,
-            DetailLine: $"CB {RailBreakerText}  •  Coolant {tel.ConverterTempC:F1} °C  •  Xfmr {tel.TransformerTempC:F1} °C",
-            ComponentKey: "converter",
-            ViewSensorsCommand: MakeOpenComponentSensorsCommand("converter"));
+        string convBadge = $"[{unit.TurbineId}-PLC-CONV • {convSt}]";
+        string convDetail = $"CB {RailBreakerText}  •  Coolant {tel.ConverterTempC:F1} °C  •  Xfmr {tel.TransformerTempC:F1} °C";
+        if (ConverterPlcItem is null)
+        {
+            ConverterPlcItem = new TurbineSecondaryControllerItem(
+                "Converter & MV Breaker PLC", convBadge, convBr, convDetail, "converter", MakeOpenComponentSensorsCommand("converter"));
+        }
+        else
+        {
+            ConverterPlcItem.Update("Converter & MV Breaker PLC", convBadge, convBr, convDetail, "converter");
+        }
 
         (string nenvSt, Brush nenvBr) = ResolveControllerStatus(snapshot, unit, "seal", unit.NacelleMoistureAlert ? "MOISTURE" : "ONLINE");
-        NacelleEnvIoItem = new TurbineSecondaryControllerItem(
-            DisplayName: "Nacelle Env & Met I/O",
-            BadgeText: $"[{unit.TurbineId}-IO-NENV • {nenvSt}]",
-            BadgeBrush: nenvBr,
-            DetailLine: $"Amb {tel.NacelleAmbientTempC:F1} °C  •  Damper {unit.HvacRecirculationMode}  •  HVAC {unit.HvacCoolingMode}",
-            ComponentKey: "seal",
-            ViewSensorsCommand: MakeOpenComponentSensorsCommand("seal"));
+        string nenvBadge = $"[{unit.TurbineId}-IO-NENV • {nenvSt}]";
+        string nenvDetail = $"Amb {tel.NacelleAmbientTempC:F1} °C  •  Damper {unit.HvacRecirculationMode}  •  HVAC {unit.HvacCoolingMode}";
+        if (NacelleEnvIoItem is null)
+        {
+            NacelleEnvIoItem = new TurbineSecondaryControllerItem(
+                "Nacelle Env & Met I/O", nenvBadge, nenvBr, nenvDetail, "seal", MakeOpenComponentSensorsCommand("seal"));
+        }
+        else
+        {
+            NacelleEnvIoItem.Update("Nacelle Env & Met I/O", nenvBadge, nenvBr, nenvDetail, "seal");
+        }
 
-        var subRows = new List<TurbineSubsystemControllerItem>(6);
+        var subSpecs = new List<(string Code, string StatusLabel, Brush StatusBrush, string ControllerModuleId, IReadOnlyList<(string Text, Brush Foreground, FontWeight Weight)> Lines, string ComponentKey)>(6);
         (string yawSt, Brush yawBr) = ResolveControllerStatus(snapshot, unit, "yaw",
             unit.NacelleFireActive || tel.SmokeDetected ? "FIRE / SMOKE"
             : (unit.YawMotorFailed || unit.YawBrakeDepletedLockout ? "FAULT"
             : (unit.YawMotorThermalLockout || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC || tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm || Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns ? "WARNING"
             : (isLoto ? "LOCKED" : "ONLINE"))));
-        subRows.Add(new TurbineSubsystemControllerItem(
-            Code: "YAW", StatusLabel: yawSt, StatusBrush: yawBr, ControllerModuleId: $"{unit.TurbineId}-PLC-YAWN",
-            Lines:
+        subSpecs.Add((
+            "YAW", yawSt, yawBr, $"{unit.TurbineId}-PLC-YAWN",
             [
-                new($"Nacelle Yaw / Wind: {tel.YawAngleDeg:F0}° / {windDir:F0}°", p.TextPrimary, FontWeights.SemiBold),
-                new($"Yaw Error: {tel.YawErrorDeg:+0.0;-0.0;0.0}°", Math.Abs(tel.YawErrorDeg) >= TurbineSensorDescriptors.YawErrorWarningDeg ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
-                new($"Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns", p.TextMuted, FontWeights.Normal),
-                new($"Yaw Brake Pad Depth: {tel.YawBrakePadDepthMm:F1} mm", tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
-                new($"Yaw Motor Temp: {tel.YawMotorTempC:F1} °C", tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC ? WarningBrush : NominalBrush, FontWeights.Normal),
-                new($"State: {RailYawSystemStateText}", p.TextMuted, FontWeights.Normal)
+                ($"Nacelle Yaw / Wind: {tel.YawAngleDeg:F0}° / {windDir:F0}°", p.TextPrimary, FontWeights.SemiBold),
+                ($"Yaw Error: {tel.YawErrorDeg:+0.0;-0.0;0.0}°", Math.Abs(tel.YawErrorDeg) >= TurbineSensorDescriptors.YawErrorWarningDeg ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                ($"Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns", p.TextMuted, FontWeights.Normal),
+                ($"Yaw Brake Pad Depth: {tel.YawBrakePadDepthMm:F1} mm", tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                ($"Yaw Motor Temp: {tel.YawMotorTempC:F1} °C", tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC ? WarningBrush : NominalBrush, FontWeights.Normal),
+                ($"State: {RailYawSystemStateText}", p.TextMuted, FontWeights.Normal)
             ],
-            ComponentKey: "yaw", ViewSensorsCommand: MakeOpenComponentSensorsCommand("yaw")));
+            "yaw"));
 
         (string ptchSt, Brush ptchBr) = ResolveControllerStatus(snapshot, unit, "rotor", unit.BladeDelaminationDetected ? "CRITICAL" : "ONLINE");
-        subRows.Add(new TurbineSubsystemControllerItem(
-            Code: "PITCH", StatusLabel: ptchSt, StatusBrush: ptchBr, ControllerModuleId: $"{unit.TurbineId}-PLC-PTCH",
-            Lines:
+        subSpecs.Add((
+            "PITCH", ptchSt, ptchBr, $"{unit.TurbineId}-PLC-PTCH",
             [
-                new($"Blade Pitch: {tel.PitchAngleDeg:F1}°", p.TextPrimary, FontWeights.SemiBold),
-                new($"Rotor RPM: {tel.RotorRpm:F1} RPM", p.TextPrimary, FontWeights.SemiBold),
-                new($"HWRT Mode: {(modelCaps.HighWindRideThroughSupported ? unit.HighWindOperationMode.ToString() : "N/A")}", p.TextMuted, FontWeights.Normal),
-                new($"Blade Anti-Ice: {(modelCaps.HasBladeHeaterSystem ? unit.BladeHeaterMode.ToString() : "NONE")}", p.TextPrimary, FontWeights.SemiBold),
-                new($"Wake Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°", NominalBrush, FontWeights.Normal),
-                new($"Pitch Reserve: {tel.PitchReservePct:F0}%", p.TextMuted, FontWeights.Normal)
+                ($"Blade Pitch: {tel.PitchAngleDeg:F1}°", p.TextPrimary, FontWeights.SemiBold),
+                ($"Rotor RPM: {tel.RotorRpm:F1} RPM", p.TextPrimary, FontWeights.SemiBold),
+                ($"HWRT Mode: {(modelCaps.HighWindRideThroughSupported ? unit.HighWindOperationMode.ToString() : "N/A")}", p.TextMuted, FontWeights.Normal),
+                ($"Blade Anti-Ice: {(modelCaps.HasBladeHeaterSystem ? unit.BladeHeaterMode.ToString() : "NONE")}", p.TextPrimary, FontWeights.SemiBold),
+                ($"Wake Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°", NominalBrush, FontWeights.Normal),
+                ($"Pitch Reserve: {tel.PitchReservePct:F0}%", p.TextMuted, FontWeights.Normal)
             ],
-            ComponentKey: "rotor", ViewSensorsCommand: MakeOpenComponentSensorsCommand("rotor")));
+            "rotor"));
 
         (string drvtSt, Brush drvtBr) = ResolveControllerStatus(snapshot, unit, "drivetrain", OilStatusText);
-        subRows.Add(new TurbineSubsystemControllerItem(
-            Code: isDirectDrive ? "MAIN HUB" : "DRIVETRAIN", StatusLabel: drvtSt, StatusBrush: drvtBr, ControllerModuleId: $"{unit.TurbineId}-IO-DRVT",
-            Lines: isDirectDrive
+        subSpecs.Add((
+            isDirectDrive ? "MAIN HUB" : "DRIVETRAIN", drvtSt, drvtBr, $"{unit.TurbineId}-IO-DRVT",
+            isDirectDrive
                 ? [
-                    new($"Main Bearing RTD: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
-                    new($"CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s", p.TextPrimary, FontWeights.SemiBold),
-                    new("Gearbox Sensors: N/A (Direct-Drive)", p.TextMuted, FontWeights.Normal),
-                    new($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
-                    new("Archetype: DIRECT_DRIVE", NominalBrush, FontWeights.Normal),
-                    new($"Last Service: D{tel.GearboxLastServiceDay}", p.TextMuted, FontWeights.Normal)
+                    ($"Main Bearing RTD: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
+                    ($"CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s", p.TextPrimary, FontWeights.SemiBold),
+                    ("Gearbox Sensors: N/A (Direct-Drive)", p.TextMuted, FontWeights.Normal),
+                    ($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
+                    ("Archetype: DIRECT_DRIVE", NominalBrush, FontWeights.Normal),
+                    ($"Last Service: D{tel.GearboxLastServiceDay}", p.TextMuted, FontWeights.Normal)
                 ]
                 : [
-                    new($"Oil Level: {tel.GearboxOilLevelPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
-                    new($"Gearbox Oil Temp: {tel.GearboxOilTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
-                    new($"Oil Pressure: {tel.GearboxOilPressureBar:F2} bar", p.TextMuted, FontWeights.Normal),
-                    new($"Oil Ferrous Debris: {tel.OilDebrisPpm:F1} ppm", p.TextPrimary, FontWeights.SemiBold),
-                    new($"CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s", NominalBrush, FontWeights.Normal),
-                    new($"Last Service: D{tel.GearboxLastServiceDay}", p.TextMuted, FontWeights.Normal)
+                    ($"Oil Level: {tel.GearboxOilLevelPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
+                    ($"Gearbox Oil Temp: {tel.GearboxOilTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
+                    ($"Oil Pressure: {tel.GearboxOilPressureBar:F2} bar", p.TextMuted, FontWeights.Normal),
+                    ($"Oil Ferrous Debris: {tel.OilDebrisPpm:F1} ppm", p.TextPrimary, FontWeights.SemiBold),
+                    ($"CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s", NominalBrush, FontWeights.Normal),
+                    ($"Last Service: D{tel.GearboxLastServiceDay}", p.TextMuted, FontWeights.Normal)
                 ],
-            ComponentKey: "drivetrain", ViewSensorsCommand: MakeOpenComponentSensorsCommand("drivetrain")));
+            "drivetrain"));
 
         (string genSt, Brush genBr) = ResolveControllerStatus(snapshot, unit, "generator", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? "OVER-TEMP" : "ONLINE");
-        subRows.Add(new TurbineSubsystemControllerItem(
-            Code: "GENERATOR", StatusLabel: genSt, StatusBrush: genBr, ControllerModuleId: $"{unit.TurbineId}-IO-GENR",
-            Lines:
+        subSpecs.Add((
+            "GENERATOR", genSt, genBr, $"{unit.TurbineId}-IO-GENR",
             [
-                new($"Active Power: {unit.ActivePowerMw:F2} MW", p.TextPrimary, FontWeights.SemiBold),
-                new($"Reactive / PF: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr ({tel.PowerFactor:F3})", p.TextPrimary, FontWeights.SemiBold),
-                new($"Stator Temp: {tel.StatorWindingTempC:F1} °C", p.TextMuted, FontWeights.Normal),
-                new($"Main Bearing: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
-                new($"STATCOM Mode: {unit.ReactivePowerMode}", NominalBrush, FontWeights.Normal),
-                new($"Cooling Flow: {tel.CoolingFlowPct:F0}%", p.TextMuted, FontWeights.Normal)
+                ($"Active Power: {unit.ActivePowerMw:F2} MW", p.TextPrimary, FontWeights.SemiBold),
+                ($"Reactive / PF: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr ({tel.PowerFactor:F3})", p.TextPrimary, FontWeights.SemiBold),
+                ($"Stator Temp: {tel.StatorWindingTempC:F1} °C", p.TextMuted, FontWeights.Normal),
+                ($"Main Bearing: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
+                ($"STATCOM Mode: {unit.ReactivePowerMode}", NominalBrush, FontWeights.Normal),
+                ($"Cooling Flow: {tel.CoolingFlowPct:F0}%", p.TextMuted, FontWeights.Normal)
             ],
-            ComponentKey: "generator", ViewSensorsCommand: MakeOpenComponentSensorsCommand("generator")));
+            "generator"));
 
         (string brkSt, Brush brkBr) = ResolveControllerStatus(snapshot, unit, "brake", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? "PADS WORN" : "ONLINE");
-        subRows.Add(new TurbineSubsystemControllerItem(
-            Code: "ROTOR BRAKE", StatusLabel: brkSt, StatusBrush: brkBr, ControllerModuleId: $"{unit.TurbineId}-IO-BRAK",
-            Lines:
+        subSpecs.Add((
+            "ROTOR BRAKE", brkSt, brkBr, $"{unit.TurbineId}-IO-BRAK",
             [
-                new($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
-                new($"Rotor Brake Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
-                new($"Generator RPM: {tel.GeneratorRpm:F0} RPM", p.TextMuted, FontWeights.Normal),
-                new($"Last Service: D{tel.BrakeLastServiceDay}", p.TextMuted, FontWeights.Normal),
-                new($"E-Stop Lockout: {(unit.EmergencyStopLockout ? "ACTIVE" : "CLEAR")}", unit.EmergencyStopLockout ? CriticalBrush : NominalBrush, FontWeights.Normal),
-                new($"LOTO Isolation: {(isLoto ? "LOCKED" : "OPEN")}", p.TextMuted, FontWeights.Normal)
+                ($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
+                ($"Rotor Brake Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
+                ($"Generator RPM: {tel.GeneratorRpm:F0} RPM", p.TextMuted, FontWeights.Normal),
+                ($"Last Service: D{tel.BrakeLastServiceDay}", p.TextMuted, FontWeights.Normal),
+                ($"E-Stop Lockout: {(unit.EmergencyStopLockout ? "ACTIVE" : "CLEAR")}", unit.EmergencyStopLockout ? CriticalBrush : NominalBrush, FontWeights.Normal),
+                ($"LOTO Isolation: {(isLoto ? "LOCKED" : "OPEN")}", p.TextMuted, FontWeights.Normal)
             ],
-            ComponentKey: "brake", ViewSensorsCommand: MakeOpenComponentSensorsCommand("brake")));
+            "brake"));
 
         (string cmsSt, Brush cmsBr) = ResolveControllerStatus(snapshot, unit, "cms", !tel.LpsIntact ? "LPS FAULT" : "ONLINE");
-        subRows.Add(new TurbineSubsystemControllerItem(
-            Code: "CMS / AUX", StatusLabel: cmsSt, StatusBrush: cmsBr, ControllerModuleId: $"{unit.TurbineId}-RTU-CMS",
-            Lines:
+        subSpecs.Add((
+            "CMS / AUX", cmsSt, cmsBr, $"{unit.TurbineId}-RTU-CMS",
             [
-                new($"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}", tel.LpsIntact ? p.TextPrimary : WarningBrush, FontWeights.SemiBold),
-                new($"Overall Health: {unit.OverallHealthPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
-                new($"Blade Anti-Ice: {(tel.HeatersActive ? "ON" : "OFF")}", p.TextMuted, FontWeights.Normal),
-                new($"30d Compliance: D{unit.NextComplianceDueDay}", p.TextPrimary, FontWeights.SemiBold),
-                new($"Longevity Boost: {unit.InspectionBoostTicksRemaining} min", NominalBrush, FontWeights.Normal),
-                new($"Last Service: D{tel.CmsLastServiceDay}", p.TextMuted, FontWeights.Normal)
+                ($"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}", tel.LpsIntact ? p.TextPrimary : WarningBrush, FontWeights.SemiBold),
+                ($"Overall Health: {unit.OverallHealthPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
+                ($"Blade Anti-Ice: {(tel.HeatersActive ? "ON" : "OFF")}", p.TextMuted, FontWeights.Normal),
+                ($"30d Compliance: D{unit.NextComplianceDueDay}", p.TextPrimary, FontWeights.SemiBold),
+                ($"Longevity Boost: {unit.InspectionBoostTicksRemaining} min", NominalBrush, FontWeights.Normal),
+                ($"Last Service: D{tel.CmsLastServiceDay}", p.TextMuted, FontWeights.Normal)
             ],
-            ComponentKey: "cms", ViewSensorsCommand: MakeOpenComponentSensorsCommand("cms")));
+            "cms"));
 
-        SyncListInPlace(SubsystemControllers, subRows);
+        for (int i = 0; i < subSpecs.Count; i++)
+        {
+            var spec = subSpecs[i];
+            if (i < SubsystemControllers.Count)
+            {
+                SubsystemControllers[i].Update(spec.Code, spec.StatusLabel, spec.StatusBrush, spec.ControllerModuleId, spec.Lines, spec.ComponentKey);
+            }
+            else
+            {
+                SubsystemControllers.Add(new TurbineSubsystemControllerItem(
+                    spec.Code, spec.StatusLabel, spec.StatusBrush, spec.ControllerModuleId, spec.Lines, spec.ComponentKey, MakeOpenComponentSensorsCommand(spec.ComponentKey)));
+            }
+        }
+        while (SubsystemControllers.Count > subSpecs.Count)
+        {
+            SubsystemControllers.RemoveAt(SubsystemControllers.Count - 1);
+        }
 
         // 5. Maintenance Tab — Card 1 (Work Orders) & Card 2 (Inspections)
         RefreshUnitWorkOrdersGrid(snapshot, unit);

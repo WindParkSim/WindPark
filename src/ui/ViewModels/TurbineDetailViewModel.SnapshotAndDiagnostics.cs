@@ -27,6 +27,12 @@ public sealed partial class TurbineDetailViewModel
     private void ApplySnapshotCore(ScadaSnapshot snapshot)
     {
         _lastSnapshot = snapshot;
+        int currentSpeed = SimulationSpeedMultiplier;
+        if (currentSpeed != _lastKnownSpeedMultiplier)
+        {
+            _lastKnownSpeedMultiplier = currentSpeed;
+            OnPropertyChanged(nameof(SimulationSpeedMultiplier));
+        }
         _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         var turbines = snapshot.TurbineFleet.Turbines;
         int fleetIdx = -1;

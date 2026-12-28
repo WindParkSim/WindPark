@@ -270,13 +270,20 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
-    private SmoothedChannel _pitchChannel;
-    private TickIntervalTracker _tickTracker;
+    private LinearSlewChannel _pitchChannel;
     private readonly GaugeAnimationDriver _driver;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineBladePitchDialControl),
         new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
+    public static readonly DependencyProperty SimulationSpeedMultiplierProperty = DependencyProperty.Register(
+        nameof(SimulationSpeedMultiplier), typeof(int), typeof(TurbineBladePitchDialControl),
+        new FrameworkPropertyMetadata(1, OnSpeedChanged));
+
+    public static readonly DependencyProperty IsSimulationPausedProperty = DependencyProperty.Register(
+        nameof(IsSimulationPaused), typeof(bool), typeof(TurbineBladePitchDialControl),
+        new FrameworkPropertyMetadata(false, OnPausedChanged));
 
     public static readonly DependencyProperty PitchAngleDegProperty = DependencyProperty.Register(
         nameof(PitchAngleDeg), typeof(double), typeof(TurbineBladePitchDialControl),
@@ -295,7 +302,7 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, dt =>
-            !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false, smoothTimeSeconds: _tickTracker.ComputeSmoothTime(0.38, 0.22, 1.8)));
+            !IsCommsLoss && !IsSimulationPaused && _pitchChannel.Step(dt, isCircularAngle: false));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Unloaded += (_, _) =>
         {
@@ -305,6 +312,8 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     }
 
     public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
+    public int SimulationSpeedMultiplier { get => (int)GetValue(SimulationSpeedMultiplierProperty); set => SetValue(SimulationSpeedMultiplierProperty, value); }
+    public bool IsSimulationPaused { get => (bool)GetValue(IsSimulationPausedProperty); set => SetValue(IsSimulationPausedProperty, value); }
     public double PitchAngleDeg { get => (double)GetValue(PitchAngleDegProperty); set => SetValue(PitchAngleDegProperty, value); }
     public bool IsFeathered { get => (bool)GetValue(IsFeatheredProperty); set => SetValue(IsFeatheredProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
@@ -312,19 +321,34 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineBladePitchDialControl)d;
-        ctl._tickTracker.Reset();
         ctl._pitchChannel.Reset();
         ctl.InvalidateVisual();
+    }
+
+    private static void OnSpeedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineBladePitchDialControl)d;
+        ctl._pitchChannel.RescaleMaxRemainingDuration(LinearSlewChannel.ComputeTickIntervalSeconds(ctl.SimulationSpeedMultiplier));
+    }
+
+    private static void OnPausedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineBladePitchDialControl)d;
+        if (ctl.IsSimulationPaused) ctl._driver.Stop();
+        else if (!ctl.IsCommsLoss && ctl._pitchChannel.IsInitialized && Math.Abs(ctl._pitchChannel.SignedRemaining) > SmoothedChannel.DefaultLinearEpsilon)
+            ctl._driver.EnsureRunning();
     }
 
     private static void OnPitchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineBladePitchDialControl)d;
         bool shouldSnap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        if (!shouldSnap && ctl._pitchChannel.IsInitialized) ctl._tickTracker.RecordUpdate();
-        bool needsAnim = ctl._pitchChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: shouldSnap);
+        double next = (double)e.NewValue;
+        double absDelta = Math.Abs(ctl._pitchChannel.PeekSignedDelta(next, isCircularAngle: false));
+        double dur = LinearSlewChannel.ComputePitchSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
+        bool needsAnim = ctl._pitchChannel.SetTarget(next, dur, isCircularAngle: false, snapImmediately: shouldSnap);
         ctl.InvalidateVisual();
-        if (needsAnim) ctl._driver.EnsureRunning();
+        if (needsAnim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
     }
 
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

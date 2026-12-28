@@ -18,15 +18,22 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static readonly Brush WindPipDarkBrush = Freeze(Color.FromRgb(234, 179, 8));   // #EAB308
     private static readonly Brush WindPipLightBrush = Freeze(Color.FromRgb(202, 138, 4));  // #CA8A04
 
-    private SmoothedChannel _yawChannel;
-    private SmoothedChannel _windChannel;
-    private SmoothedChannel _cmdYawChannel;
-    private TickIntervalTracker _tickTracker;
+    private LinearSlewChannel _yawChannel;
+    private LinearSlewChannel _windChannel;
+    private LinearSlewChannel _cmdYawChannel;
     private readonly GaugeAnimationDriver _driver;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineYawCompassControl),
         new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
+    public static readonly DependencyProperty SimulationSpeedMultiplierProperty = DependencyProperty.Register(
+        nameof(SimulationSpeedMultiplier), typeof(int), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(1, OnSpeedChanged));
+
+    public static readonly DependencyProperty IsSimulationPausedProperty = DependencyProperty.Register(
+        nameof(IsSimulationPaused), typeof(bool), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(false, OnPausedChanged));
 
     public static readonly DependencyProperty YawAzimuthDegProperty = DependencyProperty.Register(
         nameof(YawAzimuthDeg), typeof(double), typeof(TurbineYawCompassControl),
@@ -75,33 +82,73 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         set => SetValue(UnitKeyProperty, value);
     }
 
+    public int SimulationSpeedMultiplier
+    {
+        get => (int)GetValue(SimulationSpeedMultiplierProperty);
+        set => SetValue(SimulationSpeedMultiplierProperty, value);
+    }
+
+    public bool IsSimulationPaused
+    {
+        get => (bool)GetValue(IsSimulationPausedProperty);
+        set => SetValue(IsSimulationPausedProperty, value);
+    }
+
     private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        ctl._tickTracker.Reset();
         ctl._yawChannel.Reset();
         ctl._windChannel.Reset();
         ctl._cmdYawChannel.Reset();
         ctl.InvalidateVisual();
     }
 
+    private static void OnSpeedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        double maxSec = LinearSlewChannel.ComputeTickIntervalSeconds(ctl.SimulationSpeedMultiplier);
+        ctl._yawChannel.RescaleMaxRemainingDuration(maxSec);
+        ctl._windChannel.RescaleMaxRemainingDuration(maxSec);
+        ctl._cmdYawChannel.RescaleMaxRemainingDuration(maxSec);
+    }
+
+    private static void OnPausedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        if (ctl.IsSimulationPaused) ctl._driver.Stop();
+        else if (!ctl.IsCommsLoss && (Math.Abs(ctl._yawChannel.SignedRemaining) > SmoothedChannel.DefaultAngleEpsilonDeg
+            || Math.Abs(ctl._windChannel.SignedRemaining) > SmoothedChannel.DefaultAngleEpsilonDeg
+            || (ctl._cmdYawChannel.IsInitialized && Math.Abs(ctl._cmdYawChannel.SignedRemaining) > SmoothedChannel.DefaultAngleEpsilonDeg)))
+            ctl._driver.EnsureRunning();
+    }
+
     private static void OnYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
         bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        if (!snap && ctl._yawChannel.IsInitialized) ctl._tickTracker.RecordUpdate();
-        bool anim = ctl._yawChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
+        double next = (double)e.NewValue;
+        int forcedDir = string.Equals(ctl.YawSystemState, "Untwist", StringComparison.OrdinalIgnoreCase)
+            && !ctl.IsUntwistRealigning
+            && Math.Abs(ctl.CableTwistTurns) >= 0.005
+            ? (ctl.CableTwistTurns >= 0.0 ? -1 : 1)
+            : 0;
+        double absDelta = Math.Abs(ctl._yawChannel.PeekSignedDelta(next, isCircularAngle: true, forcedDirection: forcedDir));
+        double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
+        bool anim = ctl._yawChannel.SetTarget(next, dur, isCircularAngle: true, snapImmediately: snap, forcedDirection: forcedDir);
         ctl.InvalidateVisual();
-        if (anim) ctl._driver.EnsureRunning();
+        if (anim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
     }
 
     private static void OnWindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
         bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        bool anim = ctl._windChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
+        double next = (double)e.NewValue;
+        double absDelta = Math.Abs(ctl._windChannel.PeekSignedDelta(next, isCircularAngle: true));
+        double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
+        bool anim = ctl._windChannel.SetTarget(next, dur, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
-        if (anim) ctl._driver.EnsureRunning();
+        if (anim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
     }
 
     private static void OnCmdYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -115,9 +162,11 @@ public sealed class TurbineYawCompassControl : FrameworkElement
             return;
         }
         bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
-        bool anim = ctl._cmdYawChannel.SetTarget(next.Value, isCircularAngle: true, snapImmediately: snap);
+        double absDelta = Math.Abs(ctl._cmdYawChannel.PeekSignedDelta(next.Value, isCircularAngle: true));
+        double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
+        bool anim = ctl._cmdYawChannel.SetTarget(next.Value, dur, isCircularAngle: true, snapImmediately: snap);
         ctl.InvalidateVisual();
-        if (anim) ctl._driver.EnsureRunning();
+        if (anim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
     }
 
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -129,11 +178,10 @@ public sealed class TurbineYawCompassControl : FrameworkElement
 
     private bool StepAnimation(double dtSeconds)
     {
-        if (IsCommsLoss) return false;
-        double smoothTime = _tickTracker.ComputeSmoothTime(0.55, 0.25, 3.8);
-        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
-        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
-        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: smoothTime);
+        if (IsCommsLoss || IsSimulationPaused) return false;
+        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true);
+        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true);
+        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true);
         return a || b || c;
     }
 

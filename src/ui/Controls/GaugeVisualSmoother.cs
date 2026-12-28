@@ -253,6 +253,171 @@ public struct SmoothedChannel
 }
 
 /// <summary>
+/// Pure speed-aware constant-rate slew channel (linear or circular 0..360°).
+/// Guarantees strictly monotonic travel with mathematically zero overshoot and zero rocking back
+/// across 1X..100X simulation speeds, plus optional forced unwind direction for cable untwist.
+/// </summary>
+public struct LinearSlewChannel
+{
+    public const double BaseTickIntervalSecondsAt1x = 10.0;
+    public const double YawSlewRateDegPerSecAt1x = 2.7;   // 27° / 10s
+    public const double PitchSlewRateDegPerSecAt1x = 4.5; // ~5.5s for initial 2° -> 26.7° spin-down step
+
+    private bool _initialized;
+    private double _current;
+    private double _target;
+    private double _signedRemaining;
+    private double _ratePerSec;
+
+    public bool IsInitialized => _initialized;
+    public double Current => _current;
+    public double Target => _target;
+    public double SignedRemaining => _signedRemaining;
+    public double RatePerSec => _ratePerSec;
+
+    public static double ComputeTickIntervalSeconds(int speedMultiplier)
+        => Math.Max(0.05, BaseTickIntervalSecondsAt1x / Math.Max(1, speedMultiplier));
+
+    public static double ComputeYawSlewDurationSeconds(double absDeltaDeg, int speedMultiplier)
+    {
+        int speed = Math.Max(1, speedMultiplier);
+        double tickSec = ComputeTickIntervalSeconds(speed);
+        return Math.Clamp(Math.Abs(absDeltaDeg) / (YawSlewRateDegPerSecAt1x * speed), Math.Min(0.05, tickSec), tickSec);
+    }
+
+    public static double ComputePitchSlewDurationSeconds(double absDeltaDeg, int speedMultiplier)
+    {
+        int speed = Math.Max(1, speedMultiplier);
+        double tickSec = ComputeTickIntervalSeconds(speed);
+        return Math.Clamp(Math.Abs(absDeltaDeg) / (PitchSlewRateDegPerSecAt1x * speed), Math.Min(0.05, tickSec), tickSec);
+    }
+
+    public static double ComputeRadialSlewDurationSeconds(int speedMultiplier)
+    {
+        double tickSec = ComputeTickIntervalSeconds(speedMultiplier);
+        return Math.Clamp(tickSec * 0.35, 0.05, 1.4);
+    }
+
+    public void Snap(double value, bool isCircularAngle = false)
+    {
+        double v = isCircularAngle ? SmoothedChannel.NormalizeAngle360(value) : value;
+        _initialized = true;
+        _current = v;
+        _target = v;
+        _signedRemaining = 0.0;
+        _ratePerSec = 0.0;
+    }
+
+    public void Reset()
+    {
+        _initialized = false;
+        _current = 0.0;
+        _target = 0.0;
+        _signedRemaining = 0.0;
+        _ratePerSec = 0.0;
+    }
+
+    /// <summary>
+    /// Computes the signed delta from the current value to the new value, honoring forced circular direction
+    /// when a large multi-tick coalesced untwist jump exceeds 120° so the compass never wraps backwards.
+    /// </summary>
+    public double PeekSignedDelta(double value, bool isCircularAngle = false, int forcedDirection = 0)
+    {
+        double v = isCircularAngle ? SmoothedChannel.NormalizeAngle360(value) : value;
+        if (!_initialized) return 0.0;
+        if (!isCircularAngle) return v - _current;
+        double delta = SmoothedChannel.ShortestAngleDelta(_current, v);
+        if (forcedDirection != 0 && Math.Sign(delta) != 0 && Math.Sign(delta) != forcedDirection && Math.Abs(delta) > 120.0)
+        {
+            delta += forcedDirection * 360.0;
+        }
+        return delta;
+    }
+
+    /// <summary>
+    /// Sets a new target moving linearly over durationSeconds. Returns true while animation frames are needed.
+    /// </summary>
+    public bool SetTarget(
+        double value,
+        double durationSeconds,
+        bool isCircularAngle = false,
+        bool snapImmediately = false,
+        int forcedDirection = 0)
+    {
+        double v = isCircularAngle ? SmoothedChannel.NormalizeAngle360(value) : value;
+        if (!_initialized || snapImmediately || durationSeconds <= 0.001)
+        {
+            Snap(v, isCircularAngle);
+            return false;
+        }
+
+        double eps = isCircularAngle ? SmoothedChannel.DefaultAngleEpsilonDeg : SmoothedChannel.DefaultLinearEpsilon;
+        double delta = PeekSignedDelta(v, isCircularAngle, forcedDirection);
+        if (Math.Abs(delta) <= eps)
+        {
+            Snap(v, isCircularAngle);
+            return false;
+        }
+
+        _target = v;
+        _signedRemaining = delta;
+        _ratePerSec = Math.Abs(delta) / Math.Max(0.02, durationSeconds);
+        return true;
+    }
+
+    /// <summary>
+    /// Accelerates an active glide when simulation speed increases mid-tick (e.g., 1X -> 100X)
+    /// so remaining travel completes within maxSeconds without lag or wrap-reversal.
+    /// </summary>
+    public void RescaleMaxRemainingDuration(double maxSeconds)
+    {
+        double absRem = Math.Abs(_signedRemaining);
+        if (!_initialized || absRem <= 0.0 || _ratePerSec <= 0.0)
+        {
+            return;
+        }
+        double clampedMax = Math.Max(0.02, maxSeconds);
+        if (absRem / _ratePerSec > clampedMax)
+        {
+            _ratePerSec = absRem / clampedMax;
+        }
+    }
+
+    /// <summary>
+    /// Advances monotonically toward Target with zero overshoot. Returns true while still moving.
+    /// </summary>
+    public bool Step(double dtSeconds, bool isCircularAngle = false)
+    {
+        if (!_initialized || _ratePerSec <= 0.0)
+        {
+            return false;
+        }
+
+        double absRem = Math.Abs(_signedRemaining);
+        double eps = isCircularAngle ? SmoothedChannel.DefaultAngleEpsilonDeg : SmoothedChannel.DefaultLinearEpsilon;
+        if (absRem <= eps)
+        {
+            Snap(_target, isCircularAngle);
+            return false;
+        }
+
+        double dt = Math.Clamp(dtSeconds, 0.0, 0.1);
+        double stepMag = _ratePerSec * dt;
+        if (stepMag >= absRem)
+        {
+            Snap(_target, isCircularAngle);
+            return false;
+        }
+
+        double signedStep = Math.Sign(_signedRemaining) * stepMag;
+        _signedRemaining -= signedStep;
+        double next = _current + signedStep;
+        _current = isCircularAngle ? SmoothedChannel.NormalizeAngle360(next) : next;
+        return Math.Abs(_signedRemaining) > eps;
+    }
+}
+
+/// <summary>
 /// Lazy VSync CompositionTarget.Rendering driver using Stopwatch high-resolution frame timing.
 /// Subscribes strictly while hosted in a visible presentation source and while the callback returns true;
 /// unsubscribes immediately when settled, hidden, unloaded, or in headless/off-screen test renders.

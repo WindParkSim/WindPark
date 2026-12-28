@@ -45,7 +45,7 @@ public sealed class PhysicalDelaysAndOperationalLogTests
         var tP1 = sP1.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, tP1.TransitionPhase);
         Assert.True(tP1.SafeTelemetry.RotorRpm > 0.0 && tP1.SafeTelemetry.RotorRpm < tRun.SafeTelemetry.RotorRpm);
-        Assert.True(tP1.SafeTelemetry.PitchAngleDeg > 35.0);
+        Assert.True(tP1.SafeTelemetry.PitchAngleDeg > tRun.SafeTelemetry.PitchAngleDeg + 15.0 && tP1.SafeTelemetry.PitchAngleDeg < 45.0);
         Assert.False(tP1.ParkedByOperator);
 
         // Step remaining spin-down ticks until safely parked with breaker open & holding brake engaged.
