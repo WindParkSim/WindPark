@@ -253,4 +253,18 @@ public sealed class TurbinePositionControlsTests
         Assert.Null(t0.TargetRotorHubAzimuthDeg);
         Assert.Equal(330.0, t0.SafeTelemetry.RotorHubAzimuthDeg, precision: 1);
     }
+
+    [Fact]
+    public void EffectiveRotorLockPinEngaged_AutoEngagesDuringUntwist_AndDisengagesAfter()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.5);
+        var u = world.TurbineFleet.Turbines[0] with { RotorLockPinEngaged = false, LotoLocked = false };
+
+        Assert.False(u.EffectiveRotorLockPinEngaged);
+        Assert.True((u with { TransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING }).EffectiveRotorLockPinEngaged);
+        Assert.True((u with { OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST }).EffectiveRotorLockPinEngaged);
+        Assert.False((u with { TransitionPhase = TurbineTransitionPhase.NONE, OperationalState = TurbineOperationalState.PITCH_TO_FEATHER }).EffectiveRotorLockPinEngaged);
+    }
 }

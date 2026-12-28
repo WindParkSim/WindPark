@@ -959,7 +959,11 @@ public sealed record TurbineUnitState(
     double? TargetRotorHubAzimuthDeg = null)
 {
     [JsonIgnore]
-    public bool EffectiveRotorLockPinEngaged => LotoLocked || RotorLockPinEngaged;
+    public bool EffectiveRotorLockPinEngaged =>
+        LotoLocked
+        || RotorLockPinEngaged
+        || TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
+        || OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST;
     public const int MaxCustomNameLength = 40;
     public const double YawSlewRateDegPerMin = 27.0;
 

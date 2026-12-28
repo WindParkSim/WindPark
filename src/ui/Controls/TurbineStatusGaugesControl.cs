@@ -218,8 +218,6 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
 public sealed class TurbineMiniYawCompassControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-    private static readonly Brush WindPipDark = Freeze(Color.FromRgb(234, 179, 8));
-    private static readonly Brush WindPipLight = Freeze(Color.FromRgb(202, 138, 4));
 
     private SmoothedChannel _yawChannel;
     private SmoothedChannel _windChannel;
@@ -357,7 +355,6 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         if (w < 20 || h < 20) return;
 
         var p = ScadaThemeManager.CurrentPalette;
-        Brush windPip = ScadaThemeManager.IsLightMode ? WindPipLight : WindPipDark;
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         double scale = Math.Min(w / 116.0, h / 76.0);
@@ -369,7 +366,7 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
 
         const double cx = 58.0;
         const double cy = 43.0;
-        const double r = 24.0;
+        const double r = 26.5;
 
         dc.DrawEllipse(null, TurbineMiniRadialGaugeControl.MakePen(p.BorderMajor, 1.2), new Point(cx, cy), r, r);
         TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "N", cx, cy - r + 6.5, ConsolasBold, 7.0, IsCommsLoss ? p.TextMuted : p.TextHdr, dpi);
@@ -403,21 +400,13 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
             dc.Pop();
         }
 
-        // Wind outer yellow arrow with clear radial tail stem
-        dc.PushTransform(new TranslateTransform(cx, cy));
-        dc.PushTransform(new RotateTransform(drawWind));
-        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(windPip, 1.6), new Point(0, -(r + 8.5)), new Point(0, -(r + 4.0)));
-        TurbineMiniRadialGaugeControl.DrawTriangle(dc, windPip, null, new Point(0, -(r + 0.5)), new Point(-3.6, -(r + 5.0)), new Point(3.6, -(r + 5.0)));
-        dc.Pop();
-        dc.Pop();
-
-        // Commanded yaw inner blue arrow with clear radial tail stem
+        // Commanded yaw inner blue arrow with clear radial tail stem (strictly inside rim)
         if (drawCmd.HasValue)
         {
             dc.PushTransform(new TranslateTransform(cx, cy));
             dc.PushTransform(new RotateTransform(drawCmd.Value));
-            dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentSteel, 1.5), new Point(0, -(r + 2.5)), new Point(0, -(r - 1.5)));
-            TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentSteel, null, new Point(0, -(r - 5.8)), new Point(-3.0, -(r - 1.5)), new Point(3.0, -(r - 1.5)));
+            dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentSteel, 1.5), new Point(0, -(r - 0.5)), new Point(0, -(r - 3.5)));
+            TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentSteel, null, new Point(0, -(r - 7.5)), new Point(-3.0, -(r - 3.5)), new Point(3.0, -(r - 3.5)));
             dc.Pop();
             dc.Pop();
         }
@@ -428,7 +417,7 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         {
             bool clockwise = turnDir > 0;
             double s = clockwise ? 1.0 : -1.0;
-            const double ar = 17.5;
+            const double ar = 19.0;
             static Point ArcPt(double deg, double radius)
             {
                 double rad = deg * Math.PI / 180.0;
@@ -463,25 +452,23 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         var body = new StreamGeometry();
         using (var ctx = body.Open())
         {
-            ctx.BeginFigure(new Point(-4.2, -12.5), true, true);
-            ctx.LineTo(new Point(4.2, -12.5), true, false);
-            ctx.LineTo(new Point(3.0, 6.6), true, false);
-            ctx.LineTo(new Point(-3.0, 6.6), true, false);
+            ctx.BeginFigure(new Point(-4.5, -13.5), true, true);
+            ctx.LineTo(new Point(4.5, -13.5), true, false);
+            ctx.LineTo(new Point(3.2, 7.0), true, false);
+            ctx.LineTo(new Point(-3.2, 7.0), true, false);
         }
         body.Freeze();
         dc.DrawGeometry(p.AccentNomBg, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.3), body);
-        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 2.2), new Point(-12.0, -12.5), new Point(12.0, -12.5));
-        TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentNominal, null, new Point(0, -17.6), new Point(-2.9, -12.5), new Point(2.9, -12.5));
+        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 2.3), new Point(-13.0, -13.5), new Point(13.0, -13.5));
+        TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentNominal, null, new Point(0, -18.8), new Point(-3.0, -13.5), new Point(3.0, -13.5));
         dc.Pop();
         dc.Pop();
 
-        dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.15), new Point(cx, cy), 2.4, 2.4);
+        dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.15), new Point(cx, cy), 2.5, 2.5);
 
         dc.Pop();
         dc.Pop();
     }
-
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 }
 
 public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
