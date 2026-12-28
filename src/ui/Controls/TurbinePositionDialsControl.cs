@@ -15,9 +15,25 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
+    private SmoothedChannel _azimuthChannel;
+    private readonly GaugeAnimationDriver _driver;
+    private bool _snapNext;
+
+    public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
+        nameof(UnitKey), typeof(string), typeof(TurbineRotorHubDialControl),
+        new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
     public static readonly DependencyProperty HubAzimuthDegProperty = DependencyProperty.Register(
         nameof(HubAzimuthDeg), typeof(double), typeof(TurbineRotorHubDialControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnTargetChanged));
+
+    public static readonly DependencyProperty RotorRpmProperty = DependencyProperty.Register(
+        nameof(RotorRpm), typeof(double), typeof(TurbineRotorHubDialControl),
+        new FrameworkPropertyMetadata(0.0, OnSpinStateChanged));
+
+    public static readonly DependencyProperty IsSimulationPausedProperty = DependencyProperty.Register(
+        nameof(IsSimulationPaused), typeof(bool), typeof(TurbineRotorHubDialControl),
+        new FrameworkPropertyMetadata(false, OnSpinStateChanged));
 
     public static readonly DependencyProperty IsLockPinEngagedProperty = DependencyProperty.Register(
         nameof(IsLockPinEngaged), typeof(bool), typeof(TurbineRotorHubDialControl),
@@ -25,19 +41,122 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineRotorHubDialControl),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, OnCommsLossChanged));
 
     public TurbineRotorHubDialControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        _driver = new GaugeAnimationDriver(this, StepAnimation);
+        Loaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            UpdateDriver();
+        };
+        Unloaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _driver.Stop();
+        };
     }
 
+    public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
     public double HubAzimuthDeg { get => (double)GetValue(HubAzimuthDegProperty); set => SetValue(HubAzimuthDegProperty, value); }
+    public double RotorRpm { get => (double)GetValue(RotorRpmProperty); set => SetValue(RotorRpmProperty, value); }
+    public bool IsSimulationPaused { get => (bool)GetValue(IsSimulationPausedProperty); set => SetValue(IsSimulationPausedProperty, value); }
     public bool IsLockPinEngaged { get => (bool)GetValue(IsLockPinEngagedProperty); set => SetValue(IsLockPinEngagedProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineRotorHubDialControl)d;
+        ctl._snapNext = true;
+        ctl._azimuthChannel.Snap(ctl.HubAzimuthDeg, isCircularAngle: true);
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineRotorHubDialControl)d;
+        double nextVal = (double)e.NewValue;
+        bool shouldSnap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
+        ctl._snapNext = false;
+
+        if (ctl.RotorRpm > 0.05 && !shouldSnap)
+        {
+            // While continuously spinning, keep the visual rotor turning smoothly without jumping back to discrete ticks.
+            ctl.UpdateDriver();
+            return;
+        }
+
+        bool needsAnim = ctl._azimuthChannel.SetTarget(nextVal, isCircularAngle: true, snapImmediately: shouldSnap);
+        ctl.InvalidateVisual();
+        if (needsAnim) ctl._driver.EnsureRunning();
+        else ctl.UpdateDriver();
+    }
+
+    private static void OnSpinStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineRotorHubDialControl)d;
+        ctl.UpdateDriver();
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineRotorHubDialControl)d;
+        if (ctl.IsCommsLoss)
+        {
+            ctl._driver.Stop();
+        }
+        else
+        {
+            ctl.UpdateDriver();
+        }
+        ctl.InvalidateVisual();
+    }
+
+    private void UpdateDriver()
+    {
+        if (IsCommsLoss || IsSimulationPaused || !_driver.CanAnimate)
+        {
+            _driver.Stop();
+            return;
+        }
+
+        if (RotorRpm > 0.05)
+        {
+            if (!_azimuthChannel.IsInitialized)
+            {
+                _azimuthChannel.Snap(HubAzimuthDeg, isCircularAngle: true);
+            }
+            _driver.EnsureRunning();
+            return;
+        }
+
+        if (_azimuthChannel.IsInitialized && Math.Abs(SmoothedChannel.ShortestAngleDelta(_azimuthChannel.Current, _azimuthChannel.Target)) > SmoothedChannel.DefaultAngleEpsilonDeg)
+        {
+            _driver.EnsureRunning();
+        }
+    }
+
+    private bool StepAnimation(double dtSeconds)
+    {
+        if (IsCommsLoss || IsSimulationPaused)
+        {
+            return false;
+        }
+
+        if (RotorRpm > 0.05)
+        {
+            double degPerSec = Math.Min(RotorRpm * 6.0, 180.0);
+            double nextAz = SmoothedChannel.NormalizeAngle360(_azimuthChannel.Current + (degPerSec * dtSeconds));
+            _azimuthChannel.Snap(nextAz, isCircularAngle: true);
+            return true;
+        }
+
+        return _azimuthChannel.Step(dtSeconds, isCircularAngle: true);
+    }
 
     private void OnThemeChanged(UiThemeMode _)
     {
@@ -98,9 +217,13 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
                 (240.0, "B3", p.TextPrimary, 3.6)
             ];
 
+            double displayHubAz = _azimuthChannel.IsInitialized && _driver.CanAnimate
+                ? _azimuthChannel.Current
+                : HubAzimuthDeg;
+
             foreach (var b in blades)
             {
-                double ang = ((HubAzimuthDeg + b.Off) % 360.0 + 360.0) % 360.0;
+                double ang = ((displayHubAz + b.Off) % 360.0 + 360.0) % 360.0;
                 double rad = ang * Math.PI / 180.0;
                 double lx = cx + (36.0 * Math.Sin(rad)) + (b.Off == 0.0 && Math.Abs(Math.Sin(rad)) < 0.2 ? 12.0 : 0.0);
                 double ly = cy - (36.0 * Math.Cos(rad));
@@ -138,9 +261,17 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
+    private SmoothedChannel _pitchChannel;
+    private readonly GaugeAnimationDriver _driver;
+    private bool _snapNext;
+
+    public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
+        nameof(UnitKey), typeof(string), typeof(TurbineBladePitchDialControl),
+        new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
     public static readonly DependencyProperty PitchAngleDegProperty = DependencyProperty.Register(
         nameof(PitchAngleDeg), typeof(double), typeof(TurbineBladePitchDialControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnPitchChanged));
 
     public static readonly DependencyProperty IsFeatheredProperty = DependencyProperty.Register(
         nameof(IsFeathered), typeof(bool), typeof(TurbineBladePitchDialControl),
@@ -148,19 +279,50 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineBladePitchDialControl),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, OnCommsLossChanged));
 
     public TurbineBladePitchDialControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
+        _driver = new GaugeAnimationDriver(this, dt => !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Unloaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _driver.Stop();
+        };
     }
 
+    public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
     public double PitchAngleDeg { get => (double)GetValue(PitchAngleDegProperty); set => SetValue(PitchAngleDegProperty, value); }
     public bool IsFeathered { get => (bool)GetValue(IsFeatheredProperty); set => SetValue(IsFeatheredProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineBladePitchDialControl)d;
+        ctl._snapNext = true;
+        ctl._pitchChannel.Snap(ctl.PitchAngleDeg, isCircularAngle: false);
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnPitchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineBladePitchDialControl)d;
+        bool shouldSnap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        ctl._snapNext = false;
+        bool needsAnim = ctl._pitchChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: shouldSnap);
+        ctl.InvalidateVisual();
+        if (needsAnim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineBladePitchDialControl)d;
+        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        ctl.InvalidateVisual();
+    }
 
     private void OnThemeChanged(UiThemeMode _)
     {
@@ -243,7 +405,7 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
         }
         else
         {
-            double deg = Math.Clamp(PitchAngleDeg, 0.0, 90.0);
+            double deg = Math.Clamp(_pitchChannel.IsInitialized && _driver.CanAnimate ? _pitchChannel.Current : PitchAngleDeg, 0.0, 90.0);
             double aRad = (-90.0 - deg) * Math.PI / 180.0;
             Point endPt = new(px + r * Math.Cos(aRad), py + r * Math.Sin(aRad));
 

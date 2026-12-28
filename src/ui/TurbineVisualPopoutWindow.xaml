@@ -172,12 +172,12 @@
                     <Border x:Name="WP_TURBINE_POPOUT_UNIT_TAG"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"
-                            Margin="12,10,0,0"
+                            Margin="14,10,0,0"
                             Padding="0"
                             Background="Transparent"
                             IsHitTestVisible="False"
                             Visibility="Collapsed">
-                        <TextBlock FontFamily="Consolas" FontSize="11.5" FontWeight="Bold">
+                        <TextBlock FontSize="13" FontWeight="Bold">
                             <Run x:Name="WP_TURBINE_POPOUT_TAG_PREFIX" Foreground="{DynamicResource ScadaSteelAccentBrush}" Text="TURBINE TUR-001 // " /><Run x:Name="WP_TURBINE_POPOUT_TAG_NAME" Foreground="{DynamicResource ScadaTextBrush}" Text="MODEL" />
                         </TextBlock>
                     </Border>

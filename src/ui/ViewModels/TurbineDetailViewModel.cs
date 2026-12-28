@@ -460,6 +460,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
+        _session.PlaybackStateChanged += OnPlaybackStateChanged;
         InitializeTabViews();
         InitializeBl166Commands();
 
@@ -741,12 +742,30 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private volatile bool _cleanedUp;
 
+    public bool IsSimulationPaused => _session.IsPaused;
+
     public void Cleanup()
     {
         _cleanedUp = true;
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
+        _session.PlaybackStateChanged -= OnPlaybackStateChanged;
         _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        if (_cleanedUp) return;
+        var disp = _ownerDispatcher;
+        if (disp is not null && !disp.CheckAccess())
+        {
+            disp.BeginInvoke(() =>
+            {
+                if (!_cleanedUp) OnPropertyChanged(nameof(IsSimulationPaused));
+            });
+            return;
+        }
+        OnPropertyChanged(nameof(IsSimulationPaused));
     }
 
     private void OnActionButtonStatesChanged()

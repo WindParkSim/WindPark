@@ -915,16 +915,6 @@
   .pos-kv .kv-row { padding: 1.5px 0; font-size: 9.5px; }
 
   /* Position tab semantic domain column labels */
-  .pos-col-hdr {
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.55px;
-    text-transform: uppercase;
-    color: var(--secondary);
-    padding: 1px 2px 2px;
-    border-bottom: 1px solid var(--border-minor);
-  }
-
   /* Compact square instrument gauges in Status Readout rail (BL-166 Rev 8 — full-bleed zoomed SVG) */
   .sq-gauge-grid {
     display: grid;
@@ -5563,7 +5553,6 @@ function renderGaugeRail(m, sc) {
   document.getElementById("gaugeRail").innerHTML = `
     <div class="rail-title-row">
       <span class="card-header" style="font-size:10.5px;">STATUS READOUT</span>
-      <span class="mono" style="font-size:8.5px;color:var(--muted);">PINNED</span>
     </div>
 
     <div class="gauge-tile">
@@ -5903,8 +5892,6 @@ function renderSubpage(m, sc) {
       <div class="grid-2" style="align-items:stretch;">
         <!-- LEFT PANEL — YAW (Azimuth, Steering, Brake & Drive) -->
         <div style="display:flex;flex-direction:column;gap:7px;">
-          <div class="pos-col-hdr">YAW — AZIMUTH, STEERING &amp; DRIVE</div>
-
           <div class="card" style="padding:7px 10px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
             <div class="card-head-row" style="margin-bottom:5px;">
               <div style="display:flex;align-items:center;gap:6px;">
@@ -5975,8 +5962,6 @@ function renderSubpage(m, sc) {
 
         <!-- RIGHT PANEL — ROTOR & BLADE PITCH -->
         <div style="display:flex;flex-direction:column;gap:7px;">
-          <div class="pos-col-hdr">ROTOR &amp; BLADE PITCH — HUB, BRAKE &amp; ACTUATORS</div>
-
           <div class="card" style="padding:8px 10px;">
             <div class="card-head-row" style="margin-bottom:6px;">
               <span class="card-header" style="font-size:10.5px;">ROTOR ORIENTATION, BRAKE &amp; LOCK PIN</span>

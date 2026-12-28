@@ -15,9 +15,17 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
+    private SmoothedChannel _valChannel;
+    private readonly GaugeAnimationDriver _driver;
+    private bool _snapNext;
+
+    public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
+        nameof(UnitKey), typeof(string), typeof(TurbineMiniRadialGaugeControl),
+        new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
         nameof(Value), typeof(double), typeof(TurbineMiniRadialGaugeControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnValueChanged));
 
     public static readonly DependencyProperty MaxValueProperty = DependencyProperty.Register(
         nameof(MaxValue), typeof(double), typeof(TurbineMiniRadialGaugeControl),
@@ -37,22 +45,53 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineMiniRadialGaugeControl),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, OnCommsLossChanged));
 
     public TurbineMiniRadialGaugeControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
+        _driver = new GaugeAnimationDriver(this, dt => !IsCommsLoss && _valChannel.Step(dt, isCircularAngle: false));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Unloaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _driver.Stop();
+        };
     }
 
+    public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
     public double MaxValue { get => (double)GetValue(MaxValueProperty); set => SetValue(MaxValueProperty, value); }
     public double? CutInValue { get => (double?)GetValue(CutInValueProperty); set => SetValue(CutInValueProperty, value); }
     public double? RatedValue { get => (double?)GetValue(RatedValueProperty); set => SetValue(RatedValueProperty, value); }
     public double? CutOutValue { get => (double?)GetValue(CutOutValueProperty); set => SetValue(CutOutValueProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniRadialGaugeControl)d;
+        ctl._snapNext = true;
+        ctl._valChannel.Snap(ctl.Value, isCircularAngle: false);
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniRadialGaugeControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        ctl._snapNext = false;
+        bool anim = ctl._valChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniRadialGaugeControl)d;
+        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        ctl.InvalidateVisual();
+    }
 
     private void OnThemeChanged(UiThemeMode _)
     {
@@ -112,7 +151,8 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
         }
 
         double maxV = Math.Max(0.001, MaxValue);
-        double ratio = Math.Clamp(Value / maxV, 0.0, 1.0);
+        double shownVal = _valChannel.IsInitialized && _driver.CanAnimate ? _valChannel.Current : Value;
+        double ratio = Math.Clamp(shownVal / maxV, 0.0, 1.0);
         double valDeg = startDeg + (ratio * sweepDeg);
 
         var minorTickPen = MakePen(p.TextMuted, 0.8);
@@ -180,34 +220,112 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private static readonly Brush WindPipDark = Freeze(Color.FromRgb(234, 179, 8));
     private static readonly Brush WindPipLight = Freeze(Color.FromRgb(202, 138, 4));
 
+    private SmoothedChannel _yawChannel;
+    private SmoothedChannel _windChannel;
+    private SmoothedChannel _cmdYawChannel;
+    private readonly GaugeAnimationDriver _driver;
+    private bool _snapNext;
+
+    public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
+        nameof(UnitKey), typeof(string), typeof(TurbineMiniYawCompassControl),
+        new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
     public static readonly DependencyProperty YawAzimuthDegProperty = DependencyProperty.Register(
         nameof(YawAzimuthDeg), typeof(double), typeof(TurbineMiniYawCompassControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnYawChanged));
 
     public static readonly DependencyProperty WindDirectionDegProperty = DependencyProperty.Register(
         nameof(WindDirectionDeg), typeof(double), typeof(TurbineMiniYawCompassControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnWindChanged));
 
     public static readonly DependencyProperty CommandedYawDegProperty = DependencyProperty.Register(
         nameof(CommandedYawDeg), typeof(double?), typeof(TurbineMiniYawCompassControl),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, OnCmdYawChanged));
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineMiniYawCompassControl),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, OnCommsLossChanged));
 
     public TurbineMiniYawCompassControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
+        _driver = new GaugeAnimationDriver(this, StepAnimation);
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Unloaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _driver.Stop();
+        };
     }
 
+    public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
     public double YawAzimuthDeg { get => (double)GetValue(YawAzimuthDegProperty); set => SetValue(YawAzimuthDegProperty, value); }
     public double WindDirectionDeg { get => (double)GetValue(WindDirectionDegProperty); set => SetValue(WindDirectionDegProperty, value); }
     public double? CommandedYawDeg { get => (double?)GetValue(CommandedYawDegProperty); set => SetValue(CommandedYawDegProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniYawCompassControl)d;
+        ctl._snapNext = true;
+        ctl._yawChannel.Snap(ctl.YawAzimuthDeg, isCircularAngle: true);
+        ctl._windChannel.Snap(ctl.WindDirectionDeg, isCircularAngle: true);
+        if (ctl.CommandedYawDeg.HasValue) ctl._cmdYawChannel.Snap(ctl.CommandedYawDeg.Value, isCircularAngle: true);
+        else ctl._cmdYawChannel.Reset();
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniYawCompassControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool anim = ctl._yawChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnWindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniYawCompassControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        ctl._snapNext = false;
+        bool anim = ctl._windChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCmdYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniYawCompassControl)d;
+        double? next = (double?)e.NewValue;
+        if (!next.HasValue)
+        {
+            ctl._cmdYawChannel.Reset();
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool anim = ctl._cmdYawChannel.SetTarget(next.Value, isCircularAngle: true, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniYawCompassControl)d;
+        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        ctl.InvalidateVisual();
+    }
+
+    private bool StepAnimation(double dtSeconds)
+    {
+        if (IsCommsLoss) return false;
+        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true);
+        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true);
+        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true);
+        return a || b || c;
+    }
 
     private void OnThemeChanged(UiThemeMode _)
     {
@@ -234,11 +352,11 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         dc.PushTransform(new ScaleTransform(scale, scale));
 
         const double cx = 58.0;
-        const double cy = 40.0;
-        const double r = 23.5;
+        const double cy = 41.0;
+        const double r = 27.5;
 
         dc.DrawEllipse(null, TurbineMiniRadialGaugeControl.MakePen(p.BorderMajor, 1.2), new Point(cx, cy), r, r);
-        TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "N", cx, cy - r + 6.5, ConsolasBold, 6.8, IsCommsLoss ? p.TextMuted : p.TextHdr, dpi);
+        TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "N", cx, cy - r + 6.5, ConsolasBold, 7.2, IsCommsLoss ? p.TextMuted : p.TextHdr, dpi);
 
         if (IsCommsLoss)
         {
@@ -247,9 +365,15 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
             return;
         }
 
+        double drawYaw = _yawChannel.IsInitialized && _driver.CanAnimate ? _yawChannel.Current : YawAzimuthDeg;
+        double drawWind = _windChannel.IsInitialized && _driver.CanAnimate ? _windChannel.Current : WindDirectionDeg;
+        double? drawCmd = CommandedYawDeg.HasValue
+            ? (_cmdYawChannel.IsInitialized && _driver.CanAnimate ? _cmdYawChannel.Current : CommandedYawDeg.Value)
+            : null;
+
         var gridPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderGrid, 0.7);
-        dc.DrawLine(gridPen, new Point(cx, cy - r + 10.5), new Point(cx, cy + r - 4.5));
-        dc.DrawLine(gridPen, new Point(cx - r + 4.5, cy), new Point(cx + r - 4.5, cy));
+        dc.DrawLine(gridPen, new Point(cx, cy - r + 11.0), new Point(cx, cy + r - 5.0));
+        dc.DrawLine(gridPen, new Point(cx - r + 5.0, cy), new Point(cx + r - 5.0, cy));
 
         var cardPen = TurbineMiniRadialGaugeControl.MakePen(p.TextSecondary, 1.2);
         var tickPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 0.8);
@@ -258,47 +382,47 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
             bool isCard = deg % 90 == 0;
             dc.PushTransform(new TranslateTransform(cx, cy));
             dc.PushTransform(new RotateTransform(deg));
-            dc.DrawLine(isCard ? cardPen : tickPen, new Point(0, -r), new Point(0, -(r - (isCard ? 4.2 : 2.5))));
+            dc.DrawLine(isCard ? cardPen : tickPen, new Point(0, -r), new Point(0, -(r - (isCard ? 4.8 : 2.8))));
             dc.Pop();
             dc.Pop();
         }
 
-        // Wind outer yellow pip
+        // Wind outer yellow pip (full mockup scale)
         dc.PushTransform(new TranslateTransform(cx, cy));
-        dc.PushTransform(new RotateTransform(WindDirectionDeg));
-        TurbineMiniRadialGaugeControl.DrawTriangle(dc, windPip, null, new Point(0, -(r + 0.5)), new Point(-3.8, -(r + 6.2)), new Point(3.8, -(r + 6.2)));
+        dc.PushTransform(new RotateTransform(drawWind));
+        TurbineMiniRadialGaugeControl.DrawTriangle(dc, windPip, null, new Point(0, -(r + 0.5)), new Point(-4.2, -(r + 6.5)), new Point(4.2, -(r + 6.5)));
         dc.Pop();
         dc.Pop();
 
-        // Commanded yaw inner blue pip
-        if (CommandedYawDeg.HasValue)
+        // Commanded yaw inner blue pip (full mockup scale)
+        if (drawCmd.HasValue)
         {
             dc.PushTransform(new TranslateTransform(cx, cy));
-            dc.PushTransform(new RotateTransform(CommandedYawDeg.Value));
-            TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentSteel, null, new Point(0, -(r - 4.5)), new Point(-3.0, -(r - 0.5)), new Point(3.0, -(r - 0.5)));
+            dc.PushTransform(new RotateTransform(drawCmd.Value));
+            TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentSteel, null, new Point(0, -(r - 5.0)), new Point(-3.3, -(r - 0.5)), new Point(3.3, -(r - 0.5)));
             dc.Pop();
             dc.Pop();
         }
 
-        // Nacelle green arrow
+        // Nacelle green arrow (full mockup scale)
         dc.PushTransform(new TranslateTransform(cx, cy));
-        dc.PushTransform(new RotateTransform(YawAzimuthDeg));
+        dc.PushTransform(new RotateTransform(drawYaw));
         var body = new StreamGeometry();
         using (var ctx = body.Open())
         {
-            ctx.BeginFigure(new Point(-4.0, -12.0), true, true);
-            ctx.LineTo(new Point(4.0, -12.0), true, false);
-            ctx.LineTo(new Point(2.8, 6.2), true, false);
-            ctx.LineTo(new Point(-2.8, 6.2), true, false);
+            ctx.BeginFigure(new Point(-4.6, -14.0), true, true);
+            ctx.LineTo(new Point(4.6, -14.0), true, false);
+            ctx.LineTo(new Point(3.3, 7.2), true, false);
+            ctx.LineTo(new Point(-3.3, 7.2), true, false);
         }
         body.Freeze();
-        dc.DrawGeometry(p.AccentNomBg, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.3), body);
-        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 2.2), new Point(-11.5, -12.0), new Point(11.5, -12.0));
-        TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentNominal, null, new Point(0, -16.8), new Point(-2.8, -12.0), new Point(2.8, -12.0));
+        dc.DrawGeometry(p.AccentNomBg, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.35), body);
+        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 2.4), new Point(-13.5, -14.0), new Point(13.5, -14.0));
+        TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.AccentNominal, null, new Point(0, -19.5), new Point(-3.1, -14.0), new Point(3.1, -14.0));
         dc.Pop();
         dc.Pop();
 
-        dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.15), new Point(cx, cy), 2.3, 2.3);
+        dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.AccentNominal, 1.2), new Point(cx, cy), 2.6, 2.6);
 
         dc.Pop();
         dc.Pop();
@@ -312,9 +436,17 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
+    private SmoothedChannel _pitchChannel;
+    private readonly GaugeAnimationDriver _driver;
+    private bool _snapNext;
+
+    public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
+        nameof(UnitKey), typeof(string), typeof(TurbineMiniPitchGaugeControl),
+        new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
     public static readonly DependencyProperty PitchAngleDegProperty = DependencyProperty.Register(
         nameof(PitchAngleDeg), typeof(double), typeof(TurbineMiniPitchGaugeControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnPitchChanged));
 
     public static readonly DependencyProperty IsFeatheredProperty = DependencyProperty.Register(
         nameof(IsFeathered), typeof(bool), typeof(TurbineMiniPitchGaugeControl),
@@ -322,19 +454,50 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineMiniPitchGaugeControl),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, OnCommsLossChanged));
 
     public TurbineMiniPitchGaugeControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
+        _driver = new GaugeAnimationDriver(this, dt => !IsCommsLoss && _pitchChannel.Step(dt, isCircularAngle: false));
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Unloaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _driver.Stop();
+        };
     }
 
+    public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
     public double PitchAngleDeg { get => (double)GetValue(PitchAngleDegProperty); set => SetValue(PitchAngleDegProperty, value); }
     public bool IsFeathered { get => (bool)GetValue(IsFeatheredProperty); set => SetValue(IsFeatheredProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
+
+    private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniPitchGaugeControl)d;
+        ctl._snapNext = true;
+        ctl._pitchChannel.Snap(ctl.PitchAngleDeg, isCircularAngle: false);
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnPitchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniPitchGaugeControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        ctl._snapNext = false;
+        bool anim = ctl._pitchChannel.SetTarget((double)e.NewValue, isCircularAngle: false, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineMiniPitchGaugeControl)d;
+        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        ctl.InvalidateVisual();
+    }
 
     private void OnThemeChanged(UiThemeMode _)
     {
@@ -391,7 +554,7 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
         }
         dc.Pop();
 
-        double deg = Math.Clamp(PitchAngleDeg, 0.0, 90.0);
+        double deg = Math.Clamp(_pitchChannel.IsInitialized && _driver.CanAnimate ? _pitchChannel.Current : PitchAngleDeg, 0.0, 90.0);
         double aRad = (-90.0 - deg) * Math.PI / 180.0;
         Point endPt = new(px + r * Math.Cos(aRad), py + r * Math.Sin(aRad));
         Brush strokeCol = IsFeathered ? p.AccentWarn : p.AccentSteel;

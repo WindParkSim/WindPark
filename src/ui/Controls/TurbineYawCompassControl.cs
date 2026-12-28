@@ -18,17 +18,27 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static readonly Brush WindPipDarkBrush = Freeze(Color.FromRgb(234, 179, 8));   // #EAB308
     private static readonly Brush WindPipLightBrush = Freeze(Color.FromRgb(202, 138, 4));  // #CA8A04
 
+    private SmoothedChannel _yawChannel;
+    private SmoothedChannel _windChannel;
+    private SmoothedChannel _cmdYawChannel;
+    private readonly GaugeAnimationDriver _driver;
+    private bool _snapNext;
+
+    public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
+        nameof(UnitKey), typeof(string), typeof(TurbineYawCompassControl),
+        new FrameworkPropertyMetadata(null, OnUnitKeyChanged));
+
     public static readonly DependencyProperty YawAzimuthDegProperty = DependencyProperty.Register(
         nameof(YawAzimuthDeg), typeof(double), typeof(TurbineYawCompassControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnYawChanged));
 
     public static readonly DependencyProperty WindDirectionDegProperty = DependencyProperty.Register(
         nameof(WindDirectionDeg), typeof(double), typeof(TurbineYawCompassControl),
-        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(0.0, OnWindChanged));
 
     public static readonly DependencyProperty CommandedYawDegProperty = DependencyProperty.Register(
         nameof(CommandedYawDeg), typeof(double?), typeof(TurbineYawCompassControl),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, OnCmdYawChanged));
 
     public static readonly DependencyProperty YawSystemStateProperty = DependencyProperty.Register(
         nameof(YawSystemState), typeof(string), typeof(TurbineYawCompassControl),
@@ -40,14 +50,87 @@ public sealed class TurbineYawCompassControl : FrameworkElement
 
     public static readonly DependencyProperty IsCommsLossProperty = DependencyProperty.Register(
         nameof(IsCommsLoss), typeof(bool), typeof(TurbineYawCompassControl),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(false, OnCommsLossChanged));
 
     public TurbineYawCompassControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
+        _driver = new GaugeAnimationDriver(this, StepAnimation);
         Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Unloaded += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _driver.Stop();
+        };
+    }
+
+    public string? UnitKey
+    {
+        get => (string?)GetValue(UnitKeyProperty);
+        set => SetValue(UnitKeyProperty, value);
+    }
+
+    private static void OnUnitKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        ctl._snapNext = true;
+        ctl._yawChannel.Snap(ctl.YawAzimuthDeg, isCircularAngle: true);
+        ctl._windChannel.Snap(ctl.WindDirectionDeg, isCircularAngle: true);
+        if (ctl.CommandedYawDeg.HasValue) ctl._cmdYawChannel.Snap(ctl.CommandedYawDeg.Value, isCircularAngle: true);
+        else ctl._cmdYawChannel.Reset();
+        ctl.InvalidateVisual();
+    }
+
+    private static void OnYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool anim = ctl._yawChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnWindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        ctl._snapNext = false;
+        bool anim = ctl._windChannel.SetTarget((double)e.NewValue, isCircularAngle: true, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCmdYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        double? next = (double?)e.NewValue;
+        if (!next.HasValue)
+        {
+            ctl._cmdYawChannel.Reset();
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = ctl._snapNext || !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool anim = ctl._cmdYawChannel.SetTarget(next.Value, isCircularAngle: true, snapImmediately: snap);
+        ctl.InvalidateVisual();
+        if (anim) ctl._driver.EnsureRunning();
+    }
+
+    private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var ctl = (TurbineYawCompassControl)d;
+        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        ctl.InvalidateVisual();
+    }
+
+    private bool StepAnimation(double dtSeconds)
+    {
+        if (IsCommsLoss) return false;
+        bool a = _yawChannel.Step(dtSeconds, isCircularAngle: true);
+        bool b = _windChannel.Step(dtSeconds, isCircularAngle: true);
+        bool c = _cmdYawChannel.IsInitialized && _cmdYawChannel.Step(dtSeconds, isCircularAngle: true);
+        return a || b || c;
     }
 
     public double YawAzimuthDeg
@@ -174,24 +257,30 @@ public sealed class TurbineYawCompassControl : FrameworkElement
             return;
         }
 
+        double drawYaw = _yawChannel.IsInitialized && _driver.CanAnimate ? _yawChannel.Current : YawAzimuthDeg;
+        double drawWind = _windChannel.IsInitialized && _driver.CanAnimate ? _windChannel.Current : WindDirectionDeg;
+        double? drawCmd = CommandedYawDeg.HasValue
+            ? (_cmdYawChannel.IsInitialized && _driver.CanAnimate ? _cmdYawChannel.Current : CommandedYawDeg.Value)
+            : null;
+
         // 1) Outer wind direction arrow pip pointing INWARD — Yellow
-        DrawWindPip(dc, cx, cy, r, WindDirectionDeg, windPipBrush);
+        DrawWindPip(dc, cx, cy, r, drawWind, windPipBrush);
 
         // 2) Inner commanded yaw position arrow pip — Blue (only when commanded target exists)
-        if (CommandedYawDeg.HasValue)
+        if (drawCmd.HasValue)
         {
-            DrawCommandedPip(dc, cx, cy, ri, CommandedYawDeg.Value, p.AccentSteel);
+            DrawCommandedPip(dc, cx, cy, ri, drawCmd.Value, p.AccentSteel);
         }
 
         // 3) Static curved turn-direction arrow — STRICTLY on Untwist or Moving
-        int turnDir = ResolveTurnDirection(YawSystemState, YawAzimuthDeg, CommandedYawDeg, CableTwistTurns);
+        int turnDir = ResolveTurnDirection(YawSystemState, drawYaw, drawCmd, CableTwistTurns);
         if (turnDir != 0)
         {
-            DrawTurnArrow(dc, cx, cy, YawAzimuthDeg, turnDir > 0, p.AccentSteel);
+            DrawTurnArrow(dc, cx, cy, drawYaw, turnDir > 0, p.AccentSteel);
         }
 
         // 4) Current nacelle & rotor — Green
-        DrawNacelle(dc, cx, cy, YawAzimuthDeg, p.AccentNomBg, p.AccentNominal, p.BgPanel);
+        DrawNacelle(dc, cx, cy, drawYaw, p.AccentNomBg, p.AccentNominal, p.BgPanel);
 
         dc.Pop();
         dc.Pop();
