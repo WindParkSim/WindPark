@@ -56,11 +56,13 @@
     --yellow: #EAB308;           /* Yaw backup battery active lamp (yellow) */
     --yellow-bg: #332B0D;
     --lamp-off-bg: #1D2228;      /* Switchyard lamp off fill (BgToolbar) */
-    --annun-bezel: #090C0F;      /* Dead-front engraved annunciator bezel */
-    --lens-red-off: #33171A;    --lens-red-off-txt: #8A555A;
-    --lens-yellow-off: #302912; --lens-yellow-off-txt: #8A7C48;
-    --lens-green-off: #142B1E;  --lens-green-off-txt: #4E7F62;
-    --lens-white-off: #222830;  --lens-white-off-txt: #6B7785;
+    --annun-bg: #0E1114;         /* Dead-front annunciator panel faceplate */
+    --annun-border: #2C343D;
+    --annun-sep: #2C343D;
+    --annun-text: #D5DCE3;
+    --annun-btn-bg: #1E242B;
+    --annun-btn-bdr: #3D4753;
+    --annun-btn-hover: #29313B;
     --dot-red-off: #521E23;     --dot-red-off-bdr: #782C34;
     --dot-yellow-off: #524414;  --dot-yellow-off-bdr: #78641F;
     --dot-green-off: #184029;   --dot-green-off-bdr: #276340;
@@ -148,15 +150,17 @@
     --yellow: #B45309;           /* Yaw backup battery active lamp (WinCC Light yellow-amber) */
     --yellow-bg: #FEF3C7;
     --lamp-off-bg: #D7DDE3;      /* Switchyard lamp off fill (WinCC Light BgToolbar) */
-    --annun-bezel: #222830;      /* Authentic dark annunciator bezel even on light console */
-    --lens-red-off: #422226;    --lens-red-off-txt: #B37E83;
-    --lens-yellow-off: #3F371E; --lens-yellow-off-txt: #B3A56E;
-    --lens-green-off: #1D3B2A;  --lens-green-off-txt: #72A888;
-    --lens-white-off: #323942;  --lens-white-off-txt: #95A1AE;
-    --dot-red-off: #D9A7AC;     --dot-red-off-bdr: #B8767D;
-    --dot-yellow-off: #E0D29A;  --dot-yellow-off-bdr: #B8A354;
-    --dot-green-off: #A3D1B5;   --dot-green-off-bdr: #6AA882;
-    --dot-white-off: #C4CCD4;   --dot-white-off-bdr: #8D98A5;
+    --annun-bg: #2E353E;         /* Dark neutral annunciator faceplate for cross-theme IEC 60073 parity */
+    --annun-border: #4B5563;
+    --annun-sep: #4B5563;
+    --annun-text: #E5EBF1;
+    --annun-btn-bg: #3A434E;
+    --annun-btn-bdr: #5B6675;
+    --annun-btn-hover: #46515E;
+    --dot-red-off: #592228;     --dot-red-off-bdr: #82313A;
+    --dot-yellow-off: #594A17;  --dot-yellow-off-bdr: #856E22;
+    --dot-green-off: #1B472E;   --dot-green-off-bdr: #2C6E48;
+    --dot-white-off: #48525E;   --dot-white-off-bdr: #677484;
     --backdrop: #B8C2CC;
 
     /* CAD / Orthographic Mimic & Switching One-Line Tokens (WinCC Light) */
@@ -717,31 +721,16 @@
     border: 1px solid var(--border-minor);
     padding: 3px 6px;
   }
-  .gauge-tile.remote-mode {
-    border-color: var(--accent);
-    background: var(--accent-bg);
-  }
   .g-top { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; }
   .g-lbl { font-size: 9px; color: var(--secondary); }
   .g-val { font-size: 10.5px; font-weight: 700; color: var(--text); }
   .g-val.comms-loss { color: var(--muted); }
-  .g-val.remote { color: var(--accent); }
+  .g-val.info { color: var(--accent); }
   .g-val.nominal { color: var(--nominal); }
   .g-val.warn { color: var(--amber); }
   .g-val.crit { color: var(--red); }
   .g-val.loto { color: var(--loto); }
   .g-sub { font-size: 9px; color: var(--muted); margin-top: 1px; display: flex; justify-content: space-between; gap: 4px; }
-  .ctrl-group-pill {
-    display: inline-block;
-    font-family: "Consolas", monospace;
-    font-size: 9px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border: 1px solid var(--accent);
-    background: var(--accent-bg);
-    color: var(--accent);
-    white-space: nowrap;
-  }
   .g-bar {
     height: 3px;
     background: var(--border-grid);
@@ -777,12 +766,11 @@
     border: 1.2px solid var(--border-minor);
     flex-shrink: 0;
   }
-  /* Rev 7: Flat unified 4-color palette (White / Green / Yellow / Red — zero gradients, zero glows) */
+  /* IEC 60073: Flat unified 4-color palette (White / Green / Yellow / Red — zero gradients, zero glows) */
   .lamp-dot.green  { background: #22C55E; border-color: #4ADE80; }
   .lamp-dot.yellow { background: #FACC15; border-color: #FEF08A; }
   .lamp-dot.red    { background: #EF4444; border-color: #FCA5A5; }
-  .lamp-dot.white  { background: #F1F5F9; border-color: #FFFFFF; }
-  body.light-theme .lamp-dot.white { background: #FFFFFF; border-color: #334155; border-width: 1.5px; }
+  .lamp-dot.white  { background: #FFFFFF; border-color: #FFFFFF; }
   /* Dimmed color-keyed unlit circular LED dots */
   .lamp-dot.off-red    { background: var(--dot-red-off);    border-color: var(--dot-red-off-bdr); }
   .lamp-dot.off-yellow { background: var(--dot-yellow-off); border-color: var(--dot-yellow-off-bdr); }
@@ -796,21 +784,29 @@
     white-space: nowrap;
   }
 
-  /* Rev 7: Mirrored 2-column annunciator list (constant label font & color — only lamps change) */
+  /* Rev 8 (Locked): Dark-neutral faceplate mirrored 2-column UNIT ANNUNCIATOR + Lamp Test */
+  .annun-panel {
+    background: var(--annun-bg);
+    border: 1px solid var(--annun-border);
+    padding: 4px 4px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
   .annun-2col-split {
     display: grid;
     grid-template-columns: 1fr 1px 1fr;
     gap: 0 5px;
-    padding: 2px 3px;
+    padding: 1px 2px;
   }
   .annun-col {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
   }
   .annun-sep {
-    background: var(--border-minor);
+    background: var(--annun-sep);
     width: 1px;
     align-self: stretch;
   }
@@ -834,82 +830,49 @@
   .annun-desc {
     font-family: "Segoe UI", system-ui, sans-serif;
     font-size: 9.8px;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.2;
-    color: var(--text);
+    color: var(--annun-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
-  /* Rev 7: Flat 3-column engraved annunciator windows (3 cols x 7 rows = 20 windows + Lamp Test, zero gradients) */
-  .annun-bezel {
-    background: var(--annun-bezel);
-    padding: 3px;
-    border: 1px solid var(--border);
-  }
-  .annun-tiles-3col {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2.5px;
-  }
-  .annun-win {
-    height: 21px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+  /* Compact Lamp Test push-button directly beneath the 2-column annunciator */
+  .annun-lamptest-btn {
+    width: 100%;
+    height: 22px;
+    background: var(--annun-btn-bg);
+    border: 1px solid var(--annun-btn-bdr);
+    color: var(--annun-text);
     display: flex;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    padding: 0 2px;
-    font-family: "Segoe UI", "Consolas", sans-serif;
-    font-size: 7.7px;
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: 0.2px;
-    cursor: default;
-    user-select: none;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  /* Flat dimmed color-keyed unlit lenses */
-  .annun-win.off-red    { background: var(--lens-red-off);    color: var(--lens-red-off-txt); }
-  .annun-win.off-yellow { background: var(--lens-yellow-off); color: var(--lens-yellow-off-txt); }
-  .annun-win.off-green  { background: var(--lens-green-off);  color: var(--lens-green-off-txt); }
-  .annun-win.off-white  { background: var(--lens-white-off);  color: var(--lens-white-off-txt); }
-  /* Flat solid illuminated lens states */
-  .annun-win.red    { background: #DC2626; border-color: #F87171; color: #FFFFFF; }
-  .annun-win.yellow { background: #EAB308; border-color: #FDE047; color: #1A1300; }
-  .annun-win.green  { background: #22C55E; border-color: #4ADE80; color: #052010; }
-  .annun-win.white  { background: #E2E8F0; border-color: #FFFFFF; color: #0F172A; }
-  /* Compact KV rows inside Position tab so enlarged gauges fit 100% above the fold */
-  .pos-kv .kv-row { padding: 1.5px 0; font-size: 9.5px; }
-  /* Built-in green push-button Lamp Test cell (matches reference panel) */
-  .annun-lamptest {
-    height: 21px;
-    background: #1B2026;
-    border: 1px solid #3C4652;
-    color: #C8D2DC;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    font-family: "Consolas", monospace;
-    font-size: 7px;
-    font-weight: 700;
+    gap: 6px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.35px;
     cursor: pointer;
-    padding: 0 2px;
-    letter-spacing: 0.2px;
+    border-radius: 0;
+    padding: 0 6px;
   }
-  .annun-lamptest:hover { background: #262E37; border-color: #5D6B7B; }
-  .annun-lamptest.on { border-color: #4ADE80; color: #86EFAC; background: #142A1C; }
+  .annun-lamptest-btn:hover { background: var(--annun-btn-hover); border-color: #6B7785; }
+  .annun-lamptest-btn.on { border-color: #4ADE80; color: #FFFFFF; background: #163623; }
   .annun-lamptest-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #1F9D55;
-    border: 1px solid #4ADE80;
+    background: #1B472E;
+    border: 1px solid #2C6E48;
     flex-shrink: 0;
   }
+  .annun-lamptest-btn.on .annun-lamptest-dot {
+    background: #22C55E;
+    border-color: #4ADE80;
+  }
+
+  /* Compact KV rows inside Position tab so enlarged gauges fit 100% above the fold */
+  .pos-kv .kv-row { padding: 1.5px 0; font-size: 9.5px; }
 
   /* Position tab semantic domain column labels */
   .pos-col-hdr {
@@ -922,53 +885,69 @@
     border-bottom: 1px solid var(--border-minor);
   }
 
-  /* Compact square instrument gauges in Status Readout rail (BL-166 Rev 3) */
+  /* Compact square instrument gauges in Status Readout rail (BL-166 Rev 8 — full-bleed zoomed SVG) */
   .sq-gauge-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
   }
   .sq-gauge-tile {
+    position: relative;
     background: var(--recessed);
     border: 1px solid var(--border-minor);
-    padding: 2.5px 4px 2.5px;
-    display: flex;
-    flex-direction: column;
+    height: 84px;
+    padding: 0;
+    overflow: hidden;
     min-width: 0;
   }
+  .sq-gauge-tile svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
   .sq-g-hdr {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    right: 4px;
+    z-index: 2;
+    pointer-events: none;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.35px;
     color: var(--secondary);
-    margin-bottom: 1px;
+    text-shadow: 0 0 3px var(--recessed), 0 0 3px var(--recessed);
+  }
+  .sq-g-val-wrap {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    z-index: 2;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1;
   }
   .sq-g-val {
+    display: inline-block;
+    background: var(--recessed);
+    padding: 0.5px 3.5px;
     font-family: "Consolas", monospace;
-    font-size: 10px;
+    font-size: 9.8px;
     font-weight: 700;
     color: var(--text);
-    text-align: center;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .sq-g-val.comms-loss { color: var(--muted); }
-  .sq-g-sub {
-    font-family: "Consolas", monospace;
-    font-size: 8px;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.15;
-    margin-top: 1px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 
   /* Main Sub-Page Console Area */
   .console-shell {
@@ -1470,8 +1449,8 @@
 <div class="mockup-bar">
   <div class="mockup-row">
     <div>
-      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 7)</div>
-      <div class="mockup-subtitle">Design gate for <code>BL-166</code>: flat 4-color annunciators (<code>White</code> / <code>Green</code> / <code>Yellow</code> / <code>Red</code>, zero gradients), OT-hierarchy <code>2-Col</code> &amp; <code>3-Col Tiles</code>, <code>EMGCY LOCK</code>, larger Position dials &amp; fixed quiet <code>COMMS_LOSS</code>.</div>
+      <div class="mockup-title">WindPark SCADA — TurbineDetailWindow Console Mock-Up (BL-166 Rev 8 — Locked Design)</div>
+      <div class="mockup-subtitle">Locked design gate for <code>BL-166</code>: zoomed full-square gauges, mirrored 2-col <code>UNIT ANNUNCIATOR</code> (IEC 60073 flat 4-color, non-bold labels, dark-grey light faceplate &amp; <code>Lamp Test</code>), cleaned <code>ECS</code> tab &amp; quiet <code>COMMS_LOSS</code>.</div>
     </div>
     <div class="ctrl-strip">
       <span class="strip-label">Theme:</span>
@@ -1525,17 +1504,11 @@
       <span class="mock-ro-badge" id="roBladeIce">Anti-Ice: YES</span>
       <span class="mock-ro-badge" id="roOilCms">Oil CMS: YES</span>
       <span class="mock-ro-badge" id="roYawBat">Yaw Batt: NO</span>
-      <span class="strip-label" style="margin-left:6px;">Control Mode (BL-161):</span>
-      <button class="mock-btn active" id="btnModeLocal" onclick="setControlMode('local')">Local</button>
-      <button class="mock-btn" id="btnModeRemote" onclick="setControlMode('remote')">Remote (Group)</button>
       <span class="strip-label" style="margin-left:6px;">Turn Arrows:</span>
       <label class="mock-chk"><input type="checkbox" id="chkTurnArrows" checked onchange="state.showTurnArrows=this.checked;renderSubpage(currentModel(),SCENARIOS[state.scenario]);" />Show</label>
       <button class="mock-btn active" data-tdir="auto" onclick="setTurnArrowPreview('auto')">Auto</button>
       <button class="mock-btn" data-tdir="ccw" onclick="setTurnArrowPreview('ccw')">CCW</button>
       <button class="mock-btn" data-tdir="cw" onclick="setTurnArrowPreview('cw')">CW</button>
-      <span class="strip-label" style="margin-left:6px;">Annunciators:</span>
-      <button class="mock-btn" id="btnAnnun2Col" onclick="setAnnunStyle('2col')">2-Col</button>
-      <button class="mock-btn active" id="btnAnnunTiles" onclick="setAnnunStyle('tiles')">3-Col Tiles</button>
       <span class="strip-label" style="margin-left:6px;">Lamps:</span>
       <label class="mock-chk"><input type="checkbox" id="chkPlantEmgcy" onchange="state.plantEmergency=this.checked;renderGaugeRail(currentModel(),SCENARIOS[state.scenario]);" />Plant Emgcy</label>
       <label class="mock-chk"><input type="checkbox" id="chkYawBatt" onchange="state.yawBattActive=this.checked;renderGaugeRail(currentModel(),SCENARIOS[state.scenario]);" />Yaw Batt</label>
@@ -1543,7 +1516,6 @@
       <label class="mock-chk"><input type="checkbox" id="chkNightBeacon" onchange="state.nightBeacon=this.checked;renderGaugeRail(currentModel(),SCENARIOS[state.scenario]);" />Night (Strb)</label>
       <label class="mock-chk"><input type="checkbox" id="chkTwrDr" onchange="state.towerDoorOpen=this.checked;renderGaugeRail(currentModel(),SCENARIOS[state.scenario]);" />TwrDr</label>
       <label class="mock-chk"><input type="checkbox" id="chkNacDr" onchange="state.nacelleHatchOpen=this.checked;renderGaugeRail(currentModel(),SCENARIOS[state.scenario]);" />NacDr</label>
-      <button class="mock-btn" id="btnLampTest" style="margin-left:4px;" onclick="toggleLampTest()">Lamp Test</button>
     </div>
   </div>
 </div>
@@ -2099,16 +2071,13 @@ const state = {
   hideHistoryAlarms: false,
   derateCapPct: 100,
   pitchAlgoId: "BALANCED_NOMINAL",
-  controlMode: "local",          // local | remote (BL-161 readiness)
-  remoteGroupName: "NIGHT-QUIET-G1",
   rotorAzimuthDeg: 0,            // 0..359 (B1 azimuth)
   rotorLockPinned: false,        // parked-only mechanical rotor lock pin
   pitchManualFeather: false,     // manual 88° feather override
   nightBeacon: false,            // FAA night obstruction strobe (AVIA-LGT)
   towerDoorOpen: false,          // tower base door security contact (BASE-DOOR)
   nacelleHatchOpen: false,       // nacelle roof hatch contact (HATCH-TMPR)
-  annunStyle: "tiles",           // 2col | tiles (Rev 6 switchable annunciators)
-  lampTest: false,               // interactive LAMP TEST illuminates all 20 windows/dots
+  lampTest: false,               // interactive Lamp Test illuminates all 20 lamps
   plantEmergency: false,         // plant-level emergency active (lights EMGCY)
   yawBattActive: false,          // yaw backup battery / UPS active (yellow)
   lpsFault: false,               // LPS continuity fault (LPS-MON red)
@@ -5209,7 +5178,7 @@ function buildRotorHubDialSvg(hubAzDeg, brakeLabel, isPinned, commsLoss) {
 
 /* =====================================================================
    PERSISTENT RIGHT STATUS READOUT RAIL (BL-166: Zero-Scroll, Zero Hardcoded
-   Thresholds, Uniform COMMS_LOSS Masking, BL-161 Control Mode Ready)
+   Thresholds, Uniform COMMS_LOSS Masking, IEC 60073 Unit Annunciator)
    ===================================================================== */
 function effectiveHoldingBrake(sc) {
   if (sc.commsLoss) return "---";
@@ -5240,8 +5209,8 @@ function effectivePitchDeg(m, sc) {
   return Number(Math.max(0.0, Math.min(72.0, sc.pitch + effectivePitchBiasDeg(sc) + derateOffset)).toFixed(1));
 }
 function buildMiniRadialGaugeSvg(val, maxVal, zoneVals, commsLoss) {
-  const cx = 50, cy = 37, r = 23.5;
-  const startDeg = -120, sweepDeg = 240;
+  const cx = 58, cy = 49, r = 34;
+  const startDeg = -125, sweepDeg = 250;
   const toXY = (rad, deg) => {
     const a = (deg - 90) * Math.PI / 180;
     return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
@@ -5254,9 +5223,9 @@ function buildMiniRadialGaugeSvg(val, maxVal, zoneVals, commsLoss) {
   };
 
   if (commsLoss) {
-    return `<svg viewBox="0 0 100 56" style="width:100%;height:46px;display:block;">
-      <path d="${arcPath(startDeg, startDeg + sweepDeg, r)}" fill="none" stroke="var(--border-grid)" stroke-width="4.5" />
-      <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="var(--muted)">---</text>
+    return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
+      <path d="${arcPath(startDeg, startDeg + sweepDeg, r)}" fill="none" stroke="var(--border-grid)" stroke-width="6" />
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="Consolas,monospace" font-size="13" font-weight="700" fill="var(--muted)">---</text>
     </svg>`;
   }
 
@@ -5265,75 +5234,75 @@ function buildMiniRadialGaugeSvg(val, maxVal, zoneVals, commsLoss) {
   let ticks = "";
   for (let i = 0; i <= 6; i++) {
     const d = startDeg + (i / 6) * sweepDeg;
-    const [x1, y1] = toXY(r + 3.5, d);
-    const [x2, y2] = toXY(r + 6.0, d);
-    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--muted)" stroke-width="${i % 3 === 0 ? 1.1 : 0.7}" />`;
+    const [x1, y1] = toXY(r + 3.8, d);
+    const [x2, y2] = toXY(r + 7.2, d);
+    ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--muted)" stroke-width="${i % 3 === 0 ? 1.2 : 0.8}" />`;
   }
   let zones = "";
   if (Array.isArray(zoneVals) && zoneVals.length) {
     zoneVals.forEach(z => {
       if (z > 0 && z < maxVal) {
         const zd = startDeg + (z / maxVal) * sweepDeg;
-        const [zx1, zy1] = toXY(r - 3.1, zd);
-        const [zx2, zy2] = toXY(r + 3.1, zd);
-        zones += `<line x1="${zx1.toFixed(1)}" y1="${zy1.toFixed(1)}" x2="${zx2.toFixed(1)}" y2="${zy2.toFixed(1)}" stroke="var(--secondary)" stroke-width="1" />`;
+        const [zx1, zy1] = toXY(r - 4.0, zd);
+        const [zx2, zy2] = toXY(r + 4.0, zd);
+        zones += `<line x1="${zx1.toFixed(1)}" y1="${zy1.toFixed(1)}" x2="${zx2.toFixed(1)}" y2="${zy2.toFixed(1)}" stroke="var(--secondary)" stroke-width="1.2" />`;
       }
     });
   }
   const activeArc = ratio > 0.005
-    ? `<path d="${arcPath(startDeg, valDeg, r)}" fill="none" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="butt" />`
+    ? `<path d="${arcPath(startDeg, valDeg, r)}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="butt" />`
     : "";
-  const [nx, ny] = toXY(r - 3.6, valDeg);
-  const [l0x, l0y] = toXY(r - 2, startDeg);
-  const [l1x, l1y] = toXY(r - 2, startDeg + sweepDeg);
+  const [nx, ny] = toXY(r - 4.5, valDeg);
+  const [l0x, l0y] = toXY(r + 1.5, startDeg);
+  const [l1x, l1y] = toXY(r + 1.5, startDeg + sweepDeg);
 
-  return `<svg viewBox="0 0 100 56" style="width:100%;height:46px;display:block;">
-    <path d="${arcPath(startDeg, startDeg + sweepDeg, r)}" fill="none" stroke="var(--border-grid)" stroke-width="4.5" />
+  return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
+    <path d="${arcPath(startDeg, startDeg + sweepDeg, r)}" fill="none" stroke="var(--border-grid)" stroke-width="6" />
     ${ticks}
     ${activeArc}
     ${zones}
-    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--text-bright)" stroke-width="1.6" stroke-linecap="round" />
-    <circle cx="${cx}" cy="${cy}" r="3" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.4" />
-    <text x="${(l0x - 4).toFixed(1)}" y="${(l0y + 9).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" fill="var(--muted)">0</text>
-    <text x="${(l1x + 4).toFixed(1)}" y="${(l1y + 9).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" fill="var(--muted)">${Math.round(maxVal)}</text>
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--text-bright)" stroke-width="2" stroke-linecap="round" />
+    <circle cx="${cx}" cy="${cy}" r="3.6" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.6" />
+    <text x="${(l0x - 4).toFixed(1)}" y="${(l0y + 9).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" fill="var(--muted)">0</text>
+    <text x="${(l1x + 4).toFixed(1)}" y="${(l1y + 9).toFixed(1)}" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" fill="var(--muted)">${Math.round(maxVal)}</text>
   </svg>`;
 }
 
 function buildMiniYawCompassSvg(sc, cmdYawDeg, commsLoss) {
-  const cx = 50, cy = 30, r = 20;
+  const cx = 58, cy = 43, r = 30.5;
   if (commsLoss) {
-    return `<svg viewBox="0 0 100 56" style="width:100%;height:46px;display:block;">
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.1" />
-      <text x="${cx}" y="8" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" font-weight="700" fill="var(--muted)">N</text>
-      <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="var(--muted)">---</text>
+    return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.2" />
+      <text x="${cx}" y="10" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" font-weight="700" fill="var(--muted)">N</text>
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-family="Consolas,monospace" font-size="13" font-weight="700" fill="var(--muted)">---</text>
     </svg>`;
   }
   let ticks = "";
   for (let deg = 0; deg < 360; deg += 30) {
     const isCard = deg % 90 === 0;
-    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - (isCard ? 3.8 : 2.2))}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${isCard ? "var(--secondary)" : "var(--border-minor)"}" stroke-width="${isCard ? 1 : 0.7}" />`;
+    ticks += `<line x1="0" y1="${-r}" x2="0" y2="${-(r - (isCard ? 5.2 : 3.0))}" transform="translate(${cx},${cy}) rotate(${deg})" stroke="${isCard ? "var(--secondary)" : "var(--border-minor)"}" stroke-width="${isCard ? 1.2 : 0.8}" />`;
   }
   const windPip = `<g transform="translate(${cx},${cy}) rotate(${sc.windDir})">
-    <polygon points="0,${-(r + 1)} -3.3,${-(r + 6)} 3.3,${-(r + 6)}" fill="var(--wind-pip)" />
+    <polygon points="0,${-(r + 0.5)} -4.5,${-(r + 8)} 4.5,${-(r + 8)}" fill="var(--wind-pip)" />
   </g>`;
   const cmdPip = (cmdYawDeg !== null && cmdYawDeg !== undefined)
     ? `<g transform="translate(${cx},${cy}) rotate(${cmdYawDeg})">
-         <polygon points="0,${-(r - 4)} -2.6,${-(r - 0.5)} 2.6,${-(r - 0.5)}" fill="var(--accent)" />
+         <polygon points="0,${-(r - 5.2)} -3.5,${-(r - 0.5)} 3.5,${-(r - 0.5)}" fill="var(--accent)" />
        </g>`
     : "";
-  return `<svg viewBox="0 0 100 56" style="width:100%;height:46px;display:block;">
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.1" />
-    <line x1="${cx}" y1="${cy - r + 4}" x2="${cx}" y2="${cy + r - 4}" stroke="var(--border-grid)" stroke-width="0.6" />
-    <line x1="${cx - r + 4}" y1="${cy}" x2="${cx + r - 4}" y2="${cy}" stroke="var(--border-grid)" stroke-width="0.6" />
+  return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1.2" />
+    <line x1="${cx}" y1="${cy - r + 5}" x2="${cx}" y2="${cy + r - 5}" stroke="var(--border-grid)" stroke-width="0.7" />
+    <line x1="${cx - r + 5}" y1="${cy}" x2="${cx + r - 5}" y2="${cy}" stroke="var(--border-grid)" stroke-width="0.7" />
     ${ticks}
-    <text x="${cx}" y="7.5" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" font-weight="700" fill="var(--hdr-text)">N</text>
+    <text x="${cx}" y="10" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" font-weight="700" fill="var(--hdr-text)">N</text>
     ${windPip}${cmdPip}
     <g transform="translate(${cx},${cy}) rotate(${sc.yawAz})">
-      <polygon points="-3.6,-10.5 3.6,-10.5 2.6,5.2 -2.6,5.2" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.1" />
-      <line x1="-10" y1="-10.5" x2="10" y2="-10.5" stroke="var(--nominal)" stroke-width="2" />
-      <polygon points="0,-14.8 -2.3,-10.5 2.3,-10.5" fill="var(--nominal)" />
+      <polygon points="-5,-15.5 5,-15.5 3.6,8 -3.6,8" fill="var(--nominal-bg)" stroke="var(--nominal)" stroke-width="1.4" />
+      <line x1="-15" y1="-15.5" x2="15" y2="-15.5" stroke="var(--nominal)" stroke-width="2.6" />
+      <polygon points="0,-21.5 -3.4,-15.5 3.4,-15.5" fill="var(--nominal)" />
     </g>
-    <circle cx="${cx}" cy="${cy}" r="2.1" fill="var(--recessed)" stroke="var(--nominal)" stroke-width="1" />
+    <circle cx="${cx}" cy="${cy}" r="2.8" fill="var(--recessed)" stroke="var(--nominal)" stroke-width="1.2" />
   </svg>`;
 }
 
@@ -5343,11 +5312,11 @@ function buildMiniYawCompassSvg(sc, cmdYawDeg, commsLoss) {
 // Increasing pitch rotates COUNTER-CLOCKWISE (rotate(-p)) so at 90 deg (feathered),
 // the blunt leading edge points straight LEFT into the oncoming wind and trailing edge streams RIGHT.
 function buildMiniPitchAirfoilSvg(pitchDeg, isFeathered, commsLoss) {
-  const px = 64, py = 36, r = 21;
+  const px = 86, py = 56, r = 36;
   if (commsLoss) {
-    return `<svg viewBox="0 0 100 56" style="width:100%;height:46px;display:block;">
-      <path d="M ${px},${py - r} A ${r} ${r} 0 0 0 ${px - r},${py}" fill="none" stroke="var(--border)" stroke-width="1.1" />
-      <text x="${px - 10}" y="${py - 4}" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="var(--muted)">---</text>
+    return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
+      <path d="M ${px},${py - r} A ${r} ${r} 0 0 0 ${px - r},${py}" fill="none" stroke="var(--border)" stroke-width="1.2" />
+      <text x="${px - 18}" y="${py - 10}" text-anchor="middle" font-family="Consolas,monospace" font-size="13" font-weight="700" fill="var(--muted)">---</text>
     </svg>`;
   }
   const p = Math.max(0, Math.min(90, pitchDeg));
@@ -5359,24 +5328,24 @@ function buildMiniPitchAirfoilSvg(pitchDeg, isFeathered, commsLoss) {
   const sector = p > 1
     ? `<path d="M ${px},${py} L ${px},${py - r} A ${r} ${r} 0 0 0 ${ex.toFixed(1)},${ey.toFixed(1)} Z" fill="${fillCol}" opacity="0.72" />`
     : "";
-  return `<svg viewBox="0 0 100 56" style="width:100%;height:46px;display:block;">
-    <g stroke="var(--muted)" stroke-width="0.9" opacity="0.68">
-      <line x1="6" y1="22" x2="26" y2="22" /><polyline points="23.2,20 26.5,22 23.2,24" fill="none" />
-      <line x1="4" y1="36" x2="28" y2="36" /><polyline points="25.2,34 28.5,36 25.2,38" fill="none" />
-      <line x1="6" y1="50" x2="26" y2="50" /><polyline points="23.2,48 26.5,50 23.2,52" fill="none" />
+  return `<svg viewBox="0 0 116 84" preserveAspectRatio="xMidYMid meet">
+    <g stroke="var(--muted)" stroke-width="1" opacity="0.68">
+      <line x1="6" y1="30" x2="29" y2="30" /><polyline points="25.5,27.5 29.5,30 25.5,32.5" fill="none" />
+      <line x1="4" y1="48" x2="32" y2="48" /><polyline points="28.5,45.5 32.5,48 28.5,50.5" fill="none" />
+      <line x1="6" y1="66" x2="29" y2="66" /><polyline points="25.5,63.5 29.5,66 25.5,68.5" fill="none" />
     </g>
     ${sector}
-    <path d="M ${px},${py - r} A ${r} ${r} 0 0 0 ${px - r},${py}" fill="none" stroke="var(--border)" stroke-width="1" />
-    <line x1="${px}" y1="${py}" x2="${px}" y2="${py - r - 2}" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="2 2" />
-    <line x1="${px}" y1="${py}" x2="${px - r - 2}" y2="${py}" stroke="var(--border-minor)" stroke-width="0.9" stroke-dasharray="2 2" />
-    <line x1="${(px + r * Math.cos(-135 * Math.PI / 180)).toFixed(1)}" y1="${(py + r * Math.sin(-135 * Math.PI / 180)).toFixed(1)}" x2="${(px + (r - 3.5) * Math.cos(-135 * Math.PI / 180)).toFixed(1)}" y2="${(py + (r - 3.5) * Math.sin(-135 * Math.PI / 180)).toFixed(1)}" stroke="var(--muted)" stroke-width="0.9" />
-    <text x="${px}" y="10" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" fill="var(--muted)">0°</text>
-    <text x="${px - r - 8}" y="${py + 2.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="6.8" fill="var(--muted)">90°</text>
+    <path d="M ${px},${py - r} A ${r} ${r} 0 0 0 ${px - r},${py}" fill="none" stroke="var(--border)" stroke-width="1.2" />
+    <line x1="${px}" y1="${py}" x2="${px}" y2="${py - r - 2.5}" stroke="var(--border-minor)" stroke-width="1" stroke-dasharray="2.5 2.5" />
+    <line x1="${px}" y1="${py}" x2="${px - r - 2.5}" y2="${py}" stroke="var(--border-minor)" stroke-width="1" stroke-dasharray="2.5 2.5" />
+    <line x1="${(px + r * Math.cos(-135 * Math.PI / 180)).toFixed(1)}" y1="${(py + r * Math.sin(-135 * Math.PI / 180)).toFixed(1)}" x2="${(px + (r - 5) * Math.cos(-135 * Math.PI / 180)).toFixed(1)}" y2="${(py + (r - 5) * Math.sin(-135 * Math.PI / 180)).toFixed(1)}" stroke="var(--muted)" stroke-width="1.1" />
+    <text x="${px}" y="14" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" fill="var(--muted)">0°</text>
+    <text x="${px - r - 1}" y="${py + 10.5}" text-anchor="middle" font-family="Consolas,monospace" font-size="7.5" fill="var(--muted)">90°</text>
     <g transform="translate(${px},${py}) rotate(${-p})">
-      <path d="M 0,-16.5 C 5.8,-15 6.4,-4 3.4,7 L 0,17.5 L -1.8,7 C -3.0,-4 -3.4,-15 0,-16.5 Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.4" stroke-linejoin="round" />
-      <circle cx="0" cy="-12.5" r="1.4" fill="${strokeCol}" />
+      <path d="M 0,-26 C 9.2,-23.8 10.1,-6.4 5.4,10.5 L 0,21.5 L -2.9,10.5 C -4.7,-6.4 -5.3,-23.8 0,-26 Z" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.7" stroke-linejoin="round" />
+      <circle cx="0" cy="-19.2" r="1.9" fill="${strokeCol}" />
     </g>
-    <circle cx="${px}" cy="${py}" r="2.0" fill="var(--recessed)" stroke="${strokeCol}" stroke-width="1.1" />
+    <circle cx="${px}" cy="${py}" r="2.6" fill="var(--recessed)" stroke="${strokeCol}" stroke-width="1.3" />
   </svg>`;
 }
 
@@ -5467,7 +5436,6 @@ function renderGaugeRail(m, sc) {
   const live = computeLive(m, sc);
   const st = state.settings;
   const cl = Boolean(sc.commsLoss);
-  const isRemote = state.controlMode === "remote";
   const pwrPct = cl ? 0 : Math.round(Math.min(100, (live.mw / m.mw) * 100));
   const brkTxt = effectiveHoldingBrake(sc);
   const isPinned = effectiveLockPinned(sc);
@@ -5478,16 +5446,12 @@ function renderGaugeRail(m, sc) {
     : (sc.bannerCls === "crit" ? " crit"
     : (sc.bannerCls === "warn" ? " warn"
     : (sc.bannerCls === "loto" ? " loto"
-    : (sc.bannerCls === "info" ? " remote"
-    : (isRemote ? " remote" : " nominal")))));
+    : (sc.bannerCls === "info" ? " info" : " nominal"))));
   const rpmMaxScale = Math.ceil(m.maxRpm * 1.15);
-  const shaftShort = cl ? "Shaft ---" : (isGeared(m) ? `Shaft ${Math.round(live.rpm * 98).toLocaleString("en-US")}` : "Direct 1:1");
   const shownPitchVal = effectivePitchDeg(m, sc);
   const shownPitchNum = shownPitchVal === null ? 0 : shownPitchVal;
   const cmdYawDeg = (!cl && sc.cmdYaw !== null) ? ((sc.cmdYaw + (sc.yawMode === "NORMAL" ? st.wakeDeg : 0) + 360) % 360) : null;
-  const hubB1 = state.rotorAzimuthDeg % 360;
   const yawReleased = sc.yawState === "Untwist" || sc.yawState === "Slewing" || sc.yawState === "Moving";
-  const hvacActive = m.cool === "ACTIVE_HVAC_CHILLER" && st.hvac === "AUTO" && !sc.loto;
   const strobeOn = Boolean(state.nightBeacon || st.nightLowNoise);
   const twrDoorTripped = Boolean(state.towerDoorOpen || sc.loto);
   const nacDoorTripped = Boolean(state.nacelleHatchOpen);
@@ -5500,52 +5464,43 @@ function renderGaugeRail(m, sc) {
   const isFeathered = Boolean(!cl && shownPitchVal !== null && shownPitchVal >= 70);
 
   // 20 annunciators ordered strictly by OT hierarchy & importance (row-major: Row 1 highest criticality).
-  // Unified flat 4-color palette: white (benign ON), green (expected nominal), yellow (warn/isolated), red (alert/fault).
+  // IEC 60073 flat 4-color palette: White (benign ON/mode), Green (expected nominal/energized), Yellow (warn/isolated/backup), Red (alert/fault/lockout).
   // On COMMS_LOSS, ALL live lamps are forced OFF (quiet neutral).
   const annunciators = [
-    { tile: "FIRE ALARM", desc: "Fire Alarm",    base: "red",    st: sc.genFire ? "red" : "off",                                                            tip: `Unit/Nacelle Fire (${m.uid}-SMOKE-OPT / FIRE-TMP): ${cl ? "COMMS LOSS" : (sc.genFire ? "FIRE ALARM" : "CLEAR")}` },
-    { tile: "EMGCY LOCK", desc: "Emgcy Lockout", base: "red",    st: emgcyActive ? "red" : "off",                                                           tip: `Unit/Plant Emergency Lockout: ${cl ? "COMMS LOSS" : (emgcyActive ? "LOCKED OUT" : "CLEAR")}` },
-    { tile: "UNIT LOTO",  desc: "Unit LOTO",     base: "yellow", st: sc.loto ? "yellow" : "off",                                                            tip: `Unit LOTO Lockout: ${cl ? "COMMS LOSS" : (sc.loto ? "LOCKED" : "OPEN")}` },
-    { tile: "89G EARTH",  desc: "89G Earthing",  base: "yellow", st: sc.gndClosed ? "yellow" : "off",                                                       tip: `89G Earthing / Grounding Switch: ${cl ? "COMMS LOSS" : (sc.gndClosed ? "GROUNDED" : "OPEN")}` },
-    { tile: "52-WTG BKR", desc: "52-WTG Bkr",    base: "green",  st: sc.brkClosed ? "green" : "off",                                                        tip: `Unit MV Circuit Breaker 52-WTG: ${cl ? "COMMS LOSS" : (sc.brkClosed ? "CLOSED" : "OPEN")}` },
-    { tile: "52-FDR BKR", desc: "52-FDR Bkr",    base: "green",  st: fdrClosed ? "green" : "off",                                                           tip: `Switchyard Collector Feeder / Array Breaker (52-FDR): ${cl ? "COMMS LOSS" : (fdrClosed ? "ENERGIZED" : "OPEN")}` },
-    { tile: "480V AUX",   desc: "480V Aux Bus",  base: "green",  st: auxBusLive ? "green" : "off",                                                          tip: `480V Internal Aux Bus: ${cl ? "COMMS LOSS" : (auxBusLive ? "ENERGIZED" : "DE-ENERGIZED")}` },
-    { tile: "YAW BATT",   desc: "Yaw Batt UPS",  base: "yellow", st: yawBattOn ? "yellow" : "off",                                                          tip: `Yaw Backup Battery / UPS: ${cl ? "COMMS LOSS" : (yawBattOn ? "ON BATTERY" : (effRet.YAW_BACKUP_BATTERY ? "STANDBY" : "NOT EQUIPPED"))}` },
-    { tile: "LPS GROUND", desc: "LPS Ground",    base: "green",  st: state.lpsFault ? "red" : "green",                                                      tip: `Lightning Protection System (${m.uid}-LPS-MON): ${cl ? "COMMS LOSS" : (state.lpsFault ? "CONTINUITY FAULT" : "INTACT")}` },
-    { tile: "FEATHERED",  desc: "Feathered",     base: "yellow", st: isFeathered ? "yellow" : "off",                                                        tip: `Blade Feather State: ${cl ? "COMMS LOSS" : (isFeathered ? "FEATHERED (" + shownPitchVal.toFixed(1) + "°)" : "AUTO TRACK (" + shownPitchVal.toFixed(1) + "°)")}` },
-    { tile: "ROTOR PIN",  desc: "Rotor Pin",     base: "yellow", st: isPinned ? "yellow" : "off",                                                           tip: `Rotor Lock Pin: ${cl ? "COMMS LOSS" : (isPinned ? "ENGAGED" : "DISENGAGED")}` },
-    { tile: "ROTOR BRK",  desc: "Rotor Brake",   base: "white",  st: brkTxt === "E-BRAKE" ? "red" : (brkTxt === "ENGAGED" ? "white" : "off"),               tip: `Rotor Holding Brake: ${cl ? "COMMS LOSS" : brkTxt}` },
-    { tile: "YAW BRAKE",  desc: "Yaw Brake",     base: "white",  st: !yawReleased ? "white" : "off",                                                        tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : (yawReleased ? "RELEASED" : "ENGAGED")}` },
-    { tile: "NAC INTAKE", desc: "Nac. Intake",   base: "green",  st: st.damper === "SMOKE_RECIRC" ? "yellow" : (m.cool !== "PASSIVE_VENT" ? "green" : "off"), tip: `Nacelle Intake Louver Damper (${m.uid}-DAMP-POS): ${cl ? "COMMS LOSS" : (m.cool === "PASSIVE_VENT" ? "PASSIVE VENT" : st.damper)}` },
-    { tile: "BLADE ICE",  desc: "Blade De-Ice",  base: "white",  st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "white" : "off",                          tip: `Blade Anti-Ice Heaters: ${cl ? "COMMS LOSS" : (m.bladeIce ? st.antiIce : "NOT EQUIPPED")}` },
-    { tile: "HWRT MODE",  desc: "HWRT Mode",     base: "white",  st: (m.hwrt && st.hwrtEnabled) ? "white" : "off",                                          tip: `High-Wind Ride-Through: ${cl ? "COMMS LOSS" : (m.hwrt ? (st.hwrtEnabled ? "ENABLED" : "OFF") : "NOT EQUIPPED")}` },
-    { tile: "LOW-NOISE",  desc: "Low-Noise",     base: "white",  st: st.nightLowNoise ? "white" : "off",                                                    tip: `Night Low-Noise Mode: ${cl ? "COMMS LOSS" : (st.nightLowNoise ? "ON" : "OFF")}` },
-    { tile: "FAA STROBE", desc: "FAA Strobe",    base: "white",  st: strobeOn ? "white" : "off",                                                            tip: `FAA Aviation Obstruction Beacon (${m.uid}-AVIA-LGT): ${cl ? "COMMS LOSS" : (strobeOn ? "NIGHT ON" : "DAY OFF")}` },
-    { tile: "TOWER DOOR", desc: "Tower Door",    base: "yellow", st: twrDoorTripped ? "yellow" : "off",                                                     tip: `Tower Base Door (${m.uid}-BASE-DOOR): ${cl ? "COMMS LOSS" : (twrDoorTripped ? "OPEN" : "CLOSED")}` },
-    { tile: "NAC HATCH",  desc: "Nac. Hatch",    base: "yellow", st: nacDoorTripped ? "yellow" : "off",                                                     tip: `Nacelle Roof Hatch (${m.uid}-HATCH-TMPR): ${cl ? "COMMS LOSS" : (nacDoorTripped ? "OPEN" : "CLOSED")}` }
+    { desc: "Fire Alarm",    base: "red",    st: sc.genFire ? "red" : "off",                                                            tip: `Unit/Nacelle Fire (${m.uid}-SMOKE-OPT / FIRE-TMP): ${cl ? "COMMS LOSS" : (sc.genFire ? "FIRE ALARM" : "CLEAR")}` },
+    { desc: "Emgcy Lockout", base: "red",    st: emgcyActive ? "red" : "off",                                                           tip: `Unit/Plant Emergency Lockout: ${cl ? "COMMS LOSS" : (emgcyActive ? "LOCKED OUT" : "CLEAR")}` },
+    { desc: "Unit LOTO",     base: "yellow", st: sc.loto ? "yellow" : "off",                                                            tip: `Unit LOTO Lockout: ${cl ? "COMMS LOSS" : (sc.loto ? "LOCKED" : "OPEN")}` },
+    { desc: "89G Earthing",  base: "yellow", st: sc.gndClosed ? "yellow" : "off",                                                       tip: `89G Earthing / Grounding Switch: ${cl ? "COMMS LOSS" : (sc.gndClosed ? "GROUNDED" : "OPEN")}` },
+    { desc: "52-WTG Bkr",    base: "green",  st: sc.brkClosed ? "green" : "off",                                                        tip: `Unit MV Circuit Breaker 52-WTG: ${cl ? "COMMS LOSS" : (sc.brkClosed ? "CLOSED" : "OPEN")}` },
+    { desc: "52-FDR Bkr",    base: "green",  st: fdrClosed ? "green" : "off",                                                           tip: `Switchyard Collector Feeder / Array Breaker (52-FDR): ${cl ? "COMMS LOSS" : (fdrClosed ? "ENERGIZED" : "OPEN")}` },
+    { desc: "480V Aux Bus",  base: "green",  st: auxBusLive ? "green" : "off",                                                          tip: `480V Internal Aux Bus: ${cl ? "COMMS LOSS" : (auxBusLive ? "ENERGIZED" : "DE-ENERGIZED")}` },
+    { desc: "Yaw Batt UPS",  base: "yellow", st: yawBattOn ? "yellow" : "off",                                                          tip: `Yaw Backup Battery / UPS: ${cl ? "COMMS LOSS" : (yawBattOn ? "ON BATTERY" : (effRet.YAW_BACKUP_BATTERY ? "STANDBY" : "NOT EQUIPPED"))}` },
+    { desc: "LPS Ground",    base: "green",  st: state.lpsFault ? "red" : "green",                                                      tip: `Lightning Protection System (${m.uid}-LPS-MON): ${cl ? "COMMS LOSS" : (state.lpsFault ? "CONTINUITY FAULT" : "INTACT")}` },
+    { desc: "Feathered",     base: "yellow", st: isFeathered ? "yellow" : "off",                                                        tip: `Blade Feather State: ${cl ? "COMMS LOSS" : (isFeathered ? "FEATHERED (" + shownPitchVal.toFixed(1) + "°)" : "AUTO TRACK (" + shownPitchVal.toFixed(1) + "°)")}` },
+    { desc: "Rotor Pin",     base: "yellow", st: isPinned ? "yellow" : "off",                                                           tip: `Rotor Lock Pin: ${cl ? "COMMS LOSS" : (isPinned ? "ENGAGED" : "DISENGAGED")}` },
+    { desc: "Rotor Brake",   base: "white",  st: brkTxt === "E-BRAKE" ? "red" : (brkTxt === "ENGAGED" ? "white" : "off"),               tip: `Rotor Holding Brake: ${cl ? "COMMS LOSS" : brkTxt}` },
+    { desc: "Yaw Brake",     base: "white",  st: !yawReleased ? "white" : "off",                                                        tip: `Yaw Caliper Brake: ${cl ? "COMMS LOSS" : (yawReleased ? "RELEASED" : "ENGAGED")}` },
+    { desc: "Nac. Intake",   base: "green",  st: st.damper === "SMOKE_RECIRC" ? "yellow" : (m.cool !== "PASSIVE_VENT" ? "green" : "off"), tip: `Nacelle Intake Louver Damper (${m.uid}-DAMP-POS): ${cl ? "COMMS LOSS" : (m.cool === "PASSIVE_VENT" ? "PASSIVE VENT" : st.damper)}` },
+    { desc: "Blade De-Ice",  base: "white",  st: (m.bladeIce && st.antiIce === "MANUAL_ON") ? "white" : "off",                          tip: `Blade Anti-Ice Heaters: ${cl ? "COMMS LOSS" : (m.bladeIce ? st.antiIce : "NOT EQUIPPED")}` },
+    { desc: "HWRT Mode",     base: "white",  st: (m.hwrt && st.hwrtEnabled) ? "white" : "off",                                          tip: `High-Wind Ride-Through: ${cl ? "COMMS LOSS" : (m.hwrt ? (st.hwrtEnabled ? "ENABLED" : "OFF") : "NOT EQUIPPED")}` },
+    { desc: "Low-Noise",     base: "white",  st: st.nightLowNoise ? "white" : "off",                                                    tip: `Night Low-Noise Mode: ${cl ? "COMMS LOSS" : (st.nightLowNoise ? "ON" : "OFF")}` },
+    { desc: "FAA Strobe",    base: "white",  st: strobeOn ? "white" : "off",                                                            tip: `FAA Aviation Obstruction Beacon (${m.uid}-AVIA-LGT): ${cl ? "COMMS LOSS" : (strobeOn ? "NIGHT ON" : "DAY OFF")}` },
+    { desc: "Tower Door",    base: "yellow", st: twrDoorTripped ? "yellow" : "off",                                                     tip: `Tower Base Door (${m.uid}-BASE-DOOR): ${cl ? "COMMS LOSS" : (twrDoorTripped ? "OPEN" : "CLOSED")}` },
+    { desc: "Nac. Hatch",    base: "yellow", st: nacDoorTripped ? "yellow" : "off",                                                     tip: `Nacelle Roof Hatch (${m.uid}-HATCH-TMPR): ${cl ? "COMMS LOSS" : (nacDoorTripped ? "OPEN" : "CLOSED")}` }
   ];
 
   const effState = (a) => state.lampTest ? a.base : (cl ? "off" : a.st);
-  let annunHtml = "";
-  if (state.annunStyle === "tiles") {
-    annunHtml = `<div class="annun-bezel"><div class="annun-tiles-3col">${annunciators.map(a => {
-      const es = effState(a);
-      const cls = es !== "off" ? `annun-win ${es}` : `annun-win off-${a.base}`;
-      return `<div class="${cls}" title="${a.tip}">${a.tile}</div>`;
-    }).join("")}<button class="annun-lamptest${state.lampTest ? " on" : ""}" onclick="toggleLampTest()" title="Test all annunciator lamps"><span class="annun-lamptest-dot"></span><span>LAMP TEST</span></button></div></div>`;
-  } else {
-    // Row-major pairing so Row 1 is Fire Alarm | Emgcy Lockout, etc.
-    const leftItems = annunciators.filter((_, i) => i % 2 === 0);
-    const rightItems = annunciators.filter((_, i) => i % 2 === 1);
-    const renderCol = (items, isRight) => items.map(a => {
-      const es = effState(a);
-      const lit = es !== "off";
-      const rowCls = `annun-row${isRight ? " lamp-right" : ""}`;
-      const dotCls = lit ? `lamp-dot ${es}` : `lamp-dot off-${a.base}`;
-      return `<div class="${rowCls}" title="${a.tip}"><span class="${dotCls}"></span><span class="annun-desc">${a.desc}</span></div>`;
-    }).join("");
-    annunHtml = `<div class="annun-2col-split"><div class="annun-col">${renderCol(leftItems, false)}</div><div class="annun-sep"></div><div class="annun-col">${renderCol(rightItems, true)}</div></div>`;
-  }
+  // Locked mirrored 2-column annunciator: Row 1 is Fire Alarm | Emgcy Lockout, etc.
+  const leftItems = annunciators.filter((_, i) => i % 2 === 0);
+  const rightItems = annunciators.filter((_, i) => i % 2 === 1);
+  const renderCol = (items, isRight) => items.map(a => {
+    const es = effState(a);
+    const lit = es !== "off";
+    const rowCls = `annun-row${isRight ? " lamp-right" : ""}`;
+    const dotCls = lit ? `lamp-dot ${es}` : `lamp-dot off-${a.base}`;
+    return `<div class="${rowCls}" title="${a.tip}"><span class="${dotCls}"></span><span class="annun-desc">${a.desc}</span></div>`;
+  }).join("");
+  const annunHtml = `<div class="annun-panel"><div class="annun-2col-split"><div class="annun-col">${renderCol(leftItems, false)}</div><div class="annun-sep"></div><div class="annun-col">${renderCol(rightItems, true)}</div></div><button class="annun-lamptest-btn${state.lampTest ? " on" : ""}" onclick="toggleLampTest()" title="Test all 20 unit annunciator lamps"><span class="annun-lamptest-dot"></span><span>${state.lampTest ? "Lamp Test (Active)" : "Lamp Test"}</span></button></div>`;
 
   document.getElementById("gaugeRail").innerHTML = `
     <div class="rail-title-row">
@@ -5553,26 +5508,24 @@ function renderGaugeRail(m, sc) {
       <span class="mono" style="font-size:8.5px;color:var(--muted);">PINNED</span>
     </div>
 
-    <div class="gauge-tile${isRemote && !cl ? " remote-mode" : ""}">
+    <div class="gauge-tile">
       <div class="g-top">
         <span class="g-lbl">RUN MODE</span>
         <span class="g-val mono${runModeCls}" style="font-size:9.5px;">${runModeLabel}</span>
       </div>
-      <div class="g-sub mono"><span style="font-weight:700;color:${cl ? "var(--muted)" : (isRemote ? "var(--accent)" : "var(--nominal)")};">${isRemote ? "REMOTE • " + state.remoteGroupName : "LOCAL"}</span><span>Cap ${state.derateCapPct}%</span></div>
+      <div class="g-sub mono"><span>Output Cap</span><span>${state.derateCapPct}%</span></div>
     </div>
 
     <div class="sq-gauge-grid">
       <div class="sq-gauge-tile">
         <div class="sq-g-hdr"><span>ROTOR RPM</span></div>
         ${buildMiniRadialGaugeSvg(live.rpm, rpmMaxScale, [], cl)}
-        <div class="sq-g-val${clVal}">${cl ? "---" : live.rpm.toFixed(1) + " RPM"}</div>
-        <div class="sq-g-sub">${shaftShort}</div>
+        ${cl ? "" : `<div class="sq-g-val-wrap"><span class="sq-g-val">${live.rpm.toFixed(1)} RPM</span></div>`}
       </div>
       <div class="sq-gauge-tile">
         <div class="sq-g-hdr"><span>WIND SPEED</span></div>
         ${buildMiniRadialGaugeSvg(live.wind, 30, [m.cutIn, m.rated, m.cutOut], cl)}
-        <div class="sq-g-val${clVal}">${cl ? "---" : live.wind.toFixed(1) + " m/s"}</div>
-        <div class="sq-g-sub">${cl ? "Dir ---" : sc.windDir + "° · -" + sc.wakePct.toFixed(1) + "%"}</div>
+        ${cl ? "" : `<div class="sq-g-val-wrap"><span class="sq-g-val">${live.wind.toFixed(1)} m/s</span></div>`}
       </div>
     </div>
 
@@ -5580,14 +5533,12 @@ function renderGaugeRail(m, sc) {
       <div class="sq-gauge-tile">
         <div class="sq-g-hdr"><span>YAW POS</span></div>
         ${buildMiniYawCompassSvg(sc, cmdYawDeg, cl)}
-        <div class="sq-g-val${clVal}">${cl ? "---" : sc.yawAz + "° (" + (sc.yawErr > 0 ? "+" : "") + sc.yawErr.toFixed(1) + "°)"}</div>
-        <div class="sq-g-sub">${cl ? "Twist ---" : "Twist " + (sc.twist > 0 ? "+" : "") + sc.twist.toFixed(2) + "t"}</div>
+        ${cl ? "" : `<div class="sq-g-val-wrap"><span class="sq-g-val">${sc.yawAz}° (${sc.yawErr > 0 ? "+" : ""}${sc.yawErr.toFixed(1)}°)</span></div>`}
       </div>
       <div class="sq-gauge-tile">
         <div class="sq-g-hdr"><span>BLADE PITCH</span></div>
         ${buildMiniPitchAirfoilSvg(shownPitchNum, !cl && shownPitchNum >= 70, cl)}
-        <div class="sq-g-val${clVal}">${cl ? "---" : shownPitchNum.toFixed(1) + "°"}</div>
-        <div class="sq-g-sub">${cl ? "Hub B1 ---" : (shownPitchNum >= 70 ? "FEATHER · B1 " + hubB1 + "°" : "AUTO · B1 " + hubB1 + "°")}</div>
+        ${cl ? "" : `<div class="sq-g-val-wrap"><span class="sq-g-val">${shownPitchNum.toFixed(1)}°</span></div>`}
       </div>
     </div>
 
@@ -5597,10 +5548,8 @@ function renderGaugeRail(m, sc) {
       <div class="g-sub mono"><span>${cl ? "COMMS LOSS" : pwrPct + "% · Q " + (live.mvar >= 0 ? "+" : "") + live.mvar.toFixed(2)}</span><span>${cl ? "PF ---" : "PF " + sc.pf.toFixed(3)}</span></div>
     </div>
 
-    <div class="rail-group-label" style="margin-top:0;">Modes &amp; Interlocks</div>
-    <div class="gauge-tile" style="padding:2px 3px;">
-      ${annunHtml}
-    </div>
+    <div class="rail-group-label" style="margin-top:2px;">UNIT ANNUNCIATOR</div>
+    ${annunHtml}
   `;
 }
 
@@ -5799,9 +5748,7 @@ function renderSubpage(m, sc) {
     const capMw = m.mw * (state.derateCapPct / 100);
     const hwrtActive = Boolean(m.hwrt && st.hwrtEnabled && sc.wind >= m.cutOut);
     const qVal = (m.maxQ > 0 && st.reactive !== "UNITY_PF") ? (m.maxQ * 0.35).toFixed(2) : "0.00";
-    const remoteLock = state.controlMode === "remote";
-    const disRemote = (extraDis) => (remoteLock || extraDis) ? "disabled" : "";
-    const remotePill = remoteLock ? `<span class="ctrl-group-pill">GROUP: ${state.remoteGroupName}</span>` : "";
+    const disIf = (extraDis) => extraDis ? "disabled" : "";
     html = `
       <div class="card${sc.commsLoss ? " comms-loss" : ""}" style="padding:7px 10px;">
         <div class="card-head-row" style="margin-bottom:4px;">
@@ -5821,16 +5768,15 @@ function renderSubpage(m, sc) {
       <div class="card" style="padding:7px 10px;">
         <div class="card-head-row" style="margin-bottom:1px;">
           <div class="card-header">FLEXIBLE POWER RATING &amp; POWER BOOST</div>
-          ${remotePill}
         </div>
         <div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:5px;">Active Rating: ${state.derateCapPct}% (${capMw.toFixed(2)} MW)  •  Model Envelope: ${m.minDeratePct}%..${m.maxBoostPct}%${state.derateCapPct > 100 ? "  •  POWER BOOST ACTIVE" : ""}</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          <button class="btn ${state.derateCapPct === 50 ? 'confirmed-selected' : ''}" ${disRemote(false)} onclick="setDerate(50)">50% Load-Shed</button>
-          <button class="btn ${state.derateCapPct === 70 ? 'confirmed-selected' : ''}" ${disRemote(false)} onclick="setDerate(70)">Derate 70%</button>
-          <button class="btn ${state.derateCapPct === 85 ? 'confirmed-selected' : ''}" ${disRemote(false)} onclick="setDerate(85)">85% Low-Wear</button>
-          <button class="btn ${state.derateCapPct === 100 ? 'confirmed-selected' : ''}" ${disRemote(false)} style="margin-right:4px;" onclick="setDerate(100)">Full 100%</button>
-          <button class="btn ${state.derateCapPct === 105 ? 'confirmed-selected' : ''}" ${disRemote(m.maxBoostPct < 105)} onclick="setDerate(105)">Boost 105%</button>
-          <button class="btn ${state.derateCapPct === 110 ? 'confirmed-selected' : ''}" ${disRemote(m.maxBoostPct < 110)} onclick="setDerate(110)">Max Boost 110%</button>
+          <button class="btn ${state.derateCapPct === 50 ? 'confirmed-selected' : ''}" onclick="setDerate(50)">50% Load-Shed</button>
+          <button class="btn ${state.derateCapPct === 70 ? 'confirmed-selected' : ''}" onclick="setDerate(70)">Derate 70%</button>
+          <button class="btn ${state.derateCapPct === 85 ? 'confirmed-selected' : ''}" onclick="setDerate(85)">85% Low-Wear</button>
+          <button class="btn ${state.derateCapPct === 100 ? 'confirmed-selected' : ''}" style="margin-right:4px;" onclick="setDerate(100)">Full 100%</button>
+          <button class="btn ${state.derateCapPct === 105 ? 'confirmed-selected' : ''}" ${disIf(m.maxBoostPct < 105)} onclick="setDerate(105)">Boost 105%</button>
+          <button class="btn ${state.derateCapPct === 110 ? 'confirmed-selected' : ''}" ${disIf(m.maxBoostPct < 110)} onclick="setDerate(110)">Max Boost 110%</button>
         </div>
       </div>
 
@@ -5838,25 +5784,23 @@ function renderSubpage(m, sc) {
         <div class="card" style="padding:8px 10px;">
           <div class="card-head-row" style="margin-bottom:2px;">
             <div class="card-header" style="font-size:10.5px;">HIGH-WIND RIDE-THROUGH</div>
-            ${remotePill}
           </div>
           <div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ${m.hwrt && st.hwrtEnabled ? `Ride-Through (${m.cutOut.toFixed(0)}–30 m/s)` : `Standard Cut-Out (${m.cutOut.toFixed(0)} m/s)`}  •  Re-Cut-In: ${m.reCutIn.toFixed(0)} m/s${hwrtActive ? "  •  HWRT TAPERING ACTIVE" : ""}</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            <button class="btn ${!m.hwrt || !st.hwrtEnabled ? 'confirmed-selected' : ''}" ${disRemote(false)} onclick="setSetting('hwrtEnabled', false)">Standard Cut-Out</button>
-            <button class="btn ${m.hwrt && st.hwrtEnabled ? 'confirmed-selected' : ''}" ${disRemote(!m.hwrt)} onclick="setSetting('hwrtEnabled', true)">Ride-Through</button>
+            <button class="btn ${!m.hwrt || !st.hwrtEnabled ? 'confirmed-selected' : ''}" onclick="setSetting('hwrtEnabled', false)">Standard Cut-Out</button>
+            <button class="btn ${m.hwrt && st.hwrtEnabled ? 'confirmed-selected' : ''}" ${disIf(!m.hwrt)} onclick="setSetting('hwrtEnabled', true)">Ride-Through</button>
           </div>
         </div>
         <div class="card" style="padding:8px 10px;">
           <div class="card-head-row" style="margin-bottom:2px;">
             <div class="card-header" style="font-size:10.5px;">REACTIVE POWER &amp; STATCOM</div>
-            ${remotePill}
           </div>
           <div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ${st.reactive}  •  Live Q: ${sc.commsLoss ? "---" : "+" + qVal + " MVAr"} (Cap ±${m.maxQ.toFixed(1)})  •  POI 1.002 p.u.</div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button class="btn ${st.reactive === 'UNITY_PF' ? 'confirmed-selected' : ''}" ${disRemote(false)} onclick="setSetting('reactive', 'UNITY_PF')">Unity PF</button>
-            <button class="btn ${st.reactive === 'AUTO_VOLTAGE_Q' ? 'confirmed-selected' : ''}" ${disRemote(m.maxQ <= 0)} onclick="setSetting('reactive', 'AUTO_VOLTAGE_Q')">Auto Q(V)</button>
-            <button class="btn ${st.reactive === 'MANUAL_MVAR' ? 'confirmed-selected' : ''}" ${disRemote(m.maxQ <= 0)} onclick="setSetting('reactive', 'MANUAL_MVAR')">Manual +Q</button>
-            <button class="btn ${st.reactive === 'STOPPED_ROTOR_STATCOM' ? 'confirmed-selected' : ''}" ${disRemote(!m.statcom)} onclick="setSetting('reactive', 'STOPPED_ROTOR_STATCOM')">STATCOM</button>
+            <button class="btn ${st.reactive === 'UNITY_PF' ? 'confirmed-selected' : ''}" onclick="setSetting('reactive', 'UNITY_PF')">Unity PF</button>
+            <button class="btn ${st.reactive === 'AUTO_VOLTAGE_Q' ? 'confirmed-selected' : ''}" ${disIf(m.maxQ <= 0)} onclick="setSetting('reactive', 'AUTO_VOLTAGE_Q')">Auto Q(V)</button>
+            <button class="btn ${st.reactive === 'MANUAL_MVAR' ? 'confirmed-selected' : ''}" ${disIf(m.maxQ <= 0)} onclick="setSetting('reactive', 'MANUAL_MVAR')">Manual +Q</button>
+            <button class="btn ${st.reactive === 'STOPPED_ROTOR_STATCOM' ? 'confirmed-selected' : ''}" ${disIf(!m.statcom)} onclick="setSetting('reactive', 'STOPPED_ROTOR_STATCOM')">STATCOM</button>
           </div>
         </div>
       </div>
@@ -5866,17 +5810,15 @@ function renderSubpage(m, sc) {
       </div>`;
   } else if (state.tab === "position") {
     const cl = Boolean(sc.commsLoss);
-    const isRemote = state.controlMode === "remote";
-    const remotePill = isRemote ? `<span class="ctrl-group-pill">GROUP: ${state.remoteGroupName}</span>` : "";
     const brkState = effectiveHoldingBrake(sc);
     const isPinned = effectiveLockPinned(sc);
     const isParkedOperable = sc.pwrRatio === 0 && !cl && !sc.loto && !sc.plcEstop && sc.yawState !== "Untwist";
     const canIndex = isParkedOperable && !isPinned;
     const canTogglePin = isParkedOperable && brkState === "ENGAGED";
-    const canPitchMode = !cl && !sc.loto && !sc.plcEstop && !isRemote;
+    const canPitchMode = !cl && !sc.loto && !sc.plcEstop;
     const canPitchExercise = isParkedOperable && !isPinned;
-    const canWakeSteer = !cl && !sc.loto && !sc.plcEstop && !isRemote;
-    const canUntwist = !cl && !sc.loto && !sc.plcEstop; // Always locally operable even in Remote mode!
+    const canWakeSteer = !cl && !sc.loto && !sc.plcEstop;
+    const canUntwist = !cl && !sc.loto && !sc.plcEstop;
 
     const pitchSpec = PITCH_ALGORITHMS.find(p => p.id === state.pitchAlgoId) || PITCH_ALGORITHMS[0];
     const b1 = state.rotorAzimuthDeg % 360;
@@ -5947,12 +5889,11 @@ function renderSubpage(m, sc) {
           <div class="card" style="padding:7px 10px;">
             <div class="card-head-row" style="margin-bottom:2px;">
               <span class="card-header" style="font-size:10.5px;">WAKE STEERING &amp; CABLE UNTWIST</span>
-              ${remotePill}
             </div>
             <p class="card-sub" style="margin-bottom:5px;">Unwinds cable to 0.00 turns neutral, then re-aligns into wind before entering Parked.</p>
             <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
               ${[-15, -10, -5, 0, 5, 10, 15].map(deg => `<button class="btn ${st.wakeDeg === deg ? "confirmed-selected" : ""}" style="padding:3px 7px;font-size:10.5px;" ${canWakeSteer ? "" : "disabled"} onclick="setSetting('wakeDeg', ${deg})">${deg > 0 ? "+" + deg : deg}°</button>`).join("")}
-              <button class="btn" style="margin-left:4px;padding:3px 8px;font-size:10.5px;" ${canUntwist ? "" : "disabled"} onclick="showToast('Start Manual Cable Untwist on ${m.uid} (always locally operable)')">Start Untwist</button>
+              <button class="btn" style="margin-left:4px;padding:3px 8px;font-size:10.5px;" ${canUntwist ? "" : "disabled"} onclick="showToast('Start Manual Cable Untwist on ${m.uid}')">Start Untwist</button>
             </div>
           </div>
         </div>
@@ -5999,7 +5940,6 @@ function renderSubpage(m, sc) {
               <select class="pitch-combo" style="flex:1;min-width:190px;width:auto;" ${canPitchMode ? "" : "disabled"} onchange="state.pitchAlgoId=this.value;renderAll();showToast('Pitch profile set to '+this.value);">
                 ${PITCH_ALGORITHMS.map(pa => `<option value="${pa.id}" ${state.pitchAlgoId === pa.id ? "selected" : ""}>${pa.name}</option>`).join("")}
               </select>
-              ${remotePill}
             </div>
             <div style="display:flex;gap:10px;align-items:flex-start;">
               ${buildLargePitchAirfoilSvg(effPitch === null ? 0 : effPitch, !cl && effPitch !== null && effPitch >= 70, cl)}
@@ -6026,9 +5966,7 @@ function renderSubpage(m, sc) {
   } else if (state.tab === "cooling") {
     const cl = Boolean(sc.commsLoss);
     const clCol = cl ? "color:var(--muted);" : "";
-    const remoteLock = state.controlMode === "remote";
-    const disR = (extra) => (remoteLock || extra) ? "disabled" : "";
-    const rp = remoteLock ? `<span class="ctrl-group-pill">GROUP: ${state.remoteGroupName}</span>` : "";
+    const disIf = (extra) => extra ? "disabled" : "";
     const humVal = sc.genFire ? "18% RH" : (sc.ambC < 15 ? "68% RH" : "46% RH");
     const iceVal = sc.ambC <= 2 ? "4.2%" : "0.0%";
     const noiseVal = live.rpm <= 0.1 ? "42.0 dBA" : (st.nightLowNoise ? "94.2 dBA" : "101.6 dBA");
@@ -6071,60 +6009,47 @@ function renderSubpage(m, sc) {
 
       <div class="card" style="padding:8px 10px;">
         <div class="card-head-row" style="margin-bottom:2px;">
-          <div class="card-header" style="font-size:10.5px;">ELECTRO-THERMAL BLADE ANTI-ICING</div>${rp}
+          <div class="card-header" style="font-size:10.5px;">ELECTRO-THERMAL BLADE ANTI-ICING</div>
         </div>
         <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">${m.bladeIce ? "Equipped: Electro-thermal blade anti-icing system (120 kW draw)." : `Not Equipped on ${m.name} (passive ice shedding only; repower to a heater-equipped OEM model for active de-icing).`}</div>
         <div class="mono" style="font-size:10.5px;color:var(--secondary);margin-bottom:6px;">Mode: ${m.bladeIce ? st.antiIce : "NONE"}  •  Ice Accumulation: 0.0%  •  Heaters Active: OFF</div>
         <div style="display:flex;gap:5px;">
-          <button class="btn ${m.bladeIce && st.antiIce === 'AUTO' ? 'confirmed-selected' : ''}" ${disR(!m.bladeIce)} onclick="setSetting('antiIce', 'AUTO')">Auto</button>
-          <button class="btn ${m.bladeIce && st.antiIce === 'MANUAL_ON' ? 'confirmed-selected' : ''}" ${disR(!m.bladeIce)} onclick="setSetting('antiIce', 'MANUAL_ON')">Force On</button>
-          <button class="btn ${m.bladeIce && st.antiIce === 'OFF' ? 'confirmed-selected' : ''}" ${disR(!m.bladeIce)} onclick="setSetting('antiIce', 'OFF')">Off</button>
+          <button class="btn ${m.bladeIce && st.antiIce === 'AUTO' ? 'confirmed-selected' : ''}" ${disIf(!m.bladeIce)} onclick="setSetting('antiIce', 'AUTO')">Auto</button>
+          <button class="btn ${m.bladeIce && st.antiIce === 'MANUAL_ON' ? 'confirmed-selected' : ''}" ${disIf(!m.bladeIce)} onclick="setSetting('antiIce', 'MANUAL_ON')">Force On</button>
+          <button class="btn ${m.bladeIce && st.antiIce === 'OFF' ? 'confirmed-selected' : ''}" ${disIf(!m.bladeIce)} onclick="setSetting('antiIce', 'OFF')">Off</button>
         </div>
       </div>
 
       <div class="card" style="padding:8px 10px;">
         <div class="card-head-row" style="margin-bottom:2px;">
-          <div class="card-header" style="font-size:10.5px;">NACELLE COOLING &amp; INTAKE DAMPER</div>${rp}
+          <div class="card-header" style="font-size:10.5px;">NACELLE COOLING &amp; INTAKE DAMPER</div>
         </div>
         <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">${m.cool === "ACTIVE_HVAC_CHILLER" ? "Active HVAC Chiller & Intake Damper (operating envelope -30°C..+45°C, derates > +35°C)." : (m.cool === "FORCED_AIR_FANS" ? "Forced-Air Nacelle Fans & Intake Damper." : "Passive Louver Ventilation (no active chiller or smoke recirculation damper).")}</div>
         <div class="mono" style="font-size:10.5px;color:var(--secondary);margin-bottom:6px;">Nacelle Amb: ${sc.commsLoss ? "---" : sc.ambC.toFixed(1) + " °C"}  •  Damper: ${st.damper}  •  Chiller: ${m.cool === "ACTIVE_HVAC_CHILLER" ? st.hvac : "N/A"}</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
           <span style="font-size:10.5px;color:var(--muted);margin-right:2px;">Damper:</span>
-          <button class="btn ${m.cool !== 'PASSIVE_VENT' && st.damper === 'FRESH_AIR' ? 'confirmed-selected' : ''}" ${disR(m.cool === 'PASSIVE_VENT')} onclick="setSetting('damper', 'FRESH_AIR')">Fresh Air</button>
-          <button class="btn ${m.cool !== 'PASSIVE_VENT' && st.damper === 'SMOKE_RECIRC' ? 'confirmed-selected' : ''}" ${disR(m.cool === 'PASSIVE_VENT')} style="margin-right:10px;" onclick="setSetting('damper', 'SMOKE_RECIRC')">Smoke Recirc</button>
+          <button class="btn ${m.cool !== 'PASSIVE_VENT' && st.damper === 'FRESH_AIR' ? 'confirmed-selected' : ''}" ${disIf(m.cool === 'PASSIVE_VENT')} onclick="setSetting('damper', 'FRESH_AIR')">Fresh Air</button>
+          <button class="btn ${m.cool !== 'PASSIVE_VENT' && st.damper === 'SMOKE_RECIRC' ? 'confirmed-selected' : ''}" ${disIf(m.cool === 'PASSIVE_VENT')} style="margin-right:10px;" onclick="setSetting('damper', 'SMOKE_RECIRC')">Smoke Recirc</button>
           <span style="font-size:10.5px;color:var(--muted);margin-right:2px;">Chiller:</span>
-          <button class="btn ${m.cool === 'ACTIVE_HVAC_CHILLER' && st.hvac === 'AUTO' ? 'confirmed-selected' : ''}" ${disR(m.cool !== 'ACTIVE_HVAC_CHILLER')} onclick="setSetting('hvac', 'AUTO')">Auto</button>
-          <button class="btn ${m.cool === 'ACTIVE_HVAC_CHILLER' && st.hvac === 'ECO_OFF' ? 'confirmed-selected' : ''}" ${disR(m.cool !== 'ACTIVE_HVAC_CHILLER')} onclick="setSetting('hvac', 'ECO_OFF')">Eco-Off</button>
+          <button class="btn ${m.cool === 'ACTIVE_HVAC_CHILLER' && st.hvac === 'AUTO' ? 'confirmed-selected' : ''}" ${disIf(m.cool !== 'ACTIVE_HVAC_CHILLER')} onclick="setSetting('hvac', 'AUTO')">Auto</button>
+          <button class="btn ${m.cool === 'ACTIVE_HVAC_CHILLER' && st.hvac === 'ECO_OFF' ? 'confirmed-selected' : ''}" ${disIf(m.cool !== 'ACTIVE_HVAC_CHILLER')} onclick="setSetting('hvac', 'ECO_OFF')">Eco-Off</button>
         </div>
       </div>
 
       <div class="card" style="padding:8px 10px;">
         <div class="card-head-row" style="margin-bottom:2px;">
-          <div class="card-header" style="font-size:10.5px;">ACOUSTIC &amp; ENVIRONMENTAL COMPLIANCE</div>${rp}
+          <div class="card-header" style="font-size:10.5px;">ACOUSTIC &amp; ENVIRONMENTAL COMPLIANCE</div>
         </div>
         <div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Policy: ${st.envInherit ? "INHERIT FLEET" : "UNIT OVERRIDE"}  •  Night Low-Noise: ${st.nightLowNoise ? "ON" : "OFF"}  •  Shadow: ${st.shadowCurtail ? "FORCE_ON" : "FORCE_OFF"}  •  Bat: ${st.batCurtail ? "FORCE_ON" : "FORCE_OFF"}</div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
-          <button class="btn ${st.envInherit ? 'confirmed-selected' : ''}" ${disR(false)} onclick="setSetting('envInherit', true)">Inherit Fleet</button>
-          <button class="btn ${!st.envInherit ? 'confirmed-selected' : ''}" ${disR(false)} style="margin-right:8px;" onclick="setSetting('envInherit', false)">Unit Override</button>
-          <button class="btn ${st.nightLowNoise ? 'confirmed-selected' : ''}" ${disR(false)} onclick="setSetting('nightLowNoise', true)">Night Low-Noise On</button>
-          <button class="btn ${!st.nightLowNoise ? 'confirmed-selected' : ''}" ${disR(false)} style="margin-right:8px;" onclick="setSetting('nightLowNoise', false)">Off</button>
-          <button class="btn ${st.shadowCurtail ? 'confirmed-selected' : ''}" ${disR(st.envInherit)} onclick="setSetting('shadowCurtail', true)">Shadow Curtail</button>
-          <button class="btn ${!st.shadowCurtail ? 'confirmed-selected' : ''}" ${disR(st.envInherit)} style="margin-right:8px;" onclick="setSetting('shadowCurtail', false)">Ignore</button>
-          <button class="btn ${st.batCurtail ? 'confirmed-selected' : ''}" ${disR(st.envInherit)} onclick="setSetting('batCurtail', true)">Bat Curtail</button>
-          <button class="btn ${!st.batCurtail ? 'confirmed-selected' : ''}" ${disR(st.envInherit)} onclick="setSetting('batCurtail', false)">Ignore</button>
-        </div>
-      </div>
-
-      <div class="card recessed" style="padding:10px;">
-        <div class="card-head-row" style="margin-bottom:6px;">
-          <span class="card-header" style="font-size:10.5px;">MULTI-LOOP COOLING SUBCOMPONENTS</span>
-          <span class="ph-tag">PLACEHOLDER - BL-137</span>
-        </div>
-        <div class="grid-2" style="gap:6px;">
-          <div class="card" style="padding:6px 8px;"><strong class="mono" style="font-size:10px;">GEARBOX OIL LOOP</strong><div style="font-size:10px;color:var(--muted);margin-top:2px;">${geared ? "Pending BL-137 multi-loop cooling model." : "Direct-drive turbine (excluded)."}</div></div>
-          <div class="card" style="padding:6px 8px;"><strong class="mono" style="font-size:10px;">CONVERTER GLYCOL LOOP</strong><div class="mono" style="font-size:10px;color:var(--secondary);margin-top:2px;">Coolant ${live.convC.toFixed(1)} °C</div></div>
-          <div class="card" style="padding:6px 8px;"><strong class="mono" style="font-size:10px;">GENERATOR COOLING</strong><div class="mono" style="font-size:10px;color:var(--secondary);margin-top:2px;">${m.cool}</div></div>
-          <div class="card" style="padding:6px 8px;"><strong class="mono" style="font-size:10px;">EXTERNAL COOLERTOP</strong><div style="font-size:10px;color:var(--muted);margin-top:2px;">Pending BL-137 radiator rejection delta-T.</div></div>
+          <button class="btn ${st.envInherit ? 'confirmed-selected' : ''}" onclick="setSetting('envInherit', true)">Inherit Fleet</button>
+          <button class="btn ${!st.envInherit ? 'confirmed-selected' : ''}" style="margin-right:8px;" onclick="setSetting('envInherit', false)">Unit Override</button>
+          <button class="btn ${st.nightLowNoise ? 'confirmed-selected' : ''}" onclick="setSetting('nightLowNoise', true)">Night Low-Noise On</button>
+          <button class="btn ${!st.nightLowNoise ? 'confirmed-selected' : ''}" style="margin-right:8px;" onclick="setSetting('nightLowNoise', false)">Off</button>
+          <button class="btn ${st.shadowCurtail ? 'confirmed-selected' : ''}" ${disIf(st.envInherit)} onclick="setSetting('shadowCurtail', true)">Shadow Curtail</button>
+          <button class="btn ${!st.shadowCurtail ? 'confirmed-selected' : ''}" ${disIf(st.envInherit)} style="margin-right:8px;" onclick="setSetting('shadowCurtail', false)">Ignore</button>
+          <button class="btn ${st.batCurtail ? 'confirmed-selected' : ''}" ${disIf(st.envInherit)} onclick="setSetting('batCurtail', true)">Bat Curtail</button>
+          <button class="btn ${!st.batCurtail ? 'confirmed-selected' : ''}" ${disIf(st.envInherit)} onclick="setSetting('batCurtail', false)">Ignore</button>
         </div>
       </div>`;
   } else if (state.tab === "drivetrain") {
@@ -6466,8 +6391,7 @@ function renderSubpage(m, sc) {
    ===================================================================== */
 function renderMenus(m) {
   const st = state.settings;
-  const rLock = state.controlMode === "remote";
-  const disR = (extra) => (rLock || extra) ? "disabled" : "";
+  const disIf = (extra) => extra ? "disabled" : "";
   document.getElementById("fileMenuDropdown").innerHTML = `
     <button class="menu-item" onclick="closeMenus(); promptRename()"><span></span><span>Rename Turbine...</span><span class="menu-shortcut">F2</span></button>
     <button class="menu-item" onclick="closeMenus(); showToast('Copied ${m.uid} telemetry summary to clipboard.')"><span></span><span>Copy Unit ID &amp; Telemetry Summary</span><span class="menu-shortcut">Ctrl+Shift+C</span></button>
@@ -6484,38 +6408,38 @@ function renderMenus(m) {
     <button class="menu-item" onclick="setWinSize('1400');closeMenus();"><span></span><span>Reset Window Size (1400x860)</span><span class="menu-shortcut"></span></button>`;
 
   document.getElementById("settingsMenuDropdown").innerHTML = `
-    <div class="menu-section-lbl">Environmental &amp; Acoustic${rLock ? " (Group)" : ""}</div>
-    <button class="menu-item" ${disR(false)} onclick="setSetting('envInherit', ${!st.envInherit});closeMenus();"><span class="check-box ${st.envInherit ? "checked" : ""}">${st.envInherit ? "✓" : ""}</span><span>Inherit Plant Policy</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(false)} onclick="setSetting('nightLowNoise', ${!st.nightLowNoise});closeMenus();"><span class="check-box ${st.nightLowNoise ? "checked" : ""}">${st.nightLowNoise ? "✓" : ""}</span><span>Night Low-Noise</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(st.envInherit)} onclick="setSetting('shadowCurtail', ${!st.shadowCurtail});closeMenus();"><span class="check-box ${st.shadowCurtail ? "checked" : ""}">${st.shadowCurtail ? "✓" : ""}</span><span>Shadow Flicker Curtailment</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(st.envInherit)} onclick="setSetting('batCurtail', ${!st.batCurtail});closeMenus();"><span class="check-box ${st.batCurtail ? "checked" : ""}">${st.batCurtail ? "✓" : ""}</span><span>Bat Curtailment</span><span class="menu-shortcut"></span></button>
+    <div class="menu-section-lbl">Environmental &amp; Acoustic</div>
+    <button class="menu-item" onclick="setSetting('envInherit', ${!st.envInherit});closeMenus();"><span class="check-box ${st.envInherit ? "checked" : ""}">${st.envInherit ? "✓" : ""}</span><span>Inherit Plant Policy</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" onclick="setSetting('nightLowNoise', ${!st.nightLowNoise});closeMenus();"><span class="check-box ${st.nightLowNoise ? "checked" : ""}">${st.nightLowNoise ? "✓" : ""}</span><span>Night Low-Noise</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(st.envInherit)} onclick="setSetting('shadowCurtail', ${!st.shadowCurtail});closeMenus();"><span class="check-box ${st.shadowCurtail ? "checked" : ""}">${st.shadowCurtail ? "✓" : ""}</span><span>Shadow Flicker Curtailment</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(st.envInherit)} onclick="setSetting('batCurtail', ${!st.batCurtail});closeMenus();"><span class="check-box ${st.batCurtail ? "checked" : ""}">${st.batCurtail ? "✓" : ""}</span><span>Bat Curtailment</span><span class="menu-shortcut"></span></button>
     <div class="menu-sep"></div>
-    <div class="menu-section-lbl">Blade Anti-Icing${rLock ? " (Group)" : ""}</div>
-    <button class="menu-item" ${disR(!m.bladeIce)} onclick="setSetting('antiIce','AUTO');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === "AUTO" ? "checked" : ""}"></span><span>Auto</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(!m.bladeIce)} onclick="setSetting('antiIce','MANUAL_ON');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === "MANUAL_ON" ? "checked" : ""}"></span><span>Force On</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(!m.bladeIce)} onclick="setSetting('antiIce','OFF');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === "OFF" ? "checked" : ""}"></span><span>Off</span><span class="menu-shortcut"></span></button>
+    <div class="menu-section-lbl">Blade Anti-Icing</div>
+    <button class="menu-item" ${disIf(!m.bladeIce)} onclick="setSetting('antiIce','AUTO');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === "AUTO" ? "checked" : ""}"></span><span>Auto</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(!m.bladeIce)} onclick="setSetting('antiIce','MANUAL_ON');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === "MANUAL_ON" ? "checked" : ""}"></span><span>Force On</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(!m.bladeIce)} onclick="setSetting('antiIce','OFF');closeMenus();"><span class="radio-ring ${m.bladeIce && st.antiIce === "OFF" ? "checked" : ""}"></span><span>Off</span><span class="menu-shortcut"></span></button>
     <div class="menu-sep"></div>
-    <div class="menu-section-lbl">Nacelle Ventilation &amp; HVAC${rLock ? " (Group)" : ""}</div>
-    <button class="menu-item" ${disR(m.cool === "PASSIVE_VENT")} onclick="setSetting('damper','FRESH_AIR');closeMenus();"><span class="radio-ring ${st.damper === "FRESH_AIR" ? "checked" : ""}"></span><span>Intake Damper: Fresh Air</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(m.cool === "PASSIVE_VENT")} onclick="setSetting('damper','SMOKE_RECIRC');closeMenus();"><span class="radio-ring ${st.damper === "SMOKE_RECIRC" ? "checked" : ""}"></span><span>Intake Damper: Smoke Recirculation</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(m.cool !== "ACTIVE_HVAC_CHILLER")} onclick="setSetting('hvac','AUTO');closeMenus();"><span class="radio-ring ${m.cool === "ACTIVE_HVAC_CHILLER" && st.hvac === "AUTO" ? "checked" : ""}"></span><span>HVAC Chiller: Auto</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(m.cool !== "ACTIVE_HVAC_CHILLER")} onclick="setSetting('hvac','ECO_OFF');closeMenus();"><span class="radio-ring ${m.cool === "ACTIVE_HVAC_CHILLER" && st.hvac === "ECO_OFF" ? "checked" : ""}"></span><span>HVAC Chiller: Eco-Off</span><span class="menu-shortcut"></span></button>
+    <div class="menu-section-lbl">Nacelle Ventilation &amp; HVAC</div>
+    <button class="menu-item" ${disIf(m.cool === "PASSIVE_VENT")} onclick="setSetting('damper','FRESH_AIR');closeMenus();"><span class="radio-ring ${st.damper === "FRESH_AIR" ? "checked" : ""}"></span><span>Intake Damper: Fresh Air</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(m.cool === "PASSIVE_VENT")} onclick="setSetting('damper','SMOKE_RECIRC');closeMenus();"><span class="radio-ring ${st.damper === "SMOKE_RECIRC" ? "checked" : ""}"></span><span>Intake Damper: Smoke Recirculation</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(m.cool !== "ACTIVE_HVAC_CHILLER")} onclick="setSetting('hvac','AUTO');closeMenus();"><span class="radio-ring ${m.cool === "ACTIVE_HVAC_CHILLER" && st.hvac === "AUTO" ? "checked" : ""}"></span><span>HVAC Chiller: Auto</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(m.cool !== "ACTIVE_HVAC_CHILLER")} onclick="setSetting('hvac','ECO_OFF');closeMenus();"><span class="radio-ring ${m.cool === "ACTIVE_HVAC_CHILLER" && st.hvac === "ECO_OFF" ? "checked" : ""}"></span><span>HVAC Chiller: Eco-Off</span><span class="menu-shortcut"></span></button>
     <div class="menu-sep"></div>
-    <div class="menu-section-lbl">Reactive Power &amp; STATCOM${rLock ? " (Group)" : ""}</div>
-    <button class="menu-item" ${disR(false)} onclick="setSetting('reactive','UNITY_PF');closeMenus();"><span class="radio-ring ${st.reactive === "UNITY_PF" ? "checked" : ""}"></span><span>Unity PF</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(m.maxQ <= 0)} onclick="setSetting('reactive','AUTO_VOLTAGE_Q');closeMenus();"><span class="radio-ring ${st.reactive === "AUTO_VOLTAGE_Q" ? "checked" : ""}"></span><span>Auto Voltage Q</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(m.maxQ <= 0)} onclick="setSetting('reactive','MANUAL_MVAR');closeMenus();"><span class="radio-ring ${st.reactive === "MANUAL_MVAR" ? "checked" : ""}"></span><span>Manual MVAr</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(!m.statcom)} onclick="setSetting('reactive','STOPPED_ROTOR_STATCOM');closeMenus();"><span class="radio-ring ${st.reactive === "STOPPED_ROTOR_STATCOM" ? "checked" : ""}"></span><span>Stopped-Rotor STATCOM</span><span class="menu-shortcut"></span></button>
+    <div class="menu-section-lbl">Reactive Power &amp; STATCOM</div>
+    <button class="menu-item" onclick="setSetting('reactive','UNITY_PF');closeMenus();"><span class="radio-ring ${st.reactive === "UNITY_PF" ? "checked" : ""}"></span><span>Unity PF</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(m.maxQ <= 0)} onclick="setSetting('reactive','AUTO_VOLTAGE_Q');closeMenus();"><span class="radio-ring ${st.reactive === "AUTO_VOLTAGE_Q" ? "checked" : ""}"></span><span>Auto Voltage Q</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(m.maxQ <= 0)} onclick="setSetting('reactive','MANUAL_MVAR');closeMenus();"><span class="radio-ring ${st.reactive === "MANUAL_MVAR" ? "checked" : ""}"></span><span>Manual MVAr</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(!m.statcom)} onclick="setSetting('reactive','STOPPED_ROTOR_STATCOM');closeMenus();"><span class="radio-ring ${st.reactive === "STOPPED_ROTOR_STATCOM" ? "checked" : ""}"></span><span>Stopped-Rotor STATCOM</span><span class="menu-shortcut"></span></button>
     <div class="menu-sep"></div>
-    <div class="menu-section-lbl">High-Wind Operation${rLock ? " (Group)" : ""}</div>
-    <button class="menu-item" ${disR(false)} onclick="setSetting('hwrtEnabled',false);closeMenus();"><span class="radio-ring ${!m.hwrt || !st.hwrtEnabled ? "checked" : ""}"></span><span>Standard Cut-Out</span><span class="menu-shortcut"></span></button>
-    <button class="menu-item" ${disR(!m.hwrt)} onclick="setSetting('hwrtEnabled',true);closeMenus();"><span class="radio-ring ${m.hwrt && st.hwrtEnabled ? "checked" : ""}"></span><span>High-Wind Ride-Through (HWRT)</span><span class="menu-shortcut"></span></button>
+    <div class="menu-section-lbl">High-Wind Operation</div>
+    <button class="menu-item" onclick="setSetting('hwrtEnabled',false);closeMenus();"><span class="radio-ring ${!m.hwrt || !st.hwrtEnabled ? "checked" : ""}"></span><span>Standard Cut-Out</span><span class="menu-shortcut"></span></button>
+    <button class="menu-item" ${disIf(!m.hwrt)} onclick="setSetting('hwrtEnabled',true);closeMenus();"><span class="radio-ring ${m.hwrt && st.hwrtEnabled ? "checked" : ""}"></span><span>High-Wind Ride-Through (HWRT)</span><span class="menu-shortcut"></span></button>
     <div class="menu-sep"></div>
-    <div class="menu-section-lbl">Pitch Profile${rLock ? " (Group)" : ""}</div>
-    ${PITCH_ALGORITHMS.map(pa => `<button class="menu-item" ${disR(false)} onclick="state.pitchAlgoId='${pa.id}';renderAll();closeMenus();showToast('Pitch profile set to ${pa.id}');"><span class="radio-ring ${state.pitchAlgoId === pa.id ? "checked" : ""}"></span><span>${pa.name}</span><span class="menu-shortcut"></span></button>`).join("")}
+    <div class="menu-section-lbl">Pitch Profile</div>
+    ${PITCH_ALGORITHMS.map(pa => `<button class="menu-item" onclick="state.pitchAlgoId='${pa.id}';renderAll();closeMenus();showToast('Pitch profile set to ${pa.id}');"><span class="radio-ring ${state.pitchAlgoId === pa.id ? "checked" : ""}"></span><span>${pa.name}</span><span class="menu-shortcut"></span></button>`).join("")}
     <div class="menu-sep"></div>
-    <div class="menu-section-lbl">Wake Steering Offset${rLock ? " (Group)" : ""}</div>
-    ${[-15, -10, -5, 0, 5, 10, 15].map(deg => `<button class="menu-item" ${disR(false)} onclick="setSetting('wakeDeg',${deg});closeMenus();"><span class="radio-ring ${st.wakeDeg === deg ? "checked" : ""}"></span><span>${deg === 0 ? "0° (Aligned)" : (deg > 0 ? "+" + deg + "°" : deg + "°")}</span><span class="menu-shortcut"></span></button>`).join("")}
+    <div class="menu-section-lbl">Wake Steering Offset</div>
+    ${[-15, -10, -5, 0, 5, 10, 15].map(deg => `<button class="menu-item" onclick="setSetting('wakeDeg',${deg});closeMenus();"><span class="radio-ring ${st.wakeDeg === deg ? "checked" : ""}"></span><span>${deg === 0 ? "0° (Aligned)" : (deg > 0 ? "+" + deg + "°" : deg + "°")}</span><span class="menu-shortcut"></span></button>`).join("")}
     <div class="menu-sep"></div>
     <button class="menu-item" onclick="closeMenus(); showToast('Open Filtered Sensors for ${m.uid} (mock-up)')"><span></span><span>Open Filtered Sensors...</span><span class="menu-shortcut"></span></button>`;
 }
@@ -6641,24 +6565,10 @@ function setDerate(pct) {
   renderAll();
   showToast(`Derate cap set to ${pct}% (mock-up).`);
 }
-function setAnnunStyle(style) {
-  state.annunStyle = (style === "2col") ? "2col" : "tiles";
-  document.getElementById("btnAnnun2Col").classList.toggle("active", state.annunStyle === "2col");
-  document.getElementById("btnAnnunTiles").classList.toggle("active", state.annunStyle === "tiles");
-  renderGaugeRail(currentModel(), SCENARIOS[state.scenario]);
-}
 function toggleLampTest() {
   state.lampTest = !state.lampTest;
-  const b = document.getElementById("btnLampTest");
-  if (b) b.classList.toggle("active", state.lampTest);
   renderGaugeRail(currentModel(), SCENARIOS[state.scenario]);
-}
-function setControlMode(mode) {
-  state.controlMode = (mode === "remote") ? "remote" : "local";
-  document.getElementById("btnModeLocal").classList.toggle("active", state.controlMode === "local");
-  document.getElementById("btnModeRemote").classList.toggle("active", state.controlMode === "remote");
-  renderAll();
-  showToast(state.controlMode === "remote" ? `Control mode: REMOTE (${state.remoteGroupName}). Program setpoints locked; safety & maintenance remain local.` : "Control mode: LOCAL. All unit controls editable.");
+  showToast(state.lampTest ? "Lamp Test active: all 20 unit annunciator lamps illuminated." : "Lamp Test cleared.");
 }
 function indexRotor(deg) {
   state.rotorAzimuthDeg = ((deg % 360) + 360) % 360;
@@ -6806,12 +6716,6 @@ function applyQueryParams() {
     state.tab = tab;
   }
   if (qs.get("callouts") === "0") state.showCallouts = false;
-  const mode = qs.get("mode");
-  if (mode === "remote" || mode === "local") {
-    state.controlMode = mode;
-    document.getElementById("btnModeLocal").classList.toggle("active", mode === "local");
-    document.getElementById("btnModeRemote").classList.toggle("active", mode === "remote");
-  }
   const pitchParam = qs.get("pitch");
   if (pitchParam && PITCH_ALGORITHMS.some(p => p.id === pitchParam)) {
     state.pitchAlgoId = pitchParam;
@@ -6828,16 +6732,8 @@ function applyQueryParams() {
     state.nacelleHatchOpen = true;
     document.getElementById("chkNacDr").checked = true;
   }
-  const annunParam = qs.get("annun");
-  if (annunParam === "2col" || annunParam === "tiles") {
-    state.annunStyle = annunParam;
-    document.getElementById("btnAnnun2Col").classList.toggle("active", annunParam === "2col");
-    document.getElementById("btnAnnunTiles").classList.toggle("active", annunParam === "tiles");
-  }
   if (qs.get("lamptest") === "1") {
     state.lampTest = true;
-    const b = document.getElementById("btnLampTest");
-    if (b) b.classList.add("active");
   }
   if (qs.get("plant_emgcy") === "1") {
     state.plantEmergency = true;

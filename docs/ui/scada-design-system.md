@@ -15,6 +15,24 @@ WindPark uses a **high-contrast, flat dual-theme industrial SCADA aesthetic** (`
   - *Tier 2 Soft Red (`#CF343C` outline, `#FDA4AF` text Dark):* Reversible danger or emergency workflows (`Emergency Services (911)`, `Cancel Work Order`, and selected `911 / USCG` responder choice).
 - **Amber (`#E09A2B` / `#D98A16`) & LOTO Grey (`#A2ADB8` / `#7E8B98`):** Warning and Lock-Out / Tag-Out states strictly inside **SCADA Alarms**, **`ScadaStatusBar`**, and explicitly approved indicators.
 
+## IEC 60073 4-Color Annunciator & Indicator Standard
+
+All physical-style annunciator lamp banks, status lamps, and equipment indicators (starting with the `TurbineDetailWindow` `UNIT ANNUNCIATOR`) standardize on a **flat 4-color IEC 60073 palette** with **zero gradients and zero glow halos**:
+
+| Color | Lit Fill / Rim | Dimmed Off Fill / Rim (Dark / Light Bezel) | Semantic Meaning | Examples |
+| :--- | :--- | :--- | :--- | :--- |
+| **Red** | `#EF4444` / `#FCA5A5` | `#521E23` / `#592228` | Emergency, critical alert, fault, lockout, or hazardous condition | `Fire Alarm`, `Emgcy Lockout`, `E-Brake`, `LPS Fault` |
+| **Yellow** | `#FACC15` / `#FEF08A` | `#524414` / `#594A17` | Warning, abnormal state, caution, isolation, or standby/backup active | `Unit LOTO`, `89G Earthing`, `Yaw Batt UPS`, `Feathered`, `Rotor Pin`, `Tower Door`, `Nac. Hatch`, `Smoke Recirc` |
+| **Green** | `#22C55E` / `#4ADE80` | `#184029` / `#1B472E` | Expected nominal, energized, closed-in-service, or healthy condition | `52-WTG Bkr`, `52-FDR Bkr`, `480V Aux Bus`, `LPS Ground` (intact), `Nac. Intake` (fresh air) |
+| **White** | `#FFFFFF` / `#FFFFFF` | `#303741` / `#48525E` | Neutral / benign active state or enabled operational mode (neither fault nor abnormal) | `Rotor Brake` (engaged), `Yaw Brake` (clamped), `Blade De-Ice`, `HWRT Mode`, `Low-Noise`, `FAA Strobe` |
+
+Mandatory annunciator construction rules:
+- **Cross-Theme Dark Neutral Faceplate:** Render annunciator panels inside a dark neutral bezel in **both** themes (`#0E1114` border `#2C343D` on Graphite Dark; **`#2E353E`** border `#4B5563` with `#E5EBF1` light labels on WinCC Light). This keeps lit White lamps pure `#FFFFFF`, unlit lamps dimmed color-keyed grey/tinted, and safety-color interpretation identical across dark and light consoles.
+- **Constant Label Typography:** In mirrored 2-column annunciator lists (`left lamps | left labels | 1px divider | right labels | right lamps`), label text stays regular weight (`400`) and constant color regardless of lamp state — only the lamp dot changes.
+- **OT Hierarchy Ordering:** Order rows top-to-bottom by safety criticality and OT hierarchy (e.g., Fire & Emergency Lockout on Row 1, LOTO/Earthing on Row 2, Electrical/Aux on Rows 3–4, LPS/Mechanical/Environmental modes below).
+- **Quiet `COMMS_LOSS` Masking:** When controller telemetry is lost, force **every** live lamp off (including mode lamps) — never leave stale states lit.
+- **Built-In `Lamp Test`:** Provide a dedicated `Lamp Test` push-button directly beneath the annunciator grid so operators can illuminate all lamps simultaneously (and verify future simulated failed-lamp faults).
+
 ## Non-Negotiable UI Discipline Rules
 
 1. **Single Canonical Status Bar:** `ScadaStatusBar` (`TwoLineBanner`, fixed `Height="48"`, quiet `ScadaPanelBrush` outer background — never solid-flooded) is the canonical reporting field for unit and plant status. Do not add secondary status bars, extra header state badges, or duplicate status views. New status messages must be vetted/approved to avoid misleading operators.
