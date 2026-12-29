@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA - BL-161 Simplified Fleet Automation Mockup (Rev 3)</title>
+<style>
+  /* =========================================================================
+     EXACT DUAL-THEME SEMANTIC TOKENS
+     Source of truth: src/ui/Theme/ScadaTheme.Dark.xaml & ScadaTheme.Light.xaml
+     Zero corner radius except IEC 60073 annunciator dots & menu radio dots.
+     ========================================================================= */
+  :root,
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --backdrop: #0A0D10;
+    --chrome: #1B1F24;
+    --menubar: #22272E;
+    --section-hdr: #252B33;
+    --canvas: #121519;
+    --panel: #171B20;
+    --panel-alt: #1E2329;
+    --well: #0E1114;
+    --table-hdr: #20262D;
+    --table-zebra: #161A20;
+    --row-hover: #202A34;
+    --row-sel: #1B354B;
+    --tab-inactive: #1E2329;
+    --tab-active: #121519;
+
+    --border-major: #414B56;
+    --border-minor: #2C343D;
+    --border-grid: #222830;
+
+    --text: #D5DCE3;
+    --text-bright: #EFF6FC;
+    --secondary: #94A1AE;
+    --muted: #707E8C;
+    --header-text: #C8D2DC;
+
+    /* Neutral Slate Button */
+    --btn-bg: #262D35;
+    --btn-border: #414B56;
+    --btn-hi: rgba(60, 70, 82, 0.45);
+    --btn-lo: rgba(12, 15, 18, 0.45);
+    --btn-hover-bg: #303842;
+    --btn-hover-border: #5D6B7B;
+    --btn-active-bg: #1C2228;
+    --btn-dis-bg: #191E24;
+    --btn-dis-border: #2C343D;
+    --btn-dis-text: #5D6A78;
+
+    /* Steel Blue Accent */
+    --steel: #58A4D6;
+    --steel-bg: #183044;
+    --exec-peak: rgba(88, 164, 214, 0.36);
+    --exec-trough: rgba(88, 164, 214, 0.07);
+
+    /* Semantic Status Accents */
+    --nominal: #4EAD73;
+    --nominal-bg: #162D20;
+    --warn: #E09A2B;
+    --warn-bar: #D98A16;
+    --warn-bg: #2D2312;
+    --crit: #E55960;
+    --crit-bar: #CF343C;
+    --crit-bg: #301619;
+    --loto: #A2ADB8;
+    --loto-bar: #7E8B98;
+    --loto-bg: #242930;
+
+    /* Inverted LOTO ON Selected Tag */
+    --loto-sel-bg: #4A5460;
+    --loto-sel-border: #A2ADB8;
+    --loto-sel-text: #FFFFFF;
+
+    /* ISA-101 Tier-1 Danger */
+    --danger-rest-bg: #262D35;
+    --danger-rest-border: #7D343B;
+    --danger-rest-keyline: #B83B44;
+    --danger-rest-text: #E2C7CA;
+    --danger-hover-bg: #871A20;
+    --danger-hover-border: #F43F5E;
+    --danger-hover-text: #FFFFFF;
+
+    /* Remote Lockout Scrim (Standard HMI Diagonal Zebra Overlay) */
+    --remote-scrim-a: rgba(196, 222, 242, 0.80);
+    --remote-scrim-b: rgba(162, 198, 226, 0.78);
+    --remote-scrim-border: #185A87;
+    --remote-stamp-bg: #EBF4FB;
+    --remote-stamp-border: #185A87;
+    --remote-stamp-text: #0E2436;
+
+    /* SYS ARM Amber Keyline */
+    --sysarm-border: #9E6B1A;
+    --sysarm-keyline: #D98A16;
+    --sysarm-text: #E8CF9E;
+    --sysarm-hover-bg: #2D2312;
+    --sysarm-hover-border: #E09A2B;
+    --sysarm-hover-text: #F0AE43;
+
+    /* Remote Lockout Scrim (Standard HMI Diagonal Zebra Overlay) */
+    --remote-scrim-a: rgba(34, 72, 104, 0.72);
+    --remote-scrim-b: rgba(16, 36, 54, 0.72);
+    --remote-scrim-border: #58A4D6;
+    --remote-stamp-bg: #122638;
+    --remote-stamp-border: #58A4D6;
+    --remote-stamp-text: #EFF6FC;
+
+    /* IEC 60073 Annunciator (Dark-neutral faceplate in both themes) */
+    --annun-bg: #0E1114;
+    --annun-text: #D5DCE3;
+    --annun-div: #2C343D;
+    --iec-red-lit: #EF4444; --iec-red-rim: #FCA5A5; --iec-red-off: #451A1C; --iec-red-off-rim: #6B272A;
+    --iec-yel-lit: #FACC15; --iec-yel-rim: #FEF08A; --iec-yel-off: #4A3D12; --iec-yel-off-rim: #6E5B1C;
+    --iec-grn-lit: #22C55E; --iec-grn-rim: #4ADE80; --iec-grn-off: #133A24; --iec-grn-off-rim: #215B3A;
+    --iec-wht-lit: #FFFFFF; --iec-wht-rim: #FFFFFF; --iec-wht-off: #2A313A; --iec-wht-off-rim: #434D59;
+
+    --scroll-track: #0E1114;
+    --scroll-thumb: #343E4A;
+    --scroll-thumb-hover: #4B5969;
+    --shadow-win: 0 18px 46px rgba(0, 0, 0, 0.58);
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --backdrop: #CFD5DB;
+    --chrome: #CFD5DB;
+    --menubar: #DFE4E9;
+    --section-hdr: #C7CFD7;
+    --canvas: #F5F7F8;
+    --panel: #E7EBEF;
+    --panel-alt: #DFE4E9;
+    --well: #FFFFFF;
+    --table-hdr: #D9DFE5;
+    --table-zebra: #EDF0F3;
+    --row-hover: #DCE6EF;
+    --row-sel: #C5DCF0;
+    --tab-inactive: #D1D7DE;
+    --tab-active: #F5F7F8;
+
+    --border-major: #85919E;
+    --border-minor: #BEC6CF;
+    --border-grid: #D2D8DF;
+
+    --text: #151A1F;
+    --text-bright: #0E2436;
+    --secondary: #47535E;
+    --muted: #63707C;
+    --header-text: #1B242D;
+
+    --btn-bg: #E1E6EB;
+    --btn-border: #85919E;
+    --btn-hi: rgba(248, 250, 252, 0.8);
+    --btn-lo: rgba(150, 161, 173, 0.4);
+    --btn-hover-bg: #EEF2F6;
+    --btn-hover-border: #5F6D7B;
+    --btn-active-bg: #C6D1DC;
+    --btn-dis-bg: #ECEFF2;
+    --btn-dis-border: #C5CDD5;
+    --btn-dis-text: #7D8894;
+
+    --steel: #185A87;
+    --steel-bg: #D6E7F5;
+    --exec-peak: rgba(24, 90, 135, 0.30);
+    --exec-trough: rgba(24, 90, 135, 0.06);
+
+    --nominal: #1E6B3E;
+    --nominal-bg: #DFEEE5;
+    --warn: #9C5600;
+    --warn-bar: #D68100;
+    --warn-bg: #FAEDD4;
+    --crit: #A61B22;
+    --crit-bar: #C9242D;
+    --crit-bg: #F8DFDF;
+    --loto: #4F5964;
+    --loto-bar: #6E7A86;
+    --loto-bg: #DFE4E8;
+
+    --loto-sel-bg: #525D6A;
+    --loto-sel-border: #2E353E;
+    --loto-sel-text: #FFFFFF;
+
+    --danger-rest-bg: #E1E6EB;
+    --danger-rest-border: #B86B70;
+    --danger-rest-keyline: #B91C22;
+    --danger-rest-text: #5C191F;
+    --danger-hover-bg: #9E1C22;
+    --danger-hover-border: #691015;
+    --danger-hover-text: #FFFFFF;
+
+    /* Remote Lockout Scrim (Standard HMI Diagonal Zebra Overlay) */
+    --remote-scrim-a: rgba(196, 222, 242, 0.80);
+    --remote-scrim-b: rgba(162, 198, 226, 0.78);
+    --remote-scrim-border: #185A87;
+    --remote-stamp-bg: #EBF4FB;
+    --remote-stamp-border: #185A87;
+    --remote-stamp-text: #0E2436;
+
+    --sysarm-border: #B87B1E;
+    --sysarm-keyline: #D68100;
+    --sysarm-text: #6B3C00;
+    --sysarm-hover-bg: #FAEDD4;
+    --sysarm-hover-border: #B06B00;
+    --sysarm-hover-text: #593100;
+
+    --annun-bg: #2E353E;
+    --annun-text: #E5EBF1;
+    --annun-div: #4A5460;
+
+    --scroll-track: #E2E7EC;
+    --scroll-thumb: #A7B2BD;
+    --scroll-thumb-hover: #7E8B98;
+    --shadow-win: 0 14px 36px rgba(15, 23, 42, 0.22);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--backdrop); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 12px; line-height: 1.35;
+  }
+  .mono { font-family: "Consolas", "Cascadia Mono", monospace; font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--scroll-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+  /* External Review Bar (outside WPF chrome) */
+  .mockup-bar {
+    position: sticky; top: 0; z-index: 120;
+    background: #0E1114; border-bottom: 1px solid #414B56; color: #D5DCE3;
+    padding: 8px 14px;
+  }
+  .mockup-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .mockup-bar-row + .mockup-bar-row { margin-top: 6px; padding-top: 6px; border-top: 1px solid #222830; }
+  .mockup-title { font-size: 12.5px; font-weight: 700; color: #EFF6FC; letter-spacing: 0.3px; }
+  .mockup-sub { font-size: 10.5px; color: #707E8C; margin-left: 8px; font-family: "Consolas", monospace; }
+  .mock-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .mock-lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #707E8C; margin-right: 4px; }
+  .mock-btn {
+    background: #262D35; border: 1px solid #414B56; color: #D5DCE3;
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5px; font-weight: 600;
+    padding: 3px 9px; border-radius: 0; cursor: pointer; white-space: nowrap;
+    text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .mock-btn:hover { background: #303842; border-color: #5D6B7B; }
+  .mock-btn.active { background: #183044; border-color: #58A4D6; color: #EFF6FC; }
+
+  /* Stage & Window Shell */
+  .stage { padding: 14px 18px 34px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .surface-caption {
+    width: 100%; max-width: 1120px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: var(--secondary); border-left: 3px solid var(--border-major); padding: 2px 8px;
+  }
+  .surface-caption.wide { max-width: 1240px; }
+  .surface-caption strong { color: var(--header-text); font-weight: 700; }
+
+  .win {
+    background: var(--canvas); border: 1px solid var(--border-major); box-shadow: var(--shadow-win);
+    display: flex; flex-direction: column; width: 100%; color: var(--text);
+  }
+  .win.w-1120 { max-width: 1120px; }
+  .win.w-1240 { max-width: 1240px; }
+
+  .win-titlebar {
+    height: 26px; background: var(--chrome); border-bottom: 1px solid var(--border-minor);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 10px;
+    font-size: 11px; color: var(--secondary); user-select: none;
+  }
+  .win-titlebar-left { display: flex; align-items: center; gap: 7px; }
+  .win-glyph {
+    width: 12px; height: 12px; border: 1px solid var(--border-major); background: var(--well);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 8px; font-family: "Consolas", monospace; color: var(--steel); font-weight: 700;
+  }
+  .win-chrome-btns { display: flex; gap: 1px; font-family: "Consolas", monospace; font-size: 11px; }
+  .win-chrome-btns span { width: 24px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+
+  /* Menus */
+  .menubar {
+    height: 28px; background: var(--menubar); border-bottom: 1px solid var(--border-minor);
+    display: flex; align-items: stretch; padding: 0 4px; position: relative; user-select: none; z-index: 40;
+  }
+  .menu-root { position: relative; display: flex; align-items: stretch; }
+  .menu-trigger {
+    background: transparent; border: 1px solid transparent; color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: 12px; padding: 0 10px; cursor: pointer; display: flex; align-items: center;
+  }
+  .menu-trigger:hover, .menu-root.open .menu-trigger { background: var(--btn-hover-bg); border-color: var(--border-minor); }
+  .menu-popup {
+    display: none; position: absolute; top: 27px; left: 0; min-width: 248px;
+    background: var(--panel); border: 1px solid var(--border-major); padding: 2px 0; z-index: 100;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  }
+  .menu-root.open .menu-popup { display: block; }
+  .menu-item {
+    min-height: 27px; padding: 0 10px 0 8px; display: grid; grid-template-columns: 16px 1fr auto;
+    align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer;
+    background: transparent; border: 0; width: 100%; text-align: left; font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .menu-item:hover { background: var(--row-sel); }
+  .menu-item.checked { font-weight: 600; }
+  .menu-gesture { font-family: "Consolas", monospace; font-size: 10.5px; color: var(--muted); }
+  .menu-sep { height: 1px; background: var(--border-minor); margin: 3px 6px; }
+  .radio-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--secondary); display: inline-flex; align-items: center; justify-content: center; }
+  .menu-item.checked .radio-dot { border-color: var(--steel); }
+  .menu-item.checked .radio-dot::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--steel); }
+
+  /* 3-Row Shell: Footer contains ONLY CLOSE button (zero messages/text) */
+  .win-body-shell { padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; }
+  .win-footer {
+    border-top: 1px solid var(--border-minor); background: var(--panel); padding: 7px 12px;
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  }
+
+  /* Cards & Headers */
+  .card { background: var(--panel); border: 1px solid var(--border-major); padding: 9px 11px; }
+  .win-hdr-card { background: var(--panel); border: 1px solid var(--border-major); padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; }
+  .win-title { font-size: 14px; font-weight: 700; color: var(--text-bright); letter-spacing: 0.35px; text-transform: uppercase; }
+  .win-subtitle { font-family: "Consolas", monospace; font-size: 11px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .card-hdr-sm { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--header-text); }
+  .section-banner {
+    background: var(--section-hdr); border-bottom: 1px solid var(--border-major); padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .hint-line { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Single Canonical ScadaStatusBar (TwoLineBanner 48px) */
+  .status-bar { background: var(--panel); border: 1px solid var(--border-major); border-left-width: 3px; display: flex; align-items: stretch; min-width: 0; height: 48px; }
+  .status-bar.tone-nominal { border-color: var(--border-major); border-left-color: var(--nominal); }
+  .status-bar.tone-steel { border-color: var(--steel); }
+  .status-bar.tone-warn { border-color: var(--warn-bar); }
+  .status-bar.tone-crit { border-color: var(--crit-bar); }
+  .status-bar.tone-loto { border-color: var(--loto-bar); }
+  .status-badge {
+    width: 126px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 0 7px; font-family: "Consolas", monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.35px;
+    border-right: 1px solid var(--border-minor); background: var(--well); color: var(--secondary); text-transform: uppercase;
+  }
+  .status-bar.tone-nominal .status-badge { background: var(--nominal-bg); color: var(--nominal); }
+  .status-bar.tone-steel .status-badge { background: var(--steel-bg); color: var(--steel); }
+  .status-bar.tone-warn .status-badge { background: var(--warn-bg); color: var(--warn); }
+  .status-bar.tone-crit .status-badge { background: var(--crit-bg); color: var(--crit); }
+  .status-bar.tone-loto .status-badge { background: var(--loto-bg); color: var(--loto); }
+  .status-msg { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; font-family: "Consolas", monospace; font-size: 11px; color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; }
+  .status-msg-sub { font-size: 10px; color: var(--secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ACTION_BTN Buttons */
+  .btn {
+    background: var(--btn-bg); border: 1px solid var(--btn-border);
+    box-shadow: inset 0 1px 0 var(--btn-hi), inset 0 -1px 0 var(--btn-lo);
+    color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 0; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; position: relative; overflow: hidden;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); }
+  .btn:active:not(:disabled) { background: var(--btn-active-bg); }
+  .btn:disabled { background: var(--btn-dis-bg); border-color: var(--btn-dis-border); color: var(--btn-dis-text); box-shadow: none; cursor: not-allowed; }
+  .btn.compact { padding: 2px 7px; font-size: 10.5px; }
+  .btn.strong { font-weight: 600; }
+  .btn.caps { text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; }
+  .btn.sel { background: var(--steel-bg); border: 1.5px solid var(--steel); color: var(--text-bright); font-weight: 600; box-shadow: none; }
+  .btn.sel:disabled { opacity: 0.52; cursor: not-allowed; box-shadow: none; }
+  .btn.loto-sel { background: var(--loto-sel-bg); border: 1.5px solid var(--loto-sel-border); color: var(--loto-sel-text); font-weight: 600; box-shadow: none; }
+  .btn.danger { background: var(--danger-rest-bg); border: 1px solid var(--danger-rest-border); border-left: 3px solid var(--danger-rest-keyline); color: var(--danger-rest-text); font-weight: 600; }
+  .btn.danger:hover:not(:disabled) { background: var(--danger-hover-bg); border-color: var(--danger-hover-border); color: var(--danger-hover-text); }
+  .btn.sysarm { background: var(--btn-bg); border: 1px solid var(--sysarm-border); border-left: 3px solid var(--sysarm-keyline); color: var(--sysarm-text); font-weight: 700; text-transform: uppercase; }
+  .btn.sysarm:hover:not(:disabled) { background: var(--sysarm-hover-bg); border-color: var(--sysarm-hover-border); color: var(--sysarm-hover-text); }
+  @keyframes steelPulse { 0% { background-color: var(--exec-peak); } 100% { background-color: var(--exec-trough); } }
+  .btn.executing::after { content: ""; position: absolute; inset: 0; animation: steelPulse 0.65s ease-in-out infinite alternate; pointer-events: none; }
+
+  /* Form Controls */
+  .inp, .sel-box {
+    background: var(--well); border: 1px solid var(--border-major); color: var(--text);
+    font-family: "Consolas", monospace; font-size: 11px; padding: 3px 6px; border-radius: 0; font-variant-numeric: tabular-nums;
+  }
+  .inp:focus, .sel-box:focus { outline: none; border-color: var(--steel); }
+  .inp:disabled, .sel-box:disabled { background: var(--btn-dis-bg); border-color: var(--btn-dis-border); color: var(--btn-dis-text); cursor: not-allowed; }
+  .chk-wrap { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text); cursor: pointer; user-select: none; }
+  .chk-wrap input[type="checkbox"] { accent-color: var(--steel); width: 13px; height: 13px; margin: 0; }
+  .clear-x { width: 22px; height: 22px; padding: 0; font-size: 13px; font-weight: 600; }
+  .v-sep { width: 1px; height: 18px; background: var(--border-minor); margin: 0 3px; display: inline-block; }
+
+  /* Tabs */
+  .tabs-bar { display: flex; background: var(--panel-alt); border-bottom: 1px solid var(--border-major); }
+  .tab-btn {
+    background: var(--tab-inactive); border: 0; border-right: 1px solid var(--border-minor); border-top: 2px solid transparent;
+    color: var(--secondary); font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; font-weight: 600;
+    padding: 6px 13px; cursor: pointer; position: relative; bottom: -1px;
+  }
+  .tab-btn:hover { background: var(--btn-hover-bg); color: var(--text); }
+  .tab-btn.active { background: var(--tab-active); border-top: 2px solid var(--steel); border-bottom: 1px solid var(--tab-active); color: var(--text-bright); }
+  .tab-body { background: var(--canvas); border: 1px solid var(--border-major); border-top: 0; }
+
+  /* 3 Program Cards (Wind, Schedule, Default) */
+  .policy-list { padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; }
+  .pol-card {
+    background: var(--panel); border: 1px solid var(--border-major); padding: 7px 11px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .pol-card.is-active { border-left: 3px solid var(--steel); }
+  .pol-card.is-baseline { background: var(--panel-alt); }
+  .pol-card.is-baseline.is-active { border-left: 3px solid var(--nominal); }
+  .pol-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--border-minor); }
+  .pol-hdr-left { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .pol-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--header-text); }
+  .pol-trigger-phrase { font-family: "Consolas", monospace; font-size: 11px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .pol-trigger-phrase strong { color: var(--text-bright); font-weight: 600; }
+  .pol-hdr-right { display: flex; align-items: center; gap: 10px; }
+  .pol-status { font-family: "Consolas", monospace; font-size: 10.5px; font-weight: 700; }
+  .pol-body { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 10.5px; }
+  .pol-body.dimmed { opacity: 0.52; }
+  .pol-group { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+  .pol-lbl { font-size: 10.5px; color: var(--secondary); white-space: nowrap; }
+  .pol-note { font-family: "Consolas", monospace; font-size: 10px; color: var(--muted); }
+
+  /* Interactive 24-Hour Draggable Schedule Timeline Bar */
+  .sched-wrap { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+  .sched-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: "Consolas", monospace; font-size: 10.5px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .sched-meta strong { color: var(--text-bright); }
+  .sched-track {
+    position: relative; height: 34px; width: 100%;
+    background: var(--well); border: 1px solid var(--border-major);
+    user-select: none; touch-action: none;
+  }
+  .sched-track.disabled { opacity: 0.45; pointer-events: none; }
+  .sched-gridline {
+    position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-grid); pointer-events: none;
+  }
+  .sched-gridline.major { background: var(--border-minor); }
+  .sched-span {
+    position: absolute; top: 3px; bottom: 3px;
+    background: var(--steel-bg); border-top: 1.5px solid var(--steel); border-bottom: 1.5px solid var(--steel);
+    cursor: grab;
+  }
+  .sched-span:active { cursor: grabbing; }
+  .sched-span.clip-left { border-left: 0; }
+  .sched-span.clip-right { border-right: 0; }
+  .sched-handle {
+    position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px;
+    background: var(--steel); border: 1px solid var(--canvas);
+    cursor: ew-resize; z-index: 6;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sched-handle::after { content: ""; width: 2px; height: 12px; background: var(--canvas); opacity: 0.7; }
+  .sched-now {
+    position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px;
+    background: var(--warn); pointer-events: none; z-index: 5;
+  }
+  .sched-ticks {
+    position: relative; height: 14px; font-family: "Consolas", monospace; font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .sched-tick { position: absolute; transform: translateX(-50%); top: 0; white-space: nowrap; }
+  .sched-tick.first { transform: translateX(0); }
+  .sched-tick.last { transform: translateX(-100%); }
+  .sched-tick.midnight { color: var(--header-text); font-weight: 700; }
+  .sched-gridline.midnight { background: var(--border-major); width: 1.5px; }
+
+  /* Standard HMI Remote Lockout Overlay (Steel Blue scrim + centered stamp) */
+  .remote-lock-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; max-width: 100%; }
+  .remote-lock-wrap.is-locked { padding: 6px 8px; }
+  .remote-lock-wrap.inline { display: inline-flex; align-items: center; gap: 5px; }
+  .remote-lock-wrap.inline.is-locked { padding: 3px 6px; }
+  .remote-lock-inner { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .remote-lock-wrap.is-locked .remote-lock-inner { opacity: 0.34; pointer-events: none; }
+  .remote-lock-overlay { display: none; }
+  .remote-lock-wrap.is-locked .remote-lock-overlay {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--remote-scrim-a) 0px,
+      var(--remote-scrim-a) 6px,
+      var(--remote-scrim-b) 6px,
+      var(--remote-scrim-b) 12px
+    );
+    border: 1px solid var(--remote-scrim-border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: not-allowed; z-index: 4;
+  }
+  .remote-lock-badge {
+    background: var(--remote-stamp-bg); border: 1px solid var(--remote-stamp-border);
+    color: var(--remote-stamp-text);
+    font-family: "Consolas", monospace; font-size: 9.5px; font-weight: 700;
+    letter-spacing: 1px; padding: 2px 9px; text-transform: uppercase; line-height: 1.1;
+  }
+  .remote-lock-wrap.inline .remote-lock-badge { font-size: 8.5px; padding: 1px 6px; letter-spacing: 0.8px; }
+
+  /* DataGrid */
+  .grid-table { width: 100%; border-collapse: collapse; font-family: "Consolas", monospace; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .grid-table th { background: var(--table-hdr); color: var(--header-text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5px; font-weight: 700; text-align: left; padding: 5px 7px; border-right: 1px solid var(--border-minor); border-bottom: 1px solid var(--border-minor); white-space: nowrap; }
+  .grid-table td { padding: 4px 7px; border-bottom: 1px solid var(--border-grid); color: var(--text); vertical-align: middle; height: 26px; }
+  .grid-table tbody tr:nth-child(odd) { background: var(--panel); }
+  .grid-table tbody tr:nth-child(even) { background: var(--table-zebra); }
+  .grid-table tbody tr:hover { background: var(--row-hover); }
+  .grid-table tbody tr.clickable { cursor: pointer; }
+  .count-pill { background: var(--well); border: 1px solid var(--border-major); padding: 2px 7px; font-family: "Consolas", monospace; font-size: 10.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  .txt-nom { color: var(--nominal); font-weight: 700; }
+  .txt-steel { color: var(--steel); font-weight: 700; }
+  .txt-warn { color: var(--warn); font-weight: 700; }
+  .txt-crit { color: var(--crit); font-weight: 700; }
+  .txt-loto { color: var(--loto); font-weight: 700; }
+  .txt-muted { color: var(--muted); }
+  .txt-sec { color: var(--secondary); }
+
+  /* View 2: TurbineDetailWindow */
+  .unit-switcher-strip { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; width: 100%; max-width: 1240px; }
+  .tdet-hdr-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+  .tdet-nav { display: flex; align-items: center; gap: 3px; }
+  .tdet-pos { background: var(--well); border: 1px solid var(--border-minor); padding: 3px 7px; font-family: "Consolas", monospace; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tdet-prefix { font-size: 15px; font-weight: 700; color: var(--steel); margin-right: 6px; }
+  .tdet-name { font-size: 15px; font-weight: 700; color: var(--text-bright); }
+  .tdet-sub { font-family: "Consolas", monospace; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .tdet-row1 { background: var(--panel); border: 1px solid var(--border-major); padding: 6px 9px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+  .tdet-row1-left { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .ctrl-mode-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--secondary); letter-spacing: 0.3px; }
+  .running-prog-text { font-family: "Consolas", monospace; font-size: 11px; color: var(--secondary); margin-left: 6px; white-space: nowrap; }
+  .running-prog-text strong { color: var(--text-bright); font-weight: 700; }
+  .tdet-workspace { display: grid; grid-template-columns: 1fr 268px; gap: 8px; }
+  .tdet-rail { display: flex; flex-direction: column; gap: 8px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .hero-tile { background: var(--well); border: 1px solid var(--border-minor); padding: 6px 7px; }
+  .hero-k { font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--secondary); letter-spacing: 0.35px; }
+  .hero-v { font-family: "Consolas", monospace; font-size: 13.5px; font-weight: 700; color: var(--text-bright); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .tdet-tab-content { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .tdet-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tdet-sub-sep { height: 1px; background: var(--border-minor); margin: 9px 0 8px; }
+
+  .annun-panel { background: var(--annun-bg); border: 1px solid var(--border-major); padding: 8px 9px; color: var(--annun-text); }
+  .annun-hdr { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; color: var(--annun-text); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .annun-grid { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 5px 7px; align-items: center; }
+  .annun-div { background: var(--annun-div); align-self: stretch; grid-row: 1 / span 6; grid-column: 2; }
+  .annun-item-l { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 400; color: var(--annun-text); }
+  .annun-item-r { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 10px; font-weight: 400; color: var(--annun-text); }
+  .lamp { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; border: 1px solid transparent; }
+  .lamp.red-off { background: var(--iec-red-off); border-color: var(--iec-red-off-rim); }
+  .lamp.red-lit { background: var(--iec-red-lit); border-color: var(--iec-red-rim); }
+  .lamp.yel-off { background: var(--iec-yel-off); border-color: var(--iec-yel-off-rim); }
+  .lamp.yel-lit { background: var(--iec-yel-lit); border-color: var(--iec-yel-rim); }
+  .lamp.grn-off { background: var(--iec-grn-off); border-color: var(--iec-grn-off-rim); }
+  .lamp.grn-lit { background: var(--iec-grn-lit); border-color: var(--iec-grn-rim); }
+  .lamp.wht-off { background: var(--iec-wht-off); border-color: var(--iec-wht-off-rim); }
+  .lamp.wht-lit { background: var(--iec-wht-lit); border-color: var(--iec-wht-rim); }
+  .lamp-test-btn { width: 100%; margin-top: 7px; background: #1E242B; border: 1px solid #4B5563; color: #E5EBF1; font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5px; font-weight: 600; padding: 3px 0; cursor: pointer; border-radius: 0; }
+  .lamp-test-btn:hover { background: #29313B; }
+</style>
+</head>
+<body>
+
+<div class="mockup-bar">
+  <div class="mockup-bar-row">
+    <div>
+      <span class="mockup-title">WindPark SCADA | BL-161 Simplified Mockup (Rev 3: Wind, Schedule, Default)</span>
+      <span class="mockup-sub">1 Window, Zero Control Groups, Draggable 24h Schedule Bar</span>
+    </div>
+    <div class="mock-group">
+      <a class="mock-btn" href="bl161-fleet-control-groups-mockup.html" target="_blank" rel="noopener">Open Rev 1</a>
+      <a class="mock-btn" href="bl161-fleet-control-groups-mockup-rev2.html" target="_blank" rel="noopener">Open Rev 2</a>
+      <span class="v-sep" style="background:#2C343D;"></span>
+      <span class="mock-lbl">Theme</span>
+      <button class="mock-btn active" data-theme-btn="dark" onclick="setTheme('dark')">Graphite Dark</button>
+      <button class="mock-btn" data-theme-btn="light" onclick="setTheme('light')">WinCC Light</button>
+    </div>
+  </div>
+  <div class="mockup-bar-row">
+    <div class="mock-group">
+      <span class="mock-lbl">View</span>
+      <button class="mock-btn active" data-view-btn="1" onclick="setView(1)">1. Fleet Automation Console</button>
+      <button class="mock-btn" data-view-btn="2" onclick="setView(2)">2. TurbineDetailWindow</button>
+    </div>
+    <div class="mock-group">
+      <span class="mock-lbl">Scenario</span>
+      <button class="mock-btn" data-scen-btn="default" onclick="setScenario('default')">Default (Day 14:15)</button>
+      <button class="mock-btn active" data-scen-btn="schedule" onclick="setScenario('schedule')">Schedule (Night 22:15)</button>
+      <button class="mock-btn" data-scen-btn="wind" onclick="setScenario('wind')">Wind (24.5 m/s)</button>
+    </div>
+  </div>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const MODELS = {
+    'V126-4.2': { name: 'Vestas V126-4.2 Class IA', archetype: 'Geared Full-Converter', ratedMw: 4.2, rotorM: 126, flexMin: 60, flexMax: 105, hwrt: true, heaters: true, heaterKw: 130, reactiveLabel: 'STATCOM (+/-1.8 MVAr)', statcom: true },
+    'GE30-HWRT': { name: 'GE 3.0-127 (+HWRT)', archetype: 'Geared DFIG', ratedMw: 3.0, rotorM: 127, flexMin: 70, flexMax: 105, hwrt: true, heaters: true, heaterKw: 120, reactiveLabel: 'Online Q (+/-1.1 MVAr)', statcom: false },
+    'GE30-STOCK': { name: 'GE 3.0-127 (Stock)', archetype: 'Geared DFIG', ratedMw: 3.0, rotorM: 127, flexMin: 70, flexMax: 105, hwrt: false, heaters: true, heaterKw: 120, reactiveLabel: 'Online Q (+/-1.1 MVAr)', statcom: false },
+    'GE30-STATCOM': { name: 'GE 3.0-127 (+STATCOM)', archetype: 'Geared DFIG', ratedMw: 3.0, rotorM: 127, flexMin: 70, flexMax: 105, hwrt: false, heaters: true, heaterKw: 120, reactiveLabel: 'STATCOM (+/-1.1 MVAr)', statcom: true },
+    'CYPRESS-61': { name: 'GE Cypress 6.1-158', archetype: 'Direct-Drive PMSG', ratedMw: 6.1, rotorM: 158, flexMin: 50, flexMax: 108, hwrt: true, heaters: true, heaterKw: 160, reactiveLabel: 'STATCOM (+/-2.5 MVAr)', statcom: true }
+  };
+
+  const PITCH_ALGOS = [
+    { id: 'BALANCED_NOMINAL', label: 'Balanced Nominal' },
+    { id: 'WAKE_SHADOW_RECOVERY', label: 'Wake Shadow Recovery' },
+    { id: 'LEADING_LOW_WIND_BOOST', label: 'Leading Low-Wind Boost' },
+    { id: 'HIGH_WIND_LOAD_SHED', label: 'High-Wind Load Shed' },
+    { id: 'CONSERVATIVE_LOW_WEAR', label: 'Conservative Low-Wear' },
+    { id: 'AGGRESSIVE_MAX_OUTPUT', label: 'Aggressive Max Output' }
+  ];
+
+  function buildFleet() {
+    const arr = [];
+    const base = (id, modelKey, feeder, yawTwist) => ({
+      id, modelKey, feeder,
+      remoteFleet: true, loto: false, estop: false, commsLoss: false, offline: false, fault: false, faultReason: null,
+      localReason: null, yawTwist, note: ''
+    });
+    const add = (a, b, modelKey, feeder) => {
+      for (let i = a; i <= b; i++) {
+        arr.push(base('TUR-' + String(i).padStart(3, '0'), modelKey, feeder, i % 9 === 0 ? 2.4 : 0.4));
+      }
+    };
+    add(1, 3, 'V126-4.2', 'FDR-A');
+    arr.push(Object.assign(base('TUR-004', 'V126-4.2', 'FDR-A', 0.0), { remoteFleet: false, loto: true, localReason: 'LOTO', note: 'Reverted to Local on LOTO engagement.' }));
+    add(5, 11, 'V126-4.2', 'FDR-A');
+    arr.push(Object.assign(base('TUR-012', 'V126-4.2', 'FDR-A', 0.3), { commsLoss: true, note: 'Controller heartbeat lost. Command not delivered.' }));
+    add(13, 17, 'V126-4.2', 'FDR-A');
+    add(18, 18, 'GE30-HWRT', 'FDR-B');
+    arr.push(Object.assign(base('TUR-019', 'GE30-HWRT', 'FDR-B', 0.2), { remoteFleet: false, estop: true, localReason: 'E-Stop', note: 'Reverted to Local on Unit E-Stop.' }));
+    add(20, 25, 'GE30-HWRT', 'FDR-B');
+    arr.push(Object.assign(base('TUR-026', 'GE30-HWRT', 'FDR-B', 0.0), { offline: true, note: '52-WTG breaker open. Program held until online.' }));
+    add(27, 30, 'GE30-HWRT', 'FDR-B');
+    arr.push(Object.assign(base('TUR-031', 'GE30-STATCOM', 'FDR-C', -0.3), { note: 'STATCOM retrofit installed.' }));
+    add(32, 36, 'GE30-STOCK', 'FDR-C');
+    arr.push(Object.assign(base('TUR-037', 'GE30-STOCK', 'FDR-C', 0.1), { fault: true, faultReason: 'Pitch hydraulic fault', note: 'Pitch hydraulic fault active. Unit parked; remote inhibited.' }));
+    add(38, 41, 'GE30-STOCK', 'FDR-C');
+    add(42, 47, 'CYPRESS-61', 'FDR-D');
+    arr.push(Object.assign(base('TUR-048', 'CYPRESS-61', 'FDR-D', 0.5), { remoteFleet: false, note: 'Operator manual Local control.' }));
+    return arr;
+  }
+
+  function isNonCommandable(u) {
+    return Boolean(u.loto || u.estop || u.commsLoss || u.offline || u.fault);
+  }
+
+  function initialHistory() {
+    return [
+      { time: 'Day 14 22:00:00', category: 'triggers', event: 'Program Activated', target: 'Schedule', details: 'Window 22:00 to 06:00 active -> 85%, Low-Noise, Bat Smart (42 units applying, 3 non-commandable)' },
+      { time: 'Day 14 19:42:10', category: 'units', event: 'Unit Exception', target: 'TUR-012', details: 'COMMS LOSS detected. Remote commands cannot be delivered.' },
+      { time: 'Day 14 18:15:00', category: 'edits', event: 'Settings Changed', target: 'Schedule', details: 'Power limit changed 70% -> 85% by operator' },
+      { time: 'Day 14 16:30:22', category: 'units', event: 'Unit Control Mode', target: 'TUR-048', details: 'Switched Remote / Fleet -> Local (bumpless transfer: 100%, Balanced Nominal)' },
+      { time: 'Day 14 14:55:04', category: 'units', event: 'Unit Exception', target: 'TUR-037', details: 'Pitch hydraulic fault active. Unit parked; remote commands inhibited.' },
+      { time: 'Day 14 13:18:40', category: 'units', event: 'Unit Control Mode', target: 'TUR-019', details: 'Reverted to Local on Unit E-Stop engagement.' },
+      { time: 'Day 14 11:05:12', category: 'units', event: 'Unit Exception', target: 'TUR-026', details: '52-WTG breaker open (OFFLINE). Remote program held.' },
+      { time: 'Day 14 09:20:00', category: 'units', event: 'Unit Control Mode', target: 'TUR-004', details: 'Reverted to Local on LOTO ON engagement.' },
+      { time: 'Day 14 06:00:00', category: 'triggers', event: 'Program Activated', target: 'Default', details: 'Schedule window ended -> fallback to Default (100%, Balanced Nominal)' },
+      { time: 'Day 14 02:14:35', category: 'triggers', event: 'Program Activated', target: 'Wind', details: 'Wind >= 22.0 m/s (23.4 m/s) -> HWRT 85%, Std 70% Load-Shed' }
+    ];
+  }
+
+  const state = {
+    theme: 'dark',
+    view: 1,
+    scenario: 'schedule',
+    tab: 'programs', // programs | status | history
+    unitSearch: '',
+    statusFilter: 'all', // all | exceptions | local
+    historyFilter: 'all', // all | triggers | edits | units
+    liveTel: { windMps: 14.2, clockMin: 22 * 60 + 15, ambientC: 18.4 },
+    programs: {
+      wind: { enabled: true, thresholdMps: 22.0, hwrtAction: 'HWRT', stdAction: 'DERATE_70', pitchAlgo: 'HIGH_WIND_LOAD_SHED' },
+      schedule: { enabled: true, startMin: 22 * 60, endMin: 6 * 60, acoustic: 'LOW_NOISE', powerPct: 85, batSmart: true },
+      def: { runState: 'RUN', powerPct: 100, pitchAlgo: 'BALANCED_NOMINAL', hwrtMode: 'STANDARD_CUTOUT', acoustic: 'STANDARD', batSmart: false }
+    },
+    fleetCtrls: {
+      bladeHeater: 'AUTO',
+      hvacDamper: 'FRESH_AIR',
+      yawOffsetDeg: 0,
+      reactive: 'UNITY_PF'
+    },
+    fleet: buildFleet(),
+    history: initialHistory(),
+    tdet: { unitId: 'TUR-001', tab: 'dynamics', lampTest: false },
+    pulseBtnId: null
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtTime(min) {
+    const m = ((Math.round(min) % 1440) + 1440) % 1440;
+    const h = Math.floor(m / 60), mm = m % 60;
+    return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+  function fmtDuration(startMin, endMin) {
+    const d = ((endMin - startMin) % 1440 + 1440) % 1440;
+    const h = Math.floor(d / 60), m = d % 60;
+    return (d === 0 ? '24h 00m' : (h + 'h ' + String(m).padStart(2, '0') + 'm'));
+  }
+  function inScheduleWindow(nowMin, startMin, endMin) {
+    if (startMin === endMin) return true;
+    return startMin < endMin ? (nowMin >= startMin && nowMin < endMin) : (nowMin >= startMin || nowMin < endMin);
+  }
+  function toAxisMin(clockMin) {
+    return (((Math.round(clockMin) - 720) % 1440) + 1440) % 1440;
+  }
+  function fromAxisPct(pct) {
+    const snapped = Math.round((pct * 1440) / 15) * 15;
+    return ((snapped + 720) % 1440 + 1440) % 1440;
+  }
+  function wrapsNoon(startMin, endMin) {
+    return toAxisMin(startMin) > toAxisMin(endMin);
+  }
+
+  function evalActiveProgram() {
+    const p = state.programs;
+    if (p.wind.enabled && state.liveTel.windMps >= p.wind.thresholdMps) {
+      return { id: 'WIND', name: 'Wind', badge: 'WIND', tone: 'steel' };
+    }
+    if (p.schedule.enabled && inScheduleWindow(state.liveTel.clockMin, p.schedule.startMin, p.schedule.endMin)) {
+      return { id: 'SCHEDULE', name: 'Schedule', badge: 'SCHEDULE', tone: 'steel' };
+    }
+    return { id: 'DEFAULT', name: 'Default', badge: 'DEFAULT', tone: 'nominal' };
+  }
+
+  function logHistory(category, event, target, details) {
+    state.history.unshift({
+      time: 'Day 14 ' + fmtTime(state.liveTel.clockMin) + ':00',
+      category, event, target, details
+    });
+    if (state.history.length > 60) state.history.length = 60;
+  }
+
+  function latchBumplessLocal(u) {
+    if (!u || isNonCommandable(u)) return null;
+    const eff = resolveUnitEffect(u, evalActiveProgram());
+    u.localOp = eff.op === 'PARKED' ? 'PARKED' : 'ONLINE';
+    u.localPowerPct = eff.op === 'PARKED' ? (u.localPowerPct != null ? u.localPowerPct : 100) : eff.powerPct;
+    u.localHwrt = Boolean(eff.hwrt);
+    u.localPitch = eff.pitch;
+    u.localAcoustic = eff.acoustic;
+    u.localBatSmart = Boolean(eff.batSmart);
+    return eff;
+  }
+
+  function wrapRemoteLock(innerHtml, isRemoteLocked, tipText, isInline) {
+    const cls = 'remote-lock-wrap' + (isInline ? ' inline' : '') + (isRemoteLocked ? ' is-locked' : '');
+    const tip = (isRemoteLocked && tipText) ? (' title="' + esc(tipText) + '"') : '';
+    return (
+      '<div class="' + cls + '">' +
+        '<div class="remote-lock-inner">' + innerHtml + '</div>' +
+        (isRemoteLocked ? '<div class="remote-lock-overlay"' + tip + '><span class="remote-lock-badge">REMOTE</span></div>' : '') +
+      '</div>'
+    );
+  }
+
+  function resolveUnitEffect(u, activeProg) {
+    const m = MODELS[u.modelKey];
+    const p = state.programs;
+    const fc = state.fleetCtrls;
+    const effReactive = u.localReactive != null ? (m.statcom || u.localReactive !== 'STATCOM' ? u.localReactive : 'UNITY_PF') : fc.reactive;
+    const effYaw = u.localYawDeg != null ? u.localYawDeg : fc.yawOffsetDeg;
+    const effDamper = u.localDamper != null ? u.localDamper : fc.hvacDamper;
+    const effHeater = m.heaters ? (u.localHeater != null ? u.localHeater : fc.bladeHeater) : 'OFF';
+
+    if (u.commsLoss) return { op: 'COMMS LOSS', powerPct: null, hwrt: false, pitch: '---', acoustic: '---', batSmart: false, damper: '---', heater: '---', reactive: '---', yawDeg: null, cannotApply: true, reason: 'COMMS LOSS: command not received', summary: 'Telemetry masked (---)' };
+    if (u.estop) return { op: 'E-STOP', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, cannotApply: true, reason: 'E-STOP: safety chain open', summary: 'Unit E-Stop lockout' };
+    if (u.loto) return { op: 'LOTO ON', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, cannotApply: true, reason: 'LOTO ON: isolated', summary: 'LOTO ON isolation' };
+    if (u.offline) return { op: 'OFFLINE', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: 'FRESH_AIR', heater: 'OFF', reactive: 'UNITY_PF', yawDeg: 0, cannotApply: true, reason: 'OFFLINE: 52-WTG breaker open', summary: '52-WTG breaker open (command held)' };
+    if (u.fault) return { op: 'FAULT', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: 'FRESH_AIR', heater: 'OFF', reactive: 'UNITY_PF', yawDeg: 0, cannotApply: true, reason: 'FAULT: ' + (u.faultReason || 'Unit fault'), summary: (u.faultReason || 'Unit fault') + ' (inhibited)' };
+    if (!u.remoteFleet) {
+      const localPower = u.localPowerPct != null ? Math.max(m.flexMin, Math.min(m.flexMax, u.localPowerPct)) : 100;
+      const localOp = u.localOp || 'ONLINE';
+      const localPitch = u.localPitch || p.def.pitchAlgo;
+      const localHwrt = m.hwrt && Boolean(u.localHwrt);
+      const localAcoustic = u.localAcoustic || 'STANDARD';
+      const localBat = Boolean(u.localBatSmart);
+      const lParts = [];
+      if (localOp === 'PARKED') { lParts.push('PARKED'); }
+      else {
+        lParts.push(localPower + '%');
+        if (localHwrt) lParts.push('HWRT');
+        if (localAcoustic === 'LOW_NOISE') lParts.push('Low-Noise');
+        if (localBat) lParts.push('Bat Smart');
+        if (!localHwrt && localAcoustic !== 'LOW_NOISE' && !localBat) {
+          lParts.push((PITCH_ALGOS.find(x => x.id === localPitch) || { label: localPitch }).label);
+        }
+      }
+      return { op: localOp, powerPct: localOp === 'PARKED' ? 0 : localPower, hwrt: localHwrt, pitch: localPitch, acoustic: localAcoustic, batSmart: localBat, damper: effDamper, heater: effHeater, reactive: effReactive, yawDeg: effYaw, cannotApply: false, reason: u.note || '', summary: 'Local: ' + lParts.join(' • ') };
+    }
+
+    const res = {
+      op: 'ONLINE',
+      powerPct: Math.max(m.flexMin, Math.min(m.flexMax, p.def.powerPct)),
+      hwrt: m.hwrt && p.def.hwrtMode === 'HIGH_WIND_RIDE_THROUGH',
+      pitch: p.def.pitchAlgo,
+      acoustic: p.def.acoustic,
+      batSmart: p.def.batSmart,
+      damper: effDamper,
+      heater: effHeater,
+      reactive: effReactive,
+      yawDeg: effYaw,
+      cannotApply: false,
+      reason: u.note || ''
+    };
+    const parts = [];
+    if (activeProg.id === 'WIND') {
+      res.pitch = p.wind.pitchAlgo;
+      if (m.hwrt) {
+        if (p.wind.hwrtAction === 'PARK') { res.op = 'PARKED'; res.powerPct = 0; parts.push('PARKED'); }
+        else { res.hwrt = true; res.powerPct = Math.max(m.flexMin, 85); parts.push('HWRT (85%)'); }
+      } else {
+        if (p.wind.stdAction === 'PARK') { res.op = 'PARKED'; res.powerPct = 0; parts.push('PARKED'); }
+        else {
+          const want = p.wind.stdAction === 'DERATE_50' ? 50 : 70;
+          res.powerPct = Math.max(m.flexMin, want);
+          parts.push(res.powerPct + '% Load-Shed');
+          if (!res.reason) res.reason = 'No HWRT: clamped to ' + res.powerPct + '% Load-Shed';
+        }
+      }
+    } else if (activeProg.id === 'SCHEDULE') {
+      if (p.schedule.powerPct === 0) { res.op = 'PARKED'; res.powerPct = 0; parts.push('PARKED'); }
+      else { res.powerPct = Math.max(m.flexMin, Math.min(m.flexMax, p.schedule.powerPct)); parts.push(res.powerPct + '%'); }
+      res.acoustic = p.schedule.acoustic;
+      res.batSmart = p.schedule.batSmart;
+      if (res.acoustic === 'LOW_NOISE') parts.push('Low-Noise');
+      if (res.batSmart) parts.push('Bat Smart');
+    } else {
+      if (p.def.runState === 'PARKED') {
+        res.op = 'PARKED';
+        res.powerPct = 0;
+        res.pitch = 'FEATHER';
+        parts.push('PARKED');
+      } else {
+        parts.push(res.powerPct + '%');
+        parts.push((PITCH_ALGOS.find(x => x.id === res.pitch) || { label: res.pitch }).label);
+        if (res.hwrt) parts.push('HWRT');
+        if (res.acoustic === 'LOW_NOISE') parts.push('Low-Noise');
+        if (res.batSmart) parts.push('Bat Smart');
+      }
+    }
+    res.summary = parts.join(' • ');
+    return res;
+  }
+
+  function triggerPulse(id) {
+    state.pulseBtnId = id; render();
+    setTimeout(() => { if (state.pulseBtnId === id) { state.pulseBtnId = null; render(); } }, 900);
+  }
+
+  /* Chrome Helpers */
+  function renderTitleBar(title) {
+    return '<div class="win-titlebar"><div class="win-titlebar-left"><span class="win-glyph">W</span><span>' + esc(title) + '</span></div><div class="win-chrome-btns"><span>_</span><span>[]</span><span>x</span></div></div>';
+  }
+  function renderMenuBar(viewExtras) {
+    return (
+      '<div class="menubar">' +
+        '<div class="menu-root"><button class="menu-trigger" onclick="toggleMenu(this,event)">File</button><div class="menu-popup"><button class="menu-item" onclick="closeMenus()"><span></span><span>Close Window</span><span class="menu-gesture">Esc</span></button></div></div>' +
+        '<div class="menu-root"><button class="menu-trigger" onclick="toggleMenu(this,event)">View</button><div class="menu-popup">' +
+          '<button class="menu-item ' + (state.theme === 'dark' ? 'checked' : '') + '" onclick="setTheme(\'dark\');closeMenus()"><span class="radio-dot"></span><span>Theme: Graphite Dark</span><span></span></button>' +
+          '<button class="menu-item ' + (state.theme === 'light' ? 'checked' : '') + '" onclick="setTheme(\'light\');closeMenus()"><span class="radio-dot"></span><span>Theme: WinCC Light</span><span></span></button>' +
+          '<div class="menu-sep"></div>' + viewExtras.join('') +
+        '</div></div>' +
+        '<div class="menu-root"><button class="menu-trigger" onclick="toggleMenu(this,event)">Help</button><div class="menu-popup"><button class="menu-item" onclick="closeMenus()"><span></span><span>Operator Handbook &amp; Quick Reference</span><span class="menu-gesture">F1</span></button></div></div>' +
+      '</div>'
+    );
+  }
+  function renderStatusBar(tone, badge, l1, l2) {
+    return '<div class="status-bar tone-' + tone + '"><div class="status-badge">' + esc(badge) + '</div><div class="status-msg"><div>' + esc(l1) + '</div>' + (l2 ? '<div class="status-msg-sub">' + esc(l2) + '</div>' : '') + '</div></div>';
+  }
+
+  /* Midnight-Centered 24-Hour Draggable Schedule Timeline Bar (12:00 -> 00:00 -> 12:00) */
+  function renderScheduleBar() {
+    const s = state.programs.schedule;
+    const sa = toAxisMin(s.startMin);
+    const ea = toAxisMin(s.endMin);
+    const sp = (sa / 1440) * 100;
+    const ep = (ea / 1440) * 100;
+    const nowP = (toAxisMin(state.liveTel.clockMin) / 1440) * 100;
+    const splitAtNoon = wrapsNoon(s.startMin, s.endMin);
+
+    let gridlines = '';
+    for (let ah = 2; ah < 24; ah += 2) {
+      const clockH = (ah + 12) % 24;
+      const cls = clockH === 0 ? 'sched-gridline midnight' : (clockH % 6 === 0 ? 'sched-gridline major' : 'sched-gridline');
+      gridlines += '<div class="' + cls + '" style="left:' + ((ah / 24) * 100).toFixed(2) + '%;"></div>';
+    }
+
+    let spans = '';
+    if (s.startMin === s.endMin) {
+      spans = '<div class="sched-span clip-left clip-right" style="left:0%;width:100%;" data-drag="move"></div>';
+    } else if (!splitAtNoon) {
+      spans = '<div class="sched-span" style="left:' + sp.toFixed(3) + '%;width:' + (ep - sp).toFixed(3) + '%;" data-drag="move"></div>';
+    } else {
+      spans =
+        '<div class="sched-span clip-left" style="left:0%;width:' + ep.toFixed(3) + '%;" data-drag="move"></div>' +
+        '<div class="sched-span clip-right" style="left:' + sp.toFixed(3) + '%;width:' + (100 - sp).toFixed(3) + '%;" data-drag="move"></div>';
+    }
+
+    let ticks = '';
+    for (let ah = 0; ah <= 24; ah += 2) {
+      const clockH = (ah + 12) % 24;
+      const cls = ah === 0 ? 'sched-tick first' : (ah === 24 ? 'sched-tick last' : (clockH === 0 ? 'sched-tick midnight' : 'sched-tick'));
+      ticks += '<span class="' + cls + '" style="left:' + ((ah / 24) * 100).toFixed(2) + '%;">' + String(clockH).padStart(2, '0') + ':00</span>';
+    }
+
+    return (
+      '<div class="sched-wrap">' +
+        '<div class="sched-meta">' +
+          '<span>Start: <strong>' + fmtTime(s.startMin) + '</strong> &nbsp;|&nbsp; End: <strong>' + fmtTime(s.endMin) + '</strong> &nbsp;|&nbsp; Duration: <strong>' + fmtDuration(s.startMin, s.endMin) + '</strong></span>' +
+          '<span style="color:var(--muted);">Centered on 00:00 (midnight) | Drag handles or bar (15 min snap) | Amber line: ' + fmtTime(state.liveTel.clockMin) + '</span>' +
+        '</div>' +
+        '<div id="schedTrack" class="sched-track ' + (!s.enabled ? 'disabled' : '') + '">' +
+          gridlines +
+          spans +
+          '<div class="sched-now" style="left:' + nowP.toFixed(3) + '%;" title="Live plant time: ' + fmtTime(state.liveTel.clockMin) + '"></div>' +
+          '<div class="sched-handle" style="left:' + sp.toFixed(3) + '%;" data-drag="start" title="Drag Start Time"></div>' +
+          '<div class="sched-handle" style="left:' + ep.toFixed(3) + '%;" data-drag="end" title="Drag End Time"></div>' +
+        '</div>' +
+        '<div class="sched-ticks">' + ticks + '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 1: FLEET AUTOMATION CONSOLE (WIND, SCHEDULE, DEFAULT: ZERO FOOTER TEXT)
+     ========================================================================= */
+  function renderView1() {
+    const p = state.programs;
+    const remoteApplying = state.fleet.filter(u => u.remoteFleet && !isNonCommandable(u)).length;
+    const remoteBlocked = state.fleet.filter(u => u.remoteFleet && isNonCommandable(u)).length;
+    const localCount = state.fleet.filter(u => !u.remoteFleet).length;
+    const excCount = state.fleet.filter(u => isNonCommandable(u)).length;
+    const eligibleLocalCount = state.fleet.filter(u => !u.remoteFleet && !isNonCommandable(u)).length;
+    const active = evalActiveProgram();
+    const hwrtCount = state.fleet.filter(u => MODELS[u.modelKey].hwrt && u.remoteFleet && !isNonCommandable(u)).length;
+    const stdCount = state.fleet.filter(u => !MODELS[u.modelKey].hwrt && u.remoteFleet && !isNonCommandable(u)).length;
+
+    const topL1 = 'Running Program: ' + active.name + ' (' + remoteApplying + ' applying, ' + remoteBlocked + ' non-commandable, ' + localCount + ' Local).';
+    const topL2 = hwrtCount + ' HWRT-capable, ' + stdCount + ' standard cut-out | Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s | Plant Time ' + fmtTime(state.liveTel.clockMin);
+
+    const statusText = (id, enabled) => {
+      if (!enabled) return '<span class="pol-status txt-muted">DISABLED</span>';
+      if (active.id === id) return '<span class="pol-status ' + (id === 'DEFAULT' ? 'txt-nom' : 'txt-steel') + '">ACTIVE</span>';
+      return '<span class="pol-status txt-muted">STANDBY</span>';
+    };
+
+    const schedTriggerPhrase = 'Triggers When: <strong>' + fmtTime(p.schedule.startMin) + ' to ' + fmtTime(p.schedule.endMin) + '</strong>';
+
+    let tabBody = '';
+    if (state.tab === 'programs') {
+      tabBody = (
+        '<div class="section-banner">' +
+          '<div><div class="card-hdr-sm">FLEET-WIDE PROGRAMS (FIXED PRIORITY: 1. WIND, 2. SCHEDULE, 3. DEFAULT)</div>' +
+          '<div class="hint-line">Configure programs once for the plant. Each turbine applies the closest setting supported by its hardware.</div></div>' +
+        '</div>' +
+        '<div class="policy-list">' +
+          /* 1. WIND */
+          '<div class="pol-card ' + (active.id === 'WIND' ? 'is-active' : '') + '">' +
+            '<div class="pol-hdr">' +
+              '<div class="pol-hdr-left">' +
+                '<span class="pol-name">WIND</span>' +
+                '<span class="pol-trigger-phrase">Triggers When: <strong>Wind &gt;= ' + p.wind.thresholdMps.toFixed(1) + ' m/s</strong></span>' +
+              '</div>' +
+              '<div class="pol-hdr-right">' +
+                '<div style="display:flex;gap:3px;">' +
+                  '<button class="btn compact ' + (p.wind.enabled ? 'sel' : '') + '" onclick="setProg(\'wind\',\'enabled\',true)">ENABLE</button>' +
+                  '<button class="btn compact ' + (!p.wind.enabled ? 'sel' : '') + '" onclick="setProg(\'wind\',\'enabled\',false)">DISABLE</button>' +
+                '</div>' +
+                statusText('WIND', p.wind.enabled) +
+              '</div>' +
+            '</div>' +
+            '<div class="pol-body ' + (!p.wind.enabled ? 'dimmed' : '') + '">' +
+              '<span class="pol-group"><span class="pol-lbl">Wind &gt;=</span><input class="inp" style="width:60px;" type="number" step="0.5" ' + (!p.wind.enabled ? 'disabled' : '') + ' value="' + p.wind.thresholdMps.toFixed(1) + '" oninput="setProg(\'wind\',\'thresholdMps\',parseFloat(this.value)||0)" /><span class="pol-lbl">m/s</span></span>' +
+              '<span class="v-sep"></span>' +
+              '<span class="pol-group"><span class="pol-lbl">HWRT (' + hwrtCount + '):</span>' +
+                '<button class="btn compact ' + (p.wind.hwrtAction === 'HWRT' ? 'sel' : '') + '" ' + (!p.wind.enabled ? 'disabled' : '') + ' onclick="setProg(\'wind\',\'hwrtAction\',\'HWRT\')">Ride-Through</button>' +
+                '<button class="btn compact ' + (p.wind.hwrtAction === 'PARK' ? 'sel' : '') + '" ' + (!p.wind.enabled ? 'disabled' : '') + ' onclick="setProg(\'wind\',\'hwrtAction\',\'PARK\')">Park</button>' +
+              '</span>' +
+              '<span class="v-sep"></span>' +
+              '<span class="pol-group"><span class="pol-lbl">Std (' + stdCount + '):</span>' +
+                '<button class="btn compact ' + (p.wind.stdAction === 'DERATE_70' ? 'sel' : '') + '" ' + (!p.wind.enabled ? 'disabled' : '') + ' onclick="setProg(\'wind\',\'stdAction\',\'DERATE_70\')">70% Shed</button>' +
+                '<button class="btn compact ' + (p.wind.stdAction === 'DERATE_50' ? 'sel' : '') + '" ' + (!p.wind.enabled ? 'disabled' : '') + ' onclick="setProg(\'wind\',\'stdAction\',\'DERATE_50\')">50% Shed</button>' +
+                '<button class="btn compact ' + (p.wind.stdAction === 'PARK' ? 'sel' : '') + '" ' + (!p.wind.enabled ? 'disabled' : '') + ' onclick="setProg(\'wind\',\'stdAction\',\'PARK\')">Park</button>' +
+              '</span>' +
+              '<span class="v-sep"></span>' +
+              '<span class="pol-group"><span class="pol-lbl">Pitch:</span><select class="sel-box" style="max-width:170px;" ' + (!p.wind.enabled ? 'disabled' : '') + ' onchange="setProg(\'wind\',\'pitchAlgo\',this.value)">' +
+                ['HIGH_WIND_LOAD_SHED','CONSERVATIVE_LOW_WEAR','BALANCED_NOMINAL'].map(id => '<option value="' + id + '" ' + (p.wind.pitchAlgo === id ? 'selected' : '') + '>' + esc(PITCH_ALGOS.find(a => a.id === id).label) + '</option>').join('') +
+              '</select></span>' +
+            '</div>' +
+            '<div class="pol-note">Built-in release hysteresis: -2.0 m/s and 10 min dwell.</div>' +
+          '</div>' +
+
+          /* 2. SCHEDULE (WITH DRAGGABLE 24-HOUR BAR) */
+          '<div class="pol-card ' + (active.id === 'SCHEDULE' ? 'is-active' : '') + '">' +
+            '<div class="pol-hdr">' +
+              '<div class="pol-hdr-left">' +
+                '<span class="pol-name">SCHEDULE</span>' +
+                '<span class="pol-trigger-phrase">' + schedTriggerPhrase + '</span>' +
+              '</div>' +
+              '<div class="pol-hdr-right">' +
+                '<div style="display:flex;gap:3px;">' +
+                  '<button class="btn compact ' + (p.schedule.enabled ? 'sel' : '') + '" onclick="setProg(\'schedule\',\'enabled\',true)">ENABLE</button>' +
+                  '<button class="btn compact ' + (!p.schedule.enabled ? 'sel' : '') + '" onclick="setProg(\'schedule\',\'enabled\',false)">DISABLE</button>' +
+                '</div>' +
+                statusText('SCHEDULE', p.schedule.enabled) +
+              '</div>' +
+            '</div>' +
+            '<div class="pol-body ' + (!p.schedule.enabled ? 'dimmed' : '') + '" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+              renderScheduleBar() +
+              '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
+                '<span class="pol-group"><span class="pol-lbl">Acoustic:</span>' +
+                  '<button class="btn compact ' + (p.schedule.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" ' + (!p.schedule.enabled ? 'disabled' : '') + ' onclick="setProg(\'schedule\',\'acoustic\',\'LOW_NOISE\')">Low-Noise</button>' +
+                  '<button class="btn compact ' + (p.schedule.acoustic === 'STANDARD' ? 'sel' : '') + '" ' + (!p.schedule.enabled ? 'disabled' : '') + ' onclick="setProg(\'schedule\',\'acoustic\',\'STANDARD\')">Standard</button>' +
+                '</span>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-group"><span class="pol-lbl">Power:</span>' +
+                  [100, 85, 70, 0].map(pct => '<button class="btn compact ' + (p.schedule.powerPct === pct ? 'sel' : '') + '" ' + (!p.schedule.enabled ? 'disabled' : '') + ' onclick="setProg(\'schedule\',\'powerPct\',' + pct + ')">' + (pct === 0 ? 'Parked' : pct + '%') + '</button>').join('') +
+                '</span>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-group"><span class="pol-lbl">Bat Curtailment:</span>' +
+                  '<button class="btn compact ' + (p.schedule.batSmart ? 'sel' : '') + '" ' + (!p.schedule.enabled ? 'disabled' : '') + ' onclick="setProg(\'schedule\',\'batSmart\',true)">Auto Smart</button>' +
+                  '<button class="btn compact ' + (!p.schedule.batSmart ? 'sel' : '') + '" ' + (!p.schedule.enabled ? 'disabled' : '') + ' onclick="setProg(\'schedule\',\'batSmart\',false)">Off</button>' +
+                '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          /* 3. DEFAULT (baseline manual settings when Wind and Schedule are not active) */
+          '<div class="pol-card is-baseline ' + (active.id === 'DEFAULT' ? 'is-active' : '') + '">' +
+            '<div class="pol-hdr">' +
+              '<div class="pol-hdr-left">' +
+                '<span class="pol-name">DEFAULT</span>' +
+                '<span class="pol-trigger-phrase">Triggers When: <strong>Wind and Schedule are not active</strong></span>' +
+              '</div>' +
+              '<div class="pol-hdr-right">' + statusText('DEFAULT', true) + '</div>' +
+            '</div>' +
+            '<div class="pol-body" style="flex-direction:column;align-items:stretch;gap:6px;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span class="pol-group"><span class="pol-lbl">Posture:</span>' +
+                  '<button class="btn compact ' + (p.def.runState === 'RUN' ? 'sel' : '') + '" onclick="setProg(\'def\',\'runState\',\'RUN\')">Spin-Up / Run</button>' +
+                  '<button class="btn compact ' + (p.def.runState === 'PARKED' ? 'sel' : '') + '" onclick="setProg(\'def\',\'runState\',\'PARKED\')">Spin-Down / Park</button>' +
+                '</span>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-group"><span class="pol-lbl">Power:</span>' +
+                  [50, 70, 85, 100, 105].map(pct => '<button class="btn compact ' + (p.def.runState === 'RUN' && p.def.powerPct === pct ? 'sel' : '') + '" onclick="setDefPower(' + pct + ')">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>').join('') +
+                '</span>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-group"><span class="pol-lbl">Pitch:</span><select class="sel-box" onchange="setProg(\'def\',\'pitchAlgo\',this.value)">' +
+                  PITCH_ALGOS.map(a => '<option value="' + a.id + '" ' + (p.def.pitchAlgo === a.id ? 'selected' : '') + '>' + esc(a.label) + '</option>').join('') +
+                '</select></span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span class="pol-group"><span class="pol-lbl">High-Wind:</span>' +
+                  '<button class="btn compact ' + (p.def.hwrtMode === 'STANDARD_CUTOUT' ? 'sel' : '') + '" onclick="setProg(\'def\',\'hwrtMode\',\'STANDARD_CUTOUT\')">Std Cut-Out</button>' +
+                  '<button class="btn compact ' + (p.def.hwrtMode === 'HIGH_WIND_RIDE_THROUGH' ? 'sel' : '') + '" onclick="setProg(\'def\',\'hwrtMode\',\'HIGH_WIND_RIDE_THROUGH\')">Ride-Through</button>' +
+                '</span>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-group"><span class="pol-lbl">Acoustic:</span>' +
+                  '<button class="btn compact ' + (p.def.acoustic === 'STANDARD' ? 'sel' : '') + '" onclick="setProg(\'def\',\'acoustic\',\'STANDARD\')">Standard</button>' +
+                  '<button class="btn compact ' + (p.def.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" onclick="setProg(\'def\',\'acoustic\',\'LOW_NOISE\')">Low-Noise</button>' +
+                '</span>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-group"><span class="pol-lbl">Bat:</span>' +
+                  '<button class="btn compact ' + (!p.def.batSmart ? 'sel' : '') + '" onclick="setProg(\'def\',\'batSmart\',false)">Off</button>' +
+                  '<button class="btn compact ' + (p.def.batSmart ? 'sel' : '') + '" onclick="setProg(\'def\',\'batSmart\',true)">Auto Smart</button>' +
+                '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    } else if (state.tab === 'status') {
+      const q = state.unitSearch.trim().toLowerCase();
+      const filtered = state.fleet.filter(u => {
+        if (state.statusFilter === 'exceptions' && !isNonCommandable(u)) return false;
+        if (state.statusFilter === 'local' && u.remoteFleet) return false;
+        if (q && u.id.toLowerCase().indexOf(q) < 0 && MODELS[u.modelKey].name.toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      const rows = filtered.map(u => {
+        const m = MODELS[u.modelKey];
+        const eff = resolveUnitEffect(u, active);
+        const blocked = isNonCommandable(u);
+        const stCls = (u.estop || u.fault) ? 'txt-crit' : ((u.commsLoss) ? 'txt-warn' : ((u.loto || u.offline) ? 'txt-loto' : (eff.op === 'PARKED' ? 'txt-sec' : 'txt-nom')));
+        const stTxt = eff.op;
+        const targetTxt = blocked ? esc(eff.summary) : (u.remoteFleet ? esc(active.name + ': ' + eff.summary) : esc(eff.summary));
+        const tip = blocked ? ('Cannot switch mode while ' + stTxt + ' is active.') : '';
+        return (
+          '<tr class="clickable" ondblclick="inspectUnit(\'' + u.id + '\')">' +
+            '<td style="font-weight:700;color:var(--text-bright);">' + esc(u.id) + '</td>' +
+            '<td>' + esc(m.name) + '</td>' +
+            '<td class="' + (u.remoteFleet ? 'txt-steel' : 'txt-sec') + '">' + (u.remoteFleet ? 'Remote / Fleet' : 'Local') + '</td>' +
+            '<td class="' + stCls + '">' + esc(stTxt) + '</td>' +
+            '<td>' + targetTxt + '</td>' +
+            '<td class="' + (blocked ? 'txt-warn' : 'txt-muted') + '" style="font-weight:' + (blocked ? '600' : '400') + ';">' + esc(eff.reason) + '</td>' +
+            '<td style="text-align:right;"><button class="btn compact" ' + (blocked ? 'disabled title="' + esc(tip) + '"' : '') +
+              ' onclick="event.stopPropagation();toggleRemote(\'' + u.id + '\')">' + (u.remoteFleet ? 'Set Local' : 'Set Remote / Fleet') + '</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+      tabBody = (
+        '<div class="section-banner">' +
+          '<div><div class="card-hdr-sm">FLEET STATUS &amp; COMMANDABILITY</div>' +
+          '<div class="hint-line">Double-click any row to inspect TurbineDetailWindow. Units in COMMS LOSS, OFFLINE, FAULT, LOTO, or E-STOP cannot apply remote commands.</div></div>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (state.statusFilter === 'all' ? 'sel' : '') + '" onclick="state.statusFilter=\'all\';render()">All (48)</button>' +
+            '<button class="btn compact ' + (state.statusFilter === 'exceptions' ? 'sel' : '') + '" onclick="state.statusFilter=\'exceptions\';render()">Exceptions (' + excCount + ')</button>' +
+            '<button class="btn compact ' + (state.statusFilter === 'local' ? 'sel' : '') + '" onclick="state.statusFilter=\'local\';render()">Local (' + localCount + ')</button>' +
+            '<span class="v-sep"></span>' +
+            '<input class="inp" style="width:140px;" placeholder="Search Unit / Model" value="' + esc(state.unitSearch) + '" oninput="state.unitSearch=this.value;render();" />' +
+            '<button class="btn clear-x" onclick="state.unitSearch=\'\';render();">&times;</button>' +
+            '<button class="btn compact strong ' + (state.pulseBtnId === 'return-remote' ? 'executing' : '') + '" ' + (eligibleLocalCount > 0 ? '' : 'disabled title="All healthy units are already in Remote / Fleet."') + ' onclick="returnAllEligibleRemote()">Return Eligible to Remote</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="max-height:390px;overflow-y:auto;"><table class="grid-table"><thead><tr><th style="width:66px;">Unit ID</th><th style="width:176px;">Model</th><th style="width:118px;">Mode</th><th style="width:84px;">State</th><th style="width:260px;">Effective Target</th><th>Commandability / Note</th><th style="width:128px;text-align:right;">Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      );
+    } else {
+      const hFiltered = state.history.filter(h => state.historyFilter === 'all' || h.category === state.historyFilter);
+      const hRows = hFiltered.map(h => {
+        const evtCls = h.event === 'Unit Exception' ? 'txt-warn' : (h.event === 'Program Activated' ? 'txt-steel' : (h.event === 'Program Disabled' ? 'txt-sec' : 'txt-nom'));
+        return (
+          '<tr>' +
+            '<td class="txt-muted">' + esc(h.time) + '</td>' +
+            '<td class="' + evtCls + '">' + esc(h.event) + '</td>' +
+            '<td style="font-weight:700;color:var(--text-bright);">' + esc(h.target) + '</td>' +
+            '<td>' + esc(h.details) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+      tabBody = (
+        '<div class="section-banner">' +
+          '<div><div class="card-hdr-sm">PROGRAM &amp; CONTROL MODE HISTORY</div>' +
+          '<div class="hint-line">Newest first. Logs program activations, enable/disable changes, setting edits, and unit Remote/Local transitions.</div></div>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (state.historyFilter === 'all' ? 'sel' : '') + '" onclick="state.historyFilter=\'all\';render()">All</button>' +
+            '<button class="btn compact ' + (state.historyFilter === 'triggers' ? 'sel' : '') + '" onclick="state.historyFilter=\'triggers\';render()">Triggers</button>' +
+            '<button class="btn compact ' + (state.historyFilter === 'edits' ? 'sel' : '') + '" onclick="state.historyFilter=\'edits\';render()">Edits</button>' +
+            '<button class="btn compact ' + (state.historyFilter === 'units' ? 'sel' : '') + '" onclick="state.historyFilter=\'units\';render()">Units</button>' +
+            '<span class="v-sep"></span>' +
+            '<span class="count-pill">Showing ' + hFiltered.length + ' of ' + state.history.length + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="max-height:460px;overflow-y:auto;"><table class="grid-table"><thead><tr><th style="width:128px;">Time</th><th style="width:152px;">Event</th><th style="width:112px;">Program / Unit</th><th>Details</th></tr></thead><tbody>' + hRows + '</tbody></table></div>'
+      );
+    }
+
+    return (
+      '<div class="surface-caption"><span><strong>View 1 of 2:</strong> Fleet Automation Console (Programs | Fleet Status | History)</span><span class="mono">WP-FLEET-AUTO-WINDOW • 1120px Shell</span></div>' +
+      '<div class="win w-1120">' +
+        renderTitleBar('WindPark SCADA - Fleet Automation & Operating Policies') +
+        renderMenuBar([
+          '<button class="menu-item ' + (state.tab === 'programs' ? 'checked' : '') + '" onclick="state.tab=\'programs\';render();closeMenus()"><span class="radio-dot"></span><span>Programs</span><span class="menu-gesture">Ctrl+1</span></button>',
+          '<button class="menu-item ' + (state.tab === 'status' ? 'checked' : '') + '" onclick="state.tab=\'status\';render();closeMenus()"><span class="radio-dot"></span><span>Fleet Status (48)</span><span class="menu-gesture">Ctrl+2</span></button>',
+          '<button class="menu-item ' + (state.tab === 'history' ? 'checked' : '') + '" onclick="state.tab=\'history\';render();closeMenus()"><span class="radio-dot"></span><span>History</span><span class="menu-gesture">Ctrl+3</span></button>'
+        ]) +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div><div class="win-title">FLEET AUTOMATION &amp; OPERATING POLICIES</div>' +
+            '<div class="win-subtitle">48 Turbines | ' + remoteApplying + ' Applying Remote | ' + remoteBlocked + ' Non-Commandable | ' + localCount + ' Local | Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s | Ambient ' + state.liveTel.ambientC.toFixed(1) + ' °C | ' + fmtTime(state.liveTel.clockMin) + '</div></div>' +
+            renderStatusBar(active.tone, active.badge, topL1, topL2) +
+          '</div>' +
+
+          '<div>' +
+            '<div class="tabs-bar">' +
+              '<button class="tab-btn ' + (state.tab === 'programs' ? 'active' : '') + '" onclick="state.tab=\'programs\';render()">Programs</button>' +
+              '<button class="tab-btn ' + (state.tab === 'status' ? 'active' : '') + '" onclick="state.tab=\'status\';render()">Fleet Status (48)</button>' +
+              '<button class="tab-btn ' + (state.tab === 'history' ? 'active' : '') + '" onclick="state.tab=\'history\';render()">History</button>' +
+            '</div>' +
+            '<div class="tab-body">' + tabBody + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<button class="btn caps" onclick="closeMenus()">CLOSE</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 2: TURBINEDETAILWINDOW (REMOTE CONTROL + NORMAL NOMINAL LOCAL MESSAGE)
+     ========================================================================= */
+  function renderView2() {
+    const u = state.fleet.find(x => x.id === state.tdet.unitId) || state.fleet[0];
+    const m = MODELS[u.modelKey];
+    const active = evalActiveProgram();
+    const eff = resolveUnitEffect(u, active);
+    const unitBlocked = isNonCommandable(u);
+    const progLocked = u.remoteFleet || unitBlocked;
+    const remoteOverlay = u.remoteFleet && !unitBlocked;
+    const lockTip = remoteOverlay ? ('Controlled by Remote / Fleet (Running Program: ' + active.name + '). Switch REMOTE CONTROL to Local to edit (bumpless transfer).') : '';
+    const tipAttr = lockTip ? (' title="' + esc(lockTip) + '"') : '';
+
+    // Standard nominal status message when Local (no dedicated local status banner).
+    let stTone = 'nominal', stBadge = 'ONLINE';
+    let stL1 = 'Unit online. ' + m.ratedMw.toFixed(1) + ' MW rated. Grid synchronized.';
+    let stL2 = 'Model: ' + m.name + ' | ' + u.feeder + ' | ' + m.reactiveLabel;
+    if (u.commsLoss) {
+      stTone = 'warn'; stBadge = 'COMMS LOSS';
+      stL1 = u.id + ': Controller heartbeat lost. Telemetry masked and remote commands not delivered.';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder + ' | Last known mode: ' + (u.remoteFleet ? 'Remote / Fleet' : 'Local');
+    } else if (u.estop) {
+      stTone = 'crit'; stBadge = 'E-STOP LOCKOUT';
+      stL1 = u.id + ': Unit Emergency Stop engaged. Rotor stopped and safety chain open.';
+      stL2 = 'Remote Control reverted to Local. Re-arm via SYS ARM after inspection.';
+    } else if (u.loto) {
+      stTone = 'loto'; stBadge = 'LOTO ON';
+      stL1 = u.id + ': Lock-Out / Tag-Out isolation engaged. Unit parked and isolated.';
+      stL2 = 'Remote Control reverted to Local.';
+    } else if (u.offline) {
+      stTone = 'loto'; stBadge = 'OFFLINE';
+      stL1 = u.id + ': 52-WTG breaker open. Unit offline; remote program held until online.';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder;
+    } else if (u.fault) {
+      stTone = 'crit'; stBadge = 'FAULT';
+      stL1 = u.id + ': ' + (u.faultReason || 'Unit fault') + '. Unit parked; remote commands inhibited.';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder;
+    } else if (u.remoteFleet) {
+      stTone = active.tone; stBadge = 'ONLINE';
+      stL1 = 'Unit online. Running Program: ' + active.name + ' (' + eff.summary + ').';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder + ' | ' + m.reactiveLabel;
+    }
+
+    const navBtns = ['TUR-001','TUR-032','TUR-012','TUR-004','TUR-019','TUR-048'].map(id => {
+      const lbl = id === 'TUR-001' ? 'TUR-001 (V126 Remote)' : id === 'TUR-032' ? 'TUR-032 (GE Stock)' : id === 'TUR-012' ? 'TUR-012 (Comms Loss)' : id === 'TUR-004' ? 'TUR-004 (LOTO)' : id === 'TUR-019' ? 'TUR-019 (E-Stop)' : 'TUR-048 (Local)';
+      return '<button class="mock-btn ' + (u.id === id ? 'active' : '') + '" onclick="state.tdet.unitId=\'' + id + '\';render()">' + lbl + '</button>';
+    }).join('');
+
+    let tabHtml = '';
+    if (state.tdet.tab === 'dynamics') {
+      const powerBtns = [50,60,70,85,100,105].map(pct => '<button class="btn compact ' + (!u.commsLoss && eff.powerPct === pct ? 'sel' : '') + '" ' + ((progLocked || pct < m.flexMin || pct > m.flexMax) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPowerPct\',' + pct + ')">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>').join('');
+      const hwrtBtns = '<button class="btn compact ' + (!u.commsLoss && !eff.hwrt ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',false)">Standard Cut-Out</button><button class="btn compact ' + (!u.commsLoss && eff.hwrt ? 'sel' : '') + '" ' + ((progLocked || !m.hwrt) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',true)">Ride-Through</button>';
+      const powerReadout = u.commsLoss ? '---' : (eff.powerPct + '% (' + (m.ratedMw * eff.powerPct / 100).toFixed(2) + ' MW)');
+      tabHtml = '<div class="tdet-tab-content">' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">FLEXIBLE POWER RATING</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + powerReadout + ' | Model Range: ' + m.flexMin + '%-' + m.flexMax + '%</div>' +
+        wrapRemoteLock(powerBtns, remoteOverlay, lockTip, false) +
+        '</div><div class="tdet-2col">' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">HIGH-WIND RIDE-THROUGH</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + (m.hwrt ? 'HWRT Equipped' : 'Standard Cut-Out Only') + '</div>' +
+        wrapRemoteLock(hwrtBtns, remoteOverlay, lockTip, false) +
+        '</div>' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">REACTIVE POWER &amp; STATCOM</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + esc(m.reactiveLabel) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn compact ' + (!u.commsLoss && eff.reactive === 'UNITY_PF' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'UNITY_PF\')">Unity PF</button><button class="btn compact ' + (!u.commsLoss && eff.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button><button class="btn compact ' + (!u.commsLoss && eff.reactive === 'STATCOM' ? 'sel' : '') + '" ' + ((unitBlocked || !m.statcom) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'STATCOM\')">STATCOM</button></div></div></div></div>';
+    } else if (state.tdet.tab === 'position') {
+      const yawUnitBtns = [-15,-10,-5,0,5,10,15].map(deg =>
+        '<button class="btn compact ' + (!u.commsLoss && eff.yawDeg === deg ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localYawDeg\',' + deg + ')">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
+      ).join('');
+      const pitchBtns = '<button class="btn compact ' + (!u.commsLoss && eff.pitch !== 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'BALANCED_NOMINAL\')">Auto Pitch</button><button class="btn compact ' + (!u.commsLoss && eff.pitch === 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'FEATHER\')">Manual Feather (88°)</button>';
+      const yawReadout = u.commsLoss ? '---' : ((eff.yawDeg > 0 ? '+' + eff.yawDeg : eff.yawDeg) + '°');
+      tabHtml = '<div class="tdet-tab-content"><div class="tdet-2col">' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">YAW WAKE-STEERING &amp; CABLE UNTWIST</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Offset: ' + yawReadout + ' | Cable Twist: ' + (u.commsLoss ? '---' : u.yawTwist.toFixed(2) + ' turns') + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' + yawUnitBtns + '</div><button class="btn strong ' + (state.pulseBtnId === 'tdet-untwist' ? 'executing' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-untwist\')">Start Untwist</button></div>' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">BLADE PITCH PROFILE</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.pitch) + '</div>' +
+        wrapRemoteLock(pitchBtns, remoteOverlay, lockTip, false) +
+        '</div></div></div>';
+    } else {
+      const acousticBtns = '<button class="btn compact ' + (!u.commsLoss && eff.acoustic === 'STANDARD' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'STANDARD\')">Standard</button><button class="btn compact ' + (!u.commsLoss && eff.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'LOW_NOISE\')">Low-Noise</button>';
+      const batBtns = '<button class="btn compact ' + (!u.commsLoss && eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',true)">Auto Smart</button><button class="btn compact ' + (!u.commsLoss && !eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',false)">Off</button>';
+      tabHtml = '<div class="tdet-tab-content"><div class="tdet-2col">' +
+        '<div class="card">' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">BLADE ANTI-ICING</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.heater) + ' | ' + m.heaterKw + ' kW</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.heater === 'AUTO' ? 'sel' : '') + '" ' + ((unitBlocked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'AUTO\')">Auto</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.heater === 'MANUAL_ON' ? 'sel' : '') + '" ' + ((unitBlocked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'MANUAL_ON\')">Force On</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.heater === 'OFF' ? 'sel' : '') + '" ' + ((unitBlocked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'OFF\')">Off</button>' +
+          '</div>' +
+          '<div class="tdet-sub-sep"></div>' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">NACELLE HVAC INTAKE DAMPER</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Damper: ' + esc(eff.damper) + '</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.damper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.damper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">ACOUSTIC MODE</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.acoustic) + '</div>' +
+          wrapRemoteLock(acousticBtns, remoteOverlay, lockTip, false) +
+          '<div class="tdet-sub-sep"></div>' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">BAT CURTAILMENT</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + (u.commsLoss ? '---' : (eff.batSmart ? 'AUTO_SMART' : 'OFF')) + '</div>' +
+          wrapRemoteLock(batBtns, remoteOverlay, lockTip, false) +
+        '</div>' +
+      '</div></div>';
+    }
+
+    const lt = state.tdet.lampTest;
+    const lamp = (c, lit) => '<span class="lamp ' + c + '-' + ((!u.commsLoss && lit) || lt ? 'lit' : 'off') + '"></span>';
+    const powerMw = u.commsLoss ? '---' : ((unitBlocked || eff.op === 'PARKED') ? '0.00 MW' : ((m.ratedMw * eff.powerPct / 100 * 0.78).toFixed(2) + ' MW'));
+    const windStr = u.commsLoss ? '---' : (state.liveTel.windMps.toFixed(1) + ' m/s');
+    const rpmStr = u.commsLoss ? '---' : ((unitBlocked || eff.op === 'PARKED') ? '0.0' : '11.8');
+    const pitchStr = u.commsLoss ? '---' : ((unitBlocked || eff.op === 'PARKED') ? '88.0°' : '4.2°');
+    const alarmCount = (u.estop || u.commsLoss || u.fault) ? 1 : 0;
+    const row1PostureBtns =
+      '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'PARKED\')">Spin-Down / Park</button>' +
+      '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'ONLINE\')">Spin-Up / Run</button>';
+
+    return (
+      '<div class="surface-caption wide"><span><strong>View 2 of 2:</strong> TurbineDetailWindow (REMOTE Scrim + Bumpless Transfer)</span><span class="mono">WP-TDET-WINDOW • 1240px Shell</span></div>' +
+      '<div class="unit-switcher-strip"><span class="mock-lbl">Inspect Unit:</span>' + navBtns + '</div>' +
+      '<div class="win w-1240">' +
+        renderTitleBar('WindPark SCADA - ' + u.id + ' (' + m.name + ')') +
+        renderMenuBar([
+          '<button class="menu-item ' + (state.tdet.tab === 'dynamics' ? 'checked' : '') + '" onclick="state.tdet.tab=\'dynamics\';render();closeMenus()"><span class="radio-dot"></span><span>Dynamics</span><span class="menu-gesture">Ctrl+3</span></button>',
+          '<button class="menu-item ' + (state.tdet.tab === 'position' ? 'checked' : '') + '" onclick="state.tdet.tab=\'position\';render();closeMenus()"><span class="radio-dot"></span><span>Position</span><span class="menu-gesture">Ctrl+4</span></button>',
+          '<button class="menu-item ' + (state.tdet.tab === 'ecs' ? 'checked' : '') + '" onclick="state.tdet.tab=\'ecs\';render();closeMenus()"><span class="radio-dot"></span><span>ECS</span><span class="menu-gesture">Ctrl+5</span></button>'
+        ]) +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div class="tdet-hdr-top">' +
+              '<div class="tdet-nav"><button class="btn compact strong">&larr;</button><span class="tdet-pos">' + (state.fleet.indexOf(u) + 1) + ' / 48</span><button class="btn compact strong">&rarr;</button></div>' +
+              '<div><div><span class="tdet-prefix">' + esc(u.id) + '</span><span class="tdet-name">' + esc(m.name) + '</span></div><div class="tdet-sub">' + esc(m.archetype) + ' | ' + esc(u.feeder) + ' | ' + m.rotorM + ' m Rotor | ' + esc(m.reactiveLabel) + '</div></div>' +
+              '<button class="btn strong mono" style="font-size:10.5px;"><span class="' + (alarmCount ? (u.commsLoss ? 'txt-warn' : 'txt-crit') : 'txt-muted') + '">' + alarmCount + (alarmCount === 1 ? ' ALARM' : ' ALARMS') + '</span></button>' +
+            '</div>' +
+            renderStatusBar(stTone, stBadge, stL1, stL2) +
+          '</div>' +
+          '<div class="tdet-row1">' +
+            '<div class="tdet-row1-left">' +
+              wrapRemoteLock(row1PostureBtns, remoteOverlay, lockTip, true) +
+              '<span class="v-sep"></span>' +
+              '<button class="btn compact strong ' + (u.loto ? 'loto-sel' : '') + '" ' + ((u.estop || u.commsLoss) ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',true)">LOTO ON</button>' +
+              '<button class="btn compact strong ' + (!u.loto && !u.estop && !u.commsLoss ? 'sel' : '') + '" ' + ((!u.loto || u.commsLoss) ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',false)">LOTO OFF</button>' +
+              '<span class="v-sep"></span>' +
+              '<button class="btn compact ' + (state.pulseBtnId === 'tdet-reboot' ? 'executing' : '') + '" ' + (u.commsLoss ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-reboot\')">Reboot PLC</button>' +
+              '<span class="v-sep"></span>' +
+              '<span class="ctrl-mode-lbl">REMOTE CONTROL:</span>' +
+              '<button class="btn compact ' + (u.remoteFleet ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled title="' + esc(eff.reason) + '"' : '') + ' onclick="setUnitRemote(\'' + u.id + '\',true)">Remote / Fleet</button>' +
+              '<button class="btn compact ' + (!u.remoteFleet ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled title="' + esc(eff.reason) + '"' : '') + ' onclick="setUnitRemote(\'' + u.id + '\',false)">Local</button>' +
+              (u.remoteFleet ? '<span class="running-prog-text">Running Program: <strong>' + esc(active.name) + '</strong></span>' : '') +
+            '</div>' +
+            (u.estop ? '<button class="btn sysarm" style="min-width:138px;" onclick="setUnitEstop(\'' + u.id + '\',false)">SYS ARM</button>' : '<button class="btn danger" style="min-width:138px;" onclick="setUnitEstop(\'' + u.id + '\',true)">UNIT EMERGENCY</button>') +
+          '</div>' +
+          '<div class="tdet-workspace">' +
+            '<div><div class="tabs-bar">' +
+              '<button class="tab-btn" disabled>Overview</button><button class="tab-btn" disabled>Switching</button>' +
+              '<button class="tab-btn ' + (state.tdet.tab === 'dynamics' ? 'active' : '') + '" onclick="state.tdet.tab=\'dynamics\';render()">Dynamics</button>' +
+              '<button class="tab-btn ' + (state.tdet.tab === 'position' ? 'active' : '') + '" onclick="state.tdet.tab=\'position\';render()">Position</button>' +
+              '<button class="tab-btn ' + (state.tdet.tab === 'ecs' ? 'active' : '') + '" onclick="state.tdet.tab=\'ecs\';render()">ECS</button>' +
+              '<button class="tab-btn" disabled>Drivetrain</button><button class="tab-btn" disabled>Controllers</button><button class="tab-btn" disabled>Maintenance</button><button class="tab-btn" disabled>Alarms</button>' +
+            '</div><div class="tab-body">' + tabHtml + '</div></div>' +
+            '<div class="tdet-rail">' +
+              '<div class="card"><div class="card-hdr-sm" style="margin-bottom:6px;">LIVE STATUS READOUT</div><div class="hero-grid">' +
+                '<div class="hero-tile"><div class="hero-k">Active Power</div><div class="hero-v">' + powerMw + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Wind Speed</div><div class="hero-v">' + windStr + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Rotor RPM</div><div class="hero-v">' + rpmStr + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Blade Pitch</div><div class="hero-v">' + pitchStr + '</div></div>' +
+              '</div></div>' +
+              '<div class="annun-panel"><div class="annun-hdr"><span>UNIT ANNUNCIATOR</span><span class="mono" style="font-size:9px;opacity:0.75;">IEC 60073</span></div><div class="annun-grid">' +
+                '<div class="annun-item-l">' + lamp('red', u.fault) + '<span>Fire / Fault</span></div><div class="annun-div"></div><div class="annun-item-r"><span>Emgcy Lockout</span>' + lamp('red', u.estop) + '</div>' +
+                '<div class="annun-item-l">' + lamp('yel', u.loto) + '<span>Unit LOTO</span></div><div class="annun-item-r"><span>Feathered</span>' + lamp('yel', unitBlocked || eff.op === 'PARKED') + '</div>' +
+                '<div class="annun-item-l">' + lamp('grn', !u.loto && !u.estop && !u.offline) + '<span>52-WTG Bkr</span></div><div class="annun-item-r"><span>480V Aux Bus</span>' + lamp('grn', true) + '</div>' +
+                '<div class="annun-item-l">' + lamp('grn', true) + '<span>LPS Ground</span></div><div class="annun-item-r"><span>Nac. Intake</span>' + lamp('grn', eff.damper === 'FRESH_AIR') + '</div>' +
+                '<div class="annun-item-l">' + lamp('wht', unitBlocked || eff.op === 'PARKED') + '<span>Rotor Brake</span></div><div class="annun-item-r"><span>HWRT Mode</span>' + lamp('wht', eff.hwrt) + '</div>' +
+                '<div class="annun-item-l">' + lamp('wht', eff.acoustic === 'LOW_NOISE') + '<span>Low-Noise</span></div><div class="annun-item-r"><span>Smoke Recirc</span>' + lamp('yel', eff.damper === 'SMOKE_RECIRC') + '</div>' +
+              '</div><button class="lamp-test-btn" onmousedown="setLampTest(true)" onmouseup="setLampTest(false)" onmouseleave="setLampTest(false)">Lamp Test (Hold)</button></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<button class="btn caps" onclick="setView(1)">CLOSE</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* Draggable 24-Hour Timeline Pointer Logic (15-min snap, overnight wrap aware) */
+  let dragState = null;
+  function snap15(min) {
+    return ((Math.round(min / 15) * 15) % 1440 + 1440) % 1440;
+  }
+  function bindScheduleDrag() {
+    const track = document.getElementById('schedTrack');
+    if (!track || !state.programs.schedule.enabled) return;
+    track.addEventListener('pointerdown', e => {
+      const target = e.target;
+      const dragType = target && target.getAttribute ? target.getAttribute('data-drag') : null;
+      if (!dragType) return;
+      e.preventDefault();
+      const rect = track.getBoundingClientRect();
+      dragState = {
+        type: dragType,
+        rect,
+        startX: e.clientX,
+        origStart: state.programs.schedule.startMin,
+        origEnd: state.programs.schedule.endMin
+      };
+    });
+  }
+  document.addEventListener('pointermove', e => {
+    if (!dragState) return;
+    const pct = Math.max(0, Math.min(1, (e.clientX - dragState.rect.left) / dragState.rect.width));
+    if (dragState.type === 'start') {
+      state.programs.schedule.startMin = fromAxisPct(pct);
+    } else if (dragState.type === 'end') {
+      state.programs.schedule.endMin = fromAxisPct(pct);
+    } else if (dragState.type === 'move') {
+      const deltaMin = Math.round((((e.clientX - dragState.startX) / dragState.rect.width) * 1440) / 15) * 15;
+      state.programs.schedule.startMin = ((dragState.origStart + deltaMin) % 1440 + 1440) % 1440;
+      state.programs.schedule.endMin = ((dragState.origEnd + deltaMin) % 1440 + 1440) % 1440;
+    }
+    const sy = window.scrollY;
+    render();
+    window.scrollTo(0, sy);
+  });
+  document.addEventListener('pointerup', () => {
+    if (!dragState) return;
+    const prev = fmtTime(dragState.origStart) + ' to ' + fmtTime(dragState.origEnd);
+    const next = fmtTime(state.programs.schedule.startMin) + ' to ' + fmtTime(state.programs.schedule.endMin);
+    const prevProg = state.programs._lastActive;
+    dragState = null;
+    if (prev !== next) {
+      logHistory('edits', 'Settings Changed', 'Schedule', 'Window changed ' + prev + ' -> ' + next);
+      const act = evalActiveProgram();
+      if (prevProg && prevProg !== act.name) {
+        logHistory('triggers', 'Program Activated', act.name, 'Schedule window adjusted -> ' + act.name + ' active');
+      }
+      state.programs._lastActive = act.name;
+      render();
+    }
+  });
+
+  function render() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.toggle('active', b.getAttribute('data-theme-btn') === state.theme));
+    document.querySelectorAll('[data-view-btn]').forEach(b => b.classList.toggle('active', Number(b.getAttribute('data-view-btn')) === state.view));
+    document.querySelectorAll('[data-scen-btn]').forEach(b => b.classList.toggle('active', b.getAttribute('data-scen-btn') === state.scenario));
+    document.getElementById('stage').innerHTML = state.view === 1 ? renderView1() : renderView2();
+    if (state.view === 1 && state.tab === 'programs') bindScheduleDrag();
+  }
+
+  window.state = state;
+  window.render = render;
+  window.triggerPulse = triggerPulse;
+  window.setTheme = function(t) { state.theme = t; render(); };
+  window.setView = function(v) { state.view = v; render(); window.scrollTo(0, 0); };
+  window.setScenario = function(s) {
+    const prevAct = evalActiveProgram().name;
+    state.scenario = s;
+    if (s === 'default') state.liveTel = { windMps: 11.8, clockMin: 14 * 60 + 15, ambientC: 21.2 };
+    else if (s === 'schedule') state.liveTel = { windMps: 14.2, clockMin: 22 * 60 + 15, ambientC: 18.4 };
+    else if (s === 'wind') state.liveTel = { windMps: 24.5, clockMin: 23 * 60 + 10, ambientC: 15.8 };
+    const nextAct = evalActiveProgram().name;
+    if (prevAct !== nextAct && state.history) {
+      logHistory('triggers', 'Program Activated', nextAct, 'Conditions changed (Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s, ' + fmtTime(state.liveTel.clockMin) + ') -> ' + nextAct);
+    }
+    state.programs._lastActive = nextAct;
+    render();
+  };
+  window.setProg = function(sec, k, v) {
+    const prevVal = state.programs[sec][k];
+    const prevAct = evalActiveProgram().name;
+    state.programs[sec][k] = v;
+    const pName = sec === 'def' ? 'Default' : (sec === 'wind' ? 'Wind' : 'Schedule');
+    if (k === 'enabled' && prevVal !== v) {
+      logHistory('edits', v ? 'Program Enabled' : 'Program Disabled', pName, pName + (v ? ' enabled by operator' : ' disabled by operator'));
+    } else if (prevVal !== v) {
+      logHistory('edits', 'Settings Changed', pName, k + ' changed ' + prevVal + ' -> ' + v);
+    }
+    const nextAct = evalActiveProgram().name;
+    if (prevAct !== nextAct) {
+      logHistory('triggers', 'Program Activated', nextAct, 'Switched ' + prevAct + ' -> ' + nextAct);
+    }
+    state.programs._lastActive = nextAct;
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
+  window.setDefPower = function(pct) {
+    state.programs.def.runState = 'RUN';
+    state.programs.def.powerPct = pct;
+    logHistory('edits', 'Settings Changed', 'Default', 'Power limit set to ' + (pct === 100 ? 'Full 100%' : pct + '%') + ' (Run)');
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
+  window.setFleetCtrl = function(k, v) { state.fleetCtrls[k] = v; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
+  window.setUnitProp = function(id, key, val) {
+    const u = state.fleet.find(x => x.id === id); if (!u || isNonCommandable(u)) return;
+    u[key] = val;
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
+  window.toggleRemote = function(id) {
+    const u = state.fleet.find(x => x.id === id); if (!u || isNonCommandable(u)) return;
+    if (u.remoteFleet) {
+      const latched = latchBumplessLocal(u);
+      u.remoteFleet = false; u.localReason = null; u.note = 'Bumpless transfer from ' + evalActiveProgram().name + '.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Remote / Fleet -> Local (bumpless transfer: ' + (latched ? latched.summary : 'held') + ')');
+    } else {
+      u.remoteFleet = true; u.localReason = null; u.note = '';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Local -> Remote / Fleet (' + evalActiveProgram().name + ')');
+    }
+    render();
+  };
+  window.returnAllEligibleRemote = function() {
+    let n = 0;
+    state.fleet.forEach(u => {
+      if (!u.remoteFleet && !isNonCommandable(u)) {
+        u.remoteFleet = true; u.localReason = null; u.note = ''; n++;
+      }
+    });
+    if (n > 0) logHistory('units', 'Unit Control Mode', 'Fleet', 'Returned ' + n + ' eligible unit' + (n === 1 ? '' : 's') + ' to Remote / Fleet');
+    triggerPulse('return-remote');
+  };
+  window.inspectUnit = function(id) { state.tdet.unitId = id; state.view = 2; render(); window.scrollTo(0, 0); };
+  window.setUnitRemote = function(id, on) {
+    const u = state.fleet.find(x => x.id === id); if (!u || isNonCommandable(u) || u.remoteFleet === on) return;
+    if (!on) {
+      const latched = latchBumplessLocal(u);
+      u.remoteFleet = false; u.localReason = null; u.note = 'Bumpless transfer from ' + evalActiveProgram().name + '.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Remote / Fleet -> Local (bumpless transfer: ' + (latched ? latched.summary : 'held') + ')');
+    } else {
+      u.remoteFleet = true; u.localReason = null; u.note = '';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Local -> Remote / Fleet (' + evalActiveProgram().name + ')');
+    }
+    render();
+  };
+  window.setUnitLoto = function(id, on) {
+    const u = state.fleet.find(x => x.id === id); if (!u || u.commsLoss) return;
+    u.loto = on;
+    if (on && u.remoteFleet) {
+      u.remoteFleet = false; u.localReason = 'LOTO'; u.note = 'Reverted to Local on LOTO engagement.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Reverted to Local on LOTO ON engagement.');
+    }
+    render();
+  };
+  window.setUnitEstop = function(id, on) {
+    const u = state.fleet.find(x => x.id === id); if (!u) return;
+    u.estop = on;
+    if (on && u.remoteFleet) {
+      u.remoteFleet = false; u.localReason = 'E-Stop'; u.note = 'Reverted to Local on Unit E-Stop.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Reverted to Local on Unit E-Stop engagement.');
+    }
+    render();
+  };
+  window.setLampTest = function(on) { state.tdet.lampTest = on; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
+  window.toggleMenu = function(btn, e) { e.stopPropagation(); const r = btn.parentElement; const w = r.classList.contains('open'); closeMenus(); if (!w) r.classList.add('open'); };
+  window.closeMenus = function() { document.querySelectorAll('.menu-root.open').forEach(el => el.classList.remove('open')); };
+  document.addEventListener('click', closeMenus);
+
+  const params = new URLSearchParams(window.location.search);
+  const qt = params.get('theme'), qv = parseInt(params.get('view'), 10), qs = params.get('scenario'), qtab = params.get('tab'), qu = params.get('unit');
+  if (qt === 'light' || qt === 'dark') state.theme = qt;
+  if (qs && ['default','schedule','wind'].indexOf(qs) >= 0) window.setScenario(qs);
+  if (qv === 1 || qv === 2) state.view = qv;
+  if (qtab && (qtab === 'programs' || qtab === 'status' || qtab === 'history')) state.tab = qtab;
+  else if (qtab === 'units' || qtab === 'controls' || qtab === 'override') state.tab = 'status';
+  if (qtab && (qtab === 'dynamics' || qtab === 'position' || qtab === 'ecs')) state.tdet.tab = qtab;
+  if (qu) state.tdet.unitId = qu;
+  state.programs._lastActive = evalActiveProgram().name;
+  render();
+})();
+</script>
+</body>
+</html>

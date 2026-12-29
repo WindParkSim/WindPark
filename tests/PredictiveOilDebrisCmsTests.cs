@@ -29,6 +29,7 @@ public sealed class PredictiveOilDebrisCmsTests
             ModelId = megaModel.ModelId,
             RatedPowerMw = megaModel.RatedPowerMw,
             DerateCapPct = 110.0,
+            RemoteFleetControl = false,
             HvacLastCheckedDay = 10,
             BladeHeaterLastCheckedDay = 10,
             Sensors = SensorCatalog.CreateDefaultTurbineSensors("TUR-001", megaModel.Archetype, 1, megaModel.EffectiveCapabilities).ToList()

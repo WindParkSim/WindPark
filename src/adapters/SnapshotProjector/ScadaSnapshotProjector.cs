@@ -239,6 +239,38 @@ public static class ScadaSnapshotProjector
             AppendRebootingControllers(t.SafeControllerStates, tick, list);
         }
 
+        // 1b. Live multi-tick Fleet Automation acoustic transitions (BL-161)
+        var fleetAuto = world.TurbineFleet.SafeFleetAutomation;
+        if (fleetAuto.TargetDefaultAcousticMode.HasValue && fleetAuto.DefaultAcousticTransitionTicks > 0)
+        {
+            list.Add(new ActiveActuatorRecord(
+                fleetAuto.TargetDefaultAcousticMode.Value == FleetAcousticMode.LOW_NOISE
+                    ? "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+                    : "ACTION_BTN:FLEET:AUTO_DEF_AC_STD",
+                CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+                ActionButtonKind.STATEFUL,
+                null,
+                "PLANT:FLEET_AUTO:DEF_AC",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: fleetAuto.DefaultAcousticTransitionTicks));
+        }
+
+        if (fleetAuto.TargetScheduleAcousticMode.HasValue && fleetAuto.ScheduleAcousticTransitionTicks > 0)
+        {
+            list.Add(new ActiveActuatorRecord(
+                fleetAuto.TargetScheduleAcousticMode.Value == FleetAcousticMode.LOW_NOISE
+                    ? "ACTION_BTN:FLEET:AUTO_SCHED_LOW"
+                    : "ACTION_BTN:FLEET:AUTO_SCHED_STD",
+                CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+                ActionButtonKind.STATEFUL,
+                null,
+                "PLANT:FLEET_AUTO:SCHED_AC",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: fleetAuto.ScheduleAcousticTransitionTicks));
+        }
+
         // 2. Live ongoing plant / BESS / switchyard / emergency actuators
         var plant = world.PlantBessGrid;
         if (plant.TargetPlantPosture.HasValue && plant.PostureTransitionTicksRemaining > 0)

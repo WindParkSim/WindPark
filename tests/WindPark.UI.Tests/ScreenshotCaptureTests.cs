@@ -126,6 +126,12 @@ public sealed class ScreenshotCaptureTests
         Assert.Contains("ALERTS_MANAGEMENT", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("MAP_SELECTOR", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("OT_CONTROLLERS", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("FLEET_AUTOMATION", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("OT_CONTROLLER_DETAIL", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("INSPECTION_DETAIL", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("SITE_MAP_POPOUT", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("SWITCHYARD_ONELINE_POPOUT", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("TURBINE_VISUAL_POPOUT", CaptureDialogFactory.SupportedDialogKeys);
     }
 
     [Fact]

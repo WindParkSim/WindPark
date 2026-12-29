@@ -282,6 +282,216 @@ public enum PitchFeatherAlgorithm
         AUTO_SMART
     }
 
+    public enum FleetAutomationProgramId
+    {
+        WIND,
+        SCHEDULE,
+        DEFAULT
+    }
+
+    public enum FleetWindHwrtAction
+    {
+        RIDE_THROUGH,
+        PARK
+    }
+
+    public enum FleetWindStdAction
+    {
+        DERATE_70,
+        DERATE_50,
+        PARK
+    }
+
+    public enum FleetAcousticMode
+    {
+        STANDARD,
+        LOW_NOISE
+    }
+
+    public enum FleetDefaultRunPosture
+    {
+        RUN,
+        PARKED
+    }
+
+    public enum FleetAutomationHistoryCategory
+    {
+        TRIGGERS,
+        EDITS,
+        UNITS
+    }
+
+    public sealed record FleetWindProgramConfig(
+        bool Enabled = false,
+        double ThresholdMps = 22.0,
+        FleetWindHwrtAction HwrtAction = FleetWindHwrtAction.RIDE_THROUGH,
+        FleetWindStdAction StdAction = FleetWindStdAction.DERATE_70,
+        PitchFeatherAlgorithm PitchAlgorithm = PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED);
+
+    public sealed record FleetScheduleProgramConfig(
+        bool Enabled = false,
+        int StartMinuteOfDay = 1320,
+        int EndMinuteOfDay = 360,
+        FleetAcousticMode AcousticMode = FleetAcousticMode.LOW_NOISE,
+        int PowerLimitPct = 85,
+        bool BatSmartCurtailment = true);
+
+    public sealed record FleetDefaultProgramConfig(
+        FleetDefaultRunPosture RunPosture = FleetDefaultRunPosture.RUN,
+        int PowerLimitPct = 100,
+        PitchFeatherAlgorithm PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
+        HighWindOperationMode HighWindMode = HighWindOperationMode.STANDARD_CUTOUT,
+        FleetAcousticMode AcousticMode = FleetAcousticMode.STANDARD,
+        bool BatSmartCurtailment = false);
+
+    public sealed record FleetAutomationHistoryEntry(
+        int DayNumber,
+        int MinuteOfDay,
+        FleetAutomationHistoryCategory Category,
+        string EventLabel,
+        string Target,
+        string Details);
+
+    /// <summary>
+    /// Simplified fleet-wide best-effort automation state owned by TURBINE_SUBSYSTEMS (BL-161).
+    /// Fixed priority: 1. WIND -> 2. SCHEDULE -> 3. DEFAULT.
+    /// </summary>
+    public sealed record FleetAutomationState(
+        FleetAutomationProgramId ActiveProgram,
+        bool WindProgramLatched,
+        int WindDwellRemainingMin,
+        FleetWindProgramConfig Wind,
+        FleetScheduleProgramConfig Schedule,
+        FleetDefaultProgramConfig DefaultProgram,
+        IReadOnlyList<FleetAutomationHistoryEntry> History,
+        bool ManualOverrideHold = false,
+        bool BumplessSuppressWindUntilClear = false,
+        bool BumplessSuppressScheduleUntilClear = false,
+        FleetAcousticMode? TargetDefaultAcousticMode = null,
+        int DefaultAcousticTransitionTicks = 0,
+        FleetAcousticMode? TargetScheduleAcousticMode = null,
+        int ScheduleAcousticTransitionTicks = 0)
+    {
+        public const int MaxHistoryEntries = 80;
+        public const double WindReleaseDeadbandMps = 2.0;
+        public const int WindReleaseDwellMin = 10;
+        public const int AcousticTransitionTicks = 2;
+
+        public static readonly FleetAutomationState Default = CreateDefault(preconfigureTexasBaseline: false);
+
+        [JsonIgnore]
+        public IReadOnlyList<FleetAutomationHistoryEntry> SafeHistory => History ?? Array.Empty<FleetAutomationHistoryEntry>();
+
+        public static FleetAutomationState CreateDefault(bool preconfigureTexasBaseline = false)
+        {
+            if (preconfigureTexasBaseline)
+            {
+                return CreateTexasStarterBaseline();
+            }
+
+            return new FleetAutomationState(
+                ActiveProgram: FleetAutomationProgramId.DEFAULT,
+                WindProgramLatched: false,
+                WindDwellRemainingMin: 0,
+                Wind: new FleetWindProgramConfig(Enabled: false),
+                Schedule: new FleetScheduleProgramConfig(Enabled: false),
+                DefaultProgram: new FleetDefaultProgramConfig(),
+                History: Array.Empty<FleetAutomationHistoryEntry>());
+        }
+
+        public static FleetAutomationState CreateTexasStarterBaseline() =>
+            new(
+                ActiveProgram: FleetAutomationProgramId.DEFAULT,
+                WindProgramLatched: false,
+                WindDwellRemainingMin: 0,
+                Wind: new FleetWindProgramConfig(
+                    Enabled: true,
+                    ThresholdMps: 22.0,
+                    HwrtAction: FleetWindHwrtAction.RIDE_THROUGH,
+                    StdAction: FleetWindStdAction.DERATE_70,
+                    PitchAlgorithm: PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED),
+                Schedule: new FleetScheduleProgramConfig(
+                    Enabled: true,
+                    StartMinuteOfDay: 1320,
+                    EndMinuteOfDay: 360,
+                    AcousticMode: FleetAcousticMode.LOW_NOISE,
+                    PowerLimitPct: 85,
+                    BatSmartCurtailment: true),
+                DefaultProgram: new FleetDefaultProgramConfig(
+                    RunPosture: FleetDefaultRunPosture.RUN,
+                    PowerLimitPct: 100,
+                    PitchAlgorithm: PitchFeatherAlgorithm.BALANCED_NOMINAL,
+                    HighWindMode: HighWindOperationMode.STANDARD_CUTOUT,
+                    AcousticMode: FleetAcousticMode.STANDARD,
+                    BatSmartCurtailment: false),
+                History:
+                [
+                    new FleetAutomationHistoryEntry(
+                        DayNumber: 1,
+                        MinuteOfDay: 360,
+                        Category: FleetAutomationHistoryCategory.TRIGGERS,
+                        EventLabel: "Baseline Started",
+                        Target: "Default",
+                        Details: "Baseline program started (Wind >= 22.0 m/s, Schedule 22:00 to 06:00, Default 100%).")
+                ]);
+
+        public static bool IsMinuteInWindow(int minuteOfDay, int startMinuteOfDay, int endMinuteOfDay)
+        {
+            int now = ((minuteOfDay % 1440) + 1440) % 1440;
+            int start = ((startMinuteOfDay % 1440) + 1440) % 1440;
+            int end = ((endMinuteOfDay % 1440) + 1440) % 1440;
+            if (start == end) return true;
+            return start < end
+                ? (now >= start && now < end)
+                : (now >= start || now < end);
+        }
+
+        public static string FormatProgramDisplayName(FleetAutomationProgramId id) => id switch
+        {
+            FleetAutomationProgramId.WIND => "Wind",
+            FleetAutomationProgramId.SCHEDULE => "Schedule",
+            _ => "Default"
+        };
+
+        public static string FormatActiveModeDisplayName(FleetAutomationState state) =>
+            state.ManualOverrideHold ? "Override / Hold" : FormatProgramDisplayName(state.ActiveProgram);
+
+        public static string FormatMinuteOfDay(int minuteOfDay)
+        {
+            int m = ((minuteOfDay % 1440) + 1440) % 1440;
+            return $"{m / 60:D2}:{m % 60:D2}";
+        }
+
+        public FleetAutomationState AppendHistory(
+            int dayNumber,
+            int minuteOfDay,
+            FleetAutomationHistoryCategory category,
+            string eventLabel,
+            string target,
+            string details)
+        {
+            string safeLabel = eventLabel.Length > 48 ? eventLabel[..48] : eventLabel;
+            string safeTarget = target.Length > 64 ? target[..64] : target;
+            string safeDetails = details.Length > 240 ? details[..240] : details;
+            var entry = new FleetAutomationHistoryEntry(
+                DayNumber: Math.Max(1, dayNumber),
+                MinuteOfDay: Math.Clamp(minuteOfDay, 0, 1439),
+                Category: category,
+                EventLabel: safeLabel,
+                Target: safeTarget,
+                Details: safeDetails);
+
+            var current = SafeHistory;
+            int keepCount = Math.Min(current.Count, MaxHistoryEntries - 1);
+            var next = new List<FleetAutomationHistoryEntry>(keepCount + 1) { entry };
+            for (int i = 0; i < keepCount; i++)
+            {
+                next.Add(current[i]);
+            }
+            return this with { History = next };
+        }
+    }
+
 public enum TurbineTransitionPhase
 {
     NONE,
@@ -1013,7 +1223,8 @@ public sealed record TurbineUnitState(
     double CoolingBoostDrawMw = 0.0,
     int LastGearboxOilChangeDay = 1,
     int LastPitchExerciseDay = 1,
-    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null)
+    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null,
+    bool RemoteFleetControl = false)
 {
     [JsonIgnore]
     public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
@@ -1175,7 +1386,12 @@ public sealed record TurbineUnitState(
 public sealed record TurbineFleetState(
     string SchemaVersion,
     long Tick,
-    IReadOnlyList<TurbineUnitState> Turbines);
+    IReadOnlyList<TurbineUnitState> Turbines,
+    FleetAutomationState? FleetAutomation = null)
+{
+    [JsonIgnore]
+    public FleetAutomationState SafeFleetAutomation => FleetAutomation ?? FleetAutomationState.Default;
+}
 
 public sealed record PlantUpgradeProjectRecord(
     string ProjectId,

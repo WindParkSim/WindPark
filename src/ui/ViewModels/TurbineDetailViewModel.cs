@@ -422,6 +422,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     private bool _canControlActiveChiller = true;
     private bool _canChangeEnvOverrides = true;
     private bool _canChangeEnvCustomOverrides;
+    private bool _canChangeShadowOverrides;
     private string _pitchProfileToolTip = string.Empty;
     private string _yawOffsetToolTip = string.Empty;
     private string _yawUntwistToolTip = string.Empty;
@@ -431,6 +432,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     private string _intakeDamperControlToolTip = string.Empty;
     private string _activeChillerControlToolTip = string.Empty;
     private string _envOverridesToolTip = string.Empty;
+    private string _shadowOverridesToolTip = string.Empty;
 
     private string _hazardBannerText = string.Empty;
     private Visibility _hazardBannerVisibility = Visibility.Collapsed;
@@ -531,11 +533,12 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         });
         SetEnvInheritCommand = new RelayCommand(p => SetEnvOverride(inheritFleet: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => CanChangeEnvOverrides);
         SetNightLowNoiseCommand = new RelayCommand(p => SetEnvOverride(nightLowNoise: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => CanChangeEnvOverrides);
-        SetShadowOverrideCommand = new RelayCommand(p => SetEnvOverride(shadowOverride: p?.ToString()), _ => CanChangeEnvCustomOverrides);
+        SetShadowOverrideCommand = new RelayCommand(p => SetEnvOverride(shadowOverride: p?.ToString()), _ => CanChangeShadowOverrides);
         SetBatOverrideCommand = new RelayCommand(p => SetEnvOverride(batOverride: p?.ToString()), _ => CanChangeEnvCustomOverrides);
         SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => CanChangeYawOffset);
         YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => CanYawUntwist);
         InitializePhase4Commands();
+        InitializeFleetAutomationCommands();
 
         ApplySnapshot(session.CurrentSnapshot);
     }
@@ -584,7 +587,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public bool CanControlIntakeDamper { get => _canControlIntakeDamper; private set { if (SetProperty(ref _canControlIntakeDamper, value)) SetHvacModeCommand.RaiseCanExecuteChanged(); } }
     public bool CanControlActiveChiller { get => _canControlActiveChiller; private set { if (SetProperty(ref _canControlActiveChiller, value)) SetHvacCoolingModeCommand.RaiseCanExecuteChanged(); } }
     public bool CanChangeEnvOverrides { get => _canChangeEnvOverrides; private set { if (SetProperty(ref _canChangeEnvOverrides, value)) { SetEnvInheritCommand.RaiseCanExecuteChanged(); SetNightLowNoiseCommand.RaiseCanExecuteChanged(); } } }
-    public bool CanChangeEnvCustomOverrides { get => _canChangeEnvCustomOverrides; private set { if (SetProperty(ref _canChangeEnvCustomOverrides, value)) { SetShadowOverrideCommand.RaiseCanExecuteChanged(); SetBatOverrideCommand.RaiseCanExecuteChanged(); } } }
+    public bool CanChangeEnvCustomOverrides { get => _canChangeEnvCustomOverrides; private set { if (SetProperty(ref _canChangeEnvCustomOverrides, value)) { SetBatOverrideCommand.RaiseCanExecuteChanged(); } } }
+    public bool CanChangeShadowOverrides { get => _canChangeShadowOverrides; private set { if (SetProperty(ref _canChangeShadowOverrides, value)) { SetShadowOverrideCommand.RaiseCanExecuteChanged(); } } }
     public string PitchProfileToolTip { get => _pitchProfileToolTip; private set => SetProperty(ref _pitchProfileToolTip, value); }
     public string YawOffsetToolTip { get => _yawOffsetToolTip; private set => SetProperty(ref _yawOffsetToolTip, value); }
     public string YawUntwistToolTip { get => _yawUntwistToolTip; private set => SetProperty(ref _yawUntwistToolTip, value); }
@@ -594,6 +598,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public string IntakeDamperControlToolTip { get => _intakeDamperControlToolTip; private set => SetProperty(ref _intakeDamperControlToolTip, value); }
     public string ActiveChillerControlToolTip { get => _activeChillerControlToolTip; private set => SetProperty(ref _activeChillerControlToolTip, value); }
     public string EnvOverridesToolTip { get => _envOverridesToolTip; private set => SetProperty(ref _envOverridesToolTip, value); }
+    public string ShadowOverridesToolTip { get => _shadowOverridesToolTip; private set => SetProperty(ref _shadowOverridesToolTip, value); }
     public ActionButtonLifecycleState EnvInheritActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState EnvCustomActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState NightNoiseOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;

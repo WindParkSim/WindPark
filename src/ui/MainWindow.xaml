@@ -255,6 +255,9 @@
                 <MenuItem Header="Selected Unit Details..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconTurbine}"
                           Click="ViewDetailsButton_Click" />
+                <MenuItem Header="Fleet Automation &amp; Programs..."
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconPitch}"
+                          Click="OpenFleetAutomationMenuItem_Click" />
                 <MenuItem Header="Fleet Policies &amp; Blade Pitch..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconPitch}"
                           Click="GlobalFeatheringButton_Click" />

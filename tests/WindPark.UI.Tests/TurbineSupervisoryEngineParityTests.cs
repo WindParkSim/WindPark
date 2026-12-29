@@ -398,7 +398,7 @@ public sealed class TurbineSupervisoryEngineParityTests
             TurbineFleet = world.TurbineFleet with
             {
                 Turbines = world.TurbineFleet.Turbines.Select((t, i) => i == 0
-                    ? MutateUnit(t, lotoLocked: true, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true }
+                    ? MutateUnit(t, lotoLocked: true, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true, RemoteFleetControl = false }
                     : t).ToList()
             }
         });

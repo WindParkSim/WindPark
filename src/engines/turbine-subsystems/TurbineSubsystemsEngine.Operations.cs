@@ -1525,7 +1525,7 @@ public sealed partial class TurbineSubsystemsEngine
             derateFactor);
         // BL-075 + BL-100: Per-turbine Nighttime Low-Noise compliance mode, Serrated Blades, and Aero Vortex Generators
         bool isNightWindow = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
-        bool nightLowNoiseActive = isNightWindow && turbine.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
+        bool nightLowNoiseActive = (turbine.RemoteFleetControl || isNightWindow) && turbine.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
         double vortexGenFactor = (turbine.HasRetrofit("AERO_VORTEX_GEN") && wind.EffectiveWindSpeedMps is >= 5.0 and <= 11.0)
             ? 1.025
             : 1.0;

@@ -26,17 +26,18 @@ public static class ActionButtonDispatch
             : (command.IssuedAtTick < liveTick ? command with { IssuedAtTick = liveTick } : command);
 
         var res = session.SubmitCommand(tagged);
-        if (res.IsValid && session.CurrentSnapshot.Tick <= tagged.IssuedAtTick)
-        {
-            if (!session.ActionButtons.TryGetPendingByMutex(desc.MutexGroupKey, out var existing)
-                || !string.Equals(existing?.ActionBtnTag, desc.ActionBtnTag, StringComparison.OrdinalIgnoreCase))
-            {
-                session.ActionButtons.RecordSubmission(tagged, session.IsPaused);
-            }
-        }
-        else
+        if (!res.IsValid)
         {
             session.ActionButtons.RecordImmediateRejection(tagged, res.RejectionReason);
+            return res;
+        }
+
+        long recordTick = Math.Max(tagged.IssuedAtTick, session.CurrentSnapshot.Tick);
+        var recordCmd = recordTick > tagged.IssuedAtTick ? tagged with { IssuedAtTick = recordTick } : tagged;
+        if (!session.ActionButtons.TryGetPendingByMutex(desc.MutexGroupKey, out var existing)
+            || !string.Equals(existing?.ActionBtnTag, desc.ActionBtnTag, StringComparison.OrdinalIgnoreCase))
+        {
+            session.ActionButtons.RecordSubmission(recordCmd, session.IsPaused);
         }
 
         return res;

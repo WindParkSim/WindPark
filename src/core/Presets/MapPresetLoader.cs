@@ -154,6 +154,7 @@ public static class MapPresetLoader
         double startWind = initialWindSpeedMps ?? Math.Max(6.5, map.EnvironmentProfile.MeanWindSpeedMps);
         bool hasRainSealEvent = bundle.Events.ContainsKey("rain-nacelle-seal-ground-fault");
 
+        bool isTexasStarterFleet = string.Equals(map.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase);
         var turbines = new List<TurbineUnitState>(map.TurbinePlacements.Count);
         for (int i = 0; i < map.TurbinePlacements.Count; i++)
         {
@@ -253,7 +254,8 @@ public static class MapPresetLoader
                     model.Archetype,
                     startDay: 1,
                     capabilities: model.EffectiveCapabilities),
-                BladeHeaterMode: model.EffectiveCapabilities.HasBladeHeaterSystem ? BladeHeaterMode.AUTO : BladeHeaterMode.OFF));
+                BladeHeaterMode: model.EffectiveCapabilities.HasBladeHeaterSystem ? BladeHeaterMode.AUTO : BladeHeaterMode.OFF,
+                RemoteFleetControl: isTexasStarterFleet));
         }
 
         var siteAccessMode = Enum.TryParse<SiteAccessMode>(map.SiteAccessMode, ignoreCase: true, out var parsedAccessMode)
@@ -311,7 +313,11 @@ public static class MapPresetLoader
             WindRegimeProfile: map.SafeWindRegimeProfile,
             ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg);
 
-        var fleet = new TurbineFleetState("0.1.0", 0, turbines);
+        var fleet = new TurbineFleetState(
+            "0.1.0",
+            0,
+            turbines,
+            FleetAutomation: FleetAutomationState.CreateDefault(preconfigureTexasBaseline: isTexasStarterFleet));
 
         bool isFromScratch = string.Equals(map.StartingArchetype, "FROM_SCRATCH", StringComparison.OrdinalIgnoreCase);
         bool isAgedLegacy = string.Equals(map.StartingArchetype, "AGED_LEGACY_FARM", StringComparison.OrdinalIgnoreCase);

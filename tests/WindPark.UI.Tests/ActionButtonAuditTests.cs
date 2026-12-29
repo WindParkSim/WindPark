@@ -108,6 +108,7 @@ public sealed class ActionButtonAuditTests
         Assert.Contains("BessGridControlWindow.xaml", windowsWithTags);
         Assert.Contains("MainWindow.xaml", windowsWithTags);
         Assert.Contains("GlobalFeatheringWindow.xaml", windowsWithTags);
+        Assert.Contains("FleetAutomationWindow.xaml", windowsWithTags);
         Assert.Contains("CrewResourceStatusWindow.xaml", windowsWithTags);
         Assert.Contains("CrewDetailWindow.xaml", windowsWithTags);
         Assert.Contains("SensorDetailWindow.xaml", windowsWithTags);
@@ -347,5 +348,79 @@ public sealed class ActionButtonAuditTests
             isConfirmedOnSnapshot: false,
             isLockedRed: false);
         Assert.Equal(ActionButtonLifecycleState.REJECTED, rejState);
+    }
+
+    /// <summary>
+    /// Ratchet guard preventing any new XAML &lt;Button&gt; with theme:ActionButton.Tag from omitting
+    /// theme:ActionButton.State binding. Pre-existing modal-submit / code-behind controls are frozen
+    /// below so legacy screens do not churn while all new windows (including FleetAutomationWindow.xaml)
+    /// must wire ScadaActionButtonTracker from day one.
+    /// </summary>
+    [Fact]
+    public void AllTaggedActionButtons_MustBindLifecycleState_WithZeroNewExceptions()
+    {
+        var legacyExceptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "CrewDetailWindow.xaml|ACTION_BTN:CREW:RENAME",
+            "CrewResourceStatusWindow.xaml|ACTION_BTN:CREW:HIRE",
+            "CrewResourceStatusWindow.xaml|ACTION_BTN:CREW:DISMISS",
+            "DispatchOrderWindow.xaml|ACTION_BTN:DISPATCH:ORDER:SUBMIT",
+            "FarmExpansionWindow.xaml|ACTION_BTN:EXPANSION:ORDER_TURBINE",
+            "FarmExpansionWindow.xaml|ACTION_BTN:EXPANSION:REPOWER_TURBINE",
+            "GlobalFeatheringWindow.xaml|ACTION_BTN:FLEET:APPLY_PROFILE",
+            "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:LOG_DONE",
+            "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:TYPE:SAFETY",
+            "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:TYPE:MAINT",
+            "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:TYPE:OTHER",
+            "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:BASELINE:TODAY",
+            "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:BASELINE:NEVER",
+            "LinkWorkOrderDialog.xaml|ACTION_BTN:WORK_ORDER:LINK_MODE:PARENT",
+            "LinkWorkOrderDialog.xaml|ACTION_BTN:WORK_ORDER:LINK_MODE:CHILD",
+            "LogisticsStatusWindow.xaml|ACTION_BTN:WORK_ORDER:EXPEDITE",
+            "MainWindow.xaml|ACTION_BTN:ALARMS:ACK",
+            "NewProjectWalkthroughWindow.xaml|ACTION_BTN:EXPANSION:ORDER_UPGRADE",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:RANGE:2H",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:RANGE:24H",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:RANGE:7D",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:RANGE:30D",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:TAB:GEN",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:TAB:DEMAND",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:TAB:MARKET",
+            "PlantDashboardsWindow.xaml|ACTION_BTN:DASHBOARD:TAB:FIN",
+            "SensorDetailWindow.xaml|ACTION_BTN:SENSOR:OEM_SILENCE",
+            "SensorDetailWindow.xaml|ACTION_BTN:SENSOR:ADD_ALERT",
+            "WorkOrderDetailWindow.xaml|ACTION_BTN:WORK_ORDER:UPDATE",
+            "Controls/ScadaAlarmLongCard.xaml|ACTION_BTN:ALARMS:REACTIVATE",
+            "Controls/WorkTicketView.xaml|ACTION_BTN:WORK_ORDER:EXPEDITE"
+        };
+
+        Assert.DoesNotContain(legacyExceptions, e => e.StartsWith("FleetAutomationWindow.xaml|", StringComparison.OrdinalIgnoreCase));
+
+        string root = LocateRepoRoot();
+        string uiDir = Path.Combine(root, "src", "ui");
+        var xamlFiles = Directory.GetFiles(uiDir, "*.xaml", SearchOption.AllDirectories);
+        var buttonTagRegex = new Regex(@"<Button\b[^>]*theme:ActionButton\.Tag=""([^""]+)""[^>]*>", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        var violations = new List<string>();
+        foreach (string file in xamlFiles)
+        {
+            string rel = Path.GetRelativePath(uiDir, file).Replace('\\', '/');
+            string content = File.ReadAllText(file);
+            foreach (Match m in buttonTagRegex.Matches(content))
+            {
+                if (m.Value.Contains("theme:ActionButton.State=", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string key = $"{rel}|{m.Groups[1].Value}";
+                if (!legacyExceptions.Contains(key))
+                {
+                    violations.Add(key);
+                }
+            }
+        }
+
+        Assert.Empty(violations);
     }
 }

@@ -28,6 +28,7 @@ public static class UiWalkthroughCatalog
     public const string BessControlsSurfaceId = "bess-controls";
     public const string DispatchConsoleSurfaceId = "dispatch-console";
     public const string FarmExpansionSurfaceId = "farm-expansion";
+    public const string FleetAutomationSurfaceId = "fleet-automation";
     public const string FleetPoliciesSurfaceId = "fleet-policies";
     public const string FinancialReportSurfaceId = "financial-report";
     public const string AlertsManagementSurfaceId = "alerts-management";
@@ -45,6 +46,9 @@ public static class UiWalkthroughCatalog
     public const string ActionShowBessChargeControlTab = "SHOW_BESS_CHARGE_CONTROL_TAB";
     public const string ActionShowBessThermalTab = "SHOW_BESS_THERMAL_TAB";
     public const string ActionShowBessControllersTab = "SHOW_BESS_CONTROLLERS_TAB";
+    public const string ActionShowFleetAutoProgramsTab = "SHOW_FAUTO_PROGRAMS_TAB";
+    public const string ActionShowFleetAutoStatusTab = "SHOW_FAUTO_STATUS_TAB";
+    public const string ActionShowFleetAutoHistoryTab = "SHOW_FAUTO_HISTORY_TAB";
 
     public const string WelcomeAlarmEventId = "scada-welcome-online";
     public const string WelcomeAlarmCode = "SCADA-100";
@@ -134,8 +138,8 @@ public static class UiWalkthroughCatalog
                     "Check live run mode, RPM, wind speed, yaw, pitch, active power, and the 20-lamp IEC 60073 Unit Annunciator in the pinned right rail. Hold Lamp Test to check all lamps; use Previous and Next in the header to step through turbines."),
                 new(
                     "WP_TDET_UNIT_ACTIONS_CARD",
-                    "Supervisory Controls & LOTO",
-                    "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / OFF, or a remote PLC reboot here. Always park a turbine before applying LOTO, and wait until crews clear the zone before removing it."),
+                    "Supervisory Controls, LOTO & Remote Control",
+                    "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / OFF, or PLC reboot here. Use REMOTE CONTROL for Remote / Fleet vs Local (blue REMOTE hatches lock program controls; Texas starts in Remote). Click Running Program to open Fleet Automation settings."),
                 new(
                     "WP_TDET_TABS",
                     "Overview, Switching, Dynamics, Position, ECS, Controllers, Maintenance & Alarms",
@@ -223,6 +227,29 @@ public static class UiWalkthroughCatalog
                     "WP_EXP_NEW_PROJECT_BTN",
                     "New Project Walkthrough & Catalog",
                     "Launch the 3-step New Project Walkthrough or click any retrofit pin, column header, or upgrade card to configure targets and issue a Planned Window work ticket.")
+            ]),
+
+        new(
+            SurfaceId: FleetAutomationSurfaceId,
+            DisplayName: "Fleet Automation & Operating Policies",
+            TargetXamlFile: "FleetAutomationWindow.xaml",
+            Steps:
+            [
+                new(
+                    "WP_FAUTO_PROGRAMS_LIST",
+                    "Priority Programs: Wind, Schedule & Default",
+                    "Configure fleet-wide automation in fixed priority order: Wind first, Schedule second with a midnight-centered draggable 24-hour bar, and Default last. Texas High Plains starts preconfigured with Wind and overnight Schedule enabled.",
+                    StepActionId: ActionShowFleetAutoProgramsTab),
+                new(
+                    "WP_FAUTO_STATUS_GRID",
+                    "Fleet Status & Commandability",
+                    "Review which turbines follow Remote / Fleet or Local mode, filter Exceptions or Local units, and spot hardware or LOTO states that block remote commands. Double-click any row to open that unit or return eligible units to Remote.",
+                    StepActionId: ActionShowFleetAutoStatusTab),
+                new(
+                    "WP_FAUTO_HISTORY_GRID",
+                    "Program & Control Mode History",
+                    "Audit program activations, enable or disable toggles, setpoint edits, and unit Remote/Local transitions newest first. Filter by All, Triggers, Edits, or Units to verify why a fleet mode changed.",
+                    StepActionId: ActionShowFleetAutoHistoryTab)
             ]),
 
         new(

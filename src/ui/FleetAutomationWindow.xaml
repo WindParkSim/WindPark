@@ -1,0 +1,392 @@
+<Window x:Class="WindPark.UI.FleetAutomationWindow"
+        x:Name="WP_FAUTO_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        xmlns:theme="clr-namespace:WindPark.UI.Theme"
+        Title="WindPark SCADA - Fleet Automation &amp; Operating Policies"
+        Height="700"
+        Width="1120"
+        MinHeight="560"
+        MinWidth="940"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-FAUTO-WINDOW] Simplified Fleet Automation Console (1. Wind, 2. Schedule, 3. Default)">
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar x:Name="WP_FAUTO_MENUBAR" DockPanel.Dock="Top" WalkthroughSurfaceId="fleet-automation" />
+
+        <Grid x:Name="WP_FAUTO_ROOT" Margin="12,8,12,0"
+              debug:DebugTag.Info="[WP-FAUTO-ROOT] Fleet Automation 3-Row Pinned-Footer Shell">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ROW 0: NEUTRAL HEADER CARD + SINGLE CANONICAL 48px STATUS BAR -->
+            <Border x:Name="WP_FAUTO_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Margin="0,0,0,8" Padding="11,8"
+                    debug:DebugTag.Info="[WP-FAUTO-HEADER] Fleet Automation Title, Summary Counts &amp; Single Canonical Status Bar">
+                <StackPanel>
+                    <TextBlock Text="FLEET AUTOMATION &amp; OPERATING POLICIES" Style="{StaticResource ScadaWindowTitleTextStyle}" />
+                    <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,2,0,6" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                    <controls:ScadaStatusBar x:Name="WP_FAUTO_STATUS_BAR"
+                                             Variant="TwoLineBanner"
+                                             Height="48"
+                                             BadgeWidth="126"
+                                             BadgeText="{Binding StatusBadgeText}"
+                                             MessageText="{Binding StatusMessageText}"
+                                             BorderBrushOverride="{Binding StatusAccentBrush}"
+                                             BadgeBackgroundOverride="{Binding StatusBadgeBgBrush}"
+                                             BadgeForegroundOverride="{Binding StatusAccentBrush}"
+                                             debug:DebugTag.Info="[WP-FAUTO-STATUS-BAR] Active Fleet Program Status Banner" />
+                </StackPanel>
+            </Border>
+
+            <!-- ROW 1: LEAN 3-TAB CONSOLE (PROGRAMS | FLEET STATUS | HISTORY) -->
+            <TabControl x:Name="WP_FAUTO_TABS" Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}"
+                        debug:DebugTag.Info="[WP-FAUTO-TABS] Lean 3-Tab Fleet Automation Console">
+
+                <!-- TAB 0: PROGRAMS (1. WIND, 2. SCHEDULE, 3. DEFAULT) -->
+                <TabItem x:Name="WP_FAUTO_TAB_PROGRAMS" Header="Programs">
+                    <Grid Background="{DynamicResource ScadaCanvasBrush}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                            <StackPanel>
+                                <TextBlock Text="FLEET-WIDE PROGRAMS (FIXED PRIORITY: 1. WIND, 2. SCHEDULE, 3. DEFAULT)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                                <TextBlock Text="Configure programs once for the plant. Each turbine applies the closest setting supported by its hardware." FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                            <StackPanel x:Name="WP_FAUTO_PROGRAMS_LIST"
+                                        debug:DebugTag.Info="[WP-FAUTO-PROGRAMS-LIST] Ordered Fleet Programs (Wind, Schedule, Default)">
+
+                                <!-- 1. WIND -->
+                                <Border x:Name="WP_FAUTO_WIND_CARD" Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="0" Margin="0,0,0,8"
+                                        debug:DebugTag.Info="[WP-FAUTO-WIND-CARD] Priority 1 High-Wind Fleet Program">
+                                    <Grid>
+                                        <Border x:Name="WP_FAUTO_WIND_ACCENT" Width="3" HorizontalAlignment="Left" Background="{Binding WindAccentBrush}" Visibility="{Binding WindAccentVisibility}" IsHitTestVisible="False" />
+                                        <StackPanel Margin="11,8">
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="WIND" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding WindTriggerText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button x:Name="WP_FAUTO_WIND_EN_BTN" Content="ENABLE" Command="{Binding SetWindEnabledCommand}" CommandParameter="true" IsEnabled="{Binding CanToggleWindEnabled}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_EN" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindEnableState}" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                                    <Button x:Name="WP_FAUTO_WIND_DIS_BTN" Content="DISABLE" Command="{Binding SetWindEnabledCommand}" CommandParameter="false" IsEnabled="{Binding CanToggleWindEnabled}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_DIS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindDisableState}" FontSize="10.5" Padding="8,2" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding WindStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding WindStatusBrush}" VerticalAlignment="Center" MinWidth="56" TextAlignment="Right" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Height="1" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,0,6" />
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Wind &gt;=" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,2" />
+                                                <TextBox x:Name="WP_FAUTO_WIND_THR_BOX" Text="{Binding WindThresholdText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditWindThreshold}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Width="56" FontFamily="Consolas" FontSize="11" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" Padding="5,2" Margin="0,0,4,2" VerticalAlignment="Center" />
+                                                <TextBlock Text="m/s" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,5,2" />
+                                                <Button x:Name="WP_FAUTO_WIND_SET_BTN" Content="Set" Command="{Binding ApplyWindThresholdCommand}" IsEnabled="{Binding CanEditWindThreshold}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_SET" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding WindSetActionState}" FontSize="10.5" Padding="7,2" Margin="0,0,8,2" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,8,2" />
+                                                <TextBlock Text="{Binding WindHwrtHeader}" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,2" />
+                                                <Button Content="Ride-Through" Command="{Binding SetWindHwrtActionCommand}" CommandParameter="RIDE_THROUGH" IsEnabled="{Binding CanEditWindHwrt}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_HWRT" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindHwrtRideState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,2" />
+                                                <Button Content="Park" Command="{Binding SetWindHwrtActionCommand}" CommandParameter="PARK" IsEnabled="{Binding CanEditWindHwrt}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_HWRT_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindHwrtParkState}" FontSize="10.5" Padding="7,2" Margin="0,0,8,2" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,8,2" />
+                                                <TextBlock Text="{Binding WindStdHeader}" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,2" />
+                                                <Button Content="70% Shed" Command="{Binding SetWindStdActionCommand}" CommandParameter="DERATE_70" IsEnabled="{Binding CanEditWindStd}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_STD70" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindStd70State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,2" />
+                                                <Button Content="50% Shed" Command="{Binding SetWindStdActionCommand}" CommandParameter="DERATE_50" IsEnabled="{Binding CanEditWindStd}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_STD50" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindStd50State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,2" />
+                                                <Button Content="Park" Command="{Binding SetWindStdActionCommand}" CommandParameter="PARK" IsEnabled="{Binding CanEditWindStd}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_WIND_STD_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding WindStdParkState}" FontSize="10.5" Padding="7,2" Margin="0,0,8,2" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,8,2" />
+                                                <TextBlock Text="Pitch:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,2" />
+                                                <ComboBox ItemsSource="{Binding AvailablePitchAlgorithms}" SelectedItem="{Binding SelectedWindPitch}" IsEnabled="{Binding CanEditWindPitch}" ToolTip="{Binding PitchControlToolTip}" ToolTipService.ShowOnDisabled="True" DisplayMemberPath="DisplayName" Width="178" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,0,2" />
+                                            </WrapPanel>
+                                            <TextBlock Text="Built-in release hysteresis: -2.0 m/s and 10 min dwell." FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 2. SCHEDULE (MIDNIGHT-CENTERED DRAGGABLE 24H BAR) -->
+                                <Border x:Name="WP_FAUTO_SCHED_CARD" Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="0" Margin="0,0,0,8"
+                                        debug:DebugTag.Info="[WP-FAUTO-SCHED-CARD] Priority 2 Overnight Schedule Program">
+                                    <Grid>
+                                        <Border x:Name="WP_FAUTO_SCHED_ACCENT" Width="3" HorizontalAlignment="Left" Background="{Binding ScheduleAccentBrush}" Visibility="{Binding ScheduleAccentVisibility}" IsHitTestVisible="False" />
+                                        <StackPanel Margin="11,8">
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="SCHEDULE" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding ScheduleTriggerText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button x:Name="WP_FAUTO_SCHED_EN_BTN" Content="ENABLE" Command="{Binding SetScheduleEnabledCommand}" CommandParameter="true" IsEnabled="{Binding CanToggleScheduleEnabled}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_EN" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleEnableState}" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                                    <Button x:Name="WP_FAUTO_SCHED_DIS_BTN" Content="DISABLE" Command="{Binding SetScheduleEnabledCommand}" CommandParameter="false" IsEnabled="{Binding CanToggleScheduleEnabled}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_DIS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleDisableState}" FontSize="10.5" Padding="8,2" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding ScheduleStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding ScheduleStatusBrush}" VerticalAlignment="Center" MinWidth="56" TextAlignment="Right" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Height="1" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,0,6" />
+                                            <controls:ScheduleWindowBarControl x:Name="WP_FAUTO_SCHED_BAR"
+                                                                               StartMinuteOfDay="{Binding ScheduleStartMin}"
+                                                                               EndMinuteOfDay="{Binding ScheduleEndMin}"
+                                                                               CurrentMinuteOfDay="{Binding CurrentMinuteOfDay}"
+                                                                               IsScheduleEnabled="{Binding ScheduleEnabled}"
+                                                                               IsEnabled="{Binding CanEditScheduleBar}"
+                                                                               Margin="0,0,0,6"
+                                                                               debug:DebugTag.Info="[WP-FAUTO-SCHED-BAR] Midnight-Centered Draggable 24h Schedule Bar" />
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Acoustic:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="Standard" Command="{Binding SetScheduleAcousticCommand}" CommandParameter="STANDARD" IsEnabled="{Binding CanEditScheduleAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_STD" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleStandardState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Low-Noise" Command="{Binding SetScheduleAcousticCommand}" CommandParameter="LOW_NOISE" IsEnabled="{Binding CanEditScheduleAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_LOW" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleLowNoiseState}" FontSize="10.5" Padding="7,2" Margin="0,0,10,0" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
+                                                <TextBlock Text="Power:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="100%" Command="{Binding SetSchedulePowerCommand}" CommandParameter="100" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_100" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr100State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="85%" Command="{Binding SetSchedulePowerCommand}" CommandParameter="85" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_85" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr85State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="70%" Command="{Binding SetSchedulePowerCommand}" CommandParameter="70" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_70" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr70State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Parked" Command="{Binding SetSchedulePowerCommand}" CommandParameter="0" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr0State}" FontSize="10.5" Padding="7,2" Margin="0,0,10,0" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
+                                                <TextBlock Text="Bat Curtailment:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="Off" Command="{Binding SetScheduleBatCommand}" CommandParameter="false" IsEnabled="{Binding CanEditScheduleBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleBatOffState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Auto Smart" Command="{Binding SetScheduleBatCommand}" CommandParameter="true" IsEnabled="{Binding CanEditScheduleBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleBatOnState}" FontSize="10.5" Padding="7,2" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 3. DEFAULT (BASELINE MANUAL SETTINGS) -->
+                                <Border x:Name="WP_FAUTO_DEF_CARD" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="0"
+                                        debug:DebugTag.Info="[WP-FAUTO-DEF-CARD] Priority 3 Default Baseline Program">
+                                    <Grid>
+                                        <Border x:Name="WP_FAUTO_DEF_ACCENT" Width="3" HorizontalAlignment="Left" Background="{Binding DefaultAccentBrush}" Visibility="{Binding DefaultAccentVisibility}" IsHitTestVisible="False" />
+                                        <StackPanel Margin="11,8">
+                                            <Grid Margin="0,0,0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="DEFAULT" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" Margin="0,0,10,0" />
+                                                    <TextBlock Text="Triggers When: Wind and Schedule are not active" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button x:Name="WP_FAUTO_RUN_PROGRAM_BTN"
+                                                            Content="RUN PROGRAM"
+                                                            Command="{Binding RunProgramCommand}"
+                                                            IsEnabled="{Binding CanRunProgram}"
+                                                            Visibility="{Binding RunProgramButtonVisibility}"
+                                                            Style="{StaticResource ScadaButtonStyle}"
+                                                            theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_RUN_PROGRAM"
+                                                            theme:ActionButton.Kind="ONE_SHOT"
+                                                            theme:ActionButton.State="{Binding RunProgramActionState}"
+                                                            FontSize="10.5"
+                                                            FontWeight="SemiBold"
+                                                            Padding="9,2"
+                                                            Margin="0,0,10,0"
+                                                            ToolTip="{Binding RunProgramToolTip}"
+                                                            ToolTipService.ShowOnDisabled="True"
+                                                            debug:DebugTag.Info="[WP-FAUTO-RUN-PROGRAM-BTN] Clear Default Override / Hold And Resume Automated Fleet Programs" />
+                                                    <TextBlock Text="{Binding DefaultStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding DefaultStatusBrush}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Height="1" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,0,6" />
+                                            <WrapPanel VerticalAlignment="Center" Margin="0,0,0,5">
+                                                <TextBlock Text="Posture:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="Spin-Up / Run" Command="{Binding SetDefaultPostureCommand}" CommandParameter="RUN" IsEnabled="{Binding CanCommandDefaultPosture}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_RUN" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultRunState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Spin-Down / Park" Command="{Binding SetDefaultPostureCommand}" CommandParameter="PARKED" IsEnabled="{Binding CanCommandDefaultPosture}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultParkState}" FontSize="10.5" Padding="7,2" Margin="0,0,8,0" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Power:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="50%" Command="{Binding SetDefaultPowerCommand}" CommandParameter="50" IsEnabled="{Binding CanCommandDefaultPower}" ToolTip="{Binding DefaultPowerToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_50" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultPwr50State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="70%" Command="{Binding SetDefaultPowerCommand}" CommandParameter="70" IsEnabled="{Binding CanCommandDefaultPower}" ToolTip="{Binding DefaultPowerToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_70" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultPwr70State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="85%" Command="{Binding SetDefaultPowerCommand}" CommandParameter="85" IsEnabled="{Binding CanCommandDefaultPower}" ToolTip="{Binding DefaultPowerToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_85" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultPwr85State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Full 100%" Command="{Binding SetDefaultPowerCommand}" CommandParameter="100" IsEnabled="{Binding CanCommandDefaultPower}" ToolTip="{Binding DefaultPowerToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_100" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultPwr100State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="105%" Command="{Binding SetDefaultPowerCommand}" CommandParameter="105" IsEnabled="{Binding CanCommandDefaultPower}" ToolTip="{Binding DefaultPowerToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_105" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultPwr105State}" FontSize="10.5" Padding="7,2" Margin="0,0,8,0" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Pitch:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <ComboBox ItemsSource="{Binding AvailablePitchAlgorithms}" SelectedItem="{Binding SelectedDefaultPitch}" IsEnabled="{Binding CanCommandDefaultPitch}" ToolTip="{Binding PitchControlToolTip}" ToolTipService.ShowOnDisabled="True" DisplayMemberPath="DisplayName" Width="190" FontSize="10.5" VerticalAlignment="Center" />
+                                            </WrapPanel>
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <TextBlock Text="High-Wind:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="Std Cut-Out" Command="{Binding SetDefaultHighWindCommand}" CommandParameter="STANDARD_CUTOUT" IsEnabled="{Binding CanCommandDefaultHighWind}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_HW_STD" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultHwrtStdState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Ride-Through" Command="{Binding SetDefaultHighWindCommand}" CommandParameter="HIGH_WIND_RIDE_THROUGH" IsEnabled="{Binding CanCommandDefaultHighWind}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_HW_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultHwrtOnState}" FontSize="10.5" Padding="7,2" Margin="0,0,10,0" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
+                                                <TextBlock Text="Acoustic:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="Standard" Command="{Binding SetDefaultAcousticCommand}" CommandParameter="STANDARD" IsEnabled="{Binding CanCommandDefaultAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_AC_STD" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultAcStdState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Low-Noise" Command="{Binding SetDefaultAcousticCommand}" CommandParameter="LOW_NOISE" IsEnabled="{Binding CanCommandDefaultAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_AC_LOW" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultAcLowState}" FontSize="10.5" Padding="7,2" Margin="0,0,10,0" />
+                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
+                                                <TextBlock Text="Bat:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                <Button Content="Off" Command="{Binding SetDefaultBatCommand}" CommandParameter="false" IsEnabled="{Binding CanCommandDefaultBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultBatOffState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                                <Button Content="Auto Smart" Command="{Binding SetDefaultBatCommand}" CommandParameter="true" IsEnabled="{Binding CanCommandDefaultBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_BAT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultBatOnState}" FontSize="10.5" Padding="7,2" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 1: FLEET STATUS & COMMANDABILITY -->
+                <TabItem x:Name="WP_FAUTO_TAB_STATUS" Header="{Binding StatusTabHeader}">
+                    <Grid Background="{DynamicResource ScadaCanvasBrush}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="FLEET STATUS &amp; COMMANDABILITY" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                                    <TextBlock Text="Double-click any row to inspect TurbineDetailWindow. Units in COMMS LOSS, OFFLINE, FAULT, LOTO, or E-STOP cannot apply remote commands." FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <Button Content="{Binding FilterAllLabel}" Command="{Binding SetStatusFilterCommand}" CommandParameter="ALL" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding FilterAllState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                    <Button Content="{Binding FilterExceptionsLabel}" Command="{Binding SetStatusFilterCommand}" CommandParameter="EXCEPTIONS" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding FilterExceptionsState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                    <Button Content="{Binding FilterLocalLabel}" Command="{Binding SetStatusFilterCommand}" CommandParameter="LOCAL" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding FilterLocalState}" FontSize="10.5" Padding="7,2" Margin="0,0,8,0" />
+                                    <TextBox Text="{Binding StatusSearchText, UpdateSourceTrigger=PropertyChanged}" Width="140" FontFamily="Consolas" FontSize="10.5" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" Padding="5,2" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                    <Button Content="×" Command="{Binding ClearStatusSearchCommand}" Style="{StaticResource ScadaButtonStyle}" Width="22" Height="22" Padding="0" Margin="0,0,8,0" ToolTip="Clear search" />
+                                    <Button x:Name="WP_FAUTO_RETURN_ALL_BTN" Content="Return Eligible to Remote" Command="{Binding ReturnEligibleToRemoteCommand}" IsEnabled="{Binding CanReturnAllEligible}" ToolTip="{Binding ReturnEligibleToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:REMOTE_RETURN_ALL" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ReturnAllEligibleActionState}" FontSize="10.5" FontWeight="SemiBold" Padding="8,2" />
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                        <DataGrid x:Name="WP_FAUTO_STATUS_GRID"
+                                  Grid.Row="1"
+                                  ItemsSource="{Binding FilteredStatusRows}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  SelectionMode="Single"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                  RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                  CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                  Background="{DynamicResource ScadaCanvasBrush}"
+                                  Foreground="{DynamicResource ScadaTextBrush}"
+                                  BorderThickness="0"
+                                  HorizontalGridLinesBrush="{DynamicResource ScadaBorderGridBrush}"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  EnableRowVirtualization="True"
+                                  MouseDoubleClick="StatusGrid_MouseDoubleClick"
+                                  debug:DebugTag.Info="[WP-FAUTO-STATUS-GRID] Fleet Remote/Local Mode &amp; Commandability Matrix">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Unit ID" Binding="{Binding TurbineId}" Width="74" FontFamily="Consolas" FontWeight="Bold" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Model" Binding="{Binding ModelName}" Width="180" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTemplateColumn Header="Mode" Width="116">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding ModeDisplay}" FontFamily="Consolas" FontWeight="Bold" Foreground="{Binding ModeBrush}" VerticalAlignment="Center" Margin="6,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="State" Width="96">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding StateDisplay}" FontFamily="Consolas" FontWeight="Bold" Foreground="{Binding StateBrush}" VerticalAlignment="Center" Margin="6,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Effective Target" Binding="{Binding EffectiveTargetDisplay}" Width="260" FontFamily="Consolas" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTemplateColumn Header="Commandability / Note" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding CommandabilityNote}" FontFamily="Consolas" Foreground="{Binding NoteBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="6,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Action" Width="136">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding ActionLabel}" Command="{Binding ToggleModeCommand}" IsEnabled="{Binding CanToggleMode}" ToolTip="{Binding ActionToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ActionBtnState}" FontSize="10" Padding="7,1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,1,4,1" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 2: HISTORY -->
+                <TabItem x:Name="WP_FAUTO_TAB_HISTORY" Header="History">
+                    <Grid Background="{DynamicResource ScadaCanvasBrush}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="PROGRAM &amp; CONTROL MODE HISTORY" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                                    <TextBlock Text="Newest first. Logs program activations, enable/disable changes, setting edits, and unit Remote/Local transitions." FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="All" Command="{Binding SetHistoryFilterCommand}" CommandParameter="ALL" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding HistAllState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                    <Button Content="Triggers" Command="{Binding SetHistoryFilterCommand}" CommandParameter="TRIGGERS" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding HistTriggersState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                    <Button Content="Edits" Command="{Binding SetHistoryFilterCommand}" CommandParameter="EDITS" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding HistEditsState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
+                                    <Button Content="Units" Command="{Binding SetHistoryFilterCommand}" CommandParameter="UNITS" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.State="{Binding HistUnitsState}" FontSize="10.5" Padding="7,2" Margin="0,0,8,0" />
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="7,2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding HistoryCountDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <DataGrid x:Name="WP_FAUTO_HISTORY_GRID"
+                                  Grid.Row="1"
+                                  ItemsSource="{Binding FilteredHistoryRows}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                  RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                  CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                  Background="{DynamicResource ScadaCanvasBrush}"
+                                  Foreground="{DynamicResource ScadaTextBrush}"
+                                  BorderThickness="0"
+                                  HorizontalGridLinesBrush="{DynamicResource ScadaBorderGridBrush}"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  EnableRowVirtualization="True"
+                                  debug:DebugTag.Info="[WP-FAUTO-HISTORY-GRID] Read-Only Fleet Program &amp; Control Mode History">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Time" Binding="{Binding TimeDisplay}" Width="130" FontFamily="Consolas" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTemplateColumn Header="Event" Width="154">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding EventLabel}" FontFamily="Consolas" FontWeight="Bold" Foreground="{Binding EventBrush}" VerticalAlignment="Center" Margin="6,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Program / Unit" Binding="{Binding Target}" Width="116" FontFamily="Consolas" FontWeight="Bold" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*" FontFamily="Consolas" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <!-- ROW 2: STRICTLY EMPTY FOOTER EXCEPT RIGHT-ALIGNED CLOSE -->
+            <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource ScadaPanelBrush}" Margin="-12,8,-12,0" Padding="12,7">
+                <Button x:Name="WP_FAUTO_CLOSE_BTN" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" HorizontalAlignment="Right" Padding="16,4" FontWeight="SemiBold" Click="CloseButton_Click"
+                        debug:DebugTag.Info="[WP-FAUTO-CLOSE-BTN] Close Fleet Automation Console" />
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

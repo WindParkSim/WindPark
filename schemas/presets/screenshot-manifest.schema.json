@@ -92,7 +92,13 @@
               "CONFIRM_ACTION",
               "ADD_LOG_NOTE",
               "DEBUG_CONTROLS",
-              "OT_CONTROLLERS"
+              "OT_CONTROLLERS",
+              "FLEET_AUTOMATION",
+              "OT_CONTROLLER_DETAIL",
+              "INSPECTION_DETAIL",
+              "SITE_MAP_POPOUT",
+              "SWITCHYARD_ONELINE_POPOUT",
+              "TURBINE_VISUAL_POPOUT"
             ]
           },
           "elementName": {

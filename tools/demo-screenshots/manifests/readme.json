@@ -63,7 +63,7 @@
     },
     {
       "id": "readme-turbine-detail",
-      "demoScenarioId": "texas-day-shift-nominal",
+      "demoScenarioId": "nebraska-48-mega-storm",
       "categoryFolder": "readme",
       "filename": "windpark-turbine-detail.png",
       "targetKind": "DIALOG",

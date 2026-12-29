@@ -396,14 +396,20 @@ public sealed partial class TurbineDetailViewModel
         var ov = unit.SafeEnvironmentalOverrides;
         EnvOverrideCustomEnabled = !ov.InheritFleet;
         CanChangeEnvCustomOverrides = CanChangeEnvOverrides && EnvOverrideCustomEnabled;
-        EnvInheritActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT", _turbineId, ov.InheritFleet);
-        EnvCustomActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM", _turbineId, !ov.InheritFleet);
-        NightNoiseOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON", _turbineId, ov.NightLowNoiseEnabled);
-        NightNoiseOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF", _turbineId, !ov.NightLowNoiseEnabled);
-        ShadowOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON", _turbineId, !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON);
-        ShadowOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF", _turbineId, !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_OFF);
-        BatOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON", _turbineId, !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON);
-        BatOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF", _turbineId, !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_OFF);
+        CanChangeShadowOverrides = (CanChangeEnvOverrides || ShowRemoteLockoutScrim) && EnvOverrideCustomEnabled;
+        string unitScope = _turbineId.ToUpperInvariant();
+        bool inheritPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_INHERIT", out _);
+        bool nightPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_NIGHT", out _);
+        bool shadowPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_SHADOW", out _);
+        bool batPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_BAT", out _);
+        EnvInheritActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT", _turbineId, !inheritPending && ov.InheritFleet);
+        EnvCustomActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM", _turbineId, !inheritPending && !ov.InheritFleet);
+        NightNoiseOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON", _turbineId, !nightPending && ov.NightLowNoiseEnabled);
+        NightNoiseOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF", _turbineId, !nightPending && !ov.NightLowNoiseEnabled);
+        ShadowOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON", _turbineId, !shadowPending && !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON);
+        ShadowOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF", _turbineId, !shadowPending && !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_OFF);
+        BatOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON", _turbineId, !batPending && !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON);
+        BatOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF", _turbineId, !batPending && !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_OFF);
         OnPropertyChanged(nameof(EnvInheritActionState));
         OnPropertyChanged(nameof(EnvCustomActionState));
         OnPropertyChanged(nameof(NightNoiseOnActionState));
@@ -491,8 +497,10 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetEnvOverride(bool? inheritFleet = null, bool? nightLowNoise = null, string? shadowOverride = null, string? batOverride = null)
     {
-        if (!CanChangeEnvOverrides) return;
-        if ((!string.IsNullOrWhiteSpace(shadowOverride) || !string.IsNullOrWhiteSpace(batOverride)) && !CanChangeEnvCustomOverrides) return;
+        bool isShadowOnly = inheritFleet is null && nightLowNoise is null && batOverride is null && !string.IsNullOrWhiteSpace(shadowOverride);
+        if (!isShadowOnly && !CanChangeEnvOverrides) return;
+        if (!string.IsNullOrWhiteSpace(shadowOverride) && !CanChangeShadowOverrides) return;
+        if (!string.IsNullOrWhiteSpace(batOverride) && !CanChangeEnvCustomOverrides) return;
         var payload = new Dictionary<string, string>();
         if (inheritFleet.HasValue) payload["inheritFleet"] = inheritFleet.Value ? "true" : "false";
         if (nightLowNoise.HasValue) payload["nightLowNoiseEnabled"] = nightLowNoise.Value ? "true" : "false";

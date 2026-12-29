@@ -60,15 +60,37 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
     {
         var events = new List<EventEnvelope>();
         var childSupervision = new List<SubsystemSupervisionRecord>();
-        var updatedTurbines = new List<TurbineUnitState>(input.ReadOnlyWorld.TurbineFleet.Turbines.Count);
+        var sourceTurbines = input.ReadOnlyWorld.TurbineFleet.Turbines.ToList();
+        var fleetAutomation = input.ReadOnlyWorld.TurbineFleet.SafeFleetAutomation;
+        var updatedTurbines = new List<TurbineUnitState>(sourceTurbines.Count);
         var nextTurbinesInternal = new Dictionary<string, TurbineInternalState>(
-            input.ReadOnlyWorld.TurbineFleet.Turbines.Count + 2,
+            sourceTurbines.Count + 2,
             StringComparer.OrdinalIgnoreCase);
         var weather = input.ReadOnlyWorld.WeatherSite;
         bool parkTurbinesNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_PARK_TURBINES")
             || input.Commands.Any(static c => c.CommandType == CommandType.PLANT_EMERGENCY_STOP);
         bool normalizeControlsNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS");
         bool plantEmergencyActive = input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive || parkTurbinesNow;
+
+        if (input.Commands.Count > 0)
+        {
+            fleetAutomation = ApplyFleetAutomationCommands(fleetAutomation, input.Commands, sourceTurbines, weather, input.Tick, events);
+        }
+        int remoteApplyingCount = 0;
+        for (int ri = 0; ri < sourceTurbines.Count; ri++)
+        {
+            if (sourceTurbines[ri].RemoteFleetControl && !IsFleetAutomationUnitBlocked(sourceTurbines[ri]))
+            {
+                remoteApplyingCount++;
+            }
+        }
+        fleetAutomation = EvaluateFleetAutomationActiveProgram(
+            fleetAutomation,
+            weather,
+            Math.Max(1, input.SimulatedMinutesPerTick),
+            remoteApplyingCount,
+            input.Tick,
+            events);
 
         // Pre-bucket commands once per tick instead of re-filtering input.Commands inside every (turbine x subsystem) call.
         List<CommandEnvelope>? globalCommands = null;
@@ -96,7 +118,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             }
         }
 
-        foreach (var turbine in input.ReadOnlyWorld.TurbineFleet.Turbines)
+        foreach (var turbine in sourceTurbines)
         {
             var localWind = weather.TurbineWindSamples.TryGetValue(turbine.TurbineId, out var sample)
                 ? sample
@@ -111,6 +133,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             bool prevEmergBraking = turbine.SpinDownEmergencyBraking;
 
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
+            bool wasRemoteBeforeCommands = turbine.RemoteFleetControl;
             TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(
                 turbine,
                 ref turbineInternal,
@@ -118,6 +141,30 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 weather,
                 events,
                 caps,
+                _turbineModels);
+
+            if (wasRemoteBeforeCommands && !workingTurbine.RemoteFleetControl)
+            {
+                string revertReason = workingTurbine.LotoLocked
+                    ? "Reverted to Local on LOTO ON engagement."
+                    : (workingTurbine.EmergencyStopLockout
+                        ? "Reverted to Local on Unit E-Stop engagement."
+                        : "Switched Remote / Fleet -> Local on direct unit command (bumpless transfer).");
+                fleetAutomation = fleetAutomation.AppendHistory(
+                    Math.Max(1, weather.DayNumber),
+                    Math.Clamp(weather.MinuteOfDay, 0, 1439),
+                    FleetAutomationHistoryCategory.UNITS,
+                    "Unit Control Mode",
+                    workingTurbine.TurbineId,
+                    revertReason);
+            }
+
+            workingTurbine = ReconcileTurbineWithFleetAutomation(
+                workingTurbine,
+                fleetAutomation,
+                caps,
+                weather,
+                plantEmergencyActive,
                 _turbineModels);
 
             // BL-081 Step 5: Heavy-Braking Plant Emergency Spin-Down / Park (~2x faster with accelerated brake & rotor wear; zero E-Stop lockout, zero yaw change, strict LOTO preservation).
@@ -691,7 +738,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         var nextFleet = input.ReadOnlyWorld.TurbineFleet with
         {
             Tick = input.Tick,
-            Turbines = updatedTurbines
+            Turbines = updatedTurbines,
+            FleetAutomation = fleetAutomation
         };
 
         return new EngineTickOutput(

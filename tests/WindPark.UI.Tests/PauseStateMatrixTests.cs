@@ -83,7 +83,9 @@ public sealed class PauseStateMatrixTests
                     TurbineFleet = world.TurbineFleet with
                     {
                         Turbines = world.TurbineFleet.Turbines.Select(t =>
-                            updates.TryGetValue(t.TurbineId, out bool loto) ? t with { LotoLocked = loto } : t).ToList()
+                            updates.TryGetValue(t.TurbineId, out bool loto)
+                                ? t with { LotoLocked = loto, RemoteFleetControl = loto ? false : t.RemoteFleetControl }
+                                : t).ToList()
                     }
                 },
                 EmittedEvents: []));
