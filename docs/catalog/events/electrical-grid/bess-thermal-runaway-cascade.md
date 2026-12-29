@@ -38,6 +38,56 @@ otHierarchyMapping:
   nonSensorOperationalSignals: ["Qualitative BESS OEM Technician Finding"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []
+playtestProcedures:
+  - procedureId: "bess-hvac-early-idle-loto"
+    description: "Trigger BESS HVAC fault, verify BESS-201, command IDLE + isolate + LOTO, and prove no FIRE-402 ignition."
+    setup:
+      mapId: "texas-high-plains"
+      seed: 14401
+      minutesPerTick: 5
+      initialWindMps: 9.5
+    steps:
+      - kind: "TRIGGER_SELF"
+        immediate: true
+      - kind: "RUN_UNTIL"
+        alarmCode: "BESS-201"
+        alarmEverSeen: true
+        maxTicks: 10
+      - kind: "ASSERT"
+        path: "bess.hvacFaulted"
+        op: "EQ"
+        value: true
+      - kind: "COMMAND"
+        commandType: "SET_BESS_PCS_MODE"
+        targetEngine: "PLANT_BESS_GRID"
+        targetEntityId: "BES-001"
+        payload:
+          mode: "IDLE"
+      - kind: "COMMAND"
+        commandType: "ISOLATE_ELECTRICAL_ASSET"
+        targetEngine: "PLANT_BESS_GRID"
+        targetEntityId: "BES-001"
+      - kind: "COMMAND"
+        commandType: "ENGAGE_ELECTRICAL_LOTO"
+        targetEngine: "PLANT_BESS_GRID"
+        targetEntityId: "BES-001"
+      - kind: "RUN_TICKS"
+        ticks: 5
+      - kind: "ASSERT"
+        path: "bess.pcsMode"
+        op: "EQ"
+        value: "FAULT_ISOLATED"
+      - kind: "ASSERT"
+        path: "substation.bessLotoLocked"
+        op: "EQ"
+        value: true
+      - kind: "ASSERT"
+        path: "bess.fireDamageActive"
+        op: "EQ"
+        value: false
+      - kind: "ASSERT"
+        op: "ALARM_NOT_SEEN"
+        alarmCode: "FIRE-402"
 ---
 
 # Event: BESS Rack HVAC Failure & Thermal Runaway Cascade

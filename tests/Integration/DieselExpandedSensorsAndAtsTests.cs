@@ -113,7 +113,7 @@ public sealed class DieselExpandedSensorsAndAtsTests
         Assert.Equal(0.0, stoppedTel.DieselFuelFlowRateGph);
         Assert.Equal(0.0, stoppedTel.DieselPadVibrationMms);
 
-        // 2. Aux-only running (blackout, BESS IDLE -> 350 kW, 1800 RPM, ~28 gal/h)
+        // 2. Aux-only running (blackout, BESS IDLE, all 6 turbines LOTO-isolated -> 300 kW control-house baseline, 1800 RPM, ~28 gal/h)
         await using var auxOrch = CreateScenario(
             auxBusSource: AuxBusSource.BACKUP_DIESEL_GENERATOR,
             bessMode: BessPcsMode.IDLE,
@@ -125,7 +125,8 @@ public sealed class DieselExpandedSensorsAndAtsTests
             await auxOrch.StepTickAsync();
         }
         var auxTel = auxOrch.CurrentState.PlantBessGrid.SafeSubstationTelemetry;
-        Assert.InRange(auxTel.DieselActivePowerKw, 349.0, 351.0);
+        Assert.Equal(auxOrch.CurrentState.PlantBessGrid.StationAuxLoadKw, auxTel.DieselActivePowerKw, 1);
+        Assert.InRange(auxTel.DieselActivePowerKw, DispatchPricingPolicy.StationAuxControlHouseBaseKw - 1.0, DispatchPricingPolicy.StationAuxControlHouseBaseKw + 1.0);
         Assert.Equal(1800.0, auxTel.DieselRpm);
         Assert.InRange(auxTel.DieselFuelFlowRateGph, 27.5, 28.5);
         Assert.True(auxTel.DieselPadVibrationMms > 1.5);

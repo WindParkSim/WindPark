@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windparksim.com/schemas/dev/playtest-procedures.schema.json",
+  "title": "WindPark Playtest Procedures Manifest (Dev-Only)",
+  "description": "Developer-only manifest of deterministic automated playtest procedures extracted from docs/catalog/{events,wrenches}/ frontmatter. Never packaged into player releases.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "procedures"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "procedures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/procedure"
+      }
+    }
+  },
+  "$defs": {
+    "procedure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["specType", "specId", "procedureId", "description", "setup", "steps"],
+      "properties": {
+        "specType": {
+          "type": "string",
+          "enum": ["EVENT", "WRENCH"]
+        },
+        "specId": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "procedureId": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5
+        },
+        "setup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mapId", "seed"],
+          "properties": {
+            "mapId": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minutesPerTick": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "initialWindMps": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "saveFixture": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["TRIGGER_SELF", "RUN_TICKS", "RUN_UNTIL", "COMMAND", "ASSERT"]
+        },
+        "targetEntityId": {
+          "type": "string"
+        },
+        "immediate": {
+          "type": "boolean"
+        },
+        "ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "maxTicks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "alarmCode": {
+          "type": "string"
+        },
+        "alarmEverSeen": {
+          "type": "boolean"
+        },
+        "workOrderCompleted": {
+          "type": "boolean"
+        },
+        "commandType": {
+          "type": "string"
+        },
+        "targetEngine": {
+          "type": "string"
+        },
+        "issuer": {
+          "type": "string",
+          "enum": ["PLAYER_OPERATOR", "DEBUG_TOOLS"]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "EQ",
+            "NEQ",
+            "GT",
+            "GTE",
+            "LT",
+            "LTE",
+            "CONTAINS",
+            "ALARM_ACTIVE",
+            "ALARM_NOT_ACTIVE",
+            "ALARM_SEEN",
+            "ALARM_NOT_SEEN",
+            "ALARM_COUNT_GTE",
+            "ALARM_COUNT_EQ"
+          ]
+        },
+        "value": {
+          "type": ["string", "number", "boolean", "null"]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

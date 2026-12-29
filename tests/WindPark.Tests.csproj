@@ -27,5 +27,6 @@
     <ProjectReference Include="..\src\engines\plant-bess-grid\WindPark.Engines.PlantBessGrid.csproj" />
     <ProjectReference Include="..\src\engines\work-fleet-emergency\WindPark.Engines.WorkFleetEmergency.csproj" />
     <ProjectReference Include="..\src\engines\chaos-engine\WindPark.Engines.Chaos.csproj" />
+    <ProjectReference Include="..\src\headless\WindPark.Headless.csproj" />
   </ItemGroup>
 </Project>

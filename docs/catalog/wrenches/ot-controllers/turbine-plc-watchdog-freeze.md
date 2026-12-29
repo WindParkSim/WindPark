@@ -24,6 +24,44 @@ requiresPhysicalDispatch: false
 escalationChainsTo: []
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []
+playtestProcedures:
+  - procedureId: "turbine-plc-freeze-comms-loss-and-reboot"
+    description: "Trigger turbine PLC watchdog freeze on TUR-001, verify controller fault and COMMS_LOSS cascade, and issue controller reboot."
+    setup:
+      mapId: "nebraska-great-plains"
+      seed: 14404
+      minutesPerTick: 1
+      initialWindMps: 9.5
+    steps:
+      - kind: "TRIGGER_SELF"
+        targetEntityId: "TUR-001"
+        immediate: true
+      - kind: "RUN_TICKS"
+        ticks: 2
+      - kind: "ASSERT"
+        path: "turbine[0].plcHeartbeatOk"
+        op: "EQ"
+        value: false
+      - kind: "ASSERT"
+        path: "turbine[0].commsLossSensorCount"
+        op: "GTE"
+        value: 1
+      - kind: "COMMAND"
+        commandType: "REBOOT_TURBINE_CONTROLLER"
+        targetEngine: "TURBINE_SUBSYSTEMS"
+        targetEntityId: "TUR-001"
+      - kind: "RUN_UNTIL"
+        alarmCode: "PLC-101"
+        alarmEverSeen: true
+        maxTicks: 15
+      - kind: "ASSERT"
+        path: "turbine[0].plcHeartbeatOk"
+        op: "EQ"
+        value: true
+      - kind: "ASSERT"
+        path: "work.hasPendingFine"
+        op: "EQ"
+        value: false
 ---
 
 # Wrench: Turbine Main PLC Watchdog Freeze

@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "0.1.0",
+  "procedures": [
+    {
+      "procedureId": "bess-hvac-early-idle-loto",
+      "description": "Trigger BESS HVAC fault, verify BESS-201, command IDLE + isolate + LOTO, and prove no FIRE-402 ignition.",
+      "setup": {
+        "mapId": "texas-high-plains",
+        "seed": 14401,
+        "minutesPerTick": 5,
+        "initialWindMps": 9.5
+      },
+      "steps": [
+        {
+          "kind": "TRIGGER_SELF",
+          "immediate": true
+        },
+        {
+          "kind": "RUN_UNTIL",
+          "alarmCode": "BESS-201",
+          "alarmEverSeen": true,
+          "maxTicks": 10
+        },
+        {
+          "kind": "ASSERT",
+          "path": "bess.hvacFaulted",
+          "op": "EQ",
+          "value": true
+        },
+        {
+          "kind": "COMMAND",
+          "commandType": "SET_BESS_PCS_MODE",
+          "targetEngine": "PLANT_BESS_GRID",
+          "targetEntityId": "BES-001",
+          "payload": {
+            "mode": "IDLE"
+          }
+        },
+        {
+          "kind": "COMMAND",
+          "commandType": "ISOLATE_ELECTRICAL_ASSET",
+          "targetEngine": "PLANT_BESS_GRID",
+          "targetEntityId": "BES-001"
+        },
+        {
+          "kind": "COMMAND",
+          "commandType": "ENGAGE_ELECTRICAL_LOTO",
+          "targetEngine": "PLANT_BESS_GRID",
+          "targetEntityId": "BES-001"
+        },
+        {
+          "kind": "RUN_TICKS",
+          "ticks": 5
+        },
+        {
+          "kind": "ASSERT",
+          "path": "bess.pcsMode",
+          "op": "EQ",
+          "value": "FAULT_ISOLATED"
+        },
+        {
+          "kind": "ASSERT",
+          "path": "substation.bessLotoLocked",
+          "op": "EQ",
+          "value": true
+        },
+        {
+          "kind": "ASSERT",
+          "path": "bess.fireDamageActive",
+          "op": "EQ",
+          "value": false
+        },
+        {
+          "kind": "ASSERT",
+          "op": "ALARM_NOT_SEEN",
+          "alarmCode": "FIRE-402"
+        }
+      ],
+      "specType": "EVENT",
+      "specId": "bess-thermal-runaway-cascade"
+    },
+    {
+      "procedureId": "regional-blackout-poi-trip-and-aux-hold",
+      "description": "Trigger regional transmission blackout, verify GRID-401 + POI trip, and confirm station aux bus stays energized.",
+      "setup": {
+        "mapId": "nebraska-great-plains",
+        "seed": 14402,
+        "minutesPerTick": 1,
+        "initialWindMps": 9.0
+      },
+      "steps": [
+        {
+          "kind": "TRIGGER_SELF",
+          "immediate": true
+        },
+        {
+          "kind": "RUN_UNTIL",
+          "alarmCode": "GRID-401",
+          "alarmEverSeen": true,
+          "maxTicks": 10
+        },
+        {
+          "kind": "ASSERT",
+          "path": "substation.utilityBlackoutActive",
+          "op": "EQ",
+          "value": true
+        },
+        {
+          "kind": "ASSERT",
+          "path": "substation.poiBreakerClosed",
+          "op": "EQ",
+          "value": false
+        },
+        {
+          "kind": "RUN_TICKS",
+          "ticks": 10
+        },
+        {
+          "kind": "ASSERT",
+          "path": "substation.auxBusSource",
+          "op": "NEQ",
+          "value": "DE_ENERGIZED"
+        }
+      ],
+      "specType": "EVENT",
+      "specId": "regional-grid-blackout"
+    },
+    {
+      "procedureId": "yaw-brake-drag-onset-and-loto",
+      "description": "Trigger yaw brake drag on TUR-001, verify drag flag latches, park turbine, and engage LOTO.",
+      "setup": {
+        "mapId": "texas-high-plains",
+        "seed": 14403,
+        "minutesPerTick": 2,
+        "initialWindMps": 10.0
+      },
+      "steps": [
+        {
+          "kind": "TRIGGER_SELF",
+          "targetEntityId": "TUR-001",
+          "immediate": true
+        },
+        {
+          "kind": "RUN_TICKS",
+          "ticks": 3
+        },
+        {
+          "kind": "ASSERT",
+          "path": "turbine[0].yawBrakeDragActive",
+          "op": "EQ",
+          "value": true
+        },
+        {
+          "kind": "COMMAND",
+          "commandType": "COMMAND_TURBINE_SPIN_DOWN_PARK",
+          "targetEngine": "TURBINE_SUBSYSTEMS",
+          "targetEntityId": "TUR-001"
+        },
+        {
+          "kind": "RUN_UNTIL",
+          "path": "turbine[0].transitionPhase",
+          "op": "EQ",
+          "value": "NONE",
+          "maxTicks": 25
+        },
+        {
+          "kind": "COMMAND",
+          "commandType": "ENGAGE_TURBINE_LOTO",
+          "targetEngine": "TURBINE_SUBSYSTEMS",
+          "targetEntityId": "TUR-001"
+        },
+        {
+          "kind": "RUN_TICKS",
+          "ticks": 3
+        },
+        {
+          "kind": "ASSERT",
+          "path": "turbine[0].lotoLocked",
+          "op": "EQ",
+          "value": true
+        }
+      ],
+      "specType": "EVENT",
+      "specId": "yaw-brake-drag-heat-cascade"
+    },
+    {
+      "procedureId": "turbine-plc-freeze-comms-loss-and-reboot",
+      "description": "Trigger turbine PLC watchdog freeze on TUR-001, verify controller fault and COMMS_LOSS cascade, and issue controller reboot.",
+      "setup": {
+        "mapId": "nebraska-great-plains",
+        "seed": 14404,
+        "minutesPerTick": 1,
+        "initialWindMps": 9.5
+      },
+      "steps": [
+        {
+          "kind": "TRIGGER_SELF",
+          "targetEntityId": "TUR-001",
+          "immediate": true
+        },
+        {
+          "kind": "RUN_TICKS",
+          "ticks": 2
+        },
+        {
+          "kind": "ASSERT",
+          "path": "turbine[0].plcHeartbeatOk",
+          "op": "EQ",
+          "value": false
+        },
+        {
+          "kind": "ASSERT",
+          "path": "turbine[0].commsLossSensorCount",
+          "op": "GTE",
+          "value": 1
+        },
+        {
+          "kind": "COMMAND",
+          "commandType": "REBOOT_TURBINE_CONTROLLER",
+          "targetEngine": "TURBINE_SUBSYSTEMS",
+          "targetEntityId": "TUR-001"
+        },
+        {
+          "kind": "RUN_UNTIL",
+          "alarmCode": "PLC-101",
+          "alarmEverSeen": true,
+          "maxTicks": 15
+        },
+        {
+          "kind": "ASSERT",
+          "path": "turbine[0].plcHeartbeatOk",
+          "op": "EQ",
+          "value": true
+        },
+        {
+          "kind": "ASSERT",
+          "path": "work.hasPendingFine",
+          "op": "EQ",
+          "value": false
+        }
+      ],
+      "specType": "WRENCH",
+      "specId": "turbine-plc-watchdog-freeze"
+    }
+  ]
+}
