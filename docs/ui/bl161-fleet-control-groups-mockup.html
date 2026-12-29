@@ -1,0 +1,3866 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA - BL-161 Fleet Control Groups &amp; Program Scheduler Mockups</title>
+<style>
+  /* =========================================================================
+     EXACT DUAL-THEME SEMANTIC TOKENS
+     Source of truth: src/ui/Theme/ScadaTheme.Dark.xaml & ScadaTheme.Light.xaml
+     Zero corner radius except IEC 60073 annunciator dots & menu radio dots.
+     ========================================================================= */
+  :root,
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --backdrop: #0A0D10;
+    --chrome: #1B1F24;
+    --menubar: #22272E;
+    --toolbar: #1E2329;
+    --section-hdr: #252B33;
+    --canvas: #121519;
+    --panel: #171B20;
+    --panel-alt: #1E2329;
+    --well: #0E1114;
+    --table-hdr: #20262D;
+    --table-zebra: #161A20;
+    --row-hover: #202A34;
+    --row-sel: #1B354B;
+    --tab-inactive: #1E2329;
+    --tab-active: #121519;
+
+    --border-major: #414B56;
+    --border-minor: #2C343D;
+    --border-grid: #222830;
+
+    --text: #D5DCE3;
+    --text-bright: #EFF6FC;
+    --secondary: #94A1AE;
+    --muted: #707E8C;
+    --header-text: #C8D2DC;
+
+    /* Neutral Slate Button */
+    --btn-bg: #262D35;
+    --btn-border: #414B56;
+    --btn-hi: rgba(60, 70, 82, 0.45);
+    --btn-lo: rgba(12, 15, 18, 0.45);
+    --btn-hover-bg: #303842;
+    --btn-hover-border: #5D6B7B;
+    --btn-active-bg: #1C2228;
+    --btn-dis-bg: #191E24;
+    --btn-dis-border: #2C343D;
+    --btn-dis-text: #5D6A78;
+
+    /* Steel Blue Accent */
+    --steel: #58A4D6;
+    --steel-bg: #183044;
+    --exec-peak: rgba(88, 164, 214, 0.36);
+    --exec-trough: rgba(88, 164, 214, 0.07);
+    --confirm-overlay: rgba(88, 164, 214, 0.16);
+
+    /* Dialog Commit (Purple PROCEED only) */
+    --proceed-border: #A855F7;
+    --proceed-hover-border: #C084FC;
+
+    /* Semantic Status Accents */
+    --nominal: #4EAD73;
+    --nominal-bg: #162D20;
+    --info: #58A4D6;
+    --info-bg: #152938;
+    --warn: #E09A2B;
+    --warn-bar: #D98A16;
+    --warn-bg: #2D2312;
+    --crit: #E55960;
+    --crit-bar: #CF343C;
+    --crit-bg: #301619;
+    --loto: #A2ADB8;
+    --loto-bar: #7E8B98;
+    --loto-bg: #242930;
+
+    /* Inverted LOTO ON Selected Tag */
+    --loto-sel-bg: #4A5460;
+    --loto-sel-border: #A2ADB8;
+    --loto-sel-text: #FFFFFF;
+
+    /* ISA-101 Tier-1 Danger (Muted Keyline -> Crimson Hover -> Locked Red) */
+    --danger-rest-bg: #262D35;
+    --danger-rest-border: #7D343B;
+    --danger-rest-keyline: #B83B44;
+    --danger-rest-text: #E2C7CA;
+    --danger-hover-bg: #871A20;
+    --danger-hover-border: #F43F5E;
+    --danger-hover-text: #FFFFFF;
+    --danger-locked-bg: #38121A;
+    --danger-locked-border: #88273A;
+    --danger-locked-text: #D48896;
+
+    /* SYS ARM Amber Keyline */
+    --sysarm-border: #9E6B1A;
+    --sysarm-keyline: #D98A16;
+    --sysarm-text: #E8CF9E;
+    --sysarm-hover-bg: #2D2312;
+    --sysarm-hover-border: #E09A2B;
+    --sysarm-hover-text: #F0AE43;
+
+    /* IEC 60073 Annunciator (Dark-neutral faceplate in both themes) */
+    --annun-bg: #0E1114;
+    --annun-text: #D5DCE3;
+    --annun-div: #2C343D;
+    --iec-red-lit: #EF4444; --iec-red-rim: #FCA5A5; --iec-red-off: #451A1C; --iec-red-off-rim: #6B272A;
+    --iec-yel-lit: #FACC15; --iec-yel-rim: #FEF08A; --iec-yel-off: #4A3D12; --iec-yel-off-rim: #6E5B1C;
+    --iec-grn-lit: #22C55E; --iec-grn-rim: #4ADE80; --iec-grn-off: #133A24; --iec-grn-off-rim: #215B3A;
+    --iec-wht-lit: #FFFFFF; --iec-wht-rim: #FFFFFF; --iec-wht-off: #2A313A; --iec-wht-off-rim: #434D59;
+
+    --scroll-track: #0E1114;
+    --scroll-thumb: #343E4A;
+    --scroll-thumb-hover: #4B5969;
+    --shadow-win: 0 18px 46px rgba(0, 0, 0, 0.58);
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --backdrop: #CFD5DB;
+    --chrome: #CFD5DB;
+    --menubar: #DFE4E9;
+    --toolbar: #D6DCE2;
+    --section-hdr: #C7CFD7;
+    --canvas: #F5F7F8;
+    --panel: #E7EBEF;
+    --panel-alt: #DFE4E9;
+    --well: #FFFFFF;
+    --table-hdr: #D9DFE5;
+    --table-zebra: #EDF0F3;
+    --row-hover: #DCE6EF;
+    --row-sel: #C5DCF0;
+    --tab-inactive: #D1D7DE;
+    --tab-active: #F5F7F8;
+
+    --border-major: #85919E;
+    --border-minor: #BEC6CF;
+    --border-grid: #D2D8DF;
+
+    --text: #151A1F;
+    --text-bright: #0E2436;
+    --secondary: #47535E;
+    --muted: #63707C;
+    --header-text: #1B242D;
+
+    --btn-bg: #E1E6EB;
+    --btn-border: #85919E;
+    --btn-hi: rgba(248, 250, 252, 0.8);
+    --btn-lo: rgba(150, 161, 173, 0.4);
+    --btn-hover-bg: #EEF2F6;
+    --btn-hover-border: #5F6D7B;
+    --btn-active-bg: #C6D1DC;
+    --btn-dis-bg: #ECEFF2;
+    --btn-dis-border: #C5CDD5;
+    --btn-dis-text: #7D8894;
+
+    --steel: #185A87;
+    --steel-bg: #D6E7F5;
+    --exec-peak: rgba(24, 90, 135, 0.30);
+    --exec-trough: rgba(24, 90, 135, 0.06);
+    --confirm-overlay: rgba(24, 90, 135, 0.14);
+
+    --proceed-border: #7E22CE;
+    --proceed-hover-border: #9333EA;
+
+    --nominal: #1E6B3E;
+    --nominal-bg: #DFEEE5;
+    --info: #1A5C8A;
+    --info-bg: #DCEBF7;
+    --warn: #9C5600;
+    --warn-bar: #D68100;
+    --warn-bg: #FAEDD4;
+    --crit: #A61B22;
+    --crit-bar: #C9242D;
+    --crit-bg: #F8DFDF;
+    --loto: #4F5964;
+    --loto-bar: #6E7A86;
+    --loto-bg: #DFE4E8;
+
+    --loto-sel-bg: #525D6A;
+    --loto-sel-border: #2E353E;
+    --loto-sel-text: #FFFFFF;
+
+    --danger-rest-bg: #E1E6EB;
+    --danger-rest-border: #B86B70;
+    --danger-rest-keyline: #B91C22;
+    --danger-rest-text: #5C191F;
+    --danger-hover-bg: #9E1C22;
+    --danger-hover-border: #691015;
+    --danger-hover-text: #FFFFFF;
+    --danger-locked-bg: #F1D2D5;
+    --danger-locked-border: #B4535E;
+    --danger-locked-text: #7A1E28;
+
+    --sysarm-border: #B87B1E;
+    --sysarm-keyline: #D68100;
+    --sysarm-text: #6B3C00;
+    --sysarm-hover-bg: #FAEDD4;
+    --sysarm-hover-border: #B06B00;
+    --sysarm-hover-text: #593100;
+
+    /* Cross-theme dark neutral bezel for IEC 60073 parity */
+    --annun-bg: #2E353E;
+    --annun-text: #E5EBF1;
+    --annun-div: #4A5460;
+
+    --scroll-track: #E2E7EC;
+    --scroll-thumb: #A7B2BD;
+    --scroll-thumb-hover: #7E8B98;
+    --shadow-win: 0 14px 36px rgba(15, 23, 42, 0.22);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--backdrop);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .mono {
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom thin scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--scroll-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+  /* =========================================================================
+     EXTERNAL MOCKUP REVIEW BAR (Outside simulated WPF windows)
+     ========================================================================= */
+  .mockup-bar {
+    position: sticky;
+    top: 0;
+    z-index: 120;
+    background: #0E1114;
+    border-bottom: 1px solid #414B56;
+    color: #D5DCE3;
+    padding: 8px 14px;
+  }
+  .mockup-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .mockup-bar-row + .mockup-bar-row {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #222830;
+  }
+  .mockup-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #EFF6FC;
+    letter-spacing: 0.3px;
+  }
+  .mockup-sub {
+    font-size: 10.5px;
+    color: #707E8C;
+    margin-left: 8px;
+    font-family: "Consolas", monospace;
+  }
+  .mock-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .mock-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #707E8C;
+    margin-right: 4px;
+  }
+  .mock-btn {
+    background: #262D35;
+    border: 1px solid #414B56;
+    color: #D5DCE3;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 0;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mock-btn:hover { background: #303842; border-color: #5D6B7B; }
+  .mock-btn.active {
+    background: #183044;
+    border-color: #58A4D6;
+    color: #EFF6FC;
+  }
+
+  /* =========================================================================
+     WORKSPACE STAGE & SIMULATED WPF WINDOW CHROME
+     ========================================================================= */
+  .stage {
+    padding: 16px 18px 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .surface-caption {
+    width: 100%;
+    max-width: 1260px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--secondary);
+    border-left: 3px solid var(--border-major);
+    padding: 2px 8px;
+  }
+  .surface-caption strong { color: var(--header-text); font-weight: 700; }
+
+  .win {
+    background: var(--canvas);
+    border: 1px solid var(--border-major);
+    box-shadow: var(--shadow-win);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1260px;
+    color: var(--text);
+  }
+  .win.w-1240 { max-width: 1240px; }
+  .win.w-1180 { max-width: 1180px; }
+  .win.w-980 { max-width: 980px; }
+  .win.w-920 { max-width: 920px; }
+  .win.w-840 { max-width: 840px; }
+  .win.w-780 { max-width: 780px; }
+  .win.w-700 { max-width: 700px; }
+  .win.w-580 { max-width: 580px; }
+
+  .win-titlebar {
+    height: 26px;
+    background: var(--chrome);
+    border-bottom: 1px solid var(--border-minor);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 0 10px;
+    font-size: 11px;
+    color: var(--secondary);
+    user-select: none;
+  }
+  .win-titlebar-left { display: flex; align-items: center; gap: 7px; }
+  .win-glyph {
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--border-major);
+    background: var(--well);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-family: "Consolas", monospace;
+    color: var(--steel);
+    font-weight: 700;
+  }
+  .win-chrome-btns { display: flex; gap: 1px; font-family: "Consolas", monospace; font-size: 11px; }
+  .win-chrome-btns span {
+    width: 24px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--muted);
+  }
+
+  /* ScadaWindowMenuBar (28px flat clinical menus) */
+  .menubar {
+    height: 28px;
+    background: var(--menubar);
+    border-bottom: 1px solid var(--border-minor);
+    display: flex;
+    align-items: stretch;
+    padding: 0 4px;
+    position: relative;
+    user-select: none;
+    z-index: 40;
+  }
+  .menu-root { position: relative; display: flex; align-items: stretch; }
+  .menu-trigger {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    padding: 0 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+  .menu-trigger:hover,
+  .menu-root.open .menu-trigger {
+    background: var(--btn-hover-bg);
+    border-color: var(--border-minor);
+  }
+  .menu-popup {
+    display: none;
+    position: absolute;
+    top: 27px;
+    left: 0;
+    min-width: 256px;
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 2px 0;
+    z-index: 100;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  }
+  .menu-root.open .menu-popup { display: block; }
+  .menu-item {
+    min-height: 27px;
+    padding: 0 10px 0 8px;
+    display: grid;
+    grid-template-columns: 16px 1fr auto;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    width: 100%;
+    text-align: left;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .menu-item:hover:not(:disabled) { background: var(--row-sel); }
+  .menu-item:disabled { color: var(--btn-dis-text); cursor: not-allowed; }
+  .menu-item.checked { font-weight: 600; }
+  .menu-gesture { font-family: "Consolas", monospace; font-size: 10.5px; color: var(--muted); }
+  .menu-sep { height: 1px; background: var(--border-minor); margin: 3px 6px; }
+  .radio-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid var(--secondary);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .menu-item.checked .radio-dot { border-color: var(--steel); }
+  .menu-item.checked .radio-dot::after {
+    content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--steel);
+  }
+
+  /* 3-Row Shell */
+  .win-body-shell {
+    padding: 8px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .win-footer {
+    border-top: 1px solid var(--border-minor);
+    background: var(--panel);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .win-footer-right { display: flex; align-items: center; gap: 6px; }
+
+  /* Cards & Headers (Quiet Neutral Rule) */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 9px 11px;
+  }
+  .card-well {
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    padding: 8px 10px;
+  }
+  .win-hdr-card {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .win-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+  }
+  .win-subtitle {
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .card-hdr {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--header-text);
+  }
+  .card-hdr-sm {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--header-text);
+  }
+  .section-banner {
+    background: var(--section-hdr);
+    border-bottom: 1px solid var(--border-major);
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hint-line {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Single Canonical ScadaStatusBar (TwoLineBanner 48px / CompactInline 30px) */
+  .status-bar {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    border-left-width: 3px;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .status-bar.two-line { height: 48px; }
+  .status-bar.compact { height: 30px; flex: 1; }
+  .status-bar.tone-nominal { border-left-color: var(--nominal); border-color: var(--border-major); border-left-color: var(--nominal); }
+  .status-bar.tone-steel { border-color: var(--steel); }
+  .status-bar.tone-warn { border-color: var(--warn-bar); }
+  .status-bar.tone-crit { border-color: var(--crit-bar); }
+  .status-bar.tone-loto { border-color: var(--loto-bar); }
+  .status-badge {
+    width: 126px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 7px;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    border-right: 1px solid var(--border-minor);
+    background: var(--well);
+    color: var(--secondary);
+    text-transform: uppercase;
+  }
+  .status-bar.compact .status-badge { width: 92px; font-size: 9.5px; }
+  .status-bar.tone-nominal .status-badge { background: var(--nominal-bg); color: var(--nominal); }
+  .status-bar.tone-steel .status-badge { background: var(--steel-bg); color: var(--steel); }
+  .status-bar.tone-warn .status-badge { background: var(--warn-bg); color: var(--warn); }
+  .status-bar.tone-crit .status-badge { background: var(--crit-bg); color: var(--crit); }
+  .status-bar.tone-loto .status-badge { background: var(--loto-bg); color: var(--loto); }
+  .status-msg {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 10px;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+  }
+  .status-msg-sub {
+    font-size: 10px;
+    color: var(--secondary);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-bar.compact .status-msg {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    line-height: 28px;
+  }
+
+  /* =========================================================================
+     ACTION_BTN UNIFIED BUTTON SYSTEM (Rev 7)
+     ========================================================================= */
+  .btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    box-shadow: inset 0 1px 0 var(--btn-hi), inset 0 -1px 0 var(--btn-lo);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    position: relative;
+    overflow: hidden;
+    transition: background-color 110ms ease, border-color 110ms ease;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+  }
+  .btn:active:not(:disabled) { background: var(--btn-active-bg); }
+  .btn:disabled {
+    background: var(--btn-dis-bg);
+    border-color: var(--btn-dis-border);
+    color: var(--btn-dis-text);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .btn.compact { padding: 2px 7px; font-size: 10.5px; }
+  .btn.strong { font-weight: 600; }
+  .btn.caps { text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; }
+
+  /* CONFIRMED_SELECTED (Steel Blue) */
+  .btn.sel {
+    background: var(--steel-bg);
+    border: 1.5px solid var(--steel);
+    color: var(--text-bright);
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .btn.sel:hover:not(:disabled) {
+    background: var(--steel-bg);
+    border-color: var(--steel);
+  }
+
+  /* LOTO_SELECTED (Inverted Physical Lockout Tag) */
+  .btn.loto-sel {
+    background: var(--loto-sel-bg);
+    border: 1.5px solid var(--loto-sel-border);
+    color: var(--loto-sel-text);
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  /* Dialog Commit PROCEED (Purple ONLY in dialog footers) */
+  .btn.proceed {
+    background: var(--btn-bg);
+    border: 1.5px solid var(--proceed-border);
+    color: var(--text-bright);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    min-width: 96px;
+    padding: 5px 14px;
+  }
+  .btn.proceed:hover:not(:disabled) {
+    background: var(--btn-hover-bg);
+    border-color: var(--proceed-hover-border);
+  }
+
+  /* Tier-1 Danger (Muted Keyline -> Crimson Hover -> Locked Red) */
+  .btn.danger {
+    background: var(--danger-rest-bg);
+    border: 1px solid var(--danger-rest-border);
+    border-left: 3px solid var(--danger-rest-keyline);
+    color: var(--danger-rest-text);
+    font-weight: 600;
+  }
+  .btn.danger:hover:not(:disabled) {
+    background: var(--danger-hover-bg);
+    border-color: var(--danger-hover-border);
+    border-left-color: var(--danger-hover-border);
+    color: var(--danger-hover-text);
+  }
+  .btn.danger.locked,
+  .btn.danger.locked:disabled {
+    background: var(--danger-locked-bg);
+    border: 1px solid var(--danger-locked-border);
+    border-left: 3px solid var(--danger-locked-border);
+    color: var(--danger-locked-text);
+    opacity: 1;
+  }
+
+  /* SYS ARM Amber-Keyline Safety Reset */
+  .btn.sysarm {
+    background: var(--btn-bg);
+    border: 1px solid var(--sysarm-border);
+    border-left: 3px solid var(--sysarm-keyline);
+    color: var(--sysarm-text);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .btn.sysarm:hover:not(:disabled) {
+    background: var(--sysarm-hover-bg);
+    border-color: var(--sysarm-hover-border);
+    border-left-color: var(--sysarm-hover-border);
+    color: var(--sysarm-hover-text);
+  }
+
+  /* Button-only Executing Pulse (ACTION_BTN Rev 7) */
+  @keyframes steelPulse {
+    0% { background-color: var(--exec-peak); }
+    100% { background-color: var(--exec-trough); }
+  }
+  .btn.executing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    animation: steelPulse 0.65s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .btn.confirm-hold {
+    background: var(--steel-bg);
+    border: 1.5px solid var(--steel);
+    color: var(--text-bright);
+  }
+
+  /* Form Controls */
+  .inp, .sel-box {
+    background: var(--well);
+    border: 1px solid var(--border-major);
+    color: var(--text);
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    padding: 4px 7px;
+    border-radius: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .inp:focus, .sel-box:focus { outline: none; border-color: var(--steel); }
+  .inp:disabled, .sel-box:disabled {
+    background: var(--btn-dis-bg);
+    border-color: var(--btn-dis-border);
+    color: var(--btn-dis-text);
+    cursor: not-allowed;
+  }
+  .chk-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chk-wrap input[type="checkbox"] {
+    accent-color: var(--steel);
+    width: 13px; height: 13px; margin: 0; cursor: pointer;
+  }
+  .chk-wrap.disabled { color: var(--muted); cursor: not-allowed; }
+  .clear-x {
+    width: 22px; height: 22px; padding: 0; font-size: 13px; font-weight: 600;
+  }
+  .v-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border-minor);
+    margin: 0 3px;
+    display: inline-block;
+  }
+
+  /* Tabs (Steel Blue Active Top Bar) */
+  .tabs-bar {
+    display: flex;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--border-major);
+    gap: 0;
+  }
+  .tab-btn {
+    background: var(--tab-inactive);
+    border: 0;
+    border-right: 1px solid var(--border-minor);
+    border-top: 2px solid transparent;
+    color: var(--secondary);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 13px;
+    cursor: pointer;
+    position: relative;
+    bottom: -1px;
+  }
+  .tab-btn:hover { background: var(--btn-hover-bg); color: var(--text); }
+  .tab-btn.active {
+    background: var(--tab-active);
+    border-top: 2px solid var(--steel);
+    border-bottom: 1px solid var(--tab-active);
+    color: var(--text-bright);
+  }
+  .tab-body {
+    background: var(--canvas);
+    border: 1px solid var(--border-major);
+    border-top: 0;
+  }
+
+  /* Unified SCADA DataGrid */
+  .grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .grid-table th {
+    background: var(--table-hdr);
+    color: var(--header-text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-align: left;
+    padding: 5px 7px;
+    border-right: 1px solid var(--border-minor);
+    border-bottom: 1px solid var(--border-minor);
+    white-space: nowrap;
+  }
+  .grid-table td {
+    padding: 4px 7px;
+    border-bottom: 1px solid var(--border-grid);
+    color: var(--text);
+    vertical-align: middle;
+    height: 26px;
+  }
+  .grid-table tbody tr:nth-child(odd) { background: var(--panel); }
+  .grid-table tbody tr:nth-child(even) { background: var(--table-zebra); }
+  .grid-table tbody tr:hover { background: var(--row-hover); }
+  .grid-table tbody tr.selected { background: var(--row-sel); }
+  .grid-table tbody tr.clickable { cursor: pointer; }
+  .grid-table tbody tr.disabled-row td { color: var(--muted); }
+  .count-pill {
+    background: var(--well);
+    border: 1px solid var(--border-major);
+    padding: 2px 7px;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Inline Semantic Labels (no unapproved card outlining) */
+  .txt-nom { color: var(--nominal); font-weight: 700; }
+  .txt-steel { color: var(--steel); font-weight: 700; }
+  .txt-warn { color: var(--warn); font-weight: 700; }
+  .txt-crit { color: var(--crit); font-weight: 700; }
+  .txt-loto { color: var(--loto); font-weight: 700; }
+  .txt-muted { color: var(--muted); }
+  .txt-sec { color: var(--secondary); }
+
+  .tag-chip {
+    display: inline-block;
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    padding: 1px 6px;
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    color: var(--secondary);
+    white-space: nowrap;
+  }
+  .tag-chip.steel { color: var(--steel); border-color: var(--steel); background: var(--steel-bg); }
+  .tag-chip.nom { color: var(--nominal); background: var(--nominal-bg); border-color: var(--border-minor); }
+  .tag-chip.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--border-minor); }
+  .tag-chip.crit { color: var(--crit); background: var(--crit-bg); border-color: var(--border-minor); }
+  .tag-chip.loto { color: var(--loto); background: var(--loto-bg); border-color: var(--border-minor); }
+
+  /* =========================================================================
+     VIEW 1: MASTER-DETAIL CONSOLE LAYOUT
+     ========================================================================= */
+  .fleet-cmd-strip {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .fleet-cmd-left { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+  .fleet-cmd-top {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .fleet-cmd-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+  .master-detail {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 8px;
+    min-height: 400px;
+  }
+  .group-rail {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    display: flex;
+    flex-direction: column;
+  }
+  .group-rail-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .grp-row {
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    border-left: 3px solid transparent;
+    padding: 7px 9px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .grp-row:hover { background: var(--row-hover); }
+  .grp-row.selected {
+    background: var(--row-sel);
+    border-color: var(--border-major);
+    border-left: 3px solid var(--steel);
+  }
+  .grp-row-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .grp-name { font-size: 11.5px; font-weight: 700; color: var(--text-bright); }
+  .grp-count { font-family: "Consolas", monospace; font-size: 10.5px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .grp-sig { font-family: "Consolas", monospace; font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grp-state-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    margin-top: 2px;
+  }
+  .rail-sep { height: 1px; background: var(--border-major); margin: 4px 0; }
+
+  .detail-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .detail-header {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 8px 11px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .detail-header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .mode-pair { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+  /* Trigger Stack rows */
+  .trigger-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .trig-row {
+    background: var(--panel);
+    border: 1px solid var(--border-minor);
+    padding: 7px 9px;
+    display: grid;
+    grid-template-columns: 60px 1fr 185px 104px Auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .trig-row.is-active-trig { border-left: 3px solid var(--steel); }
+  .trig-row.is-baseline { background: var(--panel-alt); }
+  .trig-pri {
+    font-family: "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--header-text);
+    background: var(--well);
+    border: 1px solid var(--border-major);
+    padding: 4px 0;
+    text-align: center;
+  }
+  .trig-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .trig-title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .trig-prog { font-family: "Consolas", monospace; font-size: 11.5px; font-weight: 700; color: var(--text-bright); }
+  .trig-name { font-size: 10.5px; color: var(--secondary); }
+  .cond-wrap { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .and-join { font-family: "Consolas", monospace; font-size: 9px; color: var(--muted); font-weight: 700; }
+  .trig-anti { font-family: "Consolas", monospace; font-size: 10px; color: var(--secondary); line-height: 1.35; }
+  .trig-state { font-family: "Consolas", monospace; font-size: 10.5px; font-weight: 700; text-align: right; }
+  .trig-actions { display: flex; align-items: center; gap: 3px; }
+
+  /* Program cards list */
+  .prog-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .prog-row {
+    background: var(--panel);
+    border: 1px solid var(--border-minor);
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 205px 1fr 90px Auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .prog-row.is-running { border-left: 3px solid var(--steel); }
+
+  /* =========================================================================
+     VIEW 2: GROUP PROGRAM EDITOR
+     ========================================================================= */
+  .editor-topbar {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .editor-scroll {
+    max-height: 700px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 2px;
+  }
+  .sec-card {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 8px 11px;
+  }
+  .sec-card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 6px;
+    margin-bottom: 7px;
+    border-bottom: 1px solid var(--border-minor);
+  }
+  .sec-card.inherited .sec-card-body { opacity: 0.62; }
+  .sec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 3px 0;
+  }
+  .sec-lbl {
+    font-size: 11px;
+    color: var(--secondary);
+    min-width: 155px;
+  }
+  .sec-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .cap-note {
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* =========================================================================
+     VIEW 3: TRIGGER RULE BUILDER
+     ========================================================================= */
+  .cond-row {
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    padding: 6px 8px;
+    display: grid;
+    grid-template-columns: 146px 68px minmax(0, 1fr) 58px 24px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .cond-row > div { min-width: 0; }
+  .cond-row input[type="time"] { padding: 3px 5px; width: 102px; }
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .form-field { display: flex; flex-direction: column; gap: 3px; }
+  .form-field label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--secondary); letter-spacing: 0.35px; }
+
+  /* =========================================================================
+     VIEW 5: FLEET COMMAND OVERRIDE WORKSPACE
+     ========================================================================= */
+  .fc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 12px;
+    align-items: start;
+    width: 100%;
+    max-width: 1240px;
+  }
+  .fc-grid > .win { min-width: 0; max-width: none; }
+  .posture-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .posture-card {
+    background: var(--well);
+    border: 1px solid var(--border-major);
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .posture-card:hover { background: var(--row-hover); border-color: var(--btn-hover-border); }
+  .posture-card.sel { background: var(--steel-bg); border: 1.5px solid var(--steel); }
+  .posture-card-title { font-size: 11.5px; font-weight: 700; color: var(--text-bright); }
+  .posture-card-desc { font-family: "Consolas", monospace; font-size: 10px; color: var(--secondary); margin-top: 2px; }
+
+  /* =========================================================================
+     VIEW 6: TURBINEDETAILWINDOW (Row 0 + Row 1 + 9-Tab + Right Rail)
+     ========================================================================= */
+  .tdet-hdr-top {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .tdet-nav { display: flex; align-items: center; gap: 3px; }
+  .tdet-pos {
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    padding: 3px 7px;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tdet-prefix { font-size: 15px; font-weight: 700; color: var(--steel); margin-right: 6px; }
+  .tdet-name { font-size: 15px; font-weight: 700; color: var(--text-bright); }
+  .tdet-sub { font-family: "Consolas", monospace; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .tdet-row1 {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 6px 9px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .tdet-row1-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ctrl-mode-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 0;
+  }
+  .ctrl-mode-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--secondary);
+    letter-spacing: 0.3px;
+  }
+  .tdet-workspace {
+    display: grid;
+    grid-template-columns: 1fr 268px;
+    gap: 8px;
+  }
+  .tdet-rail { display: flex; flex-direction: column; gap: 8px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .hero-tile {
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    padding: 6px 7px;
+  }
+  .hero-k { font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--secondary); letter-spacing: 0.35px; }
+  .hero-v { font-family: "Consolas", monospace; font-size: 13.5px; font-weight: 700; color: var(--text-bright); margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+  /* IEC 60073 Unit Annunciator (Dark Neutral Bezel in BOTH Themes) */
+  .annun-panel {
+    background: var(--annun-bg);
+    border: 1px solid var(--border-major);
+    padding: 8px 9px;
+    color: var(--annun-text);
+  }
+  .annun-hdr {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--annun-text);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .annun-grid {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    gap: 5px 7px;
+    align-items: center;
+  }
+  .annun-div { background: var(--annun-div); align-self: stretch; grid-row: 1 / span 6; grid-column: 2; }
+  .annun-item-l { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 400; color: var(--annun-text); }
+  .annun-item-r { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 10px; font-weight: 400; color: var(--annun-text); }
+  .lamp {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; border: 1px solid transparent;
+  }
+  .lamp.red-off { background: var(--iec-red-off); border-color: var(--iec-red-off-rim); }
+  .lamp.red-lit { background: var(--iec-red-lit); border-color: var(--iec-red-rim); }
+  .lamp.yel-off { background: var(--iec-yel-off); border-color: var(--iec-yel-off-rim); }
+  .lamp.yel-lit { background: var(--iec-yel-lit); border-color: var(--iec-yel-rim); }
+  .lamp.grn-off { background: var(--iec-grn-off); border-color: var(--iec-grn-off-rim); }
+  .lamp.grn-lit { background: var(--iec-grn-lit); border-color: var(--iec-grn-rim); }
+  .lamp.wht-off { background: var(--iec-wht-off); border-color: var(--iec-wht-off-rim); }
+  .lamp.wht-lit { background: var(--iec-wht-lit); border-color: var(--iec-wht-rim); }
+  .lamp-test-btn {
+    width: 100%;
+    margin-top: 7px;
+    background: #1E242B;
+    border: 1px solid #4B5563;
+    color: #E5EBF1;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 0;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .lamp-test-btn:hover { background: #29313B; }
+  .lamp-test-btn:active { background: #343E4A; }
+
+  .tdet-tab-content { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .tdet-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .remote-banner-note {
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    border-left: 3px solid var(--steel);
+    padding: 6px 9px;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    color: var(--secondary);
+  }
+  .unit-switcher-strip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 1240px;
+  }
+
+  /* Inline toast / receipt banner inside stage only when needed */
+  .hidden { display: none !important; }
+  .kv-pair {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-grid);
+    padding: 3px 0;
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+  }
+  .kv-pair:last-child { border-bottom: 0; }
+  .kv-k { color: var(--secondary); }
+  .kv-v { color: var(--text-bright); font-weight: 600; }
+
+  /* Inline Modal Overlay inside View 1 when user clicks Fleet Command */
+  .modal-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 9, 12, 0.72);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- =========================================================================
+     EXTERNAL MOCKUP REVIEW BAR (Not part of WPF app chrome)
+     ========================================================================= -->
+<div class="mockup-bar" id="mockupBar">
+  <div class="mockup-bar-row">
+    <div>
+      <span class="mockup-title">WindPark SCADA | BL-161 Workflow Mockup Series</span>
+      <span class="mockup-sub">Fleet Control Groups, Program Trigger Scheduler &amp; Fleet Command Override (Post-BL-160 Scope)</span>
+    </div>
+    <div class="mock-group">
+      <span class="mock-lbl">Theme</span>
+      <button class="mock-btn active" data-theme-btn="dark" onclick="setTheme('dark')">Graphite Dark</button>
+      <button class="mock-btn" data-theme-btn="light" onclick="setTheme('light')">WinCC Light</button>
+    </div>
+  </div>
+  <div class="mockup-bar-row">
+    <div class="mock-group">
+      <span class="mock-lbl">View</span>
+      <button class="mock-btn active" data-view-btn="1" onclick="setView(1)">1. Control Groups Console</button>
+      <button class="mock-btn" data-view-btn="2" onclick="setView(2)">2. Group Program Editor</button>
+      <button class="mock-btn" data-view-btn="3" onclick="setView(3)">3. Trigger Rule Builder</button>
+      <button class="mock-btn" data-view-btn="4" onclick="setView(4)">4. Create / Edit Group</button>
+      <button class="mock-btn" data-view-btn="5" onclick="setView(5)">5. Fleet Command (P0)</button>
+      <button class="mock-btn" data-view-btn="6" onclick="setView(6)">6. TurbineDetailWindow</button>
+    </div>
+    <div class="mock-group">
+      <span class="mock-lbl">Scenario</span>
+      <button class="mock-btn active" data-scen-btn="nominal" onclick="setScenario('nominal')">Nominal AUTO (22:15)</button>
+      <button class="mock-btn" data-scen-btn="preempt" onclick="setScenario('preempt')">Preemption (Dwell + Deadband)</button>
+      <button class="mock-btn" data-scen-btn="p0" onclick="setScenario('p0')">Fleet Command (P0)</button>
+      <button class="mock-btn" data-scen-btn="reverts" onclick="setScenario('reverts')">Safety &amp; Retrofit Reverts</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     INTERACTIVE STAGE
+     ========================================================================= -->
+<div class="stage" id="stage"></div>
+
+<!-- Confirmation Modal Overlay (used for live actions inside View 1) -->
+<div class="modal-scrim hidden" id="modalScrim" onclick="if(event.target===this) closeModal();">
+  <div id="modalHost"></div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================================
+     DOMAIN PRESETS & CAPABILITY SIGNATURES (Matched to data/turbines/*.json)
+     ========================================================================= */
+  const SIGNATURES = {
+    'V126-4.2-FULL': {
+      id: 'V126-4.2-FULL',
+      label: 'Vestas V126-4.2 Class IA | Factory Full',
+      shortLabel: 'V126-4.2 Class IA (Factory Full)',
+      modelName: 'Vestas V126-4.2 Class IA',
+      archetype: 'Geared Full-Converter',
+      ratedMw: 4.2,
+      rotorM: 126,
+      retrofits: [],
+      retrofitText: 'Factory: HWRT, Active HVAC, Blade Heaters, STATCOM',
+      flexMin: 60,
+      flexMax: 105,
+      hwrt: true,
+      hwrtRamp: 25.0,
+      hwrtCutout: 31.0,
+      reactive: 'STOPPED_ROTOR_STATCOM',
+      reactiveLabel: 'STATCOM (+/-1.8 MVAr)',
+      maxMvar: 1.8,
+      bladeHeaters: true,
+      heaterKw: 130,
+      activeChiller: true
+    },
+    'GE30-HWRT': {
+      id: 'GE30-HWRT',
+      label: 'GE 3.0-127 (3.0 MW) + [HWRT_CONTROL_PACK]',
+      shortLabel: 'GE 3.0-127 + HWRT Pack',
+      modelName: 'GE 3.0-127 (3.0 MW)',
+      archetype: 'Geared DFIG',
+      ratedMw: 3.0,
+      rotorM: 127,
+      retrofits: ['HWRT_CONTROL_PACK'],
+      retrofitText: 'Retrofit: HWRT_CONTROL_PACK | Forced-Air, Heaters, Online Q',
+      flexMin: 70,
+      flexMax: 105,
+      hwrt: true,
+      hwrtRamp: 24.0,
+      hwrtCutout: 29.0,
+      reactive: 'DYNAMIC_ONLINE_ONLY',
+      reactiveLabel: 'Dynamic Online Q (+/-1.1 MVAr)',
+      maxMvar: 1.1,
+      bladeHeaters: true,
+      heaterKw: 120,
+      activeChiller: false
+    },
+    'GE30-STOCK': {
+      id: 'GE30-STOCK',
+      label: 'GE 3.0-127 (3.0 MW) | Stock',
+      shortLabel: 'GE 3.0-127 (Stock)',
+      modelName: 'GE 3.0-127 (3.0 MW)',
+      archetype: 'Geared DFIG',
+      ratedMw: 3.0,
+      rotorM: 127,
+      retrofits: [],
+      retrofitText: 'Stock: No HWRT, Forced-Air Fans, Blade Heaters, Online Q',
+      flexMin: 70,
+      flexMax: 105,
+      hwrt: false,
+      hwrtRamp: null,
+      hwrtCutout: null,
+      reactive: 'DYNAMIC_ONLINE_ONLY',
+      reactiveLabel: 'Dynamic Online Q (+/-1.1 MVAr)',
+      maxMvar: 1.1,
+      bladeHeaters: true,
+      heaterKw: 120,
+      activeChiller: false
+    },
+    'GE30-STATCOM': {
+      id: 'GE30-STATCOM',
+      label: 'GE 3.0-127 (3.0 MW) + [STATCOM_REACTIVE_KIT]',
+      shortLabel: 'GE 3.0-127 + STATCOM Kit',
+      modelName: 'GE 3.0-127 (3.0 MW)',
+      archetype: 'Geared DFIG',
+      ratedMw: 3.0,
+      rotorM: 127,
+      retrofits: ['STATCOM_REACTIVE_KIT'],
+      retrofitText: 'Retrofit: STATCOM_REACTIVE_KIT | No HWRT, Forced-Air, Heaters',
+      flexMin: 70,
+      flexMax: 105,
+      hwrt: false,
+      hwrtRamp: null,
+      hwrtCutout: null,
+      reactive: 'STOPPED_ROTOR_STATCOM',
+      reactiveLabel: 'STATCOM (+/-1.1 MVAr)',
+      maxMvar: 1.1,
+      bladeHeaters: true,
+      heaterKw: 120,
+      activeChiller: false
+    },
+    'CYPRESS-61': {
+      id: 'CYPRESS-61',
+      label: 'GE Cypress 6.1-158 (6.1 MW) | Factory Full',
+      shortLabel: 'Cypress 6.1-158 (Factory Full)',
+      modelName: 'GE Cypress 6.1-158 (6.1 MW)',
+      archetype: 'Direct-Drive PMSG',
+      ratedMw: 6.1,
+      rotorM: 158,
+      retrofits: [],
+      retrofitText: 'Factory: HWRT, Active HVAC, Blade Heaters, STATCOM',
+      flexMin: 50,
+      flexMax: 108,
+      hwrt: true,
+      hwrtRamp: 24.0,
+      hwrtCutout: 30.0,
+      reactive: 'STOPPED_ROTOR_STATCOM',
+      reactiveLabel: 'STATCOM (+/-2.5 MVAr)',
+      maxMvar: 2.5,
+      bladeHeaters: true,
+      heaterKw: 160,
+      activeChiller: true
+    }
+  };
+
+  const PITCH_ALGOS = [
+    { id: 'BALANCED_NOMINAL', label: 'Balanced Nominal' },
+    { id: 'WAKE_SHADOW_RECOVERY', label: 'Wake Shadow Recovery' },
+    { id: 'LEADING_LOW_WIND_BOOST', label: 'Leading Low-Wind Boost' },
+    { id: 'HIGH_WIND_LOAD_SHED', label: 'High-Wind Load Shed' },
+    { id: 'AGGRESSIVE_MAX_OUTPUT', label: 'Aggressive Max Output' },
+    { id: 'CONSERVATIVE_LOW_WEAR', label: 'Conservative Low-Wear' }
+  ];
+
+  const HAZARDS = [
+    { id: 'WILDFIRE_SMOKE', label: 'Wildfire Smoke' },
+    { id: 'ICING_RISK', label: 'Blade Icing Risk' },
+    { id: 'SEVERE_STORM', label: 'Severe Storm Warning' }
+  ];
+
+  const FLEET_POSTURES = [
+    { id: 'PARK_ALL', label: 'Park All', desc: 'Aerodynamic spin-down and park on eligible units.' },
+    { id: 'HIGH_WIND', label: 'High-Wind Posture', desc: 'HWRT on capable units; 70% load-shed on standard units.' },
+    { id: 'DERATE_BOOST', label: 'Derate / Boost All', desc: 'Apply uniform power limit, clamped to each model rating.' },
+    { id: 'THERMAL_SMOKE', label: 'Thermal / Smoke Posture', desc: 'Smoke recirc damper + active chiller Auto (where equipped).' },
+    { id: 'LOW_NOISE', label: 'Low-Noise Posture', desc: 'Enable harmonized acoustic low-noise mode across fleet.' },
+    { id: 'UNTWIST', label: 'Fleet Untwist (One-Shot)', desc: 'Queue cable untwist cycle on twisted eligible units.' }
+  ];
+
+  function defaultBaselineSettings(sigId) {
+    const s = SIGNATURES[sigId];
+    return {
+      power: { opState: 'ONLINE', ratingPct: 100 },
+      aero: { pitchAlgo: 'BALANCED_NOMINAL', yawOffsetDeg: 0, highWindMode: 'STANDARD_CUTOUT' },
+      reactive: { mode: 'UNITY_PF', targetMvar: 0.0 },
+      thermal: { bladeHeater: s.bladeHeaters ? 'AUTO' : 'OFF', hvacDamper: 'FRESH_AIR', activeChiller: s.activeChiller ? 'AUTO' : 'ECO_OFF' },
+      env: { acousticMode: 'STANDARD', shadowFlicker: 'OFF', wildlifeBat: 'OFF' }
+    };
+  }
+
+  /* =========================================================================
+     BUILD REALISTIC 48-TURBINE FLEET
+     ========================================================================= */
+  function buildFleet() {
+    const list = [];
+    const addRange = (start, end, sigId, groupId, feeder) => {
+      for (let i = start; i <= end; i++) {
+        const id = 'TUR-' + String(i).padStart(3, '0');
+        list.push({
+          id,
+          sigId,
+          groupId,
+          feeder,
+          state: 'ONLINE',
+          loto: false,
+          estop: false,
+          commsLoss: false,
+          yawTwist: i % 9 === 0 ? 2.4 : (i % 5 === 0 ? -1.6 : 0.4),
+          localReason: null,
+          prevGroupId: null,
+          syncState: 'SYNCED',
+          note: ''
+        });
+      }
+    };
+    addRange(1, 3, 'V126-4.2-FULL', 'GRP-NORTH-42', 'FDR-A');
+    // TUR-004: Safety auto-revert (LOTO ON)
+    list.push({
+      id: 'TUR-004', sigId: 'V126-4.2-FULL', groupId: null, feeder: 'FDR-A',
+      state: 'PARKED (LOTO)', loto: true, estop: false, commsLoss: false, yawTwist: 0.0,
+      localReason: 'LOTO Auto-Revert', prevGroupId: 'GRP-NORTH-42', syncState: 'LOCAL',
+      note: 'Reverted from GRP-NORTH-42 on LOTO engagement.'
+    });
+    addRange(5, 17, 'V126-4.2-FULL', 'GRP-NORTH-42', 'FDR-A');
+
+    list.push({
+      id: 'TUR-018', sigId: 'GE30-HWRT', groupId: 'GRP-EAST-30H', feeder: 'FDR-B',
+      state: 'ONLINE', loto: false, estop: false, commsLoss: false, yawTwist: 0.6,
+      localReason: null, prevGroupId: null, syncState: 'SYNCED', note: ''
+    });
+    // TUR-019: Safety auto-revert (Unit E-Stop)
+    list.push({
+      id: 'TUR-019', sigId: 'GE30-HWRT', groupId: null, feeder: 'FDR-B',
+      state: 'E-STOP LOCKOUT', loto: false, estop: true, commsLoss: false, yawTwist: 0.2,
+      localReason: 'E-Stop Auto-Revert', prevGroupId: 'GRP-EAST-30H', syncState: 'LOCAL',
+      note: 'Reverted from GRP-EAST-30H on Unit E-Stop.'
+    });
+    addRange(20, 30, 'GE30-HWRT', 'GRP-EAST-30H', 'FDR-B');
+
+    // TUR-031: Retrofit mismatch auto-revert
+    list.push({
+      id: 'TUR-031', sigId: 'GE30-STATCOM', groupId: null, feeder: 'FDR-C',
+      state: 'ONLINE', loto: false, estop: false, commsLoss: false, yawTwist: -0.3,
+      localReason: 'Retrofit Mismatch', prevGroupId: 'GRP-EAST-30S', syncState: 'LOCAL',
+      note: 'Completed STATCOM_REACTIVE_KIT. Signature no longer matches GRP-EAST-30S.'
+    });
+    addRange(32, 41, 'GE30-STOCK', 'GRP-EAST-30S', 'FDR-C');
+    addRange(42, 47, 'CYPRESS-61', 'GRP-SOUTH-61', 'FDR-D');
+    // TUR-048: Operator Local
+    list.push({
+      id: 'TUR-048', sigId: 'CYPRESS-61', groupId: null, feeder: 'FDR-D',
+      state: 'ONLINE', loto: false, estop: false, commsLoss: false, yawTwist: 0.5,
+      localReason: 'Operator Local', prevGroupId: null, syncState: 'LOCAL',
+      note: 'Manual local control selected.'
+    });
+    return list;
+  }
+
+  /* =========================================================================
+     CENTRAL MOCKUP STATE
+     ========================================================================= */
+  const state = {
+    theme: 'dark',
+    view: 1,
+    scenario: 'nominal',
+    selectedGroupId: 'GRP-NORTH-42',
+    detailTab: 'triggers', // triggers | programs | members
+    memberSearch: '',
+    lastReceipt: 'Ready. 44 units assigned across 4 Control Groups; 4 units in Local mode.',
+    receiptTone: 'nominal',
+    telemetry: {
+      clock: '22:15',
+      windMps: 14.2,
+      lmpUsd: 38.50,
+      ambientC: 18.4,
+      hazards: []
+    },
+    fleetOverride: null, // { postureId, deratePct, label, appliedAt }
+    fleetUntwistCount: 0,
+    fleetUnits: buildFleet(),
+    groups: [
+      {
+        id: 'GRP-NORTH-42',
+        name: 'North Ridge V126-4.2',
+        sigId: 'V126-4.2-FULL',
+        mode: 'AUTO',
+        manualProgramId: 'PRG-N-BASE',
+        programs: [
+          {
+            id: 'PRG-N-BASE', name: 'Default / Baseline', isBaseline: true,
+            overrides: { power: true, aero: true, reactive: true, thermal: true, env: true },
+            settings: defaultBaselineSettings('V126-4.2-FULL')
+          },
+          {
+            id: 'PRG-N-HWRT', name: 'High-Wind HWRT', isBaseline: false,
+            overrides: { power: true, aero: true, reactive: false, thermal: false, env: false },
+            settings: Object.assign(defaultBaselineSettings('V126-4.2-FULL'), {
+              power: { opState: 'ONLINE', ratingPct: 85 },
+              aero: { pitchAlgo: 'HIGH_WIND_LOAD_SHED', yawOffsetDeg: 0, highWindMode: 'HIGH_WIND_RIDE_THROUGH' }
+            })
+          },
+          {
+            id: 'PRG-N-LMP', name: 'Negative LMP Park', isBaseline: false,
+            overrides: { power: true, aero: false, reactive: false, thermal: false, env: false },
+            settings: Object.assign(defaultBaselineSettings('V126-4.2-FULL'), {
+              power: { opState: 'PARKED', ratingPct: 100 }
+            })
+          },
+          {
+            id: 'PRG-N-SMOKE', name: 'Smoke Recirc', isBaseline: false,
+            overrides: { power: false, aero: false, reactive: false, thermal: true, env: false },
+            settings: Object.assign(defaultBaselineSettings('V126-4.2-FULL'), {
+              thermal: { bladeHeater: 'OFF', hvacDamper: 'SMOKE_RECIRC', activeChiller: 'AUTO' }
+            })
+          },
+          {
+            id: 'PRG-N-NIGHT', name: 'Night Low-Noise', isBaseline: false,
+            overrides: { power: true, aero: false, reactive: false, thermal: false, env: true },
+            settings: Object.assign(defaultBaselineSettings('V126-4.2-FULL'), {
+              power: { opState: 'ONLINE', ratingPct: 85 },
+              env: { acousticMode: 'LOW_NOISE', shadowFlicker: 'OFF', wildlifeBat: 'AUTO_SMART' }
+            })
+          }
+        ],
+        triggers: [
+          {
+            id: 'TRG-N1', name: 'Extreme Wind Ride-Through', programId: 'PRG-N-HWRT', enabled: true,
+            dwellMin: 15,
+            conditions: [{ type: 'WIND', op: '>=', value: 22.0, deadband: 2.5 }]
+          },
+          {
+            id: 'TRG-N2', name: 'Negative Wholesale Price', programId: 'PRG-N-LMP', enabled: true,
+            dwellMin: 10,
+            conditions: [{ type: 'LMP', op: '<=', value: 0.0, deadband: 5.0 }]
+          },
+          {
+            id: 'TRG-N3', name: 'Wildfire Smoke Filtration', programId: 'PRG-N-SMOKE', enabled: true,
+            dwellMin: 20,
+            conditions: [{ type: 'HAZARD', value: 'WILDFIRE_SMOKE' }]
+          },
+          {
+            id: 'TRG-N4', name: 'Overnight Acoustic Window', programId: 'PRG-N-NIGHT', enabled: true,
+            dwellMin: 5,
+            conditions: [{ type: 'TIME', start: '22:00', end: '06:00' }]
+          }
+        ]
+      },
+      {
+        id: 'GRP-EAST-30H',
+        name: 'East Flats GE 3.0 (+HWRT)',
+        sigId: 'GE30-HWRT',
+        mode: 'AUTO',
+        manualProgramId: 'PRG-EH-BASE',
+        programs: [
+          {
+            id: 'PRG-EH-BASE', name: 'Default / Baseline', isBaseline: true,
+            overrides: { power: true, aero: true, reactive: true, thermal: true, env: true },
+            settings: defaultBaselineSettings('GE30-HWRT')
+          },
+          {
+            id: 'PRG-EH-STORM', name: 'Storm Ride-Through', isBaseline: false,
+            overrides: { power: true, aero: true, reactive: false, thermal: false, env: false },
+            settings: Object.assign(defaultBaselineSettings('GE30-HWRT'), {
+              power: { opState: 'ONLINE', ratingPct: 85 },
+              aero: { pitchAlgo: 'HIGH_WIND_LOAD_SHED', yawOffsetDeg: 0, highWindMode: 'HIGH_WIND_RIDE_THROUGH' }
+            })
+          },
+          {
+            id: 'PRG-EH-NIGHT', name: 'Night Low-Noise', isBaseline: false,
+            overrides: { power: false, aero: false, reactive: false, thermal: false, env: true },
+            settings: Object.assign(defaultBaselineSettings('GE30-HWRT'), {
+              env: { acousticMode: 'LOW_NOISE', shadowFlicker: 'OFF', wildlifeBat: 'OFF' }
+            })
+          }
+        ],
+        triggers: [
+          {
+            id: 'TRG-EH1', name: 'High-Wind Storm Mode', programId: 'PRG-EH-STORM', enabled: true,
+            dwellMin: 15,
+            conditions: [{ type: 'WIND', op: '>=', value: 21.0, deadband: 2.0 }]
+          },
+          {
+            id: 'TRG-EH2', name: 'Overnight Low-Noise', programId: 'PRG-EH-NIGHT', enabled: true,
+            dwellMin: 5,
+            conditions: [{ type: 'TIME', start: '22:00', end: '06:00' }]
+          }
+        ]
+      },
+      {
+        id: 'GRP-EAST-30S',
+        name: 'East Flats GE 3.0 (Stock)',
+        sigId: 'GE30-STOCK',
+        mode: 'AUTO',
+        manualProgramId: 'PRG-ES-BASE',
+        programs: [
+          {
+            id: 'PRG-ES-BASE', name: 'Default / Baseline', isBaseline: true,
+            overrides: { power: true, aero: true, reactive: true, thermal: true, env: true },
+            settings: defaultBaselineSettings('GE30-STOCK')
+          },
+          {
+            id: 'PRG-ES-SHED', name: 'High-Wind Load Shed', isBaseline: false,
+            overrides: { power: true, aero: true, reactive: false, thermal: false, env: false },
+            settings: Object.assign(defaultBaselineSettings('GE30-STOCK'), {
+              power: { opState: 'ONLINE', ratingPct: 70 },
+              aero: { pitchAlgo: 'HIGH_WIND_LOAD_SHED', yawOffsetDeg: 0, highWindMode: 'STANDARD_CUTOUT' }
+            })
+          },
+          {
+            id: 'PRG-ES-NIGHT', name: 'Night Low-Noise', isBaseline: false,
+            overrides: { power: false, aero: false, reactive: false, thermal: false, env: true },
+            settings: Object.assign(defaultBaselineSettings('GE30-STOCK'), {
+              env: { acousticMode: 'LOW_NOISE', shadowFlicker: 'OFF', wildlifeBat: 'OFF' }
+            })
+          }
+        ],
+        triggers: [
+          {
+            id: 'TRG-ES1', name: 'High-Wind Load Shed', programId: 'PRG-ES-SHED', enabled: true,
+            dwellMin: 12,
+            conditions: [{ type: 'WIND', op: '>=', value: 20.0, deadband: 2.0 }]
+          },
+          {
+            id: 'TRG-ES2', name: 'Overnight Low-Noise', programId: 'PRG-ES-NIGHT', enabled: true,
+            dwellMin: 5,
+            conditions: [{ type: 'TIME', start: '22:00', end: '06:00' }]
+          }
+        ]
+      },
+      {
+        id: 'GRP-SOUTH-61',
+        name: 'South Mesa Cypress 6.1',
+        sigId: 'CYPRESS-61',
+        mode: 'MANUAL',
+        manualProgramId: 'PRG-S-WEAR',
+        programs: [
+          {
+            id: 'PRG-S-BASE', name: 'Default / Baseline', isBaseline: true,
+            overrides: { power: true, aero: true, reactive: true, thermal: true, env: true },
+            settings: defaultBaselineSettings('CYPRESS-61')
+          },
+          {
+            id: 'PRG-S-WEAR', name: 'Conservative Low-Wear', isBaseline: false,
+            overrides: { power: true, aero: true, reactive: false, thermal: false, env: false },
+            settings: Object.assign(defaultBaselineSettings('CYPRESS-61'), {
+              power: { opState: 'ONLINE', ratingPct: 85 },
+              aero: { pitchAlgo: 'CONSERVATIVE_LOW_WEAR', yawOffsetDeg: 5, highWindMode: 'STANDARD_CUTOUT' }
+            })
+          }
+        ],
+        triggers: []
+      }
+    ],
+
+    // View 2 draft state
+    editor: {
+      groupId: 'GRP-NORTH-42',
+      programId: 'PRG-N-NIGHT',
+      previewSigId: 'V126-4.2-FULL',
+      draftName: 'Night Low-Noise',
+      isBaseline: false,
+      overrides: { power: true, aero: false, reactive: false, thermal: false, env: true },
+      settings: Object.assign(defaultBaselineSettings('V126-4.2-FULL'), {
+        power: { opState: 'ONLINE', ratingPct: 85 },
+        env: { acousticMode: 'LOW_NOISE', shadowFlicker: 'OFF', wildlifeBat: 'AUTO_SMART' }
+      })
+    },
+
+    // View 3 draft state
+    ruleDraft: {
+      groupId: 'GRP-NORTH-42',
+      ruleId: 'TRG-N1',
+      name: 'Extreme Wind Ride-Through',
+      programId: 'PRG-N-HWRT',
+      priority: 1,
+      enabled: true,
+      dwellMin: 15,
+      conditions: [
+        { type: 'WIND', op: '>=', value: 22.0, deadband: 2.5 },
+        { type: 'TIME', start: '22:00', end: '06:00' }
+      ]
+    },
+
+    // View 4 draft state
+    groupDraft: {
+      editingGroupId: null,
+      name: 'North Ridge V126-4.2',
+      sigId: 'V126-4.2-FULL',
+      selectedIds: new Set(['TUR-001','TUR-002','TUR-003','TUR-005','TUR-006','TUR-007','TUR-008','TUR-009','TUR-010','TUR-011','TUR-012','TUR-013','TUR-014','TUR-015','TUR-016','TUR-017']),
+      showMismatched: false
+    },
+
+    // View 5 posture draft
+    postureDraft: {
+      postureId: 'HIGH_WIND',
+      deratePct: 70
+    },
+
+    // View 6 TurbineDetailWindow state
+    tdet: {
+      unitId: 'TUR-001',
+      tab: 'dynamics', // dynamics | position | ecs
+      lampTest: false
+    },
+
+    // Pulse animation feedback on last clicked ACTION_BTN
+    pulseBtnId: null
+  };
+
+  /* =========================================================================
+     HELPERS: ESCAPING, EVALUATION, AND PROGRAM RESOLUTION
+     ========================================================================= */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function getGroup(id) {
+    return state.groups.find(g => g.id === id) || null;
+  }
+
+  function getUnit(id) {
+    return state.fleetUnits.find(u => u.id === id) || state.fleetUnits[0];
+  }
+
+  function getGroupUnits(groupId) {
+    return state.fleetUnits.filter(u => u.groupId === groupId);
+  }
+
+  function getLocalUnits() {
+    return state.fleetUnits.filter(u => u.groupId === null);
+  }
+
+  function parseMinutes(hhmm) {
+    const parts = String(hhmm || '00:00').split(':');
+    const h = Math.max(0, Math.min(23, parseInt(parts[0], 10) || 0));
+    const m = Math.max(0, Math.min(59, parseInt(parts[1], 10) || 0));
+    return h * 60 + m;
+  }
+
+  function isOvernightWindow(start, end) {
+    return parseMinutes(start) > parseMinutes(end);
+  }
+
+  function evalCondition(c, tel, useLatch) {
+    if (c.type === 'TIME') {
+      const now = parseMinutes(tel.clock);
+      const s = parseMinutes(c.start);
+      const e = parseMinutes(c.end);
+      if (s <= e) return now >= s && now < e;
+      return now >= s || now < e;
+    }
+    if (c.type === 'HAZARD') {
+      return tel.hazards.indexOf(c.value) >= 0;
+    }
+    const cur = c.type === 'WIND' ? tel.windMps : (c.type === 'LMP' ? tel.lmpUsd : tel.ambientC);
+    const db = useLatch ? (Number(c.deadband) || 0) : 0;
+    const thr = Number(c.value) || 0;
+    if (c.op === '>=') return cur >= (thr - db);
+    return cur <= (thr + db);
+  }
+
+  function formatCondition(c) {
+    if (c.type === 'TIME') {
+      const wrap = isOvernightWindow(c.start, c.end) ? ' (Overnight)' : '';
+      return 'Time ' + c.start + ' to ' + c.end + wrap;
+    }
+    if (c.type === 'WIND') return 'Wind ' + c.op + ' ' + Number(c.value).toFixed(1) + ' m/s';
+    if (c.type === 'LMP') return 'LMP ' + c.op + ' $' + Number(c.value).toFixed(2) + '/MWh';
+    if (c.type === 'AMBIENT') return 'Ambient ' + c.op + ' ' + Number(c.value).toFixed(1) + ' °C';
+    if (c.type === 'HAZARD') {
+      const h = HAZARDS.find(x => x.id === c.value);
+      return 'Hazard: ' + (h ? h.label : c.value);
+    }
+    return '';
+  }
+
+  function evaluateGroupStatus(group) {
+    const base = group.programs.find(p => p.isBaseline) || group.programs[0];
+    if (state.fleetOverride) {
+      return {
+        source: 'P0_OVERRIDE',
+        activeProgramName: state.fleetOverride.label,
+        activeProgramId: null,
+        badge: 'P0 OVERRIDE',
+        tone: 'warn',
+        ruleStates: group.triggers.map(t => ({ id: t.id, state: 'SUSPENDED' }))
+      };
+    }
+    if (group.mode === 'MANUAL') {
+      const mp = group.programs.find(p => p.id === group.manualProgramId) || base;
+      return {
+        source: 'MANUAL',
+        activeProgramName: mp.name,
+        activeProgramId: mp.id,
+        badge: 'MANUAL HOLD',
+        tone: 'steel',
+        ruleStates: group.triggers.map(t => ({ id: t.id, state: 'BYPASSED' }))
+      };
+    }
+    let winnerIdx = -1;
+    const ruleStates = group.triggers.map((t, idx) => {
+      if (!t.enabled) return { id: t.id, state: 'DISABLED' };
+      const rawMet = t.conditions.every(c => evalCondition(c, state.telemetry, false));
+      const latchScenario = state.scenario === 'preempt' && t.id === 'TRG-N1';
+      const latchMet = latchScenario && t.conditions.every(c => evalCondition(c, state.telemetry, true));
+      if (rawMet || latchMet) {
+        if (winnerIdx === -1) {
+          winnerIdx = idx;
+          return { id: t.id, state: (!rawMet && latchMet) ? 'LATCHED' : 'ACTIVE' };
+        }
+        return { id: t.id, state: 'PREEMPTED' };
+      }
+      return { id: t.id, state: 'ARMED' };
+    });
+    if (winnerIdx >= 0) {
+      const winRule = group.triggers[winnerIdx];
+      const wp = group.programs.find(p => p.id === winRule.programId) || base;
+      return {
+        source: 'AUTO_TRIGGER',
+        activeProgramName: wp.name,
+        activeProgramId: wp.id,
+        winningRuleId: winRule.id,
+        winningRulePriority: winnerIdx + 1,
+        badge: 'AUTO P' + (winnerIdx + 1),
+        tone: 'steel',
+        ruleStates
+      };
+    }
+    return {
+      source: 'BASELINE',
+      activeProgramName: base.name,
+      activeProgramId: base.id,
+      badge: 'AUTO BASE',
+      tone: 'nominal',
+      ruleStates
+    };
+  }
+
+  function resolveEffectiveSettings(group, prog) {
+    const base = group.programs.find(p => p.isBaseline) || group.programs[0];
+    const eff = JSON.parse(JSON.stringify(base.settings));
+    if (!prog || prog.isBaseline) return eff;
+    ['power', 'aero', 'reactive', 'thermal', 'env'].forEach(sec => {
+      if (prog.overrides[sec]) eff[sec] = JSON.parse(JSON.stringify(prog.settings[sec]));
+    });
+    return eff;
+  }
+
+  function summarizeOverrides(prog) {
+    if (prog.isBaseline) return ['All 5 sections defined (group baseline)'];
+    const chips = [];
+    if (prog.overrides.power) {
+      chips.push(prog.settings.power.opState === 'PARKED' ? 'State: PARKED' : ('Power: ' + prog.settings.power.ratingPct + '%'));
+    }
+    if (prog.overrides.aero) {
+      const p = PITCH_ALGOS.find(x => x.id === prog.settings.aero.pitchAlgo);
+      chips.push('Pitch: ' + (p ? p.label : prog.settings.aero.pitchAlgo));
+      if (prog.settings.aero.highWindMode === 'HIGH_WIND_RIDE_THROUGH') chips.push('HWRT: ON');
+      if (prog.settings.aero.yawOffsetDeg !== 0) chips.push('Yaw: ' + (prog.settings.aero.yawOffsetDeg > 0 ? '+' : '') + prog.settings.aero.yawOffsetDeg + '°');
+    }
+    if (prog.overrides.reactive) {
+      chips.push('Q: ' + (prog.settings.reactive.mode === 'MANUAL_MVAR' ? prog.settings.reactive.targetMvar.toFixed(1) + ' MVAr' : prog.settings.reactive.mode.replace(/_/g, ' ')));
+    }
+    if (prog.overrides.thermal) {
+      chips.push('Damper: ' + (prog.settings.thermal.hvacDamper === 'SMOKE_RECIRC' ? 'Smoke Recirc' : 'Fresh Air'));
+      if (prog.settings.thermal.bladeHeater !== 'AUTO') chips.push('Heater: ' + prog.settings.thermal.bladeHeater);
+    }
+    if (prog.overrides.env) {
+      if (prog.settings.env.acousticMode === 'LOW_NOISE') chips.push('Acoustic: Low-Noise');
+      if (prog.settings.env.wildlifeBat !== 'OFF') chips.push('Bat: Auto Smart');
+      if (prog.settings.env.shadowFlicker !== 'OFF') chips.push('Shadow: Auto');
+    }
+    return chips.length ? chips : ['Inherits all sections from Baseline'];
+  }
+
+  function computePostureBreakdown(postureId, deratePct) {
+    let primary = 0, secondary = 0, skipped = [];
+    state.fleetUnits.forEach(u => {
+      if (u.loto) { skipped.push(u.id + ' (LOTO)'); return; }
+      if (u.estop) { skipped.push(u.id + ' (E-Stop)'); return; }
+      const s = SIGNATURES[u.sigId];
+      if (postureId === 'HIGH_WIND') {
+        if (s.hwrt) primary++; else secondary++;
+      } else if (postureId === 'THERMAL_SMOKE') {
+        if (s.activeChiller) primary++; else secondary++;
+      } else if (postureId === 'UNTWIST') {
+        if (Math.abs(u.yawTwist) >= 1.2) primary++; else secondary++;
+      } else {
+        primary++;
+      }
+    });
+    if (postureId === 'PARK_ALL') {
+      return [
+        { label: 'Eligible units -> Aerodynamic Spin-Down / Park', count: primary },
+        { label: 'Skipped (locked out)', count: skipped.length, detail: skipped.join(', ') }
+      ];
+    }
+    if (postureId === 'HIGH_WIND') {
+      return [
+        { label: 'HWRT-capable units -> High-Wind Ride-Through', count: primary },
+        { label: 'Standard cut-out units -> 70% Load-Shed + Load Shed Pitch', count: secondary },
+        { label: 'Skipped (locked out)', count: skipped.length, detail: skipped.join(', ') }
+      ];
+    }
+    if (postureId === 'DERATE_BOOST') {
+      const clampedNote = [];
+      state.groups.forEach(g => {
+        const s = SIGNATURES[g.sigId];
+        if (deratePct < s.flexMin) clampedNote.push(g.id + ' clamped to ' + s.flexMin + '%');
+        if (deratePct > s.flexMax) clampedNote.push(g.id + ' clamped to ' + s.flexMax + '%');
+      });
+      return [
+        { label: 'Eligible units -> Power Limit ' + deratePct + '% (capability-clamped)', count: primary, detail: clampedNote.join('; ') },
+        { label: 'Skipped (locked out)', count: skipped.length, detail: skipped.join(', ') }
+      ];
+    }
+    if (postureId === 'THERMAL_SMOKE') {
+      return [
+        { label: 'Active HVAC units -> Smoke Recirc + Chiller Auto', count: primary },
+        { label: 'Forced-air units -> Smoke Recirc damper only', count: secondary },
+        { label: 'Skipped (locked out)', count: skipped.length, detail: skipped.join(', ') }
+      ];
+    }
+    if (postureId === 'LOW_NOISE') {
+      return [
+        { label: 'Eligible units -> Acoustic Low-Noise Mode ON', count: primary },
+        { label: 'Skipped (locked out)', count: skipped.length, detail: skipped.join(', ') }
+      ];
+    }
+    return [
+      { label: 'Twisted units (|twist| >= 1.2 turns) -> Queue Untwist', count: primary },
+      { label: 'Aligned units (no untwist needed)', count: secondary },
+      { label: 'Skipped (locked out)', count: skipped.length, detail: skipped.join(', ') }
+    ];
+  }
+
+  function triggerPulse(id) {
+    state.pulseBtnId = id;
+    render();
+    setTimeout(() => {
+      if (state.pulseBtnId === id) {
+        state.pulseBtnId = null;
+        render();
+      }
+    }, 950);
+  }
+
+  /* =========================================================================
+     SHARED CHROME: TITLEBAR, MENUBAR, STATUS BAR
+     ========================================================================= */
+  function renderMenuBar(opts) {
+    const viewItems = [
+      '<button class="menu-item ' + (state.theme === 'dark' ? 'checked' : '') + '" onclick="setTheme(\'dark\');closeMenus()"><span class="radio-dot"></span><span>Theme: Graphite Dark</span><span class="menu-gesture"></span></button>',
+      '<button class="menu-item ' + (state.theme === 'light' ? 'checked' : '') + '" onclick="setTheme(\'light\');closeMenus()"><span class="radio-dot"></span><span>Theme: WinCC Light</span><span class="menu-gesture"></span></button>'
+    ];
+    if (opts.viewExtras && opts.viewExtras.length) {
+      viewItems.push('<div class="menu-sep"></div>');
+      opts.viewExtras.forEach(x => viewItems.push(x));
+    }
+    const middleHtml = (opts.middle || []).map(m =>
+      '<div class="menu-root">' +
+        '<button class="menu-trigger" onclick="toggleMenu(this,event)">' + esc(m.label) + '</button>' +
+        '<div class="menu-popup">' + m.items.join('') + '</div>' +
+      '</div>'
+    ).join('');
+    return (
+      '<div class="menubar">' +
+        '<div class="menu-root">' +
+          '<button class="menu-trigger" onclick="toggleMenu(this,event)">File</button>' +
+          '<div class="menu-popup">' +
+            (opts.fileExtras ? opts.fileExtras.join('') + '<div class="menu-sep"></div>' : '') +
+            '<button class="menu-item" onclick="closeMenus()"><span></span><span>Close Window</span><span class="menu-gesture">Esc</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="menu-root">' +
+          '<button class="menu-trigger" onclick="toggleMenu(this,event)">View</button>' +
+          '<div class="menu-popup">' + viewItems.join('') + '</div>' +
+        '</div>' +
+        middleHtml +
+        '<div class="menu-root">' +
+          '<button class="menu-trigger" onclick="toggleMenu(this,event)">Help</button>' +
+          '<div class="menu-popup">' +
+            '<button class="menu-item" onclick="closeMenus()"><span></span><span>Operator Handbook &amp; Quick Reference</span><span class="menu-gesture">F1</span></button>' +
+            '<button class="menu-item" onclick="closeMenus()"><span></span><span>Replay Screen Walkthrough</span><span class="menu-gesture"></span></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderTitleBar(title) {
+    return (
+      '<div class="win-titlebar">' +
+        '<div class="win-titlebar-left"><span class="win-glyph">W</span><span>' + esc(title) + '</span></div>' +
+        '<div class="win-chrome-btns"><span>_</span><span>[]</span><span>x</span></div>' +
+      '</div>'
+    );
+  }
+
+  function renderStatusBar(variant, tone, badge, line1, line2) {
+    if (variant === 'compact') {
+      return (
+        '<div class="status-bar compact tone-' + tone + '">' +
+          '<div class="status-badge">' + esc(badge) + '</div>' +
+          '<div class="status-msg">' + esc(line1) + '</div>' +
+        '</div>'
+      );
+    }
+    return (
+      '<div class="status-bar two-line tone-' + tone + '">' +
+        '<div class="status-badge">' + esc(badge) + '</div>' +
+        '<div class="status-msg">' +
+          '<div>' + esc(line1) + '</div>' +
+          (line2 ? '<div class="status-msg-sub">' + esc(line2) + '</div>' : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 1: MAIN FLEET CONTROL GROUPS & PROGRAM SCHEDULER CONSOLE
+     ========================================================================= */
+  function renderView1() {
+    const remoteCount = state.fleetUnits.filter(u => u.groupId !== null).length;
+    const localCount = getLocalUnits().length;
+    const hazardTxt = state.telemetry.hazards.length ? state.telemetry.hazards.join(', ') : 'None';
+    const isLocalSel = state.selectedGroupId === 'LOCAL';
+    const grp = isLocalSel ? null : (getGroup(state.selectedGroupId) || state.groups[0]);
+    const gStat = grp ? evaluateGroupStatus(grp) : null;
+
+    let topTone = 'nominal', topBadge = 'AUTO ACTIVE', topL1 = '', topL2 = '';
+    if (state.fleetOverride) {
+      topTone = 'warn';
+      topBadge = 'P0 OVERRIDE';
+      topL1 = 'Fleet Command override active: ' + state.fleetOverride.label + '. All Control Group AUTO and MANUAL programs suspended.';
+      topL2 = '44 Remote units & 2 Local eligible units targeted. 2 locked-out units skipped (TUR-004 LOTO, TUR-019 E-Stop).';
+    } else if (state.scenario === 'preempt') {
+      topTone = 'steel';
+      topBadge = 'TRIGGER LATCH';
+      topL1 = 'GRP-NORTH-42: P1 High-Wind HWRT latched (preempting P4 Night Low-Noise). Wind 20.8 m/s (clear threshold <= 19.5 m/s).';
+      topL2 = 'Minimum dwell remaining: 11 of 15 min on TRG-N1. Deadband active: 2.5 m/s.';
+    } else if (state.scenario === 'reverts') {
+      topTone = 'loto';
+      topBadge = 'AUTO-REVERTS';
+      topL1 = '3 units auto-reverted to Local: TUR-004 (LOTO ON), TUR-019 (Unit E-Stop), TUR-031 (Retrofit capability mismatch).';
+      topL2 = 'Safety and configuration reverts isolate units from remote programs until returned to a matching Control Group.';
+    } else {
+      topTone = 'nominal';
+      topBadge = 'SCHEDULER NOM';
+      topL1 = '4 Control Groups active (3 AUTO, 1 MANUAL Hold). ' + localCount + ' units in Local control.';
+      topL2 = 'Plant telemetry poll: Wind ' + state.telemetry.windMps.toFixed(1) + ' m/s | LMP $' + state.telemetry.lmpUsd.toFixed(2) + '/MWh | Ambient ' + state.telemetry.ambientC.toFixed(1) + ' °C | Hazards: ' + hazardTxt;
+    }
+
+    const railRows = state.groups.map(g => {
+      const units = getGroupUnits(g.id);
+      const sig = SIGNATURES[g.sigId];
+      const st = evaluateGroupStatus(g);
+      const cls = (!isLocalSel && grp && grp.id === g.id) ? 'grp-row selected' : 'grp-row';
+      const badgeCls = st.tone === 'warn' ? 'txt-warn' : (st.tone === 'steel' ? 'txt-steel' : 'txt-nom');
+      return (
+        '<div class="' + cls + '" onclick="selectGroup(\'' + g.id + '\')">' +
+          '<div class="grp-row-top">' +
+            '<span class="grp-name">' + esc(g.name) + '</span>' +
+            '<span class="grp-count">' + units.length + ' u</span>' +
+          '</div>' +
+          '<div class="grp-sig">' + esc(sig.shortLabel) + '</div>' +
+          '<div class="grp-state-line">' +
+            '<span class="' + badgeCls + '">' + esc(st.badge) + '</span>' +
+            '<span class="txt-sec" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(st.activeProgramName) + '</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    const localRow = (
+      '<div class="rail-sep"></div>' +
+      '<div class="' + (isLocalSel ? 'grp-row selected' : 'grp-row') + '" onclick="selectGroup(\'LOCAL\')">' +
+        '<div class="grp-row-top">' +
+          '<span class="grp-name">Local / Unassigned</span>' +
+          '<span class="grp-count">' + localCount + ' u</span>' +
+        '</div>' +
+        '<div class="grp-sig">Unit-level control (TUR-004, TUR-019, TUR-031, TUR-048)</div>' +
+        '<div class="grp-state-line">' +
+          '<span class="txt-loto">LOCAL MODE</span>' +
+          '<span class="txt-muted">2 locked out, 1 mismatch</span>' +
+        '</div>' +
+      '</div>'
+    );
+
+    const activePosture = state.fleetOverride ? state.fleetOverride.postureId : null;
+    const fcStrip = (
+      '<div class="fleet-cmd-strip">' +
+        '<div class="fleet-cmd-left">' +
+          '<div class="fleet-cmd-top">' +
+            '<span class="card-hdr">FLEET COMMAND OVERRIDE (PRIORITY #0)</span>' +
+            '<span class="mono" style="font-size:10px;color:var(--muted);">' +
+              (state.fleetOverride ? 'Active: ' + esc(state.fleetOverride.label) + ' (suspends AUTO and MANUAL)' : 'Idle. Priority #0 overrides all groups until released.') +
+            '</span>' +
+          '</div>' +
+          '<div class="fleet-cmd-btns">' +
+            '<button class="btn ' + (activePosture === 'PARK_ALL' ? 'sel' : '') + '" onclick="openPostureModal(\'PARK_ALL\')">Park All</button>' +
+            '<button class="btn ' + (activePosture === 'HIGH_WIND' ? 'sel' : '') + '" onclick="openPostureModal(\'HIGH_WIND\')">High-Wind Posture</button>' +
+            '<button class="btn ' + (activePosture === 'DERATE_BOOST' ? 'sel' : '') + '" onclick="openPostureModal(\'DERATE_BOOST\')">Derate / Boost All...</button>' +
+            '<button class="btn ' + (activePosture === 'THERMAL_SMOKE' ? 'sel' : '') + '" onclick="openPostureModal(\'THERMAL_SMOKE\')">Thermal / Smoke Posture</button>' +
+            '<button class="btn ' + (activePosture === 'LOW_NOISE' ? 'sel' : '') + '" onclick="openPostureModal(\'LOW_NOISE\')">Low-Noise Posture</button>' +
+            '<span class="v-sep"></span>' +
+            '<button class="btn ' + (state.pulseBtnId === 'fc-untwist' ? 'executing' : '') + '" onclick="runFleetUntwist()">Fleet Untwist</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+          '<button class="btn strong ' + (state.pulseBtnId === 'resume-auto' ? 'executing' : '') + '" ' +
+            (state.fleetOverride ? '' : 'disabled title="No Priority #0 Fleet Command override is currently active."') +
+            ' onclick="resumeAutoPrograms()">Resume Auto Programs</button>' +
+        '</div>' +
+      '</div>'
+    );
+
+    let detailHtml = '';
+    if (isLocalSel) {
+      const locals = getLocalUnits();
+      const rows = locals.map(u => {
+        const s = SIGNATURES[u.sigId];
+        const matchGrp = state.groups.find(g => g.sigId === u.sigId);
+        const locked = u.loto || u.estop;
+        const stateCls = u.estop ? 'txt-crit' : (u.loto ? 'txt-loto' : 'txt-nom');
+        const reasonCls = u.localReason === 'Retrofit Mismatch' ? 'txt-warn' : (u.localReason.indexOf('Auto-Revert') >= 0 ? 'txt-loto' : 'txt-sec');
+        return (
+          '<tr class="clickable" ondblclick="inspectUnit(\'' + u.id + '\')">' +
+            '<td style="font-weight:700;color:var(--text-bright);">' + esc(u.id) + '</td>' +
+            '<td>' + esc(s.shortLabel) + '</td>' +
+            '<td class="' + stateCls + '">' + esc(u.state) + '</td>' +
+            '<td class="' + reasonCls + '">' + esc(u.localReason) + '</td>' +
+            '<td>' + (matchGrp ? esc(matchGrp.id) : '<span class="txt-muted">None (new signature)</span>') + '</td>' +
+            '<td style="text-align:right;">' +
+              '<button class="btn compact" ' + (locked ? 'disabled title="Unit locked out (' + esc(u.state) + '). Clear isolation before assigning to a Control Group."' : '') +
+              ' onclick="event.stopPropagation();assignFromLocal(\'' + u.id + '\')">' + (matchGrp ? 'Assign...' : 'New Group...') + '</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      detailHtml = (
+        '<div class="detail-pane">' +
+          '<div class="detail-header">' +
+            '<div>' +
+              '<div class="card-hdr">LOCAL / UNASSIGNED TURBINES (' + locals.length + ' UNITS)</div>' +
+              '<div class="hint-line">Units in Local mode are edited directly in TurbineDetailWindow. Double-click any row to open unit controls.</div>' +
+            '</div>' +
+            '<div class="count-pill">' + locals.length + ' Local Units</div>' +
+          '</div>' +
+          '<div class="card" style="padding:0;flex:1;">' +
+            '<div class="section-banner">' +
+              '<div><div class="card-hdr-sm">UNIT LOCAL CONTROL &amp; AUTO-REVERT REGISTER</div>' +
+              '<div class="hint-line">LOTO, Unit E-Stop, and capability-changing retrofits automatically revert units to Local.</div></div>' +
+              '<span class="count-pill">Showing ' + locals.length + ' of ' + locals.length + '</span>' +
+            '</div>' +
+            '<table class="grid-table">' +
+              '<thead><tr>' +
+                '<th style="width:82px;">Unit ID</th>' +
+                '<th>Model / Retrofit Signature</th>' +
+                '<th style="width:128px;">State</th>' +
+                '<th style="width:142px;">Local Reason</th>' +
+                '<th style="width:138px;">Matching Group</th>' +
+                '<th style="width:110px;text-align:right;">Action</th>' +
+              '</tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>'
+      );
+    } else {
+      const sig = SIGNATURES[grp.sigId];
+      const units = getGroupUnits(grp.id);
+      const base = grp.programs.find(p => p.isBaseline) || grp.programs[0];
+
+      let tabContent = '';
+      if (state.detailTab === 'triggers') {
+        const trigRows = grp.triggers.map((t, idx) => {
+          const rs = gStat.ruleStates.find(r => r.id === t.id) || { state: 'ARMED' };
+          const prog = grp.programs.find(p => p.id === t.programId) || base;
+          const isWin = rs.state === 'ACTIVE' || rs.state === 'LATCHED';
+          const stateCls = isWin ? 'txt-steel' : (rs.state === 'PREEMPTED' ? 'txt-warn' : (rs.state === 'SUSPENDED' ? 'txt-warn' : 'txt-muted'));
+          const condHtml = t.conditions.map((c, ci) =>
+            (ci > 0 ? '<span class="and-join">AND</span>' : '') +
+            '<span class="tag-chip ' + (evalCondition(c, state.telemetry, rs.state === 'LATCHED') ? 'steel' : '') + '">' + esc(formatCondition(c)) + '</span>'
+          ).join('');
+          const dbs = t.conditions.filter(c => c.deadband).map(c => {
+            if (c.type === 'WIND') return c.deadband.toFixed(1) + ' m/s';
+            if (c.type === 'LMP') return '$' + c.deadband.toFixed(2);
+            return c.deadband.toFixed(1) + ' °C';
+          });
+          const antiLine = rs.state === 'LATCHED'
+            ? 'Dwell: 11/15 min rem.<br>Clear: <= 19.5 m/s'
+            : ('Dwell: ' + t.dwellMin + ' min' + (dbs.length ? '<br>Deadband: ' + dbs.join(', ') : '<br>Deadband: N/A'));
+          return (
+            '<div class="trig-row ' + (isWin ? 'is-active-trig' : '') + '">' +
+              '<div class="trig-pri">P' + (idx + 1) + '</div>' +
+              '<div class="trig-main">' +
+                '<div class="trig-title-line">' +
+                  '<span class="trig-prog">' + esc(prog.name) + '</span>' +
+                  '<span class="trig-name">' + esc(t.name) + '</span>' +
+                '</div>' +
+                '<div class="cond-wrap">' + condHtml + '</div>' +
+              '</div>' +
+              '<div class="trig-anti">' + antiLine + '</div>' +
+              '<div class="trig-state ' + stateCls + '">' + esc(rs.state) + '</div>' +
+              '<div class="trig-actions">' +
+                '<button class="btn compact" title="Move priority up" ' + (idx === 0 ? 'disabled' : '') + ' onclick="moveTrigger(\'' + grp.id + '\',' + idx + ',-1)">&#9650;</button>' +
+                '<button class="btn compact" title="Move priority down" ' + (idx === grp.triggers.length - 1 ? 'disabled' : '') + ' onclick="moveTrigger(\'' + grp.id + '\',' + idx + ',1)">&#9660;</button>' +
+                '<button class="btn compact" onclick="openRuleEditor(\'' + grp.id + '\',\'' + t.id + '\')">Edit...</button>' +
+                '<button class="btn compact danger" onclick="deleteTrigger(\'' + grp.id + '\',\'' + t.id + '\')">Del</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const baselineRow = (
+          '<div class="trig-row is-baseline ' + (gStat.source === 'BASELINE' ? 'is-active-trig' : '') + '">' +
+            '<div class="trig-pri">DEF</div>' +
+            '<div class="trig-main">' +
+              '<div class="trig-title-line">' +
+                '<span class="trig-prog">' + esc(base.name) + '</span>' +
+                '<span class="trig-name">Fallback program when no higher-priority trigger is active</span>' +
+              '</div>' +
+              '<div class="cond-wrap"><span class="tag-chip">Always eligible (pinned bottom)</span></div>' +
+            '</div>' +
+            '<div class="trig-anti">No dwell / deadband</div>' +
+            '<div class="trig-state ' + (gStat.source === 'BASELINE' ? 'txt-nom' : 'txt-muted') + '">' + (gStat.source === 'BASELINE' ? 'ACTIVE' : 'STANDBY') + '</div>' +
+            '<div class="trig-actions"><button class="btn compact" onclick="openProgramEditor(\'' + grp.id + '\',\'' + base.id + '\')">Edit...</button></div>' +
+          '</div>'
+        );
+
+        tabContent = (
+          '<div class="section-banner">' +
+            '<div><div class="card-hdr-sm">PRIORITIZED TRIGGER STACK (FIRST MATCH WINS)</div>' +
+            '<div class="hint-line">Higher rows preempt lower rows. Active triggers hold through Minimum Dwell + Deadband to prevent chatter.</div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<button class="btn strong" onclick="openNewRule(\'' + grp.id + '\')">+ Add Trigger Rule...</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="trigger-list">' + (trigRows || '<div class="card-well txt-muted" style="text-align:center;padding:12px;">No trigger rules configured. Group holds ' + esc(base.name) + '.</div>') + baselineRow + '</div>'
+        );
+      } else if (state.detailTab === 'programs') {
+        const progRows = grp.programs.map(p => {
+          const refs = grp.triggers.filter(t => t.programId === p.id).length;
+          const isRunning = gStat.activeProgramId === p.id;
+          const chips = summarizeOverrides(p).map(txt => '<span class="tag-chip ' + (isRunning && !p.isBaseline ? 'steel' : '') + '">' + esc(txt) + '</span>').join(' ');
+          return (
+            '<div class="prog-row ' + (isRunning ? 'is-running' : '') + '">' +
+              '<div>' +
+                '<div style="font-size:11.5px;font-weight:700;color:var(--text-bright);">' + esc(p.name) + '</div>' +
+                '<div class="mono" style="font-size:9.5px;color:var(--muted);">' + (p.isBaseline ? 'Required Baseline' : ('Overrides: ' + Object.values(p.overrides).filter(Boolean).length + '/5 sections')) + '</div>' +
+              '</div>' +
+              '<div class="cond-wrap">' + chips + '</div>' +
+              '<div class="mono" style="font-size:10.5px;text-align:right;">' +
+                (isRunning ? '<span class="txt-steel">ACTIVE</span>' : ('<span class="txt-muted">' + refs + (refs === 1 ? ' trigger' : ' triggers') + '</span>')) +
+              '</div>' +
+              '<div class="trig-actions">' +
+                '<button class="btn compact" onclick="openProgramEditor(\'' + grp.id + '\',\'' + p.id + '\')">Edit Settings...</button>' +
+                '<button class="btn compact" onclick="duplicateProgram(\'' + grp.id + '\',\'' + p.id + '\')">Duplicate</button>' +
+                '<button class="btn compact danger" ' + ((p.isBaseline || refs > 0) ? 'disabled title="' + (p.isBaseline ? 'Default / Baseline program cannot be deleted.' : 'Referenced by ' + refs + ' trigger rule(s).') + '"' : '') +
+                  ' onclick="deleteProgram(\'' + grp.id + '\',\'' + p.id + '\')">Del</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        tabContent = (
+          '<div class="section-banner">' +
+            '<div><div class="card-hdr-sm">GROUP PROGRAM LIBRARY (' + grp.programs.length + ' PROGRAMS)</div>' +
+            '<div class="hint-line">Custom programs inherit Default / Baseline and override only selected sections.</div></div>' +
+            '<button class="btn strong" onclick="openNewProgram(\'' + grp.id + '\')">+ New Program...</button>' +
+          '</div>' +
+          '<div class="prog-list">' + progRows + '</div>'
+        );
+      } else {
+        const q = state.memberSearch.trim().toLowerCase();
+        const filtered = q ? units.filter(u => u.id.toLowerCase().indexOf(q) >= 0 || u.feeder.toLowerCase().indexOf(q) >= 0) : units;
+        const mRows = filtered.map((u, idx) => {
+          const outMw = (u.state === 'ONLINE' ? (sig.ratedMw * (state.fleetOverride && state.fleetOverride.postureId === 'PARK_ALL' ? 0 : 0.78)) : 0).toFixed(2);
+          const pitchStr = (gStat.activeProgramName.indexOf('Park') >= 0 ? '88.0°' : '4.2°') + ' / ' + (u.yawTwist >= 0 ? '+' : '') + u.yawTwist.toFixed(1) + 't';
+          const syncTxt = state.fleetOverride ? 'P0 SYNCED' : (idx === 2 && state.scenario === 'preempt' ? 'ACTUATING' : 'SYNCED');
+          const syncCls = syncTxt === 'ACTUATING' ? 'txt-steel' : (state.fleetOverride ? 'txt-warn' : 'txt-nom');
+          return (
+            '<tr class="clickable" ondblclick="inspectUnit(\'' + u.id + '\')">' +
+              '<td style="font-weight:700;color:var(--text-bright);">' + esc(u.id) + '</td>' +
+              '<td>' + esc(u.feeder) + '</td>' +
+              '<td class="txt-nom">' + esc(u.state) + '</td>' +
+              '<td class="' + syncCls + '">' + syncTxt + '</td>' +
+              '<td>' + outMw + ' MW</td>' +
+              '<td>' + pitchStr + '</td>' +
+              '<td class="txt-muted">' + (u.note || 'Eligible') + '</td>' +
+              '<td style="text-align:right;"><button class="btn compact" onclick="event.stopPropagation();setUnitLocal(\'' + u.id + '\')">Set Local</button></td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        tabContent = (
+          '<div class="section-banner">' +
+            '<div><div class="card-hdr-sm">ASSIGNED GROUP MEMBERS (VIRTUALIZED DATAGRID)</div>' +
+            '<div class="hint-line">Double-click any turbine row to open TurbineDetailWindow in Remote mode.</div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<input class="inp" style="width:155px;" placeholder="Search Unit / Feeder" value="' + esc(state.memberSearch) + '" oninput="state.memberSearch=this.value;render();" />' +
+              '<button class="btn clear-x" title="Clear search" onclick="state.memberSearch=\'\';render();">&times;</button>' +
+              '<span class="count-pill">Showing ' + filtered.length + ' of ' + units.length + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="max-height:320px;overflow-y:auto;">' +
+          '<table class="grid-table">' +
+            '<thead><tr>' +
+              '<th style="width:78px;">Unit ID</th>' +
+              '<th style="width:66px;">Feeder</th>' +
+              '<th style="width:82px;">State</th>' +
+              '<th style="width:94px;">Control Sync</th>' +
+              '<th style="width:80px;">Output</th>' +
+              '<th style="width:108px;">Pitch / Twist</th>' +
+              '<th>Lockout / Note</th>' +
+              '<th style="width:84px;text-align:right;">Action</th>' +
+            '</tr></thead>' +
+            '<tbody>' + mRows + '</tbody>' +
+          '</table></div>'
+        );
+      }
+
+      const manualDropdown = grp.mode === 'MANUAL'
+        ? '<select class="sel-box" onchange="setGroupManualProgram(\'' + grp.id + '\', this.value)">' +
+            grp.programs.map(p => '<option value="' + p.id + '" ' + (grp.manualProgramId === p.id ? 'selected' : '') + '>' + esc(p.name) + '</option>').join('') +
+          '</select>'
+        : '';
+
+      detailHtml = (
+        '<div class="detail-pane">' +
+          '<div class="detail-header">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span class="card-hdr">' + esc(grp.name) + '</span>' +
+                '<span class="tag-chip">' + esc(grp.id) + '</span>' +
+                '<span class="tag-chip">' + units.length + ' x ' + esc(sig.modelName) + '</span>' +
+              '</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--muted);margin-top:3px;">' + esc(sig.retrofitText) + ' | Flex ' + sig.flexMin + '%-' + sig.flexMax + '% | ' + esc(sig.reactiveLabel) + '</div>' +
+              '<div style="display:flex;align-items:center;gap:5px;margin-top:6px;">' +
+                '<button class="btn compact" onclick="openEditGroup(\'' + grp.id + '\')">Edit Group...</button>' +
+                '<button class="btn compact danger" onclick="deleteGroup(\'' + grp.id + '\')">Delete Group</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="detail-header-right">' +
+              '<div class="mode-pair">' +
+                '<span class="ctrl-mode-lbl">Group Mode:</span>' +
+                '<button class="btn compact ' + (grp.mode === 'AUTO' ? 'sel' : '') + '" onclick="setGroupMode(\'' + grp.id + '\',\'AUTO\')">AUTO</button>' +
+                '<button class="btn compact ' + (grp.mode === 'MANUAL' ? 'sel' : '') + '" onclick="setGroupMode(\'' + grp.id + '\',\'MANUAL\')">MANUAL Hold</button>' +
+              '</div>' +
+              (manualDropdown ? '<div class="mode-pair"><span class="ctrl-mode-lbl">Pinned:</span>' + manualDropdown + '</div>' : '<div class="mono" style="font-size:10px;color:var(--secondary);">Running: <strong style="color:var(--text-bright);">' + esc(gStat.activeProgramName) + '</strong></div>') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="tabs-bar">' +
+            '<button class="tab-btn ' + (state.detailTab === 'triggers' ? 'active' : '') + '" onclick="setDetailTab(\'triggers\')">Trigger Stack (' + grp.triggers.length + ')</button>' +
+            '<button class="tab-btn ' + (state.detailTab === 'programs' ? 'active' : '') + '" onclick="setDetailTab(\'programs\')">Programs (' + grp.programs.length + ')</button>' +
+            '<button class="tab-btn ' + (state.detailTab === 'members' ? 'active' : '') + '" onclick="setDetailTab(\'members\')">Members (' + units.length + ')</button>' +
+          '</div>' +
+          '<div class="tab-body" style="flex:1;">' + tabContent + '</div>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div class="surface-caption"><span><strong>View 1 of 6:</strong> Master-Detail Fleet Control Groups &amp; Program Scheduler Console (Replaces GlobalFeatheringWindow)</span><span class="mono">WP-FCG-WINDOW • 1180px Shell</span></div>' +
+      '<div class="win w-1180">' +
+        renderTitleBar('WindPark SCADA - Fleet Control Groups & Program Scheduler') +
+        renderMenuBar({
+          fileExtras: ['<button class="menu-item" onclick="openCreateGroup();closeMenus()"><span></span><span>New Control Group...</span><span class="menu-gesture">Ctrl+N</span></button>'],
+          viewExtras: [
+            '<button class="menu-item ' + (state.detailTab === 'triggers' ? 'checked' : '') + '" onclick="setDetailTab(\'triggers\');closeMenus()"><span class="radio-dot"></span><span>Trigger Stack</span><span class="menu-gesture">Ctrl+1</span></button>',
+            '<button class="menu-item ' + (state.detailTab === 'programs' ? 'checked' : '') + '" onclick="setDetailTab(\'programs\');closeMenus()"><span class="radio-dot"></span><span>Programs</span><span class="menu-gesture">Ctrl+2</span></button>',
+            '<button class="menu-item ' + (state.detailTab === 'members' ? 'checked' : '') + '" onclick="setDetailTab(\'members\');closeMenus()"><span class="radio-dot"></span><span>Members</span><span class="menu-gesture">Ctrl+3</span></button>'
+          ],
+          middle: [{
+            label: 'Fleet',
+            items: [
+              '<button class="menu-item" onclick="setView(5);closeMenus()"><span></span><span>Fleet Command Override...</span><span class="menu-gesture"></span></button>',
+              '<button class="menu-item" onclick="setView(6);closeMenus()"><span></span><span>Inspect Unit Detail...</span><span class="menu-gesture"></span></button>'
+            ]
+          }]
+        }) +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div>' +
+              '<div class="win-title">FLEET CONTROL GROUPS &amp; PROGRAM SCHEDULER</div>' +
+              '<div class="win-subtitle">48 Turbines | ' + remoteCount + ' Remote (' + state.groups.length + ' Groups) | ' + localCount + ' Local | Wind ' + state.telemetry.windMps.toFixed(1) + ' m/s | LMP $' + state.telemetry.lmpUsd.toFixed(2) + '/MWh | Ambient ' + state.telemetry.ambientC.toFixed(1) + ' °C | ' + state.telemetry.clock + '</div>' +
+            '</div>' +
+            renderStatusBar('two-line', topTone, topBadge, topL1, topL2) +
+          '</div>' +
+          fcStrip +
+          '<div class="master-detail">' +
+            '<div class="group-rail">' +
+              '<div class="section-banner" style="padding:6px 8px;">' +
+                '<span class="card-hdr-sm">CONTROL GROUPS</span>' +
+                '<button class="btn compact strong" onclick="openCreateGroup()">+ New Group...</button>' +
+              '</div>' +
+              '<div class="group-rail-list">' + railRows + localRow + '</div>' +
+            '</div>' +
+            detailHtml +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          renderStatusBar('compact', state.receiptTone, 'RECEIPT', state.lastReceipt) +
+          '<div class="win-footer-right"><button class="btn caps" onclick="setReceipt(\'Console remains open in mockup review mode.\', \'nominal\')">CLOSE</button></div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 2: GROUP PROGRAM EDITOR (BASELINE + SPARSE OVERRIDES)
+     ========================================================================= */
+  function renderView2() {
+    const ed = state.editor;
+    const grp = getGroup(ed.groupId) || state.groups[0];
+    const sig = SIGNATURES[ed.previewSigId];
+    const base = grp.programs.find(p => p.isBaseline) || grp.programs[0];
+    const activeOvCount = Object.values(ed.overrides).filter(Boolean).length;
+
+    const secActive = (key) => ed.isBaseline || ed.overrides[key];
+    const secVal = (key) => secActive(key) ? ed.settings[key] : (base.settings[key] || ed.settings[key]);
+
+    const secHeader = (key, title) => (
+      '<div class="sec-card-hdr">' +
+        '<span class="card-hdr-sm">' + esc(title) + '</span>' +
+        (ed.isBaseline
+          ? '<span class="tag-chip nom">BASELINE (REQUIRED)</span>'
+          : '<label class="chk-wrap"><input type="checkbox" ' + (ed.overrides[key] ? 'checked' : '') + ' onchange="toggleEdOverride(\'' + key + '\', this.checked)" /> Override Baseline</label>') +
+      '</div>'
+    );
+
+    const power = secVal('power');
+    const aero = secVal('aero');
+    const react = secVal('reactive');
+    const therm = secVal('thermal');
+    const env = secVal('env');
+    const pDis = !secActive('power');
+    const aDis = !secActive('aero');
+    const rDis = !secActive('reactive');
+    const tDis = !secActive('thermal');
+    const eDis = !secActive('env');
+
+    const ratings = [50, 60, 70, 85, 100, 105, 108, 110];
+    const ratingBtns = ratings.map(pct => {
+      const capBlocked = pct < sig.flexMin || pct > sig.flexMax;
+      const tip = capBlocked ? 'Blocked by model flexible rating range (' + sig.flexMin + '% to ' + sig.flexMax + '%).' : '';
+      return '<button class="btn compact ' + (power.ratingPct === pct ? 'sel' : '') + '" ' +
+        ((pDis || capBlocked || power.opState === 'PARKED') ? 'disabled' : '') +
+        (tip ? ' title="' + esc(tip) + '"' : '') +
+        ' onclick="setEdField(\'power\',\'ratingPct\',' + pct + ')">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>';
+    }).join('');
+
+    const yawSteps = [-15, -10, -5, 0, 5, 10, 15].map(deg =>
+      '<button class="btn compact ' + (aero.yawOffsetDeg === deg ? 'sel' : '') + '" ' + (aDis ? 'disabled' : '') +
+      ' onclick="setEdField(\'aero\',\'yawOffsetDeg\',' + deg + ')">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
+    ).join('');
+
+    const statcomCap = sig.reactive === 'STOPPED_ROTOR_STATCOM';
+
+    return (
+      '<div class="surface-caption"><span><strong>View 2 of 6:</strong> Group Program Editor (Baseline + Sparse Section Overrides, Capability-Gated)</span><span class="mono">WP-FCG-PROG-DIALOG • 920px 3-Row Shell</span></div>' +
+      '<div class="win w-920">' +
+        renderTitleBar('WindPark SCADA - Group Program Editor') +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+              '<div>' +
+                '<div class="win-title">GROUP PROGRAM EDITOR</div>' +
+                '<div class="win-subtitle">' + esc(grp.id) + ' | ' + getGroupUnits(grp.id).length + ' x ' + esc(sig.modelName) + ' | ' + esc(sig.retrofitText) + '</div>' +
+              '</div>' +
+              '<span class="tag-chip">' + (ed.isBaseline ? 'Baseline Template' : 'Sparse Override Program') + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="editor-topbar">' +
+            '<div style="display:flex;align-items:center;gap:7px;">' +
+              '<span class="ctrl-mode-lbl">Program Name:</span>' +
+              '<input class="inp" style="width:210px;" value="' + esc(ed.draftName) + '" ' + (ed.isBaseline ? 'disabled' : '') + ' oninput="state.editor.draftName=this.value" />' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+              '<span class="ctrl-mode-lbl">Mode:</span>' +
+              '<button class="btn compact ' + (!ed.isBaseline ? 'sel' : '') + '" onclick="setEdBaselineMode(false)">Custom (Sparse)</button>' +
+              '<button class="btn compact ' + (ed.isBaseline ? 'sel' : '') + '" onclick="setEdBaselineMode(true)">Default / Baseline</button>' +
+              '<span class="v-sep"></span>' +
+              '<span class="ctrl-mode-lbl">Preview Cap.:</span>' +
+              '<select class="sel-box" onchange="setEdPreviewSig(this.value)">' +
+                '<option value="V126-4.2-FULL" ' + (ed.previewSigId === 'V126-4.2-FULL' ? 'selected' : '') + '>V126-4.2 (Full Cap.)</option>' +
+                '<option value="GE30-STOCK" ' + (ed.previewSigId === 'GE30-STOCK' ? 'selected' : '') + '>GE 3.0-127 (Stock)</option>' +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="editor-scroll">' +
+            /* Card 1 */
+            '<div class="sec-card ' + (pDis ? 'inherited' : '') + '">' +
+              secHeader('power', 'OPERATING STATE & FLEXIBLE POWER RATING') +
+              '<div class="sec-card-body">' +
+                '<div class="sec-row"><span class="sec-lbl">Operating State</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (power.opState === 'ONLINE' ? 'sel' : '') + '" ' + (pDis ? 'disabled' : '') + ' onclick="setEdField(\'power\',\'opState\',\'ONLINE\')">ONLINE</button>' +
+                  '<button class="btn compact ' + (power.opState === 'PARKED' ? 'sel' : '') + '" ' + (pDis ? 'disabled' : '') + ' onclick="setEdField(\'power\',\'opState\',\'PARKED\')">PARKED</button>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Flexible Power Rating</span><div class="sec-ctrl">' + ratingBtns + '</div></div>' +
+                '<div class="cap-note">Model range: ' + sig.flexMin + '% to ' + sig.flexMax + '% rated output.' + (pDis ? ' Inherited from Default / Baseline.' : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+
+            /* Card 2 */
+            '<div class="sec-card ' + (aDis ? 'inherited' : '') + '">' +
+              secHeader('aero', 'BLADE PITCH, YAW WAKE STEERING & HIGH-WIND MODE') +
+              '<div class="sec-card-body">' +
+                '<div class="sec-row"><span class="sec-lbl">Pitch / Feather Algorithm</span><div class="sec-ctrl">' +
+                  '<select class="sel-box" style="width:240px;" ' + (aDis ? 'disabled' : '') + ' onchange="setEdField(\'aero\',\'pitchAlgo\',this.value)">' +
+                    PITCH_ALGOS.map(p => '<option value="' + p.id + '" ' + (aero.pitchAlgo === p.id ? 'selected' : '') + '>' + esc(p.label) + '</option>').join('') +
+                  '</select>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Yaw Wake-Steering Offset</span><div class="sec-ctrl">' + yawSteps + '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">High-Wind Mode</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (aero.highWindMode === 'STANDARD_CUTOUT' ? 'sel' : '') + '" ' + (aDis ? 'disabled' : '') + ' onclick="setEdField(\'aero\',\'highWindMode\',\'STANDARD_CUTOUT\')">Standard Cut-Out</button>' +
+                  '<button class="btn compact ' + (aero.highWindMode === 'HIGH_WIND_RIDE_THROUGH' ? 'sel' : '') + '" ' + ((aDis || !sig.hwrt) ? 'disabled' : '') +
+                    (!sig.hwrt ? ' title="Not equipped on ' + esc(sig.modelName) + ' (requires HWRT_CONTROL_PACK)."' : '') +
+                    ' onclick="setEdField(\'aero\',\'highWindMode\',\'HIGH_WIND_RIDE_THROUGH\')">High-Wind Ride-Through</button>' +
+                '</div></div>' +
+                '<div class="cap-note">' + (sig.hwrt ? ('HWRT envelope: ' + sig.hwrtRamp.toFixed(1) + ' to ' + sig.hwrtCutout.toFixed(1) + ' m/s.') : 'HWRT unavailable on this group signature.') + (aDis ? ' Inherited from Default / Baseline.' : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+
+            /* Card 3 */
+            '<div class="sec-card ' + (rDis ? 'inherited' : '') + '">' +
+              secHeader('reactive', 'REACTIVE POWER & STATCOM') +
+              '<div class="sec-card-body">' +
+                '<div class="sec-row"><span class="sec-lbl">Reactive Regulation Mode</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (react.mode === 'UNITY_PF' ? 'sel' : '') + '" ' + (rDis ? 'disabled' : '') + ' onclick="setEdField(\'reactive\',\'mode\',\'UNITY_PF\')">Unity PF</button>' +
+                  '<button class="btn compact ' + (react.mode === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (rDis ? 'disabled' : '') + ' onclick="setEdField(\'reactive\',\'mode\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button>' +
+                  '<button class="btn compact ' + (react.mode === 'MANUAL_MVAR' ? 'sel' : '') + '" ' + (rDis ? 'disabled' : '') + ' onclick="setEdField(\'reactive\',\'mode\',\'MANUAL_MVAR\')">Manual MVAr</button>' +
+                  '<button class="btn compact ' + (react.mode === 'STOPPED_ROTOR_STATCOM' ? 'sel' : '') + '" ' + ((rDis || !statcomCap) ? 'disabled' : '') +
+                    (!statcomCap ? ' title="Stopped-rotor STATCOM unavailable on this signature (requires STATCOM_REACTIVE_KIT)."' : '') +
+                    ' onclick="setEdField(\'reactive\',\'mode\',\'STOPPED_ROTOR_STATCOM\')">STATCOM</button>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Manual MVAr Setpoint</span><div class="sec-ctrl">' +
+                  '<input class="inp" style="width:92px;" type="number" step="0.1" min="-' + sig.maxMvar + '" max="' + sig.maxMvar + '" value="' + Number(react.targetMvar).toFixed(1) + '" ' +
+                    ((rDis || react.mode !== 'MANUAL_MVAR') ? 'disabled' : '') +
+                    ' oninput="setEdField(\'reactive\',\'targetMvar\', parseFloat(this.value)||0)" />' +
+                  '<span class="mono" style="font-size:10px;color:var(--muted);">Range: -' + sig.maxMvar.toFixed(1) + ' to +' + sig.maxMvar.toFixed(1) + ' MVAr</span>' +
+                '</div></div>' +
+              '</div>' +
+            '</div>' +
+
+            /* Card 4 */
+            '<div class="sec-card ' + (tDis ? 'inherited' : '') + '">' +
+              secHeader('thermal', 'THERMAL, ANTI-ICING & NACELLE HVAC') +
+              '<div class="sec-card-body">' +
+                '<div class="sec-row"><span class="sec-lbl">Blade Heaters</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (therm.bladeHeater === 'AUTO' ? 'sel' : '') + '" ' + ((tDis || !sig.bladeHeaters) ? 'disabled' : '') + ' onclick="setEdField(\'thermal\',\'bladeHeater\',\'AUTO\')">Auto</button>' +
+                  '<button class="btn compact ' + (therm.bladeHeater === 'MANUAL_ON' ? 'sel' : '') + '" ' + ((tDis || !sig.bladeHeaters) ? 'disabled' : '') + ' onclick="setEdField(\'thermal\',\'bladeHeater\',\'MANUAL_ON\')">Force On (' + sig.heaterKw + ' kW/u)</button>' +
+                  '<button class="btn compact ' + (therm.bladeHeater === 'OFF' ? 'sel' : '') + '" ' + ((tDis || !sig.bladeHeaters) ? 'disabled' : '') + ' onclick="setEdField(\'thermal\',\'bladeHeater\',\'OFF\')">Off</button>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Intake Damper</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (therm.hvacDamper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (tDis ? 'disabled' : '') + ' onclick="setEdField(\'thermal\',\'hvacDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
+                  '<button class="btn compact ' + (therm.hvacDamper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (tDis ? 'disabled' : '') + ' onclick="setEdField(\'thermal\',\'hvacDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Active Chiller</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (therm.activeChiller === 'AUTO' ? 'sel' : '') + '" ' + ((tDis || !sig.activeChiller) ? 'disabled' : '') +
+                    (!sig.activeChiller ? ' title="Not equipped on ' + esc(sig.modelName) + ' (forced-air cooling only)."' : '') +
+                    ' onclick="setEdField(\'thermal\',\'activeChiller\',\'AUTO\')">Auto</button>' +
+                  '<button class="btn compact ' + (therm.activeChiller === 'ECO_OFF' ? 'sel' : '') + '" ' + ((tDis || !sig.activeChiller) ? 'disabled' : '') +
+                    (!sig.activeChiller ? ' title="Not equipped on ' + esc(sig.modelName) + ' (forced-air cooling only)."' : '') +
+                    ' onclick="setEdField(\'thermal\',\'activeChiller\',\'ECO_OFF\')">Eco-Off</button>' +
+                  (!sig.activeChiller ? '<span class="mono" style="font-size:10px;color:var(--muted);margin-left:6px;">Forced-air only (no active chiller)</span>' : '') +
+                '</div></div>' +
+              '</div>' +
+            '</div>' +
+
+            /* Card 5 */
+            '<div class="sec-card ' + (eDis ? 'inherited' : '') + '">' +
+              secHeader('env', 'ACOUSTIC & ENVIRONMENTAL COMPLIANCE (HARMONIZED)') +
+              '<div class="sec-card-body">' +
+                '<div class="sec-row"><span class="sec-lbl">Acoustic Mode</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (env.acousticMode === 'STANDARD' ? 'sel' : '') + '" ' + (eDis ? 'disabled' : '') + ' onclick="setEdField(\'env\',\'acousticMode\',\'STANDARD\')">Standard</button>' +
+                  '<button class="btn compact ' + (env.acousticMode === 'LOW_NOISE' ? 'sel' : '') + '" ' + (eDis ? 'disabled' : '') + ' onclick="setEdField(\'env\',\'acousticMode\',\'LOW_NOISE\')">Low-Noise (Tip-Turbulence Suppression)</button>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Shadow Flicker Curtailment</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (env.shadowFlicker === 'AUTO' ? 'sel' : '') + '" ' + (eDis ? 'disabled' : '') + ' onclick="setEdField(\'env\',\'shadowFlicker\',\'AUTO\')">Auto</button>' +
+                  '<button class="btn compact ' + (env.shadowFlicker === 'OFF' ? 'sel' : '') + '" ' + (eDis ? 'disabled' : '') + ' onclick="setEdField(\'env\',\'shadowFlicker\',\'OFF\')">Off</button>' +
+                '</div></div>' +
+                '<div class="sec-row"><span class="sec-lbl">Wildlife / Bat Curtailment</span><div class="sec-ctrl">' +
+                  '<button class="btn compact ' + (env.wildlifeBat === 'AUTO_SMART' ? 'sel' : '') + '" ' + (eDis ? 'disabled' : '') + ' onclick="setEdField(\'env\',\'wildlifeBat\',\'AUTO_SMART\')">Auto Smart</button>' +
+                  '<button class="btn compact ' + (env.wildlifeBat === 'OFF' ? 'sel' : '') + '" ' + (eDis ? 'disabled' : '') + ' onclick="setEdField(\'env\',\'wildlifeBat\',\'OFF\')">Off</button>' +
+                '</div></div>' +
+                '<div class="cap-note">Single harmonized acoustic control (BL-160). Applies identically to all group members.</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<div class="mono" style="font-size:10.5px;color:var(--secondary);">' +
+            (ed.isBaseline ? 'Baseline program: all 5 sections required.' : ('Overrides active: ' + activeOvCount + ' of 5 sections')) +
+            ' | Target group: ' + esc(grp.id) + ' (' + getGroupUnits(grp.id).length + ' units)' +
+          '</div>' +
+          '<div class="win-footer-right">' +
+            '<button class="btn caps" onclick="setView(1)">CANCEL</button>' +
+            '<button class="btn proceed" onclick="saveProgramEditor()">PROCEED</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 3: TRIGGER RULE BUILDER DIALOG
+     ========================================================================= */
+  function renderView3() {
+    const rd = state.ruleDraft;
+    const grp = getGroup(rd.groupId) || state.groups[0];
+
+    const condRows = rd.conditions.map((c, idx) => {
+      const met = evalCondition(c, state.telemetry, false);
+      let editorCols = '';
+      if (c.type === 'TIME') {
+        const wrap = isOvernightWindow(c.start, c.end);
+        editorCols =
+          '<span class="mono txt-muted" style="font-size:10px;text-align:center;">WINDOW</span>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+            '<input class="inp" type="time" value="' + esc(c.start) + '" onchange="updateCond(' + idx + ',\'start\',this.value)" />' +
+            '<span class="txt-muted">to</span>' +
+            '<input class="inp" type="time" value="' + esc(c.end) + '" onchange="updateCond(' + idx + ',\'end\',this.value)" />' +
+            (wrap ? '<span class="tag-chip steel">Overnight wrap</span>' : '') +
+          '</div>';
+      } else if (c.type === 'HAZARD') {
+        editorCols =
+          '<span class="mono txt-muted" style="font-size:10px;text-align:center;">ACTIVE</span>' +
+          '<select class="sel-box" onchange="updateCond(' + idx + ',\'value\',this.value)">' +
+            HAZARDS.map(h => '<option value="' + h.id + '" ' + (c.value === h.id ? 'selected' : '') + '>' + esc(h.label) + '</option>').join('') +
+          '</select>';
+      } else {
+        const unit = c.type === 'WIND' ? 'm/s' : (c.type === 'LMP' ? '$/MWh' : '°C');
+        editorCols =
+          '<select class="sel-box" onchange="updateCond(' + idx + ',\'op\',this.value)">' +
+            '<option value=">=" ' + (c.op === '>=' ? 'selected' : '') + '>&gt;=</option>' +
+            '<option value="<=" ' + (c.op === '<=' ? 'selected' : '') + '>&lt;=</option>' +
+          '</select>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<input class="inp" style="width:92px;" type="number" step="0.5" value="' + esc(c.value) + '" oninput="updateCond(' + idx + ',\'value\',parseFloat(this.value)||0)" />' +
+            '<span class="mono txt-muted" style="font-size:10.5px;">' + unit + '</span>' +
+          '</div>';
+      }
+      return (
+        '<div class="cond-row">' +
+          '<select class="sel-box" onchange="changeCondType(' + idx + ',this.value)">' +
+            '<option value="WIND" ' + (c.type === 'WIND' ? 'selected' : '') + '>Wind Speed</option>' +
+            '<option value="LMP" ' + (c.type === 'LMP' ? 'selected' : '') + '>Spot Price (LMP)</option>' +
+            '<option value="AMBIENT" ' + (c.type === 'AMBIENT' ? 'selected' : '') + '>Ambient Temp.</option>' +
+            '<option value="TIME" ' + (c.type === 'TIME' ? 'selected' : '') + '>Time of Day</option>' +
+            '<option value="HAZARD" ' + (c.type === 'HAZARD' ? 'selected' : '') + '>Site Hazard</option>' +
+          '</select>' +
+          editorCols +
+          '<span class="mono ' + (met ? 'txt-steel' : 'txt-muted') + '" style="font-size:10px;font-weight:700;text-align:right;">' + (met ? 'MET' : 'NOT MET') + '</span>' +
+          '<button class="btn clear-x" ' + (rd.conditions.length <= 1 ? 'disabled' : '') + ' onclick="removeCond(' + idx + ')">&times;</button>' +
+        '</div>'
+      );
+    }).join('');
+
+    const analogConds = rd.conditions.filter(c => c.type === 'WIND' || c.type === 'LMP' || c.type === 'AMBIENT');
+    const dbInputs = analogConds.map(c => {
+      const idx = rd.conditions.indexOf(c);
+      const lbl = c.type === 'WIND' ? 'Wind Deadband (m/s)' : (c.type === 'LMP' ? 'LMP Deadband ($/MWh)' : 'Temp Deadband (°C)');
+      return (
+        '<div class="form-field">' +
+          '<label>' + lbl + '</label>' +
+          '<input class="inp" type="number" step="0.5" min="0" value="' + esc(c.deadband || 0) + '" oninput="updateCond(' + idx + ',\'deadband\',Math.max(0,parseFloat(this.value)||0))" />' +
+        '</div>'
+      );
+    }).join('');
+
+    const previewLines = rd.conditions.map(c => {
+      if (c.type === 'TIME') return 'Time window: ' + c.start + ' to ' + c.end + (isOvernightWindow(c.start, c.end) ? ' (wraps past midnight).' : '.');
+      if (c.type === 'HAZARD') return 'Site hazard active: ' + (HAZARDS.find(h => h.id === c.value) || { label: c.value }).label + '.';
+      const db = Number(c.deadband) || 0;
+      const v = Number(c.value) || 0;
+      const unit = c.type === 'WIND' ? ' m/s' : (c.type === 'LMP' ? ' $/MWh' : ' °C');
+      const clr = c.op === '>=' ? (v - db).toFixed(1) : (v + db).toFixed(1);
+      const clrOp = c.op === '>=' ? '<' : '>';
+      const niceName = c.type === 'WIND' ? 'Wind' : (c.type === 'LMP' ? 'LMP' : 'Ambient');
+      return 'Triggers when ' + formatCondition(c) + '. Clears after ' + rd.dwellMin + ' min dwell and when ' + niceName + ' ' + clrOp + ' ' + clr + unit + '.';
+    }).join(' ');
+
+    return (
+      '<div class="surface-caption"><span><strong>View 3 of 6:</strong> Trigger Rule Builder (AND Conditions, Overnight Time Wrap, Dwell &amp; Deadband)</span><span class="mono">WP-FCG-RULE-DIALOG • 780px 3-Row Shell</span></div>' +
+      '<div class="win w-780">' +
+        renderTitleBar('WindPark SCADA - Trigger Rule Builder') +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div class="win-title">TRIGGER RULE BUILDER</div>' +
+            '<div class="win-subtitle">' + esc(grp.id) + ' | ' + esc(grp.name) + ' | Live Telemetry: Wind ' + state.telemetry.windMps.toFixed(1) + ' m/s | LMP $' + state.telemetry.lmpUsd.toFixed(2) + ' | ' + state.telemetry.clock + '</div>' +
+          '</div>' +
+
+          '<div class="sec-card">' +
+            '<div class="sec-card-hdr"><span class="card-hdr-sm">RULE IDENTITY &amp; TARGET PROGRAM</span></div>' +
+            '<div class="form-grid-2" style="margin-bottom:8px;">' +
+              '<div class="form-field"><label>Rule Name</label><input class="inp" value="' + esc(rd.name) + '" oninput="state.ruleDraft.name=this.value" /></div>' +
+              '<div class="form-field"><label>Target Program</label>' +
+                '<select class="sel-box" onchange="state.ruleDraft.programId=this.value">' +
+                  grp.programs.map(p => '<option value="' + p.id + '" ' + (rd.programId === p.id ? 'selected' : '') + '>' + esc(p.name) + '</option>').join('') +
+                '</select>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sec-row">' +
+              '<div style="display:flex;align-items:center;gap:6px;">' +
+                '<span class="ctrl-mode-lbl">Priority:</span>' +
+                '<select class="sel-box" style="width:74px;" onchange="state.ruleDraft.priority=parseInt(this.value,10)">' +
+                  [1,2,3,4,5].map(n => '<option value="' + n + '" ' + (rd.priority === n ? 'selected' : '') + '>P' + n + '</option>').join('') +
+                '</select>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:4px;">' +
+                '<span class="ctrl-mode-lbl">Rule Status:</span>' +
+                '<button class="btn compact ' + (rd.enabled ? 'sel' : '') + '" onclick="state.ruleDraft.enabled=true;render()">ENABLE</button>' +
+                '<button class="btn compact ' + (!rd.enabled ? 'sel' : '') + '" onclick="state.ruleDraft.enabled=false;render()">DISABLE</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="sec-card">' +
+            '<div class="sec-card-hdr">' +
+              '<span class="card-hdr-sm">TRIGGER CONDITIONS (ALL MUST MATCH - AND LOGIC)</span>' +
+              '<button class="btn compact" onclick="addCond()">+ Add Condition</button>' +
+            '</div>' +
+            condRows +
+          '</div>' +
+
+          '<div class="sec-card">' +
+            '<div class="sec-card-hdr"><span class="card-hdr-sm">ANTI-BOUNCING (DWELL &amp; HYSTERESIS)</span></div>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">' +
+              '<div class="form-field"><label>Minimum Dwell (min)</label><input class="inp" type="number" min="0" max="240" value="' + esc(rd.dwellMin) + '" oninput="state.ruleDraft.dwellMin=Math.max(0,parseInt(this.value,10)||0);renderKeepScroll()" /></div>' +
+              dbInputs +
+            '</div>' +
+            '<div class="card-well mono" style="font-size:10.5px;color:var(--secondary);">' +
+              '<strong style="color:var(--header-text);">Evaluation behavior:</strong> ' + esc(previewLines) +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<div class="mono" style="font-size:10.5px;color:var(--secondary);">' + rd.conditions.length + ' condition(s) | ' + (rd.enabled ? 'Armed at P' + rd.priority : 'Disabled') + '</div>' +
+          '<div class="win-footer-right">' +
+            '<button class="btn caps" onclick="setView(1)">CANCEL</button>' +
+            '<button class="btn proceed" onclick="saveRuleDraft()">PROCEED</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 4: CREATE / EDIT CONTROL GROUP & MEMBER ASSIGNMENT
+     ========================================================================= */
+  function renderView4() {
+    const gd = state.groupDraft;
+    const sig = SIGNATURES[gd.sigId];
+    const matching = state.fleetUnits.filter(u => u.sigId === gd.sigId);
+    const listUnits = gd.showMismatched ? state.fleetUnits : matching;
+
+    const rows = listUnits.map(u => {
+      const us = SIGNATURES[u.sigId];
+      const matches = u.sigId === gd.sigId;
+      const locked = u.loto || u.estop;
+      const disabled = !matches || locked;
+      const checked = gd.selectedIds.has(u.id) && !disabled;
+      let eligTxt = 'Eligible', eligCls = 'txt-nom';
+      if (!matches) { eligTxt = 'Signature mismatch (' + us.shortLabel + ')'; eligCls = 'txt-warn'; }
+      else if (u.loto) { eligTxt = 'In LOTO isolation. Remains Local until cleared.'; eligCls = 'txt-loto'; }
+      else if (u.estop) { eligTxt = 'Unit E-Stop lockout. Remains Local until re-armed.'; eligCls = 'txt-crit'; }
+      else if (u.groupId && u.groupId !== gd.editingGroupId) { eligTxt = 'Reassign from ' + u.groupId; eligCls = 'txt-sec'; }
+      return (
+        '<tr class="' + (disabled ? 'disabled-row' : '') + '">' +
+          '<td style="text-align:center;"><input type="checkbox" style="accent-color:var(--steel);" ' + (checked ? 'checked' : '') + ' ' + (disabled ? 'disabled' : '') + ' onchange="toggleGroupMember(\'' + u.id + '\', this.checked)" /></td>' +
+          '<td style="font-weight:700;">' + esc(u.id) + '</td>' +
+          '<td>' + esc(u.feeder) + '</td>' +
+          '<td>' + esc(u.groupId || 'Local') + '</td>' +
+          '<td>' + esc(u.state) + '</td>' +
+          '<td class="' + eligCls + '">' + esc(eligTxt) + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    const eligibleCount = matching.filter(u => !u.loto && !u.estop).length;
+    const selectedCount = Array.from(gd.selectedIds).filter(id => {
+      const u = getUnit(id);
+      return u && u.sigId === gd.sigId && !u.loto && !u.estop;
+    }).length;
+
+    return (
+      '<div class="surface-caption"><span><strong>View 4 of 6:</strong> Create / Edit Control Group (Homogeneous Model + Retrofit Signature Lock)</span><span class="mono">WP-FCG-GROUP-DIALOG • 840px 3-Row Shell</span></div>' +
+      '<div class="win w-840">' +
+        renderTitleBar('WindPark SCADA - Create / Edit Control Group') +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div class="win-title">' + (gd.editingGroupId ? 'EDIT CONTROL GROUP' : 'CREATE CONTROL GROUP') + '</div>' +
+            '<div class="win-subtitle">Every group is locked to a single (Model + capability-affecting Installed Retrofits) signature.</div>' +
+          '</div>' +
+
+          '<div class="sec-card">' +
+            '<div class="sec-card-hdr"><span class="card-hdr-sm">GROUP IDENTITY &amp; CAPABILITY SIGNATURE</span></div>' +
+            '<div class="form-grid-2" style="margin-bottom:7px;">' +
+              '<div class="form-field"><label>Group Name</label><input class="inp" value="' + esc(gd.name) + '" oninput="state.groupDraft.name=this.value" /></div>' +
+              '<div class="form-field"><label>Canonical Signature</label>' +
+                '<select class="sel-box" ' + (gd.editingGroupId ? 'disabled' : '') + ' onchange="changeGroupDraftSig(this.value)">' +
+                  Object.values(SIGNATURES).map(s => {
+                    const cnt = state.fleetUnits.filter(u => u.sigId === s.id).length;
+                    return '<option value="' + s.id + '" ' + (gd.sigId === s.id ? 'selected' : '') + '>' + esc(s.label) + ' (' + cnt + ' units)</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+            '</div>' +
+            '<div class="card-well mono" style="font-size:10.5px;display:flex;gap:14px;flex-wrap:wrap;color:var(--secondary);">' +
+              '<span><strong style="color:var(--text);">Flex:</strong> ' + sig.flexMin + '%-' + sig.flexMax + '%</span>' +
+              '<span><strong style="color:var(--text);">HWRT:</strong> ' + (sig.hwrt ? 'Yes' : 'No') + '</span>' +
+              '<span><strong style="color:var(--text);">Reactive:</strong> ' + esc(sig.reactiveLabel) + '</span>' +
+              '<span><strong style="color:var(--text);">Heaters:</strong> ' + (sig.bladeHeaters ? 'Yes' : 'No') + '</span>' +
+              '<span><strong style="color:var(--text);">Active Chiller:</strong> ' + (sig.activeChiller ? 'Yes' : 'No') + '</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card" style="padding:0;">' +
+            '<div class="section-banner">' +
+              '<div><div class="card-hdr-sm">MEMBER ASSIGNMENT</div>' +
+              '<div class="hint-line">Locked-out units (LOTO / E-Stop) remain Local until cleared.</div></div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<label class="chk-wrap"><input type="checkbox" ' + (gd.showMismatched ? 'checked' : '') + ' onchange="state.groupDraft.showMismatched=this.checked;render()" /> Show Mismatched Units</label>' +
+                '<button class="btn compact" onclick="selectAllMatching(true)">Select All Eligible</button>' +
+                '<button class="btn compact" onclick="selectAllMatching(false)">Clear</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="max-height:300px;overflow-y:auto;">' +
+              '<table class="grid-table">' +
+                '<thead><tr>' +
+                  '<th style="width:34px;text-align:center;">Use</th>' +
+                  '<th style="width:76px;">Unit ID</th>' +
+                  '<th style="width:66px;">Feeder</th>' +
+                  '<th style="width:118px;">Current Mode</th>' +
+                  '<th style="width:114px;">State</th>' +
+                  '<th>Eligibility / Lockout</th>' +
+                '</tr></thead>' +
+                '<tbody>' + rows + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<div class="mono" style="font-size:10.5px;color:var(--secondary);">' + selectedCount + ' of ' + eligibleCount + ' eligible matching units selected</div>' +
+          '<div class="win-footer-right">' +
+            '<button class="btn caps" onclick="setView(1)">CANCEL</button>' +
+            '<button class="btn proceed" onclick="saveGroupDraft()">PROCEED</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 5: FLEET COMMAND OVERRIDE (PRIORITY #0) WORKSPACE + CONFIRM DIALOG
+     ========================================================================= */
+  function renderPostureConfirmDialog(postureId, deratePct, onCancelJs, onProceedJs) {
+    const posture = FLEET_POSTURES.find(p => p.id === postureId) || FLEET_POSTURES[0];
+    const breakdown = computePostureBreakdown(postureId, deratePct);
+    const kvRows = breakdown.map(b =>
+      '<div class="kv-pair" style="flex-direction:column;gap:1px;">' +
+        '<div style="display:flex;justify-content:space-between;"><span class="kv-k">' + esc(b.label) + '</span><span class="kv-v">' + b.count + ' units</span></div>' +
+        (b.detail ? '<div style="font-size:9.5px;color:var(--muted);">' + esc(b.detail) + '</div>' : '') +
+      '</div>'
+    ).join('');
+    return (
+      '<div class="win w-580">' +
+        renderTitleBar('WindPark SCADA - Confirm Fleet Command Override') +
+        '<div class="win-body-shell">' +
+          '<div class="win-hdr-card">' +
+            '<div class="win-title">CONFIRM FLEET COMMAND OVERRIDE</div>' +
+            '<div class="win-subtitle">Priority #0 Posture: ' + esc(posture.label) + (postureId === 'DERATE_BOOST' ? (' (' + deratePct + '%)') : '') + '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div style="font-size:11.5px;color:var(--text);margin-bottom:8px;">' +
+              (postureId === 'UNTWIST'
+                ? 'One-shot command queues down-tower cable untwist on eligible twisted turbines. Does not suspend Control Group programs.'
+                : 'Priority #0 override suspends all Control Group AUTO and MANUAL programs until released via Resume Auto Programs.') +
+            '</div>' +
+            '<div class="card-well">' + kvRows + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<div class="mono" style="font-size:10px;color:var(--muted);">Lockout-safe reconciliation</div>' +
+          '<div class="win-footer-right">' +
+            '<button class="btn caps" onclick="' + onCancelJs + '">CANCEL</button>' +
+            '<button class="btn proceed" onclick="' + onProceedJs + '">PROCEED</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderView5() {
+    const pd = state.postureDraft;
+    const postureCards = FLEET_POSTURES.map(p =>
+      '<button class="posture-card ' + (pd.postureId === p.id ? 'sel' : '') + '" onclick="state.postureDraft.postureId=\'' + p.id + '\';render()">' +
+        '<div class="posture-card-title">' + esc(p.label) + '</div>' +
+        '<div class="posture-card-desc">' + esc(p.desc) + '</div>' +
+      '</button>'
+    ).join('');
+
+    const derateRow = pd.postureId === 'DERATE_BOOST'
+      ? '<div class="card-well" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+          '<span class="ctrl-mode-lbl">Target Limit:</span>' +
+          [50, 70, 85, 100, 105, 110].map(pct =>
+            '<button class="btn compact ' + (pd.deratePct === pct ? 'sel' : '') + '" onclick="state.postureDraft.deratePct=' + pct + ';render()">' + pct + '%</button>'
+          ).join('') +
+        '</div>'
+      : '';
+
+    const reconTone = state.fleetOverride ? 'warn' : 'nominal';
+    const reconBadge = state.fleetOverride ? 'P0 ACTIVE' : 'P0 IDLE';
+    const reconL1 = state.fleetOverride
+      ? ('Active: ' + state.fleetOverride.label + '. 44 Synced | 2 Actuating | 2 Locked-Out Skipped.')
+      : 'No Fleet Command override active. Control Group AUTO/MANUAL schedulers hold authority.';
+    const reconL2 = state.fleetOverride
+      ? 'Skipped: TUR-004 (LOTO ON), TUR-019 (Unit E-Stop). Eligible units reconcile automatically once cleared.'
+      : 'Select a posture and click PROCEED to inspect Priority #0 engagement.';
+
+    return (
+      '<div class="surface-caption" style="max-width:1240px;"><span><strong>View 5 of 6:</strong> Fleet Command Override (Priority #0) Posture Selector, Confirmation Modal &amp; Reconciliation Monitor</span><span class="mono">WP-FCG-OVERRIDE • 1240px Workspace</span></div>' +
+      '<div class="fc-grid">' +
+        '<div class="win">' +
+          renderTitleBar('WindPark SCADA - Fleet Command Override Workspace') +
+          '<div class="win-body-shell">' +
+            '<div class="win-hdr-card">' +
+              '<div class="win-title">FLEET COMMAND OVERRIDE (PRIORITY #0)</div>' +
+              '<div class="win-subtitle">Non-emergency fleet-wide postures. Capability-clamped per turbine model; respects LOTO and E-Stop lockouts.</div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:7px;">SELECT POSTURE</div>' +
+              '<div class="posture-list">' + postureCards + '</div>' +
+              derateRow +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:6px;">ACTIVE PRIORITY #0 RECONCILIATION MONITOR</div>' +
+              renderStatusBar('two-line', reconTone, reconBadge, reconL1, reconL2) +
+              '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">' +
+                '<button class="btn strong ' + (state.pulseBtnId === 'resume-auto' ? 'executing' : '') + '" ' + (state.fleetOverride ? '' : 'disabled') + ' onclick="resumeAutoPrograms()">Resume Auto Programs</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        renderPostureConfirmDialog(
+          pd.postureId,
+          pd.deratePct,
+          'setView(1)',
+          'applyFleetPosture(\'' + pd.postureId + '\',' + pd.deratePct + ',true)'
+        ) +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     VIEW 6: TURBINEDETAILWINDOW (ROW 1 CONTROL MODE + REMOTE LOCKOUTS)
+     ========================================================================= */
+  function renderView6() {
+    const u = getUnit(state.tdet.unitId);
+    const sig = SIGNATURES[u.sigId];
+    const grp = u.groupId ? getGroup(u.groupId) : null;
+    const isRemote = !!grp;
+    const gStat = grp ? evaluateGroupStatus(grp) : null;
+    const prog = (grp && gStat.activeProgramId) ? grp.programs.find(p => p.id === gStat.activeProgramId) : null;
+    const eff = grp ? resolveEffectiveSettings(grp, prog) : defaultBaselineSettings(u.sigId);
+    const lockTip = isRemote
+      ? ('Controlled by group ' + grp.id + ' (' + (state.fleetOverride ? ('P0: ' + state.fleetOverride.label) : (grp.mode + ': ' + gStat.activeProgramName)) + '). Switch Control Mode to Local to edit.')
+      : '';
+    const isP0 = !!state.fleetOverride && isRemote;
+    const remoteDis = isRemote || u.loto || u.estop;
+    const ctrlModeTag = isRemote
+      ? (isP0 ? ('P0: ' + state.fleetOverride.label) : (grp.mode + ': ' + gStat.activeProgramName))
+      : (u.localReason || 'Manual Local');
+
+    // Status bar text (single canonical 48px TwoLineBanner)
+    let stTone = 'nominal', stBadge = 'ONLINE', stL1 = 'Unit online. ' + sig.ratedMw.toFixed(1) + ' MW rated. Grid synchronized.', stL2 = '';
+    if (u.estop) {
+      stTone = 'crit'; stBadge = 'E-STOP LOCKOUT';
+      stL1 = u.id + ': Unit Emergency Stop engaged. Rotor stopped and safety chain open.';
+      stL2 = 'Control Mode auto-reverted to Local. Re-arm via SYS ARM after inspection.';
+    } else if (u.loto) {
+      stTone = 'loto'; stBadge = 'LOTO ON';
+      stL1 = u.id + ': Lock-Out / Tag-Out isolation engaged. Unit parked and isolated.';
+      stL2 = 'Control Mode auto-reverted to Local. Remote programs do not command this unit.';
+    } else if (isP0) {
+      stTone = 'warn'; stBadge = 'P0 OVERRIDE';
+      stL1 = u.id + ': Remote setpoint controlled by Fleet Command (' + state.fleetOverride.label + ').';
+      stL2 = 'Local program-driven controls locked read-only. Safety & maintenance controls remain operable.';
+    } else if (isRemote) {
+      stTone = 'steel'; stBadge = 'REMOTE AUTO';
+      stL1 = u.id + ': Remote control via ' + grp.id + ' (' + grp.mode + ': ' + gStat.activeProgramName + ').';
+      stL2 = 'Program-driven setpoints locked read-only. LOTO, E-Stop, Reboot PLC, and Yaw Untwist remain operable.';
+    } else if (u.localReason === 'Retrofit Mismatch') {
+      stTone = 'warn'; stBadge = 'LOCAL MISMATCH';
+      stL1 = u.id + ': Local control active. Auto-reverted after retrofit changed capability signature.';
+      stL2 = 'Installed STATCOM_REACTIVE_KIT no longer matches prior group GRP-EAST-30S.';
+    } else {
+      stTone = 'nominal'; stBadge = 'LOCAL MODE';
+      stL1 = u.id + ': Local control active. All unit-level setpoints editable.';
+      stL2 = 'Model: ' + sig.modelName + ' | Feeder: ' + u.feeder + ' | ' + sig.reactiveLabel;
+    }
+
+    const matchingGroups = state.groups.filter(g => g.sigId === u.sigId);
+    const controlModeOptions = [
+      '<option value="" ' + (!u.groupId ? 'selected' : '') + '>Local</option>'
+    ].concat(matchingGroups.map(g =>
+      '<option value="' + g.id + '" ' + (u.groupId === g.id ? 'selected' : '') + '>' + esc(g.id + ' (' + g.name + ')') + '</option>'
+    )).join('');
+
+    const navButtons = ['TUR-001', 'TUR-004', 'TUR-019', 'TUR-031', 'TUR-048'].map(id => {
+      const uu = getUnit(id);
+      const lbl = id === 'TUR-001' ? (uu.groupId ? 'TUR-001 (Remote)' : 'TUR-001 (Local)')
+        : id === 'TUR-004' ? 'TUR-004 (LOTO Revert)'
+        : id === 'TUR-019' ? 'TUR-019 (E-Stop Revert)'
+        : id === 'TUR-031' ? 'TUR-031 (Retrofit Mismatch)'
+        : 'TUR-048 (Local)';
+      return '<button class="mock-btn ' + (u.id === id ? 'active' : '') + '" onclick="state.tdet.unitId=\'' + id + '\';render()">' + lbl + '</button>';
+    }).join('');
+
+    // Tab body
+    let tabHtml = '';
+    const lockNote = isRemote
+      ? '<div class="remote-banner-note">REMOTE LOCKOUT ACTIVE: Program-driven controls below reflect <strong>' + esc(ctrlModeTag) + '</strong>. Safety controls (E-Stop, SYS ARM, LOTO, Reboot PLC, Yaw Untwist) remain operable.</div>'
+      : '';
+
+    if (state.tdet.tab === 'dynamics') {
+      tabHtml = (
+        '<div class="tdet-tab-content">' +
+          lockNote +
+          '<div class="card">' +
+            '<div class="card-hdr-sm" style="margin-bottom:5px;">FLEXIBLE POWER RATING &amp; POWER BOOST</div>' +
+            '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active Limit: ' + eff.power.ratingPct + '% (' + (sig.ratedMw * eff.power.ratingPct / 100).toFixed(2) + ' MW) | Model Range: ' + sig.flexMin + '%-' + sig.flexMax + '%</div>' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+              [50, 60, 70, 85, 100, 105].map(pct => {
+                const blocked = remoteDis || pct < sig.flexMin || pct > sig.flexMax;
+                return '<button class="btn compact ' + (eff.power.ratingPct === pct ? 'sel' : '') + '" ' + (blocked ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="tdet-2col">' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:5px;">HIGH-WIND RIDE-THROUGH</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.aero.highWindMode) + '</div>' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button class="btn compact ' + (eff.aero.highWindMode === 'STANDARD_CUTOUT' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Standard Cut-Out</button>' +
+                '<button class="btn compact ' + (eff.aero.highWindMode === 'HIGH_WIND_RIDE_THROUGH' ? 'sel' : '') + '" ' + ((remoteDis || !sig.hwrt) ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Ride-Through</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:5px;">REACTIVE POWER &amp; STATCOM</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.reactive.mode) + ' | ' + esc(sig.reactiveLabel) + '</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+                '<button class="btn compact ' + (eff.reactive.mode === 'UNITY_PF' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Unity PF</button>' +
+                '<button class="btn compact ' + (eff.reactive.mode === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Auto Q(V)</button>' +
+                '<button class="btn compact ' + (eff.reactive.mode === 'MANUAL_MVAR' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Manual +Q</button>' +
+                '<button class="btn compact ' + (eff.reactive.mode === 'STOPPED_ROTOR_STATCOM' ? 'sel' : '') + '" ' + ((remoteDis || sig.reactive !== 'STOPPED_ROTOR_STATCOM') ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">STATCOM</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    } else if (state.tdet.tab === 'position') {
+      tabHtml = (
+        '<div class="tdet-tab-content">' +
+          lockNote +
+          '<div class="tdet-2col">' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:5px;">WAKE STEERING &amp; CABLE UNTWIST</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Cable Twist: ' + u.yawTwist.toFixed(2) + ' turns | Yaw Offset: ' + eff.aero.yawOffsetDeg + '°</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">' +
+                [-15, -10, -5, 0, 5, 10, 15].map(deg =>
+                  '<button class="btn compact ' + (eff.aero.yawOffsetDeg === deg ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
+                ).join('') +
+              '</div>' +
+              '<button class="btn strong ' + (state.pulseBtnId === 'tdet-untwist' ? 'executing' : '') + '" ' + ((u.loto || u.estop) ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-untwist\')">Start Untwist (Always Operable)</button>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:5px;">BLADE PITCH &amp; FEATHERING</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Pitch Profile: ' + esc(eff.aero.pitchAlgo) + '</div>' +
+              '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
+                '<select class="sel-box" style="flex:1;" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">' +
+                  PITCH_ALGOS.map(p => '<option ' + (eff.aero.pitchAlgo === p.id ? 'selected' : '') + '>' + esc(p.label) + '</option>').join('') +
+                '</select>' +
+              '</div>' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button class="btn compact sel" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Auto Pitch</button>' +
+                '<button class="btn compact" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Manual Feather (88°)</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    } else {
+      tabHtml = (
+        '<div class="tdet-tab-content">' +
+          lockNote +
+          '<div class="tdet-2col">' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:5px;">BLADE ANTI-ICING</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.thermal.bladeHeater) + ' | Draw: ' + sig.heaterKw + ' kW</div>' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button class="btn compact ' + (eff.thermal.bladeHeater === 'AUTO' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Auto</button>' +
+                '<button class="btn compact ' + (eff.thermal.bladeHeater === 'MANUAL_ON' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Force On</button>' +
+                '<button class="btn compact ' + (eff.thermal.bladeHeater === 'OFF' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Off</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="card-hdr-sm" style="margin-bottom:5px;">NACELLE HVAC &amp; CHILLER</div>' +
+              '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Damper: ' + esc(eff.thermal.hvacDamper) + ' | Chiller: ' + esc(eff.thermal.activeChiller) + '</div>' +
+              '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+                '<button class="btn compact ' + (eff.thermal.hvacDamper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Fresh Air</button>' +
+                '<button class="btn compact ' + (eff.thermal.hvacDamper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Smoke Recirc</button>' +
+                '<span class="v-sep"></span>' +
+                '<button class="btn compact ' + (eff.thermal.activeChiller === 'AUTO' ? 'sel' : '') + '" ' + ((remoteDis || !sig.activeChiller) ? 'disabled' : '') + '>Auto</button>' +
+                '<button class="btn compact ' + (eff.thermal.activeChiller === 'ECO_OFF' ? 'sel' : '') + '" ' + ((remoteDis || !sig.activeChiller) ? 'disabled' : '') + '>Eco-Off</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-hdr-sm" style="margin-bottom:5px;">ACOUSTIC &amp; ENVIRONMENTAL COMPLIANCE (HARMONIZED)</div>' +
+            '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">No legacy Inherit Fleet toggle. Local Night Mode schedule applies only when Control Mode = Local.</div>' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+              '<button class="btn compact ' + (eff.env.acousticMode === 'STANDARD' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Standard</button>' +
+              '<button class="btn compact ' + (eff.env.acousticMode === 'LOW_NOISE' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Low-Noise</button>' +
+              '<span class="v-sep"></span>' +
+              '<button class="btn compact ' + (eff.env.shadowFlicker === 'AUTO' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Shadow Auto</button>' +
+              '<button class="btn compact ' + (eff.env.wildlifeBat === 'AUTO_SMART' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Bat Auto Smart</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    const lt = state.tdet.lampTest;
+    const lamp = (color, lit) => '<span class="lamp ' + color + '-' + ((lit || lt) ? 'lit' : 'off') + '"></span>';
+    const livePowerMw = (u.loto || u.estop) ? '0.00' : (sig.ratedMw * eff.power.ratingPct / 100 * 0.78).toFixed(2);
+    const liveRpm = (u.loto || u.estop) ? '0.0' : '11.8';
+    const livePitch = (u.loto || u.estop) ? '88.0°' : '4.2°';
+
+    return (
+      '<div class="surface-caption"><span><strong>View 6 of 6:</strong> TurbineDetailWindow with Row 1 Control Mode Selector, Remote Lockouts &amp; Safety Auto-Revert</span><span class="mono">WP-TDET-WINDOW • 1240px Shell</span></div>' +
+      '<div class="unit-switcher-strip">' +
+        '<span class="mock-lbl">Inspect Unit:</span>' + navButtons +
+      '</div>' +
+      '<div class="win w-1240">' +
+        renderTitleBar('WindPark SCADA - ' + u.id + ' (' + sig.modelName + ')') +
+        renderMenuBar({
+          viewExtras: [
+            '<button class="menu-item ' + (state.tdet.tab === 'dynamics' ? 'checked' : '') + '" onclick="state.tdet.tab=\'dynamics\';render();closeMenus()"><span class="radio-dot"></span><span>Dynamics</span><span class="menu-gesture">Ctrl+3</span></button>',
+            '<button class="menu-item ' + (state.tdet.tab === 'position' ? 'checked' : '') + '" onclick="state.tdet.tab=\'position\';render();closeMenus()"><span class="radio-dot"></span><span>Position</span><span class="menu-gesture">Ctrl+4</span></button>',
+            '<button class="menu-item ' + (state.tdet.tab === 'ecs' ? 'checked' : '') + '" onclick="state.tdet.tab=\'ecs\';render();closeMenus()"><span class="radio-dot"></span><span>ECS</span><span class="menu-gesture">Ctrl+5</span></button>'
+          ]
+        }) +
+        '<div class="win-body-shell">' +
+          /* ROW 0: HEADER + SINGLE 48px STATUS BAR */
+          '<div class="win-hdr-card">' +
+            '<div class="tdet-hdr-top">' +
+              '<div class="tdet-nav">' +
+                '<button class="btn compact strong">&larr;</button>' +
+                '<span class="tdet-pos">' + (state.fleetUnits.indexOf(u) + 1) + ' / 48</span>' +
+                '<button class="btn compact strong">&rarr;</button>' +
+              '</div>' +
+              '<div>' +
+                '<div><span class="tdet-prefix">' + esc(u.id) + '</span><span class="tdet-name">' + esc(sig.modelName) + '</span></div>' +
+                '<div class="tdet-sub">' + esc(sig.archetype) + ' | ' + esc(u.feeder) + ' | ' + sig.rotorM + ' m Rotor | ' + esc(sig.retrofitText) + '</div>' +
+              '</div>' +
+              '<button class="btn strong mono" style="font-size:10.5px;">' +
+                '<span class="' + (u.estop ? 'txt-crit' : 'txt-muted') + '">' + (u.estop ? '1 ALARM' : '0 ALARMS') + '</span>' +
+              '</button>' +
+            '</div>' +
+            renderStatusBar('two-line', stTone, stBadge, stL1, stL2) +
+          '</div>' +
+
+          /* ROW 1: PERSISTENT UNIT SUPERVISORY STRIP + BL-161 CONTROL MODE */
+          '<div class="tdet-row1">' +
+            '<div class="tdet-row1-left">' +
+              '<button class="btn compact" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Spin-Down / Park</button>' +
+              '<button class="btn compact" ' + (remoteDis ? 'disabled' : '') + ' title="' + esc(isRemote ? lockTip : '') + '">Spin-Up / Run</button>' +
+              '<span class="v-sep"></span>' +
+              '<button class="btn compact strong ' + (u.loto ? 'loto-sel' : '') + '" ' + (u.estop ? 'disabled' : '') + ' onclick="toggleUnitLoto(\'' + u.id + '\',true)">LOTO ON</button>' +
+              '<button class="btn compact strong ' + (!u.loto && !u.estop ? 'sel' : '') + '" ' + (!u.loto ? 'disabled' : '') + ' onclick="toggleUnitLoto(\'' + u.id + '\',false)">LOTO OFF</button>' +
+              '<span class="v-sep"></span>' +
+              '<button class="btn compact ' + (state.pulseBtnId === 'tdet-reboot' ? 'executing' : '') + '" onclick="triggerPulse(\'tdet-reboot\')">Reboot PLC</button>' +
+              '<span class="v-sep"></span>' +
+              '<div class="ctrl-mode-inline">' +
+                '<span class="ctrl-mode-lbl">Control Mode:</span>' +
+                '<select class="sel-box" style="min-width:170px;" ' + ((u.loto || u.estop) ? 'disabled title="Clear LOTO / E-Stop before assigning to a Control Group."' : '') + ' onchange="changeUnitControlMode(\'' + u.id + '\', this.value)">' +
+                  controlModeOptions +
+                '</select>' +
+                '<span class="tag-chip ' + (isRemote ? 'steel' : '') + '">' + esc(ctrlModeTag) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              (u.estop
+                ? '<button class="btn sysarm" style="min-width:138px;" onclick="toggleUnitEstop(\'' + u.id + '\',false)">SYS ARM</button>'
+                : '<button class="btn danger" style="min-width:138px;" onclick="toggleUnitEstop(\'' + u.id + '\',true)">UNIT EMERGENCY</button>') +
+            '</div>' +
+          '</div>' +
+
+          /* ROW 2: 9-TAB WORKSPACE + RIGHT STATUS READOUT RAIL */
+          '<div class="tdet-workspace">' +
+            '<div>' +
+              '<div class="tabs-bar">' +
+                '<button class="tab-btn" disabled>Overview</button>' +
+                '<button class="tab-btn" disabled>Switching</button>' +
+                '<button class="tab-btn ' + (state.tdet.tab === 'dynamics' ? 'active' : '') + '" onclick="state.tdet.tab=\'dynamics\';render()">Dynamics</button>' +
+                '<button class="tab-btn ' + (state.tdet.tab === 'position' ? 'active' : '') + '" onclick="state.tdet.tab=\'position\';render()">Position</button>' +
+                '<button class="tab-btn ' + (state.tdet.tab === 'ecs' ? 'active' : '') + '" onclick="state.tdet.tab=\'ecs\';render()">ECS</button>' +
+                '<button class="tab-btn" disabled>Drivetrain</button>' +
+                '<button class="tab-btn" disabled>Controllers</button>' +
+                '<button class="tab-btn" disabled>Maintenance</button>' +
+                '<button class="tab-btn" disabled>Alarms</button>' +
+              '</div>' +
+              '<div class="tab-body">' + tabHtml + '</div>' +
+            '</div>' +
+
+            '<div class="tdet-rail">' +
+              '<div class="card">' +
+                '<div class="card-hdr-sm" style="margin-bottom:6px;">LIVE STATUS READOUT</div>' +
+                '<div class="hero-grid">' +
+                  '<div class="hero-tile"><div class="hero-k">Active Power</div><div class="hero-v">' + livePowerMw + ' MW</div></div>' +
+                  '<div class="hero-tile"><div class="hero-k">Wind Speed</div><div class="hero-v">' + state.telemetry.windMps.toFixed(1) + ' m/s</div></div>' +
+                  '<div class="hero-tile"><div class="hero-k">Rotor RPM</div><div class="hero-v">' + liveRpm + '</div></div>' +
+                  '<div class="hero-tile"><div class="hero-k">Blade Pitch</div><div class="hero-v">' + livePitch + '</div></div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="annun-panel">' +
+                '<div class="annun-hdr"><span>UNIT ANNUNCIATOR</span><span class="mono" style="font-size:9px;opacity:0.75;">IEC 60073</span></div>' +
+                '<div class="annun-grid">' +
+                  '<div class="annun-item-l">' + lamp('red', false) + '<span>Fire Alarm</span></div><div class="annun-div"></div><div class="annun-item-r"><span>Emgcy Lockout</span>' + lamp('red', u.estop) + '</div>' +
+                  '<div class="annun-item-l">' + lamp('yel', u.loto) + '<span>Unit LOTO</span></div><div class="annun-item-r"><span>Feathered</span>' + lamp('yel', u.loto || u.estop) + '</div>' +
+                  '<div class="annun-item-l">' + lamp('grn', !u.loto && !u.estop) + '<span>52-WTG Bkr</span></div><div class="annun-item-r"><span>480V Aux Bus</span>' + lamp('grn', true) + '</div>' +
+                  '<div class="annun-item-l">' + lamp('grn', true) + '<span>LPS Ground</span></div><div class="annun-item-r"><span>Nac. Intake</span>' + lamp('grn', eff.thermal.hvacDamper === 'FRESH_AIR') + '</div>' +
+                  '<div class="annun-item-l">' + lamp('wht', u.loto || u.estop) + '<span>Rotor Brake</span></div><div class="annun-item-r"><span>HWRT Mode</span>' + lamp('wht', eff.aero.highWindMode === 'HIGH_WIND_RIDE_THROUGH') + '</div>' +
+                  '<div class="annun-item-l">' + lamp('wht', eff.env.acousticMode === 'LOW_NOISE') + '<span>Low-Noise</span></div><div class="annun-item-r"><span>Smoke Recirc</span>' + lamp('yel', eff.thermal.hvacDamper === 'SMOKE_RECIRC') + '</div>' +
+                '</div>' +
+                '<button class="lamp-test-btn" onmousedown="setLampTest(true)" onmouseup="setLampTest(false)" onmouseleave="setLampTest(false)">Lamp Test (Hold)</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="win-footer">' +
+          '<div class="mono" style="font-size:10px;color:var(--muted);">Try clicking LOTO ON or UNIT EMERGENCY while TUR-001 is in Remote mode to preview Safety Auto-Revert.</div>' +
+          '<div class="win-footer-right"><button class="btn caps" onclick="setView(1)">CLOSE</button></div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* =========================================================================
+     INTERACTION HANDLERS (Exposed on window for clean inline bindings)
+     ========================================================================= */
+  function render() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.toggle('active', b.getAttribute('data-theme-btn') === state.theme));
+    document.querySelectorAll('[data-view-btn]').forEach(b => b.classList.toggle('active', Number(b.getAttribute('data-view-btn')) === state.view));
+    document.querySelectorAll('[data-scen-btn]').forEach(b => b.classList.toggle('active', b.getAttribute('data-scen-btn') === state.scenario));
+
+    const stage = document.getElementById('stage');
+    if (state.view === 1) stage.innerHTML = renderView1();
+    else if (state.view === 2) stage.innerHTML = renderView2();
+    else if (state.view === 3) stage.innerHTML = renderView3();
+    else if (state.view === 4) stage.innerHTML = renderView4();
+    else if (state.view === 5) stage.innerHTML = renderView5();
+    else stage.innerHTML = renderView6();
+  }
+
+  window.render = render;
+  window.renderKeepScroll = function() {
+    const sy = window.scrollY;
+    render();
+    window.scrollTo(0, sy);
+  };
+  window.state = state;
+
+  window.setTheme = function(t) { state.theme = t; render(); };
+  window.setView = function(v) { state.view = v; closeModal(); render(); window.scrollTo(0, 0); };
+  window.setReceipt = function(msg, tone) { state.lastReceipt = msg; state.receiptTone = tone || 'nominal'; render(); };
+
+  window.setScenario = function(s) {
+    state.scenario = s;
+    if (s === 'nominal') {
+      state.telemetry = { clock: '22:15', windMps: 14.2, lmpUsd: 38.50, ambientC: 18.4, hazards: [] };
+      state.fleetOverride = null;
+      state.lastReceipt = 'Scenario loaded: Nominal AUTO (22:15). Night Low-Noise active on GRP-NORTH-42.';
+      state.receiptTone = 'nominal';
+    } else if (s === 'preempt') {
+      state.telemetry = { clock: '22:40', windMps: 20.8, lmpUsd: 42.10, ambientC: 16.0, hazards: [] };
+      state.fleetOverride = null;
+      state.selectedGroupId = 'GRP-NORTH-42';
+      state.detailTab = 'triggers';
+      state.lastReceipt = 'Scenario loaded: P1 High-Wind HWRT latched (dwell 11/15 min rem., deadband 2.5 m/s).';
+      state.receiptTone = 'steel';
+    } else if (s === 'p0') {
+      state.telemetry = { clock: '14:30', windMps: 26.4, lmpUsd: 64.00, ambientC: 19.2, hazards: ['SEVERE_STORM'] };
+      state.fleetOverride = { postureId: 'HIGH_WIND', label: 'High-Wind Posture', appliedAt: '14:28' };
+      state.lastReceipt = 'Priority #0 Fleet Command active: High-Wind Posture across eligible units.';
+      state.receiptTone = 'warn';
+    } else if (s === 'reverts') {
+      state.telemetry = { clock: '10:05', windMps: 9.8, lmpUsd: 31.20, ambientC: 21.5, hazards: [] };
+      state.fleetOverride = null;
+      state.selectedGroupId = 'LOCAL';
+      state.lastReceipt = 'Viewing Local / Unassigned register: 2 safety auto-reverts, 1 retrofit mismatch.';
+      state.receiptTone = 'loto';
+    }
+    render();
+  };
+
+  window.selectGroup = function(id) { state.selectedGroupId = id; render(); };
+  window.setDetailTab = function(t) { state.detailTab = t; render(); };
+  window.setGroupMode = function(gid, mode) {
+    const g = getGroup(gid); if (!g) return;
+    g.mode = mode;
+    state.lastReceipt = 'Command queued: ' + gid + ' switched to ' + (mode === 'AUTO' ? 'AUTO trigger scheduler.' : 'MANUAL Hold.');
+    state.receiptTone = 'steel';
+    render();
+  };
+  window.setGroupManualProgram = function(gid, pid) {
+    const g = getGroup(gid); if (!g) return;
+    g.manualProgramId = pid;
+    const p = g.programs.find(x => x.id === pid);
+    state.lastReceipt = gid + ' pinned to MANUAL Hold program: ' + (p ? p.name : pid) + '.';
+    state.receiptTone = 'steel';
+    render();
+  };
+
+  window.moveTrigger = function(gid, idx, delta) {
+    const g = getGroup(gid); if (!g) return;
+    const ni = idx + delta;
+    if (ni < 0 || ni >= g.triggers.length) return;
+    const item = g.triggers.splice(idx, 1)[0];
+    g.triggers.splice(ni, 0, item);
+    state.lastReceipt = 'Updated trigger priority order on ' + gid + '.';
+    state.receiptTone = 'nominal';
+    render();
+  };
+  window.deleteTrigger = function(gid, tid) {
+    const g = getGroup(gid); if (!g) return;
+    g.triggers = g.triggers.filter(t => t.id !== tid);
+    state.lastReceipt = 'Deleted trigger rule ' + tid + ' from ' + gid + '.';
+    state.receiptTone = 'nominal';
+    render();
+  };
+  window.deleteGroup = function(gid) {
+    if (state.groups.length <= 1) return;
+    const g = getGroup(gid);
+    state.fleetUnits.forEach(u => {
+      if (u.groupId === gid) { u.groupId = null; u.localReason = 'Group Deleted'; u.syncState = 'LOCAL'; }
+    });
+    state.groups = state.groups.filter(x => x.id !== gid);
+    state.selectedGroupId = state.groups[0].id;
+    state.lastReceipt = 'Deleted group ' + (g ? g.name : gid) + '. Members reverted to Local.';
+    state.receiptTone = 'loto';
+    render();
+  };
+  window.setUnitLocal = function(uid) {
+    const u = getUnit(uid);
+    u.prevGroupId = u.groupId;
+    u.groupId = null;
+    u.localReason = 'Operator Local';
+    u.syncState = 'LOCAL';
+    state.lastReceipt = u.id + ' switched to Local control.';
+    state.receiptTone = 'nominal';
+    render();
+  };
+  window.assignFromLocal = function(uid) {
+    const u = getUnit(uid);
+    const matchGrp = state.groups.find(g => g.sigId === u.sigId);
+    if (matchGrp) {
+      openEditGroup(matchGrp.id);
+    } else {
+      state.groupDraft = {
+        editingGroupId: null,
+        name: 'New ' + SIGNATURES[u.sigId].shortLabel,
+        sigId: u.sigId,
+        selectedIds: new Set([u.id]),
+        showMismatched: false
+      };
+      state.view = 4;
+      render();
+    }
+  };
+  window.inspectUnit = function(uid) {
+    state.tdet.unitId = uid;
+    state.view = 6;
+    render();
+    window.scrollTo(0, 0);
+  };
+
+  /* Fleet Command Override & Modal */
+  window.openPostureModal = function(postureId) {
+    state.postureDraft.postureId = postureId;
+    const host = document.getElementById('modalHost');
+    host.innerHTML = renderPostureConfirmDialog(
+      postureId,
+      state.postureDraft.deratePct,
+      'closeModal()',
+      'applyFleetPosture(\'' + postureId + '\',' + state.postureDraft.deratePct + ',false)'
+    );
+    document.getElementById('modalScrim').classList.remove('hidden');
+  };
+  window.closeModal = function() {
+    document.getElementById('modalScrim').classList.add('hidden');
+  };
+  window.applyFleetPosture = function(postureId, deratePct, returnToView1) {
+    const p = FLEET_POSTURES.find(x => x.id === postureId);
+    closeModal();
+    if (postureId === 'UNTWIST') {
+      state.lastReceipt = 'One-shot Fleet Untwist queued for twisted eligible turbines.';
+      state.receiptTone = 'steel';
+      if (returnToView1) state.view = 1;
+      triggerPulse('fc-untwist');
+      return;
+    }
+    const label = postureId === 'DERATE_BOOST' ? ('Derate / Boost ' + deratePct + '%') : p.label;
+    state.fleetOverride = { postureId, deratePct, label, appliedAt: state.telemetry.clock };
+    state.lastReceipt = 'Priority #0 override engaged: ' + label + '. Control Group schedules suspended.';
+    state.receiptTone = 'warn';
+    if (returnToView1) state.view = 1;
+    render();
+  };
+  window.runFleetUntwist = function() {
+    openPostureModal('UNTWIST');
+  };
+  window.resumeAutoPrograms = function() {
+    state.fleetOverride = null;
+    state.lastReceipt = 'Priority #0 Fleet Command released. Control Groups resumed AUTO/MANUAL authority.';
+    state.receiptTone = 'nominal';
+    triggerPulse('resume-auto');
+  };
+
+  /* View 2: Group Program Editor */
+  window.openProgramEditor = function(gid, pid) {
+    const g = getGroup(gid);
+    const p = g.programs.find(x => x.id === pid);
+    state.editor = {
+      groupId: gid,
+      programId: pid,
+      previewSigId: g.sigId,
+      draftName: p.name,
+      isBaseline: !!p.isBaseline,
+      overrides: Object.assign({}, p.overrides),
+      settings: JSON.parse(JSON.stringify(p.settings))
+    };
+    state.view = 2; render(); window.scrollTo(0, 0);
+  };
+  window.openNewProgram = function(gid) {
+    const g = getGroup(gid);
+    state.editor = {
+      groupId: gid,
+      programId: null,
+      previewSigId: g.sigId,
+      draftName: 'New Custom Program',
+      isBaseline: false,
+      overrides: { power: true, aero: false, reactive: false, thermal: false, env: false },
+      settings: defaultBaselineSettings(g.sigId)
+    };
+    state.view = 2; render(); window.scrollTo(0, 0);
+  };
+  window.duplicateProgram = function(gid, pid) {
+    const g = getGroup(gid);
+    const src = g.programs.find(x => x.id === pid);
+    g.programs.push({
+      id: 'PRG-' + Math.floor(1000 + Math.random() * 8999),
+      name: src.name + ' (Copy)',
+      isBaseline: false,
+      overrides: Object.assign({}, src.overrides),
+      settings: JSON.parse(JSON.stringify(src.settings))
+    });
+    state.lastReceipt = 'Duplicated program "' + src.name + '" in ' + gid + '.';
+    state.receiptTone = 'nominal';
+    render();
+  };
+  window.deleteProgram = function(gid, pid) {
+    const g = getGroup(gid);
+    g.programs = g.programs.filter(p => p.id !== pid);
+    state.lastReceipt = 'Deleted program from ' + gid + '.';
+    state.receiptTone = 'nominal';
+    render();
+  };
+  window.toggleEdOverride = function(sec, val) { state.editor.overrides[sec] = val; renderKeepScroll(); };
+  window.setEdField = function(sec, key, val) { state.editor.settings[sec][key] = val; renderKeepScroll(); };
+  window.setEdBaselineMode = function(isBase) { state.editor.isBaseline = isBase; renderKeepScroll(); };
+  window.setEdPreviewSig = function(sigId) {
+    state.editor.previewSigId = sigId;
+    const s = SIGNATURES[sigId];
+    if (!s.hwrt) state.editor.settings.aero.highWindMode = 'STANDARD_CUTOUT';
+    if (s.reactive !== 'STOPPED_ROTOR_STATCOM' && state.editor.settings.reactive.mode === 'STOPPED_ROTOR_STATCOM') state.editor.settings.reactive.mode = 'UNITY_PF';
+    if (!s.activeChiller) state.editor.settings.thermal.activeChiller = 'ECO_OFF';
+    renderKeepScroll();
+  };
+  window.saveProgramEditor = function() {
+    const ed = state.editor;
+    const g = getGroup(ed.groupId);
+    if (ed.programId) {
+      const p = g.programs.find(x => x.id === ed.programId);
+      if (p) {
+        if (!p.isBaseline) p.name = ed.draftName.trim() || p.name;
+        p.overrides = Object.assign({}, ed.overrides);
+        p.settings = JSON.parse(JSON.stringify(ed.settings));
+      }
+    } else {
+      g.programs.push({
+        id: 'PRG-' + Math.floor(1000 + Math.random() * 8999),
+        name: ed.draftName.trim() || 'Custom Program',
+        isBaseline: false,
+        overrides: Object.assign({}, ed.overrides),
+        settings: JSON.parse(JSON.stringify(ed.settings))
+      });
+    }
+    state.lastReceipt = 'Saved program "' + ed.draftName + '" on ' + g.id + '.';
+    state.receiptTone = 'nominal';
+    state.selectedGroupId = g.id;
+    state.detailTab = 'programs';
+    state.view = 1;
+    render();
+  };
+
+  /* View 3: Trigger Rule Builder */
+  window.openRuleEditor = function(gid, tid) {
+    const g = getGroup(gid);
+    const idx = g.triggers.findIndex(t => t.id === tid);
+    const t = g.triggers[idx];
+    state.ruleDraft = {
+      groupId: gid,
+      ruleId: tid,
+      name: t.name,
+      programId: t.programId,
+      priority: idx + 1,
+      enabled: t.enabled,
+      dwellMin: t.dwellMin,
+      conditions: JSON.parse(JSON.stringify(t.conditions))
+    };
+    state.view = 3; render(); window.scrollTo(0, 0);
+  };
+  window.openNewRule = function(gid) {
+    const g = getGroup(gid);
+    state.ruleDraft = {
+      groupId: gid,
+      ruleId: null,
+      name: 'New Trigger Rule',
+      programId: (g.programs[1] || g.programs[0]).id,
+      priority: g.triggers.length + 1,
+      enabled: true,
+      dwellMin: 10,
+      conditions: [{ type: 'LMP', op: '<=', value: 10.0, deadband: 3.0 }]
+    };
+    state.view = 3; render(); window.scrollTo(0, 0);
+  };
+  window.changeCondType = function(idx, t) {
+    if (t === 'TIME') state.ruleDraft.conditions[idx] = { type: 'TIME', start: '22:00', end: '06:00' };
+    else if (t === 'HAZARD') state.ruleDraft.conditions[idx] = { type: 'HAZARD', value: 'WILDFIRE_SMOKE' };
+    else if (t === 'WIND') state.ruleDraft.conditions[idx] = { type: 'WIND', op: '>=', value: 22.0, deadband: 2.5 };
+    else if (t === 'LMP') state.ruleDraft.conditions[idx] = { type: 'LMP', op: '<=', value: 0.0, deadband: 5.0 };
+    else state.ruleDraft.conditions[idx] = { type: 'AMBIENT', op: '<=', value: -2.0, deadband: 1.5 };
+    renderKeepScroll();
+  };
+  window.updateCond = function(idx, k, v) { state.ruleDraft.conditions[idx][k] = v; renderKeepScroll(); };
+  window.addCond = function() {
+    state.ruleDraft.conditions.push({ type: 'AMBIENT', op: '<=', value: 0.0, deadband: 1.5 });
+    renderKeepScroll();
+  };
+  window.removeCond = function(idx) {
+    if (state.ruleDraft.conditions.length > 1) { state.ruleDraft.conditions.splice(idx, 1); renderKeepScroll(); }
+  };
+  window.saveRuleDraft = function() {
+    const rd = state.ruleDraft;
+    const g = getGroup(rd.groupId);
+    const obj = {
+      id: rd.ruleId || ('TRG-' + Math.floor(100 + Math.random() * 899)),
+      name: rd.name.trim() || 'Trigger Rule',
+      programId: rd.programId,
+      enabled: rd.enabled,
+      dwellMin: rd.dwellMin,
+      conditions: JSON.parse(JSON.stringify(rd.conditions))
+    };
+    if (rd.ruleId) {
+      g.triggers = g.triggers.filter(t => t.id !== rd.ruleId);
+    }
+    const pos = Math.max(0, Math.min(g.triggers.length, rd.priority - 1));
+    g.triggers.splice(pos, 0, obj);
+    state.selectedGroupId = g.id;
+    state.detailTab = 'triggers';
+    state.lastReceipt = 'Saved trigger rule "' + obj.name + '" at P' + (pos + 1) + ' on ' + g.id + '.';
+    state.receiptTone = 'nominal';
+    state.view = 1;
+    render();
+  };
+
+  /* View 4: Create / Edit Control Group */
+  window.openCreateGroup = function() {
+    const sigId = 'V126-4.2-FULL';
+    state.groupDraft = {
+      editingGroupId: null,
+      name: 'New Control Group',
+      sigId,
+      selectedIds: new Set(),
+      showMismatched: false
+    };
+    state.view = 4; render(); window.scrollTo(0, 0);
+  };
+  window.openEditGroup = function(gid) {
+    const g = getGroup(gid);
+    state.groupDraft = {
+      editingGroupId: g.id,
+      name: g.name,
+      sigId: g.sigId,
+      selectedIds: new Set(getGroupUnits(g.id).map(u => u.id)),
+      showMismatched: false
+    };
+    state.view = 4; render(); window.scrollTo(0, 0);
+  };
+  window.changeGroupDraftSig = function(sigId) {
+    state.groupDraft.sigId = sigId;
+    state.groupDraft.selectedIds = new Set();
+    render();
+  };
+  window.toggleGroupMember = function(uid, on) {
+    if (on) state.groupDraft.selectedIds.add(uid); else state.groupDraft.selectedIds.delete(uid);
+    renderKeepScroll();
+  };
+  window.selectAllMatching = function(on) {
+    if (on) {
+      state.fleetUnits.forEach(u => {
+        if (u.sigId === state.groupDraft.sigId && !u.loto && !u.estop) state.groupDraft.selectedIds.add(u.id);
+      });
+    } else {
+      state.groupDraft.selectedIds.clear();
+    }
+    renderKeepScroll();
+  };
+  window.saveGroupDraft = function() {
+    const gd = state.groupDraft;
+    let gid = gd.editingGroupId;
+    if (!gid) {
+      gid = 'GRP-CUSTOM-' + Math.floor(10 + Math.random() * 89);
+      state.groups.push({
+        id: gid,
+        name: gd.name.trim() || gid,
+        sigId: gd.sigId,
+        mode: 'AUTO',
+        manualProgramId: null,
+        programs: [{
+          id: 'PRG-' + gid + '-BASE',
+          name: 'Default / Baseline',
+          isBaseline: true,
+          overrides: { power: true, aero: true, reactive: true, thermal: true, env: true },
+          settings: defaultBaselineSettings(gd.sigId)
+        }],
+        triggers: []
+      });
+    } else {
+      const g = getGroup(gid);
+      g.name = gd.name.trim() || g.name;
+    }
+    state.fleetUnits.forEach(u => {
+      if (u.loto || u.estop || u.sigId !== gd.sigId) return;
+      if (gd.selectedIds.has(u.id)) {
+        u.groupId = gid; u.localReason = null; u.syncState = 'SYNCED'; u.note = '';
+      } else if (u.groupId === gid) {
+        u.groupId = null; u.localReason = 'Operator Local'; u.syncState = 'LOCAL';
+      }
+    });
+    state.selectedGroupId = gid;
+    state.detailTab = 'members';
+    state.lastReceipt = 'Saved Control Group ' + gid + ' (' + getGroupUnits(gid).length + ' members).';
+    state.receiptTone = 'nominal';
+    state.view = 1;
+    render();
+  };
+
+  /* View 6: TurbineDetailWindow interactive Local/Remote + Safety Auto-Revert */
+  window.changeUnitControlMode = function(uid, gidVal) {
+    const u = getUnit(uid);
+    if (!gidVal) {
+      u.prevGroupId = u.groupId; u.groupId = null; u.localReason = 'Operator Local'; u.syncState = 'LOCAL';
+    } else {
+      u.groupId = gidVal; u.localReason = null; u.syncState = 'SYNCED'; u.note = '';
+    }
+    render();
+  };
+  window.toggleUnitLoto = function(uid, engage) {
+    const u = getUnit(uid);
+    u.loto = engage;
+    u.state = engage ? 'PARKED (LOTO)' : 'ONLINE';
+    if (engage && u.groupId) {
+      u.prevGroupId = u.groupId;
+      u.groupId = null;
+      u.localReason = 'LOTO Auto-Revert';
+      u.syncState = 'LOCAL';
+      u.note = 'Reverted from ' + u.prevGroupId + ' on LOTO engagement.';
+    }
+    render();
+  };
+  window.toggleUnitEstop = function(uid, engage) {
+    const u = getUnit(uid);
+    u.estop = engage;
+    u.state = engage ? 'E-STOP LOCKOUT' : 'ONLINE';
+    if (engage && u.groupId) {
+      u.prevGroupId = u.groupId;
+      u.groupId = null;
+      u.localReason = 'E-Stop Auto-Revert';
+      u.syncState = 'LOCAL';
+      u.note = 'Reverted from ' + u.prevGroupId + ' on Unit E-Stop.';
+    }
+    render();
+  };
+  window.setLampTest = function(on) { state.tdet.lampTest = on; renderKeepScroll(); };
+
+  /* Menu popups */
+  window.toggleMenu = function(btn, e) {
+    e.stopPropagation();
+    const root = btn.parentElement;
+    const wasOpen = root.classList.contains('open');
+    closeMenus();
+    if (!wasOpen) root.classList.add('open');
+  };
+  window.closeMenus = function() {
+    document.querySelectorAll('.menu-root.open').forEach(el => el.classList.remove('open'));
+  };
+  document.addEventListener('click', closeMenus);
+
+  /* URL query param support for targeted visual capture (?view=1..6&theme=dark|light&scenario=...) */
+  const params = new URLSearchParams(window.location.search);
+  const qTheme = params.get('theme');
+  const qView = parseInt(params.get('view'), 10);
+  const qScen = params.get('scenario');
+  const qUnit = params.get('unit');
+  const qTab = params.get('tab');
+  if (qTheme === 'light' || qTheme === 'dark') state.theme = qTheme;
+  if (qScen && ['nominal','preempt','p0','reverts'].indexOf(qScen) >= 0) {
+    window.setScenario(qScen);
+  }
+  if (qView >= 1 && qView <= 6) state.view = qView;
+  if (qUnit) state.tdet.unitId = qUnit;
+  if (qTab && ['triggers','programs','members'].indexOf(qTab) >= 0) state.detailTab = qTab;
+  if (qTab && ['dynamics','position','ecs'].indexOf(qTab) >= 0) state.tdet.tab = qTab;
+
+  render();
+})();
+</script>
+</body>
+</html>
