@@ -83,6 +83,13 @@
     --danger-hover-border: #F43F5E;
     --danger-hover-text: #FFFFFF;
 
+    /* Remote Lockout Scrim (Standard HMI Overlay) */
+    --remote-scrim-bg: rgba(210, 229, 245, 0.72);
+    --remote-scrim-border: #185A87;
+    --remote-stamp-bg: #D6E7F5;
+    --remote-stamp-border: #185A87;
+    --remote-stamp-text: #0E2436;
+
     /* SYS ARM Amber Keyline */
     --sysarm-border: #9E6B1A;
     --sysarm-keyline: #D98A16;
@@ -90,6 +97,13 @@
     --sysarm-hover-bg: #2D2312;
     --sysarm-hover-border: #E09A2B;
     --sysarm-hover-text: #F0AE43;
+
+    /* Remote Lockout Scrim (Standard HMI Overlay) */
+    --remote-scrim-bg: rgba(20, 44, 66, 0.62);
+    --remote-scrim-border: #58A4D6;
+    --remote-stamp-bg: #183044;
+    --remote-stamp-border: #58A4D6;
+    --remote-stamp-text: #EFF6FC;
 
     /* IEC 60073 Annunciator (Dark-neutral faceplate in both themes) */
     --annun-bg: #0E1114;
@@ -172,6 +186,13 @@
     --danger-hover-bg: #9E1C22;
     --danger-hover-border: #691015;
     --danger-hover-text: #FFFFFF;
+
+    /* Remote Lockout Scrim (Standard HMI Overlay) */
+    --remote-scrim-bg: rgba(210, 229, 245, 0.72);
+    --remote-scrim-border: #185A87;
+    --remote-stamp-bg: #D6E7F5;
+    --remote-stamp-border: #185A87;
+    --remote-stamp-text: #0E2436;
 
     --sysarm-border: #B87B1E;
     --sysarm-keyline: #D68100;
@@ -434,12 +455,27 @@
   .sched-tick.midnight { color: var(--header-text); font-weight: 700; }
   .sched-gridline.midnight { background: var(--border-major); width: 1.5px; }
 
-  /* Fleet Controls Tab Cards */
-  .ctrl-card-body { display: flex; flex-direction: column; gap: 2px; }
-  .ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 2px 0; border-bottom: 1px solid var(--border-grid); }
-  .ctrl-row:last-child { border-bottom: 0; }
-  .ctrl-row-lbl { font-size: 11px; color: var(--secondary); min-width: 215px; }
-  .ctrl-row-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex: 1; }
+  /* Standard HMI Remote Lockout Overlay (Steel Blue scrim + centered stamp) */
+  .remote-lock-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; max-width: 100%; }
+  .remote-lock-wrap.is-locked { padding: 6px 8px; }
+  .remote-lock-wrap.inline { display: inline-flex; align-items: center; gap: 5px; }
+  .remote-lock-wrap.inline.is-locked { padding: 3px 6px; }
+  .remote-lock-inner { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .remote-lock-wrap.is-locked .remote-lock-inner { opacity: 0.34; pointer-events: none; }
+  .remote-lock-overlay { display: none; }
+  .remote-lock-wrap.is-locked .remote-lock-overlay {
+    position: absolute; inset: 0;
+    background: var(--remote-scrim-bg); border: 1px solid var(--remote-scrim-border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: not-allowed; z-index: 4;
+  }
+  .remote-lock-badge {
+    background: var(--remote-stamp-bg); border: 1px solid var(--remote-stamp-border);
+    color: var(--remote-stamp-text);
+    font-family: "Consolas", monospace; font-size: 9.5px; font-weight: 700;
+    letter-spacing: 1px; padding: 2px 9px; text-transform: uppercase; line-height: 1.1;
+  }
+  .remote-lock-wrap.inline .remote-lock-badge { font-size: 8.5px; padding: 1px 6px; letter-spacing: 0.8px; }
 
   /* DataGrid */
   .grid-table { width: 100%; border-collapse: collapse; font-family: "Consolas", monospace; font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -558,34 +594,62 @@
 
   function buildFleet() {
     const arr = [];
+    const base = (id, modelKey, feeder, yawTwist) => ({
+      id, modelKey, feeder,
+      remoteFleet: true, loto: false, estop: false, commsLoss: false, offline: false, fault: false, faultReason: null,
+      localReason: null, yawTwist, note: ''
+    });
     const add = (a, b, modelKey, feeder) => {
       for (let i = a; i <= b; i++) {
-        arr.push({
-          id: 'TUR-' + String(i).padStart(3, '0'), modelKey, feeder,
-          remoteFleet: true, loto: false, estop: false, localReason: null, yawTwist: i % 9 === 0 ? 2.4 : 0.4, note: ''
-        });
+        arr.push(base('TUR-' + String(i).padStart(3, '0'), modelKey, feeder, i % 9 === 0 ? 2.4 : 0.4));
       }
     };
     add(1, 3, 'V126-4.2', 'FDR-A');
-    arr.push({ id: 'TUR-004', modelKey: 'V126-4.2', feeder: 'FDR-A', remoteFleet: false, loto: true, estop: false, localReason: 'LOTO', yawTwist: 0.0, note: 'Reverted to Local on LOTO engagement.' });
-    add(5, 17, 'V126-4.2', 'FDR-A');
+    arr.push(Object.assign(base('TUR-004', 'V126-4.2', 'FDR-A', 0.0), { remoteFleet: false, loto: true, localReason: 'LOTO', note: 'Reverted to Local on LOTO engagement.' }));
+    add(5, 11, 'V126-4.2', 'FDR-A');
+    arr.push(Object.assign(base('TUR-012', 'V126-4.2', 'FDR-A', 0.3), { commsLoss: true, note: 'Controller heartbeat lost. Command not delivered.' }));
+    add(13, 17, 'V126-4.2', 'FDR-A');
     add(18, 18, 'GE30-HWRT', 'FDR-B');
-    arr.push({ id: 'TUR-019', modelKey: 'GE30-HWRT', feeder: 'FDR-B', remoteFleet: false, loto: false, estop: true, localReason: 'E-Stop', yawTwist: 0.2, note: 'Reverted to Local on Unit E-Stop.' });
-    add(20, 30, 'GE30-HWRT', 'FDR-B');
-    arr.push({ id: 'TUR-031', modelKey: 'GE30-STATCOM', feeder: 'FDR-C', remoteFleet: true, loto: false, estop: false, localReason: null, yawTwist: -0.3, note: 'STATCOM retrofit installed.' });
-    add(32, 41, 'GE30-STOCK', 'FDR-C');
+    arr.push(Object.assign(base('TUR-019', 'GE30-HWRT', 'FDR-B', 0.2), { remoteFleet: false, estop: true, localReason: 'E-Stop', note: 'Reverted to Local on Unit E-Stop.' }));
+    add(20, 25, 'GE30-HWRT', 'FDR-B');
+    arr.push(Object.assign(base('TUR-026', 'GE30-HWRT', 'FDR-B', 0.0), { offline: true, note: '52-WTG breaker open. Program held until online.' }));
+    add(27, 30, 'GE30-HWRT', 'FDR-B');
+    arr.push(Object.assign(base('TUR-031', 'GE30-STATCOM', 'FDR-C', -0.3), { note: 'STATCOM retrofit installed.' }));
+    add(32, 36, 'GE30-STOCK', 'FDR-C');
+    arr.push(Object.assign(base('TUR-037', 'GE30-STOCK', 'FDR-C', 0.1), { fault: true, faultReason: 'Pitch hydraulic fault', note: 'Pitch hydraulic fault active. Unit parked; remote inhibited.' }));
+    add(38, 41, 'GE30-STOCK', 'FDR-C');
     add(42, 47, 'CYPRESS-61', 'FDR-D');
-    arr.push({ id: 'TUR-048', modelKey: 'CYPRESS-61', feeder: 'FDR-D', remoteFleet: false, loto: false, estop: false, localReason: null, yawTwist: 0.5, note: '' });
+    arr.push(Object.assign(base('TUR-048', 'CYPRESS-61', 'FDR-D', 0.5), { remoteFleet: false, note: 'Operator manual Local control.' }));
     return arr;
+  }
+
+  function isNonCommandable(u) {
+    return Boolean(u.loto || u.estop || u.commsLoss || u.offline || u.fault);
+  }
+
+  function initialHistory() {
+    return [
+      { time: 'Day 14 22:00:00', category: 'triggers', event: 'Program Activated', target: 'Schedule', details: 'Window 22:00 to 06:00 active -> 85%, Low-Noise, Bat Smart (42 units applying, 3 non-commandable)' },
+      { time: 'Day 14 19:42:10', category: 'units', event: 'Unit Exception', target: 'TUR-012', details: 'COMMS LOSS detected. Remote commands cannot be delivered.' },
+      { time: 'Day 14 18:15:00', category: 'edits', event: 'Settings Changed', target: 'Schedule', details: 'Power limit changed 70% -> 85% by operator' },
+      { time: 'Day 14 16:30:22', category: 'units', event: 'Unit Control Mode', target: 'TUR-048', details: 'Switched Remote / Fleet -> Local (bumpless transfer: 100%, Balanced Nominal)' },
+      { time: 'Day 14 14:55:04', category: 'units', event: 'Unit Exception', target: 'TUR-037', details: 'Pitch hydraulic fault active. Unit parked; remote commands inhibited.' },
+      { time: 'Day 14 13:18:40', category: 'units', event: 'Unit Control Mode', target: 'TUR-019', details: 'Reverted to Local on Unit E-Stop engagement.' },
+      { time: 'Day 14 11:05:12', category: 'units', event: 'Unit Exception', target: 'TUR-026', details: '52-WTG breaker open (OFFLINE). Remote program held.' },
+      { time: 'Day 14 09:20:00', category: 'units', event: 'Unit Control Mode', target: 'TUR-004', details: 'Reverted to Local on LOTO ON engagement.' },
+      { time: 'Day 14 06:00:00', category: 'triggers', event: 'Program Activated', target: 'Default', details: 'Schedule window ended -> fallback to Default (100%, Balanced Nominal)' },
+      { time: 'Day 14 02:14:35', category: 'triggers', event: 'Program Activated', target: 'Wind', details: 'Wind >= 22.0 m/s (23.4 m/s) -> HWRT 85%, Std 70% Load-Shed' }
+    ];
   }
 
   const state = {
     theme: 'dark',
     view: 1,
     scenario: 'schedule',
-    tab: 'programs', // programs | controls | units
+    tab: 'programs', // programs | status | history
     unitSearch: '',
-    localOnly: false,
+    statusFilter: 'all', // all | exceptions | local
+    historyFilter: 'all', // all | triggers | edits | units
     liveTel: { windMps: 14.2, clockMin: 22 * 60 + 15, ambientC: 18.4 },
     programs: {
       wind: { enabled: true, thresholdMps: 22.0, hwrtAction: 'HWRT', stdAction: 'DERATE_70', pitchAlgo: 'HIGH_WIND_LOAD_SHED' },
@@ -595,13 +659,11 @@
     fleetCtrls: {
       bladeHeater: 'AUTO',
       hvacDamper: 'FRESH_AIR',
-      activeChiller: 'AUTO',
-      coolingLoops: 'AUTO',
       yawOffsetDeg: 0,
-      reactive: 'UNITY_PF',
-      shadowFlicker: false
+      reactive: 'UNITY_PF'
     },
     fleet: buildFleet(),
+    history: initialHistory(),
     tdet: { unitId: 'TUR-001', tab: 'dynamics', lampTest: false },
     pulseBtnId: null
   };
@@ -645,6 +707,37 @@
     return { id: 'DEFAULT', name: 'Default', badge: 'DEFAULT', tone: 'nominal' };
   }
 
+  function logHistory(category, event, target, details) {
+    state.history.unshift({
+      time: 'Day 14 ' + fmtTime(state.liveTel.clockMin) + ':00',
+      category, event, target, details
+    });
+    if (state.history.length > 60) state.history.length = 60;
+  }
+
+  function latchBumplessLocal(u) {
+    if (!u || isNonCommandable(u)) return null;
+    const eff = resolveUnitEffect(u, evalActiveProgram());
+    u.localOp = eff.op === 'PARKED' ? 'PARKED' : 'ONLINE';
+    u.localPowerPct = eff.op === 'PARKED' ? (u.localPowerPct != null ? u.localPowerPct : 100) : eff.powerPct;
+    u.localHwrt = Boolean(eff.hwrt);
+    u.localPitch = eff.pitch;
+    u.localAcoustic = eff.acoustic;
+    u.localBatSmart = Boolean(eff.batSmart);
+    return eff;
+  }
+
+  function wrapRemoteLock(innerHtml, isRemoteLocked, tipText, isInline) {
+    const cls = 'remote-lock-wrap' + (isInline ? ' inline' : '') + (isRemoteLocked ? ' is-locked' : '');
+    const tip = (isRemoteLocked && tipText) ? (' title="' + esc(tipText) + '"') : '';
+    return (
+      '<div class="' + cls + '">' +
+        '<div class="remote-lock-inner">' + innerHtml + '</div>' +
+        (isRemoteLocked ? '<div class="remote-lock-overlay"' + tip + '><span class="remote-lock-badge">REMOTE</span></div>' : '') +
+      '</div>'
+    );
+  }
+
   function resolveUnitEffect(u, activeProg) {
     const m = MODELS[u.modelKey];
     const p = state.programs;
@@ -654,8 +747,11 @@
     const effDamper = u.localDamper != null ? u.localDamper : fc.hvacDamper;
     const effHeater = m.heaters ? (u.localHeater != null ? u.localHeater : fc.bladeHeater) : 'OFF';
 
-    if (u.estop) return { op: 'E-STOP', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, summary: 'Unit E-Stop lockout' };
-    if (u.loto) return { op: 'LOTO', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, summary: 'LOTO ON isolation' };
+    if (u.commsLoss) return { op: 'COMMS LOSS', powerPct: null, hwrt: false, pitch: '---', acoustic: '---', batSmart: false, damper: '---', heater: '---', reactive: '---', yawDeg: null, cannotApply: true, reason: 'COMMS LOSS: command not received', summary: 'Telemetry masked (---)' };
+    if (u.estop) return { op: 'E-STOP', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, cannotApply: true, reason: 'E-STOP: safety chain open', summary: 'Unit E-Stop lockout' };
+    if (u.loto) return { op: 'LOTO ON', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, cannotApply: true, reason: 'LOTO ON: isolated', summary: 'LOTO ON isolation' };
+    if (u.offline) return { op: 'OFFLINE', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: 'FRESH_AIR', heater: 'OFF', reactive: 'UNITY_PF', yawDeg: 0, cannotApply: true, reason: 'OFFLINE: 52-WTG breaker open', summary: '52-WTG breaker open (command held)' };
+    if (u.fault) return { op: 'FAULT', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: 'FRESH_AIR', heater: 'OFF', reactive: 'UNITY_PF', yawDeg: 0, cannotApply: true, reason: 'FAULT: ' + (u.faultReason || 'Unit fault'), summary: (u.faultReason || 'Unit fault') + ' (inhibited)' };
     if (!u.remoteFleet) {
       const localPower = u.localPowerPct != null ? Math.max(m.flexMin, Math.min(m.flexMax, u.localPowerPct)) : 100;
       const localOp = u.localOp || 'ONLINE';
@@ -663,7 +759,18 @@
       const localHwrt = m.hwrt && Boolean(u.localHwrt);
       const localAcoustic = u.localAcoustic || 'STANDARD';
       const localBat = Boolean(u.localBatSmart);
-      return { op: localOp, powerPct: localOp === 'PARKED' ? 0 : localPower, hwrt: localHwrt, pitch: localPitch, acoustic: localAcoustic, batSmart: localBat, damper: effDamper, heater: effHeater, reactive: effReactive, yawDeg: effYaw, summary: 'Unit-level control' };
+      const lParts = [];
+      if (localOp === 'PARKED') { lParts.push('PARKED'); }
+      else {
+        lParts.push(localPower + '%');
+        if (localHwrt) lParts.push('HWRT');
+        if (localAcoustic === 'LOW_NOISE') lParts.push('Low-Noise');
+        if (localBat) lParts.push('Bat Smart');
+        if (!localHwrt && localAcoustic !== 'LOW_NOISE' && !localBat) {
+          lParts.push((PITCH_ALGOS.find(x => x.id === localPitch) || { label: localPitch }).label);
+        }
+      }
+      return { op: localOp, powerPct: localOp === 'PARKED' ? 0 : localPower, hwrt: localHwrt, pitch: localPitch, acoustic: localAcoustic, batSmart: localBat, damper: effDamper, heater: effHeater, reactive: effReactive, yawDeg: effYaw, cannotApply: false, reason: u.note || '', summary: 'Local: ' + lParts.join(' • ') };
     }
 
     const res = {
@@ -676,7 +783,9 @@
       damper: effDamper,
       heater: effHeater,
       reactive: effReactive,
-      yawDeg: effYaw
+      yawDeg: effYaw,
+      cannotApply: false,
+      reason: u.note || ''
     };
     const parts = [];
     if (activeProg.id === 'WIND') {
@@ -690,6 +799,7 @@
           const want = p.wind.stdAction === 'DERATE_50' ? 50 : 70;
           res.powerPct = Math.max(m.flexMin, want);
           parts.push(res.powerPct + '% Load-Shed');
+          if (!res.reason) res.reason = 'No HWRT: clamped to ' + res.powerPct + '% Load-Shed';
         }
       }
     } else if (activeProg.id === 'SCHEDULE') {
@@ -801,13 +911,16 @@
      ========================================================================= */
   function renderView1() {
     const p = state.programs;
-    const remoteCount = state.fleet.filter(u => u.remoteFleet).length;
-    const localCount = state.fleet.length - remoteCount;
+    const remoteApplying = state.fleet.filter(u => u.remoteFleet && !isNonCommandable(u)).length;
+    const remoteBlocked = state.fleet.filter(u => u.remoteFleet && isNonCommandable(u)).length;
+    const localCount = state.fleet.filter(u => !u.remoteFleet).length;
+    const excCount = state.fleet.filter(u => isNonCommandable(u)).length;
+    const eligibleLocalCount = state.fleet.filter(u => !u.remoteFleet && !isNonCommandable(u)).length;
     const active = evalActiveProgram();
-    const hwrtCount = state.fleet.filter(u => MODELS[u.modelKey].hwrt && u.remoteFleet && !u.loto && !u.estop).length;
-    const stdCount = state.fleet.filter(u => !MODELS[u.modelKey].hwrt && u.remoteFleet && !u.loto && !u.estop).length;
+    const hwrtCount = state.fleet.filter(u => MODELS[u.modelKey].hwrt && u.remoteFleet && !isNonCommandable(u)).length;
+    const stdCount = state.fleet.filter(u => !MODELS[u.modelKey].hwrt && u.remoteFleet && !isNonCommandable(u)).length;
 
-    const topL1 = 'Running Program: ' + active.name + ' (' + remoteCount + ' Remote / Fleet units, ' + localCount + ' Local).';
+    const topL1 = 'Running Program: ' + active.name + ' (' + remoteApplying + ' applying, ' + remoteBlocked + ' non-commandable, ' + localCount + ' Local).';
     const topL2 = hwrtCount + ' HWRT-capable, ' + stdCount + ' standard cut-out | Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s | Plant Time ' + fmtTime(state.liveTel.clockMin);
 
     const statusText = (id, enabled) => {
@@ -941,133 +1054,102 @@
           '</div>' +
         '</div>'
       );
-    } else if (state.tab === 'controls') {
-      const fc = state.fleetCtrls;
-      const yawBtns = [-15,-10,-5,0,5,10,15].map(deg => {
-        const lbl = (deg > 0 ? '+' + deg : String(deg)) + '°';
-        return '<button class="btn compact ' + (fc.yawOffsetDeg === deg ? 'sel' : '') + '" onclick="setFleetCtrl(\'yawOffsetDeg\',' + deg + ')">' + lbl + '</button>';
-      }).join('');
-      tabBody = (
-        '<div class="section-banner">' +
-          '<div><div class="card-hdr-sm">FLEET-WIDE CONTROLS (NON-PROGRAM, BEST-EFFORT)</div>' +
-          '<div class="hint-line">Applies directly to all eligible non-locked turbines without affecting active Programs. Equipment without a feature is skipped cleanly.</div></div>' +
-        '</div>' +
-        '<div class="policy-list">' +
-          '<div class="pol-card">' +
-            '<div class="pol-hdr"><span class="pol-name">THERMAL, HEATERS &amp; NACELLE COOLING</span></div>' +
-            '<div class="ctrl-card-body">' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Blade Heaters (Equipped Units)</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.bladeHeater === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'AUTO\')">Auto (Thermostat)</button>' +
-                '<button class="btn compact ' + (fc.bladeHeater === 'MANUAL_ON' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'MANUAL_ON\')">Force On</button>' +
-                '<button class="btn compact ' + (fc.bladeHeater === 'OFF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'OFF\')">Off</button>' +
-              '</div></div>' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Nacelle HVAC Intake Damper</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.hvacDamper === 'FRESH_AIR' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hvacDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
-                '<button class="btn compact ' + (fc.hvacDamper === 'SMOKE_RECIRC' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hvacDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
-              '</div></div>' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Active Chiller (Equipped Units)</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.activeChiller === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'activeChiller\',\'AUTO\')">Auto (&gt;= 22°C)</button>' +
-                '<button class="btn compact ' + (fc.activeChiller === 'ECO_OFF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'activeChiller\',\'ECO_OFF\')">Eco-Off</button>' +
-              '</div></div>' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Cooling Loops (Gearbox / Gen / Conv)</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.coolingLoops === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'coolingLoops\',\'AUTO\')">Auto</button>' +
-                '<button class="btn compact ' + (fc.coolingLoops === 'MANUAL_BOOST' ? 'sel' : '') + '" onclick="setFleetCtrl(\'coolingLoops\',\'MANUAL_BOOST\')">Manual Boost</button>' +
-              '</div></div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="pol-card">' +
-            '<div class="pol-hdr"><span class="pol-name">WAKE STEERING, REACTIVE &amp; COMPLIANCE</span></div>' +
-            '<div class="ctrl-card-body">' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Yaw Wake-Steering Offset</span><div class="ctrl-row-btns">' + yawBtns + '</div></div>' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Reactive Power Regulation</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.reactive === 'UNITY_PF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'UNITY_PF\')">Unity PF</button>' +
-                '<button class="btn compact ' + (fc.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button>' +
-                '<button class="btn compact ' + (fc.reactive === 'STATCOM' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'STATCOM\')">STATCOM (Equipped)</button>' +
-              '</div></div>' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Shadow Flicker Curtailment</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.shadowFlicker ? 'sel' : '') + '" onclick="setFleetCtrl(\'shadowFlicker\',true)">ENABLE</button>' +
-                '<button class="btn compact ' + (!fc.shadowFlicker ? 'sel' : '') + '" onclick="setFleetCtrl(\'shadowFlicker\',false)">DISABLE</button>' +
-              '</div></div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="pol-card">' +
-            '<div class="pol-hdr"><span class="pol-name">MAINTENANCE &amp; SAFETY ONE-SHOTS</span></div>' +
-            '<div class="ctrl-row" style="border-bottom:0;padding:2px 0;">' +
-              '<div class="ctrl-row-btns">' +
-                '<button class="btn compact strong ' + (state.pulseBtnId === 'sup-loto-on' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-loto-on\')">LOTO ON</button>' +
-                '<button class="btn compact strong ' + (state.pulseBtnId === 'sup-loto-off' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-loto-off\')">LOTO OFF</button>' +
-                '<span class="v-sep"></span>' +
-                '<button class="btn compact ' + (state.pulseBtnId === 'sup-reboot' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-reboot\')">Reboot PLC</button>' +
-                '<button class="btn compact ' + (state.pulseBtnId === 'sup-untwist' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-untwist\')">Fleet Untwist</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>'
-      );
-    } else {
+    } else if (state.tab === 'status') {
       const q = state.unitSearch.trim().toLowerCase();
       const filtered = state.fleet.filter(u => {
-        if (state.localOnly && u.remoteFleet) return false;
+        if (state.statusFilter === 'exceptions' && !isNonCommandable(u)) return false;
+        if (state.statusFilter === 'local' && u.remoteFleet) return false;
         if (q && u.id.toLowerCase().indexOf(q) < 0 && MODELS[u.modelKey].name.toLowerCase().indexOf(q) < 0) return false;
         return true;
       });
       const rows = filtered.map(u => {
         const m = MODELS[u.modelKey];
         const eff = resolveUnitEffect(u, active);
-        const locked = u.loto || u.estop;
-        const stCls = u.estop ? 'txt-crit' : (u.loto ? 'txt-loto' : 'txt-nom');
-        const stTxt = u.estop ? 'E-STOP' : (u.loto ? 'LOTO ON' : eff.op);
+        const blocked = isNonCommandable(u);
+        const stCls = (u.estop || u.fault) ? 'txt-crit' : ((u.commsLoss) ? 'txt-warn' : ((u.loto || u.offline) ? 'txt-loto' : (eff.op === 'PARKED' ? 'txt-sec' : 'txt-nom')));
+        const stTxt = eff.op;
+        const targetTxt = blocked ? esc(eff.summary) : (u.remoteFleet ? esc(active.name + ': ' + eff.summary) : esc(eff.summary));
+        const tip = blocked ? ('Cannot switch mode while ' + stTxt + ' is active.') : '';
         return (
           '<tr class="clickable" ondblclick="inspectUnit(\'' + u.id + '\')">' +
             '<td style="font-weight:700;color:var(--text-bright);">' + esc(u.id) + '</td>' +
             '<td>' + esc(m.name) + '</td>' +
             '<td class="' + (u.remoteFleet ? 'txt-steel' : 'txt-sec') + '">' + (u.remoteFleet ? 'Remote / Fleet' : 'Local') + '</td>' +
             '<td class="' + stCls + '">' + esc(stTxt) + '</td>' +
-            '<td>' + (u.remoteFleet ? esc(active.name + ': ' + eff.summary) : esc(eff.summary)) + '</td>' +
-            '<td class="txt-muted">' + esc(u.note) + '</td>' +
-            '<td style="text-align:right;"><button class="btn compact" ' + (locked ? 'disabled title="Clear LOTO / E-Stop before enabling Remote / Fleet."' : '') +
+            '<td>' + targetTxt + '</td>' +
+            '<td class="' + (blocked ? 'txt-warn' : 'txt-muted') + '" style="font-weight:' + (blocked ? '600' : '400') + ';">' + esc(eff.reason) + '</td>' +
+            '<td style="text-align:right;"><button class="btn compact" ' + (blocked ? 'disabled title="' + esc(tip) + '"' : '') +
               ' onclick="event.stopPropagation();toggleRemote(\'' + u.id + '\')">' + (u.remoteFleet ? 'Set Local' : 'Set Remote / Fleet') + '</button></td>' +
           '</tr>'
         );
       }).join('');
       tabBody = (
         '<div class="section-banner">' +
-          '<div><div class="card-hdr-sm">FLEET UNITS &amp; EFFECTIVE TARGETS</div>' +
-          '<div class="hint-line">Double-click any row to open TurbineDetailWindow.</div></div>' +
-          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-            '<label class="chk-wrap"><input type="checkbox" ' + (state.localOnly ? 'checked' : '') + ' onchange="state.localOnly=this.checked;render()" /> Local Only</label>' +
-            '<input class="inp" style="width:155px;" placeholder="Search Unit / Model" value="' + esc(state.unitSearch) + '" oninput="state.unitSearch=this.value;render();" />' +
+          '<div><div class="card-hdr-sm">FLEET STATUS &amp; COMMANDABILITY</div>' +
+          '<div class="hint-line">Double-click any row to inspect TurbineDetailWindow. Units in COMMS LOSS, OFFLINE, FAULT, LOTO, or E-STOP cannot apply remote commands.</div></div>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (state.statusFilter === 'all' ? 'sel' : '') + '" onclick="state.statusFilter=\'all\';render()">All (48)</button>' +
+            '<button class="btn compact ' + (state.statusFilter === 'exceptions' ? 'sel' : '') + '" onclick="state.statusFilter=\'exceptions\';render()">Exceptions (' + excCount + ')</button>' +
+            '<button class="btn compact ' + (state.statusFilter === 'local' ? 'sel' : '') + '" onclick="state.statusFilter=\'local\';render()">Local (' + localCount + ')</button>' +
+            '<span class="v-sep"></span>' +
+            '<input class="inp" style="width:140px;" placeholder="Search Unit / Model" value="' + esc(state.unitSearch) + '" oninput="state.unitSearch=this.value;render();" />' +
             '<button class="btn clear-x" onclick="state.unitSearch=\'\';render();">&times;</button>' +
-            '<span class="count-pill">Showing ' + filtered.length + ' of 48</span>' +
+            '<button class="btn compact strong ' + (state.pulseBtnId === 'return-remote' ? 'executing' : '') + '" ' + (eligibleLocalCount > 0 ? '' : 'disabled title="All healthy units are already in Remote / Fleet."') + ' onclick="returnAllEligibleRemote()">Return Eligible to Remote</button>' +
           '</div>' +
         '</div>' +
-        '<div style="max-height:460px;overflow-y:auto;"><table class="grid-table"><thead><tr><th style="width:76px;">Unit ID</th><th style="width:184px;">Model / Capabilities</th><th style="width:108px;">Remote Control</th><th style="width:74px;">State</th><th style="width:240px;">Effective Target</th><th>Note</th><th style="width:128px;text-align:right;">Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        '<div style="max-height:390px;overflow-y:auto;"><table class="grid-table"><thead><tr><th style="width:66px;">Unit ID</th><th style="width:176px;">Model</th><th style="width:118px;">Mode</th><th style="width:84px;">State</th><th style="width:260px;">Effective Target</th><th>Commandability / Note</th><th style="width:128px;text-align:right;">Action</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      );
+    } else {
+      const hFiltered = state.history.filter(h => state.historyFilter === 'all' || h.category === state.historyFilter);
+      const hRows = hFiltered.map(h => {
+        const evtCls = h.event === 'Unit Exception' ? 'txt-warn' : (h.event === 'Program Activated' ? 'txt-steel' : (h.event === 'Program Disabled' ? 'txt-sec' : 'txt-nom'));
+        return (
+          '<tr>' +
+            '<td class="txt-muted">' + esc(h.time) + '</td>' +
+            '<td class="' + evtCls + '">' + esc(h.event) + '</td>' +
+            '<td style="font-weight:700;color:var(--text-bright);">' + esc(h.target) + '</td>' +
+            '<td>' + esc(h.details) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+      tabBody = (
+        '<div class="section-banner">' +
+          '<div><div class="card-hdr-sm">PROGRAM &amp; CONTROL MODE HISTORY</div>' +
+          '<div class="hint-line">Newest first. Logs program activations, enable/disable changes, setting edits, and unit Remote/Local transitions.</div></div>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (state.historyFilter === 'all' ? 'sel' : '') + '" onclick="state.historyFilter=\'all\';render()">All</button>' +
+            '<button class="btn compact ' + (state.historyFilter === 'triggers' ? 'sel' : '') + '" onclick="state.historyFilter=\'triggers\';render()">Triggers</button>' +
+            '<button class="btn compact ' + (state.historyFilter === 'edits' ? 'sel' : '') + '" onclick="state.historyFilter=\'edits\';render()">Edits</button>' +
+            '<button class="btn compact ' + (state.historyFilter === 'units' ? 'sel' : '') + '" onclick="state.historyFilter=\'units\';render()">Units</button>' +
+            '<span class="v-sep"></span>' +
+            '<span class="count-pill">Showing ' + hFiltered.length + ' of ' + state.history.length + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="max-height:460px;overflow-y:auto;"><table class="grid-table"><thead><tr><th style="width:128px;">Time</th><th style="width:152px;">Event</th><th style="width:112px;">Program / Unit</th><th>Details</th></tr></thead><tbody>' + hRows + '</tbody></table></div>'
       );
     }
 
     return (
-      '<div class="surface-caption"><span><strong>View 1 of 2:</strong> Fleet Automation Console (Wind, Schedule, Default)</span><span class="mono">WP-FLEET-AUTO-WINDOW • 1120px Shell</span></div>' +
+      '<div class="surface-caption"><span><strong>View 1 of 2:</strong> Fleet Automation Console (Programs | Fleet Status | History)</span><span class="mono">WP-FLEET-AUTO-WINDOW • 1120px Shell</span></div>' +
       '<div class="win w-1120">' +
         renderTitleBar('WindPark SCADA - Fleet Automation & Operating Policies') +
         renderMenuBar([
           '<button class="menu-item ' + (state.tab === 'programs' ? 'checked' : '') + '" onclick="state.tab=\'programs\';render();closeMenus()"><span class="radio-dot"></span><span>Programs</span><span class="menu-gesture">Ctrl+1</span></button>',
-          '<button class="menu-item ' + (state.tab === 'controls' ? 'checked' : '') + '" onclick="state.tab=\'controls\';render();closeMenus()"><span class="radio-dot"></span><span>Fleet Controls</span><span class="menu-gesture">Ctrl+2</span></button>',
-          '<button class="menu-item ' + (state.tab === 'units' ? 'checked' : '') + '" onclick="state.tab=\'units\';render();closeMenus()"><span class="radio-dot"></span><span>Fleet Units (48)</span><span class="menu-gesture">Ctrl+3</span></button>'
+          '<button class="menu-item ' + (state.tab === 'status' ? 'checked' : '') + '" onclick="state.tab=\'status\';render();closeMenus()"><span class="radio-dot"></span><span>Fleet Status (48)</span><span class="menu-gesture">Ctrl+2</span></button>',
+          '<button class="menu-item ' + (state.tab === 'history' ? 'checked' : '') + '" onclick="state.tab=\'history\';render();closeMenus()"><span class="radio-dot"></span><span>History</span><span class="menu-gesture">Ctrl+3</span></button>'
         ]) +
         '<div class="win-body-shell">' +
           '<div class="win-hdr-card">' +
             '<div><div class="win-title">FLEET AUTOMATION &amp; OPERATING POLICIES</div>' +
-            '<div class="win-subtitle">48 Turbines | ' + remoteCount + ' Remote / Fleet | ' + localCount + ' Local | Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s | Ambient ' + state.liveTel.ambientC.toFixed(1) + ' °C | ' + fmtTime(state.liveTel.clockMin) + '</div></div>' +
+            '<div class="win-subtitle">48 Turbines | ' + remoteApplying + ' Applying Remote | ' + remoteBlocked + ' Non-Commandable | ' + localCount + ' Local | Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s | Ambient ' + state.liveTel.ambientC.toFixed(1) + ' °C | ' + fmtTime(state.liveTel.clockMin) + '</div></div>' +
             renderStatusBar(active.tone, active.badge, topL1, topL2) +
           '</div>' +
 
           '<div>' +
             '<div class="tabs-bar">' +
               '<button class="tab-btn ' + (state.tab === 'programs' ? 'active' : '') + '" onclick="state.tab=\'programs\';render()">Programs</button>' +
-              '<button class="tab-btn ' + (state.tab === 'controls' ? 'active' : '') + '" onclick="state.tab=\'controls\';render()">Fleet Controls</button>' +
-              '<button class="tab-btn ' + (state.tab === 'units' ? 'active' : '') + '" onclick="state.tab=\'units\';render()">Fleet Units (48)</button>' +
+              '<button class="tab-btn ' + (state.tab === 'status' ? 'active' : '') + '" onclick="state.tab=\'status\';render()">Fleet Status (48)</button>' +
+              '<button class="tab-btn ' + (state.tab === 'history' ? 'active' : '') + '" onclick="state.tab=\'history\';render()">History</button>' +
             '</div>' +
             '<div class="tab-body">' + tabBody + '</div>' +
           '</div>' +
@@ -1087,16 +1169,21 @@
     const m = MODELS[u.modelKey];
     const active = evalActiveProgram();
     const eff = resolveUnitEffect(u, active);
-    const locked = u.loto || u.estop;
-    const progLocked = u.remoteFleet || locked;
-    const lockTip = u.remoteFleet ? ('Controlled by Remote / Fleet (Running Program: ' + active.name + '). Switch REMOTE CONTROL to Local to edit.') : '';
+    const unitBlocked = isNonCommandable(u);
+    const progLocked = u.remoteFleet || unitBlocked;
+    const remoteOverlay = u.remoteFleet && !unitBlocked;
+    const lockTip = remoteOverlay ? ('Controlled by Remote / Fleet (Running Program: ' + active.name + '). Switch REMOTE CONTROL to Local to edit (bumpless transfer).') : '';
     const tipAttr = lockTip ? (' title="' + esc(lockTip) + '"') : '';
 
     // Standard nominal status message when Local (no dedicated local status banner).
     let stTone = 'nominal', stBadge = 'ONLINE';
     let stL1 = 'Unit online. ' + m.ratedMw.toFixed(1) + ' MW rated. Grid synchronized.';
     let stL2 = 'Model: ' + m.name + ' | ' + u.feeder + ' | ' + m.reactiveLabel;
-    if (u.estop) {
+    if (u.commsLoss) {
+      stTone = 'warn'; stBadge = 'COMMS LOSS';
+      stL1 = u.id + ': Controller heartbeat lost. Telemetry masked and remote commands not delivered.';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder + ' | Last known mode: ' + (u.remoteFleet ? 'Remote / Fleet' : 'Local');
+    } else if (u.estop) {
       stTone = 'crit'; stBadge = 'E-STOP LOCKOUT';
       stL1 = u.id + ': Unit Emergency Stop engaged. Rotor stopped and safety chain open.';
       stL2 = 'Remote Control reverted to Local. Re-arm via SYS ARM after inspection.';
@@ -1104,74 +1191,94 @@
       stTone = 'loto'; stBadge = 'LOTO ON';
       stL1 = u.id + ': Lock-Out / Tag-Out isolation engaged. Unit parked and isolated.';
       stL2 = 'Remote Control reverted to Local.';
+    } else if (u.offline) {
+      stTone = 'loto'; stBadge = 'OFFLINE';
+      stL1 = u.id + ': 52-WTG breaker open. Unit offline; remote program held until online.';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder;
+    } else if (u.fault) {
+      stTone = 'crit'; stBadge = 'FAULT';
+      stL1 = u.id + ': ' + (u.faultReason || 'Unit fault') + '. Unit parked; remote commands inhibited.';
+      stL2 = 'Model: ' + m.name + ' | ' + u.feeder;
     } else if (u.remoteFleet) {
       stTone = active.tone; stBadge = 'ONLINE';
       stL1 = 'Unit online. Running Program: ' + active.name + ' (' + eff.summary + ').';
       stL2 = 'Model: ' + m.name + ' | ' + u.feeder + ' | ' + m.reactiveLabel;
     }
 
-    const navBtns = ['TUR-001','TUR-032','TUR-031','TUR-004','TUR-019','TUR-048'].map(id => {
-      const lbl = id === 'TUR-001' ? 'TUR-001 (V126 Remote)' : id === 'TUR-032' ? 'TUR-032 (GE Stock)' : id === 'TUR-031' ? 'TUR-031 (STATCOM)' : id === 'TUR-004' ? 'TUR-004 (LOTO)' : id === 'TUR-019' ? 'TUR-019 (E-Stop)' : 'TUR-048 (Local)';
+    const navBtns = ['TUR-001','TUR-032','TUR-012','TUR-004','TUR-019','TUR-048'].map(id => {
+      const lbl = id === 'TUR-001' ? 'TUR-001 (V126 Remote)' : id === 'TUR-032' ? 'TUR-032 (GE Stock)' : id === 'TUR-012' ? 'TUR-012 (Comms Loss)' : id === 'TUR-004' ? 'TUR-004 (LOTO)' : id === 'TUR-019' ? 'TUR-019 (E-Stop)' : 'TUR-048 (Local)';
       return '<button class="mock-btn ' + (u.id === id ? 'active' : '') + '" onclick="state.tdet.unitId=\'' + id + '\';render()">' + lbl + '</button>';
     }).join('');
 
     let tabHtml = '';
     if (state.tdet.tab === 'dynamics') {
+      const powerBtns = [50,60,70,85,100,105].map(pct => '<button class="btn compact ' + (!u.commsLoss && eff.powerPct === pct ? 'sel' : '') + '" ' + ((progLocked || pct < m.flexMin || pct > m.flexMax) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPowerPct\',' + pct + ')">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>').join('');
+      const hwrtBtns = '<button class="btn compact ' + (!u.commsLoss && !eff.hwrt ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',false)">Standard Cut-Out</button><button class="btn compact ' + (!u.commsLoss && eff.hwrt ? 'sel' : '') + '" ' + ((progLocked || !m.hwrt) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',true)">Ride-Through</button>';
+      const powerReadout = u.commsLoss ? '---' : (eff.powerPct + '% (' + (m.ratedMw * eff.powerPct / 100).toFixed(2) + ' MW)');
       tabHtml = '<div class="tdet-tab-content">' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">FLEXIBLE POWER RATING</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + eff.powerPct + '% (' + (m.ratedMw * eff.powerPct / 100).toFixed(2) + ' MW) | Model Range: ' + m.flexMin + '%-' + m.flexMax + '%</div><div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-        [50,60,70,85,100,105].map(pct => '<button class="btn compact ' + (eff.powerPct === pct ? 'sel' : '') + '" ' + ((progLocked || pct < m.flexMin || pct > m.flexMax) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPowerPct\',' + pct + ')">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>').join('') +
-        '</div></div><div class="tdet-2col">' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">HIGH-WIND RIDE-THROUGH</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + (m.hwrt ? 'HWRT Equipped' : 'Standard Cut-Out Only') + '</div><div style="display:flex;gap:5px;"><button class="btn compact ' + (!eff.hwrt ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',false)">Standard Cut-Out</button><button class="btn compact ' + (eff.hwrt ? 'sel' : '') + '" ' + ((progLocked || !m.hwrt) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',true)">Ride-Through</button></div></div>' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">REACTIVE POWER &amp; STATCOM</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + esc(m.reactiveLabel) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn compact ' + (eff.reactive === 'UNITY_PF' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'UNITY_PF\')">Unity PF</button><button class="btn compact ' + (eff.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button><button class="btn compact ' + (eff.reactive === 'STATCOM' ? 'sel' : '') + '" ' + ((locked || !m.statcom) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'STATCOM\')">STATCOM</button></div></div></div></div>';
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">FLEXIBLE POWER RATING</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + powerReadout + ' | Model Range: ' + m.flexMin + '%-' + m.flexMax + '%</div>' +
+        wrapRemoteLock(powerBtns, remoteOverlay, lockTip, false) +
+        '</div><div class="tdet-2col">' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">HIGH-WIND RIDE-THROUGH</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + (m.hwrt ? 'HWRT Equipped' : 'Standard Cut-Out Only') + '</div>' +
+        wrapRemoteLock(hwrtBtns, remoteOverlay, lockTip, false) +
+        '</div>' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">REACTIVE POWER &amp; STATCOM</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + esc(m.reactiveLabel) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn compact ' + (!u.commsLoss && eff.reactive === 'UNITY_PF' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'UNITY_PF\')">Unity PF</button><button class="btn compact ' + (!u.commsLoss && eff.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button><button class="btn compact ' + (!u.commsLoss && eff.reactive === 'STATCOM' ? 'sel' : '') + '" ' + ((unitBlocked || !m.statcom) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'STATCOM\')">STATCOM</button></div></div></div></div>';
     } else if (state.tdet.tab === 'position') {
       const yawUnitBtns = [-15,-10,-5,0,5,10,15].map(deg =>
-        '<button class="btn compact ' + (eff.yawDeg === deg ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localYawDeg\',' + deg + ')">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
+        '<button class="btn compact ' + (!u.commsLoss && eff.yawDeg === deg ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localYawDeg\',' + deg + ')">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
       ).join('');
+      const pitchBtns = '<button class="btn compact ' + (!u.commsLoss && eff.pitch !== 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'BALANCED_NOMINAL\')">Auto Pitch</button><button class="btn compact ' + (!u.commsLoss && eff.pitch === 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'FEATHER\')">Manual Feather (88°)</button>';
+      const yawReadout = u.commsLoss ? '---' : ((eff.yawDeg > 0 ? '+' + eff.yawDeg : eff.yawDeg) + '°');
       tabHtml = '<div class="tdet-tab-content"><div class="tdet-2col">' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">YAW WAKE-STEERING &amp; CABLE UNTWIST</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Offset: ' + (eff.yawDeg > 0 ? '+' + eff.yawDeg : eff.yawDeg) + '° | Cable Twist: ' + u.yawTwist.toFixed(2) + ' turns</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' + yawUnitBtns + '</div><button class="btn strong ' + (state.pulseBtnId === 'tdet-untwist' ? 'executing' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-untwist\')">Start Untwist</button></div>' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">BLADE PITCH PROFILE</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.pitch) + '</div><div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn compact ' + (eff.pitch !== 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'BALANCED_NOMINAL\')">Auto Pitch</button><button class="btn compact ' + (eff.pitch === 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'FEATHER\')">Manual Feather (88°)</button></div></div></div></div>';
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">YAW WAKE-STEERING &amp; CABLE UNTWIST</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Offset: ' + yawReadout + ' | Cable Twist: ' + (u.commsLoss ? '---' : u.yawTwist.toFixed(2) + ' turns') + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' + yawUnitBtns + '</div><button class="btn strong ' + (state.pulseBtnId === 'tdet-untwist' ? 'executing' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-untwist\')">Start Untwist</button></div>' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">BLADE PITCH PROFILE</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.pitch) + '</div>' +
+        wrapRemoteLock(pitchBtns, remoteOverlay, lockTip, false) +
+        '</div></div></div>';
     } else {
+      const acousticBtns = '<button class="btn compact ' + (!u.commsLoss && eff.acoustic === 'STANDARD' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'STANDARD\')">Standard</button><button class="btn compact ' + (!u.commsLoss && eff.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'LOW_NOISE\')">Low-Noise</button>';
+      const batBtns = '<button class="btn compact ' + (!u.commsLoss && eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',true)">Auto Smart</button><button class="btn compact ' + (!u.commsLoss && !eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',false)">Off</button>';
       tabHtml = '<div class="tdet-tab-content"><div class="tdet-2col">' +
         '<div class="card">' +
           '<div class="card-hdr-sm" style="margin-bottom:5px;">BLADE ANTI-ICING</div>' +
           '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.heater) + ' | ' + m.heaterKw + ' kW</div>' +
           '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-            '<button class="btn compact ' + (eff.heater === 'AUTO' ? 'sel' : '') + '" ' + ((locked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'AUTO\')">Auto</button>' +
-            '<button class="btn compact ' + (eff.heater === 'MANUAL_ON' ? 'sel' : '') + '" ' + ((locked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'MANUAL_ON\')">Force On</button>' +
-            '<button class="btn compact ' + (eff.heater === 'OFF' ? 'sel' : '') + '" ' + ((locked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'OFF\')">Off</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.heater === 'AUTO' ? 'sel' : '') + '" ' + ((unitBlocked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'AUTO\')">Auto</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.heater === 'MANUAL_ON' ? 'sel' : '') + '" ' + ((unitBlocked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'MANUAL_ON\')">Force On</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.heater === 'OFF' ? 'sel' : '') + '" ' + ((unitBlocked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'OFF\')">Off</button>' +
           '</div>' +
           '<div class="tdet-sub-sep"></div>' +
           '<div class="card-hdr-sm" style="margin-bottom:5px;">NACELLE HVAC INTAKE DAMPER</div>' +
           '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Damper: ' + esc(eff.damper) + '</div>' +
           '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-            '<button class="btn compact ' + (eff.damper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
-            '<button class="btn compact ' + (eff.damper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.damper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
+            '<button class="btn compact ' + (!u.commsLoss && eff.damper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
           '</div>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-hdr-sm" style="margin-bottom:5px;">ACOUSTIC MODE</div>' +
           '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.acoustic) + '</div>' +
-          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-            '<button class="btn compact ' + (eff.acoustic === 'STANDARD' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'STANDARD\')">Standard</button>' +
-            '<button class="btn compact ' + (eff.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'LOW_NOISE\')">Low-Noise</button>' +
-          '</div>' +
+          wrapRemoteLock(acousticBtns, remoteOverlay, lockTip, false) +
           '<div class="tdet-sub-sep"></div>' +
           '<div class="card-hdr-sm" style="margin-bottom:5px;">BAT CURTAILMENT</div>' +
-          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + (eff.batSmart ? 'AUTO_SMART' : 'OFF') + '</div>' +
-          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-            '<button class="btn compact ' + (eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',true)">Auto Smart</button>' +
-            '<button class="btn compact ' + (!eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',false)">Off</button>' +
-          '</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + (u.commsLoss ? '---' : (eff.batSmart ? 'AUTO_SMART' : 'OFF')) + '</div>' +
+          wrapRemoteLock(batBtns, remoteOverlay, lockTip, false) +
         '</div>' +
       '</div></div>';
     }
 
     const lt = state.tdet.lampTest;
-    const lamp = (c, lit) => '<span class="lamp ' + c + '-' + ((lit || lt) ? 'lit' : 'off') + '"></span>';
-    const powerMw = (locked || eff.op === 'PARKED') ? '0.00' : (m.ratedMw * eff.powerPct / 100 * 0.78).toFixed(2);
+    const lamp = (c, lit) => '<span class="lamp ' + c + '-' + ((!u.commsLoss && lit) || lt ? 'lit' : 'off') + '"></span>';
+    const powerMw = u.commsLoss ? '---' : ((unitBlocked || eff.op === 'PARKED') ? '0.00 MW' : ((m.ratedMw * eff.powerPct / 100 * 0.78).toFixed(2) + ' MW'));
+    const windStr = u.commsLoss ? '---' : (state.liveTel.windMps.toFixed(1) + ' m/s');
+    const rpmStr = u.commsLoss ? '---' : ((unitBlocked || eff.op === 'PARKED') ? '0.0' : '11.8');
+    const pitchStr = u.commsLoss ? '---' : ((unitBlocked || eff.op === 'PARKED') ? '88.0°' : '4.2°');
+    const alarmCount = (u.estop || u.commsLoss || u.fault) ? 1 : 0;
+    const row1PostureBtns =
+      '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'PARKED\')">Spin-Down / Park</button>' +
+      '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'ONLINE\')">Spin-Up / Run</button>';
 
     return (
-      '<div class="surface-caption wide"><span><strong>View 2 of 2:</strong> TurbineDetailWindow (REMOTE CONTROL: Remote / Fleet | Local)</span><span class="mono">WP-TDET-WINDOW • 1240px Shell</span></div>' +
+      '<div class="surface-caption wide"><span><strong>View 2 of 2:</strong> TurbineDetailWindow (REMOTE Scrim + Bumpless Transfer)</span><span class="mono">WP-TDET-WINDOW • 1240px Shell</span></div>' +
       '<div class="unit-switcher-strip"><span class="mock-lbl">Inspect Unit:</span>' + navBtns + '</div>' +
       '<div class="win w-1240">' +
         renderTitleBar('WindPark SCADA - ' + u.id + ' (' + m.name + ')') +
@@ -1185,23 +1292,22 @@
             '<div class="tdet-hdr-top">' +
               '<div class="tdet-nav"><button class="btn compact strong">&larr;</button><span class="tdet-pos">' + (state.fleet.indexOf(u) + 1) + ' / 48</span><button class="btn compact strong">&rarr;</button></div>' +
               '<div><div><span class="tdet-prefix">' + esc(u.id) + '</span><span class="tdet-name">' + esc(m.name) + '</span></div><div class="tdet-sub">' + esc(m.archetype) + ' | ' + esc(u.feeder) + ' | ' + m.rotorM + ' m Rotor | ' + esc(m.reactiveLabel) + '</div></div>' +
-              '<button class="btn strong mono" style="font-size:10.5px;"><span class="' + (u.estop ? 'txt-crit' : 'txt-muted') + '">' + (u.estop ? '1 ALARM' : '0 ALARMS') + '</span></button>' +
+              '<button class="btn strong mono" style="font-size:10.5px;"><span class="' + (alarmCount ? (u.commsLoss ? 'txt-warn' : 'txt-crit') : 'txt-muted') + '">' + alarmCount + (alarmCount === 1 ? ' ALARM' : ' ALARMS') + '</span></button>' +
             '</div>' +
             renderStatusBar(stTone, stBadge, stL1, stL2) +
           '</div>' +
           '<div class="tdet-row1">' +
             '<div class="tdet-row1-left">' +
-              '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'PARKED\')">Spin-Down / Park</button>' +
-              '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'ONLINE\')">Spin-Up / Run</button>' +
+              wrapRemoteLock(row1PostureBtns, remoteOverlay, lockTip, true) +
               '<span class="v-sep"></span>' +
-              '<button class="btn compact strong ' + (u.loto ? 'loto-sel' : '') + '" ' + (u.estop ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',true)">LOTO ON</button>' +
-              '<button class="btn compact strong ' + (!u.loto && !u.estop ? 'sel' : '') + '" ' + (!u.loto ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',false)">LOTO OFF</button>' +
+              '<button class="btn compact strong ' + (u.loto ? 'loto-sel' : '') + '" ' + ((u.estop || u.commsLoss) ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',true)">LOTO ON</button>' +
+              '<button class="btn compact strong ' + (!u.loto && !u.estop && !u.commsLoss ? 'sel' : '') + '" ' + ((!u.loto || u.commsLoss) ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',false)">LOTO OFF</button>' +
               '<span class="v-sep"></span>' +
-              '<button class="btn compact ' + (state.pulseBtnId === 'tdet-reboot' ? 'executing' : '') + '" onclick="triggerPulse(\'tdet-reboot\')">Reboot PLC</button>' +
+              '<button class="btn compact ' + (state.pulseBtnId === 'tdet-reboot' ? 'executing' : '') + '" ' + (u.commsLoss ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-reboot\')">Reboot PLC</button>' +
               '<span class="v-sep"></span>' +
               '<span class="ctrl-mode-lbl">REMOTE CONTROL:</span>' +
-              '<button class="btn compact ' + (u.remoteFleet ? 'sel' : '') + '" ' + (locked ? 'disabled title="Clear LOTO / E-Stop first."' : '') + ' onclick="setUnitRemote(\'' + u.id + '\',true)">Remote / Fleet</button>' +
-              '<button class="btn compact ' + (!u.remoteFleet ? 'sel' : '') + '" onclick="setUnitRemote(\'' + u.id + '\',false)">Local</button>' +
+              '<button class="btn compact ' + (u.remoteFleet ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled title="' + esc(eff.reason) + '"' : '') + ' onclick="setUnitRemote(\'' + u.id + '\',true)">Remote / Fleet</button>' +
+              '<button class="btn compact ' + (!u.remoteFleet ? 'sel' : '') + '" ' + (unitBlocked ? 'disabled title="' + esc(eff.reason) + '"' : '') + ' onclick="setUnitRemote(\'' + u.id + '\',false)">Local</button>' +
               (u.remoteFleet ? '<span class="running-prog-text">Running Program: <strong>' + esc(active.name) + '</strong></span>' : '') +
             '</div>' +
             (u.estop ? '<button class="btn sysarm" style="min-width:138px;" onclick="setUnitEstop(\'' + u.id + '\',false)">SYS ARM</button>' : '<button class="btn danger" style="min-width:138px;" onclick="setUnitEstop(\'' + u.id + '\',true)">UNIT EMERGENCY</button>') +
@@ -1216,17 +1322,17 @@
             '</div><div class="tab-body">' + tabHtml + '</div></div>' +
             '<div class="tdet-rail">' +
               '<div class="card"><div class="card-hdr-sm" style="margin-bottom:6px;">LIVE STATUS READOUT</div><div class="hero-grid">' +
-                '<div class="hero-tile"><div class="hero-k">Active Power</div><div class="hero-v">' + powerMw + ' MW</div></div>' +
-                '<div class="hero-tile"><div class="hero-k">Wind Speed</div><div class="hero-v">' + state.liveTel.windMps.toFixed(1) + ' m/s</div></div>' +
-                '<div class="hero-tile"><div class="hero-k">Rotor RPM</div><div class="hero-v">' + ((locked || eff.op === 'PARKED') ? '0.0' : '11.8') + '</div></div>' +
-                '<div class="hero-tile"><div class="hero-k">Blade Pitch</div><div class="hero-v">' + ((locked || eff.op === 'PARKED') ? '88.0°' : '4.2°') + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Active Power</div><div class="hero-v">' + powerMw + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Wind Speed</div><div class="hero-v">' + windStr + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Rotor RPM</div><div class="hero-v">' + rpmStr + '</div></div>' +
+                '<div class="hero-tile"><div class="hero-k">Blade Pitch</div><div class="hero-v">' + pitchStr + '</div></div>' +
               '</div></div>' +
               '<div class="annun-panel"><div class="annun-hdr"><span>UNIT ANNUNCIATOR</span><span class="mono" style="font-size:9px;opacity:0.75;">IEC 60073</span></div><div class="annun-grid">' +
-                '<div class="annun-item-l">' + lamp('red', false) + '<span>Fire Alarm</span></div><div class="annun-div"></div><div class="annun-item-r"><span>Emgcy Lockout</span>' + lamp('red', u.estop) + '</div>' +
-                '<div class="annun-item-l">' + lamp('yel', u.loto) + '<span>Unit LOTO</span></div><div class="annun-item-r"><span>Feathered</span>' + lamp('yel', locked || eff.op === 'PARKED') + '</div>' +
-                '<div class="annun-item-l">' + lamp('grn', !locked) + '<span>52-WTG Bkr</span></div><div class="annun-item-r"><span>480V Aux Bus</span>' + lamp('grn', true) + '</div>' +
+                '<div class="annun-item-l">' + lamp('red', u.fault) + '<span>Fire / Fault</span></div><div class="annun-div"></div><div class="annun-item-r"><span>Emgcy Lockout</span>' + lamp('red', u.estop) + '</div>' +
+                '<div class="annun-item-l">' + lamp('yel', u.loto) + '<span>Unit LOTO</span></div><div class="annun-item-r"><span>Feathered</span>' + lamp('yel', unitBlocked || eff.op === 'PARKED') + '</div>' +
+                '<div class="annun-item-l">' + lamp('grn', !u.loto && !u.estop && !u.offline) + '<span>52-WTG Bkr</span></div><div class="annun-item-r"><span>480V Aux Bus</span>' + lamp('grn', true) + '</div>' +
                 '<div class="annun-item-l">' + lamp('grn', true) + '<span>LPS Ground</span></div><div class="annun-item-r"><span>Nac. Intake</span>' + lamp('grn', eff.damper === 'FRESH_AIR') + '</div>' +
-                '<div class="annun-item-l">' + lamp('wht', locked || eff.op === 'PARKED') + '<span>Rotor Brake</span></div><div class="annun-item-r"><span>HWRT Mode</span>' + lamp('wht', eff.hwrt) + '</div>' +
+                '<div class="annun-item-l">' + lamp('wht', unitBlocked || eff.op === 'PARKED') + '<span>Rotor Brake</span></div><div class="annun-item-r"><span>HWRT Mode</span>' + lamp('wht', eff.hwrt) + '</div>' +
                 '<div class="annun-item-l">' + lamp('wht', eff.acoustic === 'LOW_NOISE') + '<span>Low-Noise</span></div><div class="annun-item-r"><span>Smoke Recirc</span>' + lamp('yel', eff.damper === 'SMOKE_RECIRC') + '</div>' +
               '</div><button class="lamp-test-btn" onmousedown="setLampTest(true)" onmouseup="setLampTest(false)" onmouseleave="setLampTest(false)">Lamp Test (Hold)</button></div>' +
             '</div>' +
@@ -1278,7 +1384,22 @@
     render();
     window.scrollTo(0, sy);
   });
-  document.addEventListener('pointerup', () => { dragState = null; });
+  document.addEventListener('pointerup', () => {
+    if (!dragState) return;
+    const prev = fmtTime(dragState.origStart) + ' to ' + fmtTime(dragState.origEnd);
+    const next = fmtTime(state.programs.schedule.startMin) + ' to ' + fmtTime(state.programs.schedule.endMin);
+    const prevProg = state.programs._lastActive;
+    dragState = null;
+    if (prev !== next) {
+      logHistory('edits', 'Settings Changed', 'Schedule', 'Window changed ' + prev + ' -> ' + next);
+      const act = evalActiveProgram();
+      if (prevProg && prevProg !== act.name) {
+        logHistory('triggers', 'Program Activated', act.name, 'Schedule window adjusted -> ' + act.name + ' active');
+      }
+      state.programs._lastActive = act.name;
+      render();
+    }
+  });
 
   function render() {
     document.documentElement.setAttribute('data-theme', state.theme);
@@ -1292,37 +1413,98 @@
   window.setTheme = function(t) { state.theme = t; render(); };
   window.setView = function(v) { state.view = v; render(); window.scrollTo(0, 0); };
   window.setScenario = function(s) {
+    const prevAct = evalActiveProgram().name;
     state.scenario = s;
     if (s === 'default') state.liveTel = { windMps: 11.8, clockMin: 14 * 60 + 15, ambientC: 21.2 };
     else if (s === 'schedule') state.liveTel = { windMps: 14.2, clockMin: 22 * 60 + 15, ambientC: 18.4 };
     else if (s === 'wind') state.liveTel = { windMps: 24.5, clockMin: 23 * 60 + 10, ambientC: 15.8 };
+    const nextAct = evalActiveProgram().name;
+    if (prevAct !== nextAct && state.history) {
+      logHistory('triggers', 'Program Activated', nextAct, 'Conditions changed (Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s, ' + fmtTime(state.liveTel.clockMin) + ') -> ' + nextAct);
+    }
+    state.programs._lastActive = nextAct;
     render();
   };
-  window.setProg = function(sec, k, v) { state.programs[sec][k] = v; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
-  window.setDefPower = function(pct) { state.programs.def.runState = 'RUN'; state.programs.def.powerPct = pct; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
+  window.setProg = function(sec, k, v) {
+    const prevVal = state.programs[sec][k];
+    const prevAct = evalActiveProgram().name;
+    state.programs[sec][k] = v;
+    const pName = sec === 'def' ? 'Default' : (sec === 'wind' ? 'Wind' : 'Schedule');
+    if (k === 'enabled' && prevVal !== v) {
+      logHistory('edits', v ? 'Program Enabled' : 'Program Disabled', pName, pName + (v ? ' enabled by operator' : ' disabled by operator'));
+    } else if (prevVal !== v) {
+      logHistory('edits', 'Settings Changed', pName, k + ' changed ' + prevVal + ' -> ' + v);
+    }
+    const nextAct = evalActiveProgram().name;
+    if (prevAct !== nextAct) {
+      logHistory('triggers', 'Program Activated', nextAct, 'Switched ' + prevAct + ' -> ' + nextAct);
+    }
+    state.programs._lastActive = nextAct;
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
+  window.setDefPower = function(pct) {
+    state.programs.def.runState = 'RUN';
+    state.programs.def.powerPct = pct;
+    logHistory('edits', 'Settings Changed', 'Default', 'Power limit set to ' + (pct === 100 ? 'Full 100%' : pct + '%') + ' (Run)');
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
   window.setFleetCtrl = function(k, v) { state.fleetCtrls[k] = v; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
   window.setUnitProp = function(id, key, val) {
-    const u = state.fleet.find(x => x.id === id); if (!u || u.loto || u.estop) return;
+    const u = state.fleet.find(x => x.id === id); if (!u || isNonCommandable(u)) return;
     u[key] = val;
     const sy = window.scrollY; render(); window.scrollTo(0, sy);
   };
   window.toggleRemote = function(id) {
-    const u = state.fleet.find(x => x.id === id); if (!u || u.loto || u.estop) return;
-    u.remoteFleet = !u.remoteFleet; u.localReason = null; u.note = ''; render();
+    const u = state.fleet.find(x => x.id === id); if (!u || isNonCommandable(u)) return;
+    if (u.remoteFleet) {
+      const latched = latchBumplessLocal(u);
+      u.remoteFleet = false; u.localReason = null; u.note = 'Bumpless transfer from ' + evalActiveProgram().name + '.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Remote / Fleet -> Local (bumpless transfer: ' + (latched ? latched.summary : 'held') + ')');
+    } else {
+      u.remoteFleet = true; u.localReason = null; u.note = '';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Local -> Remote / Fleet (' + evalActiveProgram().name + ')');
+    }
+    render();
+  };
+  window.returnAllEligibleRemote = function() {
+    let n = 0;
+    state.fleet.forEach(u => {
+      if (!u.remoteFleet && !isNonCommandable(u)) {
+        u.remoteFleet = true; u.localReason = null; u.note = ''; n++;
+      }
+    });
+    if (n > 0) logHistory('units', 'Unit Control Mode', 'Fleet', 'Returned ' + n + ' eligible unit' + (n === 1 ? '' : 's') + ' to Remote / Fleet');
+    triggerPulse('return-remote');
   };
   window.inspectUnit = function(id) { state.tdet.unitId = id; state.view = 2; render(); window.scrollTo(0, 0); };
   window.setUnitRemote = function(id, on) {
-    const u = state.fleet.find(x => x.id === id); if (!u || (on && (u.loto || u.estop))) return;
-    u.remoteFleet = on; u.localReason = null; u.note = ''; render();
+    const u = state.fleet.find(x => x.id === id); if (!u || isNonCommandable(u) || u.remoteFleet === on) return;
+    if (!on) {
+      const latched = latchBumplessLocal(u);
+      u.remoteFleet = false; u.localReason = null; u.note = 'Bumpless transfer from ' + evalActiveProgram().name + '.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Remote / Fleet -> Local (bumpless transfer: ' + (latched ? latched.summary : 'held') + ')');
+    } else {
+      u.remoteFleet = true; u.localReason = null; u.note = '';
+      logHistory('units', 'Unit Control Mode', u.id, 'Switched Local -> Remote / Fleet (' + evalActiveProgram().name + ')');
+    }
+    render();
   };
   window.setUnitLoto = function(id, on) {
-    const u = state.fleet.find(x => x.id === id); u.loto = on;
-    if (on && u.remoteFleet) { u.remoteFleet = false; u.localReason = 'LOTO'; u.note = 'Reverted to Local on LOTO engagement.'; }
+    const u = state.fleet.find(x => x.id === id); if (!u || u.commsLoss) return;
+    u.loto = on;
+    if (on && u.remoteFleet) {
+      u.remoteFleet = false; u.localReason = 'LOTO'; u.note = 'Reverted to Local on LOTO engagement.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Reverted to Local on LOTO ON engagement.');
+    }
     render();
   };
   window.setUnitEstop = function(id, on) {
-    const u = state.fleet.find(x => x.id === id); u.estop = on;
-    if (on && u.remoteFleet) { u.remoteFleet = false; u.localReason = 'E-Stop'; u.note = 'Reverted to Local on Unit E-Stop.'; }
+    const u = state.fleet.find(x => x.id === id); if (!u) return;
+    u.estop = on;
+    if (on && u.remoteFleet) {
+      u.remoteFleet = false; u.localReason = 'E-Stop'; u.note = 'Reverted to Local on Unit E-Stop.';
+      logHistory('units', 'Unit Control Mode', u.id, 'Reverted to Local on Unit E-Stop engagement.');
+    }
     render();
   };
   window.setLampTest = function(on) { state.tdet.lampTest = on; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
@@ -1335,10 +1517,11 @@
   if (qt === 'light' || qt === 'dark') state.theme = qt;
   if (qs && ['default','schedule','wind'].indexOf(qs) >= 0) window.setScenario(qs);
   if (qv === 1 || qv === 2) state.view = qv;
-  if (qtab && (qtab === 'programs' || qtab === 'controls' || qtab === 'units')) state.tab = qtab;
-  else if (qtab === 'override') state.tab = 'controls';
+  if (qtab && (qtab === 'programs' || qtab === 'status' || qtab === 'history')) state.tab = qtab;
+  else if (qtab === 'units' || qtab === 'controls' || qtab === 'override') state.tab = 'status';
   if (qtab && (qtab === 'dynamics' || qtab === 'position' || qtab === 'ecs')) state.tdet.tab = qtab;
   if (qu) state.tdet.unitId = qu;
+  state.programs._lastActive = evalActiveProgram().name;
   render();
 })();
 </script>
