@@ -912,8 +912,375 @@
     render();
   }
 
+  // 8. Interactive 4-Tier OT/SCADA Folder-Tree Explorer (ot-hierarchy.html)
+  function mountOtHierarchyTree(root) {
+    const TREE = {
+      id: "WINDPARK-FACILITY",
+      tier: "T1",
+      desc: "Entire Plant Site (Onshore or Offshore Array)",
+      domain: "all",
+      note: "Top-level containment node. Both onshore stations and offshore wind arrays share identical Tier-2 through Tier-4 naming rules.",
+      children: [
+        {
+          id: "TUR-001", tier: "T2", desc: "Wind Turbine Asset (TUR-001 .. TUR-048)", domain: "turbines",
+          note: "Each turbine owns 8 dedicated Tier-3 subsystem controllers supervising single-value field probes in the hub, nacelle, and tower base.",
+          children: [
+            {
+              id: "TUR-001-IO-DRVT", tier: "T3", desc: "Drivetrain & Lubrication I/O Module", domain: "turbines",
+              note: "Collects gearbox sump oil, lubrication filter pressure, main bearing, and speed readings.",
+              children: [
+                { id: "TUR-001-OIL-TEMP", tier: "T4", desc: "Gearbox sump oil temperature (°C)", note: "Single-value RTD. Triggers thermal derate or shutdown if oil overheats." },
+                { id: "TUR-001-OIL-LVL", tier: "T4", desc: "Gearbox sump oil level (%)", note: "Discrete probe separate from temperature. Warns on leaks before bearing starvation." },
+                { id: "TUR-001-GEAR-SPD", tier: "T4", desc: "Gearbox output speed encoder (RPM)", note: "Cross-checks drivetrain ratio and overspeed protection." }
+              ]
+            },
+            {
+              id: "TUR-001-PLC-PTCH", tier: "T3", desc: "Blade Pitch Controller PLC", domain: "turbines",
+              note: "Commands blade angle from fine pitch (~0°) to full feather (85-90°) across all three blades.",
+              children: [
+                { id: "TUR-001-PITCH-RES", tier: "T4", desc: "Blade pitch angle resolver (°)", note: "Live blade pitch feedback displayed on the Turbine Detail dial." },
+                { id: "TUR-001-PITCH-ASYM", tier: "T4", desc: "Blade 1-3 pitch asymmetry (°)", note: "Detects stuck hydraulic valves or lagging electric pitch actuators." },
+                { id: "TUR-001-PITCH-RESV", tier: "T4", desc: "Emergency pitch reserve charge (%)", note: "Backup battery or accumulator reserve guaranteeing fail-safe feathering." }
+              ]
+            },
+            {
+              id: "TUR-001-PLC-CONV", tier: "T3", desc: "Power Converter & Grid-Tie PLC", domain: "turbines",
+              note: "Regulates active MW, reactive MVAr / STATCOM voltage support, and DC link stability.",
+              children: [
+                { id: "TUR-001-CNV-DCLK", tier: "T4", desc: "Converter DC link voltage (V)", note: "Monitors power-electronic bus health during gusts and grid faults." },
+                { id: "TUR-001-GND-IED", tier: "T4", desc: "Converter ground-fault relay", note: "Trips feeder protection if insulation breaks down." }
+              ]
+            },
+            {
+              id: "TUR-001-PLC-YAWN", tier: "T3", desc: "Nacelle Yaw Steering PLC", domain: "turbines",
+              note: "Points the nacelle into wind, enforces wake-steering offsets, and unwinds down-tower cables.",
+              children: [
+                { id: "TUR-001-YAW-AZIM", tier: "T4", desc: "Nacelle yaw azimuth encoder (°)", note: "Compass heading fed to the yaw compass and wake map." },
+                { id: "TUR-001-YAW-TWIST", tier: "T4", desc: "Down-tower cable twist counter (turns)", note: "Triggers automatic untwist cycle before cable strain limits." }
+              ]
+            },
+            {
+              id: "TUR-001-IO-GENR", tier: "T3", desc: "Generator Winding & Bearing I/O", domain: "turbines",
+              note: "Supervises stator RTD temperatures and drive/non-drive end bearing monitors.",
+              children: [
+                { id: "TUR-001-STAT-RTD", tier: "T4", desc: "Generator stator RTD temp (°C)", note: "Primary thermal limit sensor for generator load capability." }
+              ]
+            },
+            {
+              id: "TUR-001-IO-BRAK", tier: "T3", desc: "Rotor Holding Brake & Pin I/O", domain: "turbines",
+              note: "Tracks brake pad wear, disc temperature, and lock-pin engagement.",
+              children: [
+                { id: "TUR-001-BRK-WEAR", tier: "T4", desc: "Holding brake pad wear (%)", note: "Signals scheduled pad replacement ahead of storm season." },
+                { id: "TUR-001-BRK-TEMP", tier: "T4", desc: "Holding brake disc temp (°C)", note: "Spikes immediately after aggressive emergency stops." }
+              ]
+            },
+            {
+              id: "TUR-001-IO-NENV", tier: "T3", desc: "Nacelle Environment & Door I/O", domain: "turbines",
+              note: "Aggregates icing, smoke, humidity, acoustic noise, tower door contacts, and unit LOTO interlock switch.",
+              children: [
+                { id: "TUR-001-LOTO-SW", tier: "T4", desc: "Unit LOTO isolation switch contact", note: "Verifies physical/logical safety lock engagement." },
+                { id: "TUR-001-ROTOR-ACOUST", tier: "T4", desc: "Rotor acoustic noise monitor (dBA)", note: "Supports night low-noise compliance verification." }
+              ]
+            },
+            {
+              id: "TUR-001-RTU-CMS", tier: "T3", desc: "Condition Monitoring System RTU", domain: "turbines",
+              note: "Dedicated high-frequency vibration and oil-debris early warning unit.",
+              children: [
+                { id: "TUR-001-CMS-VIB", tier: "T4", desc: "Drivetrain CMS vibration (mm/s)", note: "Catches bearing spalling weeks ahead of catastrophic failure." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "BES-001", tier: "T2", desc: "Battery Energy Storage Yard", domain: "bess",
+          note: "Co-located LFP storage bank with BMS, cell racks, bidirectional PCS, and off-gas safety RTU.",
+          children: [
+            {
+              id: "BES-001-PLC-BMS", tier: "T3", desc: "Battery Management System PLC", domain: "bess",
+              note: "Calculates state of charge (SoC), pack voltage, and rack safety limits.",
+              children: [
+                { id: "BES-001-SYS-SOC", tier: "T4", desc: "System state of charge (%)", note: "Available energy percentage for arbitrage or black-start." },
+                { id: "BES-001-SYS-VOLT", tier: "T4", desc: "DC battery bus voltage (V)", note: "Monitors stack voltage balance across active racks." }
+              ]
+            },
+            {
+              id: "BES-1XX-IO-CELL", tier: "T3", desc: "Per-Rack Cell Monitoring I/O", domain: "bess",
+              note: "Monitors container rack temperatures and HVAC cooling performance.",
+              children: [
+                { id: "BES-001-SYS-TEMP", tier: "T4", desc: "Battery rack temperature (°C)", note: "Hot racks trigger HVAC ramp or protective idle." },
+                { id: "BES-001-HVAC-TMP", tier: "T4", desc: "Enclosure HVAC outlet temp (°C)", note: "Confirms cooling loop health under heavy discharge." }
+              ]
+            },
+            {
+              id: "BES-001-PLC-PCS", tier: "T3", desc: "Power Conversion System PLC", domain: "bess",
+              note: "Controls Auto, Standby Idle, Manual Charge/Discharge, and Islanded Black-Start inverter modes.",
+              children: [
+                { id: "BES-001-PCS-MW", tier: "T4", desc: "PCS active power flow (MW)", note: "Negative when charging; positive when exporting to grid." }
+              ]
+            },
+            {
+              id: "BES-001-RTU-SAFE", tier: "T3", desc: "BESS Safety & Off-Gas RTU", domain: "bess",
+              note: "Supervises electrolyte off-gas detection and cabinet tamper contacts.",
+              children: [
+                { id: "BES-001-OFFGAS-H2", tier: "T4", desc: "Hydrogen (H2) off-gas sensor (ppm)", note: "Early thermal-runaway indicator triggering purge and isolation." },
+                { id: "BES-001-OFFGAS-CO", tier: "T4", desc: "Carbon monoxide (CO) off-gas (ppm)", note: "Independent secondary cell-venting detector." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "SUB-001 / FDR-###", tier: "T2", desc: "Main Substation & Collector Feeders", domain: "substation",
+          note: "Groups the 138 kV Point of Interconnection (POI), main power transformer, and MV collector feeders FDR-001..FDR-008.",
+          children: [
+            {
+              id: "SUB-001-RTU-XFMR", tier: "T3", desc: "Main Transformer Health RTU", domain: "substation",
+              note: "Tracks oil, winding, dissolved gas, and SF6 insulation health.",
+              children: [
+                { id: "SUB-001-XFMR-OIL", tier: "T4", desc: "Transformer top-oil temp (°C)", note: "Primary thermal rating monitor on the main step-up unit." },
+                { id: "SUB-001-XFMR-WDG", tier: "T4", desc: "Transformer winding temp (°C)", note: "Tracks peak conductor heating under full export." },
+                { id: "SUB-001-XFMR-DGA", tier: "T4", desc: "Dissolved gas analysis (ppm)", note: "Detects incipient internal arcing or insulation breakdown." },
+                { id: "SUB-001-BRK-SF6", tier: "T4", desc: "HV breaker SF6 gas pressure", note: "Loss of SF6 blocks safe breaker switching." }
+              ]
+            },
+            {
+              id: "SUB-001-IED-POI", tier: "T3", desc: "138 kV POI Protection IED", domain: "substation",
+              note: "High-speed metering and protective relay at the utility grid boundary.",
+              children: [
+                { id: "SUB-001-POI-MW", tier: "T4", desc: "Net exported active power (MW)", note: "Revenue settlement meter feeding the regional grid." },
+                { id: "SUB-001-POI-HZ", tier: "T4", desc: "Grid frequency (Hz)", note: "Nominal 60.00 Hz in North America." },
+                { id: "SUB-001-POI-KV", tier: "T4", desc: "POI transmission voltage (kV)", note: "Monitors voltage sags and reactive support need." }
+              ]
+            },
+            {
+              id: "FDR-001-IED", tier: "T3", desc: "Feeder Relay (FDR-001 .. FDR-008)", domain: "substation",
+              note: "Protects each underground 34.5 kV collector branch independently.",
+              children: [
+                { id: "FDR-001-PWR", tier: "T4", desc: "Feeder active power (MW)", note: "Sum of turbines reporting along collector branch 001." },
+                { id: "FDR-001-CURR", tier: "T4", desc: "Feeder line current (A)", note: "Monitors conductor ampacity and fault surges." }
+              ]
+            },
+            {
+              id: "SUB-001-IDS-GW", tier: "T3", desc: "Substation OT-IDS Gateway", domain: "substation",
+              note: "Watches control network traffic for unauthorized commands or anomalies.",
+              children: [
+                { id: "SUB-001-OT-IDS", tier: "T4", desc: "OT network intrusion status", note: "Cross-check against gate PACS logs before assuming attack." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "MET / CLV / AUX", tier: "T2", desc: "Weather Towers, Hazards & Aux Power", domain: "aux",
+          note: "Site-wide meteorological masts (MET-001..002), civil hazards (CLV-001), backup diesel (GEN-001), UPS-001, and ATS-001.",
+          children: [
+            {
+              id: "MET-001-RTU", tier: "T3", desc: "Meteorological Mast RTU", domain: "aux",
+              note: "Primary site reference wind, LiDAR, smoke, and icing mast.",
+              children: [
+                { id: "MET-001-ANEM-90", tier: "T4", desc: "90 m hub-height anemometer (m/s)", note: "Reference wind speed driving top-bar telemetry." },
+                { id: "MET-001-VANE-90", tier: "T4", desc: "90 m wind direction vane (°)", note: "Feeds fleet yaw orientation and wake cone direction." },
+                { id: "MET-001-LIDAR", tier: "T4", desc: "Remote LiDAR inflow scan", note: "Previews approaching gusts and wind shear." },
+                { id: "MET-001-SMOKE", tier: "T4", desc: "Ambient wildfire smoke sensor", note: "Prompts nacelle HVAC switch to Smoke Recirc." },
+                { id: "MET-001-ICE", tier: "T4", desc: "Atmospheric icing detector", note: "Coordinates anti-icing heaters and exclusion zones." }
+              ]
+            },
+            {
+              id: "CLV-001-RTU", tier: "T3", desc: "Civil Site Hazard RTU", domain: "aux",
+              note: "Monitors drainage, heavy rain, and pad flooding across access roads.",
+              children: [
+                { id: "CLV-001-RAIN", tier: "T4", desc: "Site rainfall rate (mm/h)", note: "Displayed in the top-right weather telemetry bar." },
+                { id: "CLV-001-FLOOD", tier: "T4", desc: "Road / pad flood level sensor", note: "Flags unsafe truck access after heavy storms." }
+              ]
+            },
+            {
+              id: "GEN-001-RTU-AUX", tier: "T3", desc: "Backup Diesel Generator RTU", domain: "aux",
+              note: "Supervises black-start diesel fuel level and starting batteries.",
+              children: [
+                { id: "GEN-001-AUX-DSL", tier: "T4", desc: "Diesel fuel reserve (%)", note: "Critical runtime reserve during extended grid blackouts." },
+                { id: "GEN-001-BATT-V", tier: "T4", desc: "Cranking battery voltage (V)", note: "Dead starter batteries prevent remote diesel start." }
+              ]
+            },
+            {
+              id: "UPS-001-PLC / ATS-001-PLC", tier: "T3", desc: "Station UPS & Transfer Switch PLCs", domain: "aux",
+              note: "Keeps the 480 V auxiliary bus and 125 V DC breaker control power alive.",
+              children: [
+                { id: "UPS-001-SOC", tier: "T4", desc: "Station UPS battery SoC (%)", note: "Short-term bridge powering relays and SCADA comms." },
+                { id: "ATS-001-BUS-V", tier: "T4", desc: "480 V auxiliary bus voltage (V)", note: "Zero volts locks out remote breaker switching." },
+                { id: "ATS-001-STATE", tier: "T4", desc: "ATS active source state", note: "Shows Grid, Diesel, UPS, or BESS Black-Start feed." }
+              ]
+            }
+          ]
+        },
+        {
+          id: "FNC / GAT / ADM", tier: "T2", desc: "Physical Security & Access Zones", domain: "security",
+          note: "Dedicated PIDS/PACS panels covering perimeter fencing, entry gates, and O&M building security.",
+          children: [
+            {
+              id: "FNC-001-PIDS-PNL", tier: "T3", desc: "Perimeter Intrusion Detection Panel", domain: "security",
+              note: "Supervises fence-line sensors and outdoor radar zones around the yard.",
+              children: [
+                { id: "FNC-001-PIDS", tier: "T4", desc: "Fence vibration / cut contact", note: "Corroborate against active crew visits before calling Police." },
+                { id: "FNC-001-RADAR", tier: "T4", desc: "Perimeter ground radar track", note: "Detects unauthorized vehicles or approach after hours." },
+                { id: "FNC-001-SEISMIC", tier: "T4", desc: "Buried seismic cable sensor", note: "Early alert along remote rural substation approaches." }
+              ]
+            },
+            {
+              id: "GAT-001-PACS-PNL", tier: "T3", desc: "Main Gate Access Control Panel", domain: "security",
+              note: "Monitors badge swipes, vehicle barriers, and gate-open contacts.",
+              children: [
+                { id: "GAT-001-PACS", tier: "T4", desc: "Gate access / forced-open contact", note: "Authorized crew arrivals log here automatically." }
+              ]
+            },
+            {
+              id: "ADM-001-PACS-PNL", tier: "T3", desc: "O&M Admin Building Security Panel", domain: "security",
+              note: "Protects control-room doors, windows, and server closets.",
+              children: [
+                { id: "ADM-001-GLASS", tier: "T4", desc: "Glass-break acoustic detector", note: "Indicates forced entry into the O&M building." }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    const expanded = new Set(["WINDPARK-FACILITY", "TUR-001", "TUR-001-IO-DRVT"]);
+    let filter = "all";
+    let selected = {
+      node: TREE.children[0].children[0].children[0],
+      path: ["WINDPARK-FACILITY", "TUR-001", "TUR-001-IO-DRVT", "TUR-001-OIL-TEMP"]
+    };
+
+    function collectExpandable(node, out) {
+      if (node.children && node.children.length) {
+        out.push(node.id);
+        node.children.forEach(function (c) { collectExpandable(c, out); });
+      }
+    }
+
+    function renderNode(node, path) {
+      const hasKids = node.children && node.children.length > 0;
+      const isOpen = hasKids && expanded.has(node.id);
+      const isSel = selected && selected.node.id === node.id;
+      const tierCls = "ot-tree-tier--" + node.tier.toLowerCase();
+      const chev = hasKids ? (isOpen ? "&#9662;" : "&#9656;") : "&middot;";
+      const pathStr = path.join("|");
+      let html = '<li><button type="button" class="ot-tree-node' + (isSel ? " is-selected" : "") + '"' +
+        ' data-node-id="' + esc(node.id) + '" data-node-path="' + esc(pathStr) + '"' +
+        (hasKids ? ' aria-expanded="' + (isOpen ? "true" : "false") + '"' : "") + '>' +
+        '<span class="ot-tree-chev" aria-hidden="true">' + chev + '</span>' +
+        '<span class="ot-tree-tier ' + tierCls + '">' + esc(node.tier) + '</span>' +
+        '<span class="ot-tree-id">' + esc(node.id) + '</span>' +
+        '<span class="ot-tree-desc">' + esc(node.desc) + '</span>' +
+        '</button>';
+      if (hasKids && isOpen) {
+        let kids = node.children;
+        if (node.tier === "T1" && filter !== "all") {
+          kids = kids.filter(function (c) { return c.domain === filter; });
+        }
+        html += '<ul class="ot-tree-branch">' + kids.map(function (c) {
+          return renderNode(c, path.concat([c.id]));
+        }).join("") + '</ul>';
+      }
+      html += '</li>';
+      return html;
+    }
+
+    function findById(node, id) {
+      if (node.id === id) { return node; }
+      if (node.children) {
+        for (let i = 0; i < node.children.length; i++) {
+          const hit = findById(node.children[i], id);
+          if (hit) { return hit; }
+        }
+      }
+      return null;
+    }
+
+    function render() {
+      const filters = [
+        ["all", "All"],
+        ["turbines", "Turbines"],
+        ["bess", "BESS"],
+        ["substation", "Substation"],
+        ["aux", "Weather / Aux"],
+        ["security", "Security"]
+      ];
+      const filterBtns = filters.map(function (f) {
+        return '<button type="button" class="sw-btn' + (filter === f[0] ? " sw-btn--active" : "") + '" data-flt="' + f[0] + '">' + f[1] + '</button>';
+      }).join("");
+
+      root.innerHTML =
+        '<div class="sw-header">' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Explorer // 4-Tier OT Asset-to-Sensor Tree</span>' +
+          '<span class="sw-badge sw-badge--info">CLICK TO EXPAND</span>' +
+        '</div>' +
+        '<div class="sw-body">' +
+          '<div class="sw-toolbar" style="justify-content:space-between;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:5px;">' + filterBtns + '</div>' +
+            '<div style="display:flex;gap:5px;">' +
+              '<button type="button" class="sw-btn" data-act="expand">Expand All</button>' +
+              '<button type="button" class="sw-btn" data-act="collapse">Collapse to Tier 2</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ot-tree" role="tree" aria-label="WindPark 4-tier OT hierarchy folder tree">' +
+            '<ul class="ot-tree-list">' + renderNode(TREE, [TREE.id]) + '</ul>' +
+          '</div>' +
+          '<div class="ot-tree-inspector">' +
+            '<div class="ot-tree-crumb">' + esc(selected.path.join("  >  ")) + '</div>' +
+            '<div><strong style="color:#edf2f7;">' + esc(selected.node.tier) + ' &middot; ' + esc(selected.node.desc) + ':</strong> ' + esc(selected.node.note) + '</div>' +
+          '</div>' +
+        '</div>';
+
+      root.querySelectorAll("[data-flt]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          filter = btn.getAttribute("data-flt");
+          expanded.add("WINDPARK-FACILITY");
+          if (filter !== "all") {
+            TREE.children.forEach(function (c) {
+              if (c.domain === filter) { expanded.add(c.id); }
+            });
+          }
+          render();
+        });
+      });
+
+      root.querySelector('[data-act="expand"]').addEventListener("click", function () {
+        const ids = [];
+        collectExpandable(TREE, ids);
+        ids.forEach(function (id) { expanded.add(id); });
+        render();
+      });
+
+      root.querySelector('[data-act="collapse"]').addEventListener("click", function () {
+        expanded.clear();
+        expanded.add("WINDPARK-FACILITY");
+        render();
+      });
+
+      root.querySelectorAll("[data-node-id]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const id = btn.getAttribute("data-node-id");
+          const path = (btn.getAttribute("data-node-path") || "").split("|").filter(Boolean);
+          const node = findById(TREE, id);
+          if (!node) { return; }
+          if (node.children && node.children.length > 0) {
+            if (expanded.has(id) && selected.node.id === id) {
+              expanded.delete(id);
+            } else {
+              expanded.add(id);
+            }
+          }
+          selected = { node: node, path: path };
+          render();
+        });
+      });
+    }
+
+    render();
+  }
+
   const WIDGET_REGISTRY = {
     "ot-comms-cascade": mountOtCommsCascade,
+    "ot-hierarchy-tree": mountOtHierarchyTree,
     "alarm-annunciator": mountAlarmAnnunciator,
     "loto-sequencer": mountLotoSequencer,
     "power-balance": mountPowerBalance,

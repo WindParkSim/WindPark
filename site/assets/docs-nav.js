@@ -234,17 +234,46 @@
   // 3. Right Margin "On This Page" TOC + Scroll-Spy Highlight
   const rightToc = document.querySelector("[data-docs-toc-right]");
   const headings = Array.from(document.querySelectorAll(".guide-article h2[id]"));
+  let rightHtml = "";
   if (rightToc && headings.length > 0) {
     const items = headings.map(function (h) {
       return '<li><a href="#' + esc(h.id) + '" data-spy-id="' + esc(h.id) + '">' + esc(h.textContent.trim()) + '</a></li>';
     }).join("");
-    rightToc.innerHTML = '<div class="docs-toc-right-title">On This Page</div><ul class="docs-toc-right-list">' + items + '</ul>';
+    rightHtml += '<div class="docs-toc-right-title">On This Page</div><ul class="docs-toc-right-list">' + items + '</ul>';
+  }
+
+  // 3b. Dock Related Core Concept links quietly into the right rail on desktop
+  const conceptBoxes = Array.from(document.querySelectorAll(".guide-article .guide-concept-box"));
+  if (rightToc && conceptBoxes.length > 0) {
+    const seenHrefs = new Set();
+    const conceptItems = [];
+    conceptBoxes.forEach(function (box) {
+      box.querySelectorAll(".guide-concept-link").forEach(function (a) {
+        const href = a.getAttribute("href") || "";
+        if (!href || seenHrefs.has(href)) {
+          return;
+        }
+        seenHrefs.add(href);
+        const label = a.textContent.replace(/\s*\u2192\s*$/, "").trim();
+        conceptItems.push('<li><a href="' + esc(href) + '">' + esc(label) + ' &rarr;</a></li>');
+      });
+    });
+    if (conceptItems.length > 0) {
+      rightHtml += '<div class="docs-rail-concepts"><div class="docs-rail-concepts-title">Related Concepts</div>' +
+        '<ul class="docs-rail-concepts-list">' + conceptItems.join("") + '</ul></div>';
+      document.body.classList.add("has-rail-concepts");
+    }
+  }
+
+  if (rightToc && rightHtml) {
+    rightToc.hidden = false;
+    rightToc.innerHTML = rightHtml;
 
     const spyLinks = Array.from(rightToc.querySelectorAll("[data-spy-id]"));
     if (spyLinks.length > 0) {
       spyLinks[0].classList.add("is-active");
     }
-    if ("IntersectionObserver" in window) {
+    if (headings.length > 0 && "IntersectionObserver" in window) {
       const obs = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {

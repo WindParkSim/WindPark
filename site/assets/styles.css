@@ -3166,15 +3166,23 @@ table.spec-table {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  padding: 3px 8px;
-  border-radius: 3px;
-  background: rgba(14, 17, 20, 0.88);
-  border: 1px solid var(--dark-border-major);
-  color: var(--dark-text-hi);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: rgba(14, 17, 20, 0.78);
+  border: 1px solid rgba(213, 220, 227, 0.32);
+  color: #edf2f7;
+  opacity: 0.86;
   pointer-events: none;
+  transition: opacity 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.guide-shot-zoom svg {
+  display: block;
 }
 
 .guide-figure figcaption {
@@ -3336,16 +3344,30 @@ table.spec-table {
   margin-right: 4px;
 }
 
-.guide-shot-btn:hover,
+.guide-shot-btn:hover img {
+  filter: brightness(1.04);
+}
+
 .guide-shot-btn:focus-visible {
-  outline: 2px solid #9333ea;
+  outline: 2px solid var(--light-accent);
   outline-offset: -2px;
 }
 
-.guide-shot-zoom {
-  background: rgba(59, 7, 100, 0.92) !important;
-  border-color: #a855f7 !important;
-  color: #f3e8ff !important;
+.guide-shot-btn:hover .guide-shot-zoom,
+.guide-shot-btn:focus-visible .guide-shot-zoom {
+  opacity: 1;
+  background: rgba(14, 17, 20, 0.94);
+  border-color: #7cb9e2;
+}
+
+.icon-preview-thumb {
+  display: block;
+  width: 192px;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #2c343d;
+  border-radius: 2px;
+  background: #0e1114;
 }
 
 .icon-preview-box {
@@ -4063,65 +4085,69 @@ table.spec-table {
    ========================================================================= */
 
 .guide-concept-box {
-  margin: 22px 0;
-  padding: 15px 18px;
-  border-radius: var(--radius-sm);
-  border: 1px solid #c9bce6;
-  border-left: 4px solid var(--light-purple);
-  background: #f4f1fb;
-  max-width: 78ch;
+  margin: 14px 0;
+  padding: 9px 13px;
+  border-radius: var(--radius-xs);
+  border: 1px solid #d5e0ea;
+  border-left: 3px solid var(--light-accent);
+  background: #f4f7fa;
+  max-width: 74ch;
 }
 
 .guide-concept-eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--light-purple);
-  margin-bottom: 4px;
+  color: var(--light-accent);
+  margin-bottom: 2px;
 }
 
 .guide-concept-box strong.guide-concept-title {
-  display: block;
-  font-size: 1rem;
+  display: inline;
+  font-size: 0.86rem;
   color: var(--light-text);
-  margin-bottom: 6px;
+  margin-right: 6px;
 }
 
 .guide-concept-box p {
-  margin: 0 0 11px;
-  font-size: 0.9rem;
-  line-height: 1.56;
+  display: inline;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
   color: var(--light-text-sec);
-  max-width: none;
 }
 
 .guide-concept-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px 12px;
+  margin-top: 6px;
 }
 
 .guide-concept-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: var(--radius-xs);
-  border: 1px solid #b5a3df;
-  background: #ffffff;
-  color: #5521b5;
-  font-size: 0.82rem;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--light-accent);
+  font-size: 0.8rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background 120ms ease, border-color 120ms ease;
 }
 
 .guide-concept-link:hover {
-  background: #e9e2f8;
-  border-color: var(--light-purple);
-  text-decoration: none;
+  text-decoration: underline;
+  color: #0e4a73;
+}
+
+@media (min-width: 1240px) {
+  body.has-rail-concepts .guide-concept-box {
+    display: none;
+  }
 }
 
 /* Inline Glossary Term Trigger */
@@ -4253,7 +4279,7 @@ table.spec-table {
 
 .docs-layout {
   display: grid;
-  grid-template-columns: 274px minmax(0, 1fr) 216px;
+  grid-template-columns: 274px minmax(0, 1fr) 236px;
   max-width: 1480px;
   margin: 0 auto;
   align-items: start;
@@ -4454,6 +4480,53 @@ table.spec-table {
   border-left-color: var(--light-accent);
   color: var(--light-accent);
   font-weight: 600;
+}
+
+.docs-rail-concepts {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--light-border-minor);
+}
+
+.docs-rail-concepts-title {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--light-accent);
+  margin: 0 0 8px;
+}
+
+.docs-rail-concepts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.docs-rail-concepts-list a {
+  display: block;
+  padding: 5px 8px;
+  border: 1px solid #d5e0ea;
+  border-left: 2.5px solid var(--light-accent);
+  border-radius: 2px;
+  background: #f4f7fa;
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--light-text);
+  text-decoration: none;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.docs-rail-concepts-list a:hover {
+  background: #e6f0f8;
+  border-color: var(--light-accent);
+  color: var(--light-accent);
+  text-decoration: none;
 }
 
 /* Mobile Collapsible TOC */
@@ -4936,6 +5009,179 @@ table.spec-table {
 .ot-tag-gloss {
   font-size: 0.83rem;
   color: #b7c2cd;
+}
+
+.ot-group {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 4px;
+}
+
+.ot-group-tokens {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ot-group--prefix {
+  border-bottom: 2.5px solid #58a4d6;
+}
+
+.ot-group--ctrl {
+  border-bottom: 2.5px solid #f0ae43;
+}
+
+.ot-group--sig {
+  border-bottom: 2.5px solid #4ead73;
+}
+
+.ot-group-tag {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ot-group--prefix .ot-group-tag { color: #7cb9e2; }
+.ot-group--ctrl .ot-group-tag { color: #f0ae43; }
+.ot-group--sig .ot-group-tag { color: #8adba8; }
+
+.ot-u-prefix {
+  text-decoration: underline;
+  text-decoration-color: #58a4d6;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  color: #edf2f7;
+}
+
+.ot-u-ctrl {
+  text-decoration: underline;
+  text-decoration-color: #f0ae43;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  color: #fde68a;
+}
+
+.ot-u-sig {
+  text-decoration: underline;
+  text-decoration-color: #4ead73;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  color: #a7f3d0;
+}
+
+/* Interactive 4-Tier OT Folder-Tree Explorer */
+.ot-tree {
+  background: #0e1114;
+  border: 1px solid #2c343d;
+  padding: 10px 10px 8px;
+  margin-bottom: 10px;
+  max-height: 430px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ot-tree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ot-tree-branch {
+  list-style: none;
+  margin: 2px 0 4px 11px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid #2c343d;
+}
+
+.ot-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  margin: 1px 0;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #d5dce3;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 12.2px;
+  line-height: 1.3;
+  border-radius: 2px;
+}
+
+.ot-tree-node:hover {
+  background: #171d24;
+  border-color: #35414f;
+}
+
+.ot-tree-node.is-selected {
+  background: #152938;
+  border-color: #58a4d6;
+  color: #edf2f7;
+}
+
+.ot-tree-chev {
+  width: 12px;
+  flex-shrink: 0;
+  color: #7cb9e2;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: center;
+}
+
+.ot-tree-tier {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.ot-tree-tier--t1 { background: #183044; border-color: #58a4d6; color: #b7daf2; }
+.ot-tree-tier--t2 { background: #152938; border-color: #35678a; color: #7cb9e2; }
+.ot-tree-tier--t3 { background: #2d2312; border-color: #9e6b1a; color: #f0ae43; }
+.ot-tree-tier--t4 { background: #162d20; border-color: #2e6745; color: #8adba8; }
+
+.ot-tree-id {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #edf2f7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ot-tree-desc {
+  color: #94a1ae;
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ot-tree-inspector {
+  background: #14181e;
+  border: 1px solid #35414f;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.ot-tree-crumb {
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  color: #7cb9e2;
+  margin-bottom: 4px;
+  word-break: break-word;
 }
 
 /* Authentic ACTION_BTN Mock-Up Gallery & IEC 60073 Lamp Faceplate */
