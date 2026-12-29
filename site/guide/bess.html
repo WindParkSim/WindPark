@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Leveraging the BESS | WindPark Guide</title>
+  <meta name="description" content="How to operate WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, curtailment capture, SoH wear trade-offs, and H2 thermal safety.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/bess.html">
+  <meta property="og:title" content="Leveraging the BESS | WindPark Guide">
+  <meta property="og:description" content="How to operate WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, curtailment capture, SoH wear trade-offs, and H2 thermal safety.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Leveraging the BESS | WindPark Guide">
+  <meta name="twitter:description" content="How to operate WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, curtailment capture, SoH wear trade-offs, and H2 thermal safety.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/bess.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Leveraging the BESS",
+      "item": "https://windparksim.com/guide/bess.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-guide-slug="bess">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero band--dark">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Leveraging the BESS</span>
+        </nav>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 11 of 15</span></div>
+        <h1>Leveraging the BESS</h1>
+        <p class="page-lead">A co-located Battery Energy Storage System (BES-001) converts variable wind into dispatchable energy, absorbing curtailed or negative-LMP power and delivering it back during peak demand or black-start recovery.</p>
+        <div class="guide-meta-row">
+          <span class="guide-part-pill">Part III: Core Plant Operations</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section band--light">
+      <div class="container">
+        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
+        <div class="guide-shell">
+          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
+            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+          </aside>
+          <div class="guide-content">
+            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
+            <article class="guide-article">
+
+<h2 id="pcs-modes">The 5 PCS Operating Modes</h2>
+<p>Change BESS behavior from <code>BESS Controls...</code> on the right rail or directly from <code>Systems &rarr; BESS PCS Mode</code> in the top menu bar:</p>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Mode Label</th><th>Internal Mode ID</th><th>Behavior &amp; Best Use</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Auto</strong></td><td class="mono-cell">AUTO_PLANT_BALANCE</td><td>Automatic Energy Management System (EMS) balancing across plant surplus/deficit and grid demand. Default routine posture.</td></tr>
+      <tr><td><strong>Standby Idle</strong></td><td class="mono-cell">IDLE</td><td>0 MW charge/discharge while keeping BMS/HVAC active. Used during inspections, low-spread periods, or emergency shutdowns (<code>EMERG-102</code>).</td></tr>
+      <tr><td><strong>Manual Charge</strong></td><td class="mono-cell">CHARGE_ARBITRAGE</td><td>Actively draws surplus wind or grid power to raise State of Charge (SoC). Best during negative LMP dips or AGC curtailment caps.</td></tr>
+      <tr><td><strong>Manual Discharge</strong></td><td class="mono-cell">DISCHARGE_FIRM</td><td>Actively exports stored energy to meet evening demand peaks or high spot price spikes.</td></tr>
+      <tr><td><strong>Islanded Black-Start</strong></td><td class="mono-cell">ISLANDED_BLACK_START</td><td>Grid-forming mode energizing the plant's 480 V Station Auxiliary Bus without external 138 kV utility power during blackouts.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="arbitrage-cycle">Time-Shifting Cycle &amp; Wear Trade-Off</h2>
+<div class="guide-svg-frame">
+  <svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="24-hour BESS charge during negative overnight LMP and discharge during evening peak">
+    <rect width="860" height="190" fill="#0e1114"/>
+    <!-- Zero line -->
+    <line x1="60" y1="115" x2="820" y2="115" stroke="#414b56" stroke-dasharray="4 3" stroke-width="1"/>
+    <text x="52" y="119" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">$0</text>
+    <!-- Charge zone -->
+    <rect x="90" y="115" width="190" height="38" fill="rgba(88,164,214,0.22)" stroke="#58a4d6" stroke-width="1"/>
+    <text x="185" y="138" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10.5" font-weight="700">CHARGE (00:00-05:00)</text>
+    <!-- Discharge zone -->
+    <rect x="540" y="34" width="190" height="81" fill="rgba(78,173,115,0.22)" stroke="#4ead73" stroke-width="1"/>
+    <text x="635" y="64" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10.5" font-weight="700">DISCHARGE (16:00-21:00)</text>
+    <text x="635" y="81" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">High evening LMP peak</text>
+    <!-- LMP curve -->
+    <polyline points="60,122 120,138 180,146 240,130 300,104 380,86 460,78 540,56 620,40 700,48 760,82 820,106" fill="none" stroke="#e09a2b" stroke-width="2.5"/>
+    <text x="60" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">00:00</text>
+    <text x="250" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">06:00</text>
+    <text x="440" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">12:00</text>
+    <text x="630" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">18:00</text>
+    <text x="805" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">24:00</text>
+    <text x="70" y="24" fill="#edf2f7" font-family="Consolas, monospace" font-size="11" font-weight="700">ARBITRAGE PATTERN: STORE SURPLUS / SELL PEAK</text>
+  </svg>
+  <div class="guide-svg-caption"><strong>Daily BESS Arbitrage:</strong> Reserve battery headroom before overnight wind surges so energy that would otherwise be curtailed or sold negative can shift to evening peak demand.</div>
+</div>
+<p>Deep cycling, high charge/discharge rates, and elevated rack temperatures accelerate battery degradation (State of Health, SoH). Running aggressive charge/discharge loops for tiny price spreads adds wear with poor return; reserve heavy cycling for large price spreads, curtailment capture, or grid stability.</p>
+
+<h2 id="thermal-safety">Thermal Loops, H2 Off-Gas &amp; Fire Lockouts</h2>
+<p>Inside <code>BessControlsWindow</code>, three tabs separate dispatch from hardware safety:</p>
+<ul>
+  <li><strong>Charge Control:</strong> Switch PCS operating modes and inspect live SoC, power flow (MW), and rack status.</li>
+  <li><strong>Thermal:</strong> Supervise HVAC/liquid cooling loops and rack temperatures. Elevated ambient heat reduces usable margin unless cooling ramps cleanly.</li>
+  <li><strong>Controllers:</strong> Displays <code>BES-001-PLC-BMS</code>, <code>BES-1XX-IO-CELL</code>, <code>BES-001-PLC-PCS</code>, and <code>BES-001-RTU-SAFE</code> with direct filtered navigation to Tier-4 sensors.</li>
+</ul>
+
+<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Thermal Runaway &amp; H2 Off-Gas Interlock</div><p>If electrolyte hydrogen off-gas (<code>BES-001-OFFGAS-H2</code>) exceeds its alarm threshold, automated rack isolation and HVAC exhaust purge initiate immediately. Fire-damaged or fault-locked BESS containers cannot be cleared back to normal service until firefighting, inspection, and safety reset work orders complete.</p></div>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-controls.webp" data-lightbox-title="BESS Controls Window" data-lightbox-caption="Manage PCS modes (Auto, Idle, Charge, Discharge, Islanded Black-Start), thermal cooling loops, and BMS controllers."><img src="../assets/images/dialog-bess-controls.webp" alt="WindPark BESS Controls window showing Charge Control PCS modes, Thermal tab, and Controllers tab." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>BESS Controls:</strong> Verify <code>Thermal</code> loops alongside <code>Charge Control</code> during summer heat waves.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Coordinates BESS breaker isolation, 138 kV POI switching, and auxiliary black-start buses."><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console displaying breakers, ATS-001, UPS-001, and backup diesel controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>BESS Tie-In:</strong> Electrical isolation and LOTO locks for <code>BES-001</code> are executed inside Switchyard &amp; Aux Power.</figcaption></figure>
+</div>
+
+            </article>
+            <div class="guide-pager" data-guide-pager></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/guide-nav.js" defer></script>
+</body>
+</html>

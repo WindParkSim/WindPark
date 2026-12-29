@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Catastrophic Response &amp; ESD | WindPark Guide</title>
+  <meta name="description" content="Exact EMERG-400 Plant-Wide Emergency Shutdown sequence, EMERG-102/101/103 isolation order, mandatory 30-minute hold, SYS ARM reset, and Unit E-STOP recovery.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/catastrophic-response.html">
+  <meta property="og:title" content="Catastrophic Response &amp; ESD | WindPark Guide">
+  <meta property="og:description" content="Exact EMERG-400 Plant-Wide Emergency Shutdown sequence, EMERG-102/101/103 isolation order, mandatory 30-minute hold, SYS ARM reset, and Unit E-STOP recovery.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Catastrophic Response &amp; ESD | WindPark Guide">
+  <meta name="twitter:description" content="Exact EMERG-400 Plant-Wide Emergency Shutdown sequence, EMERG-102/101/103 isolation order, mandatory 30-minute hold, SYS ARM reset, and Unit E-STOP recovery.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/catastrophic-response.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Catastrophic Response & ESD",
+      "item": "https://windparksim.com/guide/catastrophic-response.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-guide-slug="catastrophic-response">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero band--dark">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Catastrophic Response &amp; ESD</span>
+        </nav>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 15 of 15</span></div>
+        <h1>Catastrophic Response: Plant-Wide and Unit Emergencies</h1>
+        <p class="page-lead">When a localized fault threatens to cascade across the substation, or an immediate hazard requires clearing the entire site, WindPark provides two distinct emergency stop mechanisms with strict hold and reset rules.</p>
+        <div class="guide-meta-row">
+          <span class="guide-part-pill">Part IV: Emergency Response</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section band--light">
+      <div class="container">
+        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
+        <div class="guide-shell">
+          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
+            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+          </aside>
+          <div class="guide-content">
+            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
+            <article class="guide-article">
+
+<h2 id="unit-vs-plant">Unit E-STOP vs. Plant-Wide ESD (EMERG-400)</h2>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Mechanism</th><th>Scope</th><th>Operational Effect &amp; Reset</th></tr></thead>
+    <tbody>
+      <tr><td class="mono-cell">Unit E-STOP</td><td>Single turbine (<code>TUR-XXX</code>)</td><td>Immediate high-stress mechanical arrest and rapid pitch feather. Latches unit lockout; does <strong>not</strong> trip neighboring turbines or substation feeders. Clear hazard before releasing lockout.</td></tr>
+      <tr><td class="mono-cell">Plant ESD (EMERG-400)</td><td>Entire wind power plant</td><td>Executes a sequenced plant-wide shutdown, opens export breakers, preserves station aux power (<code>GEN-001</code>, <code>UPS-001</code>, <code>ATS-001</code>), and enforces a <strong>mandatory 30-minute safety hold</strong> prior to <code>SYS ARM</code> reset.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="emerg-400-sequence">Automated EMERG-400 Shutdown Sequence</h2>
+<p>Triggering <strong>Plant Emergency Stop</strong> (via the right-rail button or <code>Plant</code> menu) executes a two-step confirmation followed by an automated four-phase state machine. Step through the exact live transition sequence below:</p>
+
+<div class="scada-widget" data-widget="emerg-esd-hold"></div>
+
+<ol>
+  <li><strong>Confirmation Gate:</strong> Prevents accidental mouse-slip shutdowns. Confirm with <code>[PROCEED]</code> or abort with <code>[CANCEL]</code>.</li>
+  <li><strong><code>EMERG-102</code> (BESS Idle):</strong> Immediately transitions <code>BES-001</code> to <code>IDLE</code> and cancels any active ramp-in sequence.</li>
+  <li><strong><code>EMERG-101</code> (Fleet Spin-Down):</strong> Broadcasts Spin-Down / Park across every running turbine not already locked out, faulted, or in fire arrest.</li>
+  <li><strong><code>EMERG-103</code> (Switchyard Isolation):</strong> Once all rotors reach stop (<code>&le; 0.5 RPM</code>), opens all main/feeder breakers <strong>except</strong> <code>GEN-001</code>, <code>UPS-001</code>, and <code>ATS-001</code> so SCADA telemetry, alarms, and lighting remain energized.</li>
+  <li><strong><code>EMERG-400</code> (30-Minute Safety Hold):</strong> Locks the plant out of restart for 30 mandatory minutes while emergency clearance and safety checks occur.</li>
+  <li><strong>Amber-Keyline <code>SYS ARM</code> Reset:</strong> Once the hold expires and safety inspection passes, the reset button shifts to amber-keyline ready state to re-arm normal supervisory control.</li>
+</ol>
+
+<h2 id="post-esd-recovery">Post-Incident Recovery &amp; Sequential Ramp-In</h2>
+<p>After clicking <code>SYS ARM</code>, the plant does not automatically dump every turbine back onto the transmission grid simultaneously. Verify every active alarm and LOTO tag, restore the <code>SUB-001</code> POI path and healthy MV collector feeders in Switchyard &amp; Aux Power, confirm BESS mode (<code>AUTO_PLANT_BALANCE</code> or <code>IDLE</code>), and restart healthy turbines in controlled groups while watching grid ramp-rate limits and station auxiliary load.</p>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-top-control-bar.webp" data-lightbox-title="Permanent Plant Status Bar" data-lightbox-caption="Monitor permanent plant-wide posture, wind conditions, and automatic 1X speed drop during emergencies."><img src="../assets/images/ui-top-control-bar.webp" alt="Top control and status bar where console speed drops to 1X during Warning and Critical emergencies." loading="lazy"></button><figcaption><strong>Permanent Plant Status Bar (Click to Zoom):</strong> Monitor permanent plant-wide posture, wind conditions, and automatic <code>1X</code> speed drop during emergencies.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="Plant-Wide Crisis Escalation" data-lightbox-caption="Multi-unit thermal, wildfire, or electrical cascades illustrate when transitioning from unit triage to EMERG-400 protects the plant."><img src="../assets/images/crisis-california-alarms.webp" alt="Severe multi-alarm California crisis scenario requiring calm triage and emergency shutdown readiness." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Escalation Trigger:</strong> Reserve <code>EMERG-400</code> for plant-wide safety, fire, or uncontained substation threats.</figcaption></figure>
+
+<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated live capture showing the active <code>EMERG-400</code> 30-minute hold banner alongside the amber-keyline <code>SYS ARM</code> ready button is tracked in our future app-capture queue.</p></div>
+
+            </article>
+            <div class="guide-pager" data-guide-pager></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/guide-widgets.js" defer></script>
+</body>
+</html>

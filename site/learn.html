@@ -10,18 +10,18 @@
   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
-  <title>Wind &amp; SCADA Field Guide | Educational Glossary | WindPark</title>
-  <meta name="description" content="Wind power plant primers and searchable SCADA glossary covering LOTO, LMP, negative pricing, BESS arbitrage, 4-tier OT networks, and wake effects.">
+  <title>Wind Energy Core Concepts | How Wind Power Plants Work | WindPark</title>
+  <meta name="description" content="Nine plain-English wind energy modules for students and curious operators covering aerodynamics, wakes, voltage step-up, LMP markets, BESS, SCADA, and LOTO.">
   <meta name="theme-color" content="#121519">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/learn.html">
-  <meta property="og:title" content="Wind &amp; SCADA Field Guide &amp; Glossary | WindPark">
-  <meta property="og:description" content="Learn real-world utility wind power plant concepts through plain-English primers and a searchable SCADA glossary.">
+  <meta property="og:title" content="Wind Energy Core Concepts | WindPark">
+  <meta property="og:description" content="Learn how modern utility-scale wind power plants turn moving air into grid-ready electricity through nine illustrated high-school-level modules.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Wind &amp; SCADA Field Guide &amp; Glossary | WindPark">
-  <meta name="twitter:description" content="Learn real-world utility wind power plant concepts through plain-English primers and a searchable SCADA glossary.">
+  <meta name="twitter:title" content="Wind Energy Core Concepts | WindPark">
+  <meta name="twitter:description" content="Nine illustrated modules explaining wind physics, wakes, substations, negative pricing, battery storage, SCADA, and safety.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -37,7 +37,7 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://windparksim.com/" },
-      { "@type": "ListItem", "position": 2, "name": "Field Guide", "item": "https://windparksim.com/learn.html" }
+      { "@type": "ListItem", "position": 2, "name": "Wind Energy Core Concepts", "item": "https://windparksim.com/learn.html" }
     ]
   }
   </script>
@@ -70,7 +70,18 @@
           </div>
         </div>
         <a class="nav-link" href="regions.html">Regions</a>
-        <a class="nav-link" href="learn.html" aria-current="page">Field Guide</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
+            <a class="nav-drop-item" href="faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
         <a class="nav-link" href="features.html">All Features</a>
         <a class="nav-link" href="about.html">About</a>
       </nav>
@@ -91,9 +102,13 @@
           <a href="operations.html">Resource Management</a>
           <a href="troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="guide/index.html">WindPark Guide (15 Chapters)</a>
+          <a href="glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="learn.html" aria-current="page">Wind Energy Core Concepts</a>
+          <a href="faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="regions.html">8 US Operating Regions</a>
-          <a href="learn.html" aria-current="page">Wind &amp; SCADA Field Guide</a>
           <a href="features.html">All Features</a>
           <a href="about.html">About &amp; Security</a>
           <a href="download.html">Install &amp; Verification Guide</a>
@@ -111,154 +126,487 @@
     <section class="page-hero band--dark">
       <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">WindPark</a><span aria-hidden="true">/</span><span>Field Guide</span>
+          <a href="/">WindPark</a><span aria-hidden="true">/</span><span>Wind Energy Core Concepts</span>
         </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Educational Primers &amp; Utility Glossary</span></div>
-        <h1>You Do Not Need an Engineering Degree to Enjoy WindPark.</h1>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Educational Curriculum &bull; 9 Illustrated Modules</span></div>
+        <h1>You Do Not Need an Engineering Degree to Understand Wind Power.</h1>
         <p class="page-lead">
-          You might pick up half of one along the way. Here are four quick, plain-English guides explaining the big ideas behind utility-scale wind power plants, followed by a searchable glossary of real SCADA and power-grid terminology you will meet inside the control room.
+          These nine progressive modules walk from the physics of a single spinning blade all the way to high-voltage substations, negative wholesale prices, giant grid batteries, automated control rooms, and real-world safety discipline. Written for high school students and curious beginners alike.
         </p>
+        <div class="hero-cta-row" style="margin-top:20px;margin-bottom:0;">
+          <a class="btn btn-primary" href="#module-1">Start Module 1</a>
+          <a class="btn btn-ghost-dark" href="glossary.html">Browse 115+ Glossary Terms</a>
+          <a class="btn btn-ghost-dark" href="guide/index.html">Open WindPark Guide</a>
+        </div>
       </div>
     </section>
 
-    <!-- 4 Quick Primers (Light) -->
+    <!-- Quick Module Index (Light) -->
+    <section class="section band--light" style="padding-bottom:28px;">
+      <div class="container">
+        <div class="section-header" style="margin-bottom:14px;">
+          <span class="section-index">00 // Learning Path</span>
+          <h2>Nine Modules From Moving Air to the Power Grid</h2>
+          <p>Read straight through in order, or jump to any topic below. Looking up an abbreviation? Visit the <a href="glossary.html">Utility &amp; SCADA Glossary</a>.</p>
+        </div>
+        <div class="concept-toc">
+          <a href="#module-1"><span>01</span>Wind Physics &amp; the Power Curve</a>
+          <a href="#module-2"><span>02</span>Inside a Utility-Scale Turbine</a>
+          <a href="#module-3"><span>03</span>Wakes, Terrain &amp; Siting</a>
+          <a href="#module-4"><span>04</span>Collection &amp; the Voltage Ladder</a>
+          <a href="#module-5"><span>05</span>Grid Balancing &amp; Negative Prices</a>
+          <a href="#module-6"><span>06</span>Battery Storage (BESS) &amp; Black-Start</a>
+          <a href="#module-7"><span>07</span>SCADA &amp; OT Control Speeds</a>
+          <a href="#module-8"><span>08</span>Safety, LOTO &amp; Heavy Maintenance</a>
+          <a href="#module-9"><span>09</span>Wildlife, Community &amp; Weather</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modules 1-5 (Light) -->
+    <section class="section band--light" style="padding-top:16px;">
+      <div class="container">
+
+        <!-- Module 1 -->
+        <article class="concept-module" id="module-1">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 01 // Aerodynamics</span>
+              <h2>Wind Physics, Aerodynamics &amp; the Power Curve</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>Modern utility-scale turbines are horizontal-axis wind turbines (HAWTs) shaped like giant airplane wings. Instead of wind simply pushing blades backward, faster air moving over the curved surface creates aerodynamic <strong>lift</strong> that spins the rotor cleanly around its hub.</p>
+              <div class="concept-formula">P = &frac12; &times; &rho; &times; A &times; v&sup3; &times; C<sub>p</sub></div>
+              <p>In that equation, <code>&rho;</code> is air density (cold winter air is denser than hot desert air), <code>A = &pi;R&sup2;</code> is the circular area swept by the blades, <code>v</code> is wind speed, and <code>C<sub>p</sub></code> is aerodynamic efficiency. Because wind speed is <strong>cubed</strong>, small breezes gain huge power fast.</p>
+              <ul>
+                <li><strong>Cut-In (~3 m/s):</strong> Just enough lift to overcome friction and start exporting electricity.</li>
+                <li><strong>Maximum Power Point Tracking (MPPT):</strong> Below rated wind, blades hold a fine angle (~0&deg;) while rotor speed adjusts to stay near peak efficiency.</li>
+                <li><strong>Rated Power (~11 to 13 m/s):</strong> Blades twist slightly into the wind to shed extra lift and hold steady maximum megawatts without overloading the generator.</li>
+                <li><strong>High-Wind Cut-Out (~20 to 25 m/s):</strong> Blades rotate fully edge-on (85&deg; to 90&deg; "feather") and park safely to protect the tower from storm damage.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wind turbine power curve from cut-in to high-wind cut-out">
+                <rect width="460" height="270" fill="#0e1114"/>
+                <!-- Grid lines -->
+                <line x1="56" y1="40" x2="56" y2="215" stroke="#414b56" stroke-width="1.5"/>
+                <line x1="56" y1="215" x2="435" y2="215" stroke="#414b56" stroke-width="1.5"/>
+                <line x1="56" y1="75" x2="435" y2="75" stroke="#2c343d" stroke-dasharray="4 3"/>
+                <!-- Regions -->
+                <rect x="102" y="40" width="126" height="175" fill="rgba(88,164,214,0.08)"/>
+                <rect x="228" y="40" width="136" height="175" fill="rgba(78,173,115,0.09)"/>
+                <rect x="364" y="40" width="71" height="175" fill="rgba(229,89,96,0.10)"/>
+                <!-- Curve -->
+                <path d="M56,215 L102,215 C140,210 185,120 228,75 L364,75 L364,215 L430,215" fill="none" stroke="#58a4d6" stroke-width="3"/>
+                <!-- Labels -->
+                <text x="50" y="79" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">100%</text>
+                <text x="50" y="218" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">0%</text>
+                <text x="165" y="56" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10" font-weight="700">MPPT (v&sup3;)</text>
+                <text x="296" y="56" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10" font-weight="700">RATED CAP</text>
+                <text x="400" y="56" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="10" font-weight="700">CUT-OUT</text>
+                <text x="102" y="233" text-anchor="middle" fill="#d5dce3" font-family="Consolas, monospace" font-size="10">3 m/s</text>
+                <text x="228" y="233" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10">12 m/s</text>
+                <text x="364" y="233" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="10">25 m/s</text>
+                <text x="245" y="255" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">Wind Speed (m/s)</text>
+                <text x="18" y="130" text-anchor="middle" transform="rotate(-90 18 130)" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">Output Power</text>
+              </svg>
+              <div class="concept-diagram-cap">Typical utility wind turbine power curve showing all four operating zones.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>The Cube Rule &amp; 59% Betz Limit:</strong> Doubling wind speed from 5 m/s to 10 m/s multiplies available energy by 2&sup3; = <strong>8 times</strong>. Even a perfect turbine can never capture more than ~59% of moving air's energy (the Betz Limit), because completely stopping the air would create an invisible wall blocking fresh wind behind it.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Taller towers and longer blades sweep exponentially more area in faster winds, while active blade pitching lets the same machine harvest gentle breezes and survive violent storms.</div>
+          </div>
+        </article>
+
+        <!-- Module 2 -->
+        <article class="concept-module" id="module-2">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 02 // Anatomy</span>
+              <h2>Inside a Utility-Scale Wind Turbine</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>Behind the sleek white blades sits the <strong>nacelle</strong>, a school-bus-sized fiberglass housing packed with heavy mechanical and electrical equipment perched 80 to 150 meters above the ground.</p>
+              <ul>
+                <li><strong>Rotor &amp; Blades:</strong> Fiberglass or carbon-fiber airfoils stretching 50 to 80+ meters long, bolted to a hub and protective spinner.</li>
+                <li><strong>Main Shaft &amp; Drivetrain:</strong> Transfers slow, heavy torque (~8 to 20 RPM) into either a multi-stage <strong>step-up gearbox</strong> (raising speed for a compact generator) or a gearless <strong>direct-drive</strong> multi-pole synchronous generator.</li>
+                <li><strong>Generator &amp; AC-DC-AC Converter:</strong> Converts variable-speed mechanical energy into steady, grid-synchronized 60 Hz alternating current.</li>
+                <li><strong>Three Controlled Motions:</strong> <em>Azimuth</em> (rotor spin), <em>Yaw</em> (turning the nacelle into the wind), and <em>Pitch</em> (twisting each blade lengthwise from ~0&deg; power to ~88&deg; feather).</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simplified utility wind turbine nacelle drivetrain and three degrees of freedom">
+                <rect width="460" height="250" fill="#0e1114"/>
+                <!-- Tower -->
+                <rect x="218" y="135" width="38" height="96" fill="#252b33" stroke="#414b56"/>
+                <!-- Yaw ring -->
+                <rect x="210" y="124" width="54" height="11" fill="#e09a2b"/>
+                <!-- Nacelle box -->
+                <rect x="130" y="64" width="215" height="62" rx="6" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
+                <!-- Blades -->
+                <path d="M126,95 L98,95 L86,18 L104,18 L114,82 Z" fill="#cfd5db"/>
+                <path d="M126,95 L98,95 L86,174 L104,174 L114,108 Z" fill="#cfd5db"/>
+                <circle cx="118" cy="95" r="14" fill="#1b1f24" stroke="#7cb9e2" stroke-width="2"/>
+                <!-- Drivetrain -->
+                <line x1="132" y1="95" x2="175" y2="95" stroke="#d5dce3" stroke-width="6"/>
+                <rect x="175" y="79" width="46" height="32" fill="#2c343d" stroke="#7cb9e2"/>
+                <text x="198" y="99" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="9">GBX</text>
+                <line x1="221" y1="95" x2="246" y2="95" stroke="#d5dce3" stroke-width="3"/>
+                <rect x="246" y="77" width="44" height="36" fill="#162d20" stroke="#4ead73"/>
+                <text x="268" y="99" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="9">GEN</text>
+                <rect x="298" y="80" width="36" height="30" fill="#152938" stroke="#58a4d6"/>
+                <text x="316" y="99" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="8.5">CONV</text>
+                <!-- Callouts -->
+                <text x="48" y="54" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10" font-weight="700">1. PITCH</text>
+                <text x="38" y="68" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9.5">Twist blade</text>
+                <text x="15" y="138" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10" font-weight="700">2. AZIMUTH</text>
+                <text x="15" y="152" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9.5">Rotor spin</text>
+                <text x="280" y="152" fill="#f0ae43" font-family="Consolas, monospace" font-size="10" font-weight="700">3. YAW + UNTWIST</text>
+                <text x="280" y="166" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9.5">Faces wind; unwinds cables</text>
+                <!-- Down-tower cable -->
+                <line x1="237" y1="135" x2="237" y2="231" stroke="#4ead73" stroke-width="2" stroke-dasharray="5 3"/>
+              </svg>
+              <div class="concept-diagram-cap">Mechanical torque flows left to right: rotor &rarr; gearbox (or direct-drive) &rarr; generator &rarr; AC-DC-AC converter &rarr; down-tower cables.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Downshifting vs. Slamming Brakes &amp; Unwinding the Cord:</strong> Turbines slow down using blade pitch feathering, saving the mechanical disc brake mainly for holding a stopped rotor (just like shifting gears before using a parking brake). Meanwhile, because thick power cables drop inside the tower, the nacelle automatically spins backward in an <em>untwist cycle</em> before twisting its own wiring too far.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Power electronics let wind turbines spin at whatever speed matches the breeze while still delivering rock-steady 60 Hz electricity to the grid.</div>
+          </div>
+        </article>
+
+        <!-- Module 3 -->
+        <article class="concept-module" id="module-3">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 03 // Siting &amp; Aerodynamics</span>
+              <h2>Wakes, Terrain &amp; Wind Power Plant Siting</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>Wind speeds up with height above the ground (<strong>wind shear</strong>) and accelerates smoothly over open ridge crests, but forests, buildings, and steep leeward cliffs stir up choppy <strong>turbulence</strong> that wears down bearings and blades.</p>
+              <p>Just as important is how turbines affect <em>each other</em>. Extracting energy from moving air leaves a slower, swirl-filled cone called a <strong>wake</strong> trailing downwind. Sitting directly in a neighbor's wake can cut a turbine's output by <strong>5% to 20%+</strong> while increasing vibration fatigue.</p>
+              <ul>
+                <li><strong>Typical Array Spacing:</strong> 7 to 12 rotor diameters (<code>7D to 12D</code>) downwind, and 3 to 5 diameters (<code>3D to 5D</code>) crosswind.</li>
+                <li><strong>Wake Steering:</strong> Slightly turning an upstream turbine off-axis deflects its wake cone away from a downstream neighbor to raise total plant output.</li>
+                <li><strong>Civil Access Limits:</strong> Heavy-haul roads usually stay below an ~8% to 12% grade with wide turning curves so trucks carrying 50 to 80+ meter blades can reach every pad.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Downstream turbine wake cone and 7D to 12D spacing diagram">
+                <rect width="460" height="220" fill="#0e1114"/>
+                <!-- Incoming wind -->
+                <path d="M18,70 L68,70 M18,110 L68,110 M18,150 L68,150" stroke="#7cb9e2" stroke-width="2"/>
+                <polygon points="68,65 78,70 68,75" fill="#7cb9e2"/>
+                <polygon points="68,105 78,110 68,115" fill="#7cb9e2"/>
+                <polygon points="68,145 78,150 68,155" fill="#7cb9e2"/>
+                <text x="16" y="48" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10">CLEAN WIND</text>
+                <!-- Wake cone -->
+                <polygon points="94,74 375,38 375,182 94,146" fill="rgba(224,154,43,0.16)" stroke="#e09a2b" stroke-dasharray="4 3"/>
+                <text x="235" y="106" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">WAKE DEFICIT ZONE</text>
+                <text x="235" y="123" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">Slower, turbulent air (-5% to -20%+ MW)</text>
+                <!-- Turbines -->
+                <line x1="94" y1="68" x2="94" y2="152" stroke="#edf2f7" stroke-width="5"/>
+                <circle cx="94" cy="110" r="6" fill="#4ead73"/>
+                <text x="94" y="172" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10">T1 (LEAD)</text>
+                <line x1="375" y1="68" x2="375" y2="152" stroke="#edf2f7" stroke-width="5"/>
+                <circle cx="375" cy="110" r="6" fill="#e09a2b"/>
+                <text x="375" y="172" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="10">T2 (DOWNWIND)</text>
+                <!-- Spacing bar -->
+                <line x1="94" y1="195" x2="375" y2="195" stroke="#58a4d6" stroke-width="1.5"/>
+                <text x="235" y="210" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10">Typical Spacing: 7D to 12D Downwind</text>
+              </svg>
+              <div class="concept-diagram-cap">Upstream turbines harvest cleaner, faster airflow; wide spacing lets wake turbulence recover before reaching the next row.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Reverse Drafting:</strong> Bike racers draft closely behind a leader to save energy because they want <em>less</em> wind resistance. Wind turbines want the exact opposite: undisturbed, high-speed air to maximize power.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Designing a plant is about total array performance, balancing spacing, terrain, and gentle wake steering rather than maximizing one front-row turbine alone.</div>
+          </div>
+        </article>
+
+        <!-- Module 4 -->
+        <article class="concept-module" id="module-4">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 04 // Electrical Balance of Plant</span>
+              <h2>Electricity Collection &amp; the Voltage Ladder</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>Everything besides the turbines themselves is called <strong>Balance of Plant (BoP)</strong>. Electricity cannot travel long distances at low voltage without wasting energy as heat in the wires, so a wind power plant steps voltage upward twice before joining the utility grid:</p>
+              <ul>
+                <li><strong>Turbine Output (690 V to 1 kV):</strong> Low/medium AC voltage leaving the turbine converter.</li>
+                <li><strong>Pad-Mount Transformer &amp; MV Collector Feeders (20 to 34.5 kV):</strong> Underground cables link rows of towers together into radial or looped circuits headed toward the substation.</li>
+                <li><strong>Main Step-Up Substation (115 to 230+ kV):</strong> Giant power transformers, circuit breakers, surge arresters, and revenue meters prepare electricity for regional transmission lines at the <strong>Point of Interconnection (POI)</strong>.</li>
+                <li><strong>Station Auxiliary Power:</strong> On-site transformers, battery UPS units, and backup diesel generators keep relays, heaters, lights, and radios alive even during a grid blackout.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Voltage step-up ladder from 690 V turbine converter to 138 kV transmission grid">
+                <rect width="460" height="220" fill="#0e1114"/>
+                <!-- Steps -->
+                <rect x="22" y="138" width="90" height="58" fill="#171b20" stroke="#4ead73" stroke-width="1.5"/>
+                <text x="67" y="160" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">690V-1kV</text>
+                <text x="67" y="177" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Turbine</text>
+                <text x="67" y="190" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Converter</text>
+
+                <rect x="136" y="108" width="110" height="88" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
+                <text x="191" y="134" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">20-34.5 kV</text>
+                <text x="191" y="153" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">MV Collector</text>
+                <text x="191" y="168" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Feeders &amp;</text>
+                <text x="191" y="180" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Switchgear</text>
+
+                <rect x="270" y="72" width="100" height="124" fill="#171b20" stroke="#e09a2b" stroke-width="1.5"/>
+                <text x="320" y="102" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">115-230kV</text>
+                <text x="320" y="122" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Main Step-Up</text>
+                <text x="320" y="137" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Substation</text>
+                <text x="320" y="157" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">HV Breakers &amp;</text>
+                <text x="320" y="170" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">POI Meter</text>
+
+                <rect x="388" y="42" width="54" height="154" fill="#152938" stroke="#7cb9e2" stroke-width="1.5"/>
+                <text x="415" y="114" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="10" font-weight="700" transform="rotate(-90 415 114)">UTILITY GRID</text>
+
+                <!-- Arrows -->
+                <path d="M112,165 L136,165" stroke="#4ead73" stroke-width="2"/>
+                <path d="M246,150 L270,150" stroke="#58a4d6" stroke-width="2"/>
+                <path d="M370,120 L388,120" stroke="#e09a2b" stroke-width="2"/>
+                <text x="24" y="34" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">HIGHER VOLTAGE = LOWER LINE LOSS OVER DISTANCE</text>
+              </svg>
+              <div class="concept-diagram-cap">Two transformer stages carry electricity efficiently from each tower base onto regional transmission lines.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Neighborhood Streets to the Highway:</strong> Medium-voltage collector feeders act like neighborhood streets merging onto a highway interchange (the main substation). If a single feeder breaker trips for a fault, only that branch stops exporting while the rest of the plant keeps running.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>A utility wind power plant is a miniature electrical grid of its own, stepping voltage up twice to deliver power cleanly to homes and cities miles away.</div>
+          </div>
+        </article>
+
+        <!-- Module 5 -->
+        <article class="concept-module" id="module-5">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 05 // Grid &amp; Markets</span>
+              <h2>Grid Balancing, Curtailment &amp; Negative Pricing</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>An electric grid does not store energy on its wires. Every single second, total electricity generated across all plants must equal total electricity consumed by homes, factories, and businesses.</p>
+              <p>Because wind frequently blows strongest during quiet overnight hours (00:00 to 05:00) while people use the most power in late afternoon and evening (16:00 to 21:00), wholesale <strong>Locational Marginal Prices (LMP)</strong> swing dramatically. When local transmission lines fill up (<strong>congestion</strong>) or supply outstrips demand, LMP can drop to <strong>$0/MWh or turn negative</strong>.</p>
+              <ul>
+                <li><strong>Power Purchase Agreement (PPA):</strong> A long-term fixed-price contract protecting a portion of output from wild spot-market swings.</li>
+                <li><strong>Curtailment &amp; AGC:</strong> Intentionally dialing output below what the wind could make, either voluntarily to stop losing money or automatically under a utility Automatic Generation Control (AGC) order.</li>
+                <li><strong>LVRT / HVRT:</strong> Grid codes requiring turbines to ride through brief voltage dips or surges without tripping offline all at once.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="24-hour mismatch between overnight wind surplus, negative LMP, and evening demand peak">
+                <rect width="460" height="220" fill="#0e1114"/>
+                <line x1="48" y1="145" x2="435" y2="145" stroke="#414b56" stroke-dasharray="4 3"/>
+                <text x="42" y="149" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">$0</text>
+                <!-- Negative dip fill -->
+                <polygon points="62,145 92,168 128,176 164,158 184,145" fill="rgba(229,89,96,0.34)"/>
+                <!-- Demand curve (blue) -->
+                <polyline points="48,136 90,140 140,138 190,118 240,104 290,94 340,68 380,62 418,92 435,120" fill="none" stroke="#58a4d6" stroke-width="2.2"/>
+                <!-- LMP curve (amber/red) -->
+                <polyline points="48,140 62,145 92,168 128,176 164,158 184,145 230,112 280,102 330,72 374,48 410,94 435,126" fill="none" stroke="#e09a2b" stroke-width="2.2"/>
+                <!-- Annotations -->
+                <text x="122" y="191" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="9.5" font-weight="700">NEGATIVE LMP</text>
+                <text x="366" y="38" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="9.5" font-weight="700">EVENING PEAK</text>
+                <rect x="295" y="16" width="10" height="3" fill="#58a4d6"/><text x="310" y="21" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9.5">Demand</text>
+                <rect x="365" y="16" width="10" height="3" fill="#e09a2b"/><text x="380" y="21" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9.5">Spot LMP</text>
+                <text x="48" y="209" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">00:00</text>
+                <text x="145" y="209" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">06:00</text>
+                <text x="242" y="209" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">12:00</text>
+                <text x="338" y="209" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">18:00</text>
+                <text x="412" y="209" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">24:00</text>
+              </svg>
+              <div class="concept-diagram-cap">Oversupply overnight drives spot prices negative; rising evening demand drives peak pricing hours later.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Two-Lane Bridge Bottleneck:</strong> Transmission congestion is like a two-lane bridge leaving a rural town. Even when a big city 100 miles away wants power, if the local line is full, the wind plant has to throttle back to keep the wires safe.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Smart plants feather blades slightly instead of slamming completely off during curtailment, staying ready to ramp right back up when demand returns.</div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Modules 6-9 (Dark) -->
+    <section class="section band--dark">
+      <div class="container">
+
+        <!-- Module 6 -->
+        <article class="concept-module" id="module-6">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 06 // Energy Storage</span>
+              <h2>Battery Energy Storage Systems (BESS) &amp; Black-Start</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>A co-located <strong>Battery Energy Storage System (BESS)</strong> pairs rows of containerized battery racks (commonly Lithium Iron Phosphate, or <strong>LFP</strong>) with HVAC/liquid cooling, fire suppression, and two key electronic brains:</p>
+              <ul>
+                <li><strong>Power Conversion System (PCS):</strong> Bidirectional inverter turning AC grid power into DC to charge racks, then DC back into AC to discharge.</li>
+                <li><strong>Battery Management System (BMS):</strong> Watches individual cell voltages, temperatures, <strong>State of Charge (SoC)</strong> (fuel gauge), and <strong>State of Health (SoH)</strong> (long-term battery capacity left).</li>
+                <li><strong>Grid Roles:</strong> Capturing curtailed overnight wind, smoothing sudden gusts, shifting cheap power to evening peaks (arbitrage), and running <strong>grid-forming Black-Start</strong> to re-energize a dark plant without external utility power.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BESS charge during surplus wind and discharge during peak demand">
+                <rect width="460" height="205" fill="#0e1114"/>
+                <rect x="26" y="64" width="110" height="84" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
+                <text x="81" y="96" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">LFP RACKS</text>
+                <text x="81" y="114" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">DC Energy</text>
+                <text x="81" y="130" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">SoC / SoH</text>
+
+                <rect x="176" y="64" width="108" height="84" fill="#171b20" stroke="#4ead73" stroke-width="1.5"/>
+                <text x="230" y="96" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">PCS</text>
+                <text x="230" y="114" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Bidirectional</text>
+                <text x="230" y="130" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">AC &harr; DC</text>
+
+                <rect x="324" y="64" width="110" height="84" fill="#171b20" stroke="#e09a2b" stroke-width="1.5"/>
+                <text x="379" y="96" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">GRID / AUX</text>
+                <text x="379" y="114" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Peak Export</text>
+                <text x="379" y="130" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">or Black-Start</text>
+
+                <path d="M136,106 L176,106" stroke="#7cb9e2" stroke-width="2.5"/>
+                <path d="M284,106 L324,106" stroke="#4ead73" stroke-width="2.5"/>
+                <text x="230" y="34" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5" font-weight="700">BMS SUPERVISES CELLS, TEMP &amp; FIRE INTERLOCKS</text>
+                <text x="230" y="178" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="10.5">Charges when power is cheap/curtailed &bull; Discharges when demand peaks</text>
+              </svg>
+              <div class="concept-diagram-cap">BESS containers buffer variable wind across hours and can support plant restart during a utility blackout.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Smartphone Battery Wear:</strong> Just like draining a phone to 0% and fast-charging in hot weather ages its maximum battery health faster, deep cycling, high charge rates (C-rates), and extreme heat reduce a BESS's <strong>SoH</strong> over time.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Co-located storage turns wasted overnight wind into flexible peak power, while requiring operators to balance today's revenue against long-term battery life.</div>
+          </div>
+        </article>
+
+        <!-- Module 7 -->
+        <article class="concept-module" id="module-7">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 07 // Industrial Control</span>
+              <h2>SCADA, Power Plant Controllers &amp; OT Layers</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>A modern wind power plant splits automation across layers running at very different speeds so no single piece of software has to do everything:</p>
+              <ul>
+                <li><strong>Protection Relays &amp; IEDs (Milliseconds):</strong> Trip circuit breakers automatically during short circuits, lightning surges, or ground faults before a human can blink.</li>
+                <li><strong>Turbine PLCs &amp; BMS (Sub-Second):</strong> Manage blade pitch, yaw, torque, braking, and battery cell thermal safety locally.</li>
+                <li><strong>Power Plant Controller / PPC (Seconds):</strong> Closed-loop cruise control holding steady megawatts, voltage, and ramp-rate caps at the POI.</li>
+                <li><strong>SCADA &amp; EMS (Seconds to Hours):</strong> Polls sensors, displays alarms and historical trends to operators, and schedules storage across upcoming weather and price forecasts.</li>
+              </ul>
+              <p>Industrial networks rely on rugged protocols like <code>IEC 61850</code>, <code>DNP3</code>, and <code>Modbus</code>, plus GPS/NTP/PTP clock sync so every relay and meter timestamps faults to the exact same millisecond.</p>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Operational Technology control speed ladder from millisecond protection relays to hours-ahead EMS">
+                <rect width="460" height="220" fill="#0e1114"/>
+                <rect x="28" y="28" width="404" height="36" fill="#301619" stroke="#e55960"/>
+                <text x="42" y="51" fill="#ff8c91" font-family="Consolas, monospace" font-size="11" font-weight="700">1. RELAYS / IEDs</text>
+                <text x="418" y="51" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Milliseconds (Spinal Reflex)</text>
+
+                <rect x="28" y="72" width="404" height="36" fill="#2d2312" stroke="#e09a2b"/>
+                <text x="42" y="95" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">2. PLC / BMS</text>
+                <text x="418" y="95" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Sub-Second (Local Control)</text>
+
+                <rect x="28" y="116" width="404" height="36" fill="#152938" stroke="#58a4d6"/>
+                <text x="42" y="139" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">3. PPC &amp; SCADA</text>
+                <text x="418" y="139" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">~1 Second (Cruise Control &amp; HMI)</text>
+
+                <rect x="28" y="160" width="404" height="36" fill="#162d20" stroke="#4ead73"/>
+                <text x="42" y="183" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">4. EMS &amp; FORECAST</text>
+                <text x="418" y="183" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Minutes to Hours (Trip Planner)</text>
+              </svg>
+              <div class="concept-diagram-cap">Fastest electrical safety loops sit closest to the hardware; human dashboards and market scheduling sit above them.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Spinal Reflex vs. Brain:</strong> Protection relays act like pulling your hand off a hot stove in milliseconds before your brain thinks. The PPC acts like car cruise control, SCADA is your dashboard polling roughly every second, and EMS is the trip planner checking traffic hours ahead.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Separating fast safety layers from supervisory software keeps equipment protected even if a control-room network link drops out.</div>
+          </div>
+        </article>
+
+        <!-- Module 8 -->
+        <article class="concept-module" id="module-8">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 08 // Safety &amp; Maintenance</span>
+              <h2>Safety, Lock-Out / Tag-Out (LOTO) &amp; Heavy Maintenance</h2>
+            </div>
+          </div>
+          <div class="concept-copy" style="max-width:78ch;">
+            <p>Wind technicians work high off the ground around rotating machinery, confined nacelle spaces, and lethal high-voltage switchgear. Clicking "Stop" on a computer screen is never enough to keep a crew safe.</p>
+            <ul>
+              <li><strong>Lock-Out / Tag-Out (LOTO):</strong> Physically isolating electrical breakers, pinning rotors, and applying padlocks/tags so equipment cannot be remotely started or re-energized while technicians are inside.</li>
+              <li><strong>Preventive vs. Predictive Maintenance (CMS):</strong> Condition Monitoring Systems (CMS) use vibration accelerometers and quarterly oil debris sampling to spot microscopic bearing or gear-tooth wear <strong>3 to 6 months</strong> before catastrophic failure.</li>
+              <li><strong>Component Repair Ladder:</strong> Small up-tower jobs (like a generator bearing swap using an internal hoist) take 1 to 3 days. Replacing a cracked yaw bearing or gearbox requires mobilizing giant all-terrain cranes during strict low-wind windows.</li>
+              <li><strong>Key Plant Metrics:</strong> <em>Capacity Factor</em> (actual MWh produced divided by theoretical nonstop rated MWh), <em>Availability</em> (percent of time ready to run), and <em>MTBF / MTTR</em> (average time between failures and time to repair).</li>
+            </ul>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>LOTO &amp; Gearbox Oil:</strong> Think of LOTO as putting your own padlock on the breaker box and keeping the only key in your pocket. Meanwhile, a single utility turbine gearbox holds <strong>200 to 800 liters</strong> of oil changed every 12 to 36 months, and often needs refurbishment around years 7 to 15 of a 20-year life.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Safe, profitable wind operations rely on early predictive oil/vibration checks, calm-wind maintenance scheduling, and zero compromises on LOTO isolation.</div>
+          </div>
+        </article>
+
+        <!-- Module 9 -->
+        <article class="concept-module" id="module-9">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 09 // Environment &amp; Weather</span>
+              <h2>Wildlife, Community &amp; Extreme Weather Operations</h2>
+            </div>
+          </div>
+          <div class="concept-copy" style="max-width:78ch;">
+            <p>Modern wind power plants share skies, landscapes, and power lines with wildlife, neighbors, and severe seasonal weather. Operators constantly balance clean generation against stewardship and survival:</p>
+            <ul>
+              <li><strong>Wildlife &amp; Community Protections:</strong> Nocturnal low-wind curtailment raises cut-in speed slightly during peak bat activity; automated pauses prevent moving blade shadows (<em>shadow flicker</em>) from crossing nearby homes; low-noise modes reduce blade tip roar at night; and <strong>radar-activated aviation obstruction lighting</strong> stays dark until aircraft actually approach.</li>
+              <li><strong>Icing &amp; Ice-Throw Zones:</strong> Below freezing, rime ice coats blades unevenly, triggering vibration trips and creating hazardous <strong>ice-throw exclusion zones</strong> around towers until de-icing cycles finish.</li>
+              <li><strong>Extreme Heat &amp; Lightning:</strong> Above ~30 to 45 &deg;C, thinner hot air lowers MW output while gearboxes, transformers, and BESS cooling loops fight thermal limits (requiring derating). Lightning Protection Systems (LPS) guide strikes safely through blade receptors down to ground.</li>
+              <li><strong>Wildfire &amp; PSPS:</strong> During extreme fire danger, smoke clogs cooling intakes and utilities may issue a <strong>Public Safety Power Shutoff (PSPS)</strong>, de-energizing regional transmission lines until winds calm.</li>
+            </ul>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Smart Neighbors:</strong> Radar-activated aviation lights work like motion-sensing porch lights: invisible to sleeping neighbors most of the night, yet immediately flashing when an airplane flies near.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Trading small, targeted curtailment windows for wildlife safety, neighbor trust, and weather protection keeps a wind power plant running reliably for decades.</div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Next Steps CTA (Light) -->
     <section class="section band--light">
       <div class="container">
-        <div class="section-header">
-          <span class="section-index">01 // Four Core Concepts</span>
-          <h2>How Modern Wind Power Plants Actually Work</h2>
-          <p>Read each primer in under a minute, then watch it play out live in WindPark.</p>
-        </div>
-
-        <div class="photo-grid-2">
-          <article class="prose-card">
-            <h2>1. How Electricity Moves From Tower to Grid</h2>
-            <p>Each turbine generates electricity at low voltage inside its nacelle or tower base, steps it up to medium voltage (commonly 34.5 kV), and feeds it into underground <strong>collector feeder</strong> cables linking a whole row of towers. Those feeders converge at the plant substation, where a giant step-up transformer boosts voltage to transmission levels (such as 138 kV) at the <strong>Point of Interconnection (POI)</strong>.</p>
-          </article>
-
-          <article class="prose-card">
-            <h2>2. Why Electricity Prices Can Drop Below Zero</h2>
-            <p>Power grids have to balance supply and demand every single second. On breezy overnight hours when towns are asleep and transmission lines fill up, there can be more wind generation than local buyers want. Rather than destabilize the grid, wholesale <strong>Locational Marginal Pricing (LMP)</strong> flips negative, effectively paying generators to curtail output or charge battery storage instead.</p>
-          </article>
-
-          <article class="prose-card">
-            <h2>3. What Lock-Out / Tag-Out (LOTO) Protects</h2>
-            <p>Clicking "Stop" on a screen is never enough to keep a technician safe. <strong>Lock-Out / Tag-Out (LOTO)</strong> is the physical and logical safety discipline of isolating breakers, pinning rotors, and locking controls so machinery cannot be accidentally re-energized remotely while a crew works inside a nacelle or substation bay.</p>
-          </article>
-
-          <article class="prose-card">
-            <h2>4. Why 4-Tier OT Networks Matter</h2>
-            <p>Industrial plants organize monitoring in strict layers: the <strong>Facility</strong>, its individual <strong>Assets</strong>, rugged local <strong>OT Controllers</strong> (PLCs, RTUs, IEDs), and dedicated single-value <strong>Sensors</strong>. If one controller loses communications, every sensor behind it disappears at once. Knowing that topology separates skilled troubleshooters from frantic guessers.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Searchable Glossary (Dark) -->
-    <section class="section band--dark" id="glossary">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-index">02 // Interactive Utility &amp; SCADA Glossary</span>
-          <h2>Look Up Any Term From the Control Room</h2>
-          <p>Filter by topic or search any acronym, unit, or operational phrase.</p>
-        </div>
-
-        <div class="filter-toolbar">
-          <input type="search" class="search-input" data-glossary-search placeholder="Search terms (e.g. LOTO, BESS, LMP, wake, PLC)..." aria-label="Search utility and SCADA glossary">
-          <div class="filter-chips" role="group" aria-label="Filter glossary by category">
-            <button type="button" class="chip-btn" data-glossary-chip="ALL" aria-pressed="true">All</button>
-            <button type="button" class="chip-btn" data-glossary-chip="GRID" aria-pressed="false">Grid &amp; Market</button>
-            <button type="button" class="chip-btn" data-glossary-chip="TURBINE" aria-pressed="false">Turbine</button>
-            <button type="button" class="chip-btn" data-glossary-chip="SCADA" aria-pressed="false">SCADA / OT</button>
-            <button type="button" class="chip-btn" data-glossary-chip="SAFETY" aria-pressed="false">Safety &amp; Ops</button>
+        <div class="cta-banner" style="background:var(--light-well);border-color:var(--light-border-minor);color:var(--light-text);">
+          <div>
+            <span class="section-index">Ready to Apply What You Learned?</span>
+            <h2 style="color:var(--light-text);">Step Inside the Control Room Handbook or Look Up Any Term.</h2>
+            <p style="color:var(--light-text-sec);">
+              Jump straight into the 15-chapter interactive <strong>WindPark Guide</strong> to practice LOTO interlocks, alarm triage, and power balancing, or search 115+ utility terms in the <strong>Glossary</strong>.
+            </p>
           </div>
-          <span class="filter-count" data-glossary-count></span>
+          <div class="cta-actions">
+            <a class="btn btn-primary btn-lg" href="guide/index.html">Open WindPark Guide</a>
+            <a class="btn btn-lg" href="glossary.html">Search the Glossary</a>
+            <a class="btn btn-lg" href="faq.html">Read the FAQ</a>
+          </div>
         </div>
-
-        <div class="glossary-grid">
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
-            <div class="glossary-head"><h3>SCADA</h3><span class="meta-label">SCADA / OT</span></div>
-            <p>Supervisory Control and Data Acquisition. The networked industrial software and hardware layer operators use to monitor live sensors, receive alarms, and send remote commands across a power plant.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
-            <div class="glossary-head"><h3>HMI</h3><span class="meta-label">SCADA / OT</span></div>
-            <p>Human-Machine Interface. The control-room screens, mimics, annunciators, and dialogs operators read and click to supervise machinery safely.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
-            <div class="glossary-head"><h3>PLC / RTU / IED</h3><span class="meta-label">SCADA / OT</span></div>
-            <p>Rugged local field controllers: Programmable Logic Controllers run equipment logic, Remote Terminal Units gather field telemetry, and Intelligent Electronic Devices protect electrical feeders and breakers.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SCADA">
-            <div class="glossary-head"><h3>Annunciator</h3><span class="meta-label">SCADA / OT</span></div>
-            <p>The severity-coded alarm board and horn system that alerts operators immediately to abnormal readings, equipment trips, communication losses, or safety interlocks.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>POI (Point of Interconnection)</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>The high-voltage boundary where the wind power plant connects to the utility transmission grid and where exported megawatt-hours are metered and settled.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>Collector Feeder</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>A medium-voltage circuit (often 34.5 kV) bundling a group of turbines together and carrying their combined output back to the plant substation.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>BESS / PCS / EMS</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>A Battery Energy Storage System stores electricity in modular racks. Its Power Conversion System (PCS) manages AC/DC flow, while its Energy Management System (EMS) automates arbitrage and grid targets.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>LMP (Locational Marginal Price)</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>The real-time wholesale electricity price (in $/MWh) at a specific grid node, reflecting local demand, available generation, and transmission congestion. Can turn negative during surplus supply.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>PPA (Power Purchase Agreement)</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>A long-term contract locking in a fixed sale price for a portion of a plant's output, insulating revenue from wild spot-market price swings.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>Curtailment &amp; AGC</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>Intentionally reducing turbine output below what the wind could provide, either manually for economics or via Automatic Generation Control (AGC) signals to protect grid stability or transmission limits.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="GRID">
-            <div class="glossary-head"><h3>Black-Start &amp; Islanded Mode</h3><span class="meta-label">Grid &amp; Market</span></div>
-            <p>Restarting a darkened plant using local backup diesel or BESS without external utility power ("black-start"), or keeping essential station auxiliary buses energized separately from the grid ("islanded").</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
-            <div class="glossary-head"><h3>Nameplate Capacity</h3><span class="meta-label">Turbine</span></div>
-            <p>A turbine or plant's maximum continuous rated power output under ideal wind conditions (for example, 3.0 MW per tower), distinct from its day-to-day average output.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
-            <div class="glossary-head"><h3>Capacity Factor</h3><span class="meta-label">Turbine</span></div>
-            <p>The ratio of actual energy generated over time divided by what the plant would have produced running flat-out at nameplate capacity 100% of the time.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
-            <div class="glossary-head"><h3>Wake Effect</h3><span class="meta-label">Turbine</span></div>
-            <p>Because an upstream turbine extracts energy from moving air, it leaves a slower, more turbulent wind cone behind it that lowers output and adds fatigue to downwind towers.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
-            <div class="glossary-head"><h3>Pitch-to-Feather &amp; Cut-Out</h3><span class="meta-label">Turbine</span></div>
-            <p>Rotating rotor blades edge-on into the wind to shed torque and park safely when gusts climb past a turbine's structural high-wind cut-out speed.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="TURBINE">
-            <div class="glossary-head"><h3>Derate</h3><span class="meta-label">Turbine</span></div>
-            <p>Temporarily capping a turbine below 100% rated power to manage overheating, acoustic noise limits, transmission congestion, or minor mechanical wear.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
-            <div class="glossary-head"><h3>LOTO (Lock-Out / Tag-Out)</h3><span class="meta-label">Safety &amp; Ops</span></div>
-            <p>Strict isolation procedure locking breakers, hydraulics, and rotors out of service before technicians perform hands-on maintenance or repairs.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
-            <div class="glossary-head"><h3>CMMS (Work Order System)</h3><span class="meta-label">Safety &amp; Ops</span></div>
-            <p>Computerized Maintenance Management System. Tracks every repair, inspection, safety hold, assigned crew, spare part, and shift note across the plant.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
-            <div class="glossary-head"><h3>PIDS / PACS</h3><span class="meta-label">Safety &amp; Ops</span></div>
-            <p>Perimeter Intrusion Detection Systems (fence vibration, gate contacts, radar) and Physical Access Control Systems protecting unmanned substations and towers from theft or trespass.</p>
-          </article>
-          <article class="glossary-card" data-glossary-term data-glossary-cat="SAFETY">
-            <div class="glossary-head"><h3>ATS (Automatic Transfer Switch)</h3><span class="meta-label">Safety &amp; Ops</span></div>
-            <p>Switches the plant's critical 480 V auxiliary bus cleanly between utility grid power, backup diesel generator, BESS aux feed, or station UPS when an outage hits.</p>
-          </article>
-        </div>
-
-        <p data-glossary-empty hidden style="margin-top: 20px; color: var(--dark-text-secondary);">No glossary terms match your search. Try clearing the filter.</p>
       </div>
     </section>
   </main>
@@ -276,7 +624,7 @@
           <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
         <div class="footer-col"><h3>Explore</h3><ul><li><a href="/">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting &amp; Events</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
-        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="learn.html">Wind &amp; SCADA Field Guide</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li><li><a href="changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="guide/index.html">WindPark Guide</a></li><li><a href="learn.html">Core Concepts</a></li><li><a href="glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="faq.html">FAQ</a></li><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li><li><a href="changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
         <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="about.html">About WindPark</a></li><li><a href="about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
         <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
       </div>
