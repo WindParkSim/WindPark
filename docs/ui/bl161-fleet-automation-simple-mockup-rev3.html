@@ -338,6 +338,7 @@
   .btn.strong { font-weight: 600; }
   .btn.caps { text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px; }
   .btn.sel { background: var(--steel-bg); border: 1.5px solid var(--steel); color: var(--text-bright); font-weight: 600; box-shadow: none; }
+  .btn.sel:disabled { opacity: 0.52; cursor: not-allowed; box-shadow: none; }
   .btn.loto-sel { background: var(--loto-sel-bg); border: 1.5px solid var(--loto-sel-border); color: var(--loto-sel-text); font-weight: 600; box-shadow: none; }
   .btn.danger { background: var(--danger-rest-bg); border: 1px solid var(--danger-rest-border); border-left: 3px solid var(--danger-rest-keyline); color: var(--danger-rest-text); font-weight: 600; }
   .btn.danger:hover:not(:disabled) { background: var(--danger-hover-bg); border-color: var(--danger-hover-border); color: var(--danger-hover-text); }
@@ -369,18 +370,11 @@
   .tab-btn.active { background: var(--tab-active); border-top: 2px solid var(--steel); border-bottom: 1px solid var(--tab-active); color: var(--text-bright); }
   .tab-body { background: var(--canvas); border: 1px solid var(--border-major); border-top: 0; }
 
-  /* Manual Override Strip */
-  .override-strip {
-    background: var(--panel); border: 1px solid var(--border-major); padding: 7px 10px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  }
-  .override-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
   /* 3 Program Cards (Wind, Schedule, Default) */
-  .policy-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .policy-list { padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; }
   .pol-card {
-    background: var(--panel); border: 1px solid var(--border-major); padding: 8px 11px;
-    display: flex; flex-direction: column; gap: 6px;
+    background: var(--panel); border: 1px solid var(--border-major); padding: 7px 11px;
+    display: flex; flex-direction: column; gap: 5px;
   }
   .pol-card.is-active { border-left: 3px solid var(--steel); }
   .pol-card.is-baseline { background: var(--panel-alt); }
@@ -440,11 +434,11 @@
   .sched-tick.midnight { color: var(--header-text); font-weight: 700; }
   .sched-gridline.midnight { background: var(--border-major); width: 1.5px; }
 
-  /* Fleet Controls Tab Cards */
-  .ctrl-card-body { display: flex; flex-direction: column; gap: 3px; }
-  .ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 2.5px 0; border-bottom: 1px solid var(--border-grid); }
+  /* Manual Override Tab Cards */
+  .ctrl-card-body { display: flex; flex-direction: column; gap: 2px; }
+  .ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 2px 0; border-bottom: 1px solid var(--border-grid); }
   .ctrl-row:last-child { border-bottom: 0; }
-  .ctrl-row-lbl { font-size: 11px; color: var(--secondary); min-width: 220px; }
+  .ctrl-row-lbl { font-size: 11px; color: var(--secondary); min-width: 215px; }
   .ctrl-row-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex: 1; }
 
   /* DataGrid */
@@ -486,7 +480,7 @@
   .hero-v { font-family: "Consolas", monospace; font-size: 13.5px; font-weight: 700; color: var(--text-bright); margin-top: 1px; font-variant-numeric: tabular-nums; }
   .tdet-tab-content { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .tdet-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .remote-banner-note { background: var(--well); border: 1px solid var(--border-minor); border-left: 3px solid var(--steel); padding: 6px 9px; font-family: "Consolas", monospace; font-size: 10.5px; color: var(--secondary); }
+  .tdet-sub-sep { height: 1px; background: var(--border-minor); margin: 9px 0 8px; }
 
   .annun-panel { background: var(--annun-bg); border: 1px solid var(--border-major); padding: 8px 9px; color: var(--annun-text); }
   .annun-hdr { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; color: var(--annun-text); margin-bottom: 6px; display: flex; justify-content: space-between; }
@@ -590,10 +584,10 @@
     theme: 'dark',
     view: 1,
     scenario: 'schedule',
-    tab: 'programs', // programs | controls | units
+    tab: 'programs', // programs | override | units
     unitSearch: '',
     localOnly: false,
-    manualOverride: null, // null | 'PARK_ALL' | 'HIGH_WIND' | 'DERATE_70' | 'FULL_100'
+    manualOverride: null, // null | terse override label string
     liveTel: { windMps: 14.2, clockMin: 22 * 60 + 15, ambientC: 18.4 },
     programs: {
       wind: { enabled: true, thresholdMps: 22.0, hwrtAction: 'HWRT', stdAction: 'DERATE_70', pitchAlgo: 'HIGH_WIND_LOAD_SHED' },
@@ -601,6 +595,9 @@
       def: { powerPct: 100, pitchAlgo: 'BALANCED_NOMINAL', hwrtMode: 'STANDARD_CUTOUT', acoustic: 'STANDARD', batSmart: false }
     },
     fleetCtrls: {
+      powerPct: 100,
+      hwrtMode: 'STANDARD_CUTOUT',
+      runState: 'RUN',
       bladeHeater: 'AUTO',
       hvacDamper: 'FRESH_AIR',
       activeChiller: 'AUTO',
@@ -608,6 +605,8 @@
       pitchAlgo: 'BALANCED_NOMINAL',
       yawOffsetDeg: 0,
       reactive: 'UNITY_PF',
+      acoustic: 'STANDARD',
+      batSmart: false,
       shadowFlicker: false
     },
     fleet: buildFleet(),
@@ -646,8 +645,7 @@
   function evalActiveProgram() {
     const p = state.programs;
     if (state.manualOverride) {
-      const names = { PARK_ALL: 'Manual Override (Park All)', HIGH_WIND: 'Manual Override (High-Wind)', DERATE_70: 'Manual Override (Derate 70%)', FULL_100: 'Manual Override (Full 100%)' };
-      return { id: 'OVERRIDE', name: names[state.manualOverride], badge: 'OVERRIDE', tone: 'warn' };
+      return { id: 'OVERRIDE', name: 'Manual Override (' + state.manualOverride + ')', badge: 'MANUAL OVERRIDE', tone: 'warn' };
     }
     if (p.wind.enabled && state.liveTel.windMps >= p.wind.thresholdMps) {
       return { id: 'WIND', name: 'Wind', badge: 'WIND', tone: 'steel' };
@@ -661,10 +659,23 @@
   function resolveUnitEffect(u, activeProg) {
     const m = MODELS[u.modelKey];
     const p = state.programs;
-    if (u.estop) return { op: 'E-STOP', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', damper: 'FRESH_AIR', heater: 'OFF', reactive: 'UNITY_PF', summary: 'Unit E-Stop lockout' };
-    if (u.loto) return { op: 'LOTO', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', damper: 'FRESH_AIR', heater: 'OFF', reactive: 'UNITY_PF', summary: 'LOTO ON isolation' };
     const fc = state.fleetCtrls;
-    if (!u.remoteFleet) return { op: 'ONLINE', powerPct: 100, hwrt: false, pitch: p.def.pitchAlgo, acoustic: 'STANDARD', damper: fc.hvacDamper, heater: m.heaters ? fc.bladeHeater : 'OFF', reactive: fc.reactive, summary: 'Unit-level control' };
+    const effReactive = u.localReactive != null ? (m.statcom || u.localReactive !== 'STATCOM' ? u.localReactive : 'UNITY_PF') : fc.reactive;
+    const effYaw = u.localYawDeg != null ? u.localYawDeg : fc.yawOffsetDeg;
+    const effDamper = u.localDamper != null ? u.localDamper : fc.hvacDamper;
+    const effHeater = m.heaters ? (u.localHeater != null ? u.localHeater : fc.bladeHeater) : 'OFF';
+
+    if (u.estop) return { op: 'E-STOP', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, summary: 'Unit E-Stop lockout' };
+    if (u.loto) return { op: 'LOTO', powerPct: 0, hwrt: false, pitch: 'FEATHER', acoustic: 'STANDARD', batSmart: false, damper: effDamper, heater: 'OFF', reactive: 'UNITY_PF', yawDeg: effYaw, summary: 'LOTO ON isolation' };
+    if (!u.remoteFleet) {
+      const localPower = u.localPowerPct != null ? Math.max(m.flexMin, Math.min(m.flexMax, u.localPowerPct)) : 100;
+      const localOp = u.localOp || 'ONLINE';
+      const localPitch = u.localPitch || p.def.pitchAlgo;
+      const localHwrt = m.hwrt && Boolean(u.localHwrt);
+      const localAcoustic = u.localAcoustic || 'STANDARD';
+      const localBat = Boolean(u.localBatSmart);
+      return { op: localOp, powerPct: localOp === 'PARKED' ? 0 : localPower, hwrt: localHwrt, pitch: localPitch, acoustic: localAcoustic, batSmart: localBat, damper: effDamper, heater: effHeater, reactive: effReactive, yawDeg: effYaw, summary: 'Unit-level control' };
+    }
 
     const res = {
       op: 'ONLINE',
@@ -672,19 +683,29 @@
       hwrt: m.hwrt && p.def.hwrtMode === 'HIGH_WIND_RIDE_THROUGH',
       pitch: p.def.pitchAlgo,
       acoustic: p.def.acoustic,
-      damper: fc.hvacDamper,
-      heater: m.heaters ? fc.bladeHeater : 'OFF',
-      reactive: fc.reactive
+      batSmart: p.def.batSmart,
+      damper: effDamper,
+      heater: effHeater,
+      reactive: effReactive,
+      yawDeg: effYaw
     };
     const parts = [];
     if (activeProg.id === 'OVERRIDE') {
-      if (state.manualOverride === 'PARK_ALL') { res.op = 'PARKED'; res.powerPct = 0; parts.push('PARKED'); }
-      else if (state.manualOverride === 'DERATE_70') { res.powerPct = Math.max(m.flexMin, 70); parts.push(res.powerPct + '%'); }
-      else if (state.manualOverride === 'FULL_100') { res.powerPct = 100; parts.push('100%'); }
-      else if (state.manualOverride === 'HIGH_WIND') {
-        if (m.hwrt) { res.hwrt = true; res.powerPct = Math.max(m.flexMin, 85); parts.push('HWRT'); }
-        else { res.powerPct = Math.max(m.flexMin, 70); res.pitch = 'HIGH_WIND_LOAD_SHED'; parts.push(res.powerPct + '% Load-Shed'); }
+      res.pitch = fc.pitchAlgo;
+      res.acoustic = fc.acoustic;
+      res.batSmart = fc.batSmart;
+      if (fc.runState === 'PARKED') {
+        res.op = 'PARKED';
+        res.powerPct = 0;
+        parts.push('PARKED');
+      } else {
+        res.powerPct = Math.max(m.flexMin, Math.min(m.flexMax, fc.powerPct));
+        res.hwrt = m.hwrt && fc.hwrtMode === 'HIGH_WIND_RIDE_THROUGH';
+        parts.push(res.powerPct + '%');
+        if (res.hwrt) parts.push('HWRT');
       }
+      if (res.acoustic === 'LOW_NOISE') parts.push('Low-Noise');
+      if (res.batSmart) parts.push('Bat Smart');
     } else if (activeProg.id === 'WIND') {
       res.pitch = p.wind.pitchAlgo;
       if (m.hwrt) {
@@ -702,8 +723,9 @@
       if (p.schedule.powerPct === 0) { res.op = 'PARKED'; res.powerPct = 0; parts.push('PARKED'); }
       else { res.powerPct = Math.max(m.flexMin, Math.min(m.flexMax, p.schedule.powerPct)); parts.push(res.powerPct + '%'); }
       res.acoustic = p.schedule.acoustic;
+      res.batSmart = p.schedule.batSmart;
       if (res.acoustic === 'LOW_NOISE') parts.push('Low-Noise');
-      if (p.schedule.batSmart) parts.push('Bat Smart');
+      if (res.batSmart) parts.push('Bat Smart');
     } else {
       parts.push(res.powerPct + '%');
       parts.push((PITCH_ALGOS.find(x => x.id === res.pitch) || { label: res.pitch }).label);
@@ -803,7 +825,7 @@
     const stdCount = state.fleet.filter(u => !MODELS[u.modelKey].hwrt && u.remoteFleet && !u.loto && !u.estop).length;
 
     const topL1 = state.manualOverride
-      ? ('Running Program: ' + active.name + '. Automated programs suspended until Resume Remote / Fleet.')
+      ? ('Running Program: ' + active.name + '. Automated programs suspended until Resume Programs.')
       : ('Running Program: ' + active.name + ' (' + remoteCount + ' Remote / Fleet units, ' + localCount + ' Local).');
     const topL2 = hwrtCount + ' HWRT-capable, ' + stdCount + ' standard cut-out | Wind ' + state.liveTel.windMps.toFixed(1) + ' m/s | Plant Time ' + fmtTime(state.liveTel.clockMin);
 
@@ -821,6 +843,7 @@
         '<div class="section-banner">' +
           '<div><div class="card-hdr-sm">FLEET-WIDE PROGRAMS (FIXED PRIORITY: WIND, SCHEDULE, DEFAULT)</div>' +
           '<div class="hint-line">Configure programs once for the plant. Each turbine applies the closest setting supported by its hardware.</div></div>' +
+          (state.manualOverride ? '<button class="btn strong ' + (state.pulseBtnId === 'resume' ? 'executing' : '') + '" onclick="resumeAuto()">Resume Programs</button>' : '') +
         '</div>' +
         '<div class="policy-list">' +
           /* 1. WIND */
@@ -930,36 +953,66 @@
           '</div>' +
         '</div>'
       );
-    } else if (state.tab === 'controls') {
+    } else if (state.tab === 'override') {
       const fc = state.fleetCtrls;
-      const yawBtns = [-15,-10,-5,0,5,10,15].map(deg =>
-        '<button class="btn compact ' + (fc.yawOffsetDeg === deg ? 'sel' : '') + '" onclick="setFleetCtrl(\'yawOffsetDeg\',' + deg + ')">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
-      ).join('');
+      const yawBtns = [-15,-10,-5,0,5,10,15].map(deg => {
+        const lbl = (deg > 0 ? '+' + deg : String(deg)) + '°';
+        return '<button class="btn compact ' + (fc.yawOffsetDeg === deg ? 'sel' : '') + '" onclick="setFleetCtrl(\'yawOffsetDeg\',' + deg + ',\'Yaw Offset ' + lbl + '\')">' + lbl + '</button>';
+      }).join('');
+      const pitchLabel = (PITCH_ALGOS.find(a => a.id === fc.pitchAlgo) || { label: fc.pitchAlgo }).label;
       tabBody = (
         '<div class="section-banner">' +
-          '<div><div class="card-hdr-sm">IMMEDIATE FLEET-WIDE CONTROLS (BEST-EFFORT)</div>' +
-          '<div class="hint-line">Applies directly to all eligible non-locked turbines. Equipment without a feature is skipped cleanly.</div></div>' +
+          '<div><div class="card-hdr-sm">MANUAL OVERRIDE (PLANT-WIDE BEST-EFFORT)</div>' +
+          '<div class="hint-line">Selecting any control suspends automated programs until Resume Programs. Equipment without a feature is skipped cleanly.</div></div>' +
+          '<button class="btn strong ' + (state.pulseBtnId === 'resume' ? 'executing' : '') + '" ' + (state.manualOverride ? '' : 'disabled title="No manual override is active."') + ' onclick="resumeAuto()">Resume Programs</button>' +
         '</div>' +
         '<div class="policy-list">' +
+          '<div class="pol-card">' +
+            '<div class="pol-hdr"><span class="pol-name">POWER, POSTURE &amp; SUPERVISORY</span></div>' +
+            '<div class="ctrl-card-body">' +
+              '<div class="ctrl-row"><span class="ctrl-row-lbl">Power Limit</span><div class="ctrl-row-btns">' +
+                [50, 70, 85, 100, 105].map(pct => {
+                  const lbl = pct === 100 ? 'Full 100%' : pct + '%';
+                  const ovr = pct === 100 ? 'Full 100%' : 'Derate ' + pct + '%';
+                  return '<button class="btn compact ' + (fc.runState === 'RUN' && fc.powerPct === pct ? 'sel' : '') + '" onclick="setOverridePower(' + pct + ',\'' + ovr + '\')">' + lbl + '</button>';
+                }).join('') +
+              '</div></div>' +
+              '<div class="ctrl-row"><span class="ctrl-row-lbl">High-Wind Mode</span><div class="ctrl-row-btns">' +
+                '<button class="btn compact ' + (fc.hwrtMode === 'STANDARD_CUTOUT' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hwrtMode\',\'STANDARD_CUTOUT\',\'Std Cut-Out\')">Std Cut-Out</button>' +
+                '<button class="btn compact ' + (fc.hwrtMode === 'HIGH_WIND_RIDE_THROUGH' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hwrtMode\',\'HIGH_WIND_RIDE_THROUGH\',\'High-Wind Ride-Through\')">Ride-Through</button>' +
+              '</div></div>' +
+              '<div class="ctrl-row"><span class="ctrl-row-lbl">Supervisory Actions</span><div class="ctrl-row-btns">' +
+                '<button class="btn compact ' + (fc.runState === 'PARKED' ? 'sel' : '') + ' ' + (state.pulseBtnId === 'sup-park' ? 'executing' : '') + '" onclick="setOverrideRun(\'PARKED\',\'Park All\',\'sup-park\')">Spin-Down / Park</button>' +
+                '<button class="btn compact ' + (fc.runState === 'RUN' && state.pulseBtnId === 'sup-run' ? 'executing' : '') + '" onclick="setOverrideRun(\'RUN\',\'Run All\',\'sup-run\')">Spin-Up / Run</button>' +
+                '<span class="v-sep"></span>' +
+                '<button class="btn compact strong ' + (state.pulseBtnId === 'sup-loto-on' ? 'executing' : '') + '" onclick="engageOverrideAction(\'Fleet LOTO ON\',\'sup-loto-on\')">LOTO ON</button>' +
+                '<button class="btn compact strong ' + (state.pulseBtnId === 'sup-loto-off' ? 'executing' : '') + '" onclick="engageOverrideAction(\'Fleet LOTO OFF\',\'sup-loto-off\')">LOTO OFF</button>' +
+                '<span class="v-sep"></span>' +
+                '<button class="btn compact ' + (state.pulseBtnId === 'sup-reboot' ? 'executing' : '') + '" onclick="engageOverrideAction(\'Fleet Reboot PLC\',\'sup-reboot\')">Reboot PLC</button>' +
+                '<button class="btn compact ' + (state.pulseBtnId === 'sup-untwist' ? 'executing' : '') + '" onclick="engageOverrideAction(\'Fleet Untwist\',\'sup-untwist\')">Fleet Untwist</button>' +
+              '</div></div>' +
+            '</div>' +
+          '</div>' +
+
           '<div class="pol-card">' +
             '<div class="pol-hdr"><span class="pol-name">THERMAL, HEATERS &amp; NACELLE COOLING</span></div>' +
             '<div class="ctrl-card-body">' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Blade Heaters (Equipped Units)</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.bladeHeater === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'AUTO\')">Auto (Thermostat)</button>' +
-                '<button class="btn compact ' + (fc.bladeHeater === 'MANUAL_ON' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'MANUAL_ON\')">Force On</button>' +
-                '<button class="btn compact ' + (fc.bladeHeater === 'OFF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'OFF\')">Off</button>' +
+                '<button class="btn compact ' + (fc.bladeHeater === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'AUTO\',\'Blade Heaters Auto\')">Auto (Thermostat)</button>' +
+                '<button class="btn compact ' + (fc.bladeHeater === 'MANUAL_ON' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'MANUAL_ON\',\'Blade Heaters Force On\')">Force On</button>' +
+                '<button class="btn compact ' + (fc.bladeHeater === 'OFF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'bladeHeater\',\'OFF\',\'Blade Heaters Off\')">Off</button>' +
               '</div></div>' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Nacelle HVAC Intake Damper</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.hvacDamper === 'FRESH_AIR' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hvacDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
-                '<button class="btn compact ' + (fc.hvacDamper === 'SMOKE_RECIRC' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hvacDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
+                '<button class="btn compact ' + (fc.hvacDamper === 'FRESH_AIR' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hvacDamper\',\'FRESH_AIR\',\'Fresh Air Intake\')">Fresh Air</button>' +
+                '<button class="btn compact ' + (fc.hvacDamper === 'SMOKE_RECIRC' ? 'sel' : '') + '" onclick="setFleetCtrl(\'hvacDamper\',\'SMOKE_RECIRC\',\'Smoke Recirc\')">Smoke Recirc</button>' +
               '</div></div>' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Active Chiller (Equipped Units)</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.activeChiller === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'activeChiller\',\'AUTO\')">Auto (&gt;= 22°C)</button>' +
-                '<button class="btn compact ' + (fc.activeChiller === 'ECO_OFF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'activeChiller\',\'ECO_OFF\')">Eco-Off</button>' +
+                '<button class="btn compact ' + (fc.activeChiller === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'activeChiller\',\'AUTO\',\'Active Chiller Auto\')">Auto (&gt;= 22°C)</button>' +
+                '<button class="btn compact ' + (fc.activeChiller === 'ECO_OFF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'activeChiller\',\'ECO_OFF\',\'Active Chiller Eco-Off\')">Eco-Off</button>' +
               '</div></div>' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Cooling Loops (Gearbox / Gen / Conv)</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.coolingLoops === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'coolingLoops\',\'AUTO\')">Auto</button>' +
-                '<button class="btn compact ' + (fc.coolingLoops === 'MANUAL_BOOST' ? 'sel' : '') + '" onclick="setFleetCtrl(\'coolingLoops\',\'MANUAL_BOOST\')">Manual Boost</button>' +
+                '<button class="btn compact ' + (fc.coolingLoops === 'AUTO' ? 'sel' : '') + '" onclick="setFleetCtrl(\'coolingLoops\',\'AUTO\',\'Cooling Loops Auto\')">Auto</button>' +
+                '<button class="btn compact ' + (fc.coolingLoops === 'MANUAL_BOOST' ? 'sel' : '') + '" onclick="setFleetCtrl(\'coolingLoops\',\'MANUAL_BOOST\',\'Cooling Boost\')">Manual Boost</button>' +
               '</div></div>' +
             '</div>' +
           '</div>' +
@@ -968,37 +1021,30 @@
             '<div class="pol-hdr"><span class="pol-name">AERODYNAMICS, REACTIVE &amp; COMPLIANCE</span></div>' +
             '<div class="ctrl-card-body">' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Blade Pitch / Feathering Profile</span><div class="ctrl-row-btns">' +
-                '<select class="sel-box" style="min-width:220px;" onchange="setFleetCtrl(\'pitchAlgo\',this.value)">' +
+                '<select class="sel-box" style="min-width:220px;" onchange="setFleetCtrl(\'pitchAlgo\',this.value,\'Pitch: \'+this.options[this.selectedIndex].text)">' +
                   PITCH_ALGOS.map(a => '<option value="' + a.id + '" ' + (fc.pitchAlgo === a.id ? 'selected' : '') + '>' + esc(a.label) + '</option>').join('') +
                 '</select>' +
-                '<button class="btn compact strong ' + (state.pulseBtnId === 'apply-pitch' ? 'executing' : '') + '" onclick="triggerPulse(\'apply-pitch\')">Apply to Fleet</button>' +
+                '<button class="btn compact strong ' + (state.pulseBtnId === 'apply-pitch' ? 'executing' : '') + '" onclick="engageOverrideAction(\'Pitch: ' + esc(pitchLabel) + '\',\'apply-pitch\')">Apply to Fleet</button>' +
               '</div></div>' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Yaw Wake-Steering Offset</span><div class="ctrl-row-btns">' + yawBtns + '</div></div>' +
               '<div class="ctrl-row"><span class="ctrl-row-lbl">Reactive Power Regulation</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.reactive === 'UNITY_PF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'UNITY_PF\')">Unity PF</button>' +
-                '<button class="btn compact ' + (fc.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button>' +
-                '<button class="btn compact ' + (fc.reactive === 'STATCOM' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'STATCOM\')">STATCOM (Equipped)</button>' +
+                '<button class="btn compact ' + (fc.reactive === 'UNITY_PF' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'UNITY_PF\',\'Reactive: Unity PF\')">Unity PF</button>' +
+                '<button class="btn compact ' + (fc.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'AUTO_VOLTAGE_Q\',\'Reactive: Auto Q(V)\')">Auto Q(V)</button>' +
+                '<button class="btn compact ' + (fc.reactive === 'STATCOM' ? 'sel' : '') + '" onclick="setFleetCtrl(\'reactive\',\'STATCOM\',\'Reactive: STATCOM\')">STATCOM (Equipped)</button>' +
               '</div></div>' +
-              '<div class="ctrl-row"><span class="ctrl-row-lbl">Shadow Flicker Curtailment</span><div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (fc.shadowFlicker ? 'sel' : '') + '" onclick="setFleetCtrl(\'shadowFlicker\',true)">ENABLE</button>' +
-                '<button class="btn compact ' + (!fc.shadowFlicker ? 'sel' : '') + '" onclick="setFleetCtrl(\'shadowFlicker\',false)">DISABLE</button>' +
+              '<div class="ctrl-row"><span class="ctrl-row-lbl">Acoustic &amp; Compliance</span><div class="ctrl-row-btns">' +
+                '<span class="pol-lbl">Acoustic:</span>' +
+                '<button class="btn compact ' + (fc.acoustic === 'STANDARD' ? 'sel' : '') + '" onclick="setFleetCtrl(\'acoustic\',\'STANDARD\',\'Acoustic Standard\')">Standard</button>' +
+                '<button class="btn compact ' + (fc.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" onclick="setFleetCtrl(\'acoustic\',\'LOW_NOISE\',\'Acoustic Low-Noise\')">Low-Noise</button>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-lbl">Bat:</span>' +
+                '<button class="btn compact ' + (fc.batSmart ? 'sel' : '') + '" onclick="setFleetCtrl(\'batSmart\',true,\'Bat Auto Smart\')">Auto Smart</button>' +
+                '<button class="btn compact ' + (!fc.batSmart ? 'sel' : '') + '" onclick="setFleetCtrl(\'batSmart\',false,\'Bat Off\')">Off</button>' +
+                '<span class="v-sep"></span>' +
+                '<span class="pol-lbl">Shadow Flicker:</span>' +
+                '<button class="btn compact ' + (fc.shadowFlicker ? 'sel' : '') + '" onclick="setFleetCtrl(\'shadowFlicker\',true,\'Shadow Flicker ENABLE\')">ENABLE</button>' +
+                '<button class="btn compact ' + (!fc.shadowFlicker ? 'sel' : '') + '" onclick="setFleetCtrl(\'shadowFlicker\',false,\'Shadow Flicker DISABLE\')">DISABLE</button>' +
               '</div></div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="pol-card">' +
-            '<div class="pol-hdr"><span class="pol-name">SUPERVISORY &amp; MAINTENANCE ACTIONS</span></div>' +
-            '<div class="ctrl-row" style="border-bottom:0;padding:2px 0;">' +
-              '<div class="ctrl-row-btns">' +
-                '<button class="btn compact ' + (state.pulseBtnId === 'sup-park' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-park\')">Spin-Down / Park</button>' +
-                '<button class="btn compact ' + (state.pulseBtnId === 'sup-run' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-run\')">Spin-Up / Run</button>' +
-                '<span class="v-sep"></span>' +
-                '<button class="btn compact strong ' + (state.pulseBtnId === 'sup-loto-on' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-loto-on\')">LOTO ON</button>' +
-                '<button class="btn compact strong ' + (state.pulseBtnId === 'sup-loto-off' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-loto-off\')">LOTO OFF</button>' +
-                '<span class="v-sep"></span>' +
-                '<button class="btn compact ' + (state.pulseBtnId === 'sup-reboot' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-reboot\')">Reboot PLC</button>' +
-                '<button class="btn compact ' + (state.pulseBtnId === 'sup-untwist' ? 'executing' : '') + '" onclick="triggerPulse(\'sup-untwist\')">Fleet Untwist</button>' +
-              '</div>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -1050,7 +1096,7 @@
         renderTitleBar('WindPark SCADA - Fleet Automation & Operating Policies') +
         renderMenuBar([
           '<button class="menu-item ' + (state.tab === 'programs' ? 'checked' : '') + '" onclick="state.tab=\'programs\';render();closeMenus()"><span class="radio-dot"></span><span>Programs</span><span class="menu-gesture">Ctrl+1</span></button>',
-          '<button class="menu-item ' + (state.tab === 'controls' ? 'checked' : '') + '" onclick="state.tab=\'controls\';render();closeMenus()"><span class="radio-dot"></span><span>Fleet Controls</span><span class="menu-gesture">Ctrl+2</span></button>',
+          '<button class="menu-item ' + (state.tab === 'override' ? 'checked' : '') + '" onclick="state.tab=\'override\';render();closeMenus()"><span class="radio-dot"></span><span>Manual Override</span><span class="menu-gesture">Ctrl+2</span></button>',
           '<button class="menu-item ' + (state.tab === 'units' ? 'checked' : '') + '" onclick="state.tab=\'units\';render();closeMenus()"><span class="radio-dot"></span><span>Fleet Units (48)</span><span class="menu-gesture">Ctrl+3</span></button>'
         ]) +
         '<div class="win-body-shell">' +
@@ -1060,23 +1106,10 @@
             renderStatusBar(active.tone, active.badge, topL1, topL2) +
           '</div>' +
 
-          '<div class="override-strip">' +
-            '<div class="override-left">' +
-              '<span class="card-hdr-sm">MANUAL OVERRIDE:</span>' +
-              '<button class="btn compact ' + (state.manualOverride === 'PARK_ALL' ? 'sel' : '') + '" onclick="setOverride(\'PARK_ALL\')">Park All</button>' +
-              '<button class="btn compact ' + (state.manualOverride === 'HIGH_WIND' ? 'sel' : '') + '" onclick="setOverride(\'HIGH_WIND\')">High-Wind Posture</button>' +
-              '<button class="btn compact ' + (state.manualOverride === 'DERATE_70' ? 'sel' : '') + '" onclick="setOverride(\'DERATE_70\')">Derate 70%</button>' +
-              '<button class="btn compact ' + (state.manualOverride === 'FULL_100' ? 'sel' : '') + '" onclick="setOverride(\'FULL_100\')">Full 100%</button>' +
-              '<span class="v-sep"></span>' +
-              '<button class="btn compact ' + (state.pulseBtnId === 'untwist' ? 'executing' : '') + '" onclick="triggerPulse(\'untwist\')">Fleet Untwist</button>' +
-            '</div>' +
-            '<button class="btn strong ' + (state.pulseBtnId === 'resume' ? 'executing' : '') + '" ' + (state.manualOverride ? '' : 'disabled title="No manual override is active."') + ' onclick="resumeAuto()">Resume Remote / Fleet</button>' +
-          '</div>' +
-
           '<div>' +
             '<div class="tabs-bar">' +
               '<button class="tab-btn ' + (state.tab === 'programs' ? 'active' : '') + '" onclick="state.tab=\'programs\';render()">Programs</button>' +
-              '<button class="tab-btn ' + (state.tab === 'controls' ? 'active' : '') + '" onclick="state.tab=\'controls\';render()">Fleet Controls</button>' +
+              '<button class="tab-btn ' + (state.tab === 'override' ? 'active' : '') + '" onclick="state.tab=\'override\';render()">Manual Override</button>' +
               '<button class="tab-btn ' + (state.tab === 'units' ? 'active' : '') + '" onclick="state.tab=\'units\';render()">Fleet Units (48)</button>' +
             '</div>' +
             '<div class="tab-body">' + tabBody + '</div>' +
@@ -1098,8 +1131,9 @@
     const active = evalActiveProgram();
     const eff = resolveUnitEffect(u, active);
     const locked = u.loto || u.estop;
-    const remoteDis = u.remoteFleet || locked;
-    const lockTip = u.remoteFleet ? ('Controlled by Remote / Fleet. Running Program: ' + active.name + '. Switch to Local to edit.') : '';
+    const progLocked = u.remoteFleet || locked;
+    const lockTip = u.remoteFleet ? ('Controlled by Remote / Fleet (Running Program: ' + active.name + '). Switch REMOTE CONTROL to Local to edit.') : '';
+    const tipAttr = lockTip ? (' title="' + esc(lockTip) + '"') : '';
 
     // Standard nominal status message when Local (no dedicated local status banner).
     let stTone = 'nominal', stBadge = 'ONLINE';
@@ -1124,23 +1158,55 @@
       return '<button class="mock-btn ' + (u.id === id ? 'active' : '') + '" onclick="state.tdet.unitId=\'' + id + '\';render()">' + lbl + '</button>';
     }).join('');
 
-    const lockNote = u.remoteFleet ? '<div class="remote-banner-note">Running Program: <strong>' + esc(active.name) + '</strong> (' + esc(eff.summary) + '). Switch REMOTE CONTROL to Local to edit these settings.</div>' : '';
     let tabHtml = '';
     if (state.tdet.tab === 'dynamics') {
-      tabHtml = '<div class="tdet-tab-content">' + lockNote +
+      tabHtml = '<div class="tdet-tab-content">' +
         '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">FLEXIBLE POWER RATING</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + eff.powerPct + '% (' + (m.ratedMw * eff.powerPct / 100).toFixed(2) + ' MW) | Model Range: ' + m.flexMin + '%-' + m.flexMax + '%</div><div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-        [50,60,70,85,100,105].map(pct => '<button class="btn compact ' + (eff.powerPct === pct ? 'sel' : '') + '" ' + ((remoteDis || pct < m.flexMin || pct > m.flexMax) ? 'disabled' : '') + ' title="' + esc(lockTip) + '">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>').join('') +
+        [50,60,70,85,100,105].map(pct => '<button class="btn compact ' + (eff.powerPct === pct ? 'sel' : '') + '" ' + ((progLocked || pct < m.flexMin || pct > m.flexMax) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPowerPct\',' + pct + ')">' + (pct === 100 ? 'Full 100%' : pct + '%') + '</button>').join('') +
         '</div></div><div class="tdet-2col">' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">HIGH-WIND RIDE-THROUGH</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + (m.hwrt ? 'HWRT Equipped' : 'Standard Cut-Out Only') + '</div><div style="display:flex;gap:5px;"><button class="btn compact ' + (!eff.hwrt ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Standard Cut-Out</button><button class="btn compact ' + (eff.hwrt ? 'sel' : '') + '" ' + ((remoteDis || !m.hwrt) ? 'disabled' : '') + '>Ride-Through</button></div></div>' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">REACTIVE POWER &amp; STATCOM</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + esc(m.reactiveLabel) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn compact ' + (eff.reactive === 'UNITY_PF' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Unity PF</button><button class="btn compact ' + (eff.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Auto Q(V)</button><button class="btn compact" ' + ((remoteDis || !m.statcom) ? 'disabled' : '') + '>STATCOM</button></div></div></div></div>';
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">HIGH-WIND RIDE-THROUGH</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + (m.hwrt ? 'HWRT Equipped' : 'Standard Cut-Out Only') + '</div><div style="display:flex;gap:5px;"><button class="btn compact ' + (!eff.hwrt ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',false)">Standard Cut-Out</button><button class="btn compact ' + (eff.hwrt ? 'sel' : '') + '" ' + ((progLocked || !m.hwrt) ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localHwrt\',true)">Ride-Through</button></div></div>' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">REACTIVE POWER &amp; STATCOM</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">' + esc(m.reactiveLabel) + '</div><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn compact ' + (eff.reactive === 'UNITY_PF' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'UNITY_PF\')">Unity PF</button><button class="btn compact ' + (eff.reactive === 'AUTO_VOLTAGE_Q' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'AUTO_VOLTAGE_Q\')">Auto Q(V)</button><button class="btn compact ' + (eff.reactive === 'STATCOM' ? 'sel' : '') + '" ' + ((locked || !m.statcom) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localReactive\',\'STATCOM\')">STATCOM</button></div></div></div></div>';
     } else if (state.tdet.tab === 'position') {
-      tabHtml = '<div class="tdet-tab-content">' + lockNote + '<div class="tdet-2col">' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">WAKE STEERING &amp; CABLE UNTWIST</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Cable Twist: ' + u.yawTwist.toFixed(2) + ' turns</div><button class="btn strong ' + (state.pulseBtnId === 'tdet-untwist' ? 'executing' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-untwist\')">Start Untwist</button></div>' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">BLADE PITCH PROFILE</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.pitch) + '</div><button class="btn compact sel" ' + (remoteDis ? 'disabled' : '') + '>Auto Pitch</button> <button class="btn compact" ' + (remoteDis ? 'disabled' : '') + '>Manual Feather (88°)</button></div></div></div>';
+      const yawUnitBtns = [-15,-10,-5,0,5,10,15].map(deg =>
+        '<button class="btn compact ' + (eff.yawDeg === deg ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localYawDeg\',' + deg + ')">' + (deg > 0 ? '+' + deg : deg) + '°</button>'
+      ).join('');
+      tabHtml = '<div class="tdet-tab-content"><div class="tdet-2col">' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">YAW WAKE-STEERING &amp; CABLE UNTWIST</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Offset: ' + (eff.yawDeg > 0 ? '+' + eff.yawDeg : eff.yawDeg) + '° | Cable Twist: ' + u.yawTwist.toFixed(2) + ' turns</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' + yawUnitBtns + '</div><button class="btn strong ' + (state.pulseBtnId === 'tdet-untwist' ? 'executing' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="triggerPulse(\'tdet-untwist\')">Start Untwist</button></div>' +
+        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">BLADE PITCH PROFILE</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.pitch) + '</div><div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn compact ' + (eff.pitch !== 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'BALANCED_NOMINAL\')">Auto Pitch</button><button class="btn compact ' + (eff.pitch === 'FEATHER' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localPitch\',\'FEATHER\')">Manual Feather (88°)</button></div></div></div></div>';
     } else {
-      tabHtml = '<div class="tdet-tab-content">' + lockNote + '<div class="tdet-2col">' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">BLADE ANTI-ICING</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.heater) + ' | ' + m.heaterKw + ' kW</div><button class="btn compact ' + (eff.heater === 'AUTO' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Auto</button> <button class="btn compact ' + (eff.heater === 'MANUAL_ON' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Force On</button> <button class="btn compact ' + (eff.heater === 'OFF' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Off</button></div>' +
-        '<div class="card"><div class="card-hdr-sm" style="margin-bottom:5px;">NACELLE HVAC &amp; ACOUSTIC</div><div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Damper: ' + esc(eff.damper) + ' | Acoustic: ' + esc(eff.acoustic) + '</div><button class="btn compact ' + (eff.damper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Fresh Air</button> <button class="btn compact ' + (eff.damper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Smoke Recirc</button> <button class="btn compact ' + (eff.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" ' + (remoteDis ? 'disabled' : '') + '>Low-Noise</button></div></div></div>';
+      tabHtml = '<div class="tdet-tab-content"><div class="tdet-2col">' +
+        '<div class="card">' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">BLADE ANTI-ICING</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Mode: ' + esc(eff.heater) + ' | ' + m.heaterKw + ' kW</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (eff.heater === 'AUTO' ? 'sel' : '') + '" ' + ((locked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'AUTO\')">Auto</button>' +
+            '<button class="btn compact ' + (eff.heater === 'MANUAL_ON' ? 'sel' : '') + '" ' + ((locked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'MANUAL_ON\')">Force On</button>' +
+            '<button class="btn compact ' + (eff.heater === 'OFF' ? 'sel' : '') + '" ' + ((locked || !m.heaters) ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localHeater\',\'OFF\')">Off</button>' +
+          '</div>' +
+          '<div class="tdet-sub-sep"></div>' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">NACELLE HVAC INTAKE DAMPER</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Damper: ' + esc(eff.damper) + '</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (eff.damper === 'FRESH_AIR' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'FRESH_AIR\')">Fresh Air</button>' +
+            '<button class="btn compact ' + (eff.damper === 'SMOKE_RECIRC' ? 'sel' : '') + '" ' + (locked ? 'disabled' : '') + ' onclick="setUnitProp(\'' + u.id + '\',\'localDamper\',\'SMOKE_RECIRC\')">Smoke Recirc</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">ACOUSTIC MODE</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + esc(eff.acoustic) + '</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (eff.acoustic === 'STANDARD' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'STANDARD\')">Standard</button>' +
+            '<button class="btn compact ' + (eff.acoustic === 'LOW_NOISE' ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localAcoustic\',\'LOW_NOISE\')">Low-Noise</button>' +
+          '</div>' +
+          '<div class="tdet-sub-sep"></div>' +
+          '<div class="card-hdr-sm" style="margin-bottom:5px;">BAT CURTAILMENT</div>' +
+          '<div class="mono" style="font-size:10px;color:var(--secondary);margin-bottom:6px;">Active: ' + (eff.batSmart ? 'AUTO_SMART' : 'OFF') + '</div>' +
+          '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<button class="btn compact ' + (eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',true)">Auto Smart</button>' +
+            '<button class="btn compact ' + (!eff.batSmart ? 'sel' : '') + '" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localBatSmart\',false)">Off</button>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>';
     }
 
     const lt = state.tdet.lampTest;
@@ -1168,8 +1234,8 @@
           '</div>' +
           '<div class="tdet-row1">' +
             '<div class="tdet-row1-left">' +
-              '<button class="btn compact" ' + (remoteDis ? 'disabled' : '') + '>Spin-Down / Park</button>' +
-              '<button class="btn compact" ' + (remoteDis ? 'disabled' : '') + '>Spin-Up / Run</button>' +
+              '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'PARKED\')">Spin-Down / Park</button>' +
+              '<button class="btn compact" ' + (progLocked ? 'disabled' : '') + tipAttr + ' onclick="setUnitProp(\'' + u.id + '\',\'localOp\',\'ONLINE\')">Spin-Up / Run</button>' +
               '<span class="v-sep"></span>' +
               '<button class="btn compact strong ' + (u.loto ? 'loto-sel' : '') + '" ' + (u.estop ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',true)">LOTO ON</button>' +
               '<button class="btn compact strong ' + (!u.loto && !u.estop ? 'sel' : '') + '" ' + (!u.loto ? 'disabled' : '') + ' onclick="setUnitLoto(\'' + u.id + '\',false)">LOTO OFF</button>' +
@@ -1273,13 +1339,41 @@
     if (s === 'default') state.liveTel = { windMps: 11.8, clockMin: 14 * 60 + 15, ambientC: 21.2 };
     else if (s === 'schedule') state.liveTel = { windMps: 14.2, clockMin: 22 * 60 + 15, ambientC: 18.4 };
     else if (s === 'wind') state.liveTel = { windMps: 24.5, clockMin: 23 * 60 + 10, ambientC: 15.8 };
-    else if (s === 'override') { state.liveTel = { windMps: 14.2, clockMin: 14 * 60 + 15, ambientC: 19.0 }; state.manualOverride = 'PARK_ALL'; }
+    else if (s === 'override') {
+      state.liveTel = { windMps: 14.2, clockMin: 14 * 60 + 15, ambientC: 19.0 };
+      state.fleetCtrls.runState = 'RUN';
+      state.fleetCtrls.powerPct = 70;
+      state.manualOverride = 'Derate 70%';
+    }
     render();
   };
   window.setProg = function(sec, k, v) { state.programs[sec][k] = v; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
-  window.setFleetCtrl = function(k, v) { state.fleetCtrls[k] = v; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
-  window.setOverride = function(ovr) { state.manualOverride = ovr; render(); };
+  window.setFleetCtrl = function(k, v, label) {
+    state.fleetCtrls[k] = v;
+    if (label) state.manualOverride = label;
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
+  window.setOverridePower = function(pct, label) {
+    state.fleetCtrls.runState = 'RUN';
+    state.fleetCtrls.powerPct = pct;
+    state.manualOverride = label;
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
+  window.setOverrideRun = function(runState, label, pulseId) {
+    state.fleetCtrls.runState = runState;
+    state.manualOverride = label;
+    triggerPulse(pulseId);
+  };
+  window.engageOverrideAction = function(label, pulseId) {
+    state.manualOverride = label;
+    triggerPulse(pulseId);
+  };
   window.resumeAuto = function() { state.manualOverride = null; triggerPulse('resume'); };
+  window.setUnitProp = function(id, key, val) {
+    const u = state.fleet.find(x => x.id === id); if (!u || u.loto || u.estop) return;
+    u[key] = val;
+    const sy = window.scrollY; render(); window.scrollTo(0, sy);
+  };
   window.toggleRemote = function(id) {
     const u = state.fleet.find(x => x.id === id); if (!u || u.loto || u.estop) return;
     u.remoteFleet = !u.remoteFleet; u.localReason = null; u.note = ''; render();
@@ -1309,7 +1403,8 @@
   if (qt === 'light' || qt === 'dark') state.theme = qt;
   if (qs && ['default','schedule','wind','override'].indexOf(qs) >= 0) window.setScenario(qs);
   if (qv === 1 || qv === 2) state.view = qv;
-  if (qtab && (qtab === 'programs' || qtab === 'controls' || qtab === 'units')) state.tab = qtab;
+  if (qtab && (qtab === 'programs' || qtab === 'override' || qtab === 'units')) state.tab = qtab;
+  else if (qtab === 'controls') state.tab = 'override';
   if (qtab && (qtab === 'dynamics' || qtab === 'position' || qtab === 'ecs')) state.tdet.tab = qtab;
   if (qu) state.tdet.unitId = qu;
   render();
