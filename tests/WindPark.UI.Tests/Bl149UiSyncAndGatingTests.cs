@@ -30,7 +30,7 @@ public sealed class Bl149UiSyncAndGatingTests
     public async Task HiddenTabs_DeferRefreshesUntilVisible_AndCatchUpSynchronouslyOnSelection()
     {
         await using var session = await CreateSessionAsync();
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
 
         int initialOpLogCount = vm.OperationalLog.Count;
         int initialWoCount = vm.WorkOrders.Count;
@@ -132,7 +132,7 @@ public sealed class Bl149UiSyncAndGatingTests
     public async Task PrependAwareSync_AtCapacity_EmitsSingleRemoveAndInsertZero_AndHandlesMiddleRemoval()
     {
         await using var session = await CreateSessionAsync();
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
 
         // 1. OperationalLog: seed 300 entries (newest-first: oplog-300 .. oplog-1).
         var initialLog = Enumerable.Range(1, 300)
@@ -240,7 +240,7 @@ public sealed class Bl149UiSyncAndGatingTests
 
         await using var session = await CreateSessionAsync();
         session.SetSensorWatched("TUR-001-OIL-TEMP", true);
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
 
         var sensorRow = vm.ScadaSensors.Single(s => s.SensorId == "TUR-001-OIL-TEMP");
         var watchRow = vm.Watchlist.Single(w => w.TargetId == "TUR-001-OIL-TEMP");

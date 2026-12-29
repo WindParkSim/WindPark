@@ -22,6 +22,7 @@ namespace WindPark.UI.Tests;
 /// - All 6 pop-out icon buttons use ScadaIconPopOut styling and launch deduplicated standalone wallboard windows.
 /// - Turbine pop-outs stay pinned per (kind, turbineId) for side-by-side comparison.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class VisualPopoutWindowTests
 {
     private static SimulationSessionHost CreateLiveSession()

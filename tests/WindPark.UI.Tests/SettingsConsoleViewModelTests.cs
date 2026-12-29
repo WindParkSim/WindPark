@@ -133,7 +133,7 @@ public sealed class SettingsConsoleViewModelTests
             bool? sessionEventState = null;
             session.DebugUiEnabledChanged += enabled => sessionEventState = enabled;
 
-            var mainVm = new ScadaMainViewModel(session, debugModeEnabled: false, audioService: audioSvc);
+            using var mainVm = new ScadaMainViewModel(session, debugModeEnabled: false, audioService: audioSvc);
             var settingsVm = new SettingsViewModel(
                 audioSvc,
                 initialSectionId: "plant",

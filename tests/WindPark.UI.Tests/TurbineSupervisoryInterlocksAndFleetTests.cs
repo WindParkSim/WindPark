@@ -387,7 +387,7 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         var session = new FakeSessionHost(snap);
 
         // 1. TurbineDetailViewModel enforces exact CanExecute predicates, UI Style Guide selection borders & tooltips.
-        var detailVm = new TurbineDetailViewModel(session, "TUR-001");
+        using var detailVm = new TurbineDetailViewModel(session, "TUR-001");
         Assert.True(detailVm.DerateCommand.CanExecute("70"));
         Assert.True(detailVm.DerateCommand.CanExecute("100")); // Active choice stays enabled so Teal Selected border renders cleanly
         Assert.Equal(ScadaButtonVisualState.Selected, detailVm.Derate100VisualState);
@@ -429,7 +429,7 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
 
         // 2. ScadaMainViewModel PLANT EMERGENCY (BL-076): dispatches PLANT_EMERGENCY_STOP to PLANT_BESS_GRID,
         //    preserves LOTO-locked units, enforces 30-min safety hold, and transitions to RESET EMERGENCY SYSTEM.
-        var mainVm = new ScadaMainViewModel(session);
+        using var mainVm = new ScadaMainViewModel(session);
         Assert.True(mainVm.PlantEmergencyStopCommand.CanExecute(null));
         Assert.Equal("PLANT EMERGENCY", mainVm.PlantEmergencyButtonLabel);
 
@@ -504,7 +504,7 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
     {
         var initialSnap = CreateSnapshot([MakeUnit("TUR-001", state: TurbineOperationalState.NOMINAL, derateCapPct: 100.0)], tick: 10);
         var session = new FakeSessionHost(initialSnap);
-        var vm = new TurbineDetailViewModel(session, "TUR-001");
+        using var vm = new TurbineDetailViewModel(session, "TUR-001");
 
         // Initial resting state for nominal running unit: Full 100%, Spin-Up / Run, and LOTO OFF Selected (Teal); others Normal
         Assert.Equal(ScadaButtonVisualState.Selected, vm.Derate100VisualState);

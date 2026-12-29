@@ -13,6 +13,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class Phase4CoolingAndBearingsUiTests
 {
     private static readonly string CaptureDir = Path.Combine(Path.GetTempPath(), "WindParkUiCaptures", "phase4-captures");

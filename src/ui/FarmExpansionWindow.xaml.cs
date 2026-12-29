@@ -17,6 +17,7 @@ public partial class FarmExpansionWindow : Window
     private readonly ISimulationSessionHost _session;
     private readonly FarmExpansionViewModel _vm;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
+    private volatile bool _isClosed;
     private string _lastRetrofitColumnSignature = string.Empty;
 
     public FarmExpansionWindow(ISimulationSessionHost session, string? initialTurbineId = null)
@@ -47,6 +48,7 @@ public partial class FarmExpansionWindow : Window
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _snapshotCoalescer.Cancel();
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
@@ -64,18 +66,8 @@ public partial class FarmExpansionWindow : Window
         }
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (!Dispatcher.CheckAccess())
-        {
-            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
-            {
-                Dispatcher.BeginInvoke(RefreshForTheme);
-            }
-            return;
-        }
-        RefreshForTheme();
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, RefreshForTheme, () => _isClosed);
 
     private void RefreshForTheme()
     {
@@ -86,13 +78,8 @@ public partial class FarmExpansionWindow : Window
 
     private void OnSnapshotUpdated(ScadaSnapshot snap) => _snapshotCoalescer.Post(snap);
 
-    private void OnActionButtonStatesChanged()
-    {
-        if (!Dispatcher.HasShutdownStarted)
-        {
-            Dispatcher.BeginInvoke(() => _vm.RefreshFromSnapshot(_session.CurrentSnapshot));
-        }
-    }
+    private void OnActionButtonStatesChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () => _vm.RefreshFromSnapshot(_session.CurrentSnapshot), () => _isClosed);
 
     private void RebuildTurbineRetrofitMatrixColumns()
     {

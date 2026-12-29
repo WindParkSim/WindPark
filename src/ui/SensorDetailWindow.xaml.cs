@@ -91,6 +91,7 @@ public partial class SensorDetailWindow : Window
         _session.SensorHistoryReset += OnSensorHistoryReset;
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _snapshotCoalescer.Cancel();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
@@ -101,6 +102,8 @@ public partial class SensorDetailWindow : Window
             _session.SensorHistoryReset -= OnSensorHistoryReset;
         };
     }
+
+    private volatile bool _isClosed;
 
     public string SensorId => _viewModel.SensorId;
     public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
@@ -139,27 +142,17 @@ public partial class SensorDetailWindow : Window
             SyncViewMenuRadioDots(WP_SENSDET_TABS.SelectedIndex);
             if (WP_SENSDET_TABS.SelectedIndex == 0)
             {
-                Dispatcher.BeginInvoke(RenderHistoryGraph);
+                UiDispatcher.Post(Dispatcher, RenderHistoryGraph, () => _isClosed);
             }
         }
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess())
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, () =>
         {
             _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
             RenderHistoryGraph();
-        }
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
-                RenderHistoryGraph();
-            });
-        }
-    }
+        }, () => _isClosed);
 
     private void Tier2Breadcrumb_Click(object sender, RoutedEventArgs e)
     {
@@ -198,30 +191,38 @@ public partial class SensorDetailWindow : Window
         }
     }
 
-    private void OnWatchedSensorsChanged() => Dispatcher.BeginInvoke(() => _viewModel.RefreshWatchedState());
-    private void OnUserAlarmRulesChanged() => Dispatcher.BeginInvoke(() =>
-    {
-        _viewModel.RefreshUserAlarmRules();
-        RenderHistoryGraph();
-    });
-    private void OnSilencedSensorAlertsChanged() => Dispatcher.BeginInvoke(() =>
-    {
-        _viewModel.RefreshOemAlarmMonitors();
-        RenderHistoryGraph();
-    });
-    private void OnSensorHistoryChanged() => Dispatcher.BeginInvoke(() =>
-    {
-        _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
-        RenderHistoryGraph();
-    });
-    private void OnSensorHistoryReset(string resetSensorId)
-    {
-        if (!string.Equals(resetSensorId, _viewModel.SensorId, StringComparison.OrdinalIgnoreCase)) return;
-        Dispatcher.BeginInvoke(() =>
+    private void OnWatchedSensorsChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.RefreshWatchedState(), () => _isClosed);
+
+    private void OnUserAlarmRulesChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            _viewModel.RefreshUserAlarmRules();
+            RenderHistoryGraph();
+        }, () => _isClosed);
+
+    private void OnSilencedSensorAlertsChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            _viewModel.RefreshOemAlarmMonitors();
+            RenderHistoryGraph();
+        }, () => _isClosed);
+
+    private void OnSensorHistoryChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () =>
         {
             _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
             RenderHistoryGraph();
-        });
+        }, () => _isClosed);
+
+    private void OnSensorHistoryReset(string resetSensorId)
+    {
+        if (!string.Equals(resetSensorId, _viewModel.SensorId, StringComparison.OrdinalIgnoreCase)) return;
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
+            RenderHistoryGraph();
+        }, () => _isClosed);
     }
 
     private void CadenceButton_Click(object sender, RoutedEventArgs e)

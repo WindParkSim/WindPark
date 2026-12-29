@@ -290,7 +290,7 @@ public sealed class ComprehensiveDialogViewModelTests
     {
         await using var session = CreateSession("nebraska-great-plains", 91015UL);
         string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
-        var vm = new TurbineDetailViewModel(session, tid);
+        using var vm = new TurbineDetailViewModel(session, tid);
 
         Assert.True(vm.ControlsUnlocked);
         // Online turbine cannot engage LOTO ON until parked; LOTO OFF and Spin-Up / Run are Selected

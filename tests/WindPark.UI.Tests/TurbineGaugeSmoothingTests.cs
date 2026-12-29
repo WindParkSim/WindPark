@@ -15,6 +15,7 @@ namespace WindPark.UI.Tests;
 /// Regression tests for UI-only gauge smoothing math (circular shortest-arc wrap and linear pitch convergence)
 /// and concentric ScadaMenu RadioDot template alignment.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineGaugeSmoothingTests
 {
     [Fact]

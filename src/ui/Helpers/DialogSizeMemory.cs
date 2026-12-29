@@ -120,9 +120,10 @@ public static class DialogSizeMemory
         window.Loaded += (_, _) =>
         {
             EnsureBodyFitsWithoutClipping(window, bodyScrollViewer, workAreaMargin);
-            window.Dispatcher.BeginInvoke(
-                DispatcherPriority.Loaded,
-                new Action(() => EnsureBodyFitsWithoutClipping(window, bodyScrollViewer, workAreaMargin)));
+            UiDispatcher.Post(
+                window.Dispatcher,
+                () => EnsureBodyFitsWithoutClipping(window, bodyScrollViewer, workAreaMargin),
+                priority: DispatcherPriority.Loaded);
         };
 
         if (!IsSuspended)
@@ -210,9 +211,10 @@ public static class DialogSizeMemory
 
             // Immediate pass plus deferred pass after ShowDialog() re-enables the owner window.
             TryRestoreForeground(target, closingWindow: window, allowTopmostNudge: false);
-            target.Dispatcher.BeginInvoke(
-                DispatcherPriority.Input,
-                new Action(() => TryRestoreForeground(target, closingWindow: window, allowTopmostNudge: true)));
+            UiDispatcher.Post(
+                target.Dispatcher,
+                () => TryRestoreForeground(target, closingWindow: window, allowTopmostNudge: true),
+                priority: DispatcherPriority.Input);
         };
     }
 

@@ -467,7 +467,7 @@ public sealed record OperationalLogRowItem(
     string HeaderLineDisplay,
     string Summary);
 
-public sealed partial class ScadaMainViewModel : ObservableBase
+public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
 {
     private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
     private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
@@ -746,7 +746,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private static readonly Thickness SpeedDefaultThickness = new(1);
     private static readonly Thickness SpeedActiveThickness = new(2);
     private bool _debugModeEnabled;
-    private readonly System.Windows.Threading.Dispatcher? _createdDispatcher = System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread);
+    private readonly object _collectionSync = new();
+    private volatile bool _disposed;
+    private System.Windows.Threading.Dispatcher? _ownerDispatcher;
     private string? _contextualHintText;
     private readonly HashSet<string> _selectedAlarmBuckets = new(StringComparer.OrdinalIgnoreCase);
     private int _critAlarmCount;
@@ -817,7 +819,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         }
         _mapTitle = session.EffectivePlantName;
         _turbineModels = LoadTurbineModelsSafe(session.MapId);
-        session.PlantNameChanged += newName => MapTitle = newName;
+        session.PlantNameChanged += OnPlantNameChanged;
         _debugModeEnabled = debugModeEnabled;
         _debugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
@@ -1124,6 +1126,13 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             _ => HasActiveSensorFilters);
 
         InitializeCollectionViews();
+        _ownerDispatcher = UiDispatcher.CaptureOwner(
+            ActiveAlarmsView,
+            ScadaSensorsView,
+            OperationalLogView,
+            WorkOrdersView,
+            AcknowledgedAlarmsView,
+            InspectionsView);
         UpdateSpeedHighlight();
         _audioService?.SetSimulationPaused(_session.IsPaused || _session.SpeedMultiplier <= 0);
         ApplySnapshot(session.CurrentSnapshot);
@@ -1382,7 +1391,13 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(IsInfoAlarmFilterActive));
         OnPropertyChanged(nameof(IsLotoAlarmFilterActive));
         OnPropertyChanged(nameof(HasAlarmBucketFilter));
-        ActiveAlarmsView?.Refresh();
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            lock (_collectionSync)
+            {
+                ActiveAlarmsView?.Refresh();
+            }
+        }, () => _disposed);
     }
 
     public string CrewReadyDisplay { get => _crewReadyDisplay; private set => SetProperty(ref _crewReadyDisplay, value); }
@@ -1419,39 +1434,36 @@ public sealed partial class ScadaMainViewModel : ObservableBase
                 ? WarningBrush
                 : (_session.IsPaused || _session.SpeedMultiplier <= 0 ? InfoAccentBrush : NominalBrush)));
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (_createdDispatcher is not null && !_createdDispatcher.CheckAccess())
-        {
-            if (ReferenceEquals(_createdDispatcher, Application.Current?.Dispatcher))
-            {
-                _createdDispatcher.BeginInvoke(RefreshThemeProperties);
-            }
-            return;
-        }
-        RefreshThemeProperties();
-    }
+    private void OnPlantNameChanged(string newName) =>
+        UiDispatcher.Marshal(_ownerDispatcher, () => MapTitle = newName, () => _disposed);
+
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshThemeProperties, () => _disposed);
 
     public void RefreshThemeProperties()
     {
+        if (_disposed) return;
         OnPropertyChanged(nameof(ThemeDarkChecked));
         OnPropertyChanged(nameof(ThemeLightChecked));
         OnPropertyChanged(nameof(PostureDotBrush));
         UpdateSpeedHighlight();
-        RefreshAudioButtonStates();
+        RefreshAudioButtonStatesCore();
         if (_lastAppliedSnapshot is not null)
         {
-            // Preserve the operator's currently selected alarm across theme-palette rebuilds.
-            string? prevSelectedAlarmId = _selectedAlarmId;
-            ActiveAlarms.Clear();
-            if (!_isMatrixTabVisible)
+            lock (_collectionSync)
             {
-                _matrixRefreshDeferred = true;
-            }
-            ApplySnapshot(_lastAppliedSnapshot);
-            if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
-            {
-                SelectedAlarm = ActiveAlarms.FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
+                // Preserve the operator's currently selected alarm across theme-palette rebuilds.
+                string? prevSelectedAlarmId = _selectedAlarmId;
+                ActiveAlarms.Clear();
+                if (!_isMatrixTabVisible)
+                {
+                    _matrixRefreshDeferred = true;
+                }
+                ApplySnapshot(_lastAppliedSnapshot);
+                if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
+                {
+                    SelectedAlarm = ActiveAlarms.FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
+                }
             }
         }
     }

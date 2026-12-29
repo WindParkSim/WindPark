@@ -21,6 +21,14 @@ public sealed partial class ScadaMainViewModel
 {
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
+        lock (_collectionSync)
+        {
+            ApplySnapshotCore(snapshot);
+        }
+    }
+
+    private void ApplySnapshotCore(ScadaSnapshot snapshot)
+    {
         _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         // Keep speed indicator & active outline synchronized with the session host (including auto-1X slowdowns).
         SyncPlaybackState();

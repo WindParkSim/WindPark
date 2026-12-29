@@ -19,6 +19,7 @@ namespace WindPark.UI.Tests;
 /// removal of secondary banners/badges/inline rename, persistent right Status Readout rail,
 /// and neutral panel integrity under LOTO and overheat states.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineDetailChromeAndRailTests
 {
     private static SimulationSessionHost CreateLiveSession()

@@ -235,6 +235,7 @@ public static class UiWalkthroughCoordinator
             window.SizeChanged -= OnWindowSizeChanged;
             window.Closed -= OnWindowClosed;
             window.PreviewKeyDown -= OnWindowPreviewKeyDown;
+            adorner.Detach();
             layer.Remove(adorner);
         }
 
@@ -554,6 +555,8 @@ internal sealed class UiWalkthroughAdorner : Adorner
 
     protected override int VisualChildrenCount => _visuals.Count;
     protected override Visual GetVisualChild(int index) => _visuals[index];
+
+    public void Detach() => _session.StepChanged -= OnSessionStepChanged;
 
     private void OnSessionStepChanged() => RefreshCurrentStep(runStepAction: true);
 

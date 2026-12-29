@@ -42,9 +42,12 @@ public sealed class OtControllerRowItem : ObservableBase
 /// Joins ControllerModuleCatalog definitions with live ScadaSnapshot.SystemHealth supervision
 /// records and child Tier-4 sensor counts from ScadaSensorStatusBuilder.
 /// </summary>
-public sealed class OtControllersViewModel : ObservableBase
+public sealed class OtControllersViewModel : ObservableBase, IDisposable
 {
     private readonly ISimulationSessionHost _session;
+    private readonly object _collectionSync = new();
+    private System.Windows.Threading.Dispatcher? _ownerDispatcher;
+    private volatile bool _disposed;
     private string _selectedDomain = "All Domains";
     private string _selectedDeviceType = "All Types";
     private bool _abnormalOnly;
@@ -61,8 +64,8 @@ public sealed class OtControllersViewModel : ObservableBase
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
 
-        ControllersView = CollectionViewSource.GetDefaultView(Controllers);
-        ControllersView.Filter = FilterRow;
+        ControllersView = UiDispatcher.CreateSynchronizedView(Controllers, _collectionSync, FilterRow);
+        _ownerDispatcher = UiDispatcher.CaptureOwner(ControllersView);
 
         ClearSearchCommand = new RelayCommand(_ => SearchText = string.Empty);
 
@@ -199,6 +202,15 @@ public sealed class OtControllersViewModel : ObservableBase
     public void RefreshFromSnapshot(ScadaSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        if (_disposed) return;
+        lock (_collectionSync)
+        {
+            RefreshFromSnapshotCore(snapshot);
+        }
+    }
+
+    private void RefreshFromSnapshotCore(ScadaSnapshot snapshot)
+    {
         string? prevSelectedId = _selectedRow?.ControllerModuleId;
 
         var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
@@ -383,9 +395,30 @@ public sealed class OtControllersViewModel : ObservableBase
 
     private void RefreshFilterAndCount()
     {
-        ControllersView.Refresh();
-        int visible = ControllersView.Cast<object>().Count();
-        MatchCountDisplay = $"{visible} / {TotalCount}";
+        if (_disposed) return;
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
+        {
+            RefreshFilterAndCountCore();
+            return;
+        }
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshFilterAndCountCore, () => _disposed);
+    }
+
+    private void RefreshFilterAndCountCore()
+    {
+        lock (_collectionSync)
+        {
+            ControllersView.Refresh();
+            int visible = ControllersView.Cast<object>().Count();
+            MatchCountDisplay = $"{visible} / {TotalCount}";
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        UiDispatcher.DisableSynchronization(Controllers);
     }
 
     private static string FormatKind(ControllerModuleKind kind) => kind switch

@@ -165,7 +165,7 @@ public sealed class ScadaStatusBarTests
         var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
         var orch = new SimulationOrchestrator(81001UL, 1, baseWorld, [], enforceWallClockWatchdog: false);
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         static ElectricalAssetState[] WithBessFire(IReadOnlyList<ElectricalAssetState>? existing) =>
             (existing ?? Array.Empty<ElectricalAssetState>())
@@ -318,7 +318,7 @@ public sealed class ScadaStatusBarTests
         var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 9.5);
         var orch = new SimulationOrchestrator(170101UL, 1, baseWorld, [], enforceWallClockWatchdog: false);
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         var baseSnap = ScadaSnapshotProjector.Project(baseWorld, [], []);
 

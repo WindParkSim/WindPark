@@ -122,7 +122,7 @@ public sealed class BessGridControlViewModelTests
     public void ScadaMainViewModel_ExpandedPlantWideStatsView_ReflectsGenerationDemandMarketAndSwitchyardLoto()
     {
         var session = new StubBessSessionHost();
-        var mainVm = new ScadaMainViewModel(session);
+        using var mainVm = new ScadaMainViewModel(session);
 
         Assert.Contains("SUB TIER 1", mainVm.PlantOverviewBadgeDisplay);
         Assert.Contains("12.0", mainVm.PlantStatGenValue);
@@ -142,7 +142,7 @@ public sealed class BessGridControlViewModelTests
     public void GridImportTelemetry_SurfacesInScadaMainAndBessConsoleViewModels()
     {
         var session = new StubBessSessionHost();
-        var mainVm = new ScadaMainViewModel(session);
+        using var mainVm = new ScadaMainViewModel(session);
         var bessVm = new BessGridControlViewModel(session);
 
         var importingSnap = session.CurrentSnapshot with
@@ -220,7 +220,7 @@ public sealed class BessGridControlViewModelTests
     public void BessIslandedAuxSource_DisablesNormalBessModesAndAutoPlantBalance_UntilAuxTransfersAway()
     {
         var session = new StubBessSessionHost();
-        var mainVm = new ScadaMainViewModel(session);
+        using var mainVm = new ScadaMainViewModel(session);
         var bessVm = new BessGridControlViewModel(session);
 
         Assert.True(mainVm.CanCommandBessNormalModes);
@@ -377,7 +377,7 @@ public sealed class BessGridControlViewModelTests
             }
         };
 
-        var mainVm = new ScadaMainViewModel(session);
+        using var mainVm = new ScadaMainViewModel(session);
         mainVm.ApplySnapshot(emergencyBessClosedSnap);
         bessVm.RefreshFromSnapshot(emergencyBessClosedSnap);
 
@@ -514,7 +514,7 @@ public sealed class BessGridControlViewModelTests
     {
         var session = new StubBessSessionHost();
         var vm = new BessGridControlViewModel(session);
-        var mainVm = new ScadaMainViewModel(session);
+        using var mainVm = new ScadaMainViewModel(session);
 
         // 1. Healthy plant: Grid, UPS are live; GEN-001 (0 V standby) and BES-001 (IDLE, not in black-start) are disabled for Manual ATS lock!
         Assert.True(vm.CanSelectAtsAuto);

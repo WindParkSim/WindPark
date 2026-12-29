@@ -37,6 +37,11 @@ internal static class WpfTestStaRunner
                 }
                 finally
                 {
+                    if (WindPark.UI.Theme.ScadaThemeManager.CurrentMode != WindPark.UI.Audio.UiThemeMode.GraphiteDark)
+                    {
+                        WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(WindPark.UI.Audio.UiThemeMode.GraphiteDark);
+                    }
+                    WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = false;
                     WindPark.UI.Helpers.DialogSizeMemory.ClearSessionMemory();
                 }
             });

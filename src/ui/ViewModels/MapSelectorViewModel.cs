@@ -40,7 +40,7 @@ public sealed record MapCardItem(
 /// Presents all discovered US-state Maps with searchable/filterable list, state outline icons,
 /// structured briefing stats, and full-buildout field preview metadata.
 /// </summary>
-public sealed class MapSelectorViewModel : ObservableBase
+public sealed class MapSelectorViewModel : ObservableBase, IDisposable
 {
     private static Brush BeginnerBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
     private static Brush BeginnerBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
@@ -54,6 +54,9 @@ public sealed class MapSelectorViewModel : ObservableBase
     private static Brush OffshoreBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
 
     private readonly IReadOnlyList<MapPreset> _discoveredMaps;
+    private readonly object _collectionSync = new();
+    private System.Windows.Threading.Dispatcher? _ownerDispatcher;
+    private volatile bool _disposed;
     private MapCardItem? _selectedMap;
     private string _searchText = string.Empty;
     private string _accessFilter = "ALL";
@@ -61,8 +64,8 @@ public sealed class MapSelectorViewModel : ObservableBase
     public MapSelectorViewModel(IEnumerable<MapPreset>? maps = null)
     {
         _discoveredMaps = (maps ?? MapCatalogAdapter.DiscoverAvailableMaps()).ToList();
-        MapsView = CollectionViewSource.GetDefaultView(Maps);
-        MapsView.Filter = MatchesActiveFilter;
+        MapsView = UiDispatcher.CreateSynchronizedView(Maps, _collectionSync, MatchesActiveFilter);
+        _ownerDispatcher = UiDispatcher.CaptureOwner(MapsView);
 
         SetAccessFilterCommand = new RelayCommand(p =>
         {
@@ -94,8 +97,7 @@ public sealed class MapSelectorViewModel : ObservableBase
             string normalized = value ?? string.Empty;
             if (SetProperty(ref _searchText, normalized))
             {
-                MapsView.Refresh();
-                OnPropertyChanged(nameof(VisibleMapCountText));
+                RefreshMapsView();
                 OnPropertyChanged(nameof(HasSearchTextVisibility));
             }
         }
@@ -116,14 +118,13 @@ public sealed class MapSelectorViewModel : ObservableBase
 
             if (SetProperty(ref _accessFilter, normalized))
             {
-                MapsView.Refresh();
+                RefreshMapsView();
                 OnPropertyChanged(nameof(IsFilterAllActive));
                 OnPropertyChanged(nameof(IsFilterOnshoreActive));
                 OnPropertyChanged(nameof(IsFilterOffshoreActive));
                 OnPropertyChanged(nameof(FilterAllVisualState));
                 OnPropertyChanged(nameof(FilterOnshoreVisualState));
                 OnPropertyChanged(nameof(FilterOffshoreVisualState));
-                OnPropertyChanged(nameof(VisibleMapCountText));
             }
         }
     }
@@ -140,8 +141,11 @@ public sealed class MapSelectorViewModel : ObservableBase
     {
         get
         {
-            int count = MapsView.Cast<object>().Count();
-            return $"{count} / {Maps.Count} REGIONS";
+            lock (_collectionSync)
+            {
+                int count = MapsView.Cast<object>().Count();
+                return $"{count} / {Maps.Count} REGIONS";
+            }
         }
     }
 
@@ -181,13 +185,40 @@ public sealed class MapSelectorViewModel : ObservableBase
 
     public void RefreshTheme()
     {
-        string? prevMapId = _selectedMap?.MapId;
-        PopulateMapCards();
-        MapsView.Refresh();
-        SelectedMap = !string.IsNullOrWhiteSpace(prevMapId)
-            ? Maps.FirstOrDefault(m => string.Equals(m.MapId, prevMapId, StringComparison.OrdinalIgnoreCase))
-            : null;
-        OnPropertyChanged(nameof(VisibleMapCountText));
+        if (_disposed) return;
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            lock (_collectionSync)
+            {
+                string? prevMapId = _selectedMap?.MapId;
+                PopulateMapCards();
+                MapsView.Refresh();
+                SelectedMap = !string.IsNullOrWhiteSpace(prevMapId)
+                    ? Maps.FirstOrDefault(m => string.Equals(m.MapId, prevMapId, StringComparison.OrdinalIgnoreCase))
+                    : null;
+            }
+            OnPropertyChanged(nameof(VisibleMapCountText));
+        }, () => _disposed);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        UiDispatcher.DisableSynchronization(Maps);
+    }
+
+    private void RefreshMapsView()
+    {
+        if (_disposed) return;
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            lock (_collectionSync)
+            {
+                MapsView.Refresh();
+            }
+            OnPropertyChanged(nameof(VisibleMapCountText));
+        }, () => _disposed);
     }
 
     public ulong GenerateFreshWorldSeed()
@@ -208,7 +239,9 @@ public sealed class MapSelectorViewModel : ObservableBase
 
     private void PopulateMapCards()
     {
-        Maps.Clear();
+        lock (_collectionSync)
+        {
+            Maps.Clear();
         foreach (var m in _discoveredMaps)
         {
             var (accent, bg) = ResolveAccent(m);
@@ -247,6 +280,7 @@ public sealed class MapSelectorViewModel : ObservableBase
                 AccessTerrainStat: $"{m.SiteAccessMode} • {geomLabel}",
                 LmpStat: $"${m.EconomyProfile.BaseWholesalePriceUsdPerMwh:F0}/MWh ({m.EconomyProfile.PeakEveningPriceMultiplier:F2}x pk)",
                 CostMultStat: $"CapEx {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x • Labor {m.EconomyProfile.CrewPayrollMultiplier:F2}x"));
+        }
         }
     }
 

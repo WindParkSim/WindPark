@@ -21,6 +21,7 @@ namespace WindPark.UI.Tests;
 /// dirty-check rebuild caching, clickable callout card drill-down, conditional YAW BACKUP BATT
 /// rendering on the Switching one-line, and captures real 96-DPI WPF PNGs across both themes.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineMimicRendererTests
 {
     private static readonly string[] AllSevenRetrofits =

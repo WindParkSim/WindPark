@@ -7,6 +7,7 @@ using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.ViewModels;
 
@@ -288,18 +289,8 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
     public ICommand RefreshInspectorCommand { get; }
     public ICommand ExportDumpCommand { get; }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        if (_disposed) return;
-        var dispatcher = _ownerDispatcher;
-        if (dispatcher is not null && !dispatcher.CheckAccess())
-        {
-            dispatcher.BeginInvoke(() => ApplySnapshotRefresh(snapshot));
-            return;
-        }
-
-        ApplySnapshotRefresh(snapshot);
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
+        UiDispatcher.Marshal(_ownerDispatcher, () => ApplySnapshotRefresh(snapshot), () => _disposed);
 
     private void ApplySnapshotRefresh(ScadaSnapshot snapshot)
     {
@@ -666,16 +657,26 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         try
         {
             var snap = await Task.Run(() => _session.DebugJumpTicksAsync(ticks));
-            RefreshHiddenInspector();
-            StatusMessage = $"Time jump complete: now Day {snap.WeatherSite.DayNumber} ({snap.WeatherSite.MinuteOfDay / 60:D2}:{snap.WeatherSite.MinuteOfDay % 60:D2}, Tick {snap.Tick:N0}).";
+            UiDispatcher.Marshal(_ownerDispatcher, () =>
+            {
+                lock (_refreshSync)
+                {
+                    if (_disposed) return;
+                    RefreshHiddenInspector();
+                }
+                StatusMessage = $"Time jump complete: now Day {snap.WeatherSite.DayNumber} ({snap.WeatherSite.MinuteOfDay / 60:D2}:{snap.WeatherSite.MinuteOfDay % 60:D2}, Tick {snap.Tick:N0}).";
+            }, () => _disposed);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Time jump failed: {ex.Message}";
+            UiDispatcher.Marshal(_ownerDispatcher, () =>
+            {
+                StatusMessage = $"Time jump failed: {ex.Message}";
+            }, () => _disposed);
         }
         finally
         {
-            IsBusy = false;
+            UiDispatcher.Marshal(_ownerDispatcher, () => IsBusy = false, () => _disposed);
         }
     }
 

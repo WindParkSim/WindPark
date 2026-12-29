@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.Controls;
@@ -167,11 +168,8 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
         return _azimuthChannel.Step(dtSeconds, isCircularAngle: true, smoothTimeSeconds: 0.75);
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -358,11 +356,8 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
         ctl.InvalidateVisual();
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {

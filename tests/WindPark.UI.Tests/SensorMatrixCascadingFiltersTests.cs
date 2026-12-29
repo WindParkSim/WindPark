@@ -27,7 +27,7 @@ public sealed class SensorMatrixCascadingFiltersTests
         var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
 
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
 
         // 1. GEN-001 Backup Diesel Generator appears as its own distinct Location under Grid / BESS
         Assert.Contains("GEN-001 Backup Diesel Generator", vm.SensorLocationFilters);
@@ -161,7 +161,7 @@ public sealed class SensorMatrixCascadingFiltersTests
         var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
 
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
 
         // Full canonical Sensor ID search (case-insensitive)
         vm.SensorsFilterText = "GEN-001-DSL-HRS";

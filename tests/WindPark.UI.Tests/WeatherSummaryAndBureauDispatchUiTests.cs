@@ -23,7 +23,7 @@ public sealed class WeatherSummaryAndBureauDispatchUiTests
     public async Task ScadaMainViewModel_WeatherSummaryDisplay_ShowsTempHumidityAndNwsSkyCover()
     {
         await using var session = CreateSession("nevada-mojave-desert", 44201UL);
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
 
         await session.StepOnceAsync();
         vm.ApplySnapshot(session.CurrentSnapshot);

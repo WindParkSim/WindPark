@@ -20,6 +20,7 @@ namespace WindPark.UI.Tests;
 /// 8-tab shell: Overview, Switching, Dynamics, Position (static N 0° yaw compass), ECS,
 /// Drivetrain &amp; Bearings, BESS-matched Controllers, 2-card Maintenance, and Alarms.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineDetailEightTabsTests
 {
     private static SimulationSessionHost CreateLiveSession()

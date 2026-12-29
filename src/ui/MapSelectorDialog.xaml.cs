@@ -27,10 +27,14 @@ public partial class MapSelectorDialog : Window
         Loaded += (_, _) => RedrawPreview();
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _viewModel.Dispose();
         };
     }
+
+    private volatile bool _isClosed;
 
     public string SelectedMapId => _viewModel.SelectedMap?.MapId ?? "texas-high-plains";
     public ulong SelectedWorldSeed { get; private set; }
@@ -57,18 +61,12 @@ public partial class MapSelectorDialog : Window
         }
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        void Refresh()
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, () =>
         {
             _viewModel.RefreshTheme();
             RedrawPreview();
-        }
-
-        if (Dispatcher.CheckAccess()) Refresh();
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
-            Dispatcher.BeginInvoke(Refresh);
-    }
+        }, () => _isClosed);
 
     private void PreviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {

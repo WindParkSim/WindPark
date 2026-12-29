@@ -14,6 +14,7 @@ public partial class AlertsManagementWindow : Window
     private readonly AlertsManagementViewModel _viewModel;
     private readonly bool _debugUiEnabled;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
+    private volatile bool _isClosed;
 
     public AlertsManagementWindow(ISimulationSessionHost session, bool debugUiEnabled = false)
     {
@@ -34,6 +35,7 @@ public partial class AlertsManagementWindow : Window
         _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
@@ -44,7 +46,7 @@ public partial class AlertsManagementWindow : Window
         _snapshotCoalescer.Post(snapshot);
 
     private void OnUserAlarmRulesChanged() =>
-        Dispatcher.BeginInvoke(() => _viewModel.RefreshRules(_session.CurrentSnapshot));
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.RefreshRules(_session.CurrentSnapshot), () => _isClosed);
 
     private void RulesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
