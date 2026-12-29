@@ -385,6 +385,7 @@
       </div>
       <div class="ctrl-group" data-key="style">
         <span class="ctrl-lbl">Breaker Style</span>
+        <button class="tog" data-val="locked">Locked: ISA-101 + Switchyard</button>
         <button class="tog" data-val="isa">A: ISA-101 Square</button>
         <button class="tog" data-val="sw">B: Switchyard Parity</button>
         <button class="tog" data-val="exc">C: Exception-Only</button>
@@ -452,10 +453,10 @@
             <thead>
               <tr>
                 <th>State</th>
+                <th style="color: var(--steel);">Locked Hybrid (Approved)</th>
                 <th>A: ISA-101 Square</th>
                 <th>B: Switchyard Parity</th>
                 <th>C: Exception-Only</th>
-                <th>52-WTG Base Tick</th>
               </tr>
             </thead>
             <tbody id="matrix-body"></tbody>
@@ -467,12 +468,12 @@
         <div class="ref-card-hdr">Standards &amp; Clutter Review Summary</div>
         <div class="ref-card-body">
           <ul class="notes-list">
-            <li><strong>ISA-101 Calm Check:</strong> In <code>Nominal Export</code>, Grammar A keeps closed breakers quiet (recessed fill, inline closed bar) while Grammar C removes closed breaker boxes completely so only lines and flow pips show. Compare against Grammar B's higher visual weight on <code>48-Turbine</code>.</li>
-            <li><strong>Full 7-Asset Coverage:</strong> Covers <code>SUB-001</code> (POI CB), <code>FDR-001..008</code>, <code>BES-001</code> (top tie), <code>BES-AUX</code> (vertical isolator at <code>y=268</code>), <code>GEN-001</code> (Diesel-to-ATS), <code>UPS-001</code> (UPS-to-ATS), and toggleable <code>ATS-001</code> (docked on right Aux drop at <code>y=268</code> to align horizontally with <code>BES-AUX</code>).</li>
+            <li><strong>Locked Hybrid Breaker Grammar:</strong> Combines ISA-101 calm semantic fills/borders (quiet recessed closed boxes, amber open, red fault, slate LOTO, dashed amber comms) with Switchyard One-Line internal markings (<code>2.0px</code> inline closed bar, diagonal angled blade for <code>OPEN</code> and <code>LOTO</code>, crisp <code>X</code> for <code>FAULT</code>, <code>?</code> for <code>COMMS LOSS</code>).</li>
+            <li><strong>Full 7-Asset Plant Scope (incl. ATS-001):</strong> Covers <code>SUB-001</code> (POI CB), <code>FDR-001..008</code>, <code>BES-001</code> (top tie), <code>BES-AUX</code> (vertical isolator at <code>y=268</code>), <code>ATS-001</code> (right Aux drop at <code>y=268</code>, aligned horizontally with <code>BES-AUX</code>), <code>UPS-001</code> (UPS-to-ATS), and <code>GEN-001</code> (Diesel-to-ATS).</li>
+            <li><strong>Individual Turbine Breakers Omitted:</strong> Per review, per-turbine <code>52-WTG</code> breakers are omitted on the Plant &amp; Grid Mimic to keep 48-turbine topologies clean; <code>52-WTG</code> switching detail remains in the Turbine Switching one-line.</li>
             <li><strong>Aux Bus Spacing (Offshore 960px Stress Test):</strong> Internal Aux gaps widen from <code>14px</code> to <code>18px</code> (offshore narrow) / <code>22px</code> (onshore) so <code>10-11px</code> breaker glyphs never overlap tile borders or flow chevrons.</li>
-            <li><strong>Layer Order:</strong> Breakers render inside <code>#layer-breakers</code> strictly above <code>#layer-anim</code> so animated pips pass underneath breaker symbols instead of covering them.</li>
-            <li><strong>48-Turbine Density:</strong> At <code>Omit</code>, towers stay clean. At <code>Exception-Only</code>, a <code>5.5px</code> square appears on the foundation line only for <code>OPEN</code>, <code>FAULT</code>, <code>LOTO</code>, or <code>COMMS</code> units (distinct from closed wind-lull standby).</li>
-            <li><strong>Passive Wallboard Contract:</strong> Zero hover tooltips, zero click-through handlers, zero gradients or glow halos, exact live <code>Graphite Dark</code> and <code>WinCC Light</code> tokens, tabular <code>Consolas</code> numerals, and a single <code>24px</code> static legend footer.</li>
+            <li><strong>Layer Order &amp; Legend Footer:</strong> Breakers render inside <code>#layer-breakers</code> strictly above <code>#layer-anim</code> so animated pips pass underneath breaker symbols. The <code>24px</code> static footer lists the 6 plant breaker states only (zero turbine-breaker clutter).</li>
+            <li><strong>Passive Wallboard Contract:</strong> Zero hover tooltips, zero click-through handlers, zero gradients or glow halos, exact live <code>Graphite Dark</code> and <code>WinCC Light</code> tokens, and tabular <code>Consolas</code> numerals.</li>
           </ul>
         </div>
       </div>
@@ -604,8 +605,8 @@
     theme: params.get("theme") === "light" ? "light" : "dark",
     topo: ["compact", "48t", "offshore"].includes(params.get("topo")) ? params.get("topo") : "48t",
     scenario: ["nominal", "mixed", "blackout", "zeroback", "tier0"].includes(params.get("scenario")) ? params.get("scenario") : "mixed",
-    style: ["isa", "sw", "exc"].includes(params.get("style")) ? params.get("style") : "isa",
-    turb: ["omit", "exc", "all"].includes(params.get("turb")) ? params.get("turb") : "exc",
+    style: ["locked", "isa", "sw", "exc"].includes(params.get("style")) ? params.get("style") : "locked",
+    turb: ["omit", "exc", "all"].includes(params.get("turb")) ? params.get("turb") : "omit",
     ats: params.get("ats") === "0" ? "0" : "1",
     w: params.get("w") === "960" ? 960 : 1160,
     anim: params.get("anim") === "0" ? false : true
@@ -909,6 +910,35 @@
         }, parent);
       }
       // Abnormal states render high-contrast ISA-101 square
+    }
+
+    if (mode === "locked") {
+      // Approved Hybrid: ISA-101 calm color/border hierarchy + Switchyard One-Line internal markings
+      const g = el("g", { transform: `translate(${cx},${cy})` }, parent);
+      if (kind === "FLOW" || kind === "IDLE_CLOSED") {
+        const barCol = kind === "FLOW" ? flowColor : p.closedQuietStroke;
+        const borderCol = kind === "FLOW" ? p.closedQuietStroke : p.borderNominal;
+        addRect(g, -half, -half, size, size, 1.5, p.recessed, borderCol, 1.1);
+        if (isVert) {
+          addLine(g, 0, -half + 2.1, 0, half - 2.1, barCol, 2.0, null, "butt");
+        } else {
+          addLine(g, -half + 2.1, 0, half - 2.1, 0, barCol, 2.0, null, "butt");
+        }
+      } else if (kind === "OPEN") {
+        addRect(g, -half, -half, size, size, 1.5, p.bg, p.amber, 1.6);
+        addLine(g, -half * 0.48, half * 0.48, half * 0.48, -half * 0.48, p.amber, 1.8, null, "round");
+      } else if (kind === "FAULT") {
+        addRect(g, -half, -half, size, size, 1.5, p.redDim, p.red, 1.6);
+        addLine(g, -half + 2.2, half - 2.2, half - 2.2, -half + 2.2, p.red, 1.6);
+        addLine(g, -half + 2.2, -half + 2.2, half - 2.2, half - 2.2, p.red, 1.6);
+      } else if (kind === "LOTO") {
+        addRect(g, -half, -half, size, size, 1.5, p.lotoBg, p.lotoBorder, 1.6);
+        addLine(g, -half * 0.48, half * 0.48, half * 0.48, -half * 0.48, p.lotoBorder, 1.8, null, "round");
+      } else if (kind === "COMMS") {
+        addRect(g, -half, -half, size, size, 1.5, p.amberDim, p.amber, 1.4, "2.2,1.6");
+        addCenteredText(g, 0, -size * 0.44, "?", Math.max(6.8, size * 0.68), p.amber, true);
+      }
+      return g;
     }
 
     if (mode === "sw") {
@@ -1620,7 +1650,8 @@
       box.appendChild(item);
     }
 
-    const styleName = state.style === "isa" ? "GRAMMAR A" : (state.style === "sw" ? "GRAMMAR B" : "GRAMMAR C");
+    const styleName = state.style === "locked" ? "LOCKED SPEC"
+      : (state.style === "isa" ? "GRAMMAR A" : (state.style === "sw" ? "GRAMMAR B" : "GRAMMAR C"));
     document.getElementById("legend-meta").textContent = `${styleName} • ${state.ats === "1" ? "7 ASSETS" : "6 ASSETS"} • PASSIVE`;
   }
 
@@ -1642,25 +1673,15 @@
       tdName.style.fontWeight = "600";
       tr.appendChild(tdName);
 
-      ["isa", "sw", "exc"].forEach(st => {
+      ["locked", "isa", "sw", "exc"].forEach((st, idx) => {
         const td = document.createElement("td");
+        if (idx === 0) {
+          td.style.background = state.theme === "light" ? "rgba(24,90,135,0.08)" : "rgba(88,164,214,0.10)";
+        }
         td.appendChild(miniBrkSvg(r.kind, p, st, 18));
         tr.appendChild(td);
       });
 
-      const tdTurb = document.createElement("td");
-      const tSvg = document.createElementNS(SVG_NS, "svg");
-      tSvg.setAttribute("width", "44");
-      tSvg.setAttribute("height", "22");
-      tSvg.setAttribute("viewBox", "0 0 44 22");
-      addLine(tSvg, 22, 2, 22, 15, p.towerNominal, 1.8);
-      addLine(tSvg, 10, 15, 34, 15, p.towerNominal, 1.4);
-      const prevTurb = state.turb;
-      state.turb = "all";
-      drawTurbineMicroBreaker(tSvg, 22, 15, r.turbBrk, p);
-      state.turb = prevTurb;
-      tdTurb.appendChild(tSvg);
-      tr.appendChild(tdTurb);
       tbody.appendChild(tr);
     });
   }
