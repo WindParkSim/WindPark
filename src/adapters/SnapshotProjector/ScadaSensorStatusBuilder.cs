@@ -89,14 +89,11 @@ public static partial class ScadaSensorStatusBuilder
 
     private static readonly IReadOnlyDictionary<string, SupervisionHealthState> EmptyHealthMap =
         new Dictionary<string, SupervisionHealthState>(0, StringComparer.OrdinalIgnoreCase);
-    public static string NormalizeSensorId(string sensorId)
-    {
-        if (string.Equals(sensorId, "MET-001-ANEM-90", StringComparison.OrdinalIgnoreCase))
-        {
-            return "MET-001-ANEM-90";
-        }
-        return sensorId;
-    }
+    /// <summary>
+    /// Normalizes whitespace on a sensor ID for lookups. Any future ID renames belong strictly
+    /// in <c>SaveGameMigrator</c>, never as dual runtime aliases.
+    /// </summary>
+    public static string NormalizeSensorId(string sensorId) => sensorId.Trim();
 
     public static string ResolveLocationDisplay(string hostEntityId)
     {

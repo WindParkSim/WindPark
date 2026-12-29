@@ -63,7 +63,7 @@ public readonly record struct BessRackSensorContext(
         return new BessRackSensorContext(
             RackId: rid,
             RackLabel: rackLabel,
-            ControllerModuleId: $"{rid}-IO-CELL",
+            ControllerModuleId: PlantControllerIds.BessRackCellIo(rid),
             BaseRackMs: 120 + (rackNum * 6),
             RackJitter: 12 + (rackNum % 5),
             ThermalLoopState: thermalLoopState,
@@ -143,7 +143,7 @@ public static class PlantAndBessSensorDescriptors
         // --- GRID & POI SINGLE-VALUE METERS ---
         new()
         {
-            Key = "SUB-001-POI-MW",
+            Key = PlantSensorIds.SubPoiMw,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "138 kV POI Active Power Meter",
@@ -155,7 +155,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Substation Control-House Active Power Revenue Meter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 38,
             JitterLatencyMs = 9,
@@ -182,7 +182,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-POI-HZ",
+            Key = PlantSensorIds.SubPoiHz,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "138 kV POI Grid Frequency Meter",
@@ -194,7 +194,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Substation Precision Grid Frequency Transducer (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 36,
             JitterLatencyMs = 8,
@@ -208,7 +208,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-POI-DLR",
+            Key = PlantSensorIds.SubPoiDlr,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "138 kV POI Dynamic Line Rating Sensor",
@@ -220,7 +220,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "HTLS Conductor Dynamic Thermal Line-Rating Sensor (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 42,
             JitterLatencyMs = 10,
@@ -242,7 +242,7 @@ public static class PlantAndBessSensorDescriptors
         // --- SINGLE-VALUE BESS SYSTEM SENSORS (STRICTLY 1 VALUE PER SENSOR) ---
         new()
         {
-            Key = "BES-001-SYS-CAP",
+            Key = PlantSensorIds.BesSysCap,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System Usable Capacity Monitor",
@@ -254,7 +254,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Master BMS Aggregated Usable Rack Capacity Channel (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 110,
             JitterLatencyMs = 18,
@@ -265,7 +265,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-SYS-STORED",
+            Key = PlantSensorIds.BesSysStored,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System Stored Energy Monitor",
@@ -277,7 +277,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Master BMS Aggregated Stored Energy Channel (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 112,
             JitterLatencyMs = 18,
@@ -288,7 +288,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-SYS-SOC",
+            Key = PlantSensorIds.BesSysSoc,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System State of Charge Monitor",
@@ -300,7 +300,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Master BMS Coulomb-Counted System SoC Channel (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 115,
             JitterLatencyMs = 20,
@@ -323,7 +323,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-SYS-CHG-A",
+            Key = PlantSensorIds.BesSysChgA,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System Charge Current Sensor",
@@ -335,7 +335,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Hall-Effect Main DC Bus Charge Shunt (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 68,
             JitterLatencyMs = 12,
@@ -350,7 +350,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-SYS-DIS-A",
+            Key = PlantSensorIds.BesSysDisA,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System Discharge Current Sensor",
@@ -362,7 +362,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Hall-Effect Main DC Bus Discharge Shunt (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 70,
             JitterLatencyMs = 12,
@@ -377,7 +377,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-SYS-TEMP",
+            Key = PlantSensorIds.BesSysTemp,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System Average Temperature RTD",
@@ -388,7 +388,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Master BMS Rack Thermal Averaging Channel (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 120,
             JitterLatencyMs = 18,
@@ -403,7 +403,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-SYS-VOLT",
+            Key = PlantSensorIds.BesSysVolt,
             HostEntityId = "BES-001",
             Category = "Grid / BESS",
             DisplayName = "BESS System Average Voltage Sensor",
@@ -415,7 +415,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Main DC Bus Voltage Transducer (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-bank",
-            ControllerModuleId = "BES-001-PLC-BMS",
+            ControllerModuleId = PlantControllerIds.BesPlcBms,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 72,
             JitterLatencyMs = 14,
@@ -426,7 +426,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-PCS-PF",
+            Key = PlantSensorIds.BesPcsPf,
             HostEntityId = "BES-001",
             Category = "Electrical",
             DisplayName = "BESS PCS Power Factor Meter",
@@ -438,7 +438,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "PCS AC-Side Power Factor Transducer (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-pcs",
-            ControllerModuleId = "BES-001-PLC-PCS",
+            ControllerModuleId = PlantControllerIds.BesPlcPcs,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 56,
             JitterLatencyMs = 11,
@@ -449,7 +449,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-OFFGAS-H2",
+            Key = PlantSensorIds.BesOffgasH2,
             HostEntityId = "BES-001",
             Category = "Safety",
             DisplayName = "BESS Hydrogen Off-Gas Detector",
@@ -461,7 +461,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Electrochemical Hydrogen Early Venting Detector (~8 mo calibration)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "bess-safety",
-            ControllerModuleId = "BES-001-RTU-SAFE",
+            ControllerModuleId = PlantControllerIds.BesRtuSafe,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 150,
             JitterLatencyMs = 24,
@@ -483,7 +483,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-OFFGAS-CO",
+            Key = PlantSensorIds.BesOffgasCo,
             HostEntityId = "BES-001",
             Category = "Safety",
             DisplayName = "BESS Carbon Monoxide Off-Gas Detector",
@@ -495,7 +495,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Electrochemical Carbon Monoxide Thermal Venting Detector (~8 mo calibration)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "bess-safety",
-            ControllerModuleId = "BES-001-RTU-SAFE",
+            ControllerModuleId = PlantControllerIds.BesRtuSafe,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 154,
             JitterLatencyMs = 24,
@@ -513,7 +513,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-HVAC-TMP",
+            Key = PlantSensorIds.BesHvacTmp,
             HostEntityId = "BES-001",
             Category = "Safety",
             DisplayName = "BESS Container HVAC Supply Probe",
@@ -524,7 +524,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Container Glycol Chiller Supply Temperature RTD (~7 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "bess-safety",
-            ControllerModuleId = "BES-001-RTU-SAFE",
+            ControllerModuleId = PlantControllerIds.BesRtuSafe,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 480,
             JitterLatencyMs = 65,
@@ -539,7 +539,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-DC-IMD",
+            Key = PlantSensorIds.BesDcImd,
             HostEntityId = "BES-001",
             Category = "Electrical",
             DisplayName = "BESS DC Insulation Resistance Monitor",
@@ -551,7 +551,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Active DC Ground-Isolation Relay (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "bess-pcs",
-            ControllerModuleId = "BES-001-PLC-PCS",
+            ControllerModuleId = PlantControllerIds.BesPlcPcs,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 195,
             JitterLatencyMs = 28,
@@ -563,7 +563,7 @@ public static class PlantAndBessSensorDescriptors
         // --- SUBSTATION, SWITCHYARD, FEEDERS & BLACK-START AUX ---
         new()
         {
-            Key = "SUB-001-XFMR-OIL",
+            Key = PlantSensorIds.SubXfmrOil,
             HostEntityId = "SUB-001",
             Category = "Electrical",
             DisplayName = "138 kV Main XFMR Top-Oil RTD",
@@ -575,7 +575,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Main Step-Up Transformer Top-Oil Immersion RTD (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-xfmr",
-            ControllerModuleId = "SUB-001-RTU-XFMR",
+            ControllerModuleId = PlantControllerIds.SubRtuXfmr,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 210,
             JitterLatencyMs = 32,
@@ -591,7 +591,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-XFMR-WDG",
+            Key = PlantSensorIds.SubXfmrWdg,
             HostEntityId = "SUB-001",
             Category = "Electrical",
             DisplayName = "138 kV Main XFMR Winding Hotspot RTD",
@@ -603,7 +603,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Main Step-Up Transformer Fiber-Optic Winding Hotspot RTD (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-xfmr",
-            ControllerModuleId = "SUB-001-RTU-XFMR",
+            ControllerModuleId = PlantControllerIds.SubRtuXfmr,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 214,
             JitterLatencyMs = 32,
@@ -614,7 +614,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-XFMR-DGA",
+            Key = PlantSensorIds.SubXfmrDga,
             HostEntityId = "SUB-001",
             Category = "Electrical",
             DisplayName = "138 kV Main XFMR Dissolved Gas Detector",
@@ -625,7 +625,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Online Dissolved Hydrogen Gas Analyzer (~10 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "substation-xfmr",
-            ControllerModuleId = "SUB-001-RTU-XFMR",
+            ControllerModuleId = PlantControllerIds.SubRtuXfmr,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 1_250,
             JitterLatencyMs = 180,
@@ -641,7 +641,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-XFMR-BUCH",
+            Key = PlantSensorIds.SubXfmrBuch,
             HostEntityId = "SUB-001",
             Category = "Safety",
             DisplayName = "138 kV Main XFMR Buchholz Gas Relay",
@@ -654,7 +654,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Conservator Tank Buchholz Gas Accumulation Trip Relay (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-xfmr",
-            ControllerModuleId = "SUB-001-RTU-XFMR",
+            ControllerModuleId = PlantControllerIds.SubRtuXfmr,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 120,
             JitterLatencyMs = 20,
@@ -666,7 +666,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-BRK-SF6",
+            Key = PlantSensorIds.SubBrkSf6,
             HostEntityId = "SUB-001",
             Category = "Safety",
             DisplayName = "138 kV Main Breaker SF₆ Pressure Sensor",
@@ -678,7 +678,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "HV Circuit-Breaker SF₆ Density Transmitter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 260,
             JitterLatencyMs = 35,
@@ -689,7 +689,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-POI-SYNC",
+            Key = PlantSensorIds.SubPoiSync,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "138 kV POI Synchroscope Frequency Meter",
@@ -701,7 +701,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Substation ANSI 25 Sync-Check Slip Frequency Relay (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 24,
             JitterLatencyMs = 6,
@@ -723,7 +723,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-POI-PF",
+            Key = PlantSensorIds.SubPoiPf,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "138 kV POI Power Factor Meter",
@@ -734,7 +734,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Substation 138 kV Interconnection Power Factor Meter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 28,
             JitterLatencyMs = 6,
@@ -745,7 +745,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-POI-KV",
+            Key = PlantSensorIds.SubPoiKv,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "138 kV POI Bus Voltage Sensor",
@@ -764,7 +764,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "138 kV POI Capacitive Voltage Transformer (CVT) Bus Voltmeter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-poi",
-            ControllerModuleId = "SUB-001-IED-POI",
+            ControllerModuleId = PlantControllerIds.SubIedPoi,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 26,
             JitterLatencyMs = 6,
@@ -788,7 +788,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "FDR-001-PWR",
+            Key = PlantSensorIds.Fdr1Pwr,
             HostEntityId = "FDR-001",
             Category = "Electrical",
             DisplayName = "34.5 kV Collector Feeder A Power Meter",
@@ -799,7 +799,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "34.5kV Collector Feeder A Active Power Transducer (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "mv-feeder",
-            ControllerModuleId = "FDR-001-IED",
+            ControllerModuleId = PlantControllerIds.Fdr1Ied,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 46,
             JitterLatencyMs = 10,
@@ -811,7 +811,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "FDR-001-CURR",
+            Key = PlantSensorIds.Fdr1Curr,
             HostEntityId = "FDR-001",
             Category = "Electrical",
             DisplayName = "34.5 kV Collector Feeder A Current CT",
@@ -822,7 +822,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "34.5kV Collector Feeder A Current Transformer (~10–11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "mv-feeder",
-            ControllerModuleId = "FDR-001-IED",
+            ControllerModuleId = PlantControllerIds.Fdr1Ied,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 48,
             JitterLatencyMs = 10,
@@ -834,7 +834,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "FDR-002-PWR",
+            Key = PlantSensorIds.Fdr2Pwr,
             HostEntityId = "FDR-002",
             Category = "Electrical",
             DisplayName = "34.5 kV Collector Feeder B Power Meter",
@@ -845,7 +845,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "34.5kV Collector Feeder B Active Power Transducer (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "mv-feeder",
-            ControllerModuleId = "FDR-002-IED",
+            ControllerModuleId = PlantControllerIds.Fdr2Ied,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 48,
             JitterLatencyMs = 10,
@@ -857,7 +857,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "FDR-002-CURR",
+            Key = PlantSensorIds.Fdr2Curr,
             HostEntityId = "FDR-002",
             Category = "Electrical",
             DisplayName = "34.5 kV Collector Feeder B Current CT",
@@ -868,7 +868,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "34.5kV Collector Feeder B Current Transformer (~10–11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "mv-feeder",
-            ControllerModuleId = "FDR-002-IED",
+            ControllerModuleId = PlantControllerIds.Fdr2Ied,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 50,
             JitterLatencyMs = 10,
@@ -880,7 +880,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-DC-125V",
+            Key = PlantSensorIds.SubDc125v,
             HostEntityId = "SUB-001",
             Category = "Electrical",
             DisplayName = "Station 125 V DC Control Bus Voltage Sensor",
@@ -892,7 +892,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Control-House Protection Relay 125 V DC Bus Voltmeter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-aux",
-            ControllerModuleId = "SUB-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.SubRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 88,
             JitterLatencyMs = 15,
@@ -903,7 +903,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-AUX-BUSV",
+            Key = PlantSensorIds.SubAuxBusV,
             HostEntityId = "SUB-001",
             Category = "Electrical",
             DisplayName = "Station Auxiliary 480 V Bus Voltage Sensor",
@@ -915,7 +915,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Station Service 480 V AC Auxiliary Bus Potential Transformer (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-aux",
-            ControllerModuleId = "SUB-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.SubRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 84,
             JitterLatencyMs = 14,
@@ -934,7 +934,7 @@ public static class PlantAndBessSensorDescriptors
         // --- STATION EMERGENCY UPS (UPS-001, BL-133/BL-120) ---
         new()
         {
-            Key = "UPS-001-OUT-V",
+            Key = PlantSensorIds.UpsOutV,
             HostEntityId = "UPS-001",
             Category = "Electrical",
             DisplayName = "Station UPS Output Voltage Sensor",
@@ -946,7 +946,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "UPS-001 125 V DC Output Bus Voltmeter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ups",
-            ControllerModuleId = "UPS-001-PLC",
+            ControllerModuleId = PlantControllerIds.UpsPlc,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 72,
             JitterLatencyMs = 12,
@@ -962,7 +962,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "UPS-001-SOC",
+            Key = PlantSensorIds.UpsSoc,
             HostEntityId = "UPS-001",
             Category = "Electrical",
             DisplayName = "Station UPS Battery Charge Sensor",
@@ -974,7 +974,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "UPS-001 DC Battery Bank State-of-Charge Monitor (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ups",
-            ControllerModuleId = "UPS-001-PLC",
+            ControllerModuleId = PlantControllerIds.UpsPlc,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 74,
             JitterLatencyMs = 12,
@@ -985,7 +985,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "UPS-001-CHG-A",
+            Key = PlantSensorIds.UpsChgA,
             HostEntityId = "UPS-001",
             Category = "Electrical",
             DisplayName = "Station UPS Charger Current Sensor",
@@ -996,7 +996,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "UPS-001 Rectifier Float-Charge Shunt (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ups",
-            ControllerModuleId = "UPS-001-PLC",
+            ControllerModuleId = PlantControllerIds.UpsPlc,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 76,
             JitterLatencyMs = 12,
@@ -1013,7 +1013,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "UPS-001-INV-T",
+            Key = PlantSensorIds.UpsInvT,
             HostEntityId = "UPS-001",
             Category = "Electrical",
             DisplayName = "Station UPS Inverter Temperature RTD",
@@ -1024,7 +1024,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "UPS-001 Dual-Conversion Inverter Heatsink RTD (~10-11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ups",
-            ControllerModuleId = "UPS-001-PLC",
+            ControllerModuleId = PlantControllerIds.UpsPlc,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 78,
             JitterLatencyMs = 12,
@@ -1039,7 +1039,7 @@ public static class PlantAndBessSensorDescriptors
         // --- AUTOMATIC TRANSFER SWITCH (ATS-001, BL-133) ---
         new()
         {
-            Key = "ATS-001-BUS-V",
+            Key = PlantSensorIds.AtsBusV,
             HostEntityId = "ATS-001",
             Category = "Electrical",
             DisplayName = "ATS Output Bus Voltage Sensor",
@@ -1051,7 +1051,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "ATS-001 Station Auxiliary Output Bus Voltmeter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ats",
-            ControllerModuleId = "ATS-001-PLC",
+            ControllerModuleId = PlantControllerIds.AtsPlc,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 68,
             JitterLatencyMs = 10,
@@ -1065,7 +1065,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "ATS-001-STATE",
+            Key = PlantSensorIds.AtsState,
             HostEntityId = "ATS-001",
             Category = "Electrical",
             DisplayName = "ATS Active Source Contact",
@@ -1078,7 +1078,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "ATS-001 Transfer Switch Auxiliary Contact Position (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-ats",
-            ControllerModuleId = "ATS-001-PLC",
+            ControllerModuleId = PlantControllerIds.AtsPlc,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 66,
             JitterLatencyMs = 10,
@@ -1112,7 +1112,7 @@ public static class PlantAndBessSensorDescriptors
         // --- BACKUP DIESEL GENERATOR (GEN-001) ---
         new()
         {
-            Key = "GEN-001-OUT-V",
+            Key = PlantSensorIds.GenOutV,
             HostEntityId = "GEN-001",
             Category = "Electrical",
             DisplayName = "Backup Diesel Output Voltage Sensor",
@@ -1124,7 +1124,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "GEN-001 480 V AC Alternator Output Voltmeter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 770,
             JitterLatencyMs = 80,
@@ -1137,7 +1137,7 @@ public static class PlantAndBessSensorDescriptors
         },
         new()
         {
-            Key = "GEN-001-AUX-DSL",
+            Key = PlantSensorIds.GenAuxDsl,
             HostEntityId = "GEN-001",
             Category = "Grid / BESS",
             DisplayName = "Black-Start Diesel Fuel Level Sensor",
@@ -1148,7 +1148,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Standby Generator Ultrasonic Fuel Tank Level Probe (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 920,
             JitterLatencyMs = 110,
@@ -1173,7 +1173,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-DSL-TEMP",
+            Key = PlantSensorIds.GenDslTemp,
             HostEntityId = "GEN-001",
             Category = "Grid / BESS",
             DisplayName = "Backup Diesel Coolant Temperature RTD",
@@ -1184,7 +1184,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Backup Diesel Engine Jacket Coolant RTD (~10 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 840,
             JitterLatencyMs = 95,
@@ -1195,7 +1195,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-DSL-OILP",
+            Key = PlantSensorIds.GenDslOilP,
             HostEntityId = "GEN-001",
             Category = "Grid / BESS",
             DisplayName = "Backup Diesel Oil Pressure Sensor",
@@ -1206,7 +1206,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Backup Diesel Lube Oil Gallery Pressure Transducer (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 820,
             JitterLatencyMs = 90,
@@ -1229,7 +1229,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-DSL-RUN",
+            Key = PlantSensorIds.GenDslRun,
             HostEntityId = "GEN-001",
             Category = "Grid / BESS",
             DisplayName = "Backup Diesel Run Status Contact",
@@ -1242,7 +1242,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Backup Diesel Auxiliary Run Contact (1 = Running, 0 = Off) (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 780,
             JitterLatencyMs = 80,
@@ -1260,7 +1260,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-DSL-HRS",
+            Key = PlantSensorIds.GenDslHrs,
             HostEntityId = "GEN-001",
             Category = "Grid / BESS",
             DisplayName = "Backup Diesel Runtime Counter",
@@ -1272,7 +1272,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Backup Diesel Engine Cumulative Hour Meter (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 960,
             JitterLatencyMs = 100,
@@ -1288,7 +1288,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-PWR-KW",
+            Key = PlantSensorIds.GenPwrKw,
             HostEntityId = "GEN-001",
             Category = "Electrical",
             DisplayName = "Backup Diesel Power Output Meter",
@@ -1299,7 +1299,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Generator Output Wattmeter Transducer (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 790,
             JitterLatencyMs = 85,
@@ -1321,7 +1321,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-STAT-TEMP",
+            Key = PlantSensorIds.GenStatTemp,
             HostEntityId = "GEN-001",
             Category = "Electrical",
             DisplayName = "Backup Diesel Stator Winding Temperature RTD",
@@ -1332,7 +1332,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Alternator Stator Slot Pt100 RTD (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 830,
             JitterLatencyMs = 90,
@@ -1343,7 +1343,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-PAD-VIB",
+            Key = PlantSensorIds.GenPadVib,
             HostEntityId = "GEN-001",
             Category = "Mechanical",
             DisplayName = "Backup Diesel Pad Vibration Sensor",
@@ -1355,7 +1355,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Generator Skid Triaxial Piezo Accelerometer (~6 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 810,
             JitterLatencyMs = 90,
@@ -1377,7 +1377,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-OIL-TEMP",
+            Key = PlantSensorIds.GenOilTemp,
             HostEntityId = "GEN-001",
             Category = "Mechanical",
             DisplayName = "Backup Diesel Lubricating Oil Temperature RTD",
@@ -1388,7 +1388,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Crankcase Lube-Oil Immersion RTD (~9 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 835,
             JitterLatencyMs = 90,
@@ -1399,7 +1399,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-FUEL-FLOW",
+            Key = PlantSensorIds.GenFuelFlow,
             HostEntityId = "GEN-001",
             Category = "Grid / BESS",
             DisplayName = "Backup Diesel Fuel Flow Sensor",
@@ -1410,7 +1410,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Fuel Supply Positive-Displacement Flowmeter (~8-9 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 850,
             JitterLatencyMs = 95,
@@ -1432,7 +1432,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "GEN-001-ENG-RPM",
+            Key = PlantSensorIds.GenEngRpm,
             HostEntityId = "GEN-001",
             Category = "Mechanical",
             DisplayName = "Backup Diesel Engine Speed Tachometer",
@@ -1444,7 +1444,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Flywheel Magnetic Pickup Speed Sensor (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 775,
             JitterLatencyMs = 80,
@@ -1464,7 +1464,7 @@ public static class PlantAndBessSensorDescriptors
         // (idle decay stays silent unless the operator configures a custom USR-* threshold or tests GEN-001).
         new()
         {
-            Key = "GEN-001-BATT-V",
+            Key = PlantSensorIds.GenBattV,
             HostEntityId = "GEN-001",
             Category = "Electrical",
             DisplayName = "Backup Diesel Starting Battery Voltage Sensor",
@@ -1475,7 +1475,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "24 V Lead-Acid Starting Battery Bus Voltmeter (~11 mo service life; no OEM low-voltage alarm)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "diesel-gen",
-            ControllerModuleId = "GEN-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.GenRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 860,
             JitterLatencyMs = 90,
@@ -1497,7 +1497,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-PTP-CLK",
+            Key = PlantSensorIds.SubPtpClk,
             HostEntityId = "SUB-001",
             Category = "Grid / BESS",
             DisplayName = "Substation GPS PTP Time Offset Monitor",
@@ -1508,7 +1508,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "IEEE 1588 PTP Grandmaster Synchrophasor Offset Monitor (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "station-aux",
-            ControllerModuleId = "SUB-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.SubRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 640,
             JitterLatencyMs = 85,
@@ -1527,7 +1527,7 @@ public static class PlantAndBessSensorDescriptors
         // --- HV SWITCHYARD & BESS PHYSICAL SECURITY CONTACTS, THERMAL/MOTION CAMERAS & LATERAL OT-IDS ---
         new()
         {
-            Key = "SUB-001-DOOR-PACS",
+            Key = PlantSensorIds.SubDoorPacs,
             HostEntityId = "SUB-001",
             Category = "Security",
             DisplayName = "Substation Control House Door Contact",
@@ -1539,7 +1539,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Control-House Entry Door Magnetic Contact (Central Ridge, 650m, 620m) (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "substation-security",
-            ControllerModuleId = "SUB-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.SubRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 145,
             JitterLatencyMs = 25,
@@ -1554,7 +1554,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-THRM-CAM",
+            Key = PlantSensorIds.SubThrmCam,
             HostEntityId = "SUB-001",
             Category = "Safety",
             DisplayName = "HV Switchyard Radiometric Thermal Probe",
@@ -1565,7 +1565,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Radiometric Exterior Thermal Hotspot Camera (Central Ridge, 650m, 620m)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "substation-security",
-            ControllerModuleId = "SUB-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.SubRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 420,
             JitterLatencyMs = 65,
@@ -1591,7 +1591,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-MOT-CAM",
+            Key = PlantSensorIds.SubMotCam,
             HostEntityId = "SUB-001",
             Category = "Security",
             DisplayName = "HV Switchyard Perimeter Motion Detector",
@@ -1603,7 +1603,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Optical Perimeter Intrusion Motion Detector (Central Ridge, 650m, 620m)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "substation-security",
-            ControllerModuleId = "SUB-001-RTU-AUX",
+            ControllerModuleId = PlantControllerIds.SubRtuAux,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 380,
             JitterLatencyMs = 55,
@@ -1618,7 +1618,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-CAB-TMPR",
+            Key = PlantSensorIds.BesCabTmpr,
             HostEntityId = "BES-001",
             Category = "Security",
             DisplayName = "BESS Enclosure Door Tamper Switch",
@@ -1630,7 +1630,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Container Door Tamper Microswitch (Central-East, 820m, 620m) (~10 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "bess-security",
-            ControllerModuleId = "BES-001-RTU-SAFE",
+            ControllerModuleId = PlantControllerIds.BesRtuSafe,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 165,
             JitterLatencyMs = 28,
@@ -1645,7 +1645,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-THRM-CAM",
+            Key = PlantSensorIds.BesThrmCam,
             HostEntityId = "BES-001",
             Category = "Safety",
             DisplayName = "BESS Yard Radiometric Thermal Probe",
@@ -1656,7 +1656,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Radiometric Exterior BESS Thermal Hotspot Camera (Central-East, 820m, 620m)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "bess-security",
-            ControllerModuleId = "BES-001-RTU-SAFE",
+            ControllerModuleId = PlantControllerIds.BesRtuSafe,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 440,
             JitterLatencyMs = 70,
@@ -1682,7 +1682,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-MOT-CAM",
+            Key = PlantSensorIds.BesMotCam,
             HostEntityId = "BES-001",
             Category = "Security",
             DisplayName = "BESS Yard Perimeter Motion Detector",
@@ -1694,7 +1694,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Optical Perimeter Intrusion Motion Detector (Central-East, 820m, 620m)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "bess-security",
-            ControllerModuleId = "BES-001-RTU-SAFE",
+            ControllerModuleId = PlantControllerIds.BesRtuSafe,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 400,
             JitterLatencyMs = 60,
@@ -1709,7 +1709,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "SUB-001-OT-IDS",
+            Key = PlantSensorIds.SubOtIds,
             HostEntityId = "SUB-001",
             Category = "Security",
             DisplayName = "Substation OT-IDS Network Monitor",
@@ -1721,7 +1721,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Passive Lateral Modbus/IEC-61850 Intrusion Sensor (Central Ridge, 650m, 620m)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "ot-cybersecurity",
-            ControllerModuleId = "SUB-001-IDS-GW",
+            ControllerModuleId = PlantControllerIds.SubIdsGw,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 95,
             JitterLatencyMs = 18,
@@ -1736,7 +1736,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "BES-001-OT-IDS",
+            Key = PlantSensorIds.BesOtIds,
             HostEntityId = "BES-001",
             Category = "Security",
             DisplayName = "BESS VLAN Lateral OT-IDS Monitor",
@@ -1748,7 +1748,7 @@ public static class PlantAndBessSensorDescriptors
             StrainDescription = "Passive Lateral BMS/PCS VLAN Intrusion Sensor (Central-East, 820m, 620m)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "ot-cybersecurity",
-            ControllerModuleId = "SUB-001-IDS-GW",
+            ControllerModuleId = PlantControllerIds.SubIdsGw,
             OwnerEngine = EngineId.PLANT_BESS_GRID,
             BaseLatencyMs = 98,
             JitterLatencyMs = 18,
@@ -1769,7 +1769,7 @@ public static class PlantAndBessSensorDescriptors
     [
         new()
         {
-            Key = "VOLT",
+            Key = BessRackSensorSuffix.Volt,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1782,7 +1782,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",
             DisplayUnitSuffix = " V DC",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-VOLT",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.Volt}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Voltage Sensor",
@@ -1792,7 +1792,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "TEMP",
+            Key = BessRackSensorSuffix.Temp,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1805,7 +1805,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-TEMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.Temp}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Temperature RTD",
@@ -1815,7 +1815,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "STORED",
+            Key = BessRackSensorSuffix.Stored,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1828,7 +1828,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "N0",
             DisplayUnitSuffix = " kWh",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-STORED",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.Stored}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Stored Energy Monitor",
@@ -1841,7 +1841,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "CAP",
+            Key = BessRackSensorSuffix.Cap,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1853,7 +1853,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "N0",
             DisplayUnitSuffix = " kWh",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CAP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.Cap}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Usable Capacity Monitor",
@@ -1870,7 +1870,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "CHG-A",
+            Key = BessRackSensorSuffix.ChgA,
             Category = "Electrical",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1882,7 +1882,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",
             DisplayUnitSuffix = " A",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CHG-A",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.ChgA}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Charge Current Sensor",
@@ -1896,7 +1896,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "DIS-A",
+            Key = BessRackSensorSuffix.DisA,
             Category = "Electrical",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1908,7 +1908,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",
             DisplayUnitSuffix = " A",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-DIS-A",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.DisA}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Discharge Current Sensor",
@@ -1922,7 +1922,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "INV-TMP",
+            Key = BessRackSensorSuffix.InvTmp,
             Category = "Electrical",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1935,7 +1935,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-INV-TMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.InvTmp}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} DC/AC Converter RTD",
@@ -1945,7 +1945,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "CHGR-TMP",
+            Key = BessRackSensorSuffix.ChgrTmp,
             Category = "Electrical",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1958,7 +1958,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CHGR-TMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.ChgrTmp}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} AC/DC Charge Controller RTD",
@@ -1968,7 +1968,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "CELL-HLTH",
+            Key = BessRackSensorSuffix.CellHlth,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -1980,7 +1980,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",
             DisplayUnitSuffix = "%",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CELL-HLTH",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.CellHlth}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Cell Health Monitor",
@@ -2008,7 +2008,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "CELL-DV",
+            Key = BessRackSensorSuffix.CellDv,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -2020,7 +2020,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F1",
             DisplayUnitSuffix = " mV",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CELL-DV",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.CellDv}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Cell Voltage Spread Monitor",
@@ -2030,7 +2030,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "CYCLES",
+            Key = BessRackSensorSuffix.Cycles,
             Category = "Grid / BESS",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -2042,7 +2042,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             NumericFormat = "F0",
             DisplayUnitSuffix = " cycles",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CYCLES",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.Cycles}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Thermal Cycle Counter",
@@ -2052,7 +2052,7 @@ public static class PlantAndBessSensorDescriptors
 
         new()
         {
-            Key = "COOL-FLW",
+            Key = BessRackSensorSuffix.CoolFlw,
             Category = "Safety",
             ComponentKey = "bess-racks",
             OwnerEngine = EngineId.PLANT_BESS_GRID,
@@ -2064,7 +2064,7 @@ public static class PlantAndBessSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             NumericFormat = "F0",
             DisplayUnitSuffix = "%",
-            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-COOL-FLW",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-{BessRackSensorSuffix.CoolFlw}",
             ResolveHostEntityId = static (_, ctx) => ctx.RackId,
             ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
             ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Glycol Coolant Flow Sensor",
@@ -2101,7 +2101,7 @@ public static class PlantAndBessSensorDescriptors
         BessRackSensors.ToDictionary(static d => d.Key, static d => (SensorDescriptorBase)d, StringComparer.OrdinalIgnoreCase);
 
     private static readonly SensorDescriptor<PlantBessGridState, PlantSensorContext> PoiDlrDescriptor =
-        PlantSingletonSensors.Single(static d => d.Key == "SUB-001-POI-DLR");
+        PlantSingletonSensors.Single(static d => d.Key == PlantSensorIds.SubPoiDlr);
 
     public static bool TryGetBySensorId(string sensorId, out SensorDescriptorBase? descriptor)
     {
@@ -2131,11 +2131,11 @@ public static class PlantAndBessSensorDescriptors
         SensorDescriptor<PlantBessGridState, PlantSensorContext> descriptor,
         PlantSensorContext ctx)
     {
-        if (string.Equals(descriptor.Key, "SUB-001-POI-DLR", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(descriptor.Key, PlantSensorIds.SubPoiDlr, StringComparison.OrdinalIgnoreCase))
         {
             return ctx.IsSubstationBuilt && ctx.HasPoiDlr;
         }
-        if (string.Equals(descriptor.ControllerModuleId, "SUB-001-IDS-GW", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(descriptor.ControllerModuleId, PlantControllerIds.SubIdsGw, StringComparison.OrdinalIgnoreCase))
         {
             return string.Equals(descriptor.HostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
                 ? ctx.IsBessBuilt

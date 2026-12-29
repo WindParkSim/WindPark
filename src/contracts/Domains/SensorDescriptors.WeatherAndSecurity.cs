@@ -103,7 +103,7 @@ public static class WeatherAndSecuritySensorDescriptors
         // --- SITE-WIDE WEATHER & METEOROLOGICAL MONITORS (14 SINGLE-VALUE SENSORS) ---
         new()
         {
-            Key = "MET-001-ANEM-90",
+            Key = WeatherSensorIds.Met1Anem90,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Met Mast #1 Hub Wind Speed Anemometer",
@@ -116,7 +116,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Exposed 90m Ultrasonic Wind Speed Sensor (~50d short service life)",
             RecommendedServiceIntervalDays = 120,
             ComponentKey = "site-wind",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 860,
             JitterLatencyMs = 120,
@@ -131,7 +131,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-VANE-90",
+            Key = WeatherSensorIds.Met1Vane90,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Met Mast #1 Hub Wind Direction Vane",
@@ -145,7 +145,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Exposed 90m Potentiometric Wind Direction Vane (~85d service life)",
             RecommendedServiceIntervalDays = 120,
             ComponentKey = "site-wind",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 870,
             JitterLatencyMs = 120,
@@ -156,7 +156,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-ANEM-40",
+            Key = WeatherSensorIds.Met1Anem40,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Met Mast #1 Lower Wind Speed Anemometer",
@@ -169,7 +169,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Exposed 40m Lower Mast Anemometer (~65d service life)",
             RecommendedServiceIntervalDays = 120,
             ComponentKey = "site-wind",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 910,
             JitterLatencyMs = 125,
@@ -183,7 +183,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-002-LIDAR",
+            Key = WeatherSensorIds.Met2Lidar,
             HostEntityId = "MET-002",
             Category = "Weather",
             DisplayName = "Site LiDAR Mean Wind Speed Profiler",
@@ -196,7 +196,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Optical Doppler Mean Wind Speed Profiler (~7–8 mo service life)",
             RecommendedServiceIntervalDays = 120,
             ComponentKey = "site-wind",
-            ControllerModuleId = "MET-002-RTU",
+            ControllerModuleId = WeatherControllerIds.Met2Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 2_420,
             JitterLatencyMs = 380,
@@ -211,7 +211,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-002-GUST",
+            Key = WeatherSensorIds.Met2Gust,
             HostEntityId = "MET-002",
             Category = "Weather",
             DisplayName = "Site LiDAR Peak Wind Gust Sensor",
@@ -224,7 +224,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "High-Rate Optical Doppler Peak Gust Channel (~7–8 mo service life)",
             RecommendedServiceIntervalDays = 120,
             ComponentKey = "site-wind",
-            ControllerModuleId = "MET-002-RTU",
+            ControllerModuleId = WeatherControllerIds.Met2Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 2_450,
             JitterLatencyMs = 380,
@@ -235,7 +235,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-TEMP",
+            Key = WeatherSensorIds.Met1Temp,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Site Ambient Air Temperature Probe",
@@ -254,7 +254,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Aspirated Meteorological Platinum RTD (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 4_180,
             JitterLatencyMs = 540,
@@ -271,7 +271,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-SMOKE",
+            Key = WeatherSensorIds.Met1Smoke,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Met Mast Optical Smoke Sensor",
@@ -284,7 +284,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Aspirated Optical Smoke Particulate Scattering Sensor (~8 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 4_200,
             JitterLatencyMs = 520,
@@ -299,7 +299,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-DUST",
+            Key = WeatherSensorIds.Met1Dust,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Met Mast Airborne Dust Sensor",
@@ -312,7 +312,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Optical Airborne Particulate Dust Concentration Sensor (~7 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 4_210,
             JitterLatencyMs = 520,
@@ -327,7 +327,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-BARO",
+            Key = WeatherSensorIds.Met1Baro,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Site Barometric Pressure Sensor",
@@ -340,7 +340,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Silicon-Diaphragm Barometric Pressure Transducer (~10–11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 4_220,
             JitterLatencyMs = 520,
@@ -351,7 +351,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-HUMID",
+            Key = WeatherSensorIds.Met1Humid,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Site Relative Humidity Hygrometer",
@@ -364,7 +364,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Aspirated Capacitive Relative Humidity Hygrometer (~8 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 4_260,
             JitterLatencyMs = 520,
@@ -375,7 +375,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-DENS",
+            Key = WeatherSensorIds.Met1Dens,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Site Air Density Transmitter",
@@ -388,7 +388,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Met-Tower Air Density Telemetry Channel (~10 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 4_300,
             JitterLatencyMs = 520,
@@ -399,7 +399,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-AVIAN-RDR",
+            Key = WeatherSensorIds.Met1AvianRdr,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Avian Surveillance Radar",
@@ -412,7 +412,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "X-Band Vertical & Horizontal Avian Migration Radar (~8 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 2_850,
             JitterLatencyMs = 320,
@@ -437,7 +437,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-BAT-DET",
+            Key = WeatherSensorIds.Met1BatDet,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Ultrasonic Acoustic Bat Detector",
@@ -450,7 +450,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Nacelle-Height Ultrasonic Echolocation Microphone Array (~7 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 3_120,
             JitterLatencyMs = 360,
@@ -475,7 +475,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-002-ICE",
+            Key = WeatherSensorIds.Met2Ice,
             HostEntityId = "MET-002",
             Category = "Weather",
             DisplayName = "Ultrasonic Rime-Ice Detector",
@@ -488,7 +488,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Heated Exposed Vibrating Probe (~5 mo service life)",
             RecommendedServiceIntervalDays = 120,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-002-RTU",
+            ControllerModuleId = WeatherControllerIds.Met2Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 5_750,
             JitterLatencyMs = 650,
@@ -502,7 +502,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "MET-001-RAIN",
+            Key = WeatherSensorIds.Met1Rain,
             HostEntityId = "MET-001",
             Category = "Weather",
             DisplayName = "Site Precipitation Rain Gauge",
@@ -515,7 +515,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Mechanical Tipping-Bucket Collector (~8 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
-            ControllerModuleId = "MET-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Met1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 12_400,
             JitterLatencyMs = 1_200,
@@ -532,7 +532,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "CLV-001-FLOOD",
+            Key = WeatherSensorIds.Clv1Flood,
             HostEntityId = "CLV-001",
             Category = "Weather",
             DisplayName = "South Culvert Flood Water Depth Sensor",
@@ -545,7 +545,7 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Culvert Water-Depth Ultrasonic Level Sensor (~6 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-roads",
-            ControllerModuleId = "CLV-001-RTU",
+            ControllerModuleId = WeatherControllerIds.Clv1Rtu,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 14_850,
             JitterLatencyMs = 1_450,
@@ -566,7 +566,7 @@ public static class WeatherAndSecuritySensorDescriptors
         // --- SITE-WIDE PERIMETER SECURITY (12 SINGLE-CONTACT SENSORS) ---
         new()
         {
-            Key = "FNC-001-PIDS",
+            Key = WeatherSensorIds.Fnc1Pids,
             HostEntityId = "FNC-001",
             Category = "Security",
             DisplayName = "West Fence Fiber-Optic PIDS Sensor",
@@ -578,12 +578,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Fence-Mounted Fiber Vibration PIDS (West Boundary, -280m, 560m) (~8 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "perimeter-pids",
-            ControllerModuleId = "FNC-001-PIDS-PNL",
+            ControllerModuleId = WeatherControllerIds.Fnc1PidsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 1_450,
             JitterLatencyMs = 210,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "FNC-001-PIDS", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "FNC-001-PIDS", bypassWhenOffshore: true, "West Boundary"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Fnc1Pids, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc1Pids, bypassWhenOffshore: true, "West Boundary"),
             OemAlerts =
             [
                 new("SEC-201", AlarmSeverity.WARNING, "Motion / Fence Vib", "West perimeter fence PIDS vibration or wildlife/wind motion alert"),
@@ -593,7 +593,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "FNC-001-RADAR",
+            Key = WeatherSensorIds.Fnc1Radar,
             HostEntityId = "FNC-001",
             Category = "Security",
             DisplayName = "West Perimeter Surveillance Radar",
@@ -605,12 +605,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Terrain-Penetrating Perimeter Doppler Radar (West Boundary, -280m, 560m) (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "perimeter-pids",
-            ControllerModuleId = "FNC-001-PIDS-PNL",
+            ControllerModuleId = WeatherControllerIds.Fnc1PidsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 1_120,
             JitterLatencyMs = 165,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "FNC-001-RADAR", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "FNC-001-RADAR", bypassWhenOffshore: true, "West Ridge Radar"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Fnc1Radar, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc1Radar, bypassWhenOffshore: true, "West Ridge Radar"),
             OemAlerts =
             [
                 new("SEC-213", AlarmSeverity.WARNING, "Radar Track", "West perimeter surveillance radar detected moving track in obscured terrain"),
@@ -620,7 +620,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "FNC-001-SEISMIC",
+            Key = WeatherSensorIds.Fnc1Seismic,
             HostEntityId = "FNC-001",
             Category = "Security",
             DisplayName = "West Fence Buried Seismic Array",
@@ -632,12 +632,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Buried 0.6m Geophone Tunneling Detector (West Boundary, -280m, 560m) (~10–11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "perimeter-pids",
-            ControllerModuleId = "FNC-001-PIDS-PNL",
+            ControllerModuleId = WeatherControllerIds.Fnc1PidsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 1_850,
             JitterLatencyMs = 240,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "FNC-001-SEISMIC", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "FNC-001-SEISMIC", bypassWhenOffshore: true, "West Tunneling Array"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Fnc1Seismic, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc1Seismic, bypassWhenOffshore: true, "West Tunneling Array"),
             OemAlerts =
             [
                 new("SEC-215", AlarmSeverity.WARNING, "Ground Vib", "West fence buried seismic array detected footsteps or digging vibration"),
@@ -647,7 +647,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "FNC-002-PIDS",
+            Key = WeatherSensorIds.Fnc2Pids,
             HostEntityId = "FNC-002",
             Category = "Security",
             DisplayName = "East Fence Fiber-Optic PIDS Sensor",
@@ -659,12 +659,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Fence-Mounted Fiber Vibration PIDS (East Boundary, 1640m, 600m) (~8 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "perimeter-pids",
-            ControllerModuleId = "FNC-002-PIDS-PNL",
+            ControllerModuleId = WeatherControllerIds.Fnc2PidsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 1_520,
             JitterLatencyMs = 220,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "FNC-002-PIDS", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "FNC-002-PIDS", bypassWhenOffshore: true, "East Boundary"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Fnc2Pids, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc2Pids, bypassWhenOffshore: true, "East Boundary"),
             OemAlerts =
             [
                 new("SEC-202", AlarmSeverity.WARNING, "Motion / Fence Vib", "East perimeter fence PIDS vibration or wildlife/wind motion alert"),
@@ -674,7 +674,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "FNC-002-RADAR",
+            Key = WeatherSensorIds.Fnc2Radar,
             HostEntityId = "FNC-002",
             Category = "Security",
             DisplayName = "East Perimeter Surveillance Radar",
@@ -686,12 +686,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Terrain-Penetrating Perimeter Doppler Radar (East Boundary, 1640m, 600m) (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "perimeter-pids",
-            ControllerModuleId = "FNC-002-PIDS-PNL",
+            ControllerModuleId = WeatherControllerIds.Fnc2PidsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 1_180,
             JitterLatencyMs = 170,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "FNC-002-RADAR", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "FNC-002-RADAR", bypassWhenOffshore: true, "East Treeline Radar"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Fnc2Radar, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc2Radar, bypassWhenOffshore: true, "East Treeline Radar"),
             OemAlerts =
             [
                 new("SEC-214", AlarmSeverity.WARNING, "Radar Track", "East perimeter surveillance radar detected moving track in obscured terrain"),
@@ -701,7 +701,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "FNC-002-SEISMIC",
+            Key = WeatherSensorIds.Fnc2Seismic,
             HostEntityId = "FNC-002",
             Category = "Security",
             DisplayName = "East Fence Buried Seismic Array",
@@ -713,12 +713,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Buried 0.6m Geophone Tunneling Detector (East Boundary, 1640m, 600m) (~10–11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "perimeter-pids",
-            ControllerModuleId = "FNC-002-PIDS-PNL",
+            ControllerModuleId = WeatherControllerIds.Fnc2PidsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 1_910,
             JitterLatencyMs = 250,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "FNC-002-SEISMIC", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "FNC-002-SEISMIC", bypassWhenOffshore: true, "East Tunneling Array"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Fnc2Seismic, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc2Seismic, bypassWhenOffshore: true, "East Tunneling Array"),
             OemAlerts =
             [
                 new("SEC-216", AlarmSeverity.WARNING, "Ground Vib", "East fence buried seismic array detected footsteps or digging vibration"),
@@ -728,7 +728,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "GAT-001-PACS",
+            Key = WeatherSensorIds.Gat1Pacs,
             HostEntityId = "GAT-001",
             Category = "Security",
             DisplayName = "South Entry Gate Position Contact",
@@ -740,12 +740,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Main Entry Gate Magnetic Position Contact (South Boundary, 520m, -340m) (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-gates",
-            ControllerModuleId = "GAT-001-PACS-PNL",
+            ControllerModuleId = WeatherControllerIds.Gat1PacsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 310,
             JitterLatencyMs = 55,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "GAT-001-PACS", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "GAT-001-PACS", bypassWhenOffshore: true, "South Gate"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Gat1Pacs, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Gat1Pacs, bypassWhenOffshore: true, "South Gate"),
             OemAlerts =
             [
                 new("SEC-203", AlarmSeverity.WARNING, "Badge / Gate Held", "South entry gate badge denied, held open, or protest gathering detected"),
@@ -755,7 +755,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "GAT-002-PACS",
+            Key = WeatherSensorIds.Gat2Pacs,
             HostEntityId = "GAT-002",
             Category = "Security",
             DisplayName = "North Service Gate Position Contact",
@@ -767,12 +767,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "North Utility Gate Magnetic Position Contact (North Boundary, 620m, 1480m) (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-gates",
-            ControllerModuleId = "GAT-001-PACS-PNL",
+            ControllerModuleId = WeatherControllerIds.Gat1PacsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 340,
             JitterLatencyMs = 60,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "GAT-002-PACS", bypassWhenOffshore: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "GAT-002-PACS", bypassWhenOffshore: true, "North Gate"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Gat2Pacs, bypassWhenOffshore: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Gat2Pacs, bypassWhenOffshore: true, "North Gate"),
             OemAlerts =
             [
                 new("SEC-204", AlarmSeverity.WARNING, "Badge / Gate Held", "North service gate badge denied or gate contact held open"),
@@ -782,7 +782,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "ADM-001-PACS",
+            Key = WeatherSensorIds.Adm1Pacs,
             HostEntityId = "ADM-001",
             Category = "Security",
             DisplayName = "Admin HQ Main Door Position Contact",
@@ -794,12 +794,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Exterior Main Door Balanced Magnetic Contact (South-Central, 520m, -180m) (~11 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "admin-security",
-            ControllerModuleId = "ADM-001-PACS-PNL",
+            ControllerModuleId = WeatherControllerIds.Adm1PacsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 140,
             JitterLatencyMs = 24,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "ADM-001-PACS", bypassWhenOffshore: false),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "ADM-001-PACS", bypassWhenOffshore: false, "Admin HQ Door"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Adm1Pacs, bypassWhenOffshore: false),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1Pacs, bypassWhenOffshore: false, "Admin HQ Door"),
             OemAlerts =
             [
                 new("SEC-205", AlarmSeverity.WARNING, "Door Held / Motion", "Admin HQ door held open or after-hours interior motion detected"),
@@ -809,7 +809,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "ADM-001-BIOM",
+            Key = WeatherSensorIds.Adm1Biom,
             HostEntityId = "ADM-001",
             Category = "Security",
             DisplayName = "Admin HQ Biometric Access Contact",
@@ -821,12 +821,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Hardened Biometric Entry Reader (Blocks ~95% Unauthorized Entry While Online, 520m, -180m)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "admin-security",
-            ControllerModuleId = "ADM-001-PACS-PNL",
+            ControllerModuleId = WeatherControllerIds.Adm1PacsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 110,
             JitterLatencyMs = 18,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "ADM-001-BIOM", bypassWhenOffshore: false),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "ADM-001-BIOM", bypassWhenOffshore: false, "Admin Biometric Reader"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Adm1Biom, bypassWhenOffshore: false),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1Biom, bypassWhenOffshore: false, "Admin Biometric Reader"),
             OemAlerts =
             [
                 new("SEC-217", AlarmSeverity.WARNING, "Auth Rejected", "Admin HQ biometric access reader rejected unauthorized entry attempt"),
@@ -836,7 +836,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "ADM-001-GLASS",
+            Key = WeatherSensorIds.Adm1Glass,
             HostEntityId = "ADM-001",
             Category = "Security",
             DisplayName = "Admin HQ Acoustic Glass-Break Array",
@@ -848,12 +848,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Perimeter Glazing Acoustic Shatter Sensor (South-Central, 520m, -180m) (~12 mo service life)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "admin-security",
-            ControllerModuleId = "ADM-001-PACS-PNL",
+            ControllerModuleId = WeatherControllerIds.Adm1PacsPnl,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 125,
             JitterLatencyMs = 20,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "ADM-001-GLASS", bypassWhenOffshore: false),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "ADM-001-GLASS", bypassWhenOffshore: false, "Admin Glass Array"),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Adm1Glass, bypassWhenOffshore: false),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1Glass, bypassWhenOffshore: false, "Admin Glass Array"),
             OemAlerts =
             [
                 new("SEC-418", AlarmSeverity.CRITICAL, "Glass Break", "Admin HQ acoustic glass-break detector triggered. Window breach detected.")
@@ -862,7 +862,7 @@ public static class WeatherAndSecuritySensorDescriptors
 
         new()
         {
-            Key = "ADM-001-OT-IDS",
+            Key = WeatherSensorIds.Adm1OtIds,
             HostEntityId = "ADM-001",
             Category = "Security",
             DisplayName = "Admin SCADA Core Lateral OT-IDS Probe",
@@ -874,12 +874,12 @@ public static class WeatherAndSecuritySensorDescriptors
             StrainDescription = "Passive Deep-Packet OT Network Intrusion Probe (SCADA Core Switch, 520m, -180m)",
             RecommendedServiceIntervalDays = 365,
             ComponentKey = "ot-cybersecurity",
-            ControllerModuleId = "ADM-001-IDS-GW",
+            ControllerModuleId = WeatherControllerIds.Adm1IdsGw,
             OwnerEngine = EngineId.WEATHER_SITE,
             BaseLatencyMs = 85,
             JitterLatencyMs = 15,
-            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, "ADM-001-OT-IDS", bypassWhenOffshore: false, defaultSecure: true),
-            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, "ADM-001-OT-IDS", bypassWhenOffshore: false, "SCADA OT-IDS TAP", defaultSecure: true),
+            ReadValue = static (_, ctx) => ReadSecurityNumeric(ctx, WeatherSensorIds.Adm1OtIds, bypassWhenOffshore: false, defaultSecure: true),
+            EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1OtIds, bypassWhenOffshore: false, "SCADA OT-IDS TAP", defaultSecure: true),
             OemAlerts =
             [
                 new("CYB-201", AlarmSeverity.WARNING, "Lateral Scan", "Admin SCADA OT-IDS detected anomalous lateral network scan from field OT device"),

@@ -19,10 +19,11 @@ public sealed record SensorOemAlertDefinition(
 /// </summary>
 public static class SensorOemAlertCatalog
 {
-    public static string NormalizeSensorId(string sensorId) =>
-        string.Equals(sensorId, "MET-001-ANEM-90", StringComparison.OrdinalIgnoreCase)
-            ? "MET-001-ANEM-90"
-            : sensorId.Trim();
+    /// <summary>
+    /// Trims a sensor ID for dictionary lookups. Any future ID renames belong strictly
+    /// in <c>SaveGameMigrator</c>, never as dual runtime aliases.
+    /// </summary>
+    public static string NormalizeSensorId(string sensorId) => sensorId.Trim();
 
     public static string BuildMonitorKey(string sensorId, string alarmCode) =>
         $"{NormalizeSensorId(sensorId).ToUpperInvariant()}::{alarmCode.Trim().ToUpperInvariant()}";

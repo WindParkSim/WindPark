@@ -89,21 +89,24 @@ public sealed partial class OtControllerAndSensorIdHygieneTests
         var staticSensorIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var dynamicSensorSuffixes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string path in Directory.GetFiles(domainsDir, "Sensor*.cs"))
+        foreach (var d in PlantAndBessSensorDescriptors.PlantSingletonSensors)
         {
-            string text = File.ReadAllText(path);
-            foreach (Match m in StaticSensorIdRegex().Matches(text))
-            {
-                staticSensorIds.Add(m.Groups[1].Value);
-            }
-            foreach (Match m in DynamicSensorSuffixRegex().Matches(text))
-            {
-                string suf = m.Groups[1].Success
-                    ? m.Groups[1].Value
-                    : (m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value);
-                dynamicSensorSuffixes.Add(suf);
-            }
+            staticSensorIds.Add(d.Key);
         }
+        foreach (var d in WeatherAndSecuritySensorDescriptors.All)
+        {
+            staticSensorIds.Add(d.Key);
+        }
+        foreach (var d in TurbineSensorDescriptors.All)
+        {
+            dynamicSensorSuffixes.Add(d.Key);
+        }
+        foreach (var d in PlantAndBessSensorDescriptors.BessRackSensors)
+        {
+            dynamicSensorSuffixes.Add(d.Key);
+        }
+
+        _ = domainsDir;
 
         foreach (string path in Directory.GetFiles(enginesDir, "*.cs", SearchOption.AllDirectories))
         {
