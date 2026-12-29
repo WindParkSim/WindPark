@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `127` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `128` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -14,7 +14,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 - **Wind, Weather & Event/Wrench Parity:** `BL-136` (Wind Dynamics Subsystem, Boundary Transitions & Weather/Chaos Refactor) → `BL-088` (Full Event & Wrench Catalog Parity Audit) · `BL-162` (Spinner LiDAR Retrofit) · `BL-163` (Heated Ultrasonic Anemometer).
 - **Turbine Cooling & Bearings (Slotting Into `BL-138` Console Placeholders):** `BL-137` (Multi-Loop Turbine Cooling & Model-Authentic CoolerTops, `Cooling & Thermal` tab) · `BL-114` (Turbine Bearing Components & Health Tracking, `Drivetrain & Bearings` tab).
 - **Workforce, Burnout & Economy:** `BL-110` (Crew Experience & Recruitment, including deferred `BL-111` botched-caliper drag hook) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` ↔ `BL-108` (Economy/Contracts).
-- **Simulation Timing, Pause & HV Switching:** `BL-151` (Independent Per-Command Actuation & Timing Service) ↔ `BL-147` (Pause Barrier for Multi-Tick Sequences) ↔ `BL-107` (`Backburner`: HV Breaker Actuation Timing & Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-155` (Dynamic ATS Aux Load).
+- **Simulation Timing, Pause & HV Switching:** `BL-147` (Pause/Resume Interval Preservation & Epoch Guard) · `BL-151` (`Backburner`: Optional 1X Pacing & Scan-Cycle Feedback Exploration) ↔ `BL-107` (`Backburner`: HV Breaker Actuation Timing & Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-155` (Dynamic ATS Aux Load).
 - **SCADA Telemetry, Consoles & Mimics:** `BL-159` (Status Message Prioritization Review) · `BL-158` (Tag-Driven Mimic & One-Line Alignment) · `BL-156` (Format A Sensor Display Names) · `BL-099` (Custom Operator Dashboards) · `BL-153` (Tier-3 OT Controller Console) · `BL-121` (Plant Mimic Breakers) · `BL-166` (TurbineDetailWindow Position & Status Readout, In-progress) → `BL-160` (Plant Policies & Acoustic Harmonization) → `BL-161` (Fleet Control Groups & Policies Scheduler).
 - **Copy, Tooltips, Playtesting & Help Parity:** `BL-150` (Player-Facing Copy Audit) · `BL-090` (Tooltip Revisit) · `BL-144` (Automated Playtester Script) · `BL-083` (`HOLD`: Help Hub — maintain XAML `x:Name` & `UiWalkthroughCatalog` parity).
 
@@ -26,7 +26,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (15)
+## 📋 Planned (13)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -35,8 +35,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-161`](docs/backlog/BL-161.md) | 🔵 Medium | High | **Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override (Supersedes BL-146)** | Deps: `BL-160`, `BL-166` ✅ |
 | [`BL-160`](docs/backlog/BL-160.md) | 🔵 Medium | Medium | **Dedicated Plant Policies Console, Economic Curtailment Retirement & Acoustic/Local-Mode Harmonization** | Deps: `BL-166` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
-| [`BL-151`](docs/backlog/BL-151.md) | 🔵 Medium | High | **Independent Per-Command SCADA Actuation Counters & Sub-Tick Timing Architecture** | — |
-| [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Medium | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** | Deps: `BL-151` |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
@@ -48,7 +46,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## ⏳ Backburner (8)
+## ⏳ Backburner (9)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -56,6 +54,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-165`](docs/backlog/BL-165.md) | ⚪ Low | High | **Blade Management System Exploration (Glass vs. Carbon-Fiber Composite Spars, Structural Health & Lifecycle)** | — |
 | [`BL-164`](docs/backlog/BL-164.md) | ⚪ Low | High | **Authentic Type 1 / Type 2 Legacy Turbine Archetype (Active Stall, Capacitor Banks & Grid-Trip Sensitivity)** | — |
 | [`BL-154`](docs/backlog/BL-154.md) | ⚪ Low | High | **New Mexico SunZia Mega-Scale Map (916 Turbines, Multi-Switchyard Architecture & Mega-Scale Operations) [Very High Effort]** | ⛔ **HOLD** |
+| [`BL-151`](docs/backlog/BL-151.md) | ⚪ Low | Low | **1X Pacing & SCADA Scan-Cycle Feedback Exploration (Optional Follow-Up)** | — |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |
 | [`BL-061`](docs/backlog/BL-061.md) | ⚪ Low | High | **All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*** | ⛔ **HOLD** |
@@ -82,18 +81,18 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** |
 | [`BL-152`](docs/backlog/BL-152.md) | 🔵 Medium | High | **Refactor Save Slot & Map Selection Menu (Unified Flow, 2.5D/State Iconography, Full-Buildout Field Preview & Save Management)** |
 | [`BL-150`](docs/backlog/BL-150.md) | ⚪ Low | Medium | **Full-Simulator Player-Facing Copy Audit: Scrub Internal Tick, Engine & Coaching Jargon** |
+| [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Low | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** |
 | [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** |
 | [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2D Orthographic Engineering Turbine Mimic, Switching One-Line, Status Readout Rail & 9-Tab Console (Mock-Ups First)** |
 | [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** |
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** |
 | [`BL-134`](docs/backlog/BL-134.md) | 🔵 Medium | Medium | **Realistic Turbine Yaw Slew, Active Untwist Rotation & Pre-Start Wind-Envelope Alignment** |
-| [`BL-133`](docs/backlog/BL-133.md) | 🔵 Medium | High | **Buildable Auxiliary Power Assets (UPS-001, ATS-001, GEN-001): Greenfield Construction, Sensor-Verified Breaker Control Power, 3-Mode Unit Controls & Switchyard Lamps** |
 | [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** |
 | [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** |
 | [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** |
 
-> **Archived History:** `127` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `128` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 
