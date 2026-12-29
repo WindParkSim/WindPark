@@ -91,6 +91,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
     private int _scheduleEndMin = 360;
     private int _currentMinuteOfDay = 360;
     private FleetAcousticMode _scheduleAcoustic = FleetAcousticMode.LOW_NOISE;
+    private FleetAcousticMode? _targetScheduleAcoustic;
     private int _schedulePowerPct = 85;
     private bool _scheduleBatSmart = true;
 
@@ -99,6 +100,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
     private PitchAlgorithmSpec? _selectedDefaultPitch;
     private HighWindOperationMode _defaultHighWindMode = HighWindOperationMode.STANDARD_CUTOUT;
     private FleetAcousticMode _defaultAcoustic = FleetAcousticMode.STANDARD;
+    private FleetAcousticMode? _targetDefaultAcoustic;
     private bool _defaultBatSmart;
 
     private FleetAutomationProgramId _activeProgram = FleetAutomationProgramId.DEFAULT;
@@ -352,11 +354,13 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
     private bool IsRunProgramPending => IsMutexPending("PLANT:FLEET_AUTO:RUN_PROGRAM");
     private bool IsPostureCommandPending => IsMutexPending("PLANT:FLEET_AUTO:DEF_POSTURE");
+    private bool IsAnyAcousticTransitioning => _targetDefaultAcoustic.HasValue || _targetScheduleAcoustic.HasValue;
     private bool IsFleetPostureTransitioning =>
         _anyRemoteSpinningDown
         || _anyRemoteStarting
         || IsPostureCommandPending
         || IsRunProgramPending
+        || IsAnyAcousticTransitioning
         || IsImmediateTransitionCommandPending;
     private bool IsFleetPowerRamping => _anyRemotePowerRamping
         || IsMutexPending("PLANT:FLEET_AUTO:DEF_PWR")
@@ -392,8 +396,9 @@ public sealed class FleetAutomationViewModel : ObservableBase
         : (_plantEmergencyActive ? "Locked: plant emergency stop active."
         : (IsRunProgramPending ? "Locked: RUN PROGRAM transition in progress."
         : (IsImmediateTransitionCommandPending ? "Locked: fleet program transition in progress."
+        : (IsAnyAcousticTransitioning ? "Locked: fleet acoustic mode transition in progress."
         : (IsFleetPostureTransitioning ? "Locked: fleet spin-down / spin-up transition in progress."
-        : (IsFleetPowerRamping ? "Locked: fleet power limit ramp in progress." : string.Empty)))));
+        : (IsFleetPowerRamping ? "Locked: fleet power limit ramp in progress." : string.Empty))))));
 
     public string DefaultPowerToolTip =>
         !CanCommandFleet ? FleetLockoutReasonToolTip
@@ -411,6 +416,26 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
     private ActionButtonLifecycleState ResolveGroupStateful(string tag, string mutexKey, bool isSelectedOnSnapshot) =>
         _session.ResolveStateful(tag, null, isSelectedOnSnapshot && !IsMutexPending(mutexKey));
+
+    private ActionButtonLifecycleState ResolveAcousticStateful(
+        string tag,
+        string mutexKey,
+        FleetAcousticMode mode,
+        FleetAcousticMode currentMode,
+        FleetAcousticMode? targetMode)
+    {
+        if (targetMode.HasValue)
+        {
+            if (targetMode.Value == mode)
+            {
+                return _session.IsPaused
+                    ? ActionButtonLifecycleState.QUEUED_PAUSED
+                    : ActionButtonLifecycleState.EXECUTING;
+            }
+            return ActionButtonLifecycleState.IDLE;
+        }
+        return ResolveGroupStateful(tag, mutexKey, currentMode == mode);
+    }
 
     private ActionButtonLifecycleState ResolveActivePowerStateful(
         string tag,
@@ -440,8 +465,8 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
     public ActionButtonLifecycleState ScheduleEnableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_EN", "PLANT:FLEET_AUTO:SCHED_EN", _scheduleEnabled);
     public ActionButtonLifecycleState ScheduleDisableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_DIS", "PLANT:FLEET_AUTO:SCHED_EN", !_scheduleEnabled);
-    public ActionButtonLifecycleState ScheduleLowNoiseState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_LOW", "PLANT:FLEET_AUTO:SCHED_AC", _scheduleAcoustic == FleetAcousticMode.LOW_NOISE);
-    public ActionButtonLifecycleState ScheduleStandardState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_STD", "PLANT:FLEET_AUTO:SCHED_AC", _scheduleAcoustic == FleetAcousticMode.STANDARD);
+    public ActionButtonLifecycleState ScheduleLowNoiseState => ResolveAcousticStateful("ACTION_BTN:FLEET:AUTO_SCHED_LOW", "PLANT:FLEET_AUTO:SCHED_AC", FleetAcousticMode.LOW_NOISE, _scheduleAcoustic, _targetScheduleAcoustic);
+    public ActionButtonLifecycleState ScheduleStandardState => ResolveAcousticStateful("ACTION_BTN:FLEET:AUTO_SCHED_STD", "PLANT:FLEET_AUTO:SCHED_AC", FleetAcousticMode.STANDARD, _scheduleAcoustic, _targetScheduleAcoustic);
     public ActionButtonLifecycleState SchedulePwr100State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_100", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 100);
     public ActionButtonLifecycleState SchedulePwr85State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_85", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 85);
     public ActionButtonLifecycleState SchedulePwr70State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_70", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 70);
@@ -482,8 +507,8 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public ActionButtonLifecycleState DefaultPwr105State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_DEF_105", "PLANT:FLEET_AUTO:DEF_PWR", FleetAutomationProgramId.DEFAULT, _defaultPowerPct == 105);
     public ActionButtonLifecycleState DefaultHwrtStdState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_STD", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.STANDARD_CUTOUT);
     public ActionButtonLifecycleState DefaultHwrtOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_ON", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH);
-    public ActionButtonLifecycleState DefaultAcStdState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_STD", "PLANT:FLEET_AUTO:DEF_AC", _defaultAcoustic == FleetAcousticMode.STANDARD);
-    public ActionButtonLifecycleState DefaultAcLowState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_LOW", "PLANT:FLEET_AUTO:DEF_AC", _defaultAcoustic == FleetAcousticMode.LOW_NOISE);
+    public ActionButtonLifecycleState DefaultAcStdState => ResolveAcousticStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_STD", "PLANT:FLEET_AUTO:DEF_AC", FleetAcousticMode.STANDARD, _defaultAcoustic, _targetDefaultAcoustic);
+    public ActionButtonLifecycleState DefaultAcLowState => ResolveAcousticStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_LOW", "PLANT:FLEET_AUTO:DEF_AC", FleetAcousticMode.LOW_NOISE, _defaultAcoustic, _targetDefaultAcoustic);
     public ActionButtonLifecycleState DefaultBatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF", "PLANT:FLEET_AUTO:DEF_BAT", !_defaultBatSmart);
     public ActionButtonLifecycleState DefaultBatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_ON", "PLANT:FLEET_AUTO:DEF_BAT", _defaultBatSmart);
     public ActionButtonLifecycleState RunProgramActionState => IsRunProgramPending
@@ -991,6 +1016,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
         ScheduleEndMin = auto.Schedule.EndMinuteOfDay;
         CurrentMinuteOfDay = wx.MinuteOfDay;
         _scheduleAcoustic = auto.Schedule.AcousticMode;
+        _targetScheduleAcoustic = auto.ScheduleAcousticTransitionTicks > 0 ? auto.TargetScheduleAcousticMode : null;
         _schedulePowerPct = auto.Schedule.PowerLimitPct;
         _scheduleBatSmart = auto.Schedule.BatSmartCurtailment;
 
@@ -998,6 +1024,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
         _defaultPowerPct = auto.DefaultProgram.PowerLimitPct;
         _defaultHighWindMode = auto.DefaultProgram.HighWindMode;
         _defaultAcoustic = auto.DefaultProgram.AcousticMode;
+        _targetDefaultAcoustic = auto.DefaultAcousticTransitionTicks > 0 ? auto.TargetDefaultAcousticMode : null;
         _defaultBatSmart = auto.DefaultProgram.BatSmartCurtailment;
 
         _suppressPitchDispatch = true;

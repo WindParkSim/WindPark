@@ -366,11 +366,16 @@ public enum PitchFeatherAlgorithm
         IReadOnlyList<FleetAutomationHistoryEntry> History,
         bool ManualOverrideHold = false,
         bool BumplessSuppressWindUntilClear = false,
-        bool BumplessSuppressScheduleUntilClear = false)
+        bool BumplessSuppressScheduleUntilClear = false,
+        FleetAcousticMode? TargetDefaultAcousticMode = null,
+        int DefaultAcousticTransitionTicks = 0,
+        FleetAcousticMode? TargetScheduleAcousticMode = null,
+        int ScheduleAcousticTransitionTicks = 0)
     {
         public const int MaxHistoryEntries = 80;
         public const double WindReleaseDeadbandMps = 2.0;
         public const int WindReleaseDwellMin = 10;
+        public const int AcousticTransitionTicks = 2;
 
         public static readonly FleetAutomationState Default = CreateDefault(preconfigureTexasBaseline: false);
 

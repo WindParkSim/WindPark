@@ -88,7 +88,9 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             fleetAutomation,
             weather,
             Math.Max(1, input.SimulatedMinutesPerTick),
-            remoteApplyingCount);
+            remoteApplyingCount,
+            input.Tick,
+            events);
 
         // Pre-bucket commands once per tick instead of re-filtering input.Commands inside every (turbine x subsystem) call.
         List<CommandEnvelope>? globalCommands = null;

@@ -610,6 +610,80 @@ public sealed class FleetAutomationUiTests
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr50State);
                 Assert.True(vm.CanCommandDefaultPower);
                 Assert.True(vm.CanCommandDefaultPosture);
+
+                // 7. Multi-tick Default & Schedule acoustic transition keeps target button EXECUTING & locks controls until cleared!
+                var defAcMidSnap = rampDoneSnap with
+                {
+                    TurbineFleet = rampDoneSnap.TurbineFleet with
+                    {
+                        FleetAutomation = rampDoneSnap.TurbineFleet.SafeFleetAutomation with
+                        {
+                            TargetDefaultAcousticMode = FleetAcousticMode.LOW_NOISE,
+                            DefaultAcousticTransitionTicks = 1
+                        }
+                    }
+                };
+                vm.ApplySnapshot(defAcMidSnap);
+                Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.DefaultAcLowState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcStdState);
+                Assert.False(vm.CanCommandDefaultAcoustic);
+                Assert.False(vm.CanCommandDefaultPosture);
+                Assert.Equal("Locked: fleet acoustic mode transition in progress.", vm.FleetLockoutReasonToolTip);
+
+                var defAcDoneSnap = defAcMidSnap with
+                {
+                    TurbineFleet = defAcMidSnap.TurbineFleet with
+                    {
+                        FleetAutomation = defAcMidSnap.TurbineFleet.SafeFleetAutomation with
+                        {
+                            DefaultProgram = defAcMidSnap.TurbineFleet.SafeFleetAutomation.DefaultProgram with { AcousticMode = FleetAcousticMode.LOW_NOISE },
+                            TargetDefaultAcousticMode = null,
+                            DefaultAcousticTransitionTicks = 0
+                        }
+                    }
+                };
+                vm.ApplySnapshot(defAcDoneSnap);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultAcLowState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcStdState);
+                Assert.True(vm.CanCommandDefaultAcoustic);
+                Assert.True(vm.CanCommandDefaultPosture);
+
+                var schedAcMidSnap = defAcDoneSnap with
+                {
+                    TurbineFleet = defAcDoneSnap.TurbineFleet with
+                    {
+                        FleetAutomation = defAcDoneSnap.TurbineFleet.SafeFleetAutomation with
+                        {
+                            ActiveProgram = FleetAutomationProgramId.SCHEDULE,
+                            Schedule = defAcDoneSnap.TurbineFleet.SafeFleetAutomation.Schedule with { Enabled = true, AcousticMode = FleetAcousticMode.LOW_NOISE },
+                            TargetScheduleAcousticMode = FleetAcousticMode.STANDARD,
+                            ScheduleAcousticTransitionTicks = 1
+                        }
+                    }
+                };
+                vm.ApplySnapshot(schedAcMidSnap);
+                Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.ScheduleStandardState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.ScheduleLowNoiseState);
+                Assert.False(vm.CanEditScheduleAcoustic);
+                Assert.False(vm.CanCommandDefaultPosture);
+
+                var schedAcDoneSnap = schedAcMidSnap with
+                {
+                    TurbineFleet = schedAcMidSnap.TurbineFleet with
+                    {
+                        FleetAutomation = schedAcMidSnap.TurbineFleet.SafeFleetAutomation with
+                        {
+                            Schedule = schedAcMidSnap.TurbineFleet.SafeFleetAutomation.Schedule with { AcousticMode = FleetAcousticMode.STANDARD },
+                            TargetScheduleAcousticMode = null,
+                            ScheduleAcousticTransitionTicks = 0
+                        }
+                    }
+                };
+                vm.ApplySnapshot(schedAcDoneSnap);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.ScheduleStandardState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.ScheduleLowNoiseState);
+                Assert.True(vm.CanEditScheduleAcoustic);
+                Assert.True(vm.CanCommandDefaultPosture);
             }
             finally
             {

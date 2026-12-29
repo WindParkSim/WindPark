@@ -115,6 +115,30 @@
           "type": "boolean",
           "description": "When true, RUN PROGRAM cleared Override / Hold while inside the Schedule window; Schedule waits until plant time exits the current window before re-arming (bumpless transfer)."
         },
+        "targetDefaultAcousticMode": {
+          "oneOf": [
+            { "$ref": "#/$defs/FleetAcousticMode" },
+            { "type": "null" }
+          ],
+          "description": "Pending target acoustic mode for Default program during a 2-tick fleet transition (BL-161)."
+        },
+        "defaultAcousticTransitionTicks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Remaining simulation ticks before targetDefaultAcousticMode commits to DefaultProgram.AcousticMode (BL-161)."
+        },
+        "targetScheduleAcousticMode": {
+          "oneOf": [
+            { "$ref": "#/$defs/FleetAcousticMode" },
+            { "type": "null" }
+          ],
+          "description": "Pending target acoustic mode for active Schedule program during a 2-tick fleet transition (BL-161)."
+        },
+        "scheduleAcousticTransitionTicks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Remaining simulation ticks before targetScheduleAcousticMode commits to Schedule.AcousticMode (BL-161)."
+        },
         "windProgramLatched": { "type": "boolean" },
         "windDwellRemainingMin": { "type": "integer", "minimum": 0 },
         "wind": { "$ref": "#/$defs/FleetWindProgramConfig" },

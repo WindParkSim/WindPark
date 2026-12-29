@@ -110,6 +110,7 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 var s = next.Schedule;
                 var orig = s;
+                FleetAcousticMode? requestedAcoustic = null;
                 if (cmd.Payload.TryGetValue("enabled", out var en) && bool.TryParse(en, out bool enabled))
                 {
                     s = s with { Enabled = enabled };
@@ -126,7 +127,7 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 if (cmd.Payload.TryGetValue("acousticMode", out var am) && Enum.TryParse<FleetAcousticMode>(am, true, out var acMode))
                 {
-                    s = s with { AcousticMode = acMode };
+                    requestedAcoustic = acMode;
                 }
                 if (cmd.Payload.TryGetValue("powerLimitPct", out var pp)
                     && int.TryParse(pp, NumberStyles.Integer, CultureInfo.InvariantCulture, out int powerPct))
@@ -136,6 +137,38 @@ public sealed partial class TurbineSubsystemsEngine
                 if (cmd.Payload.TryGetValue("batSmartCurtailment", out var bm) && bool.TryParse(bm, out bool batSmart))
                 {
                     s = s with { BatSmartCurtailment = batSmart };
+                }
+
+                bool stagedScheduleAcoustic = false;
+                if (requestedAcoustic.HasValue)
+                {
+                    bool windActiveOrTriggering = next.Wind.Enabled
+                        && !next.BumplessSuppressWindUntilClear
+                        && (next.WindProgramLatched || weather.FreeStreamWindSpeedMps >= next.Wind.ThresholdMps);
+                    bool scheduleLive = !next.ManualOverrideHold
+                        && s.Enabled
+                        && !next.BumplessSuppressScheduleUntilClear
+                        && !windActiveOrTriggering
+                        && FleetAutomationState.IsMinuteInWindow(min, s.StartMinuteOfDay, s.EndMinuteOfDay);
+
+                    if (scheduleLive && requestedAcoustic.Value != s.AcousticMode)
+                    {
+                        next = next with
+                        {
+                            TargetScheduleAcousticMode = requestedAcoustic.Value,
+                            ScheduleAcousticTransitionTicks = FleetAutomationState.AcousticTransitionTicks
+                        };
+                        stagedScheduleAcoustic = true;
+                    }
+                    else
+                    {
+                        s = s with { AcousticMode = requestedAcoustic.Value };
+                        next = next with
+                        {
+                            TargetScheduleAcousticMode = null,
+                            ScheduleAcousticTransitionTicks = 0
+                        };
+                    }
                 }
 
                 if (s != orig)
@@ -158,6 +191,14 @@ public sealed partial class TurbineSubsystemsEngine
                             "Schedule",
                             $"{FleetAutomationState.FormatMinuteOfDay(s.StartMinuteOfDay)} to {FleetAutomationState.FormatMinuteOfDay(s.EndMinuteOfDay)} | {pwr} | {s.AcousticMode}");
                     }
+                }
+                else if (stagedScheduleAcoustic)
+                {
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.EXECUTING,
+                        $"Transitioning Schedule acoustic mode to {requestedAcoustic!.Value}...",
+                        estimatedTicksRemaining: FleetAutomationState.AcousticTransitionTicks - 1));
+                    return next;
                 }
                 break;
             }
@@ -196,6 +237,7 @@ public sealed partial class TurbineSubsystemsEngine
 
                 var d = next.DefaultProgram;
                 var orig = d;
+                FleetAcousticMode? requestedAcoustic = null;
                 if (cmd.Payload.TryGetValue("runPosture", out var rp) && Enum.TryParse<FleetDefaultRunPosture>(rp, true, out var posture))
                 {
                     d = d with { RunPosture = posture };
@@ -215,16 +257,35 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 if (cmd.Payload.TryGetValue("acousticMode", out var am) && Enum.TryParse<FleetAcousticMode>(am, true, out var acMode))
                 {
-                    d = d with { AcousticMode = acMode };
+                    requestedAcoustic = acMode;
                 }
                 if (cmd.Payload.TryGetValue("batSmartCurtailment", out var bm) && bool.TryParse(bm, out bool batSmart))
                 {
                     d = d with { BatSmartCurtailment = batSmart };
                 }
 
+                bool stagedDefaultAcoustic = false;
+                FleetAcousticMode? nextTargetDefaultAcoustic = next.TargetDefaultAcousticMode;
+                int nextDefaultAcousticTicks = next.DefaultAcousticTransitionTicks;
+                if (requestedAcoustic.HasValue)
+                {
+                    if (requestedAcoustic.Value != d.AcousticMode)
+                    {
+                        nextTargetDefaultAcoustic = requestedAcoustic.Value;
+                        nextDefaultAcousticTicks = FleetAutomationState.AcousticTransitionTicks;
+                        stagedDefaultAcoustic = true;
+                    }
+                    else
+                    {
+                        nextTargetDefaultAcoustic = null;
+                        nextDefaultAcousticTicks = 0;
+                    }
+                }
+
                 bool triggerHold = (d.RunPosture == FleetDefaultRunPosture.PARKED && orig.RunPosture != FleetDefaultRunPosture.PARKED)
                     || next.ActiveProgram != FleetAutomationProgramId.DEFAULT;
-                if (d != orig || (triggerHold && !next.ManualOverrideHold))
+                bool hasMutation = d != orig || stagedDefaultAcoustic;
+                if (hasMutation || (triggerHold && !next.ManualOverrideHold))
                 {
                     bool nextHold = next.ManualOverrideHold || triggerHold;
                     next = next with
@@ -235,20 +296,42 @@ public sealed partial class TurbineSubsystemsEngine
                         WindProgramLatched = nextHold ? false : next.WindProgramLatched,
                         WindDwellRemainingMin = nextHold ? 0 : next.WindDwellRemainingMin,
                         BumplessSuppressWindUntilClear = nextHold ? false : next.BumplessSuppressWindUntilClear,
-                        BumplessSuppressScheduleUntilClear = nextHold ? false : next.BumplessSuppressScheduleUntilClear
+                        BumplessSuppressScheduleUntilClear = nextHold ? false : next.BumplessSuppressScheduleUntilClear,
+                        TargetDefaultAcousticMode = nextTargetDefaultAcoustic,
+                        DefaultAcousticTransitionTicks = nextDefaultAcousticTicks
                     };
-                    string summary = d.RunPosture == FleetDefaultRunPosture.PARKED && orig.RunPosture != FleetDefaultRunPosture.PARKED
-                        ? "Default set to Spin-Down / Park (holding until RUN PROGRAM)."
-                        : (d.RunPosture == FleetDefaultRunPosture.PARKED
-                            ? $"Default pre-staged while Parked: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}"
-                            : (nextHold
-                                ? $"Default override active: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode} (holding until RUN PROGRAM)."
-                                : $"Default: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}"));
-                    next = next.AppendHistory(day, min,
-                        nextHold ? FleetAutomationHistoryCategory.TRIGGERS : FleetAutomationHistoryCategory.EDITS,
-                        nextHold ? "Override / Hold" : "Settings Changed",
-                        "Default",
-                        summary);
+                    if (d != orig || (nextHold && !state.ManualOverrideHold))
+                    {
+                        string summary = d.RunPosture == FleetDefaultRunPosture.PARKED && orig.RunPosture != FleetDefaultRunPosture.PARKED
+                            ? "Default set to Spin-Down / Park (holding until RUN PROGRAM)."
+                            : (d.RunPosture == FleetDefaultRunPosture.PARKED
+                                ? $"Default pre-staged while Parked: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}"
+                                : (nextHold
+                                    ? $"Default override active: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode} (holding until RUN PROGRAM)."
+                                    : $"Default: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}"));
+                        next = next.AppendHistory(day, min,
+                            nextHold ? FleetAutomationHistoryCategory.TRIGGERS : FleetAutomationHistoryCategory.EDITS,
+                            nextHold ? "Override / Hold" : "Settings Changed",
+                            "Default",
+                            summary);
+                    }
+                }
+                else if (requestedAcoustic.HasValue)
+                {
+                    next = next with
+                    {
+                        TargetDefaultAcousticMode = nextTargetDefaultAcoustic,
+                        DefaultAcousticTransitionTicks = nextDefaultAcousticTicks
+                    };
+                }
+
+                if (stagedDefaultAcoustic && d == orig)
+                {
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.EXECUTING,
+                        $"Transitioning Default acoustic mode to {requestedAcoustic!.Value}...",
+                        estimatedTicksRemaining: FleetAutomationState.AcousticTransitionTicks - 1));
+                    return next;
                 }
                 break;
             }
@@ -361,11 +444,87 @@ public sealed partial class TurbineSubsystemsEngine
         FleetAutomationState state,
         WeatherSiteState weather,
         int stepMinutes,
-        int applyingUnitCount)
+        int applyingUnitCount,
+        long tick,
+        List<EventEnvelope> events)
     {
         var next = state;
         int day = Math.Max(1, weather.DayNumber);
         int min = Math.Clamp(weather.MinuteOfDay, 0, 1439);
+
+        // Step 2-tick fleet acoustic transitions BEFORE ManualOverrideHold early-return so
+        // Default overrides and in-flight Schedule switches always complete and emit COMPLETED receipts.
+        if (next.TargetDefaultAcousticMode.HasValue && next.DefaultAcousticTransitionTicks > 0)
+        {
+            int rem = next.DefaultAcousticTransitionTicks - 1;
+            if (rem <= 0)
+            {
+                var committed = next.TargetDefaultAcousticMode.Value;
+                string label = committed == FleetAcousticMode.LOW_NOISE ? "Low-Noise" : "Standard";
+                next = next with
+                {
+                    DefaultProgram = next.DefaultProgram with { AcousticMode = committed },
+                    TargetDefaultAcousticMode = null,
+                    DefaultAcousticTransitionTicks = 0
+                };
+                next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.EDITS,
+                    "Settings Changed",
+                    "Default",
+                    $"Acoustic mode set to {label}.");
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    actionBtnTag: committed == FleetAcousticMode.LOW_NOISE
+                        ? "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+                        : "ACTION_BTN:FLEET:AUTO_DEF_AC_STD",
+                    commandType: CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+                    kind: ActionButtonKind.STATEFUL,
+                    targetEntityId: null,
+                    mutexGroupKey: "PLANT:FLEET_AUTO:DEF_AC",
+                    progressState: ActuatorProgressState.COMPLETED,
+                    statusMessage: $"Fleet Default acoustic mode set to {label}."));
+            }
+            else
+            {
+                next = next with { DefaultAcousticTransitionTicks = rem };
+            }
+        }
+
+        if (next.TargetScheduleAcousticMode.HasValue && next.ScheduleAcousticTransitionTicks > 0)
+        {
+            int rem = next.ScheduleAcousticTransitionTicks - 1;
+            if (rem <= 0)
+            {
+                var committed = next.TargetScheduleAcousticMode.Value;
+                string label = committed == FleetAcousticMode.LOW_NOISE ? "Low-Noise" : "Standard";
+                next = next with
+                {
+                    Schedule = next.Schedule with { AcousticMode = committed },
+                    TargetScheduleAcousticMode = null,
+                    ScheduleAcousticTransitionTicks = 0
+                };
+                next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.EDITS,
+                    "Settings Changed",
+                    "Schedule",
+                    $"Acoustic mode set to {label}.");
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    actionBtnTag: committed == FleetAcousticMode.LOW_NOISE
+                        ? "ACTION_BTN:FLEET:AUTO_SCHED_LOW"
+                        : "ACTION_BTN:FLEET:AUTO_SCHED_STD",
+                    commandType: CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+                    kind: ActionButtonKind.STATEFUL,
+                    targetEntityId: null,
+                    mutexGroupKey: "PLANT:FLEET_AUTO:SCHED_AC",
+                    progressState: ActuatorProgressState.COMPLETED,
+                    statusMessage: $"Fleet Schedule acoustic mode set to {label}."));
+            }
+            else
+            {
+                next = next with { ScheduleAcousticTransitionTicks = rem };
+            }
+        }
 
         if (next.ManualOverrideHold)
         {

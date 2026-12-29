@@ -1,3 +1,4 @@
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
@@ -267,6 +268,10 @@ public sealed class FleetAutomationTests
             ManualOverrideHold = true,
             BumplessSuppressWindUntilClear = true,
             BumplessSuppressScheduleUntilClear = true,
+            TargetDefaultAcousticMode = FleetAcousticMode.LOW_NOISE,
+            DefaultAcousticTransitionTicks = 1,
+            TargetScheduleAcousticMode = FleetAcousticMode.STANDARD,
+            ScheduleAcousticTransitionTicks = 2,
             WindProgramLatched = true,
             WindDwellRemainingMin = 7,
             Wind = world.TurbineFleet.SafeFleetAutomation.Wind with { ThresholdMps = 21.5 }
@@ -300,6 +305,10 @@ public sealed class FleetAutomationTests
         Assert.True(rAuto.ManualOverrideHold);
         Assert.True(rAuto.BumplessSuppressWindUntilClear);
         Assert.True(rAuto.BumplessSuppressScheduleUntilClear);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, rAuto.TargetDefaultAcousticMode);
+        Assert.Equal(1, rAuto.DefaultAcousticTransitionTicks);
+        Assert.Equal(FleetAcousticMode.STANDARD, rAuto.TargetScheduleAcousticMode);
+        Assert.Equal(2, rAuto.ScheduleAcousticTransitionTicks);
         Assert.True(rAuto.WindProgramLatched);
         Assert.Equal(7, rAuto.WindDwellRemainingMin);
         Assert.Equal(21.5, rAuto.Wind.ThresholdMps);
@@ -544,46 +553,147 @@ public sealed class FleetAutomationTests
     {
         var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 12 * 60);
 
-        // Default: STANDARD -> LOW_NOISE
+        // Default: STANDARD -> LOW_NOISE takes 2 full ticks (Tick 1 staged EXECUTING, Tick 2 committed COMPLETED)
         var defLow = new CommandEnvelope(
             "def-ac-low", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
             new Dictionary<string, string> { ["program"] = "DEFAULT", ["acousticMode"] = "LOW_NOISE" });
-        (world, var evLow) = await StepAsync(engine, world, tick: 1, commands: [defLow], windMps: 10.0, minuteOfDay: 12 * 60);
-        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
-        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
-        Assert.Contains(evLow, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+        (world, var evLow1) = await StepAsync(engine, world, tick: 1, commands: [defLow], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.TargetDefaultAcousticMode);
+        Assert.Equal(1, world.TurbineFleet.SafeFleetAutomation.DefaultAcousticTransitionTicks);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evLow1, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+            && e.Metadata["progressState"] == "EXECUTING");
+        Assert.DoesNotContain(evLow1, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
             && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
             && e.Metadata["progressState"] == "COMPLETED");
 
-        // Default: LOW_NOISE -> STANDARD
+        var snapLow1 = ScadaSnapshotProjector.Project(world, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>());
+        Assert.Contains(snapLow1.ActiveActuators ?? [], a =>
+            a.ActionBtnTag == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+            && a.MutexGroupKey == "PLANT:FLEET_AUTO:DEF_AC"
+            && a.ProgressState == ActuatorProgressState.EXECUTING
+            && a.EstimatedTicksRemaining == 1);
+
+        (world, var evLow2) = await StepAsync(engine, world, tick: 2, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Null(world.TurbineFleet.SafeFleetAutomation.TargetDefaultAcousticMode);
+        Assert.Equal(0, world.TurbineFleet.SafeFleetAutomation.DefaultAcousticTransitionTicks);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evLow2, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+            && e.Metadata["progressState"] == "COMPLETED");
+
+        // Default: LOW_NOISE -> STANDARD takes 2 full ticks
         var defStd = new CommandEnvelope(
-            "def-ac-std", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            "def-ac-std", 2, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
             new Dictionary<string, string> { ["program"] = "DEFAULT", ["acousticMode"] = "STANDARD" });
-        (world, var evStd) = await StepAsync(engine, world, tick: 2, commands: [defStd], windMps: 10.0, minuteOfDay: 12 * 60);
+        (world, var evStd1) = await StepAsync(engine, world, tick: 3, commands: [defStd], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.TargetDefaultAcousticMode);
+        Assert.Equal(1, world.TurbineFleet.SafeFleetAutomation.DefaultAcousticTransitionTicks);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evStd1, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_STD"
+            && e.Metadata["progressState"] == "EXECUTING");
+
+        (world, var evStd2) = await StepAsync(engine, world, tick: 4, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Null(world.TurbineFleet.SafeFleetAutomation.TargetDefaultAcousticMode);
+        Assert.Equal(0, world.TurbineFleet.SafeFleetAutomation.DefaultAcousticTransitionTicks);
         Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
         Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
-        Assert.Contains(evStd, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+        Assert.Contains(evStd2, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
             && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_STD"
             && e.Metadata["progressState"] == "COMPLETED");
 
-        // Schedule (overnight 23:00): LOW_NOISE -> STANDARD -> LOW_NOISE
-        var schedStd = new CommandEnvelope(
-            "sch-ac-std", 2, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+        // Standby Schedule (daytime 12:00): pure config edit commits immediately in 1 tick
+        var schedStandby = new CommandEnvelope(
+            "sch-standby-std", 4, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
             new Dictionary<string, string> { ["program"] = "SCHEDULE", ["acousticMode"] = "STANDARD" });
-        (world, _) = await StepAsync(engine, world, tick: 3, commands: [schedStd], windMps: 10.0, minuteOfDay: 23 * 60);
-        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        (world, var evStandby) = await StepAsync(engine, world, tick: 5, commands: [schedStandby], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Null(world.TurbineFleet.SafeFleetAutomation.TargetScheduleAcousticMode);
+        Assert.Equal(0, world.TurbineFleet.SafeFleetAutomation.ScheduleAcousticTransitionTicks);
         Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.Schedule.AcousticMode);
-        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evStandby, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_SCHED_STD"
+            && e.Metadata["progressState"] == "COMPLETED");
 
+        // Active Schedule (overnight 23:00): STANDARD -> LOW_NOISE -> STANDARD takes 2 full ticks each
         var schedLow = new CommandEnvelope(
-            "sch-ac-low", 3, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            "sch-ac-low", 5, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
             new Dictionary<string, string> { ["program"] = "SCHEDULE", ["acousticMode"] = "LOW_NOISE" });
-        (world, _) = await StepAsync(engine, world, tick: 4, commands: [schedLow], windMps: 10.0, minuteOfDay: 23 * 60);
+        (world, var evSchLow1) = await StepAsync(engine, world, tick: 6, commands: [schedLow], windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.TargetScheduleAcousticMode);
+        Assert.Equal(1, world.TurbineFleet.SafeFleetAutomation.ScheduleAcousticTransitionTicks);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.Schedule.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evSchLow1, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_SCHED_LOW"
+            && e.Metadata["progressState"] == "EXECUTING");
+
+        var snapSch1 = ScadaSnapshotProjector.Project(world, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>());
+        Assert.Contains(snapSch1.ActiveActuators ?? [], a =>
+            a.ActionBtnTag == "ACTION_BTN:FLEET:AUTO_SCHED_LOW"
+            && a.MutexGroupKey == "PLANT:FLEET_AUTO:SCHED_AC"
+            && a.ProgressState == ActuatorProgressState.EXECUTING
+            && a.EstimatedTicksRemaining == 1);
+
+        (world, var evSchLow2) = await StepAsync(engine, world, tick: 7, windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Null(world.TurbineFleet.SafeFleetAutomation.TargetScheduleAcousticMode);
+        Assert.Equal(0, world.TurbineFleet.SafeFleetAutomation.ScheduleAcousticTransitionTicks);
         Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.Schedule.AcousticMode);
         Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evSchLow2, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_SCHED_LOW"
+            && e.Metadata["progressState"] == "COMPLETED");
+
+        var schedStd = new CommandEnvelope(
+            "sch-ac-std", 7, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "SCHEDULE", ["acousticMode"] = "STANDARD" });
+        (world, _) = await StepAsync(engine, world, tick: 8, commands: [schedStd], windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.TargetScheduleAcousticMode);
+        Assert.Equal(1, world.TurbineFleet.SafeFleetAutomation.ScheduleAcousticTransitionTicks);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+
+        (world, var evSchStd2) = await StepAsync(engine, world, tick: 9, windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Null(world.TurbineFleet.SafeFleetAutomation.TargetScheduleAcousticMode);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.Schedule.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evSchStd2, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_SCHED_STD"
+            && e.Metadata["progressState"] == "COMPLETED");
+
+        // Active Schedule -> Default acoustic override engages ManualOverrideHold immediately AND still completes on tick 2!
+        var defHoldLow = new CommandEnvelope(
+            "def-hold-ac-low", 9, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["acousticMode"] = "LOW_NOISE" });
+        (world, var evHold1) = await StepAsync(engine, world, tick: 10, commands: [defHoldLow], windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.True(world.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.TargetDefaultAcousticMode);
+        Assert.Equal(1, world.TurbineFleet.SafeFleetAutomation.DefaultAcousticTransitionTicks);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evHold1, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+            && e.Metadata["progressState"] == "EXECUTING");
+
+        (world, var evHold2) = await StepAsync(engine, world, tick: 11, windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.True(world.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
+        Assert.Null(world.TurbineFleet.SafeFleetAutomation.TargetDefaultAcousticMode);
+        Assert.Equal(0, world.TurbineFleet.SafeFleetAutomation.DefaultAcousticTransitionTicks);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evHold2, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+            && e.Metadata["progressState"] == "COMPLETED");
     }
 }
