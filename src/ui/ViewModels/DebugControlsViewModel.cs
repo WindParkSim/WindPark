@@ -97,6 +97,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         TriggerRandomCatalogItemCommand = new RelayCommand(_ => TriggerRandomCatalogItem(), _ => !IsBusy && FilteredCatalogItems.Count > 0);
         JumpTimeCommand = new RelayCommand(async p => await JumpTimeAsync(p), _ => !IsBusy);
         SetWeatherConditionCommand = new RelayCommand(DispatchWeatherCondition, _ => !IsBusy);
+        SetWindStyleCommand = new RelayCommand(DispatchWindStyle, _ => !IsBusy);
         InjectTurbineConditionCommand = new RelayCommand(DispatchTurbineCondition, _ => !IsBusy && !string.IsNullOrWhiteSpace(SelectedTurbineForCondition));
         ClearTurbineFaultsCommand = new RelayCommand(DispatchClearTurbineFaults, _ => !IsBusy);
         InjectSensorActionCommand = new RelayCommand(InjectSensorAction, _ => !IsBusy && SelectedSensor is not null);
@@ -277,6 +278,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
     public ICommand TriggerRandomCatalogItemCommand { get; }
     public ICommand JumpTimeCommand { get; }
     public ICommand SetWeatherConditionCommand { get; }
+    public ICommand SetWindStyleCommand { get; }
     public ICommand InjectTurbineConditionCommand { get; }
     public ICommand ClearTurbineFaultsCommand { get; }
     public ICommand InjectSensorActionCommand { get; }
@@ -582,6 +584,28 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         StatusMessage = res.IsValid
             ? $"[DEBUG] Weather condition '{preset}' queued.{pausedNote}"
             : (res.RejectionReason ?? "Weather condition override rejected.");
+    }
+
+    private void DispatchWindStyle(object? parameter)
+    {
+        if (parameter is not string style || string.IsNullOrWhiteSpace(style))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: NextCmdId("dbg-ws"),
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.DEBUG_TOOLS,
+            TargetEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: null,
+            CommandType: CommandType.DEBUG_SET_WIND_STYLE,
+            Payload: new Dictionary<string, string> { ["style"] = style }));
+
+        string pausedNote = _session.IsPaused ? " (Simulation paused — unpause or jump time to apply.)" : string.Empty;
+        StatusMessage = res.IsValid
+            ? $"[DEBUG] Wind style transition '{style}' queued.{pausedNote}"
+            : (res.RejectionReason ?? "Wind style override rejected.");
     }
 
     private void DispatchTurbineCondition(object? parameter)

@@ -300,7 +300,8 @@ public static class SaveGameMigrator
                 InternalWeatherQueue = existingWxInt.InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>(),
                 EventTicksRemaining = Math.Max(0, existingWxInt.EventTicksRemaining),
                 CooldownTicksRemaining = Math.Max(0, existingWxInt.CooldownTicksRemaining),
-                DiurnalAmplitudeScale = existingWxInt.DiurnalAmplitudeScale <= 0.0 ? 1.0 : existingWxInt.DiurnalAmplitudeScale
+                DiurnalAmplitudeScale = existingWxInt.DiurnalAmplitudeScale <= 0.0 ? 1.0 : existingWxInt.DiurnalAmplitudeScale,
+                WindDynamics = existingWxInt.WindDynamics ?? WindDynamicsInternalState.Default
             }
             : WeatherInternalState.Default;
 

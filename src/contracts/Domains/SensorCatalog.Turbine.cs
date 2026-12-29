@@ -90,6 +90,8 @@ public static partial class SensorCatalog
         if (capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER) mask |= 1 << 3;
         if (capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE) mask |= 1 << 4;
         if (capabilities.HasYawBackupBattery) mask |= 1 << 5;
+        if (capabilities.HasSpinnerLidarPack) mask |= 1 << 6;
+        if (capabilities.HasHeatedSonicAnemometer) mask |= 1 << 7;
         return mask;
     }
 

@@ -28,14 +28,14 @@ public sealed class Bl100ConstructionHubAndUpgradesTests
     public void UpgradeCatalog_LoadsAll55Items_WithUniqueIdsAndOnshoreOffshoreParity()
     {
         var items = UpgradeCatalog.All;
-        Assert.Equal(55, items.Count);
-        Assert.Equal(55, items.Select(static i => i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(55, items.Select(static i => i.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(57, items.Count);
+        Assert.Equal(57, items.Select(static i => i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(57, items.Select(static i => i.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
-        // Verify all 13 turbine retrofits exist in both UpgradeCatalog and TurbineRetrofitCatalog.
+        // Verify all 15 turbine retrofits exist in both UpgradeCatalog and TurbineRetrofitCatalog.
         var catalogRetrofits = items.Where(static i => i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT).ToList();
-        Assert.Equal(13, catalogRetrofits.Count);
-        Assert.Equal(13, TurbineRetrofitCatalog.All.Count);
+        Assert.Equal(15, catalogRetrofits.Count);
+        Assert.Equal(15, TurbineRetrofitCatalog.All.Count);
         foreach (var r in catalogRetrofits)
         {
             Assert.NotNull(TurbineRetrofitCatalog.Find(r.Id));

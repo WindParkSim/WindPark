@@ -6,6 +6,101 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-143]` Autopause Simulation When Game Menu or Settings Window Is Open & Auto-Resume on Return
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-24
+- **Details:** - Automatically pause the active simulation whenever the player opens the **Game Menu** (`MENU`) or **Settings** window so the plant never drifts or trips alarms unattended while adjusting settings or managing save slots.
+  - Automatically resume the simulation when the player selects **Resume / Return** and closes the menu/settings dialog — **only if the simulation was running before the dialog opened**. If the player had manually paused beforehand, returning from Menu or Settings must keep the simulation paused.
+  - Ensure switching save slots, starting a new game, or exiting from the Game Menu still transitions cleanly without resuming the outgoing session.
+- **Technical Notes:** - **Implemented & Verified:**
+    - Added ref-counted `IsMenuHornSuspended` / `SetMenuHornSuspended` and simulation-pause tracking (`IsSimulationPaused` / `SetSimulationPaused`) to `src/ui/Audio/ScadaAudioService.cs` to suppress Channel A repeating alarm horns while paused (manual pause or modal Game Menu / Settings) without modifying `IsIncidentMuted`, Settings `PREVIEW` audio, or the frame-0 `PLANT EMERGENCY` evacuation klaxon; unsilenced horns resume only when returning to a running session.
+    - Added `src/ui/Helpers/MenuAutoPauseCoordinator.cs` encapsulating pause-state preservation (`wasPausedBeforeMenu`), playback UI sync callbacks, horn suspension, and safe resume gating (never resumes on manual pause, slot switch, new game, or app exit).
+    - Synced `ScadaMainViewModel` (`SetSpeedCommand`, `SyncPlaybackState`, constructor) with `SetSimulationPaused`.
+    - Wired `OpenGameMenuButton_Click` in `src/ui/MainWindow.xaml.cs` through `MenuAutoPauseCoordinator.ExecuteWithAutoPause` (which also covers `SettingsWindow`, whose sole entry point is `GameMenuWindow`).
+    - Verified with `tests/WindPark.UI.Tests/MenuAutoPauseTests.cs` (including `EMERG-401` manual-pause stop/resume and already-paused menu-return regressions) and `tests/WindPark.UI.Tests/ScadaAudioTests.cs`.
+
+### ✅ `[BL-142]` Fix Spacebar Pause Shortcut Focus Lockout & Add Automated Keyboard Shortcut Verification Suite
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-24
+- **Details:** - **Fix Spacebar Pause Bug:** `Spacebar` frequently fails to pause/resume because clicking any toolbar or console button leaves WPF keyboard focus on that `Button` (or `CheckBox`/`ComboBox`), causing `MainWindow_PreviewKeyDown` to skip `TogglePauseResume()` and instead let WPF re-activate the focused button. Ensure `Spacebar` reliably pauses/resumes the simulation from anywhere in the control room unless the player is actively typing in a text input (`TextBoxBase`, `PasswordBox`, editable `ComboBox`).
+  - **Audit & Verify All Control-Room Shortcuts:** Audit every documented shortcut (`Space`, `1`–`4`, `NumPad1`–`NumPad4`, `F1`, `F9`, `Ctrl+D`, `Ctrl+S`, `Ctrl+M`, `Escape`) against `MainWindow_PreviewKeyDown` and `ControlRoomHelpWindow` / `UiWalkthroughCatalog` for 1:1 parity, prevent Spacebar from accidentally re-triggering the last-clicked button (e.g., E-Stop/Dispatch/Speed), and evaluate whether core playback/alarm shortcuts (`Space`, `1`–`4`, `F9`, `F1`) should also work when non-modal child consoles (`TurbineDetailWindow`, `PlantMimicWindow`, `BessGridControlWindow`, etc.) have focus.
+  - **Automated Shortcut Verification Suite:** Add deterministic WPF STA tests exercising every shortcut across multiple focused control types (`MainWindow`, `Button`, `CheckBox`, `ComboBox`, `DataGrid`, `TabItem`, `TextBox`) so regressions are caught automatically.
+- **Technical Notes:** - **Implemented & Verified:**
+    - Added `src/ui/Helpers/ControlRoomKeyboardShortcuts.cs` as the single source of truth for global control-room shortcuts (`Space`, `1`-`4`/`NumPad1`-`4`, `F1`, `F9`, `Ctrl+D`, `Ctrl+S`, `Ctrl+M`, and `MainWindow`-only `Escape` boot-hydration skip).
+    - Removed the `Button`/`CheckBox`/`ComboBox` focus exclusion so `Spacebar` always toggles pause/resume and sets `e.Handled = true` (preventing re-activation of focused buttons/checkboxes/dropdowns), while preserving normal typing inside `TextBoxBase`, `PasswordBox`, and editable `ComboBox` controls (including visual/logical child elements).
+    - Refactored `MainWindow_PreviewKeyDown` and attached `ControlRoomKeyboardShortcuts.AttachToChildWindow` to all 12 non-modal `.Show()` child consoles in `src/ui/MainWindow.xaml.cs` (auto-unsubscribing on `Closed`, keeping `TrySkipBootHydration = null` so `Escape` closes dialogs).
+    - Updated `src/ui/ControlRoomHelpWindow.xaml` Section 1 for 1:1 parity (Instructional voice, zero em-dashes).
+    - Verified with new WPF STA suite `tests/WindPark.UI.Tests/MainWindowKeyboardShortcutsTests.cs`.
+
+### ✅ `[BL-140]` Raise Persistent Critical SCADA Alarm Card on Unit Emergency Stop (EMERGENCY_STOP_TURBINE)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-24
+- **Details:** When an operator triggers Unit Emergency Stop (EMERGENCY_STOP_TURBINE) on a turbine without igniting a FIRE-902 nacelle fire, raise a persistent CRITICAL non-sensor SCADA alarm card on the affected turbine alongside the audible E-Stop alarm so Active Alarms clearly reflects the active E-Stop safety lockout until inspection, repair, and ARM_TURBINE_EMERGENCY (SYS ARM) clear the lockout.
+- **Technical Notes:** Root cause found during BL-135 Wave 3B playtesting: in `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs` (`case CommandType.EMERGENCY_STOP_TURBINE`), non-fire emergency stops emit `BRAKE-201` (`TURBINE_EMERGENCY_STOP`).
+
+  **Implemented & Verified:**
+  - Preserved `BRAKE-201` as-is and emitted a separate persistent non-sensor, non-silenciable `CRITICAL` alarm card (`AlarmCode = "EMERG-401"`, `EventType = "TURBINE_EMERGENCY_STOP_LOCKOUT"`, zero `sensorId`/`controllerModuleId` metadata) in `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs`.
+  - Never auto-clears on `ARM_TURBINE_EMERGENCY` (`SYS ARM`); always requires explicit operator acknowledgment (`ACK` / `ACK ALARMS`) to move to Alarm History.
+  - Classified `EMERG-401` / `TURBINE_EMERGENCY_STOP_LOCKOUT` as P9 `EMS_LIFE_SAFETY` repeating horn in `src/ui/Audio/ScadaAlarmAudioClassifier.cs`.
+  - Verified via `tests/PropFeatheringAndEmergencyLockoutTests.cs` (`UnitEmergencyStop_NonFire_EmitsPersistentCriticalEmerg401Alarm_UntilExplicitlyAcknowledged`) and `tests/Integration/GoldenSensorAndCommsLossParityTests.cs` (`EMERG-401` non-silenciable on all sensors).
+  - **Immediate Frame-0 Parity:** `SimulationSessionHost.SubmitCommand` raises `EMERG-401` synchronously at `t = 0 ms` on eligible `EMERGENCY_STOP_TURBINE` confirmation (matching `PLANT EMERGENCY` / `EMERG-400`), deduplicates the engine-emitted `EMERG-401` on the next tick (clearing pending state on `FIRE-902` or rejected receipt), and allows a single frame-0 horn cue while paused without repeating cadence while paused.
+
+### ✅ `[BL-119]` Test Coverage Audit & Cross-Component Integration Test Suite Refinement
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Completed:** 2026-12-24
+- **Details:** Conduct a structured audit of WindPark's automated test coverage and execute targeted, high-ROI test expansion across two coordinated waves around the `BL-135` foundational architecture refactor:
+
+  ### Wave 1 — Pre-`BL-135` Refactor Safety Net (Complete on Branch)
+  Implemented black-box, behavior-locking characterization, sequence, soak, and boundary guardrail tests protecting `BL-135` Phases 1–3 from silent regressions:
+  - **Suite 1 — Golden Sensor, OEM Alert & Full Tier-3 `COMMS_LOSS` Parity Harness (`tests/Integration/GoldenSensorAndCommsLossParityTests.cs`):** Deterministic parity checks across 4 representative maps (`nebraska-great-plains`, `virginia-atlantic-offshore`, `nevada-mojave-desert`, `california-coastal-basin`) under nominal, warning/critical, and faulted states, plus an exhaustive Tier-3 controller-down `COMMS_LOSS` / `WATCHDOG_FAULT` cascade matrix across all controller families and non-sensor alarm silencing guardrails.
+  - **Suite 2 — Turbine Lockout Truth-Table, Mid-Transition Interruption & Engine-to-UI Supervisory Parity Matrix (`tests/Integration/TurbineLockoutAndSequenceInterruptionTests.cs` + `tests/WindPark.UI.Tests/TurbineSupervisoryEngineParityTests.cs`):** Hard-lockout truth-table matrix, 14 mid-transition sequence interruption collisions, coverage of the 6 live previously-untested `CommandType`s (`SET_TURBINE_HVAC_COOLING_MODE`, `SET_TURBINE_REACTIVE_MODE`, `SET_TURBINE_ENV_OVERRIDES`, `OPEN_ELECTRICAL_BREAKER`, `CLOSE_ELECTRICAL_BREAKER`, `EXPAND_BESS_BLOCK`), and real-session `TurbineSupervisoryEligibility` / `TurbineDetailViewModel` parity tests.
+  - **Suite 3 — Frozen `0.4.0` Save Fixtures, Mid-Crisis Save/Load Resume Parity & Sentinel JSON Visibility Firewall (`tests/Persistence/SaveLoadResumeParityAndFirewallTests.cs`):** Active-crisis save/reload into fresh 5-engine orchestrators (5 crisis scenarios), minimal legacy `0.4.0` migration resilience, continuous-vs-reloaded trajectory parity guard, and sentinel-value JSON visibility firewall checks.
+  - **Suite 4 — Multi-Map Fast-Forward Soak & Universal Invariant Harness (`tests/Integration/MultiMapSoakInvariantTests.cs`):** Seeded 500-tick runs across all 8 maps (`4,000` soak ticks total) with active Chaos and scripted cross-engine commands asserting finite telemetry, physical/workforce bounds, shadow-field consistency (`PlantBessGridState` vs. `PlantBessSubstationTelemetry`), zero stuck transitions, 4-tier OT parity, and Chaos firewall integrity.
+  - **Suite 5 — Automated Architectural Boundary & Command Wiring Guardrails (`tests/Security/ArchitecturalBoundaryGuardrailTests.cs`):** Assembly/reflection tests enforcing zero cross-engine imports (`WindPark.Engines.*` references `WindPark.Contracts` only), zero Engine→UI/Adapters/Persistence leakage, `CommandRouter` validation across all 71 `CommandType`s, and explicit `CommandType` catalog accounting.
+
+  **Immediate Bugs Uncovered & Fixed During Wave 1:**
+  1. `CommandRouter.Validate` (`src/adapters/CommandRouter/CommandRouter.cs`) previously accepted negative `IssuedAtTick` values contrary to `command-envelope.schema.json`; added explicit non-negative tick rejection.
+  2. `ScadaSensorStatusBuilder.Turbine.cs` leaked `{uid}-PLC-CONV` (`converterCommsLost`) onto `{uid}-NAC-ANEM`, which belongs to `{uid}-PLC-PTCH`, causing false cross-controller `COMMS_LOSS` cascades; fixed so `ApplyLiveControllerMetadata` governs each sensor strictly by its own Tier-3 controller.
+  3. Quantified save/reload drift (`~0.10 m/s` over 10 ticks) from `WeatherSiteEngine`'s 10 unpersisted private fields—documented in `SaveLoadResumeParityAndFirewallTests` so `BL-135` Phase 2 / `BL-136` can tighten the guard to exact equality once persisted in `WeatherInternalState`.
+
+  ### Wave 2 — Post-`BL-135` Refinement & Monolithic Test Cleanup (Complete)
+  Executed after `BL-135` Phases 1–3 landed:
+  - **Clarify & Narrow Monolithic Tests:** Refactored `tests/WindPark.UI.Tests/TurbineDetailTabsTests.cs` (1 monolithic 225-line test → 4 focused, independently filterable tests) and `tests/ActionButtonLifecycleAndOfflineTests.cs` (4 oversized multi-phase tests → 8 surgical unit/integration tests aligned with `BL-135` Phase 3 `TransitionTicksRemaining`).
+  - **Targeted Post-Refactor Coverage Expansion:**
+    - `tests/Integration/WorkOrderCancelReprioritizeAndLinksTests.cs` — `WorkFleetEmergencyEngine.WorkOrders` priority transitions (`SCHEDULE`/`NORMAL`/`EMERGENCY`, lead-day clamping), cancellation fees/rejections/cascades (master cascade, staging fee, 911 stand-down + false-dispatch tracking, non-recallable security sentry, capital expansion pre-tie-in vs. tie-in lockout), and `WorkOrderLinks` notes clamping + self/missing/terminal/cycle rejections (`WO-204`).
+    - `tests/Integration/SiteSecurityEscalationAndOutcomesTests.cs` — `SiteSecurityCoordinator` escalation breach alarms across `FNC-001/002` PIDS & radar fallback, `GAT-001/002`, `ADM-001`, seismic tunneling (`SEC-415`/`SEC-416`), offshore gating, cyber lateral attempt (`CYB-401`), and all 9 unaddressed intrusion outcome paths.
+    - `tests/Integration/ScenarioActionExecutorTests.cs` — Full scripted action matrix, weather preset inference thresholds, sensor state mappings, user alerts, watchlist pins, and cancellation token handling.
+    - `tests/WindPark.UI.Tests/ConsoleViewModelCommandsAndControlsTests.cs` — Real-session command/control tests for `WorkOrderDetailViewModel` (multi-page master/child navigation, priority/lead-day/notes edits, expedite shipment, ticket linking), `TurbineDetailViewModel.Controls` (LOTO cancel/confirm guards, heater/HVAC/cooling/reactive/env-override/compliance dispatches), and `ScadaMainViewModel.Commands` (Plant Emergency confirm/cancel & `SYS ARM` readiness gate).
+
+  *(Note: Full runtime parity for the remaining Chaos Events and Wrenches stays scoped to `BL-088` after `BL-136`.)*
+- **Technical Notes:** ### Baseline Audit Metrics (Pre-Wave 1)
+  - **Suite Size & Speed:** `512` passing automated tests (`333` in `WindPark.Tests`, `169` in `WindPark.UI.Tests`, `7` in `tests/backlog`, `3` in `tests/perf`) executing in ~8s (Release).
+  - **Merged Cobertura Coverage (Instrumented Assemblies):**
+    - Non-UI Sim + Adapters + Persistence: **87.8% lines** (`28,919 / 32,922`), **75.5% branches** (`12,314 / 16,308`).
+    - `WindPark.UI`: **73.7% lines** (`19,605 / 26,598`), **58.1% branches** (`9,048 / 15,578`).
+    - Combined: **81.5% lines** (`48,524 / 59,520`), **67.0% branches** (`21,362 / 31,886`).
+    - Per-assembly line/branch: `WindPark.Core` 96.3%/84.6%, `WindPark.Engines.Chaos` 95.4%/83.7%, `WindPark.Contracts` 94.8%/69.1%, `WindPark.Adapters` (incl. `src/persistence/`) 87.9%/72.4%, `WindPark.Engines.PlantBessGrid` 86.1%/81.4%, `WindPark.Engines.TurbineSubsystems` 85.1%/77.3%, `WindPark.Engines.WorkFleetEmergency` 84.7%/76.1%, `WindPark.Engines.WeatherSite` 78.1%/72.7%, `WindPark.UI` 73.7%/58.1%.
+  - **Key Pre-Wave 1 Findings:**
+    - `WeatherSiteEngine.cs` holds 10 unpersisted private mutable fields (`_activeEvent`, `_pendingArrivalEvent`, `_eventTicksRemaining`, `_cooldownTicksRemaining`, `_forecastAnnounced`, `_synopticWindOffsetMps`, `_gustPerturbationMps`, `_diurnalPhaseShiftHours`, `_diurnalAmplitudeScale`, `_cycleModifiersInitialized`) and `PlantBessGridEngine.cs` holds `_demandNoiseOffset` outside `SimulationWorldState`—creating a save/reload drift risk verified by Suite 3.
+    - 10 of 71 `CommandType` values had zero test coverage (6 live, 4 unimplemented/orphaned: `ACTIVATE_FIRE_SUPPRESSION`, `SCHEDULE_OFFLINE_WINDOW`, `HIRE_EXTERNAL_SPECIALIST`, `SHELVE_ALARM`).
+    - `src/app/` and `src/headless/` are uninstrumented entrypoints (`0%` automated coverage).
+  ### Final Post-Wave-2 Audit Metrics
+  - **Suite Size & Speed:** `648` passing automated tests (`442` in `WindPark.Tests`, `196` in `WindPark.UI.Tests`, `7` in `tests/backlog`, `3` in `tests/perf`) executing in ~11s (Release).
+  - **Merged Cobertura Coverage (Instrumented Assemblies):**
+    - Non-UI Sim + Adapters + Persistence: **90.0% lines** (`30,242 / 33,601`, up from `87.8%`), **78.0% branches** (`12,722 / 16,319`, up from `75.5%`).
+    - `WindPark.UI`: **74.6% lines** (`19,989 / 26,800`, up from `73.7%`), **59.3% branches** (`9,297 / 15,691`, up from `58.1%`).
+    - Combined: **83.2% lines** (`50,231 / 60,401`, up from `81.5%`), **68.8% branches** (`22,019 / 32,010`, up from `67.0%`).
+    - Key Wave 2 file lifts: `ScenarioActionExecutor.cs` `21.6% → 98.9%`, `WorkOrderDetailViewModel.cs` `59.1% → 77.7%`, `TurbineDetailViewModel.Controls.cs` `46.6% → 65.6%`, `SiteSecurityCoordinator.cs` `71.7% → 82.5%`, `WorkFleetEmergencyEngine.WorkOrders.cs` `80.7% → 84.4%`, `WorkFleetEmergencyEngine.WorkOrderLinks.cs` `82.3% → 86.7%`.
+  - **Invariants Preserved:** Seeded deterministic PRNG only, bounded ring buffers, Chaos Visibility Firewall, 4-tier OT/SCADA hierarchy (`SingleValueSensorAuditTests`), fast targeted `dotnet test --filter` runs, and full Release `dotnet test WindPark.sln` pass.
+
 ### ✅ `[BL-135]` Sensor Descriptor Unification, Compile-Time Visibility Split & Canonical State-Machine Consolidation
 - **Status:** Complete
 - **Priority:** 🔴 Critical

@@ -862,7 +862,10 @@ public sealed record TurbineComponentTelemetry(
     double YawBrakePadDepthMm = 18.0,
     double YawMotorTempC = 28.0,
     int YawBrakeLastServicedDay = 1,
-    double RotorHubAzimuthDeg = 0.0)
+    double RotorHubAzimuthDeg = 0.0,
+    double LidarPreviewWindSpeedMps = 0.0,
+    double LocalTurbulenceIntensityPct = 10.0,
+    SensorQualityFlag AnemometerQuality = SensorQualityFlag.GOOD)
 {
     public static readonly TurbineComponentTelemetry Default = new();
 }
@@ -1664,6 +1667,51 @@ public enum WeatherEventMode
 /// Holds the 7-day rolling weather queue and synoptic/gust/diurnal/front generator state
 /// persisted for zero-drift save/load parity. Never projected into ScadaSnapshot.
 /// </summary>
+/// <summary>
+/// INTERNAL_ONLY wind-style regime classification for WindDynamicsSubsystem (BL-136).
+/// Never projected into ScadaSnapshot.
+/// </summary>
+public enum WindStyleKind
+{
+    SMOOTH_PREVAILING,
+    THERMAL_LULL,
+    COASTAL_SEA_BREEZE,
+    SYNOPTIC_FRONT,
+    PRE_FRONTAL_GUSTY,
+    SQUALL_GUST_FRONT,
+    MARINE_GALE,
+    DOWNSLOPE_FOEHN
+}
+
+/// <summary>
+/// INTERNAL_ONLY boundary-transition easing profile between WindStyleKind regimes (BL-136).
+/// </summary>
+public enum WindTransitionProfile
+{
+    S_CURVE,
+    SHARP_FRONT,
+    VEER_ROTATION
+}
+
+/// <summary>
+/// INTERNAL_ONLY wind-style state machine and boundary-transition state owned exclusively by WEATHER_SITE (BL-136).
+/// Persisted in save-game files for zero-drift deterministic replay; never projected into ScadaSnapshot.
+/// </summary>
+public sealed record WindDynamicsInternalState(
+    WindStyleKind CurrentStyle = WindStyleKind.SMOOTH_PREVAILING,
+    WindStyleKind TargetStyle = WindStyleKind.SMOOTH_PREVAILING,
+    WindTransitionProfile TransitionProfile = WindTransitionProfile.S_CURVE,
+    int TransitionElapsedTicks = 0,
+    int TransitionDurationTicks = 0,
+    double StartDirectionOffsetDeg = 0.0,
+    double TargetDirectionOffsetDeg = 0.0,
+    double StartSpeedScale = 1.0,
+    double TargetSpeedScale = 1.0,
+    int ActiveStyleHoldTicksRemaining = 0)
+{
+    public static readonly WindDynamicsInternalState Default = new();
+}
+
 public sealed record WeatherInternalState(
     IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
     WeatherEventMode ActiveEvent = WeatherEventMode.NONE,
@@ -1675,14 +1723,20 @@ public sealed record WeatherInternalState(
     double GustPerturbationMps = 0.0,
     double DiurnalPhaseShiftHours = 0.0,
     double DiurnalAmplitudeScale = 1.0,
-    bool CycleModifiersInitialized = false)
+    bool CycleModifiersInitialized = false,
+    WindDynamicsInternalState? WindDynamics = null)
 {
     public static readonly WeatherInternalState Default = new(
-        InternalWeatherQueue: Array.Empty<ScheduledWeatherQueueEntry>());
+        InternalWeatherQueue: Array.Empty<ScheduledWeatherQueueEntry>(),
+        WindDynamics: WindDynamicsInternalState.Default);
 
     [JsonIgnore]
     public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue =>
         InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
+
+    [JsonIgnore]
+    public WindDynamicsInternalState SafeWindDynamics =>
+        WindDynamics ?? WindDynamicsInternalState.Default;
 }
 
 /// <summary>

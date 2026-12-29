@@ -59,12 +59,12 @@ public sealed class Bl100ConstructionUiTests
         Assert.Contains("/", vm.HeroCrewsDisplay);
         Assert.Equal("ACTIVE", vm.ActiveTabKey);
 
-        // Switch to Turbines matrix: projects all 13 retrofit columns and every commissioned turbine row
+        // Switch to Turbines matrix: projects all 15 retrofit columns and every commissioned turbine row
         vm.SelectTabCommand.Execute("TURBINES");
         Assert.Equal("TURBINES", vm.ActiveTabKey);
-        Assert.Equal(13, vm.RetrofitColumns.Count);
+        Assert.Equal(15, vm.RetrofitColumns.Count);
         Assert.Equal(session.CurrentSnapshot.TurbineFleet.Turbines.Count, vm.TurbineMatrixRows.Count);
-        Assert.All(vm.TurbineMatrixRows, row => Assert.Equal(13, row.Pins.Count));
+        Assert.All(vm.TurbineMatrixRows, row => Assert.Equal(15, row.Pins.Count));
 
         // Switch across BESS, Substation, Workforce, Plant & Access, Admin HQ, Active Projects
         vm.SelectTabCommand.Execute("BESS");
@@ -88,12 +88,12 @@ public sealed class Bl100ConstructionUiTests
         var vm = new NewProjectWalkthroughViewModel(session);
         Assert.Equal(1, vm.Step);
         Assert.True(vm.BuildReadyOnly);
-        Assert.True(vm.Step1Rows.Count < 55);
+        Assert.True(vm.Step1Rows.Count < 57);
         Assert.DoesNotContain(vm.Step1Rows, r => r.Item.Id == "HQ_CFO_OFFICE");
 
-        // Unchecking Build Ready reveals all 55 catalog rows (including installed items for Compact B inspection).
+        // Unchecking Build Ready reveals all 57 catalog rows (including installed items for Compact B inspection).
         vm.BuildReadyOnly = false;
-        Assert.Equal(55, vm.Step1Rows.Count);
+        Assert.Equal(57, vm.Step1Rows.Count);
 
         // Compact B requirement: installed items remain selectable/inspectable, while Next Step is disabled!
         var installedRow = vm.Step1Rows.Single(r => r.Item.Id == "HQ_CFO_OFFICE");

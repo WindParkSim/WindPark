@@ -39,7 +39,9 @@ public sealed record TurbineModelCapabilities(
     double AmbientTempMinC = -15.0,
     double AmbientDerateStartC = 30.0,
     double AmbientTempMaxC = 40.0,
-    IReadOnlyList<string>? EligibleRetrofits = null)
+    IReadOnlyList<string>? EligibleRetrofits = null,
+    bool HasSpinnerLidarPack = false,
+    bool HasHeatedSonicAnemometer = false)
 {
     public static TurbineModelCapabilities DefaultFor(DrivetrainArchetype archetype) =>
         archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
@@ -110,6 +112,14 @@ public sealed record TurbineModelCapabilities(
         {
             badges.Add("Oil Debris CMS");
         }
+        if (HasSpinnerLidarPack)
+        {
+            badges.Add("Spinner LiDAR");
+        }
+        if (HasHeatedSonicAnemometer)
+        {
+            badges.Add("Heated Sonic Anem.");
+        }
 
         badges.Add($"{AmbientTempMinC:F0}°..+{AmbientTempMaxC:F0}°C");
         return badges;
@@ -130,6 +140,8 @@ public sealed record TurbineModelCapabilities(
             || installedRetrofits.Contains("STATCOM_REACTIVE_KIT", StringComparer.OrdinalIgnoreCase);
         bool hasYawBatt = HasYawBackupBattery || installedRetrofits.Contains("YAW_BACKUP_BATTERY", StringComparer.OrdinalIgnoreCase);
         bool hasOilCms = HasOilDebrisMonitor || installedRetrofits.Contains("OIL_DEBRIS_CMS", StringComparer.OrdinalIgnoreCase);
+        bool hasSpinnerLidar = HasSpinnerLidarPack || installedRetrofits.Contains("SPINNER_LIDAR_PACK", StringComparer.OrdinalIgnoreCase);
+        bool hasHeatedSonic = HasHeatedSonicAnemometer || installedRetrofits.Contains("HEATED_SONIC_ANEMOMETER", StringComparer.OrdinalIgnoreCase);
 
         return this with
         {
@@ -141,7 +153,9 @@ public sealed record TurbineModelCapabilities(
             ReactivePowerCapability = hasStatcom ? ReactivePowerCapability.STOPPED_ROTOR_STATCOM : ReactivePowerCapability,
             MaxReactiveMvar = hasStatcom ? Math.Max(1.0, MaxReactiveMvar) : MaxReactiveMvar,
             HasYawBackupBattery = hasYawBatt,
-            HasOilDebrisMonitor = hasOilCms
+            HasOilDebrisMonitor = hasOilCms,
+            HasSpinnerLidarPack = hasSpinnerLidar,
+            HasHeatedSonicAnemometer = hasHeatedSonic
         };
     }
 
@@ -249,7 +263,11 @@ public static class TurbineRetrofitCatalog
         new("HWRT_CONTROL_PACK", "High-Wind Ride-Through Pitch & Firmware Pack", "HWRT Pack", 26_000.0, 120,
             "Upgrades pitch controller firmware and load dampers to smoothly ramp active power through 24 to 29 m/s winds instead of tripping at 25 m/s cut-out."),
         new("STATCOM_REACTIVE_KIT", "WindFREE Stopped-Rotor STATCOM Reactive Kit", "STATCOM Kit", 38_000.0, 150,
-            "Adds converter DC-link pre-charge and contactor hardware enabling stopped-rotor reactive MVAr output when wind is below cut-in.")
+            "Adds converter DC-link pre-charge and contactor hardware enabling stopped-rotor reactive MVAr output when wind is below cut-in."),
+        new("SPINNER_LIDAR_PACK", "Nacelle / Spinner Inflow-Preview LiDAR", "Spinner LiDAR", 29_000.0, 120,
+            "Scans inflow gusts ahead of the rotor plane (registering -LIDAR-INFL) so the Pitch PLC can pre-pitch against turbulence, cutting cyclic wear by -28%."),
+        new("HEATED_SONIC_ANEMOMETER", "Heated 3-Axis Ultrasonic Anemometer", "Heated Sonic", 16_500.0, 90,
+            "Replaces unheated cup anemometer to prevent STALE/BAD icing freezeouts and registers -ANEM-TI for high-precision Turbulence Intensity (%) telemetry.")
     ];
 
     public static TurbineRetrofitSpec? Find(string? retrofitId) =>

@@ -507,12 +507,83 @@ public sealed partial class TurbineSubsystemsEngine
     internal static double ComputeRatedRotorRpm(DrivetrainArchetype archetype) =>
         archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 11.2 : 15.3;
 
-    internal static (int BrakeReleaseTicks, int SyncTicks) ComputeSpinUpStageTicks(int nominalSpinUpTicks)
+    public static (int BrakeReleaseTicks, int SyncTicks) ComputeSpinUpStageTicks(int nominalSpinUpTicks) =>
+        ComputeSpinUpStageTicks(nominalSpinUpTicks, localWindMps: 9.0, airDensityKgM3: 1.225, bladeIcePct: 0.0, yawErrorDeg: 0.0, archetype: DrivetrainArchetype.GEARED_DFIG);
+
+    public static (int BrakeReleaseTicks, int SyncTicks) ComputeSpinUpStageTicks(
+        int nominalSpinUpTicks,
+        double localWindMps,
+        double airDensityKgM3,
+        double bladeIcePct,
+        double yawErrorDeg,
+        DrivetrainArchetype archetype)
     {
-        int clamped = Math.Clamp(nominalSpinUpTicks, 2, 16);
+        double densityRatio = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
+        double icingInertia = 1.0 + (Math.Clamp(bladeIcePct, 0.0, 100.0) / 100.0 * 0.35);
+        double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(yawErrorDeg * Math.PI / 180.0)));
+        double effWind = localWindMps * yawCos;
+        double windAccelScale = Math.Clamp((effWind - 3.5) / 10.0, -0.25, 0.45);
+        double ddInertia = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 1.12 : 1.0;
+
+        // Higher wind & denser air shorten un-feathering spin-up; icing, yaw misalignment & direct-drive inertia lengthen it.
+        double scale = Math.Clamp((1.0 - (0.35 * windAccelScale)) * icingInertia * ddInertia / Math.Sqrt(densityRatio), 0.72, 1.55);
+        int clamped = Math.Clamp((int)Math.Round(nominalSpinUpTicks * scale), 2, 16);
         int releaseTicks = clamped >= 6 ? 2 : 1;
         int syncTicks = Math.Max(1, clamped - releaseTicks);
         return (releaseTicks, syncTicks);
+    }
+
+    public static (double NextPitchDeg, double NextRpm, double NextActiveMw) ComputeAerodynamicFeatherStep(
+        TurbineUnitState turbine,
+        double localWindMps,
+        double airDensityKgM3,
+        int totalPitchTicks,
+        int remainingTicksAfterStep,
+        bool isEmergencyBraking,
+        bool breakerClosedAndHealthy)
+    {
+        var tel = turbine.SafeTelemetry;
+        int stepsLeft = Math.Max(1, remainingTicksAfterStep + 1);
+        double startPitch = Math.Clamp(tel.PitchAngleDeg, 0.0, 76.0);
+        double maxSlewDeg = isEmergencyBraking ? 30.0 : 18.0;
+        double rawPitchStep = (76.0 - startPitch) / stepsLeft;
+        double pitchStep = remainingTicksAfterStep == 0
+            ? Math.Max(rawPitchStep, 76.0 - startPitch)
+            : Math.Clamp(rawPitchStep * 1.08, Math.Min(4.0, 76.0 - startPitch), maxSlewDeg);
+        double pitchVal = Math.Round(Math.Clamp(startPitch + pitchStep, startPitch, 76.0), 1);
+
+        double handoffRpm = Math.Min(tel.RotorRpm, 2.2);
+        double nextRpm;
+        if (tel.RotorRpm <= 0.1)
+        {
+            nextRpm = 0.0;
+        }
+        else if (tel.RotorRpm <= handoffRpm)
+        {
+            nextRpm = Math.Round(Math.Max(0.5, tel.RotorRpm * 0.80), 2);
+        }
+        else
+        {
+            // Nonlinear aerodynamic braking: drag rises steeply once blades pass ~35° toward feather.
+            double densityRatio = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
+            double icingInertia = 1.0 + (Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0) / 100.0 * 0.35);
+            double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(tel.YawErrorDeg * Math.PI / 180.0)));
+            double windDriveRatio = Math.Clamp((localWindMps * yawCos) / 11.0, 0.50, 1.60);
+            double pitchBrakeFactor = Math.Pow(Math.Clamp(pitchVal / 76.0, 0.15, 1.0), 1.35);
+            double aeroEffectiveness = Math.Clamp((pitchBrakeFactor * densityRatio) / (icingInertia * Math.Sqrt(windDriveRatio)), 0.30, 1.85);
+            double baselineDrop = (tel.RotorRpm - handoffRpm) / stepsLeft;
+            double aeroDrop = remainingTicksAfterStep == 0
+                ? (tel.RotorRpm - handoffRpm)
+                : Math.Min(tel.RotorRpm - handoffRpm, baselineDrop * (0.55 + (0.65 * aeroEffectiveness)));
+            nextRpm = Math.Round(Math.Max(handoffRpm, tel.RotorRpm - aeroDrop), 2);
+        }
+
+        double powerRatio = tel.RotorRpm > 0.1 ? Math.Clamp(nextRpm / tel.RotorRpm, 0.0, 1.0) : 0.0;
+        double pitchUnload = Math.Clamp(1.0 - (pitchVal / 82.0), 0.0, 1.0);
+        double nextMw = breakerClosedAndHealthy
+            ? Math.Round(Math.Max(0.0, turbine.ActivePowerMw * Math.Min(powerRatio, remainingTicksAfterStep > 0 ? pitchUnload + 0.18 : 0.18)), 3)
+            : 0.0;
+        return (pitchVal, nextRpm, nextMw);
     }
 
     internal static int ComputeSpinDownBrakeTicks(
@@ -540,11 +611,12 @@ public sealed partial class TurbineSubsystemsEngine
         return Math.Max(1, baseBrake + extraBrake);
     }
 
-    internal static (int PitchTicks, int BrakeTicks) ComputeSpinDownStageTicks(
+    public static (int PitchTicks, int BrakeTicks) ComputeSpinDownStageTicks(
         TurbineUnitState turbine,
         double localWindMps,
         int nominalSpinDownTicks,
-        bool isEmergencyBraking)
+        bool isEmergencyBraking,
+        double airDensityKgM3 = 1.225)
     {
         double currentRpm = Math.Max(0.0, turbine.SafeTelemetry.RotorRpm);
         if (currentRpm <= 0.15)
@@ -555,8 +627,18 @@ public sealed partial class TurbineSubsystemsEngine
 
         double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
         double rpmRatio = Math.Clamp(currentRpm / ratedRpm, 0.20, 1.35);
-        double windFactor = Math.Clamp((localWindMps - 8.5) / 14.0, -0.15, 0.35);
-        double speedScale = Math.Clamp(0.55 + (0.45 * rpmRatio) + (windFactor * 0.55), 0.50, 1.45);
+        double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(turbine.SafeTelemetry.YawErrorDeg * Math.PI / 180.0)));
+        double effWindMps = localWindMps * yawCos;
+        double windFactor = Math.Clamp((effWindMps - 8.5) / 14.0, -0.15, 0.35);
+        double densityRatio = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
+        double aeroBrakingScale = Math.Sqrt(densityRatio);
+        double icingInertia = 1.0 + (Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0) / 100.0 * 0.35);
+        double ddInertia = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 1.10 : 1.0;
+
+        double speedScale = Math.Clamp(
+            ((0.55 + (0.45 * rpmRatio) + (windFactor * 0.55)) * icingInertia * ddInertia) / aeroBrakingScale,
+            0.50,
+            1.70);
         double emergScale = isEmergencyBraking ? 0.50 : 1.0;
 
         int scaledBaseTotal = Math.Max(3, (int)Math.Round(nominalSpinDownTicks * speedScale * emergScale));
