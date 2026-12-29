@@ -1,13 +1,16 @@
 using System.Windows;
 using System.Windows.Controls;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
 using WindPark.Core.Presets;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI.Capture;
@@ -44,7 +47,13 @@ public static class CaptureDialogFactory
         "CONFIRM_ACTION",
         "ADD_LOG_NOTE",
         "DEBUG_CONTROLS",
-        "OT_CONTROLLERS"
+        "OT_CONTROLLERS",
+        "FLEET_AUTOMATION",
+        "OT_CONTROLLER_DETAIL",
+        "INSPECTION_DETAIL",
+        "SITE_MAP_POPOUT",
+        "SWITCHYARD_ONELINE_POPOUT",
+        "TURBINE_VISUAL_POPOUT"
     ];
 
     public static Window CreateDialog(
@@ -99,6 +108,11 @@ public static class CaptureDialogFactory
             "DEBUG_CONTROLS" => new DebugControlsWindow(session, mainViewModel),
             "OT_CONTROLLERS" => new OtControllersWindow(session),
             "OT_CONTROLLER_DETAIL" => new OtControllerDetailWindow(session, string.IsNullOrWhiteSpace(setup?.DialogTargetId) ? PlantControllerIds.SubIedPoi : setup.DialogTargetId.Trim()),
+            "FLEET_AUTOMATION" => new FleetAutomationWindow(session),
+            "INSPECTION_DETAIL" => CreateInspectionDetailForCapture(session, mainViewModel, snap, setup?.DialogTargetId),
+            "SITE_MAP_POPOUT" => new SiteMapPopoutWindow(session, () => defaultTurbineId),
+            "SWITCHYARD_ONELINE_POPOUT" => new SwitchyardOneLinePopoutWindow(session),
+            "TURBINE_VISUAL_POPOUT" => new TurbineVisualPopoutWindow(session, defaultTurbineId, ParseTurbinePopoutKind(setup?.DialogSubTab)),
             _ => throw new ArgumentException($"Unsupported capture dialogKey '{dialogKey}'.")
         };
 
@@ -139,6 +153,40 @@ public static class CaptureDialogFactory
         dialog.SelectMapForCapture(mapId ?? "texas-high-plains");
         return dialog;
     }
+
+    private static InspectionDetailWindow CreateInspectionDetailForCapture(
+        ISimulationSessionHost session,
+        ScadaMainViewModel mainViewModel,
+        ScadaSnapshot snap,
+        string? targetId)
+    {
+        InspectionTrackerRowData? row = null;
+        if (!string.IsNullOrWhiteSpace(targetId))
+        {
+            row = mainViewModel.Inspections
+                .FirstOrDefault(r => r.Data.LocationDisplay.Contains(targetId.Trim(), StringComparison.OrdinalIgnoreCase))?.Data;
+        }
+        row ??= mainViewModel.Inspections.FirstOrDefault(r => r.Data.IsFleetGrouped)?.Data
+            ?? mainViewModel.Inspections.FirstOrDefault()?.Data;
+        if (row is null)
+        {
+            var models = MapCatalogAdapter.LoadMapBundle(session.MapId).TurbineModels;
+            row = InspectionTrackerCatalog.BuildRows(
+                snap,
+                Array.Empty<CustomInspectionTracker>(),
+                models,
+                groupFleetSweeps: true).First();
+        }
+        return new InspectionDetailWindow(row);
+    }
+
+    private static TurbinePopoutKind ParseTurbinePopoutKind(string? subTab) =>
+        (subTab ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            "SWITCHING" => TurbinePopoutKind.SwitchingOneLine,
+            "POWER_CURVE" => TurbinePopoutKind.PowerCurve,
+            _ => TurbinePopoutKind.OrthographicMimic
+        };
 
     private static DispatchPrepopulateRequest? BuildDispatchPrepopulate(string? dialogTargetId, string defaultTurbineId)
     {
