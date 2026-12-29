@@ -52,7 +52,11 @@ public sealed record UserSensorAlarmRowItem(
     string StateDisplay,
     Brush StateBrush,
     bool Enabled,
-    UserSensorAlarmRule RawRule);
+    UserSensorAlarmRule RawRule,
+    bool IsSilenced,
+    Brush RowBorderBrush,
+    string ActionButtonLabel,
+    string ActionButtonTooltip);
 
 public sealed record SensorCadenceOptionItem(
     int IntervalTicks,
@@ -463,10 +467,10 @@ public sealed class SensorDetailViewModel : ObservableBase
                 StateDisplay: silenced ? "SILENCED" : "ACTIVE",
                 StateBrush: silenced ? WarningBrush : NominalBrush,
                 RowBorderBrush: silenced ? WarningBrush : NeutralBorder,
-                ActionButtonLabel: silenced ? "Re-Enable" : "Silence",
+                ActionButtonLabel: silenced ? "Unsilence" : "Silence",
                 ActionButtonBorderBrush: silenced ? NominalBrush : CriticalBrush,
                 ActionButtonTooltip: silenced
-                    ? $"Re-enable OEM monitor {def.AlarmCode}"
+                    ? $"Unsilence OEM monitor {def.AlarmCode}"
                     : $"Silence OEM monitor {def.AlarmCode}"));
         }
 
@@ -486,9 +490,10 @@ public sealed class SensorDetailViewModel : ObservableBase
         {
             string opStr = r.ComparisonOp == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? ">=" : "<=";
             Brush sevBrush = ScadaAlarmPalette.ResolveAccentBrush(r.Severity);
-            (string stateText, Brush stateBrush) = !r.Enabled
-                ? ("DISABLED", MutedBrush)
-                : (r.IsTriggered ? ("TRIGGERED", WarningBrush) : ("ARMED", NominalBrush));
+            bool silenced = !r.Enabled;
+            (string stateText, Brush stateBrush) = silenced
+                ? ("SILENCED", WarningBrush)
+                : (r.IsTriggered ? ("TRIGGERED", WarningBrush) : ("ACTIVE", NominalBrush));
 
             rows.Add(new UserSensorAlarmRowItem(
                 RuleId: r.RuleId,
@@ -498,12 +503,18 @@ public sealed class SensorDetailViewModel : ObservableBase
                 LocationDisplay: loc,
                 ConditionDisplay: $"{opStr} {r.ThresholdValue.ToString($"F{ResolveValueDecimals()}", CultureInfo.InvariantCulture)} {unit}".Trim(),
                 SeverityDisplay: r.Severity.ToString(),
-                SeverityBrush: sevBrush,
+                SeverityBrush: silenced ? MutedBrush : sevBrush,
                 LabelDisplay: string.IsNullOrWhiteSpace(r.CustomLabel) ? "(No note)" : r.CustomLabel,
                 StateDisplay: stateText,
                 StateBrush: stateBrush,
                 Enabled: r.Enabled,
-                RawRule: r));
+                RawRule: r,
+                IsSilenced: silenced,
+                RowBorderBrush: silenced ? WarningBrush : NeutralBorder,
+                ActionButtonLabel: silenced ? "Unsilence" : "Silence",
+                ActionButtonTooltip: silenced
+                    ? $"Unsilence custom alert {r.AlarmCode}"
+                    : $"Silence custom alert {r.AlarmCode}"));
         }
 
         SyncCollection(UserAlarmRules, rows);

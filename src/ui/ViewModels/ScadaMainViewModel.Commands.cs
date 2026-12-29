@@ -674,6 +674,8 @@ public sealed partial class ScadaMainViewModel
         _disposed = true;
         ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         _session.PlantNameChanged -= OnPlantNameChanged;
+        _session.UserAlarmRulesChanged -= OnSensorAlertConfigChanged;
+        _session.SilencedSensorAlertsChanged -= OnSensorAlertConfigChanged;
         if (_audioService is not null)
         {
             _audioService.StateChanged -= RefreshAudioButtonStates;

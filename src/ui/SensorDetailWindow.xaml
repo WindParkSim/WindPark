@@ -571,7 +571,7 @@
                                     <ItemsControl x:Name="WP_SENSDET_USRALM_LIST" Visibility="{Binding HasUserRulesVisibility}" ItemsSource="{Binding UserAlarmRules}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="9,6" Margin="0,0,0,5">
+                                                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1" Padding="9,6" Margin="0,0,0,5">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="68" />
@@ -585,7 +585,7 @@
                                                         <TextBlock Grid.Column="2" Text="{Binding StateDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StateBrush}" VerticalAlignment="Center" />
                                                         <TextBlock Grid.Column="3" Text="{Binding LabelDisplay}" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="6,0" />
                                                         <StackPanel Grid.Column="4" Orientation="Horizontal">
-                                                            <Button Content="Toggle" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,2" Margin="0,0,5,0" Tag="{Binding RuleId}" Click="ToggleCustomRuleButton_Click" />
+                                                            <Button Content="{Binding ActionButtonLabel}" ToolTip="{Binding ActionButtonTooltip}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" MinWidth="76" Padding="8,2" Margin="0,0,5,0" Tag="{Binding RuleId}" Click="ToggleCustomRuleButton_Click" />
                                                             <Button Content="Copy to All" Style="{StaticResource ScadaButtonStyle}" FontSize="10" FontWeight="SemiBold" Padding="7,2" Margin="0,0,5,0" Tag="{Binding RuleId}" Click="CopyCustomRuleToAllButton_Click" />
                                                             <Button Content="✕" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,2" Tag="{Binding RuleId}" Click="DeleteCustomRuleButton_Click" />
                                                         </StackPanel>

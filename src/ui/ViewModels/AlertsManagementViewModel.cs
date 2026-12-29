@@ -18,6 +18,7 @@ public sealed class AlertsManagementViewModel : ObservableBase
     private static Brush CriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
     private static Brush InfoBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
     private static Brush MutedBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
+    private static Brush NeutralBorder => ScadaThemeManager.CurrentPalette.BorderMinor;
 
     private readonly ISimulationSessionHost _session;
     private UserSensorAlarmRowItem? _selectedRule;
@@ -26,7 +27,7 @@ public sealed class AlertsManagementViewModel : ObservableBase
     private AlarmSeverity _editSeverity = AlarmSeverity.INFO;
     private string _editLabel = string.Empty;
     private bool _editEnabled = true;
-    private string _statusMessage = "Select any custom USR-* alert to edit, toggle, or delete. Double-click a row to open its Sensor Diagnostics dialog.";
+    private string _statusMessage = "Select any custom USR-* alert to edit, silence, or delete. Double-click a row to open its Sensor Diagnostics dialog.";
 
     public AlertsManagementViewModel(ISimulationSessionHost session)
     {
@@ -76,8 +77,16 @@ public sealed class AlertsManagementViewModel : ObservableBase
                     OnPropertyChanged(nameof(EditSeverity));
                     OnPropertyChanged(nameof(EditLabel));
                     OnPropertyChanged(nameof(EditEnabled));
+                    OnPropertyChanged(nameof(EditSilenced));
+                }
+                else if (value is not null && _editEnabled != value.RawRule.Enabled)
+                {
+                    _editEnabled = value.RawRule.Enabled;
+                    OnPropertyChanged(nameof(EditEnabled));
+                    OnPropertyChanged(nameof(EditSilenced));
                 }
                 OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(ToggleSilenceButtonLabel));
             }
         }
     }
@@ -86,7 +95,29 @@ public sealed class AlertsManagementViewModel : ObservableBase
     public string EditThresholdText { get => _editThresholdText; set => SetProperty(ref _editThresholdText, value); }
     public AlarmSeverity EditSeverity { get => _editSeverity; set => SetProperty(ref _editSeverity, value); }
     public string EditLabel { get => _editLabel; set => SetProperty(ref _editLabel, value); }
-    public bool EditEnabled { get => _editEnabled; set => SetProperty(ref _editEnabled, value); }
+    public bool EditEnabled
+    {
+        get => _editEnabled;
+        set
+        {
+            if (SetProperty(ref _editEnabled, value))
+            {
+                OnPropertyChanged(nameof(EditSilenced));
+            }
+        }
+    }
+    public bool EditSilenced
+    {
+        get => !_editEnabled;
+        set
+        {
+            if (SetProperty(ref _editEnabled, !value))
+            {
+                OnPropertyChanged(nameof(EditEnabled));
+            }
+        }
+    }
+    public string ToggleSilenceButtonLabel => _selectedRule is { IsSilenced: true } ? "Unsilence" : "Silence";
     public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
 
     public void RefreshRules(ScadaSnapshot snapshot)
@@ -104,9 +135,10 @@ public sealed class AlertsManagementViewModel : ObservableBase
             string unit = sens?.Unit ?? string.Empty;
             string opStr = r.ComparisonOp == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? ">=" : "<=";
             Brush sevBrush = ScadaAlarmPalette.ResolveAccentBrush(r.Severity);
-            (string stateText, Brush stateBrush) = !r.Enabled
-                ? ("DISABLED", MutedBrush)
-                : (r.IsTriggered ? ("TRIGGERED", WarningBrush) : ("ARMED", NominalBrush));
+            bool silenced = !r.Enabled;
+            (string stateText, Brush stateBrush) = silenced
+                ? ("SILENCED", WarningBrush)
+                : (r.IsTriggered ? ("TRIGGERED", WarningBrush) : ("ACTIVE", NominalBrush));
 
             next.Add(new UserSensorAlarmRowItem(
                 RuleId: r.RuleId,
@@ -116,12 +148,18 @@ public sealed class AlertsManagementViewModel : ObservableBase
                 LocationDisplay: location,
                 ConditionDisplay: $"{opStr} {r.ThresholdValue:F1} {unit}".Trim(),
                 SeverityDisplay: r.Severity.ToString(),
-                SeverityBrush: sevBrush,
+                SeverityBrush: silenced ? MutedBrush : sevBrush,
                 LabelDisplay: string.IsNullOrWhiteSpace(r.CustomLabel) ? "-" : r.CustomLabel,
                 StateDisplay: stateText,
                 StateBrush: stateBrush,
                 Enabled: r.Enabled,
-                RawRule: r));
+                RawRule: r,
+                IsSilenced: silenced,
+                RowBorderBrush: silenced ? WarningBrush : NeutralBorder,
+                ActionButtonLabel: silenced ? "Unsilence" : "Silence",
+                ActionButtonTooltip: silenced
+                    ? $"Unsilence custom alert {r.AlarmCode}"
+                    : $"Silence custom alert {r.AlarmCode}"));
         }
 
         for (int i = 0; i < next.Count; i++)
@@ -147,6 +185,14 @@ public sealed class AlertsManagementViewModel : ObservableBase
             ? Rules.FirstOrDefault(r => string.Equals(r.RuleId, prevSelectedId, StringComparison.OrdinalIgnoreCase))
             : Rules.FirstOrDefault();
 
+        if (_selectedRule is not null && _editEnabled != _selectedRule.RawRule.Enabled)
+        {
+            _editEnabled = _selectedRule.RawRule.Enabled;
+            OnPropertyChanged(nameof(EditEnabled));
+            OnPropertyChanged(nameof(EditSilenced));
+        }
+
+        OnPropertyChanged(nameof(ToggleSilenceButtonLabel));
         OnPropertyChanged(nameof(SummaryLine));
         OnPropertyChanged(nameof(EmptyStateVisibility));
     }
@@ -171,12 +217,15 @@ public sealed class AlertsManagementViewModel : ObservableBase
     {
         if (_selectedRule is null) return;
         var r = _selectedRule.RawRule;
-        if (_session.UpdateUserAlarmRule(r.RuleId, r.ComparisonOp, r.ThresholdValue, r.Severity, r.CustomLabel, !r.Enabled))
+        bool nextEnabled = !r.Enabled;
+        if (_session.UpdateUserAlarmRule(r.RuleId, r.ComparisonOp, r.ThresholdValue, r.Severity, r.CustomLabel, nextEnabled))
         {
-            StatusMessage = $"{r.AlarmCode} {(!r.Enabled ? "enabled" : "disabled")}.";
+            StatusMessage = $"{r.AlarmCode} {(nextEnabled ? "unsilenced" : "silenced")}.";
             RefreshRules(_session.CurrentSnapshot);
         }
     }
+
+    public void ToggleSelectedSilenced() => ToggleSelectedEnabled();
 
     public void DeleteSelected()
     {

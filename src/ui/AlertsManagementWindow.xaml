@@ -92,7 +92,7 @@
 
         <!-- EDIT SELECTED RULE CARD -->
         <Border x:Name="WP_ALRMGMT_EDIT_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,10" IsEnabled="{Binding HasSelection}"
-                debug:DebugTag.Info="[WP-ALRMGMT-EDIT-CARD] Edit, Enable/Disable, Or Delete Selected User Alarm Rule">
+                debug:DebugTag.Info="[WP-ALRMGMT-EDIT-CARD] Edit, Silence/Unsilence, Or Delete Selected User Alarm Rule">
             <StackPanel>
                 <TextBlock Text="EDIT SELECTED RULE" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,8" />
                 <Grid>
@@ -117,13 +117,13 @@
                               debug:DebugTag.Info="[WP-ALRMGMT-EDIT-SEV] Edit Selected Rule Severity" />
                     <TextBox x:Name="WP_ALRMGMT_EDIT_LABEL" Grid.Column="6" Text="{Binding EditLabel, UpdateSourceTrigger=PropertyChanged}" Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" Padding="6,4" VerticalAlignment="Center"
                              debug:DebugTag.Info="[WP-ALRMGMT-EDIT-LABEL] Edit Selected Rule Custom Label" />
-                    <CheckBox x:Name="WP_ALRMGMT_EDIT_ENABLED" Grid.Column="8" Content="Enabled" IsChecked="{Binding EditEnabled}" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center"
-                              debug:DebugTag.Info="[WP-ALRMGMT-EDIT-ENABLED] Enable or Disable Selected Rule" />
+                    <CheckBox x:Name="WP_ALRMGMT_EDIT_SILENCED" Grid.Column="8" Content="Silenced" IsChecked="{Binding EditSilenced}" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center"
+                              debug:DebugTag.Info="[WP-ALRMGMT-EDIT-SILENCED] Silence or Unsilence Selected Rule" />
                     <StackPanel Grid.Column="10" Orientation="Horizontal">
                         <Button x:Name="WP_ALRMGMT_SAVE_BTN" Content="Save" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,4" Margin="0,0,6,0" Click="SaveEditButton_Click"
                                 debug:DebugTag.Info="[WP-ALRMGMT-SAVE-BTN] Save Changes To Selected Custom Alert Rule" />
-                        <Button x:Name="WP_ALRMGMT_TOGGLE_BTN" Content="Toggle" Style="{StaticResource ScadaButtonStyle}" Padding="10,4" Margin="0,0,6,0" Click="ToggleButton_Click"
-                                debug:DebugTag.Info="[WP-ALRMGMT-TOGGLE-BTN] Quick Enable/Disable Toggle On Selected Rule" />
+                        <Button x:Name="WP_ALRMGMT_TOGGLE_BTN" Content="{Binding ToggleSilenceButtonLabel}" Style="{StaticResource ScadaButtonStyle}" MinWidth="76" Padding="10,4" Margin="0,0,6,0" Click="ToggleButton_Click"
+                                debug:DebugTag.Info="[WP-ALRMGMT-TOGGLE-BTN] Quick Silence/Unsilence Toggle On Selected Rule" />
                         <Button x:Name="WP_ALRMGMT_DELETE_BTN" Content="Delete" Style="{StaticResource ScadaDangerButtonStyle}" Padding="10,4" Click="DeleteButton_Click"
                                 debug:DebugTag.Info="[WP-ALRMGMT-DELETE-BTN] Delete Selected Custom Alert Rule" />
                     </StackPanel>

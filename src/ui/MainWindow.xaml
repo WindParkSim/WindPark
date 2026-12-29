@@ -1318,7 +1318,7 @@
                                             </Border>
                                         </Grid>
                                         <WrapPanel x:Name="WP_SENSORS_FILTER_BAR" Orientation="Horizontal" VerticalAlignment="Center"
-                                                   debug:DebugTag.Info="[WP-SENSORS-FILTER-BAR] Multi-Criteria Sensor Filter Bar (Category, Location, Component, Alerts/Faults Only, Watched Only, Search &amp; Reset)">
+                                                   debug:DebugTag.Info="[WP-SENSORS-FILTER-BAR] Multi-Criteria Sensor Filter Bar (Category, Location, Component, Alert Filter, Active Alerts, Watched, Search &amp; Reset)">
                                             <ComboBox x:Name="WP_SENSORS_CAT_FILTER"
                                                       ItemsSource="{Binding SensorCategoryFilters}"
                                                       SelectedItem="{Binding SelectedSensorCategory}"
@@ -1341,27 +1341,39 @@
                                                       ItemsSource="{Binding SensorComponentFilters}"
                                                       SelectedItem="{Binding SelectedSensorComponent}"
                                                       Width="168"
-                                                      Margin="0,0,10,2"
+                                                      Margin="0,0,8,2"
                                                       FontSize="11"
                                                       VerticalAlignment="Center"
                                                       ToolTip="Filter sensors by equipment component or subsystem item"
                                                       debug:DebugTag.Info="[WP-SENSORS-COMP-FILTER] Filter Sensors by Equipment Component / Subsystem Item" />
-                                            <CheckBox x:Name="WP_SENSORS_ALERTS_ONLY"
-                                                      Content="Alerts / Faults Only"
-                                                      IsChecked="{Binding SensorsAlertsOnly}"
-                                                      Foreground="{DynamicResource ScadaWarningBrush}"
+                                            <ComboBox x:Name="WP_SENSORS_ALERT_FILTER"
+                                                      ItemsSource="{Binding SensorAlertFilters}"
+                                                      SelectedItem="{Binding SelectedSensorAlertFilter}"
+                                                      Width="148"
+                                                      Margin="0,0,10,2"
                                                       FontSize="11"
-                                                      Margin="0,0,12,2"
                                                       VerticalAlignment="Center"
-                                                      debug:DebugTag.Info="[WP-SENSORS-ALERTS-ONLY] Show Only Warning, Critical, Timeout, Rebooting, or Hardware-Faulted Sensors" />
-                                            <CheckBox x:Name="WP_SENSORS_WATCHED_ONLY"
-                                                      Content="Watched Only"
-                                                      IsChecked="{Binding SensorsWatchedOnly}"
-                                                      Foreground="{DynamicResource ScadaTextBrush}"
-                                                      FontSize="11"
-                                                      Margin="0,0,12,2"
-                                                      VerticalAlignment="Center"
-                                                      debug:DebugTag.Info="[WP-SENSORS-WATCHED-ONLY] Show Only Operator-Pinned Watchlist Sensors" />
+                                                      ToolTip="Filter sensors by configured OEM or user alert status"
+                                                      debug:DebugTag.Info="[WP-SENSORS-ALERT-FILTER] Filter Sensors by Configured OEM/User/Silenced Alert Status" />
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,2">
+                                                <CheckBox x:Name="WP_SENSORS_ALERTS_ONLY"
+                                                          Content="Active Alerts"
+                                                          IsChecked="{Binding SensorsAlertsOnly}"
+                                                          Foreground="{DynamicResource ScadaWarningBrush}"
+                                                          FontSize="11"
+                                                          Margin="0,0,10,0"
+                                                          VerticalAlignment="Center"
+                                                          ToolTip="Show only sensors in warning, critical, comms loss, rebooting, or hardware fault"
+                                                          debug:DebugTag.Info="[WP-SENSORS-ALERTS-ONLY] Show Only Warning, Critical, Timeout, Rebooting, or Hardware-Faulted Sensors" />
+                                                <CheckBox x:Name="WP_SENSORS_WATCHED_ONLY"
+                                                          Content="Watched"
+                                                          IsChecked="{Binding SensorsWatchedOnly}"
+                                                          Foreground="{DynamicResource ScadaTextBrush}"
+                                                          FontSize="11"
+                                                          Margin="0"
+                                                          VerticalAlignment="Center"
+                                                          debug:DebugTag.Info="[WP-SENSORS-WATCHED-ONLY] Show Only Operator-Pinned Watchlist Sensors" />
+                                            </StackPanel>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,2">
                                                 <TextBox x:Name="WP_SENSORS_FILTER_BOX"
                                                          Text="{Binding SensorsFilterText, UpdateSourceTrigger=PropertyChanged}"
