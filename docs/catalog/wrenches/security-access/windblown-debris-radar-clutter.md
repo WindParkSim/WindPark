@@ -23,7 +23,7 @@ targetSelection: "PERIMETER_ZONE"
 otHierarchyMapping:
   tier2HostTarget: "fence-east"
   tier3Controller: "FNC-002-PIDS-PNL"
-  tier4SensorsAffected: ["fence-east-radar"]
+  tier4SensorsAffected: ["FNC-002-RADAR"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false

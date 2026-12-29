@@ -95,8 +95,8 @@ public static class OtControllerPolicy
     {
         if (string.IsNullOrWhiteSpace(assetId)) return null;
         string upper = assetId.Trim().ToUpperInvariant();
-        if (upper == "SUB-001") return "SUB-001-IED-POI";
-        if (upper.StartsWith("FDR-", StringComparison.Ordinal)) return $"{upper}-IED";
+        if (upper == "SUB-001") return PlantControllerIds.SubIedPoi;
+        if (upper.StartsWith("FDR-", StringComparison.Ordinal)) return PlantControllerIds.FeederIed(upper);
         return null;
     }
 

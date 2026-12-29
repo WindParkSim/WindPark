@@ -17,7 +17,7 @@ targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "substation-main"
   tier3Controller: "SUB-001-IED-POI"
-  tier4SensorsAffected: ["sub-poi-sync"]
+  tier4SensorsAffected: ["SUB-001-POI-SYNC"]
   nonSensorSignals: []
 remoteResetClears: false
 requiresPhysicalDispatch: true

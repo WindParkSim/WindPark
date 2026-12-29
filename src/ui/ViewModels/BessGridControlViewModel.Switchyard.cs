@@ -1114,15 +1114,15 @@ public sealed partial class BessGridControlViewModel
         string id = assetId.ToUpperInvariant();
         return id switch
         {
-            "SUB-001" => ("SUB-001-IED-POI", "SUB-001", "substation-poi"),
-            "ATS-001" => ("ATS-001-PLC", "ATS-001", "station-ats"),
-            "UPS-001" => ("UPS-001-PLC", "UPS-001", "station-ups"),
-            "GEN-001" => ("GEN-001-RTU-AUX", "GEN-001", "diesel-gen"),
-            "BES-001" => ("BES-001-PLC-BMS", "BES-001", "bess-bank"),
-            "BES-AUX" => ("BES-001-PLC-PCS", "BES-001", "bess-pcs"),
-            "FDR-001" => ("FDR-001-IED", "FDR-001", "mv-feeder"),
-            "FDR-002" => ("FDR-002-IED", "FDR-002", "mv-feeder"),
-            _ when id.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) => ($"{id}-IED", id, "mv-feeder"),
+            "SUB-001" => (PlantControllerIds.SubIedPoi, "SUB-001", "substation-poi"),
+            "ATS-001" => (PlantControllerIds.AtsPlc, "ATS-001", "station-ats"),
+            "UPS-001" => (PlantControllerIds.UpsPlc, "UPS-001", "station-ups"),
+            "GEN-001" => (PlantControllerIds.GenRtuAux, "GEN-001", "diesel-gen"),
+            "BES-001" => (PlantControllerIds.BesPlcBms, "BES-001", "bess-bank"),
+            "BES-AUX" => (PlantControllerIds.BesPlcPcs, "BES-001", "bess-pcs"),
+            "FDR-001" => (PlantControllerIds.Fdr1Ied, "FDR-001", "mv-feeder"),
+            "FDR-002" => (PlantControllerIds.Fdr2Ied, "FDR-002", "mv-feeder"),
+            _ when id.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) => (PlantControllerIds.FeederIed(id), id, "mv-feeder"),
             _ => ($"{id}-PLC", id, "station-aux")
         };
     }

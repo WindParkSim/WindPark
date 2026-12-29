@@ -38,7 +38,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["fence-west", "gate-south", "om-building", "t-XXX"]
   tier3Controllers: ["FNC-001-PIDS-PNL", "GAT-001-PACS-PNL", "ADM-001-PACS-PNL", "{uid}-IO-NENV"]
-  tier4Sensors: ["fence-west-pids", "fence-west-radar", "om-door-pacs", "{uid}-base-door"]
+  tier4Sensors: ["FNC-001-PIDS", "FNC-001-RADAR", "ADM-001-PACS", "{uid}-BASE-DOOR"]
   nonSensorOperationalSignals: ["SEC-210 Field Sighting: Disoriented Civilian in Hiking Gear Seeking Shelter", "SAR-201 County Search & Rescue Missing Hiker Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []

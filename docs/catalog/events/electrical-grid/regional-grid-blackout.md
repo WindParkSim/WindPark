@@ -33,7 +33,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["substation-main", "bess-01", "t-XXX"]
   tier3Controllers: ["SUB-001-IED-POI", "SUB-001-RTU-AUX", "BES-001-PLC-PCS", "{uid}-PLC-PTCH"]
-  tier4Sensors: ["sub-poi-sync", "sub-dc-bus-125v", "sub-diesel-fuel", "{uid}-pitch-backup-v"]
+  tier4Sensors: ["SUB-001-POI-SYNC", "SUB-001-DC-125V", "GEN-001-AUX-DSL", "{uid}-PITCH-RESV"]
   nonSensorOperationalSignals: ["GRID-402 Unplanned Regional Transmission Loss: POI Tripped"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

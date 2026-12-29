@@ -17,7 +17,7 @@ targetSelection: "COMPLETING_WORK_ORDER"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-IO-NENV"
-  tier4SensorsAffected: ["{uid}-mois-01"]
+  tier4SensorsAffected: ["{uid}-MOIST-PRB"]
   nonSensorSignals: ["Qualitative Nacelle Inspection Clue (Pinched Gasket Lip)"]
 remoteResetClears: false
 requiresPhysicalDispatch: true

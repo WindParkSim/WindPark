@@ -1,3 +1,4 @@
+using WindPark.Contracts.Domains;
 using System.Diagnostics;
 using System.Windows.Threading;
 using WindPark.Adapters.Demo;
@@ -253,7 +254,7 @@ public sealed class StressTestUiChurnDriver : IDisposable
                 MaxSerializationMs = elapsedMs;
             }
             _ = _session.GetSensorHistory("TUR-001-NAC-ANEM");
-            _ = _session.GetSensorHistory("MET-001-ANEM-90");
+            _ = _session.GetSensorHistory(WeatherSensorIds.Met1Anem90);
             ActionsExecuted++;
         }
 
@@ -261,7 +262,7 @@ public sealed class StressTestUiChurnDriver : IDisposable
         int sampleCount = Math.Min(6, snapshot.TurbineFleet.Turbines.Count);
         for (int i = 0; i < sampleCount; i++)
         {
-            _ = _session.GetSensorHistory($"{snapshot.TurbineFleet.Turbines[i].TurbineId}-CMS-VIB");
+            _ = _session.GetSensorHistory(TurbineSensorIds.For(snapshot.TurbineFleet.Turbines[i].TurbineId).CmsVib);
         }
     }
 

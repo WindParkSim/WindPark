@@ -35,7 +35,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
   tier3Controllers: ["{uid}-PLC-CONV", "{uid}-IO-NENV"]
-  tier4Sensors: ["{uid}-conv-gnd", "{uid}-mois-01"]
+  tier4Sensors: ["{uid}-GND-IED", "{uid}-MOIST-PRB"]
   nonSensorOperationalSignals: ["Qualitative Nacelle Inspection Clue (Water-Stain Trace)"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []

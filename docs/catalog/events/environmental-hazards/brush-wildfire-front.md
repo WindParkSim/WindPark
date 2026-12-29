@@ -56,7 +56,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["fence-west", "fence-east", "gate-north", "t-XXX", "substation-main"]
   tier3Controllers: ["MET-001-RTU", "SUB-001-RTU-XFMR", "{uid}-IO-NENV"]
-  tier4Sensors: ["site-temp-01", "{uid}-smoke-01", "{uid}-intake-dp", "sub-thermal-cam", "bess-thermal-cam"]
+  tier4Sensors: ["MET-001-TEMP", "{uid}-SMOKE-OPT", "{uid}-AIR-FILT", "SUB-001-THRM-CAM", "BES-001-THRM-CAM"]
   nonSensorOperationalSignals: ["FIRE-401 Brush Wildfire Front Active", "Field Crew Firebreak Observation"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

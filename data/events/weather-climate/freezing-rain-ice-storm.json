@@ -78,10 +78,10 @@
       "{uid}-RTU-CMS"
     ],
     "tier4Sensors": [
-      "site-ice-det-01",
-      "site-temp-01",
-      "{uid}-anem-01",
-      "{uid}-vib-main"
+      "MET-002-ICE",
+      "MET-001-TEMP",
+      "{uid}-NAC-ANEM",
+      "{uid}-CMS-VIB"
     ],
     "nonSensorOperationalSignals": [
       "WX-205 Freezing Rain & Ice-Throw Warning",

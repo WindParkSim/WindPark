@@ -36,8 +36,8 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["metocean-buoy-01", "offshore-platform", "t-XXX"]
   tier3Controllers: ["MET-001-RTU", "SUB-001-IED-POI", "{uid}-PLC-PTCH", "{uid}-IO-NENV"]
-  tier4Sensors: ["site-wind-anem-01", "site-wave-hs-01", "{uid}-mois-01", "{uid}-lps-cnt"]
-  nonSensorOperationalSignals: ["WX-305 NOAA Offshore Gale / Cyclone Warning: Marine Access Suspended"]
+  tier4Sensors: ["MET-001-ANEM-90", "{uid}-MOIST-PRB", "{uid}-LPS-CNT"]
+  nonSensorOperationalSignals: ["WX-305 NOAA Offshore Gale / Cyclone Warning: Marine Access Suspended", "NOAA/NDBC Marine Buoy Swell Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:
   - "BL-008"

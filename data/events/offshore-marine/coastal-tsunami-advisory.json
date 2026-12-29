@@ -82,11 +82,11 @@
       "SUB-001-RTU-AUX"
     ],
     "tier4Sensors": [
-      "site-wave-hs-01",
-      "sub-dc-bus-125v"
+      "SUB-001-DC-125V"
     ],
     "nonSensorOperationalSignals": [
-      "MAR-405 NOAA Coastal Tsunami Advisory: Immediate Marine Evacuation & Port Securing"
+      "MAR-405 NOAA Coastal Tsunami Advisory: Immediate Marine Evacuation & Port Securing",
+      "NOAA/NDBC Marine Buoy Swell Advisory"
     ]
   },
   "engineReadiness": "SHIPPED_READY",

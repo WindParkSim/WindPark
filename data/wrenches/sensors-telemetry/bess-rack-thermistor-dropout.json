@@ -21,7 +21,7 @@
     "tier2HostTarget": "bess-01",
     "tier3Controller": "BES-101-IO-CELL",
     "tier4SensorsAffected": [
-      "bess-rack-1..4-temp"
+      "{rackId}-TEMP"
     ],
     "nonSensorSignals": []
   },

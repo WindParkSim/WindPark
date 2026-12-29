@@ -33,7 +33,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["avian-radar-pad", "t-XXX"]
   tier3Controllers: ["MET-001-RTU"]
-  tier4Sensors: ["site-avian-radar-01", "site-bat-det-01"]
+  tier4Sensors: ["MET-001-AVIAN-RDR", "MET-001-BAT-DET"]
   nonSensorOperationalSignals: ["WILD-201 Migratory Flyway Peak Advisory", "Delayed Grounds Wildlife Carcass Discovery", "WILD-301 Protected Species Fine"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

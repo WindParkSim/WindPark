@@ -21,8 +21,8 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-IO-GENR",
     "tier4SensorsAffected": [
-      "{uid}-shaft-gnd-curr",
-      "{uid}-gen-stator-temp"
+      "{uid}-GND-IED",
+      "{uid}-STAT-RTD"
     ],
     "nonSensorSignals": []
   },

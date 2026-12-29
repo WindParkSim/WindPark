@@ -149,24 +149,25 @@ public static class ControllerModuleCatalog
         DrivetrainArchetype archetype)
     {
         bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+        var ids = TurbineControllerIds.For(turbineId);
         return
         [
-            new($"{turbineId}-IO-DRVT", $"{turbineId}-IO-DRVT", turbineId, "drivetrain",
+            new(ids.IoDrvt, ids.IoDrvt, turbineId, "drivetrain",
                 isDirectDrive ? "Main Bearing Lube I/O Module" : "Drivetrain & Lube I/O Module",
                 ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-PLC-PTCH", $"{turbineId}-PLC-PTCH", turbineId, "rotor",
+            new(ids.PlcPtch, ids.PlcPtch, turbineId, "rotor",
                 "Hub Pitch PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-IO-GENR", $"{turbineId}-IO-GENR", turbineId, "generator",
+            new(ids.IoGenr, ids.IoGenr, turbineId, "generator",
                 "Generator & Stator I/O Module", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-IO-BRAK", $"{turbineId}-IO-BRAK", turbineId, "braking",
+            new(ids.IoBrak, ids.IoBrak, turbineId, "braking",
                 "Rotor Brake & Overspeed Safety I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-PLC-YAWN", $"{turbineId}-PLC-YAWN", turbineId, "yaw",
+            new(ids.PlcYawn, ids.PlcYawn, turbineId, "yaw",
                 "Yaw & Tower Safety PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-IO-NENV", $"{turbineId}-IO-NENV", turbineId, "seal",
+            new(ids.IoNenv, ids.IoNenv, turbineId, "seal",
                 "Nacelle Enclosure & Env I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-PLC-CONV", $"{turbineId}-PLC-CONV", turbineId, "converter",
+            new(ids.PlcConv, ids.PlcConv, turbineId, "converter",
                 "Main Turbine & Converter PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-RTU-CMS", $"{turbineId}-RTU-CMS", turbineId, "cms",
+            new(ids.RtuCms, ids.RtuCms, turbineId, "cms",
                 "CMS & Ancillary RTU", ControllerModuleKind.RTU, EngineId.TURBINE_SUBSYSTEMS)
         ];
     }
@@ -187,9 +188,10 @@ public static class ControllerModuleCatalog
         string suffix = normalized.StartsWith("BES-1", StringComparison.Ordinal) && int.TryParse(normalized[4..], out int num)
             ? $"#{num - 100}"
             : normalized;
+        string cellIoId = PlantControllerIds.BessRackCellIo(normalized);
         return new(
-            ControllerModuleId: $"{normalized}-IO-CELL",
-            SupervisionModuleId: $"{normalized}-IO-CELL",
+            ControllerModuleId: cellIoId,
+            SupervisionModuleId: cellIoId,
             HostEntityId: normalized,
             ComponentKey: "bess-racks",
             DisplayName: $"BESS Rack {suffix} Cell & Converter I/O",
@@ -199,29 +201,29 @@ public static class ControllerModuleCatalog
 
     public static IReadOnlyList<ControllerModuleDefinition> PlantModules { get; } =
     [
-        new("BES-001-PLC-BMS", "BES-001-PLC-BMS", "BES-001", "bess-bank",
+        new(PlantControllerIds.BesPlcBms, PlantControllerIds.BesPlcBms, "BES-001", "bess-bank",
             "BESS Master BMS PLC", ControllerModuleKind.PLC, EngineId.PLANT_BESS_GRID),
-        new("BES-001-PLC-PCS", "BES-001-PLC-PCS", "BES-001", "bess-pcs",
+        new(PlantControllerIds.BesPlcPcs, PlantControllerIds.BesPlcPcs, "BES-001", "bess-pcs",
             "BESS PCS & Isolation PLC", ControllerModuleKind.PLC, EngineId.PLANT_BESS_GRID),
-        new("BES-001-RTU-SAFE", "BES-001-RTU-SAFE", "BES-001", "bess-safety",
+        new(PlantControllerIds.BesRtuSafe, PlantControllerIds.BesRtuSafe, "BES-001", "bess-safety",
             "BESS Thermal & Off-Gas RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
-        new("SUB-001-RTU-XFMR", "SUB-001-RTU-XFMR", "SUB-001", "substation-xfmr",
+        new(PlantControllerIds.SubRtuXfmr, PlantControllerIds.SubRtuXfmr, "SUB-001", "substation-xfmr",
             "138 kV Main Transformer (MPT) RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
-        new("SUB-001-IED-POI", "SUB-001-IED-POI", "SUB-001", "substation-poi",
+        new(PlantControllerIds.SubIedPoi, PlantControllerIds.SubIedPoi, "SUB-001", "substation-poi",
             "138 kV POI Protective Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
-        new("FDR-001-IED", "FDR-001-IED", "FDR-001", "mv-feeder",
+        new(PlantControllerIds.Fdr1Ied, PlantControllerIds.Fdr1Ied, "FDR-001", "mv-feeder",
             "34.5 kV Collector Feeder A Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
-        new("FDR-002-IED", "FDR-002-IED", "FDR-002", "mv-feeder",
+        new(PlantControllerIds.Fdr2Ied, PlantControllerIds.Fdr2Ied, "FDR-002", "mv-feeder",
             "34.5 kV Collector Feeder B Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
-        new("SUB-001-RTU-AUX", "SUB-001-RTU-AUX", "SUB-001", "station-aux",
+        new(PlantControllerIds.SubRtuAux, PlantControllerIds.SubRtuAux, "SUB-001", "station-aux",
             "Station Service & Sync (ANSI 25) RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
-        new("UPS-001-PLC", "UPS-001-PLC", "UPS-001", "station-ups",
+        new(PlantControllerIds.UpsPlc, PlantControllerIds.UpsPlc, "UPS-001", "station-ups",
             "Station Emergency UPS PLC", ControllerModuleKind.PLC, EngineId.PLANT_BESS_GRID),
-        new("ATS-001-PLC", "ATS-001-PLC", "ATS-001", "station-ats",
+        new(PlantControllerIds.AtsPlc, PlantControllerIds.AtsPlc, "ATS-001", "station-ats",
             "Automatic Transfer Switch PLC", ControllerModuleKind.PLC, EngineId.PLANT_BESS_GRID),
-        new("GEN-001-RTU-AUX", "GEN-001-RTU-AUX", "GEN-001", "diesel-gen",
+        new(PlantControllerIds.GenRtuAux, PlantControllerIds.GenRtuAux, "GEN-001", "diesel-gen",
             "Backup Diesel Generator Control RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
-        new("SUB-001-IDS-GW", "SUB-001-IDS-GW", "SUB-001", "ot-cybersecurity",
+        new(PlantControllerIds.SubIdsGw, PlantControllerIds.SubIdsGw, "SUB-001", "ot-cybersecurity",
             "Substation & BESS OT-IDS TAP", ControllerModuleKind.OT_SECURITY_GATEWAY, EngineId.PLANT_BESS_GRID)
     ];
 
@@ -242,7 +244,7 @@ public static class ControllerModuleCatalog
         {
             bool include = mod.HostEntityId switch
             {
-                "SUB-001" => mod.ControllerModuleId == "SUB-001-IDS-GW" ? (isSubstationBuilt || isBessBuilt) : isSubstationBuilt,
+                "SUB-001" => mod.ControllerModuleId == PlantControllerIds.SubIdsGw ? (isSubstationBuilt || isBessBuilt) : isSubstationBuilt,
                 "BES-001" => isBessBuilt,
                 "UPS-001" => isUpsBuilt,
                 "ATS-001" => isAtsBuilt,
@@ -254,7 +256,7 @@ public static class ControllerModuleCatalog
             };
             if (!include) continue;
             list.Add(mod);
-            if (string.Equals(mod.ControllerModuleId, "BES-001-PLC-BMS", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(mod.ControllerModuleId, PlantControllerIds.BesPlcBms, StringComparison.OrdinalIgnoreCase))
             {
                 foreach (var r in activeRacks)
                 {
@@ -267,21 +269,21 @@ public static class ControllerModuleCatalog
 
     public static IReadOnlyList<ControllerModuleDefinition> WeatherModules { get; } =
     [
-        new("MET-001-RTU", "MET-001-RTU", "MET-001", "site-wind",
+        new(WeatherControllerIds.Met1Rtu, WeatherControllerIds.Met1Rtu, "MET-001", "site-wind",
             "Met Mast #1 Weather RTU", ControllerModuleKind.RTU, EngineId.WEATHER_SITE),
-        new("MET-002-RTU", "MET-002-RTU", "MET-002", "site-wind",
+        new(WeatherControllerIds.Met2Rtu, WeatherControllerIds.Met2Rtu, "MET-002", "site-wind",
             "Site LiDAR Profiler RTU", ControllerModuleKind.RTU, EngineId.WEATHER_SITE),
-        new("CLV-001-RTU", "CLV-001-RTU", "CLV-001", "site-roads",
+        new(WeatherControllerIds.Clv1Rtu, WeatherControllerIds.Clv1Rtu, "CLV-001", "site-roads",
             "South Culvert Flood RTU", ControllerModuleKind.RTU, EngineId.WEATHER_SITE),
-        new("FNC-001-PIDS-PNL", "FNC-001-PIDS-PNL", "FNC-001", "perimeter-pids",
+        new(WeatherControllerIds.Fnc1PidsPnl, WeatherControllerIds.Fnc1PidsPnl, "FNC-001", "perimeter-pids",
             "West Perimeter PIDS Panel", ControllerModuleKind.PIDS_PACS_PANEL, EngineId.WEATHER_SITE),
-        new("FNC-002-PIDS-PNL", "FNC-002-PIDS-PNL", "FNC-002", "perimeter-pids",
+        new(WeatherControllerIds.Fnc2PidsPnl, WeatherControllerIds.Fnc2PidsPnl, "FNC-002", "perimeter-pids",
             "East Perimeter PIDS Panel", ControllerModuleKind.PIDS_PACS_PANEL, EngineId.WEATHER_SITE),
-        new("GAT-001-PACS-PNL", "GAT-001-PACS-PNL", "GAT-001", "site-gates",
+        new(WeatherControllerIds.Gat1PacsPnl, WeatherControllerIds.Gat1PacsPnl, "GAT-001", "site-gates",
             "Entry Gates PACS Panel", ControllerModuleKind.PIDS_PACS_PANEL, EngineId.WEATHER_SITE),
-        new("ADM-001-PACS-PNL", "ADM-001-PACS-PNL", "ADM-001", "admin-security",
+        new(WeatherControllerIds.Adm1PacsPnl, WeatherControllerIds.Adm1PacsPnl, "ADM-001", "admin-security",
             "Admin HQ PACS Panel", ControllerModuleKind.PIDS_PACS_PANEL, EngineId.WEATHER_SITE),
-        new("ADM-001-IDS-GW", "ADM-001-IDS-GW", "ADM-001", "ot-cybersecurity",
+        new(WeatherControllerIds.Adm1IdsGw, WeatherControllerIds.Adm1IdsGw, "ADM-001", "ot-cybersecurity",
             "SCADA OT Firewall & IDS Gateway", ControllerModuleKind.OT_SECURITY_GATEWAY, EngineId.WEATHER_SITE)
     ];
 

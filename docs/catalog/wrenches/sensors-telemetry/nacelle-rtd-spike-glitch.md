@@ -17,7 +17,7 @@ targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-IO-DRVT"
-  tier4SensorsAffected: ["{uid}-gbx-temp"]
+  tier4SensorsAffected: ["{uid}-OIL-TEMP"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false

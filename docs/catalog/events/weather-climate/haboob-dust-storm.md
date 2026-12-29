@@ -37,7 +37,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "t-XXX", "substation-main", "bess-01", "fence-west"]
   tier3Controllers: ["MET-001-RTU", "{uid}-IO-NENV", "SUB-001-RTU-XFMR", "BES-001-RTU-SAFE", "FNC-001-PIDS-PNL"]
-  tier4Sensors: ["{uid}-intake-dp", "sub-intake-dp", "bess-hvac-temp", "fence-west-radar", "site-wind-anem-01"]
+  tier4Sensors: ["{uid}-AIR-FILT", "MET-001-DUST", "BES-001-HVAC-TMP", "FNC-001-RADAR", "MET-001-ANEM-90"]
   nonSensorOperationalSignals: ["WX-208 Severe Dust Storm / Haboob Warning"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

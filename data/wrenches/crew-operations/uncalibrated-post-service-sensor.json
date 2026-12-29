@@ -21,7 +21,7 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-RTU-CMS",
     "tier4SensorsAffected": [
-      "{uid}-vib-main"
+      "{uid}-CMS-VIB"
     ],
     "nonSensorSignals": [
       "Qualitative Follow-Up Tech Note (Zero-Point Calibration Omitted)"

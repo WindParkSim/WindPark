@@ -64,7 +64,7 @@
       "SUB-001-RTU-XFMR"
     ],
     "tier4Sensors": [
-      "sub-sf6-press-01"
+      "SUB-001-BRK-SF6"
     ],
     "nonSensorOperationalSignals": [
       "EPA Greenhouse Gas Leak Reporting Notice (if ignored into lockout)"

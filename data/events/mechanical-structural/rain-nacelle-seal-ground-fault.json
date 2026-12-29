@@ -75,8 +75,8 @@
       "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
-      "{uid}-conv-gnd",
-      "{uid}-mois-01"
+      "{uid}-GND-IED",
+      "{uid}-MOIST-PRB"
     ],
     "nonSensorOperationalSignals": [
       "Qualitative Nacelle Inspection Clue (Water-Stain Trace)"

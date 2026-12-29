@@ -39,12 +39,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-204",
                 Summary: $"GEN-001: Backup diesel generator start blocked during {contextLabel}. {blockReason}",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-RUN",
-                    ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
             return false;
         }
 
@@ -60,12 +55,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-401",
                 Summary: "SUB-001: Backup diesel generator start failed. Fuel tank empty.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-AUX-DSL",
-                    ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenAuxDsl, PlantControllerIds.GenRtuAux)));
             return false;
         }
 
@@ -81,12 +71,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-402",
                 Summary: "SUB-001: Backup diesel generator start failed. Mechanical/start lockout active.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-RUN",
-                    ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
             return false;
         }
 
@@ -103,12 +88,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-404",
                 Summary: "SUB-001: Backup diesel generator start failed. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-HRS",
-                    ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
             return false;
         }
 
@@ -125,12 +105,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-404",
                 Summary: "SUB-001: Backup diesel generator start failed. 720-hour (30-day) continuous service limit exceeded.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-HRS",
-                    ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
             return false;
         }
 
@@ -148,13 +123,10 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-402",
                 Summary: $"Starting battery voltage at {nextDieselStarterBattV:F1} V DC during {contextLabel} (minimum {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V DC). Automated start sequence aborted; start fault interlock engaged.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-BATT-V",
-                    ["readingDisplay"] = $"{nextDieselStarterBattV:F1} V DC (min {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V)",
-                    ["sensorSource"] = "Backup Diesel Starting Battery Voltage (GEN-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(
+                    PlantSensorIds.GenBattV,
+                    PlantControllerIds.GenRtuAux,
+                    readingDisplay: $"{nextDieselStarterBattV:F1} V DC (min {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V)")));
             return false;
         }
 
@@ -174,13 +146,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-402",
                 Summary: $"Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test). Start fault interlock engaged.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-RUN",
-                    ["readingDisplay"] = "FAILED TO START",
-                    ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux, readingDisplay: "FAILED TO START")));
             return false;
         }
 
@@ -315,11 +281,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-102",
                         Summary: "SUB-001: Backup diesel generator started after service. Station auxiliary bus re-energized.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorSource"] = "Backup Diesel Aux RTU (GEN-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.GenRtuAux)));
                 }
             }
             else if (string.Equals(dslTpl, "pw-diesel-gen-overhaul", StringComparison.OrdinalIgnoreCase))
@@ -346,7 +308,7 @@ public sealed partial class PlantBessGridEngine
                     Summary: $"GEN-001: Backup diesel generator major overhaul complete. Cumulative engine lifespan restored to 100.0%, service interval reset (0.0/720 hr), health 100.0%, starting battery restored to {nextDieselStarterBattV:F1} V DC, mechanical lockouts cleared.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["controllerModuleId"] = "GEN-001-RTU-AUX",
+                        ["controllerModuleId"] = PlantControllerIds.GenRtuAux,
                         ["sensorSource"] = "Field Crew Overhaul Sign-Off (GEN-001 Backup Diesel)"
                     }));
             }
@@ -377,12 +339,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-107",
                         Summary: $"SUB-001: Backup diesel generator load test passed ({burnedGal:N0} gal consumed; fuel {nextDieselFuelPct:F1}%, runtime {nextDieselTotalHours:F1} hr, starter battery {nextDieselStarterBattV:F1} V DC, tested Day {dieselCurrentDay} {dieselCurrentMin / 60:D2}:{dieselCurrentMin % 60:D2}).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorId"] = "GEN-001-DSL-RUN",
-                            ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                 }
             }
             else if (string.Equals(dslTpl, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
@@ -399,12 +356,7 @@ public sealed partial class PlantBessGridEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-108",
                     Summary: $"SUB-001: Bulk diesel delivery completed ({gallonsAdded:N0} gal delivered; tank 100.0% / {dieselTankCapGal:N0} gal).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                        ["sensorId"] = "GEN-001-AUX-DSL",
-                        ["sensorSource"] = "Black-Start Diesel Fuel Level (GEN-001-RTU-AUX)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenAuxDsl, PlantControllerIds.GenRtuAux)));
 
                 if (auxBusSource == AuxBusSource.DE_ENERGIZED
                     && IsAtsOnline(nextIsAtsBuilt, assets, nextAtsMode)
@@ -429,11 +381,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-102",
                         Summary: "SUB-001: Backup diesel generator started after bulk refueling. Station auxiliary bus re-energized.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorSource"] = "Backup Diesel Aux RTU (GEN-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.GenRtuAux)));
                 }
             }
         }
@@ -493,12 +441,7 @@ public sealed partial class PlantBessGridEngine
                 Summary: wasBlackout
                     ? "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus re-energized."
                     : "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus transferred to Backup Diesel Generator.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-RUN",
-                    ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 tick: tick,
                 sourceEngine: EngineId.PLANT_BESS_GRID,
@@ -522,12 +465,7 @@ public sealed partial class PlantBessGridEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "AUX-101",
             Summary: "GEN-001: Backup diesel generator synchronized and energized at 480 V AC (standby feed ready).",
-            Metadata: new Dictionary<string, string>
-            {
-                ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                ["sensorId"] = "GEN-001-DSL-RUN",
-                ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-            }));
+            Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
     }
 
     private static void AdvanceDieselUnloadedManualRun(
@@ -563,12 +501,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-401",
                 Summary: "GEN-001: Backup diesel generator shut down. Fuel tank depleted (0.0%).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-AUX-DSL",
-                    ["sensorSource"] = "Black-Start Diesel Fuel Level (GEN-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenAuxDsl, PlantControllerIds.GenRtuAux)));
         }
         else if (nextDieselLifespanPct <= 0.0)
         {
@@ -585,12 +518,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-404",
                 Summary: "GEN-001: Backup diesel generator shut down. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-HRS",
-                    ["sensorSource"] = "Backup Diesel Total Runtime Hours (GEN-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
         }
         else if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
         {
@@ -607,12 +535,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-404",
                 Summary: "GEN-001: Backup diesel generator shut down after exceeding 720-hour (30-day) continuous service limit.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "GEN-001-DSL-HRS",
-                    ["sensorSource"] = "Backup Diesel Total Runtime Hours (GEN-001-RTU-AUX)"
-                }));
+                Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
         }
     }
 }

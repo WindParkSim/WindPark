@@ -481,13 +481,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "YAW-205",
                     Summary: $"Yaw storm backup battery reserve at {nextSoc:F1} % SoC (warning threshold <= 35.0 %).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                        ["sensorId"] = $"{turbine.TurbineId}-YAW-BATT",
-                        ["readingDisplay"] = $"{nextSoc:F1}% SoC (warn <= 35.0%)",
-                        ["sensorSource"] = $"Yaw Backup Battery State of Charge ({turbine.TurbineId}-PLC-YAWN)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBatt, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextSoc:F1}% SoC (warn <= 35.0%)")));
             }
 
             if (nextSoc > 0.5)
@@ -539,13 +533,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-405",
                 Summary: $"Yaw heading alignment fault (yaw error {absErrDeg:F0} deg; yaw setting cannot be maintained). Yaw protection interlock engaged; remote restart disabled.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-ERR",
-                    ["readingDisplay"] = $"{absErrDeg:F0} deg error (crit >= 35)",
-                    ["sensorSource"] = $"Nacelle Yaw Heading Error Sensor ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawErr, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{absErrDeg:F0} deg error (crit >= 35)")));
         }
 
         return turbine with
@@ -627,13 +615,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-206",
                 Summary: $"{turbine.TurbineId}: Yaw brake caliper pad depth low ({nextPadDepthMm:F1} mm; warning <= 4.5 mm). Service due.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-BRK-DEP",
-                    ["readingDisplay"] = $"{nextPadDepthMm:F1} mm (warn <= 4.5 mm)",
-                    ["sensorSource"] = $"Yaw Brake Caliper Pad Depth Gauge ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPadDepthMm:F1} mm (warn <= 4.5 mm)")));
         }
 
         if (prevPadDepthMm > TurbineSensorDescriptors.YawBrakePadCriticalDepthMm
@@ -650,13 +632,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-406",
                 Summary: $"{turbine.TurbineId}: Yaw brake caliper pad depth critical ({nextPadDepthMm:F1} mm; limit <= 2.0 mm). High-wind yaw holding loss risk.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-BRK-DEP",
-                    ["readingDisplay"] = $"{nextPadDepthMm:F1} mm (crit <= 2.0 mm)",
-                    ["sensorSource"] = $"Yaw Brake Caliper Pad Depth Gauge ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPadDepthMm:F1} mm (crit <= 2.0 mm)")));
         }
 
         double wornRatio = nextPadDepthMm < TurbineSensorDescriptors.YawBrakePadWarningDepthMm
@@ -683,13 +659,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-406",
                 Summary: $"{turbine.TurbineId}: Yaw brake pad depleted (0.0 mm) under high wind ({wind.EffectiveWindSpeedMps:F1} m/s). Protective trip engaged; remote restart disabled.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-BRK-DEP",
-                    ["readingDisplay"] = "0.0 mm (DEPLETED)",
-                    ["sensorSource"] = $"Yaw Brake Caliper Pad Depth Gauge ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: "0.0 mm (DEPLETED)")));
         }
 
         double ambientBaseC = Math.Round(Math.Max(15.0, weather.AmbientTempC + 6.0), 1);
@@ -727,13 +697,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-207",
                 Summary: $"{turbine.TurbineId}: Yaw drive motor temperature elevated ({nextMotorTempC:F1} °C; warning >= 85.0 °C).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-MOT-TMP",
-                    ["readingDisplay"] = $"{nextMotorTempC:F1} °C (warn >= 85.0 °C)",
-                    ["sensorSource"] = $"Yaw Drive Motor Temperature RTD ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (warn >= 85.0 °C)")));
         }
 
         if (prevMotorTempC < TurbineSensorDescriptors.YawMotorTempCriticalC
@@ -750,13 +714,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-407",
                 Summary: $"{turbine.TurbineId}: Yaw drive motor over-temperature ({nextMotorTempC:F1} °C; limit >= 105.0 °C). Active yaw tracking paused until cooled.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-MOT-TMP",
-                    ["readingDisplay"] = $"{nextMotorTempC:F1} °C (crit >= 105.0 °C)",
-                    ["sensorSource"] = $"Yaw Drive Motor Temperature RTD ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (crit >= 105.0 °C)")));
         }
 
         bool nextThermalLockout = turbine.YawMotorThermalLockout;
@@ -782,13 +740,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-407",
                 Summary: $"{turbine.TurbineId}: Yaw drive motor failed. Yaw drive locked out; Yaw Motor Replacement required.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbine.TurbineId}-YAW-MOT-TMP",
-                    ["readingDisplay"] = $"{nextMotorTempC:F1} °C (MOTOR FAULT)",
-                    ["sensorSource"] = $"Yaw Drive Motor Temperature RTD ({turbine.TurbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (MOTOR FAULT)")));
         }
 
         var nextTel = tel with

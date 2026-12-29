@@ -34,7 +34,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["substation-main"]
   tier3Controllers: ["SUB-001-RTU-XFMR", "SUB-001-IED-POI"]
-  tier4Sensors: ["sub-xfmr-oil-temp", "sub-xfmr-winding-temp", "sub-xfmr-dga", "sub-xfmr-buchholz"]
+  tier4Sensors: ["SUB-001-XFMR-OIL", "SUB-001-XFMR-WDG", "SUB-001-XFMR-DGA", "SUB-001-XFMR-BUCH"]
   nonSensorOperationalSignals: ["Qualitative HV Contractor Inspection Clue"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

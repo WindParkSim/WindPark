@@ -151,15 +151,15 @@ public static class AuxSwitchyardFlowEvaluator
             || (besBuilt && bes is not null)
             || anyFeederBuilt;
 
-        bool subCommsLoss = IsModuleFaulted("SUB-001-RTU-XFMR")
-            || IsModuleFaulted("SUB-001-IED-POI")
-            || IsModuleFaulted("SUB-001-RTU-AUX");
-        bool bessCommsLoss = IsModuleFaulted("BES-001-PLC-BMS")
-            || IsModuleFaulted("BES-001-PLC-PCS")
-            || IsModuleFaulted("BES-001-RTU-SAFE");
-        bool upsCommsLoss = IsModuleFaulted("UPS-001-PLC") || IsModuleFaulted("SUB-001-RTU-AUX");
-        bool atsCommsLoss = IsModuleFaulted("ATS-001-PLC") || IsModuleFaulted("SUB-001-RTU-AUX");
-        bool genCommsLoss = IsModuleFaulted("GEN-001-RTU-AUX");
+        bool subCommsLoss = IsModuleFaulted(PlantControllerIds.SubRtuXfmr)
+            || IsModuleFaulted(PlantControllerIds.SubIedPoi)
+            || IsModuleFaulted(PlantControllerIds.SubRtuAux);
+        bool bessCommsLoss = IsModuleFaulted(PlantControllerIds.BesPlcBms)
+            || IsModuleFaulted(PlantControllerIds.BesPlcPcs)
+            || IsModuleFaulted(PlantControllerIds.BesRtuSafe);
+        bool upsCommsLoss = IsModuleFaulted(PlantControllerIds.UpsPlc) || IsModuleFaulted(PlantControllerIds.SubRtuAux);
+        bool atsCommsLoss = IsModuleFaulted(PlantControllerIds.AtsPlc) || IsModuleFaulted(PlantControllerIds.SubRtuAux);
+        bool genCommsLoss = IsModuleFaulted(PlantControllerIds.GenRtuAux);
 
         bool gridOnline = !plant.UtilityBlackoutActive;
         bool legacyEmergencyTrip = !plant.PlantEmergencyActive && plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP;

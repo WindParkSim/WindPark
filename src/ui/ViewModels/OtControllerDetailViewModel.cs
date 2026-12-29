@@ -210,8 +210,8 @@ public sealed class OtControllerDetailViewModel : ObservableBase
         _definition = ResolveDefinition(snapshot, _controllerModuleId);
 
         DisplayName = _definition.DisplayName;
-        KindDisplay = FormatKind(_definition.Kind);
-        DomainDisplay = ClassifyDomain(_definition);
+        KindDisplay = OtDisplayNaming.FormatControllerKind(_definition.Kind);
+        DomainDisplay = OtDisplayNaming.ClassifyControllerDomain(_definition);
         RoleDisplay = IsControlCritical ? "Control-Critical" : "Telemetry / Security";
         IoRoleDisplay = IsControlCritical ? "Safety I/O Module" : "Telemetry I/O Module";
 
@@ -234,15 +234,16 @@ public sealed class OtControllerDetailViewModel : ObservableBase
 
         var pal = ScadaThemeManager.CurrentPalette;
         bool hasOverride = _state.HasActiveOverride;
-        var (lbl, brush, bg) = supState switch
+        string lbl = OtDisplayNaming.FormatSupervisionStatus(supState, hasOverride);
+        var (brush, bg) = supState switch
         {
-            SupervisionHealthState.ONLINE when hasOverride => ("OVERRIDE", pal.AccentWarn, pal.AccentWarnBg),
-            SupervisionHealthState.ONLINE => ("ONLINE", pal.AccentNominal, pal.AccentNomBg),
-            SupervisionHealthState.DEGRADED => ("DEGRADED", pal.AccentWarn, pal.AccentWarnBg),
-            SupervisionHealthState.ISOLATED_RESTARTING => ("RESTARTING", pal.AccentInfo, pal.AccentInfoBg),
-            SupervisionHealthState.WATCHDOG_FAULT => ("WATCHDOG FLT", pal.AccentCrit, pal.AccentCritBg),
-            SupervisionHealthState.COMMS_LOSS => ("COMMS LOSS", pal.AccentCrit, pal.AccentCritBg),
-            _ => (supState.ToString(), pal.TextMuted, pal.BgWell)
+            SupervisionHealthState.ONLINE when hasOverride => (pal.AccentWarn, pal.AccentWarnBg),
+            SupervisionHealthState.ONLINE => (pal.AccentNominal, pal.AccentNomBg),
+            SupervisionHealthState.DEGRADED => (pal.AccentWarn, pal.AccentWarnBg),
+            SupervisionHealthState.ISOLATED_RESTARTING => (pal.AccentInfo, pal.AccentInfoBg),
+            SupervisionHealthState.WATCHDOG_FAULT => (pal.AccentCrit, pal.AccentCritBg),
+            SupervisionHealthState.COMMS_LOSS => (pal.AccentCrit, pal.AccentCritBg),
+            _ => (pal.TextMuted, pal.BgWell)
         };
         StatusLabel = lbl;
         StatusBrush = brush;
@@ -331,7 +332,13 @@ public sealed class OtControllerDetailViewModel : ObservableBase
         PidsBypassed = _state.PidsZoneBypassed;
         PidsZoneStateDisplay = _state.PidsZoneBypassed ? "Bypassed (Shunted)" : "Armed";
 
-        string pacsKey = $"{_definition.HostEntityId}-PACS";
+        string pacsKey = _definition.HostEntityId.ToUpperInvariant() switch
+        {
+            "GAT-001" => WeatherSensorIds.Gat1Pacs,
+            "GAT-002" => WeatherSensorIds.Gat2Pacs,
+            "ADM-001" => WeatherSensorIds.Adm1Pacs,
+            _ => string.Empty
+        };
         var zoneStatuses = snapshot.WeatherSite.SafeSiteSecurity.ZoneStatuses;
         PacsDoorStateDisplay = zoneStatuses.TryGetValue(pacsKey, out var zs)
             ? zs.ToString().Replace('_', ' ')
@@ -604,32 +611,6 @@ public sealed class OtControllerDetailViewModel : ObservableBase
                 controllerModuleId,
                 ControllerModuleKind.RTU,
                 EngineId.PLANT_BESS_GRID);
-    }
-
-    private static string FormatKind(ControllerModuleKind kind) => kind switch
-    {
-        ControllerModuleKind.PLC => "PLC",
-        ControllerModuleKind.RTU => "RTU",
-        ControllerModuleKind.IED => "IED",
-        ControllerModuleKind.IO_MODULE => "I/O Module",
-        ControllerModuleKind.PIDS_PACS_PANEL => "PIDS / PACS",
-        ControllerModuleKind.OT_SECURITY_GATEWAY => "OT Gateway",
-        _ => kind.ToString()
-    };
-
-    private static string ClassifyDomain(ControllerModuleDefinition def)
-    {
-        if (def.Kind is ControllerModuleKind.PIDS_PACS_PANEL or ControllerModuleKind.OT_SECURITY_GATEWAY)
-            return "Site Security";
-        if (def.HostEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
-            return "Turbines";
-        if (def.HostEntityId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase))
-            return "BESS";
-        if (def.OwnerEngine == EngineId.WEATHER_SITE
-            || def.HostEntityId.StartsWith("MET-", StringComparison.OrdinalIgnoreCase)
-            || def.HostEntityId.StartsWith("CLV-", StringComparison.OrdinalIgnoreCase))
-            return "Weather & Civil";
-        return "Switchyard & Feeders";
     }
 
     private static string SanitizeToken(string value)

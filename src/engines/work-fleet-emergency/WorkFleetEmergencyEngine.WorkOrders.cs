@@ -312,8 +312,8 @@ public sealed partial class WorkFleetEmergencyEngine
         bool requiresLoto = false;
         bool templateRequiresLoto = template?.RequiresLoto ?? true;
         bool isStandaloneControllerService = string.Equals(templateId, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)
-            && (string.Equals(earlyTargetControllerId, "SUB-001-IDS-GW", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(earlyTargetControllerId, "ADM-001-IDS-GW", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(earlyTargetControllerId, PlantControllerIds.SubIdsGw, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(earlyTargetControllerId, WeatherControllerIds.Adm1IdsGw, StringComparison.OrdinalIgnoreCase)
                 || (location is not null && location.LotoScope == LotoScope.NONE));
         if (templateRequiresLoto && !isStandaloneControllerService && resourceType != DispatchResourceType.EMERGENCY_SERVICES && workType != WorkOrderType.EMERGENCY_RESCUE_RESPONSE)
         {
@@ -521,7 +521,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     input.Rng,
                     stagingDelayMultiplier);
                 if (resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
-                    && OtControllerPolicy.FindState(weather.SafeControllerStates, "GAT-001-PACS-PNL")?.PacsAccessLockdown == true)
+                    && OtControllerPolicy.FindState(weather.SafeControllerStates, WeatherControllerIds.Gat1PacsPnl)?.PacsAccessLockdown == true)
                 {
                     travelTicks = Math.Max(1, (int)Math.Round(travelTicks * 1.35));
                 }
@@ -545,7 +545,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     input.Rng,
                     stagingDelayMultiplier);
                 if (resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
-                    && OtControllerPolicy.FindState(weather.SafeControllerStates, "GAT-001-PACS-PNL")?.PacsAccessLockdown == true)
+                    && OtControllerPolicy.FindState(weather.SafeControllerStates, WeatherControllerIds.Gat1PacsPnl)?.PacsAccessLockdown == true)
                 {
                     travelTicks = Math.Max(1, (int)Math.Round(travelTicks * 1.35));
                 }

@@ -1912,7 +1912,7 @@ public sealed class ChaosEngine : ISimulationEngine
             SurfaceSymptom: new EventSurfaceSymptom("CONVERTER_ELECTRICAL", "ELEC-402", AlarmSeverity.CRITICAL, "ELECTRICAL GROUND/INSULATION FAULT: PROTECTIVE TRIP", true, false),
             CorroboratingClues: ["Fault recurs after sustained rain even after electrical resets; nacelle inspection reveals degraded seal."],
             ResolutionCriteria: new EventResolutionCriteria("NACELLE_HOUSING_SEAL", "CORRECTIVE", true),
-            OtHierarchyMapping: new EventOtHierarchyMapping(["t-XXX"], ["{uid}-PLC-CONV", "{uid}-IO-NENV"], ["{uid}-conv-gnd", "{uid}-mois-01"], []),
+            OtHierarchyMapping: new EventOtHierarchyMapping(["t-XXX"], ["{uid}-" + "PLC-CONV", "{uid}-" + "IO-NENV"], ["{uid}-" + TurbineSensorSuffix.GndIed, "{uid}-" + TurbineSensorSuffix.MoistPrb], []),
             EngineReadiness: "SHIPPED_READY",
             BacklogDependencies: [],
             TriggerConditions: new EventTriggerConditions(

@@ -17,7 +17,7 @@ targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-PLC-CONV"
-  tier4SensorsAffected: ["{uid}-conv-temp", "{uid}-dc-link-v"]
+  tier4SensorsAffected: ["{uid}-CONV-TMP", "{uid}-CONV-DC"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false

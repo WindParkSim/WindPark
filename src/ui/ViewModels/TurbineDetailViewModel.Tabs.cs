@@ -603,20 +603,21 @@ public sealed partial class TurbineDetailViewModel
         PositionAnemometerText = $"{windDir:F0}° · {localWindMps:F1} m/s";
         PositionYawErrorText = $"{tel.YawErrorDeg:+0.0;-0.0;0.0}°";
         PositionCableTwistText = $"{tel.CableTwistTurns:+0.00;-0.00;0.00} turns";
-        PositionPlcYawnIdText = $"[{unit.TurbineId}-PLC-YAWN]";
-        PositionYawPadSensorId = $"{unit.TurbineId}-YAW-BRK-DEP";
+        var tabCtrls = TurbineControllerIds.For(unit.TurbineId);
+        PositionPlcYawnIdText = $"[{tabCtrls.PlcYawn}]";
+        PositionYawPadSensorId = TurbineSensorIds.For(unit.TurbineId).YawBrkDep;
         PositionYawPadReading = $"{tel.YawBrakePadDepthMm:F1} / {TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1} mm";
-        PositionYawMotorSensorId = $"{unit.TurbineId}-YAW-MOT-TMP";
+        PositionYawMotorSensorId = TurbineSensorIds.For(unit.TurbineId).YawMotTmp;
         PositionYawMotorReading = $"{tel.YawMotorTempC:F1} °C";
         PositionMaxSlewRateText = "27.0 deg/min";
         bool hasYawBatt = modelCaps.HasYawBackupBattery || unit.HasRetrofit("YAW_BACKUP_BATTERY");
         PositionYawBackupBatteryText = hasYawBatt ? $"INSTALLED ({unit.YawBackupBatterySocPct:F0}% SoC)" : "NONE";
 
         // 3. Cooling & Drivetrain placeholders
-        DrivetrainMainBearingSensorId = $"{unit.TurbineId}-MBRG-RTD";
+        DrivetrainMainBearingSensorId = TurbineSensorIds.For(unit.TurbineId).MbrgRtd;
         DrivetrainMainBearingTempText = $"{tel.MainBearingTempC:F1} °C";
-        DrivetrainOilDebrisSensorId = $"{unit.TurbineId}-OIL-DEBRIS";
-        DrivetrainGenBearingSensorId = $"{unit.TurbineId}-GBRG-RTD";
+        DrivetrainOilDebrisSensorId = TurbineSensorIds.For(unit.TurbineId).OilDebris;
+        DrivetrainGenBearingSensorId = TurbineSensorIds.For(unit.TurbineId).GbrgRtd;
         DrivetrainGenStatorTempText = $"{tel.StatorWindingTempC:F1} °C";
         CoolingArchitectureSummaryText = modelCaps.NacelleCoolingType.ToString();
 
@@ -625,7 +626,7 @@ public sealed partial class TurbineDetailViewModel
             : (isLoto ? LotoBorderBrush : (unit.EmergencyStopLockout ? CriticalBrush : NominalBrush));
         string masterStatus = !unit.PlcHeartbeatOk ? "COMMS LOSS"
             : (isLoto ? "ISOLATED" : (unit.EmergencyStopLockout ? "LOCKED OUT" : "ONLINE"));
-        string masterBadge = $"[{unit.TurbineId}-PLC-CONV • {masterStatus}]";
+        string masterBadge = $"[{tabCtrls.PlcConv} • {masterStatus}]";
         bool chipGridSync = unit.BreakerClosed && !isLoto;
         bool chipAuxPower = snapshot.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED;
         bool chipYawBatt = hasYawBatt && unit.YawBackupBatterySocPct > TurbineSensorDescriptors.YawBackupBatteryCriticalSocPct;
@@ -645,7 +646,7 @@ public sealed partial class TurbineDetailViewModel
         }
 
         (string convSt, Brush convBr) = ResolveControllerStatus(snapshot, unit, "converter", unit.GroundFaultAlarm || !unit.PlcHeartbeatOk ? "FAULT" : (isLoto ? "ISOLATED" : "ONLINE"));
-        string convBadge = $"[{unit.TurbineId}-PLC-CONV • {convSt}]";
+        string convBadge = $"[{tabCtrls.PlcConv} • {convSt}]";
         string convDetail = $"CB {RailBreakerText}  •  Coolant {tel.ConverterTempC:F1} °C  •  Xfmr {tel.TransformerTempC:F1} °C";
         if (ConverterPlcItem is null)
         {
@@ -658,7 +659,7 @@ public sealed partial class TurbineDetailViewModel
         }
 
         (string nenvSt, Brush nenvBr) = ResolveControllerStatus(snapshot, unit, "seal", unit.NacelleMoistureAlert ? "MOISTURE" : "ONLINE");
-        string nenvBadge = $"[{unit.TurbineId}-IO-NENV • {nenvSt}]";
+        string nenvBadge = $"[{tabCtrls.IoNenv} • {nenvSt}]";
         string nenvDetail = $"Amb {tel.NacelleAmbientTempC:F1} °C  •  Damper {unit.HvacRecirculationMode}  •  HVAC {unit.HvacCoolingMode}";
         if (NacelleEnvIoItem is null)
         {
@@ -677,7 +678,7 @@ public sealed partial class TurbineDetailViewModel
             : (unit.YawMotorThermalLockout || tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC || tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm || Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns ? "WARNING"
             : (isLoto ? "LOCKED" : "ONLINE"))));
         subSpecs.Add((
-            "YAW", yawSt, yawBr, $"{unit.TurbineId}-PLC-YAWN",
+            "YAW", yawSt, yawBr, TurbineControllerIds.For(unit.TurbineId).PlcYawn,
             [
                 ($"Nacelle Yaw / Wind: {tel.YawAngleDeg:F0}° / {windDir:F0}°", p.TextPrimary, FontWeights.SemiBold),
                 ($"Yaw Error: {tel.YawErrorDeg:+0.0;-0.0;0.0}°", Math.Abs(tel.YawErrorDeg) >= TurbineSensorDescriptors.YawErrorWarningDeg ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
@@ -690,7 +691,7 @@ public sealed partial class TurbineDetailViewModel
 
         (string ptchSt, Brush ptchBr) = ResolveControllerStatus(snapshot, unit, "rotor", unit.BladeDelaminationDetected ? "CRITICAL" : "ONLINE");
         subSpecs.Add((
-            "PITCH", ptchSt, ptchBr, $"{unit.TurbineId}-PLC-PTCH",
+            "PITCH", ptchSt, ptchBr, TurbineControllerIds.For(unit.TurbineId).PlcPtch,
             [
                 ($"Blade Pitch: {tel.PitchAngleDeg:F1}°", p.TextPrimary, FontWeights.SemiBold),
                 ($"Rotor RPM: {tel.RotorRpm:F1} RPM", p.TextPrimary, FontWeights.SemiBold),
@@ -703,7 +704,7 @@ public sealed partial class TurbineDetailViewModel
 
         (string drvtSt, Brush drvtBr) = ResolveControllerStatus(snapshot, unit, "drivetrain", OilStatusText);
         subSpecs.Add((
-            isDirectDrive ? "MAIN HUB" : "DRIVETRAIN", drvtSt, drvtBr, $"{unit.TurbineId}-IO-DRVT",
+            isDirectDrive ? "MAIN HUB" : "DRIVETRAIN", drvtSt, drvtBr, TurbineControllerIds.For(unit.TurbineId).IoDrvt,
             isDirectDrive
                 ? [
                     ($"Main Bearing RTD: {tel.MainBearingTempC:F1} °C", p.TextPrimary, FontWeights.SemiBold),
@@ -725,7 +726,7 @@ public sealed partial class TurbineDetailViewModel
 
         (string genSt, Brush genBr) = ResolveControllerStatus(snapshot, unit, "generator", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? "OVER-TEMP" : "ONLINE");
         subSpecs.Add((
-            "GENERATOR", genSt, genBr, $"{unit.TurbineId}-IO-GENR",
+            "GENERATOR", genSt, genBr, TurbineControllerIds.For(unit.TurbineId).IoGenr,
             [
                 ($"Active Power: {unit.ActivePowerMw:F2} MW", p.TextPrimary, FontWeights.SemiBold),
                 ($"Reactive / PF: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr ({tel.PowerFactor:F3})", p.TextPrimary, FontWeights.SemiBold),
@@ -738,7 +739,7 @@ public sealed partial class TurbineDetailViewModel
 
         (string brkSt, Brush brkBr) = ResolveControllerStatus(snapshot, unit, "brake", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? "PADS WORN" : "ONLINE");
         subSpecs.Add((
-            "ROTOR BRAKE", brkSt, brkBr, $"{unit.TurbineId}-IO-BRAK",
+            "ROTOR BRAKE", brkSt, brkBr, TurbineControllerIds.For(unit.TurbineId).IoBrak,
             [
                 ($"Rotor Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}", p.TextPrimary, FontWeights.SemiBold),
                 ($"Rotor Brake Wear: {tel.BrakePadWearPct:F1}%", tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
@@ -751,7 +752,7 @@ public sealed partial class TurbineDetailViewModel
 
         (string cmsSt, Brush cmsBr) = ResolveControllerStatus(snapshot, unit, "cms", !tel.LpsIntact ? "LPS FAULT" : "ONLINE");
         subSpecs.Add((
-            "CMS / AUX", cmsSt, cmsBr, $"{unit.TurbineId}-RTU-CMS",
+            "CMS / AUX", cmsSt, cmsBr, TurbineControllerIds.For(unit.TurbineId).RtuCms,
             [
                 ($"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}", tel.LpsIntact ? p.TextPrimary : WarningBrush, FontWeights.SemiBold),
                 ($"Overall Health: {unit.OverallHealthPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
@@ -791,9 +792,10 @@ public sealed partial class TurbineDetailViewModel
         var health = ScadaSensorStatusBuilder.ResolveControllerHealth(snapshot, def);
         return health switch
         {
-            SupervisionHealthState.COMMS_LOSS => ("COMMS LOSS", CriticalBrush),
-            SupervisionHealthState.WATCHDOG_FAULT => ("FAULT", CriticalBrush),
-            SupervisionHealthState.DEGRADED => ("DEGRADED", WarningBrush),
+            SupervisionHealthState.COMMS_LOSS => (OtDisplayNaming.FormatSupervisionStatus(health), CriticalBrush),
+            SupervisionHealthState.WATCHDOG_FAULT => (OtDisplayNaming.FormatSupervisionStatus(health), CriticalBrush),
+            SupervisionHealthState.DEGRADED => (OtDisplayNaming.FormatSupervisionStatus(health), WarningBrush),
+            SupervisionHealthState.ISOLATED_RESTARTING => (OtDisplayNaming.FormatSupervisionStatus(health), WarningBrush),
             _ => (fallbackNominalLabel, fallbackNominalLabel is "ONLINE" or "NOMINAL" ? NominalBrush
                 : (fallbackNominalLabel is "ISOLATED" or "LOCKED" ? LotoBorderBrush
                 : (fallbackNominalLabel is "FAULT" or "CRITICAL" or "FIRE / SMOKE" or "OVER-TEMP" ? CriticalBrush : WarningBrush)))

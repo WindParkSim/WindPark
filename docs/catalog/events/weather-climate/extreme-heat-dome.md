@@ -38,7 +38,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "substation-main", "bess-01", "t-XXX"]
   tier3Controllers: ["MET-001-RTU", "SUB-001-RTU-XFMR", "BES-001-PLC-BMS", "{uid}-IO-GENR", "{uid}-PLC-CONV"]
-  tier4Sensors: ["site-temp-01", "sub-xfmr-oil-temp", "bess-hvac-temp", "{uid}-conv-temp", "{uid}-gen-stator-temp"]
+  tier4Sensors: ["MET-001-TEMP", "SUB-001-XFMR-OIL", "BES-001-HVAC-TMP", "{uid}-CONV-TMP", "{uid}-STAT-RTD"]
   nonSensorOperationalSignals: ["WX-204 Multi-Day Heat Advisory", "Peak Utility Load Price Surge"]
 engineReadiness: "PARTIAL_SHIPPED"
 backlogDependencies:

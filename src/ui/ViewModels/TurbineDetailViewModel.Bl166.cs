@@ -489,8 +489,9 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(PitchExerciseActionState));
 
         // ECS & Drivetrain CMS hero strips
-        EcsNenvControllerIdText = $"[{unit.TurbineId}-IO-NENV]";
-        EcsDrvtControllerIdText = $"[{unit.TurbineId}-IO-DRVT]";
+        var ecsCtrls = TurbineControllerIds.For(unit.TurbineId);
+        EcsNenvControllerIdText = $"[{ecsCtrls.IoNenv}]";
+        EcsDrvtControllerIdText = $"[{ecsCtrls.IoDrvt}]";
         EcsNacelleAmbientText = cl ? "---" : $"{tel.NacelleAmbientTempC:F1} °C";
         EcsNacelleHumidityText = cl ? "---" : $"{tel.NacelleHumidityPct:F0}%";
         EcsBladeIceText = cl ? "---" : $"{unit.BladeIceAccumulationPct:F1}%";

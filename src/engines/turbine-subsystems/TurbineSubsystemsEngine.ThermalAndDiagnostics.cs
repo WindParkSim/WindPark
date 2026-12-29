@@ -35,13 +35,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "LPS-101",
                 Summary: $"{current.TurbineId}: Direct lightning strike logged ({nextStrikes} total). Blade LPS shunted surge to ground.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
-                    ["sensorId"] = $"{current.TurbineId}-LPS-CNT",
-                    ["sensorSource"] = $"Blade Lightning Protection Strike Counter ({current.TurbineId}-RTU-CMS)",
-                    ["strikeCount"] = nextStrikes.ToString()
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, extra: [new("strikeCount", nextStrikes.ToString())])));
             return current with
             {
                 Telemetry = tel
@@ -66,14 +60,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "LPS-201",
                 Summary: $"Converter surge detected following lightning strike #{nextStrikes}. Breaker automatically opened to isolate unit.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
-                    ["sensorId"] = $"{current.TurbineId}-LPS-CNT",
-                    ["readingDisplay"] = $"Strike #{nextStrikes}",
-                    ["sensorSource"] = $"Blade Lightning Protection Strike Counter ({current.TurbineId}-RTU-CMS)",
-                    ["strikeCount"] = nextStrikes.ToString()
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, readingDisplay: $"Strike #{nextStrikes}", extra: [new("strikeCount", nextStrikes.ToString())])));
             return current with
             {
                 GroundFaultAlarm = true,
@@ -107,14 +94,7 @@ public sealed partial class TurbineSubsystemsEngine
             Summary: fireIgnited
                 ? "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911)."
                 : $"Blade structural fault and converter surge following lightning strike #{nextStrikes}. Breaker automatically opened to isolate unit; fault interlock engaged, remote restart disabled.",
-            Metadata: new Dictionary<string, string>
-            {
-                ["controllerModuleId"] = fireIgnited ? $"{current.TurbineId}-PLC-YAWN" : $"{current.TurbineId}-RTU-CMS",
-                ["sensorId"] = fireIgnited ? $"{current.TurbineId}-SMOKE-OPT" : $"{current.TurbineId}-LPS-CNT",
-                ["readingDisplay"] = fireIgnited ? "SMOKE / FLAME ALARM" : $"Strike #{nextStrikes}",
-                ["sensorSource"] = fireIgnited ? $"Nacelle Optical Smoke Detector ({current.TurbineId}-PLC-YAWN)" : $"Blade Lightning Protection Strike Counter ({current.TurbineId}-RTU-CMS)",
-                ["strikeCount"] = nextStrikes.ToString()
-            }));
+            Metadata: OtMetadata.ForSensor(fireIgnited ? TurbineSensorIds.For(current.TurbineId).SmokeOpt : TurbineSensorIds.For(current.TurbineId).LpsCnt, fireIgnited ? TurbineControllerIds.For(current.TurbineId).PlcYawn : TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, readingDisplay: fireIgnited ? "SMOKE / FLAME ALARM" : $"Strike #{nextStrikes}", extra: [new("strikeCount", nextStrikes.ToString())])));
         return current with
         {
             GroundFaultAlarm = true,
@@ -220,7 +200,7 @@ public sealed partial class TurbineSubsystemsEngine
             Summary: reason,
             Metadata: new Dictionary<string, string>
             {
-                ["controllerModuleId"] = $"{unit.TurbineId}-PLC-CONV",
+                ["controllerModuleId"] = TurbineControllerIds.For(unit.TurbineId).PlcConv,
                 ["sensorSource"] = $"Turbine {unit.TurbineId} Local PLC Controller"
             }));
 
@@ -792,13 +772,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "HTR-401",
                     Summary: "Blade anti-ice heater contactor failed to engage (output 0 kW).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
-                        ["sensorId"] = $"{turbine.TurbineId}-HEAT-RLY",
-                        ["readingDisplay"] = "FAULT (0 kW)",
-                        ["sensorSource"] = $"Blade Anti-Ice Heater Relay ({turbine.TurbineId}-PLC-PTCH)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HeatRly, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: "FAULT (0 kW)")));
                 return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, true);
             }
         }
@@ -825,13 +799,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "HTR-401",
                     Summary: "Blade anti-ice heater contactor failed to engage (output 0 kW).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
-                        ["sensorId"] = $"{turbine.TurbineId}-HEAT-RLY",
-                        ["readingDisplay"] = "FAULT (0 kW)",
-                        ["sensorSource"] = $"Blade Anti-Ice Heater Relay ({turbine.TurbineId}-PLC-PTCH)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HeatRly, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: "FAULT (0 kW)")));
                 return new BladeHeaterStepResult(false, 0.0, nextRuntimeHrs, nextServiceHrs, true);
             }
         }
@@ -922,13 +890,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "HVAC-401",
                     Summary: "Nacelle HVAC chiller failed to run (status OFF, output 0 kW).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-NENV",
-                        ["sensorId"] = $"{turbine.TurbineId}-HVAC-RUN",
-                        ["readingDisplay"] = "OFF (FAULT)",
-                        ["sensorSource"] = $"Nacelle HVAC Chiller Run Status ({turbine.TurbineId}-IO-NENV)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HvacRun, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: "OFF (FAULT)")));
                 double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
                 return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, true, 14.0, faultDeratePct);
             }
@@ -956,13 +918,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "HVAC-401",
                     Summary: "Nacelle HVAC chiller failed to run (status OFF, output 0 kW).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-NENV",
-                        ["sensorId"] = $"{turbine.TurbineId}-HVAC-RUN",
-                        ["readingDisplay"] = "OFF (FAULT)",
-                        ["sensorSource"] = $"Nacelle HVAC Chiller Run Status ({turbine.TurbineId}-IO-NENV)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HvacRun, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: "OFF (FAULT)")));
                 double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
                 return new NacelleHvacStepResult(0.0, nextRunHrs, nextSvcHrs, true, 14.0, faultDeratePct);
             }
@@ -1073,15 +1029,7 @@ public sealed partial class TurbineSubsystemsEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "GEAR-201",
             Summary: $"{label} level at {oilPct:F1} % (warning threshold <= 30.0 %).",
-            Metadata: new Dictionary<string, string>
-            {
-                ["controllerModuleId"] = $"{turbineId}-IO-DRVT",
-                ["sensorId"] = $"{turbineId}-OIL-LVL",
-                ["readingDisplay"] = $"{oilPct:F1}% (warn <= 30.0%)",
-                ["sensorSource"] = $"Gearbox Sump Level Transmitter ({turbineId}-IO-DRVT)",
-                ["gearboxOilPct"] = $"{oilPct:F1}%",
-                ["subsystem"] = "DRIVETRAIN_GEARBOX"
-            }));
+            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).OilLvl, TurbineControllerIds.For(turbineId).IoDrvt, readingDisplay: $"{oilPct:F1}% (warn <= 30.0%)", extra: [new("gearboxOilPct", $"{oilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
     }
 
     private static void EmitCriticalOilAlert(List<EventEnvelope> events, string turbineId, DrivetrainArchetype archetype, double oilPct, long tick)
@@ -1097,15 +1045,7 @@ public sealed partial class TurbineSubsystemsEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "GEAR-401",
             Summary: $"{label} level at {oilPct:F1} % (critical limit <= 15.0 %).",
-            Metadata: new Dictionary<string, string>
-            {
-                ["controllerModuleId"] = $"{turbineId}-IO-DRVT",
-                ["sensorId"] = $"{turbineId}-OIL-LVL",
-                ["readingDisplay"] = $"{oilPct:F1}% (crit <= 15.0%)",
-                ["sensorSource"] = $"Gearbox Sump Level Transmitter ({turbineId}-IO-DRVT)",
-                ["gearboxOilPct"] = $"{oilPct:F1}%",
-                ["subsystem"] = "DRIVETRAIN_GEARBOX"
-            }));
+            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).OilLvl, TurbineControllerIds.For(turbineId).IoDrvt, readingDisplay: $"{oilPct:F1}% (crit <= 15.0%)", extra: [new("gearboxOilPct", $"{oilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
     }
 
     private static void EmitProtectiveShutdownComplete(List<EventEnvelope> events, string turbineId, long tick, string causeTag)
@@ -1122,7 +1062,7 @@ public sealed partial class TurbineSubsystemsEngine
             Summary: "Automated protective shutdown complete. Rotor stopped; breaker automatically opened to isolate unit.",
             Metadata: new Dictionary<string, string>
             {
-                ["controllerModuleId"] = $"{turbineId}-PLC-CONV",
+                ["controllerModuleId"] = TurbineControllerIds.For(turbineId).PlcConv,
                 ["sensorSource"] = "Turbine Protection Relay"
             }));
     }

@@ -75,10 +75,10 @@
       "{uid}-RTU-CMS"
     ],
     "tier4Sensors": [
-      "site-lidar-shear-01",
-      "{uid}-pitch-enc",
-      "{uid}-blade-strain",
-      "{uid}-tower-accel"
+      "MET-002-LIDAR",
+      "{uid}-PITCH-RES",
+      "{uid}-BLD-STRAIN",
+      "{uid}-TWR-VIB"
     ],
     "nonSensorOperationalSignals": [
       "WX-206 Extreme Terrain Shear & Microburst Alert"

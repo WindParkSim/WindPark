@@ -17,7 +17,7 @@ targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-PLC-PTCH"
-  tier4SensorsAffected: ["{uid}-pitch-enc"]
+  tier4SensorsAffected: ["{uid}-PITCH-RES"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false

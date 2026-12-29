@@ -17,7 +17,7 @@ targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-IO-NENV"
-  tier4SensorsAffected: ["{uid}-avia-lgt"]
+  tier4SensorsAffected: ["{uid}-AVIA-LGT"]
   nonSensorSignals: ["48-Hour FAA/USCG Lighting Repair Grace Window"]
 remoteResetClears: false
 requiresPhysicalDispatch: true

@@ -53,10 +53,10 @@ public sealed partial class PlantBessGridEngine
             if (isBess ? !a.FireActive : (!a.Faulted && !a.FireActive)) continue;
             string? ctrlId = a.AssetId.ToUpperInvariant() switch
             {
-                "UPS-001" => "UPS-001-PLC",
-                "ATS-001" => "ATS-001-PLC",
-                "GEN-001" => "GEN-001-RTU-AUX",
-                "BES-001" => "BES-001-PLC-BMS",
+                "UPS-001" => PlantControllerIds.UpsPlc,
+                "ATS-001" => PlantControllerIds.AtsPlc,
+                "GEN-001" => PlantControllerIds.GenRtuAux,
+                "BES-001" => PlantControllerIds.BesPlcBms,
                 _ => null
             };
             if (ctrlId is not null)
@@ -180,11 +180,7 @@ public sealed partial class PlantBessGridEngine
                 Summary: isOverhaul
                     ? "UPS-001: Station UPS inverter and 125 V DC bank overhaul complete. Battery restored to 100.0%."
                     : "UPS-001: Station UPS battery bank service complete. Charger and inverter faults cleared.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "UPS-001-PLC",
-                    ["sensorSource"] = "Station Emergency UPS PLC (UPS-001-PLC)"
-                }));
+                Metadata: OtMetadata.ForController(PlantControllerIds.UpsPlc)));
         }
     }
 
@@ -506,7 +502,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-202",
                         Summary: "GEN-001: Electrical LOTO rejected. Backup diesel generator is currently running/energized.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Backup Diesel Safety Interlock (GEN-001-RTU-AUX)" }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.GenRtuAux)));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         tick,
                         EngineId.PLANT_BESS_GRID,
@@ -528,7 +524,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-202",
                         Summary: "UPS-001: Electrical LOTO rejected. Station UPS is energized or carrying the auxiliary bus.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Station Emergency UPS PLC (UPS-001-PLC)" }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.UpsPlc)));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         tick,
                         EngineId.PLANT_BESS_GRID,
@@ -701,7 +697,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-203",
                         Summary: "BES-AUX: Breaker close blocked while BES-001 is in Electrical LOTO (prevents ATS back-feed).",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS-ATS Safety Interlock (BES-AUX)" }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs)));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         tick,
                         EngineId.PLANT_BESS_GRID,
@@ -906,11 +902,7 @@ public sealed partial class PlantBessGridEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-102",
                     Summary: "SUB-001: Utility 138 kV station service restored. Station auxiliary bus re-energized.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
                 auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
                 nextDieselAtsAutoStarted = false;
                 nextDieselAtsRetransferTicks = 0;
@@ -941,12 +933,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-101",
                         Summary: "SUB-001: Utility 138 kV station service stabilized. Substation ATS retransferred auxiliary bus to Utility Grid Station Service and shut down backup diesel generator.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorId"] = "GEN-001-DSL-RUN",
-                            ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                 }
             }
             else if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR && nextDieselMode == AuxUnitOperatingMode.START_RUN)
@@ -987,11 +974,7 @@ public sealed partial class PlantBessGridEngine
                     Summary: wasBlackout
                         ? "BES-001: BESS Islanded PCS energized station auxiliary bus (ATS AUTO priority #2)."
                         : "BES-001: ATS transferred auxiliary bus to BESS Islanded PCS (priority #2).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "BES-001-PLC-PCS",
-                        ["sensorSource"] = "BESS Power Conversion System (BES-001-PLC-PCS)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs)));
             }
             return;
         }
@@ -1015,12 +998,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-102",
                         Summary: "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus re-energized.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorId"] = "GEN-001-DSL-RUN",
-                            ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                 }
             }
             return;

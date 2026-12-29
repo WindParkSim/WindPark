@@ -189,118 +189,118 @@ public sealed class SensorAlertHistoryStore
         {
             if (code.Equals("GEAR-205", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-OIL-DEBRIS");
+                result.Add(TurbineSensorIds.For(target).OilDebris);
             }
             else if (code.Equals("GBX-204", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-OIL-TEMP");
+                result.Add(TurbineSensorIds.For(target).OilTemp);
             }
             else if (code.StartsWith("GEAR-2", StringComparison.OrdinalIgnoreCase)
                 || code.StartsWith("GEAR-4", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-OIL-LVL");
+                result.Add(TurbineSensorIds.For(target).OilLvl);
             }
             else if (code.Equals("ROTOR-501", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-GEAR-SPD");
+                result.Add(TurbineSensorIds.For(target).GearSpd);
             }
             else if (code.StartsWith("THERM-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-STAT-RTD");
+                result.Add(TurbineSensorIds.For(target).StatRtd);
             }
             else if (code.StartsWith("CONV-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-CONV-TMP");
+                result.Add(TurbineSensorIds.For(target).ConvTmp);
             }
             else if (code.Equals("PITCH-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-PITCH-ASYM");
+                result.Add(TurbineSensorIds.For(target).PitchAsym);
             }
             else if (code.StartsWith("PITCH-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-PITCH-RESV");
+                result.Add(TurbineSensorIds.For(target).PitchResv);
             }
             else if (code.Equals("ICE-201", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("ICE-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-ICE-DET");
+                result.Add(TurbineSensorIds.For(target).IceDet);
             }
             else if (code.Equals("HTR-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-HEAT-RLY");
+                result.Add(TurbineSensorIds.For(target).HeatRly);
             }
             else if (code.Equals("HVAC-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-HVAC-RUN");
+                result.Add(TurbineSensorIds.For(target).HvacRun);
             }
             else if (code.Equals("HVAC-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-DAMP-POS");
+                result.Add(TurbineSensorIds.For(target).DampPos);
             }
             else if (code.Equals("COOL-201", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-AIR-FILT");
+                result.Add(TurbineSensorIds.For(target).AirFilt);
             }
             else if (code.Equals("YAW-205", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-YAW-BATT");
+                result.Add(TurbineSensorIds.For(target).YawBatt);
             }
             else if (code.Equals("YAW-405", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-YAW-ERR");
+                result.Add(TurbineSensorIds.For(target).YawErr);
             }
             else if (code.StartsWith("GEAR-5", StringComparison.OrdinalIgnoreCase)
                 || code.StartsWith("VIB-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-CMS-VIB");
+                result.Add(TurbineSensorIds.For(target).CmsVib);
             }
             else if (code.StartsWith("ELEC-", StringComparison.OrdinalIgnoreCase)
                 || code.StartsWith("SYS-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-GND-IED");
+                result.Add(TurbineSensorIds.For(target).GndIed);
             }
             else if (code.StartsWith("FIRE-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-SMOKE-OPT");
+                result.Add(TurbineSensorIds.For(target).SmokeOpt);
             }
             else if (code.StartsWith("LOTO-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-LOTO-SW");
+                result.Add(TurbineSensorIds.For(target).LotoSw);
             }
             else if (code.StartsWith("MOIST-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-MOIST-PRB");
+                result.Add(TurbineSensorIds.For(target).MoistPrb);
             }
             else if (code.Equals("YAW-201", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-NAC-ENV");
+                result.Add(TurbineSensorIds.For(target).NacEnv);
             }
             else if (code.StartsWith("YAW-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-YAW-TWIST");
+                result.Add(TurbineSensorIds.For(target).YawTwist);
             }
             else if (code.Equals("BRAKE-202", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-BRK-WEAR");
+                result.Add(TurbineSensorIds.For(target).BrkWear);
             }
             else if (code.StartsWith("LPS-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-LPS-MON");
+                result.Add(TurbineSensorIds.For(target).LpsMon);
             }
             else if (code.StartsWith("ACOUST-", StringComparison.OrdinalIgnoreCase)
                 || code.StartsWith("NOISE-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-ROTOR-ACOUST");
+                result.Add(TurbineSensorIds.For(target).RotorAcoust);
             }
             else if (code.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-STAT-RTD");
-                result.Add($"{target}-GEN-COOL");
+                result.Add(TurbineSensorIds.For(target).StatRtd);
+                result.Add(TurbineSensorIds.For(target).GenCool);
             }
             else if (code.Equals("SEC-208", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("SEC-408", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add($"{target}-BASE-DOOR");
+                result.Add(TurbineSensorIds.For(target).BaseDoor);
             }
         }
         else
@@ -310,41 +310,41 @@ public sealed class SensorAlertHistoryStore
                 || code.Equals("WX-201", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("WX-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("MET-001-RAIN");
+                result.Add(WeatherSensorIds.Met1Rain);
             }
             else if (code.Equals("WX-202", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("MET-001-ANEM-90");
+                result.Add(WeatherSensorIds.Met1Anem90);
             }
             else if (code.Equals("WX-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("MET-002-LIDAR");
+                result.Add(WeatherSensorIds.Met2Lidar);
             }
             else if (code.Equals("WX-403", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("CLV-001-FLOOD");
+                result.Add(WeatherSensorIds.Clv1Flood);
             }
             else if (code.Equals("WX-204", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("WX-205", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("WX-404", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("MET-001-TEMP");
+                result.Add(WeatherSensorIds.Met1Temp);
             }
             else if (code.Equals("WX-209", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("MET-001-SMOKE");
+                result.Add(WeatherSensorIds.Met1Smoke);
             }
             else if (code.Equals("WX-208", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("MET-001-DUST");
+                result.Add(WeatherSensorIds.Met1Dust);
             }
             else if (code.Equals("BESS-201", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-HVAC-TMP");
+                result.Add(PlantSensorIds.BesHvacTmp);
             }
             else if (code.Equals("BESS-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-OFFGAS-H2");
+                result.Add(PlantSensorIds.BesOffgasH2);
             }
             else if (code.Equals("BESS-208", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("BESS-408", StringComparison.OrdinalIgnoreCase))
@@ -352,131 +352,131 @@ public sealed class SensorAlertHistoryStore
                 string rackHost = !string.IsNullOrWhiteSpace(ev.TargetEntityId) && ev.TargetEntityId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase)
                     ? ev.TargetEntityId.ToUpperInvariant()
                     : "BES-101";
-                result.Add($"{rackHost}-CELL-HLTH");
+                result.Add(BessRackSensorIds.For(rackHost).CellHlth);
             }
             else if (code.StartsWith("BESS-", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-SYS-SOC");
+                result.Add(PlantSensorIds.BesSysSoc);
             }
             else if (code.Equals("XFMR-201", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("XFMR-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-XFMR-OIL");
+                result.Add(PlantSensorIds.SubXfmrOil);
             }
             else if (code.Equals("XFMR-202", StringComparison.OrdinalIgnoreCase)
                 || code.Equals("XFMR-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-XFMR-DGA");
+                result.Add(PlantSensorIds.SubXfmrDga);
             }
             else if (code.Equals("GRID-210", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-POI-KV");
+                result.Add(PlantSensorIds.SubPoiKv);
             }
             else if (code.Equals("AUX-403", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-AUX-BUSV");
+                result.Add(PlantSensorIds.SubAuxBusV);
             }
             else if (code.Equals("AUX-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("GEN-001-AUX-DSL");
+                result.Add(PlantSensorIds.GenAuxDsl);
             }
             else if (code.Equals("AUX-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("GEN-001-BATT-V");
+                result.Add(PlantSensorIds.GenBattV);
             }
             else if (code.Equals("AUX-404", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("GEN-001-DSL-HRS");
+                result.Add(PlantSensorIds.GenDslHrs);
             }
             else if (code.Equals("GRID-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-POI-SYNC");
+                result.Add(PlantSensorIds.SubPoiSync);
             }
             else if (code.Equals("GRID-215", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-POI-DLR");
+                result.Add(PlantSensorIds.SubPoiDlr);
             }
             // Strict 1:1 BL-024 Physical Security, Thermal Cam & Lateral OT-IDS OEM monitor attribution
             // (SEC-101, SEC-102, SEC-210, SEC-901, SEC-902, POL-* are intentionally excluded — Non-Sensor Operational Events!)
             else if (code.Equals("SEC-201", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("FNC-001-PIDS");
+                result.Add(WeatherSensorIds.Fnc1Pids);
             }
             else if (code.Equals("SEC-202", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("FNC-002-PIDS");
+                result.Add(WeatherSensorIds.Fnc2Pids);
             }
             else if (code.Equals("SEC-213", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-413", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("FNC-001-RADAR");
+                result.Add(WeatherSensorIds.Fnc1Radar);
             }
             else if (code.Equals("SEC-214", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-414", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("FNC-002-RADAR");
+                result.Add(WeatherSensorIds.Fnc2Radar);
             }
             else if (code.Equals("SEC-215", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-415", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("FNC-001-SEISMIC");
+                result.Add(WeatherSensorIds.Fnc1Seismic);
             }
             else if (code.Equals("SEC-216", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-416", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("FNC-002-SEISMIC");
+                result.Add(WeatherSensorIds.Fnc2Seismic);
             }
             else if (code.Equals("SEC-203", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-403", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("GAT-001-PACS");
+                result.Add(WeatherSensorIds.Gat1Pacs);
             }
             else if (code.Equals("SEC-204", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-404", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("GAT-002-PACS");
+                result.Add(WeatherSensorIds.Gat2Pacs);
             }
             else if (code.Equals("SEC-205", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-405", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("ADM-001-PACS");
+                result.Add(WeatherSensorIds.Adm1Pacs);
             }
             else if (code.Equals("SEC-217", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-417", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("ADM-001-BIOM");
+                result.Add(WeatherSensorIds.Adm1Biom);
             }
             else if (code.Equals("SEC-418", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("ADM-001-GLASS");
+                result.Add(WeatherSensorIds.Adm1Glass);
             }
             else if (code.Equals("SEC-206", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-406", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-DOOR-PACS");
+                result.Add(PlantSensorIds.SubDoorPacs);
             }
             else if (code.Equals("SEC-211", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-411", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-MOT-CAM");
+                result.Add(PlantSensorIds.SubMotCam);
             }
             else if (code.Equals("THRM-201", StringComparison.OrdinalIgnoreCase) || code.Equals("THRM-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-THRM-CAM");
+                result.Add(PlantSensorIds.SubThrmCam);
             }
             else if (code.Equals("SEC-207", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-407", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-CAB-TMPR");
+                result.Add(PlantSensorIds.BesCabTmpr);
             }
             else if (code.Equals("SEC-212", StringComparison.OrdinalIgnoreCase) || code.Equals("SEC-412", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-MOT-CAM");
+                result.Add(PlantSensorIds.BesMotCam);
             }
             else if (code.Equals("THRM-202", StringComparison.OrdinalIgnoreCase) || code.Equals("THRM-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-THRM-CAM");
+                result.Add(PlantSensorIds.BesThrmCam);
             }
             else if (code.Equals("CYB-201", StringComparison.OrdinalIgnoreCase) || code.Equals("CYB-401", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("ADM-001-OT-IDS");
+                result.Add(WeatherSensorIds.Adm1OtIds);
             }
             else if (code.Equals("CYB-202", StringComparison.OrdinalIgnoreCase) || code.Equals("CYB-402", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("SUB-001-OT-IDS");
+                result.Add(PlantSensorIds.SubOtIds);
             }
             else if (code.Equals("CYB-203", StringComparison.OrdinalIgnoreCase) || code.Equals("CYB-403", StringComparison.OrdinalIgnoreCase))
             {
-                result.Add("BES-001-OT-IDS");
+                result.Add(PlantSensorIds.BesOtIds);
             }
         }
 

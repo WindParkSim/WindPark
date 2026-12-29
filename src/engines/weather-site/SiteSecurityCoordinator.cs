@@ -14,18 +14,18 @@ internal static class SiteSecurityCoordinator
 {
     private static readonly string[] AllSiteSecuritySensorIds =
     [
-        "FNC-001-PIDS",
-        "FNC-001-RADAR",
-        "FNC-001-SEISMIC",
-        "FNC-002-PIDS",
-        "FNC-002-RADAR",
-        "FNC-002-SEISMIC",
-        "GAT-001-PACS",
-        "GAT-002-PACS",
-        "ADM-001-PACS",
-        "ADM-001-BIOM",
-        "ADM-001-GLASS",
-        "ADM-001-OT-IDS"
+        WeatherSensorIds.Fnc1Pids,
+        WeatherSensorIds.Fnc1Radar,
+        WeatherSensorIds.Fnc1Seismic,
+        WeatherSensorIds.Fnc2Pids,
+        WeatherSensorIds.Fnc2Radar,
+        WeatherSensorIds.Fnc2Seismic,
+        WeatherSensorIds.Gat1Pacs,
+        WeatherSensorIds.Gat2Pacs,
+        WeatherSensorIds.Adm1Pacs,
+        WeatherSensorIds.Adm1Biom,
+        WeatherSensorIds.Adm1Glass,
+        WeatherSensorIds.Adm1OtIds
     ];
 
     public static SiteSecurityState EvaluateTick(
@@ -63,10 +63,10 @@ internal static class SiteSecurityCoordinator
         var prevSec = prevWeather.SafeSiteSecurity;
         bool isOffshore = prevWeather.SiteAccessMode == SiteAccessMode.OFFSHORE;
         var rng = input.Rng.DeriveSubstream("site-security");
-        bool fnc1Bypassed = OtControllerPolicy.FindState(controllerStates, "FNC-001-PIDS-PNL")?.PidsZoneBypassed == true;
-        bool fnc2Bypassed = OtControllerPolicy.FindState(controllerStates, "FNC-002-PIDS-PNL")?.PidsZoneBypassed == true;
-        bool gat1Lockdown = OtControllerPolicy.FindState(controllerStates, "GAT-001-PACS-PNL")?.PacsAccessLockdown == true;
-        bool admIdsIsolated = OtControllerPolicy.FindState(controllerStates, "ADM-001-IDS-GW")?.OtIdsSegmentIsolated == true;
+        bool fnc1Bypassed = OtControllerPolicy.FindState(controllerStates, WeatherControllerIds.Fnc1PidsPnl)?.PidsZoneBypassed == true;
+        bool fnc2Bypassed = OtControllerPolicy.FindState(controllerStates, WeatherControllerIds.Fnc2PidsPnl)?.PidsZoneBypassed == true;
+        bool gat1Lockdown = OtControllerPolicy.FindState(controllerStates, WeatherControllerIds.Gat1PacsPnl)?.PacsAccessLockdown == true;
+        bool admIdsIsolated = OtControllerPolicy.FindState(controllerStates, WeatherControllerIds.Adm1IdsGw)?.OtIdsSegmentIsolated == true;
 
         var zoneStatuses = new Dictionary<string, SecuritySensorStatus>(StringComparer.OrdinalIgnoreCase);
         foreach (string sid in AllSiteSecuritySensorIds)
@@ -84,7 +84,7 @@ internal static class SiteSecurityCoordinator
                 continue;
             }
 
-            if (admIdsIsolated && string.Equals(sid, "ADM-001-OT-IDS", StringComparison.OrdinalIgnoreCase))
+            if (admIdsIsolated && string.Equals(sid, WeatherSensorIds.Adm1OtIds, StringComparison.OrdinalIgnoreCase))
             {
                 zoneStatuses[sid] = SecuritySensorStatus.COMMS_LOSS;
                 continue;
@@ -103,10 +103,10 @@ internal static class SiteSecurityCoordinator
 
         if (relockedPacsHosts is not null)
         {
-            if (relockedPacsHosts.Contains("GAT-001") && zoneStatuses.TryGetValue("GAT-001-PACS", out var gs) && gs == SecuritySensorStatus.DOOR_HELD_OPEN)
-                zoneStatuses["GAT-001-PACS"] = SecuritySensorStatus.ARMED;
-            if (relockedPacsHosts.Contains("ADM-001") && zoneStatuses.TryGetValue("ADM-001-PACS", out var as_) && as_ == SecuritySensorStatus.DOOR_HELD_OPEN)
-                zoneStatuses["ADM-001-PACS"] = SecuritySensorStatus.ARMED;
+            if (relockedPacsHosts.Contains("GAT-001") && zoneStatuses.TryGetValue(WeatherSensorIds.Gat1Pacs, out var gs) && gs == SecuritySensorStatus.DOOR_HELD_OPEN)
+                zoneStatuses[WeatherSensorIds.Gat1Pacs] = SecuritySensorStatus.ARMED;
+            if (relockedPacsHosts.Contains("ADM-001") && zoneStatuses.TryGetValue(WeatherSensorIds.Adm1Pacs, out var as_) && as_ == SecuritySensorStatus.DOOR_HELD_OPEN)
+                zoneStatuses[WeatherSensorIds.Adm1Pacs] = SecuritySensorStatus.ARMED;
         }
 
         var incidents = prevSec.ActiveIncidents.ToList();
@@ -164,11 +164,11 @@ internal static class SiteSecurityCoordinator
                 case "INJECT_NUISANCE":
                     if (!isOffshore)
                     {
-                        string sensId = zoneId.Equals("FNC-002", StringComparison.OrdinalIgnoreCase) ? "FNC-002-PIDS" : "FNC-001-PIDS";
-                        bool zoneBypassed = sensId == "FNC-002-PIDS" ? fnc2Bypassed : fnc1Bypassed;
+                        string sensId = zoneId.Equals("FNC-002", StringComparison.OrdinalIgnoreCase) ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
+                        bool zoneBypassed = sensId == WeatherSensorIds.Fnc2Pids ? fnc2Bypassed : fnc1Bypassed;
                         if (zoneBypassed) break;
-                        string code = sensId == "FNC-002-PIDS" ? "SEC-202" : "SEC-201";
-                        string host = sensId == "FNC-002-PIDS" ? "FNC-002" : "FNC-001";
+                        string code = sensId == WeatherSensorIds.Fnc2Pids ? "SEC-202" : "SEC-201";
+                        string host = sensId == WeatherSensorIds.Fnc2Pids ? "FNC-002" : "FNC-001";
                         nuisanceTicks = 6;
                         nuisanceSensorId = sensId;
                         EmitSensorSecurityEvent(emitted, input.Tick, host, sensId, code, AlarmSeverity.WARNING,
@@ -217,7 +217,7 @@ internal static class SiteSecurityCoordinator
                             StartedAtTick: input.Tick,
                             ElapsedTicks: 0,
                             Unresolved: true));
-                        EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", "GAT-001-PACS", "SEC-203", AlarmSeverity.WARNING,
+                        EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", WeatherSensorIds.Gat1Pacs, "SEC-203", AlarmSeverity.WARNING,
                             "GATE_PROTEST_DETECTED",
                             "GAT-001: South Entry Gate PACS and checkpoint alert. Demonstrators gathered at highway gate. Site vehicle ingress obstructed.");
                     }
@@ -308,8 +308,8 @@ internal static class SiteSecurityCoordinator
                         ElapsedTicks: 0,
                         Unresolved: true,
                         ShelterInPlaceActive: true));
-                    zoneStatuses["FNC-002-PIDS"] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", "FNC-002-PIDS", "SEC-201", AlarmSeverity.WARNING,
+                    zoneStatuses[WeatherSensorIds.Fnc2Pids] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", WeatherSensorIds.Fnc2Pids, "SEC-201", AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_BREACH",
                         "FNC-002: East Timber Perimeter PIDS and Radar detected individual moving along forested property line.");
                     EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-210", AlarmSeverity.CRITICAL,
@@ -330,8 +330,8 @@ internal static class SiteSecurityCoordinator
                         ElapsedTicks: 0,
                         Unresolved: true,
                         RequiresEms: true));
-                    zoneStatuses["FNC-001-PIDS"] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-001", "FNC-001-PIDS", "SEC-201", AlarmSeverity.WARNING,
+                    zoneStatuses[WeatherSensorIds.Fnc1Pids] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-001", WeatherSensorIds.Fnc1Pids, "SEC-201", AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_BREACH",
                         "FNC-001: West Trailhead Perimeter PIDS detected slow, erratic movement crossing fence line.");
                     EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-001", "SAR-201", AlarmSeverity.WARNING,
@@ -368,7 +368,7 @@ internal static class SiteSecurityCoordinator
                         StartedAtTick: input.Tick,
                         ElapsedTicks: 0,
                         Unresolved: true));
-                    string pidsSensor = zoneId == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                    string pidsSensor = zoneId == "FNC-002" ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
                     zoneStatuses[pidsSensor] = SecuritySensorStatus.MOTION_ALERT;
                     EmitSensorSecurityEvent(emitted, input.Tick, zoneId, pidsSensor, "SEC-201", AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_BREACH",
@@ -437,8 +437,8 @@ internal static class SiteSecurityCoordinator
             ev.Metadata!.TryGetValue("wrenchId", out string? swId);
             if (string.Equals(swId, "fatigued-crew-door-held-open", StringComparison.OrdinalIgnoreCase))
             {
-                zoneStatuses["ADM-001-PACS"] = SecuritySensorStatus.DOOR_HELD_OPEN;
-                EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", "ADM-001-PACS", "SEC-205", AlarmSeverity.WARNING,
+                zoneStatuses[WeatherSensorIds.Adm1Pacs] = SecuritySensorStatus.DOOR_HELD_OPEN;
+                EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-205", AlarmSeverity.WARNING,
                     "PACS_DOOR_HELD_OPEN",
                     "ADM-001: Admin HQ exterior door left propped / held open after shift transit.");
             }
@@ -456,11 +456,11 @@ internal static class SiteSecurityCoordinator
                 if (!isOffshore && !fnc2Bypassed)
                 {
                     nuisanceTicks = 25;
-                    nuisanceSensorId = "FNC-002-RADAR";
-                    zoneStatuses["FNC-002-RADAR"] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", "FNC-002-RADAR", "SEC-202", AlarmSeverity.WARNING,
+                    nuisanceSensorId = WeatherSensorIds.Fnc2Radar;
+                    zoneStatuses[WeatherSensorIds.Fnc2Radar] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", WeatherSensorIds.Fnc2Radar, "SEC-202", AlarmSeverity.WARNING,
                         "PERIMETER_RADAR_CLUTTER",
-                        "FNC-002: Perimeter surveillance radar clutter detected (windblown debris, FNC-002-RADAR).");
+                        $"FNC-002: Perimeter surveillance radar clutter detected (windblown debris, {WeatherSensorIds.Fnc2Radar}).");
                 }
             }
             else if (!isOffshore && (nuisanceTicks <= 0 || string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)))
@@ -471,7 +471,7 @@ internal static class SiteSecurityCoordinator
                 bool zoneBypassed = nZone == "FNC-002" ? fnc2Bypassed : fnc1Bypassed;
                 if (!zoneBypassed)
                 {
-                    string nSensor = nZone == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                    string nSensor = nZone == "FNC-002" ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
                     string nCode = nZone == "FNC-002" ? "SEC-202" : "SEC-201";
                     nuisanceTicks = 25;
                     nuisanceSensorId = nSensor;
@@ -496,30 +496,30 @@ internal static class SiteSecurityCoordinator
 
             if (target.Equals("GAT-001", StringComparison.OrdinalIgnoreCase) && !isOffshore)
             {
-                zoneStatuses["GAT-001-PACS"] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
+                zoneStatuses[WeatherSensorIds.Gat1Pacs] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
                 if (doorHeldOpen)
                 {
-                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", "GAT-001-PACS", "SEC-203", AlarmSeverity.WARNING,
+                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", WeatherSensorIds.Gat1Pacs, "SEC-203", AlarmSeverity.WARNING,
                         "PACS_DOOR_HELD_OPEN",
                         "GAT-001: South Entry Gate left unlatched / held open following fatigued crew transit.");
                 }
             }
             else if (target.Equals("GAT-002", StringComparison.OrdinalIgnoreCase) && !isOffshore)
             {
-                zoneStatuses["GAT-002-PACS"] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
+                zoneStatuses[WeatherSensorIds.Gat2Pacs] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
                 if (doorHeldOpen)
                 {
-                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-002", "GAT-002-PACS", "SEC-204", AlarmSeverity.WARNING,
+                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-002", WeatherSensorIds.Gat2Pacs, "SEC-204", AlarmSeverity.WARNING,
                         "PACS_DOOR_HELD_OPEN",
                         "GAT-002: North Service Gate left unlatched / held open following fatigued crew transit.");
                 }
             }
             else if (target.Equals("ADM-001", StringComparison.OrdinalIgnoreCase))
             {
-                zoneStatuses["ADM-001-PACS"] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
+                zoneStatuses[WeatherSensorIds.Adm1Pacs] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
                 if (doorHeldOpen)
                 {
-                    EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", "ADM-001-PACS", "SEC-205", AlarmSeverity.WARNING,
+                    EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-205", AlarmSeverity.WARNING,
                         "PACS_DOOR_HELD_OPEN",
                         "ADM-001: Admin HQ exterior door left propped / held open after shift transit.");
                 }
@@ -909,7 +909,7 @@ internal static class SiteSecurityCoordinator
                 }
                 else
                 {
-                    string sid = east ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                    string sid = east ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
                     if (IsSensorOnline(sensorHealthById, sid))
                     {
                         string host = east ? "FNC-002" : "FNC-001";
@@ -1003,9 +1003,9 @@ internal static class SiteSecurityCoordinator
 
         if (cyberLateralAttempt)
         {
-            if (IsSensorOnline(sensorHealthById, "ADM-001-OT-IDS"))
+            if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1OtIds))
             {
-                EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-OT-IDS", "CYB-201", AlarmSeverity.WARNING,
+                EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1OtIds, "CYB-201", AlarmSeverity.WARNING,
                     "OT_LATERAL_NETWORK_SCAN",
                     "ADM-001: Admin SCADA Core OT-IDS detected anomalous lateral Modbus/IEC-61850 scan from onsite field OT segment.");
             }
@@ -1090,14 +1090,14 @@ internal static class SiteSecurityCoordinator
         ISeededRng rng,
         List<EventEnvelope> emitted)
     {
-        bool biometricOnline = IsSensorOnline(sensorHealthById, "ADM-001-BIOM");
-        bool glassOnline = IsSensorOnline(sensorHealthById, "ADM-001-GLASS");
-        bool pacsOnline = IsSensorOnline(sensorHealthById, "ADM-001-PACS");
+        bool biometricOnline = IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1Biom);
+        bool glassOnline = IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1Glass);
+        bool pacsOnline = IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1Pacs);
 
         if (biometricOnline && rng.NextUnitDouble() < 0.94)
         {
             // Biometric access reader makes unauthorized door entry extremely challenging (~94% blocked)!
-            EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-BIOM", "SEC-217", AlarmSeverity.WARNING,
+            EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Biom, "SEC-217", AlarmSeverity.WARNING,
                 "ADMIN_BIOMETRIC_REJECTED",
                 "ADM-001: Biometric access reader rejected unauthorized entry attempt. Door remained locked.");
 
@@ -1114,7 +1114,7 @@ internal static class SiteSecurityCoordinator
                     Unresolved: true));
                 if (glassOnline)
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-GLASS", "SEC-418", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Glass, "SEC-418", AlarmSeverity.CRITICAL,
                         "ADMIN_GLASS_BREAK_BREACH",
                         "ADM-001: Acoustic glass-break array triggered. Exterior window breach detected.");
                 }
@@ -1134,7 +1134,7 @@ internal static class SiteSecurityCoordinator
 
         if (pacsOnline)
         {
-            EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-PACS", "SEC-405", AlarmSeverity.CRITICAL,
+            EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-405", AlarmSeverity.CRITICAL,
                 "ADMIN_DOOR_FORCED",
                 biometricOnline
                     ? "ADM-001: Admin HQ exterior door forced open."
@@ -1156,7 +1156,7 @@ internal static class SiteSecurityCoordinator
 
         if (inc.TunnelingAttempt)
         {
-            string sid = inc.ZoneId == "FNC-002" ? "FNC-002-SEISMIC" : "FNC-001-SEISMIC";
+            string sid = inc.ZoneId == "FNC-002" ? WeatherSensorIds.Fnc2Seismic : WeatherSensorIds.Fnc1Seismic;
             string code = inc.ZoneId == "FNC-002" ? "SEC-416" : "SEC-415";
             if (IsSensorOnline(sensorHealthById, sid))
             {
@@ -1170,57 +1170,57 @@ internal static class SiteSecurityCoordinator
         switch (inc.ZoneId.ToUpperInvariant())
         {
             case "FNC-001":
-                if (IsSensorOnline(sensorHealthById, "FNC-001-PIDS"))
+                if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc1Pids))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", "FNC-001-PIDS", "SEC-401", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", WeatherSensorIds.Fnc1Pids, "SEC-401", AlarmSeverity.CRITICAL,
                         "PERIMETER_FENCE_BREACH",
                         "FNC-001: West Perimeter Fence PIDS cut/physical breach detected.");
                 }
-                else if (IsSensorOnline(sensorHealthById, "FNC-001-RADAR"))
+                else if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc1Radar))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", "FNC-001-RADAR", "SEC-413", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", WeatherSensorIds.Fnc1Radar, "SEC-413", AlarmSeverity.CRITICAL,
                         "PERIMETER_RADAR_BREACH",
                         "FNC-001: West Perimeter Radar tracked intruder crossing interior boundary.");
                 }
                 break;
 
             case "FNC-002":
-                if (IsSensorOnline(sensorHealthById, "FNC-002-PIDS"))
+                if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc2Pids))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", "FNC-002-PIDS", "SEC-402", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", WeatherSensorIds.Fnc2Pids, "SEC-402", AlarmSeverity.CRITICAL,
                         "PERIMETER_FENCE_BREACH",
                         "FNC-002: East Perimeter Fence PIDS cut/physical breach detected.");
                 }
-                else if (IsSensorOnline(sensorHealthById, "FNC-002-RADAR"))
+                else if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc2Radar))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", "FNC-002-RADAR", "SEC-414", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", WeatherSensorIds.Fnc2Radar, "SEC-414", AlarmSeverity.CRITICAL,
                         "PERIMETER_RADAR_BREACH",
                         "FNC-002: East Perimeter Radar tracked intruder crossing interior boundary.");
                 }
                 break;
 
             case "GAT-001":
-                if (IsSensorOnline(sensorHealthById, "GAT-001-PACS"))
+                if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Gat1Pacs))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "GAT-001", "GAT-001-PACS", "SEC-403", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "GAT-001", WeatherSensorIds.Gat1Pacs, "SEC-403", AlarmSeverity.CRITICAL,
                         "GATE_FORCED_BREACH",
                         "GAT-001: South Entry Gate forced open. Unauthorized entry detected.");
                 }
                 break;
 
             case "GAT-002":
-                if (IsSensorOnline(sensorHealthById, "GAT-002-PACS"))
+                if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Gat2Pacs))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "GAT-002", "GAT-002-PACS", "SEC-404", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "GAT-002", WeatherSensorIds.Gat2Pacs, "SEC-404", AlarmSeverity.CRITICAL,
                         "GATE_FORCED_BREACH",
                         "GAT-002: North Service Gate forced open. Unauthorized entry near Feeder B.");
                 }
                 break;
 
             case "ADM-001":
-                if (IsSensorOnline(sensorHealthById, "ADM-001-PACS"))
+                if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1Pacs))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-PACS", "SEC-405", AlarmSeverity.CRITICAL,
+                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-405", AlarmSeverity.CRITICAL,
                         "ADMIN_DOOR_FORCED",
                         "ADM-001: Admin HQ forced entry / interior motion detected.");
                 }
@@ -1346,9 +1346,9 @@ internal static class SiteSecurityCoordinator
                     double lossUsd = Math.Round(14_000.0 + (rng.NextUnitDouble() * 10_000.0), 0);
                     EmitFinancialLoss(emitted, tick, targetId, lossUsd, "SABOTAGE_SUBTERFUGE");
                     EmitTargetImpact(emitted, tick, targetId, "SABOTAGE_SUBTERFUGE", inc.ZoneId);
-                    if (IsSensorOnline(sensorHealthById, "ADM-001-OT-IDS"))
+                    if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1OtIds))
                     {
-                        EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-OT-IDS", "CYB-401", AlarmSeverity.CRITICAL,
+                        EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1OtIds, "CYB-401", AlarmSeverity.CRITICAL,
                             "OT_CYBER_SABOTAGE_INTRUSION",
                             $"{targetId}: OT-IDS detected unauthorized lateral OT sabotage command from field device targeting {targetId}.");
                     }
@@ -1440,7 +1440,7 @@ internal static class SiteSecurityCoordinator
 
         if (inc.CyberLateralAttempt)
         {
-            SetIfOnline(zoneStatuses, "ADM-001-OT-IDS",
+            SetIfOnline(zoneStatuses, WeatherSensorIds.Adm1OtIds,
                 inc.Stage == SecurityIncidentStage.PROBE ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.TAMPER);
             return;
         }
@@ -1450,40 +1450,40 @@ internal static class SiteSecurityCoordinator
             case "FNC-001":
                 if (inc.TunnelingAttempt)
                 {
-                    SetIfOnline(zoneStatuses, "FNC-001-SEISMIC", elevated);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Fnc1Seismic, elevated);
                 }
                 else
                 {
-                    SetIfOnline(zoneStatuses, "FNC-001-PIDS", elevated);
-                    SetIfOnline(zoneStatuses, "FNC-001-RADAR", elevated);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Fnc1Pids, elevated);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Fnc1Radar, elevated);
                 }
                 break;
 
             case "FNC-002":
                 if (inc.TunnelingAttempt)
                 {
-                    SetIfOnline(zoneStatuses, "FNC-002-SEISMIC", elevated);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Fnc2Seismic, elevated);
                 }
                 else
                 {
-                    SetIfOnline(zoneStatuses, "FNC-002-PIDS", elevated);
-                    SetIfOnline(zoneStatuses, "FNC-002-RADAR", elevated);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Fnc2Pids, elevated);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Fnc2Radar, elevated);
                 }
                 break;
 
             case "GAT-001":
-                SetIfOnline(zoneStatuses, "GAT-001-PACS", elevated);
+                SetIfOnline(zoneStatuses, WeatherSensorIds.Gat1Pacs, elevated);
                 break;
 
             case "GAT-002":
-                SetIfOnline(zoneStatuses, "GAT-002-PACS", elevated);
+                SetIfOnline(zoneStatuses, WeatherSensorIds.Gat2Pacs, elevated);
                 break;
 
             case "ADM-001":
-                SetIfOnline(zoneStatuses, "ADM-001-PACS", elevated);
+                SetIfOnline(zoneStatuses, WeatherSensorIds.Adm1Pacs, elevated);
                 if (inc.IncidentId.Contains("glass", StringComparison.OrdinalIgnoreCase))
                 {
-                    SetIfOnline(zoneStatuses, "ADM-001-GLASS", SecuritySensorStatus.TAMPER);
+                    SetIfOnline(zoneStatuses, WeatherSensorIds.Adm1Glass, SecuritySensorStatus.TAMPER);
                 }
                 break;
         }

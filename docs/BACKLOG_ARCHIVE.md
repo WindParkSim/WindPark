@@ -6,6 +6,43 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-173]` Canonical OT Identifier Registry, Shared Naming/Metadata Helpers & Automated Enforcement Gates
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Shipped a lean, high-ROI canonical OT/SCADA identifier, naming, and metadata architecture in `src/contracts/Domains/`, backed by 5 automated CI enforcement gates and 100% canonical catalog preset alignment.
+
+  ### Shipped Scope
+
+  1. **Compile-Time Identifier Registry (`src/contracts/Domains/OtIdentifiers.cs`):**
+     - Static constants: `PlantControllerIds` (12), `WeatherControllerIds` (8), `PlantSensorIds` (57), `WeatherSensorIds` (28), `TurbineSensorSuffix` (64), `BessRackSensorSuffix` (12), and `OtCatalogSentinels` (`NONE`, `ALL_CHILD_SENSORS_COMMS_LOSS`, `ALL_CHILD_SENSORS_DEGRADED`).
+     - Cached zero-allocation builders: `PlantControllerIds.FeederIed(...)`, `PlantControllerIds.BessRackCellIo(...)`, `TurbineSensorIds.For(uid)` / `ForSuffix(...)`, and `BessRackSensorIds.For(rackId)` alongside existing `TurbineControllerIds.For(uid)`.
+  2. **Pure-Domain Naming & Classification Formatters (`src/contracts/Domains/OtDisplayNaming.cs`):**
+     - Consolidated `FormatControllerKind`, `ClassifyControllerDomain` (retiring stale `LIDAR`/`CULVERT` checks in favor of canonical `CLV-`/`MET-`), `FormatSupervisionStatus`, and `IsOfflineOrFaulted`.
+     - Removed duplicated `FormatKind` / `ClassifyDomain` helpers from `OtControllersViewModel` and `OtControllerDetailViewModel`.
+  3. **Single-Source Alarm Metadata Builders (`src/contracts/Domains/OtMetadata.cs`):**
+     - `OtMetadata.ForController(...)` emits `controllerModuleId` + `"{ControllerDisplayName} ({ControllerModuleId})"`.
+     - `OtMetadata.ForSensor(...)` emits `sensorId` + `controllerModuleId` + `"{SensorDisplayName} ({SensorId})"` via `TryResolveSensorDisplayName(...)` directly over live descriptor tables (zero duplicated display names).
+     - Fixed live bugs surfaced during migration: `CaptureDialogFactory.cs` `"MET-001-WSPD"` -> `WeatherSensorIds.Met1Anem90`, `StressTestScenarioBuilder.cs` bogus turbine sensor IDs, `PlantBessGridEngine.AuxAndControlPower.cs` bogus `"BES-AUX"` parenthetical, 10 `GEN-001-*` diesel sensors wrongly paired with `SUB-001-RTU-AUX` instead of `GEN-001-RTU-AUX`, `OtControllerDetailViewModel.cs` `pacsKey`, `ScadaAlarmPresentation.cs` private field shadowing (`KnownPlantControllerIds` + `FDR-003..008` + `UpsPlc`/`AtsPlc`), and greenfield `AUX-403` citing unbuilt `SUB-001-RTU-AUX`.
+  4. **Catalog `tier4Sensors` Alignment (`docs/catalog/{events,wrenches}/**/*.md` -> `data/`):**
+     - Aligned 69 catalog Markdown specs (182 previously unresolved `tier4Sensors` / `tier4SensorsAffected` entries) to canonical `SensorDescriptors` IDs or `OtCatalogSentinels`, regenerating all presets via `generate_presets.py`.
+     - Remapped the 6 unmodeled slugs to shipped canonical sensors or `nonSensorOperationalSignals` (`site-wave-hs-01`, `osp-marine-radar-01`, `osp-ais-rx-01`, `sub-cable-dts-temp`, `sub-intake-dp`, `{uid}-shaft-gnd-curr`).
+  5. **5 Automated CI Enforcement Gates:**
+     - Gate 1 (Uniqueness & 1:1 Bijection): `OtControllerAndSensorIdHygieneTests`.
+     - Gate 2 (Descriptor Copy-Style): `OtControllerAndSensorIdHygieneTests` + `SingleValueSensorAuditTests`.
+     - Gate 3 (Full Catalog Resolution Tier-3 + Tier-4): `OtControllerAndSensorIdHygieneTests`.
+     - Gate 4 (Source-Code Literal & Duplicate Formatter Ban): `OtControllerAndSensorIdHygieneTests`.
+     - Gate 5 (Live Emission Audit across onshore, offshore, and greenfield maps): `tests/Integration/OtLiveEmissionAuditTests.cs`.
+
+  ### Deliberately Omitted (Low ROI / Speculative)
+
+  - `ShortLabel` (`<= 22` chars) on all ~140+ descriptors (no active mimic/UI consumer today).
+  - Checked-in `schemas/common/ot-id-registry.json` mirror (redundant with direct C# catalog validation in Gate 3).
+  - Empty `LegacyIdAliases` dictionary in `SaveGameMigrator.cs` (no active renames; vestigial `MET-001-ANEM-90` no-op branch removed from `NormalizeSensorId`).
+- **Technical Notes:** - **Contracts:** `src/contracts/Domains/OtIdentifiers.cs`, `OtDisplayNaming.cs`, `OtMetadata.cs`, `SensorHealthContracts.cs`, `SensorDescriptors.{Turbine,PlantAndBess,WeatherAndSecurity}.cs`, `OtControllerStateContracts.cs`, `SensorOemAlertCatalog.cs`.
+  - **Tests:** `tests/OtControllerAndSensorIdHygieneTests.cs`, `tests/SingleValueSensorAuditTests.cs`, `tests/Integration/OtLiveEmissionAuditTests.cs`.
+  - **Docs:** Updated `docs/dev/CODEBASE_MAP.md` and `docs/dev/ARCHITECTURE.md`.
+
 ### ✅ `[BL-127]` Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)
 - **Status:** Complete
 - **Priority:** 🟠 High

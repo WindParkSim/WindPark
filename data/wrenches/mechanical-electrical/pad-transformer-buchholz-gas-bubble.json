@@ -21,7 +21,7 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-PLC-CONV",
     "tier4SensorsAffected": [
-      "{uid}-xfmr-temp"
+      "{uid}-PAD-XFMR"
     ],
     "nonSensorSignals": [
       "Qualitative Pad-Mount Transformer Oil/Gas Bleed Finding"

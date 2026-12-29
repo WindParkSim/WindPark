@@ -21,8 +21,8 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-IO-DRVT",
     "tier4SensorsAffected": [
-      "{uid}-lube-filt-dp",
-      "{uid}-gbx-temp"
+      "{uid}-OIL-FILT-DP",
+      "{uid}-OIL-TEMP"
     ],
     "nonSensorSignals": []
   },

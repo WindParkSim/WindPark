@@ -35,7 +35,7 @@ public sealed class OtControllerRowItem : ObservableBase
         ? ScadaThemeManager.CurrentPalette.AccentWarn
         : ScadaThemeManager.CurrentPalette.TextSecondary;
     public bool IsAbnormal => HealthState != SupervisionHealthState.ONLINE || FaultChildSensors > 0 || HasActiveOverride;
-    public bool IsFaultOrOffline => HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+    public bool IsFaultOrOffline => OtDisplayNaming.IsOfflineOrFaulted(HealthState);
 }
 
 /// <summary>
@@ -319,17 +319,18 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
             childAlerts += sensorStats.Faults;
 
             if (state == SupervisionHealthState.ONLINE) online++;
-            if (state is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT) faultOffline++;
+            if (OtDisplayNaming.IsOfflineOrFaulted(state)) faultOffline++;
 
-            var (statusLabel, statusBrush, borderBrush) = state switch
+            string statusLabel = OtDisplayNaming.FormatSupervisionStatus(state, hasActiveOverride);
+            var (statusBrush, borderBrush) = state switch
             {
-                SupervisionHealthState.ONLINE when hasActiveOverride => ("OVERRIDE", pal.AccentWarn, pal.AccentWarn),
-                SupervisionHealthState.ONLINE => ("ONLINE", pal.AccentNominal, pal.BorderMinor),
-                SupervisionHealthState.DEGRADED => ("DEGRADED", pal.AccentWarn, pal.AccentWarn),
-                SupervisionHealthState.ISOLATED_RESTARTING => ("RESTARTING", pal.AccentInfo, pal.AccentInfo),
-                SupervisionHealthState.WATCHDOG_FAULT => ("WATCHDOG FLT", pal.AccentCrit, pal.AccentCrit),
-                SupervisionHealthState.COMMS_LOSS => ("COMMS LOSS", pal.AccentCrit, pal.AccentCrit),
-                _ => (state.ToString(), pal.TextMuted, pal.BorderMinor)
+                SupervisionHealthState.ONLINE when hasActiveOverride => (pal.AccentWarn, pal.AccentWarn),
+                SupervisionHealthState.ONLINE => (pal.AccentNominal, pal.BorderMinor),
+                SupervisionHealthState.DEGRADED => (pal.AccentWarn, pal.AccentWarn),
+                SupervisionHealthState.ISOLATED_RESTARTING => (pal.AccentInfo, pal.AccentInfo),
+                SupervisionHealthState.WATCHDOG_FAULT => (pal.AccentCrit, pal.AccentCrit),
+                SupervisionHealthState.COMMS_LOSS => (pal.AccentCrit, pal.AccentCrit),
+                _ => (pal.TextMuted, pal.BorderMinor)
             };
 
             rows.Add(new OtControllerRowItem
@@ -337,8 +338,8 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
                 ControllerModuleId = def.ControllerModuleId,
                 DisplayName = def.DisplayName,
                 Kind = def.Kind,
-                KindDisplay = FormatKind(def.Kind),
-                DomainDisplay = ClassifyDomain(def),
+                KindDisplay = OtDisplayNaming.FormatControllerKind(def.Kind),
+                DomainDisplay = OtDisplayNaming.ClassifyControllerDomain(def),
                 HostEntityId = def.HostEntityId,
                 ComponentKey = def.ComponentKey,
                 HealthState = state,
@@ -448,17 +449,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
         UiDispatcher.DisableSynchronization(Controllers);
     }
 
-    private static string FormatKind(ControllerModuleKind kind) => kind switch
-    {
-        ControllerModuleKind.PLC => "PLC",
-        ControllerModuleKind.RTU => "RTU",
-        ControllerModuleKind.IED => "IED",
-        ControllerModuleKind.IO_MODULE => "I/O Module",
-        ControllerModuleKind.PIDS_PACS_PANEL => "PIDS / PACS",
-        ControllerModuleKind.OT_SECURITY_GATEWAY => "OT Gateway",
-        _ => kind.ToString()
-    };
-
     private static ControllerModuleKind InferKindFromId(string ctrlId)
     {
         string upper = ctrlId.ToUpperInvariant();
@@ -470,21 +460,5 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
         if (upper.Contains("GW", StringComparison.Ordinal) || upper.Contains("IDS", StringComparison.Ordinal))
             return ControllerModuleKind.OT_SECURITY_GATEWAY;
         return ControllerModuleKind.IO_MODULE;
-    }
-
-    private static string ClassifyDomain(ControllerModuleDefinition def)
-    {
-        if (def.Kind == ControllerModuleKind.PIDS_PACS_PANEL || def.Kind == ControllerModuleKind.OT_SECURITY_GATEWAY)
-            return "Site Security";
-        if (def.HostEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
-            return "Turbines";
-        if (def.HostEntityId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase))
-            return "BESS";
-        if (def.OwnerEngine == EngineId.WEATHER_SITE
-            || def.HostEntityId.StartsWith("MET-", StringComparison.OrdinalIgnoreCase)
-            || def.HostEntityId.StartsWith("LIDAR", StringComparison.OrdinalIgnoreCase)
-            || def.HostEntityId.Contains("CULVERT", StringComparison.OrdinalIgnoreCase))
-            return "Weather & Civil";
-        return "Switchyard & Feeders";
     }
 }

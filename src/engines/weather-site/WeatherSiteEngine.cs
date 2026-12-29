@@ -218,11 +218,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         : (nextShadowFlickerEnabled
                             ? "MET-001: Auto shadow-flicker curtailment enabled."
                             : "MET-001: Auto shadow-flicker curtailment disabled."),
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "Site Environmental Compliance Controller (MET-001-RTU)"
-                    }));
+                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
 
             string? rawWild = null;
@@ -246,11 +242,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Summary: parsedWild == WildlifeCurtailmentPolicy.AUTO_SMART
                         ? "MET-001: Wildlife smart curtailment set to AUTO_SMART."
                         : "MET-001: Wildlife curtailment set to MANUAL.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "Site Wildlife Monitoring & Curtailment Controller (MET-001-RTU)"
-                    }));
+                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
         }
 
@@ -276,11 +268,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Summary: nextIceExclusion
                     ? "SITE: Ice-throw safety exclusion zone engaged. Field crews held clear of iced rotors."
                     : "SITE: Ice-throw safety exclusion zone cleared. Normal site crew access restored.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "MET-001-RTU",
-                    ["sensorSource"] = "Site Weather & Ice-Throw Safety Controller (MET-001-RTU)"
-                }));
+                Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
         }
 
         // 0a-2. BL-081 Step 7: Plant Emergency Shutdown compliance normalization (disable ice-throw, wildlife manual, shadow flicker off).
@@ -995,7 +983,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             !map.TryGetValue(sensorId, out var sr)
             || (!sr.HardwareFaultActive && !sr.SoftGlitchActive && sr.RebootTicksRemaining == 0);
 
-        bool tempSensorLive = IsSensorLive(healthById, "MET-001-TEMP");
+        bool tempSensorLive = IsSensorLive(healthById, WeatherSensorIds.Met1Temp);
         if (tempSensorLive)
         {
             if (prev.AmbientTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotWarnC
@@ -1014,8 +1002,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Summary: $"MET-001: Site ambient heat wave ({nextTempC:F1} Â°C). Fleet thermal derating possible.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "MET-001-TEMP"
+                        ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
+                        ["sensorSource"] = WeatherSensorIds.Met1Temp
                     }));
             }
             if (prev.AmbientTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC
@@ -1033,8 +1021,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Summary: $"MET-001: Extreme ambient heat wave ({nextTempC:F1} Â°C). Severe thermal derating active.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "MET-001-TEMP"
+                        ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
+                        ["sensorSource"] = WeatherSensorIds.Met1Temp
                     }));
             }
             if (prev.AmbientTempC > WeatherAndSecuritySensorDescriptors.AmbientTempColdWarnC
@@ -1052,8 +1040,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Summary: $"MET-001: Site extreme cold advisory ({nextTempC:F1} Â°C). Cold-weather icing and lube stress elevated.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "MET-001-TEMP"
+                        ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
+                        ["sensorSource"] = WeatherSensorIds.Met1Temp
                     }));
             }
         }
@@ -1062,7 +1050,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         // Chaos Event handlers, NWS queue entries, and SET_WEATHER presets (BL-170).
         double prevSmokePct = prev.SmokePlumeDensityRatio * 100.0;
         double nextSmokePct = nextSmokePlume * 100.0;
-        if (IsSensorLive(healthById, "MET-001-SMOKE")
+        if (IsSensorLive(healthById, WeatherSensorIds.Met1Smoke)
             && prevSmokePct < WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct
             && nextSmokePct >= WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct
             && !emitted.Any(static e => string.Equals(e.AlarmCode, "WX-209", StringComparison.OrdinalIgnoreCase)))
@@ -1079,14 +1067,14 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Summary: $"MET-001: Regional wildfire smoke plume detected ({nextSmokePct:F0}% density).",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = "MET-001-RTU",
-                    ["sensorSource"] = "MET-001-SMOKE"
+                    ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
+                    ["sensorSource"] = WeatherSensorIds.Met1Smoke
                 }));
         }
 
         double prevDustPct = prev.DustStormIntensityRatio * 100.0;
         double nextDustPct = nextDustStorm * 100.0;
-        if (IsSensorLive(healthById, "MET-001-DUST")
+        if (IsSensorLive(healthById, WeatherSensorIds.Met1Dust)
             && prevDustPct < WeatherAndSecuritySensorDescriptors.DustStormWarnPct
             && nextDustPct >= WeatherAndSecuritySensorDescriptors.DustStormWarnPct
             && !emitted.Any(static e => string.Equals(e.AlarmCode, "WX-208", StringComparison.OrdinalIgnoreCase)))
@@ -1103,15 +1091,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Summary: $"MET-001: Airborne dust storm particulate warning active ({nextDustPct:F0}% density).",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = "MET-001-RTU",
-                    ["sensorSource"] = "MET-001-DUST"
+                    ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
+                    ["sensorSource"] = WeatherSensorIds.Met1Dust
                 }));
         }
         var projectedReadings = new List<WeatherSensorReading>(sensorReadings.Count);
         foreach (var sr in sensorReadings)
         {
-            string lookupId = string.Equals(sr.SensorId, "MET-001-ANEM-90", StringComparison.OrdinalIgnoreCase)
-                ? "MET-001-ANEM-90"
+            string lookupId = string.Equals(sr.SensorId, WeatherSensorIds.Met1Anem90, StringComparison.OrdinalIgnoreCase)
+                ? WeatherSensorIds.Met1Anem90
                 : sr.SensorId;
             if (healthById.TryGetValue(lookupId, out var h))
             {
@@ -1174,7 +1162,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAR-201",
                         Summary: "MET-001: Atlantic groundswell spike (> 1.8 m) and marine fog. CTV landings and Jack-Up Vessel lifts held.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Metocean Buoy RTU (MET-001-RTU)" }));
+                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else
                 {
@@ -1196,7 +1184,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MET-201",
                         Summary: $"MET-001: {alarmText}",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU)" }));
+                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
             }
             else if (ev.EventType == "INTERNAL_EVENT_EFFECT" && ev.Metadata!.TryGetValue("eventId", out var eid))
@@ -1218,11 +1206,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "ICE-202",
                         Summary: $"MET-001: Freezing precipitation and blade icing front active ({nextTempC:F1} Â°C, {nextPrecip:F1} mm/h).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "MET-001-RTU",
-                            ["sensorSource"] = "Met Mast #1 Ice Detector & Atmo Station (MET-001-RTU)"
-                        }));
+                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "coastal-tsunami-advisory", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1238,7 +1222,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAR-405",
                         Summary: "MET-001: NOAA coastal tsunami surge warning. Offshore marine transfers and Jack-Up Vessel lifts suspended.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "NOAA / Metocean Buoy RTU (MET-001-RTU)" }));
+                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "spring-frost-road-weight-ban", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1272,7 +1256,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Summary: "Active brush wildfire front approaching plant perimeter. Dispatch Emergency Services (Fire / 911).",
                         Metadata: new Dictionary<string, string>
                         {
-                            ["controllerModuleId"] = "MET-001-RTU",
+                            ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                             ["sensorSource"] = "Emergency Fire Notice"
                         }));
                 }
@@ -1311,7 +1295,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MET-302",
                         Summary: "MET-001: Extreme dry Santa Ana wind event active. Elevated high-wind and wildfire risk.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU)" }));
+                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "seismic-tremor-inspection-lockout", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1329,7 +1313,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Summary: "MET-001: Regional seismic tremor detected. Mandatory post-seismic structural inspection hold active.",
                         Metadata: new Dictionary<string, string>
                         {
-                            ["controllerModuleId"] = "MET-001-RTU",
+                            ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                             ["sensorSource"] = "USGS Seismic Telemetry & Site Structural Monitor"
                         }));
                 }
@@ -1437,7 +1421,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 && ev.Metadata!.TryGetValue("wrenchId", out var wxWid)
                 && string.Equals(wxWid, "met-rtu-telemetry-buffer-stall", StringComparison.OrdinalIgnoreCase))
             {
-                int metIdx = FindWxCtrlIndex("MET-001-RTU");
+                int metIdx = FindWxCtrlIndex(WeatherControllerIds.Met1Rtu);
                 if (metIdx >= 0)
                 {
                     var mSt = nextControllerStates[metIdx];
@@ -1453,19 +1437,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SYS-214",
-                    Summary: "MET-001-RTU: Met Mast RTU telemetry buffer stalled. Force poll or reboot controller to clear.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "OT Controller Supervisor (MET-001-RTU)"
-                    }));
+                    Summary: $"{WeatherControllerIds.Met1Rtu}: Met Mast RTU telemetry buffer stalled. Force poll or reboot controller to clear.",
+                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
             else if (ev.EventType == "INTERNAL_EVENT_EFFECT"
                 && ev.Metadata!.TryGetValue("eventId", out var wxEid)
                 && string.Equals(wxEid, "ot-controller-dc-bus-brownout", StringComparison.OrdinalIgnoreCase)
                 && input.ReadOnlyWorld.PlantBessGrid.SubstationTier < 1)
             {
-                int metIdx = FindWxCtrlIndex("MET-001-RTU");
+                int metIdx = FindWxCtrlIndex(WeatherControllerIds.Met1Rtu);
                 if (metIdx >= 0)
                 {
                     var mSt = nextControllerStates[metIdx];
@@ -1481,12 +1461,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SYS-310",
-                    Summary: "MET-001-RTU: OT control cabinet 24V DC brownout stalled Met Mast RTU telemetry buffer.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "MET-001-RTU",
-                        ["sensorSource"] = "OT Controller Supervisor (MET-001-RTU)"
-                    }));
+                    Summary: $"{WeatherControllerIds.Met1Rtu}: OT control cabinet 24V DC brownout stalled Met Mast RTU telemetry buffer.",
+                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
         }
 
@@ -1810,7 +1786,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (admIdsBlockedProbes > 0)
         {
-            int gwIdx = FindWxCtrlIndex("ADM-001-IDS-GW");
+            int gwIdx = FindWxCtrlIndex(WeatherControllerIds.Adm1IdsGw);
             if (gwIdx >= 0)
             {
                 var gw = nextControllerStates[gwIdx];
@@ -1843,9 +1819,9 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             nextBatActivity = Math.Max(nextBatActivity, 0.30);
         }
 
-        bool avianSensorOnline = !healthById.TryGetValue("MET-001-AVIAN-RDR", out var avH)
+        bool avianSensorOnline = !healthById.TryGetValue(WeatherSensorIds.Met1AvianRdr, out var avH)
             || (!avH.HardwareFaultActive && !avH.SoftGlitchActive && avH.RebootTicksRemaining == 0);
-        bool batSensorOnline = !healthById.TryGetValue("MET-001-BAT-DET", out var batH)
+        bool batSensorOnline = !healthById.TryGetValue(WeatherSensorIds.Met1BatDet, out var batH)
             || (!batH.HardwareFaultActive && !batH.SoftGlitchActive && batH.RebootTicksRemaining == 0);
 
         if (avianSensorOnline && prev.AvianFlockActivityRatio < 0.55 && nextAvianActivity >= 0.55)
@@ -1862,12 +1838,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Summary: prev.SiteAccessMode == SiteAccessMode.OFFSHORE
                     ? $"MET-001: High pelagic seabird flock density ({nextAvianActivity * 100.0:F0}%) detected in rotor corridor."
                     : $"MET-001: High migratory raptor flock density ({nextAvianActivity * 100.0:F0}%) detected on Avian Radar.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "MET-001-RTU",
-                    ["sensorId"] = "MET-001-AVIAN-RDR",
-                    ["sensorSource"] = "Avian / Raptor Surveillance Radar (MET-001-RTU)"
-                }));
+                Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1AvianRdr, WeatherControllerIds.Met1Rtu)));
         }
 
         if (batSensorOnline && prev.BatActivityRatio < 0.55 && nextBatActivity >= 0.55)
@@ -1882,12 +1853,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "WILD-202",
                 Summary: $"MET-001: High evening bat activity ({nextBatActivity * 100.0:F0}%) detected on Acoustic Bat Detector.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "MET-001-RTU",
-                    ["sensorId"] = "MET-001-BAT-DET",
-                    ["sensorSource"] = "Ultrasonic Acoustic Bat Detector (MET-001-RTU)"
-                }));
+                Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1BatDet, WeatherControllerIds.Met1Rtu)));
         }
 
         nextWildlifeCurtailActive = nextWildlifePolicy == WildlifeCurtailmentPolicy.AUTO_SMART

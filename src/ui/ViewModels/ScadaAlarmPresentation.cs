@@ -112,14 +112,19 @@ public static class ScadaAlarmPresentation
         "-PLC-YAWN", "-IO-NENV", "-PLC-CONV", "-RTU-CMS"
     };
 
-    private static readonly HashSet<string> PlantControllerIds = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> KnownPlantControllerIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        "ADM-001-IDS-GW", "ADM-001-PACS-PNL", "BES-001-PLC-BMS", "BES-001-PLC-PCS",
-        "BES-001-RTU-SAFE", "CLV-001-RTU", "FDR-001-IED", "FDR-002-IED", "FDR-003-IED",
-        "FDR-004-IED", "FDR-005-IED", "FDR-006-IED", "FDR-007-IED", "FDR-008-IED",
-        "FNC-001-PIDS-PNL", "FNC-002-PIDS-PNL", "GAT-001-PACS-PNL", "GEN-001-RTU-AUX",
-        "MET-001-RTU", "MET-002-RTU", "SUB-001-IDS-GW", "SUB-001-IED-POI",
-        "SUB-001-RTU-AUX", "SUB-001-RTU-XFMR"
+        WeatherControllerIds.Adm1IdsGw, WeatherControllerIds.Adm1PacsPnl,
+        PlantControllerIds.BesPlcBms, PlantControllerIds.BesPlcPcs, PlantControllerIds.BesRtuSafe,
+        WeatherControllerIds.Clv1Rtu,
+        PlantControllerIds.Fdr1Ied, PlantControllerIds.Fdr2Ied,
+        PlantControllerIds.FeederIed("FDR-003"), PlantControllerIds.FeederIed("FDR-004"),
+        PlantControllerIds.FeederIed("FDR-005"), PlantControllerIds.FeederIed("FDR-006"),
+        PlantControllerIds.FeederIed("FDR-007"), PlantControllerIds.FeederIed("FDR-008"),
+        WeatherControllerIds.Fnc1PidsPnl, WeatherControllerIds.Fnc2PidsPnl, WeatherControllerIds.Gat1PacsPnl,
+        PlantControllerIds.GenRtuAux, PlantControllerIds.UpsPlc, PlantControllerIds.AtsPlc,
+        WeatherControllerIds.Met1Rtu, WeatherControllerIds.Met2Rtu,
+        PlantControllerIds.SubIdsGw, PlantControllerIds.SubIedPoi, PlantControllerIds.SubRtuAux, PlantControllerIds.SubRtuXfmr
     };
 
     /// <summary>
@@ -162,7 +167,7 @@ public static class ScadaAlarmPresentation
     {
         if (string.IsNullOrWhiteSpace(id)) return false;
         string trimmed = id.Trim().ToUpperInvariant();
-        if (PlantControllerIds.Contains(trimmed)) return true;
+        if (KnownPlantControllerIds.Contains(trimmed)) return true;
         if (trimmed.StartsWith("TUR-", StringComparison.Ordinal) && trimmed.Length > 7)
         {
             string suffix = trimmed[7..];

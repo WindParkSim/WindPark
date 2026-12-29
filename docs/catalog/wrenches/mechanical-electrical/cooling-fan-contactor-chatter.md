@@ -17,7 +17,7 @@ targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-IO-GENR"
-  tier4SensorsAffected: ["{uid}-cool-flow", "{uid}-gen-stator-temp"]
+  tier4SensorsAffected: ["{uid}-GEN-COOL", "{uid}-STAT-RTD"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false

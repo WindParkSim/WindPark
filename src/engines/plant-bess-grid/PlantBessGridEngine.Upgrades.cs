@@ -32,18 +32,18 @@ public sealed partial class PlantBessGridEngine
 
             // Register / recalibrate paired Tier-4 OT sensors cleanly upon commissioning!
             if (string.Equals(norm, "INF_TX_LINE_UPRATE", StringComparison.OrdinalIgnoreCase)
-                && !plantSensors.Any(static s => string.Equals(s.SensorId, "SUB-001-POI-DLR", StringComparison.OrdinalIgnoreCase)))
+                && !plantSensors.Any(static s => string.Equals(s.SensorId, PlantSensorIds.SubPoiDlr, StringComparison.OrdinalIgnoreCase)))
             {
                 plantSensors.Add(SensorCatalog.CreatePoiDynamicLineRatingSensor(currentDay));
             }
             else if (string.Equals(norm, "SUB_ONLINE_DGA", StringComparison.OrdinalIgnoreCase))
             {
-                RecalibrateSensorInPlace(plantSensors, "SUB-001-XFMR-DGA", currentDay);
+                RecalibrateSensorInPlace(plantSensors, PlantSensorIds.SubXfmrDga, currentDay);
             }
             else if (string.Equals(norm, "BESS_OFFGAS_DETECT", StringComparison.OrdinalIgnoreCase))
             {
-                RecalibrateSensorInPlace(plantSensors, "BES-001-OFFGAS-H2", currentDay);
-                RecalibrateSensorInPlace(plantSensors, "BES-001-OFFGAS-CO", currentDay);
+                RecalibrateSensorInPlace(plantSensors, PlantSensorIds.BesOffgasH2, currentDay);
+                RecalibrateSensorInPlace(plantSensors, PlantSensorIds.BesOffgasCo, currentDay);
             }
         }
         return list;

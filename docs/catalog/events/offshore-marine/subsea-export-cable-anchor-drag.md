@@ -38,8 +38,8 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["feeder-a..d", "offshore-platform"]
   tier3Controllers: ["FDR-001-IED", "SUB-001-IED-POI", "SUB-001-RTU-XFMR"]
-  tier4Sensors: ["feeder-a-fault", "sub-cable-dts-temp", "sub-poi-sync"]
-  nonSensorOperationalSignals: ["MAR-401 Subsea Cable Insulation / Fault Passage Trip", "USCG Maritime Liability Investigation Report"]
+  tier4Sensors: ["FDR-001-CURR", "SUB-001-POI-MW", "SUB-001-POI-KV", "SUB-001-POI-SYNC"]
+  nonSensorOperationalSignals: ["MAR-401 Subsea Cable Insulation / Fault Passage Trip", "USCG Maritime Liability Investigation Report", "Subsea Export Cable DTS / Fault Locator"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []
 ---

@@ -20,7 +20,7 @@ targetSelection: "SITE_WIDE"
 otHierarchyMapping:
   tier2HostTarget: "met-mast-01"
   tier3Controller: "MET-001-RTU"
-  tier4SensorsAffected: ["site-temp-01", "{uid}-mois-01"]
+  tier4SensorsAffected: ["MET-001-TEMP", "{uid}-MOIST-PRB"]
   nonSensorSignals: ["WX-106 Dense Fog — Drone & Helicopter Visibility Hold"]
 remoteResetClears: false
 requiresPhysicalDispatch: false

@@ -208,8 +208,8 @@ public sealed partial class PlantBessGridEngine
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Reboot already in progress."));
                     return true;
                 }
-                bool isBessCtrl = string.Equals(def.ControllerModuleId, "BES-001-PLC-BMS", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(def.ControllerModuleId, "BES-001-PLC-PCS", StringComparison.OrdinalIgnoreCase);
+                bool isBessCtrl = string.Equals(def.ControllerModuleId, PlantControllerIds.BesPlcBms, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(def.ControllerModuleId, PlantControllerIds.BesPlcPcs, StringComparison.OrdinalIgnoreCase);
                 bool inducedIdle = OtControllerPolicy.IsControlCritical(def)
                     && isBessCtrl
                     && bessMode is not (BessPcsMode.IDLE or BessPcsMode.FAULT_ISOLATED);
@@ -405,7 +405,7 @@ public sealed partial class PlantBessGridEngine
                     case "SOFT_FAULT":
                         states[idx] = (st with { SoftFaultActive = true })
                             .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-SOFT", "FAULT", $"[DEBUG] Soft fault injected on {st.ControllerModuleId}."));
-                        if (string.Equals(st.ControllerModuleId, "BES-001-PLC-BMS", StringComparison.OrdinalIgnoreCase) && bessMode != BessPcsMode.FAULT_ISOLATED)
+                        if (string.Equals(st.ControllerModuleId, PlantControllerIds.BesPlcBms, StringComparison.OrdinalIgnoreCase) && bessMode != BessPcsMode.FAULT_ISOLATED)
                         {
                             bessMode = BessPcsMode.IDLE;
                         }
@@ -489,7 +489,7 @@ public sealed partial class PlantBessGridEngine
                 && string.Equals(eid, "ot-controller-dc-bus-brownout", StringComparison.OrdinalIgnoreCase)
                 && substationTier >= 1)
             {
-                int rtuIdx = FindPlantCtrlIndex(states, "SUB-001-RTU-AUX");
+                int rtuIdx = FindPlantCtrlIndex(states, PlantControllerIds.SubRtuAux);
                 if (rtuIdx >= 0)
                 {
                     var rtuSt = states[rtuIdx];
@@ -497,13 +497,13 @@ public sealed partial class PlantBessGridEngine
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "DC-SAG", "FAULT", "24V DC control cabinet brownout stalled auxiliary RTU telemetry buffer."));
                 }
 
-                string trippedSummary = "SUB-001: OT control cabinet 24V DC brownout stalled SUB-001-RTU-AUX telemetry buffer.";
+                string trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} telemetry buffer.";
                 int fdrIdx = assets.FindIndex(a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) && a.BreakerClosed && !a.LotoLocked && !a.Faulted && !a.FireActive);
                 if (fdrIdx >= 0)
                 {
                     var fdr = assets[fdrIdx];
                     assets[fdrIdx] = fdr with { BreakerClosed = false };
-                    string iedId = $"{fdr.AssetId}-IED";
+                    string iedId = PlantControllerIds.FeederIed(fdr.AssetId);
                     int iedIdx = FindPlantCtrlIndex(states, iedId);
                     if (iedIdx >= 0)
                     {
@@ -517,9 +517,9 @@ public sealed partial class PlantBessGridEngine
                             Ansi86TripSummary = msg
                         }).WithAppendedEvent(new OtControllerEventRecord(tick, "ANSI-27", "ANSI_TRIP", msg));
                     }
-                    trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled SUB-001-RTU-AUX and tripped {iedId} (ANSI 27/86).";
+                    trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} and tripped {iedId} (ANSI 27/86).";
                 }
-                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", "SUB-001-RTU-AUX", "OT_CONTROLLER_DC_BUS_BROWNOUT", "SYS-310", trippedSummary));
+                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, "OT_CONTROLLER_DC_BUS_BROWNOUT", "SYS-310", trippedSummary));
                 continue;
             }
 
@@ -533,7 +533,7 @@ public sealed partial class PlantBessGridEngine
             ev.Metadata.TryGetValue("wrenchId", out var wrenchId);
             if (string.Equals(wrenchId, "bess-bms-plc-heartbeat-jitter", StringComparison.OrdinalIgnoreCase) && bessCapacityMwh > 0.01)
             {
-                int bmsIdx = FindPlantCtrlIndex(states, "BES-001-PLC-BMS");
+                int bmsIdx = FindPlantCtrlIndex(states, PlantControllerIds.BesPlcBms);
                 if (bmsIdx >= 0)
                 {
                     var st = states[bmsIdx];
@@ -541,18 +541,18 @@ public sealed partial class PlantBessGridEngine
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "BMS-JITTER", "FAULT", "BMS master PLC heartbeat jitter forced PCS to safe IDLE."));
                 }
                 if (bessMode != BessPcsMode.FAULT_ISOLATED) bessMode = BessPcsMode.IDLE;
-                emitted.Add(CreatePlantCtrlAlarm(tick, "BES-001", "BES-001-PLC-BMS", "OT_CONTROLLER_COMMS_LOSS", "SYS-206", "BES-001-PLC-BMS: BESS BMS PLC heartbeat timeout; PCS forced IDLE."));
+                emitted.Add(CreatePlantCtrlAlarm(tick, "BES-001", PlantControllerIds.BesPlcBms, "OT_CONTROLLER_COMMS_LOSS", "SYS-206", $"{PlantControllerIds.BesPlcBms}: BESS BMS PLC heartbeat timeout; PCS forced IDLE."));
             }
             else if (string.Equals(wrenchId, "substation-rtu-polling-timeout", StringComparison.OrdinalIgnoreCase) && substationTier >= 1)
             {
-                int rtuIdx = FindPlantCtrlIndex(states, "SUB-001-RTU-AUX");
+                int rtuIdx = FindPlantCtrlIndex(states, PlantControllerIds.SubRtuAux);
                 if (rtuIdx >= 0)
                 {
                     var st = states[rtuIdx];
                     states[rtuIdx] = (st with { BufferStalled = true, BufferedFrameCount = 18, PollSuccessPct = 35.0 })
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "POLL-STALL", "RTU_POLL", "DNP3 polling timeout stalled substation auxiliary RTU buffer."));
                 }
-                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", "SUB-001-RTU-AUX", "OT_CONTROLLER_BUFFER_STALL", "SYS-207", "SUB-001-RTU-AUX: Substation auxiliary RTU polling timeout; buffer stalled."));
+                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, "OT_CONTROLLER_BUFFER_STALL", "SYS-207", $"{PlantControllerIds.SubRtuAux}: Substation auxiliary RTU polling timeout; buffer stalled."));
             }
             else if (string.Equals(wrenchId, "feeder-ied-relay-spurious-trip", StringComparison.OrdinalIgnoreCase))
             {
@@ -562,7 +562,7 @@ public sealed partial class PlantBessGridEngine
 
                 var fdr = assets[fdrIdx];
                 assets[fdrIdx] = fdr with { BreakerClosed = false };
-                string iedId = $"{fdr.AssetId}-IED";
+                string iedId = PlantControllerIds.FeederIed(fdr.AssetId);
                 int iedIdx = FindPlantCtrlIndex(states, iedId);
                 string tripMsg = $"{fdr.AssetId} transient protective trip (ANSI 50/51). Remote ANSI 86 reset available before reclosing.";
                 if (iedIdx >= 0)

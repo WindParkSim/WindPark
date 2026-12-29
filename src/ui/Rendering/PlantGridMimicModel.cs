@@ -269,12 +269,12 @@ public static class PlantGridMimicModelBuilder
         bool subBreakerClosed = subBuilt && (subAsset?.BreakerClosed ?? true) && !legacyEmergencyTrip && !utilityBlackout;
         bool subAssetFault = subAsset is not null && (subAsset.Faulted || subAsset.FireActive || subAsset.EmergencyLockout);
         bool subCommsLoss = faultedModules is not null
-            && (faultedModules.Contains("SUB-001-RTU-XFMR")
-                || faultedModules.Contains("SUB-001-IED-POI")
-                || faultedModules.Contains("SUB-001-RTU-AUX"));
+            && (faultedModules.Contains(PlantControllerIds.SubRtuXfmr)
+                || faultedModules.Contains(PlantControllerIds.SubIedPoi)
+                || faultedModules.Contains(PlantControllerIds.SubRtuAux));
         var subTel = plant.SafeSubstationTelemetry;
         bool subBuchholzTrip = !subTel.MainXfmrBuchholzNormal;
-        var xfmrOilSev = ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(snapshot, "SUB-001-XFMR-OIL", out bool xfmrOilCommsLoss);
+        var xfmrOilSev = ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(snapshot, PlantSensorIds.SubXfmrOil, out bool xfmrOilCommsLoss);
         if (xfmrOilCommsLoss)
         {
             subCommsLoss = true;
@@ -327,7 +327,7 @@ public static class PlantGridMimicModelBuilder
             var fdrAsset = FindAsset(elecAssets, feederId);
             bool fdrLoto = fdrAsset?.LotoLocked == true;
             bool fdrFaulted = fdrAsset is not null && (fdrAsset.Faulted || fdrAsset.FireActive || fdrAsset.EmergencyLockout);
-            bool fdrCommsLoss = faultedModules is not null && faultedModules.Contains($"{feederId}-IED");
+            bool fdrCommsLoss = faultedModules is not null && faultedModules.Contains(PlantControllerIds.FeederIed(feederId));
             bool fdrBreakerClosed = !fdrLoto && !fdrFaulted && (fdrAsset?.BreakerClosed ?? true) && !utilityBlackout && !legacyEmergencyTrip;
             bool fdrBlocked = plantExportBlocked || !fdrBreakerClosed || fdrLoto || fdrFaulted;
 
@@ -688,9 +688,9 @@ public static class PlantGridMimicModelBuilder
         bool bessAssetFault = bessAsset is not null && (bessAsset.Faulted || bessAsset.FireActive || bessAsset.EmergencyLockout);
         bool bessBreakerClosed = !bessLoto && !bessAssetFault && (bessAsset?.BreakerClosed ?? true);
         bool bessCommsLoss = faultedModules is not null
-            && (faultedModules.Contains("BES-001-PLC-BMS")
-                || faultedModules.Contains("BES-001-PLC-PCS")
-                || faultedModules.Contains("BES-001-RTU-SAFE"));
+            && (faultedModules.Contains(PlantControllerIds.BesPlcBms)
+                || faultedModules.Contains(PlantControllerIds.BesPlcPcs)
+                || faultedModules.Contains(PlantControllerIds.BesRtuSafe));
         bool bessFaultedOrLocked = plant.BessPcsMode == BessPcsMode.FAULT_ISOLATED
             || plant.BessThermalLockoutActive
             || plant.BessOffGasDetected
@@ -860,10 +860,10 @@ public static class PlantGridMimicModelBuilder
         var rackModels = new List<MimicBessRackModel>(racks.Count + (activeBessBuild is not null ? 1 : 0));
         foreach (var r in racks)
         {
-            var rTempSev = ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(snapshot, $"{r.RackId}-TEMP", out bool rTempComms);
-            var rHlthSev = ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(snapshot, $"{r.RackId}-CELL-HLTH", out bool rHlthComms);
+            var rTempSev = ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(snapshot, BessRackSensorIds.For(r.RackId).Temp, out bool rTempComms);
+            var rHlthSev = ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(snapshot, BessRackSensorIds.For(r.RackId).CellHlth, out bool rHlthComms);
             MimicBessRackVisualState rState;
-            if ((faultedModules is not null && faultedModules.Contains($"{r.RackId}-IO-CELL")) || rTempComms || rHlthComms)
+            if ((faultedModules is not null && faultedModules.Contains(PlantControllerIds.BessRackCellIo(r.RackId))) || rTempComms || rHlthComms)
             {
                 rState = MimicBessRackVisualState.COMMS_TIMEOUT;
             }

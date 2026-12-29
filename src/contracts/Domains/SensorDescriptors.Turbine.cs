@@ -156,7 +156,7 @@ public static class TurbineSensorDescriptors
         // --- MECHANICAL SENSORS (Lowest latency: 12-210 ms) ---
         new()
         {
-            Key = "GEAR-SPD",
+            Key = TurbineSensorSuffix.GearSpd,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -171,7 +171,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 4,
             NumericFormat = "F1",
             DisplayUnitSuffix = " RPM",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEAR-SPD",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GearSpd}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
@@ -189,7 +189,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "PITCH-RES",
+            Key = TurbineSensorSuffix.PitchRes,
             Category = "Mechanical",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -205,7 +205,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 6,
             NumericFormat = "F1",
             DisplayUnitSuffix = "°",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PITCH-RES",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.PitchRes}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Blade Pitch Angle Resolver",
@@ -219,7 +219,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "ROTOR-ACOUST",
+            Key = TurbineSensorSuffix.RotorAcoust,
             Category = "Mechanical",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -233,7 +233,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 18,
             NumericFormat = "F1",
             DisplayUnitSuffix = " dBA",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-ROTOR-ACOUST",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.RotorAcoust}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Rotor Acoustic Noise Monitor",
@@ -246,7 +246,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CMS-VIB",
+            Key = TurbineSensorSuffix.CmsVib,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -261,7 +261,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 14,
             NumericFormat = "F2",
             DisplayUnitSuffix = " mm/s",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CMS-VIB",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.CmsVib}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, _) => "Drivetrain CMS Vibration Sensor",
@@ -282,7 +282,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "BRK-WEAR",
+            Key = TurbineSensorSuffix.BrkWear,
             Category = "Mechanical",
             ComponentKey = "braking",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -296,7 +296,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 16,
             NumericFormat = "F0",
             DisplayUnitSuffix = "%",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BRK-WEAR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.BrkWear}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoBrak,
             ResolveDisplayName = static (_, _) => "Rotor Holding Brake Pad Wear Sensor",
@@ -309,7 +309,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "BRK-TEMP",
+            Key = TurbineSensorSuffix.BrkTemp,
             Category = "Mechanical",
             ComponentKey = "braking",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -323,7 +323,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 16,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BRK-TEMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.BrkTemp}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoBrak,
             ResolveDisplayName = static (_, _) => "Rotor Holding Brake Disc Temperature RTD",
@@ -332,7 +332,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "OIL-LVL",
+            Key = TurbineSensorSuffix.OilLvl,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -346,7 +346,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 28,
             NumericFormat = "F1",
             DisplayUnitSuffix = "%",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-OIL-LVL",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.OilLvl}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
@@ -372,7 +372,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "OIL-TEMP",
+            Key = TurbineSensorSuffix.OilTemp,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -386,7 +386,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 26,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-OIL-TEMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.OilTemp}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
@@ -401,7 +401,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "YAW-AZIM",
+            Key = TurbineSensorSuffix.YawAzim,
             Category = "Mechanical",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -417,7 +417,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 12,
             NumericFormat = "F0",
             DisplayUnitSuffix = "°",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-AZIM",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.YawAzim}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Yaw Nacelle Azimuth Encoder",
@@ -426,7 +426,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "YAW-TWIST",
+            Key = TurbineSensorSuffix.YawTwist,
             Category = "Mechanical",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -440,7 +440,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 76,
             JitterLatencyMs = 14,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-TWIST",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.YawTwist}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Yaw Cable Twist Counter",
@@ -469,7 +469,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "TWR-VIB",
+            Key = TurbineSensorSuffix.TwrVib,
             Category = "Mechanical",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -483,7 +483,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 14,
             NumericFormat = "F2",
             DisplayUnitSuffix = " mm/s",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-TWR-VIB",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.TwrVib}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Tower Fore-Aft Vibration Sensor",
@@ -493,7 +493,7 @@ public static class TurbineSensorDescriptors
         // --- ELECTRICAL SENSORS (16-180 ms) ---
         new()
         {
-            Key = "GND-IED",
+            Key = TurbineSensorSuffix.GndIed,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -508,7 +508,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 5,
             NumericFormat = "F1",
             DisplayUnitSuffix = " mA",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GND-IED",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GndIed}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter Ground-Fault Relay",
@@ -526,7 +526,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "BRK-AUX",
+            Key = TurbineSensorSuffix.BrkAux,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -539,7 +539,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             BaseLatencyMs = 26,
             JitterLatencyMs = 6,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BRK-AUX",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.BrkAux}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "MV Breaker Auxiliary Contact",
@@ -551,7 +551,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "LOTO-SW",
+            Key = TurbineSensorSuffix.LotoSw,
             Category = "Safety",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -564,7 +564,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             BaseLatencyMs = 28,
             JitterLatencyMs = 6,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LOTO-SW",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.LotoSw}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Turbine LOTO Isolation Interlock",
@@ -576,7 +576,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "STAT-RTD",
+            Key = TurbineSensorSuffix.StatRtd,
             Category = "Electrical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -590,7 +590,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 22,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-STAT-RTD",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.StatRtd}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Generator Stator Winding Temperature RTD",
@@ -604,7 +604,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "MBRG-RTD",
+            Key = TurbineSensorSuffix.MbrgRtd,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -618,7 +618,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 22,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-MBRG-RTD",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.MbrgRtd}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, _) => "Main Shaft Bearing Temperature RTD",
@@ -627,7 +627,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "GEN-COOL",
+            Key = TurbineSensorSuffix.GenCool,
             Category = "Electrical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -641,7 +641,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 18,
             NumericFormat = "F0",
             DisplayUnitSuffix = "%",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-COOL",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GenCool}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Generator Cooling Loop Flow Sensor",
@@ -650,7 +650,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "GEN-RPM",
+            Key = TurbineSensorSuffix.GenRpm,
             Category = "Mechanical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -664,7 +664,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 16,
             NumericFormat = "F0",
             DisplayUnitSuffix = " RPM",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-RPM",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GenRpm}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Generator Shaft Speed Tachometer",
@@ -673,7 +673,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-TMP",
+            Key = TurbineSensorSuffix.ConvTmp,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -687,7 +687,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 26,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-TMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvTmp}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter IGBT Junction Temperature RTD",
@@ -703,7 +703,7 @@ public static class TurbineSensorDescriptors
         // --- SAFETY & SECURITY SENSORS (STRICTLY SINGLE-VALUE / SINGLE-CONTACT) ---
         new()
         {
-            Key = "SMOKE-OPT",
+            Key = TurbineSensorSuffix.SmokeOpt,
             Category = "Safety",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -716,7 +716,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             BaseLatencyMs = 118,
             JitterLatencyMs = 20,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-SMOKE-OPT",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.SmokeOpt}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Nacelle Optical Smoke Detector",
@@ -733,7 +733,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "FIRE-TMP",
+            Key = TurbineSensorSuffix.FireTmp,
             Category = "Safety",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -747,7 +747,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 20,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-FIRE-TMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.FireTmp}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Nacelle Fire Thermal Detector",
@@ -763,7 +763,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "MOIST-PRB",
+            Key = TurbineSensorSuffix.MoistPrb,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -777,7 +777,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 36,
             NumericFormat = "F0",
             DisplayUnitSuffix = "% RH",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-MOIST-PRB",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.MoistPrb}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle Relative Humidity Hygrometer",
@@ -793,7 +793,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "NAC-ENV",
+            Key = TurbineSensorSuffix.NacEnv,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -807,7 +807,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 32,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-NAC-ENV",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.NacEnv}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle Bay Ambient Temperature Probe",
@@ -820,7 +820,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "BASE-DOOR",
+            Key = TurbineSensorSuffix.BaseDoor,
             Category = "Security",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -833,7 +833,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 185,
             JitterLatencyMs = 24,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BASE-DOOR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.BaseDoor}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Tower Base Door Contact",
@@ -848,7 +848,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "HATCH-TMPR",
+            Key = TurbineSensorSuffix.HatchTmpr,
             Category = "Security",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -861,7 +861,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 188,
             JitterLatencyMs = 24,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HATCH-TMPR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.HatchTmpr}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle Roof Hatch Tamper Switch",
@@ -875,7 +875,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "LADDER-PIR",
+            Key = TurbineSensorSuffix.LadderPir,
             Category = "Security",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -888,7 +888,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 192,
             JitterLatencyMs = 24,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LADDER-PIR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.LadderPir}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Tower Ladder Motion Sensor",
@@ -902,7 +902,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "NAC-PIR",
+            Key = TurbineSensorSuffix.NacPir,
             Category = "Security",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -915,7 +915,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 196,
             JitterLatencyMs = 24,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-NAC-PIR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.NacPir}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle Interior Motion Sensor",
@@ -929,7 +929,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "LPS-MON",
+            Key = TurbineSensorSuffix.LpsMon,
             Category = "Safety",
             ComponentKey = "cms",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -942,7 +942,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 210,
             JitterLatencyMs = 30,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LPS-MON",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.LpsMon}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
             ResolveDisplayName = static (_, _) => "Lightning Protection Continuity Sensor",
@@ -954,7 +954,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "HEAT-RLY",
+            Key = TurbineSensorSuffix.HeatRly,
             Category = "Safety",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -967,7 +967,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 214,
             JitterLatencyMs = 28,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HEAT-RLY",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.HeatRly}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Blade Anti-Ice Heater Status Relay",
@@ -985,7 +985,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "HTR-HRS",
+            Key = TurbineSensorSuffix.HtrHrs,
             Category = "Safety",
             ComponentKey = "cms",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -999,8 +999,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 28,
             NumericFormat = "F1",
             DisplayUnitSuffix = " hr",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("HTR-HRS", ctx.Capabilities is null || ctx.Capabilities.HasBladeHeaterSystem),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HTR-HRS",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.HtrHrs, ctx.Capabilities is null || ctx.Capabilities.HasBladeHeaterSystem),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.HtrHrs}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
             ResolveDisplayName = static (_, _) => "Blade Heater Runtime Counter",
@@ -1021,7 +1021,7 @@ public static class TurbineSensorDescriptors
         // --- NACELLE MET SENSOR (~420 ms) ---
         new()
         {
-            Key = "NAC-ANEM",
+            Key = TurbineSensorSuffix.NacAnem,
             Category = "Weather",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1037,7 +1037,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 65,
             NumericFormat = "F1",
             DisplayUnitSuffix = " m/s",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-NAC-ANEM",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.NacAnem}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Nacelle Wind Speed Anemometer",
@@ -1047,7 +1047,7 @@ public static class TurbineSensorDescriptors
         // --- RETROFIT-GATED INFLOW LIDAR & TURBULENCE INTENSITY (BL-162 / BL-163) ---
         new()
         {
-            Key = "LIDAR-INFL",
+            Key = TurbineSensorSuffix.LidarInfl,
             Category = "Weather",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1061,8 +1061,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 15,
             NumericFormat = "F1",
             DisplayUnitSuffix = " m/s",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("LIDAR-INFL", ctx.Capabilities is not null && ctx.Capabilities.HasSpinnerLidarPack),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LIDAR-INFL",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.LidarInfl, ctx.Capabilities is not null && ctx.Capabilities.HasSpinnerLidarPack),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.LidarInfl}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Spinner Inflow Wind Speed LiDAR",
@@ -1075,7 +1075,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "ANEM-TI",
+            Key = TurbineSensorSuffix.AnemTi,
             Category = "Weather",
             ComponentKey = "cms",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1089,8 +1089,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 18,
             NumericFormat = "F1",
             DisplayUnitSuffix = " %",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("ANEM-TI", ctx.Capabilities is not null && ctx.Capabilities.HasHeatedSonicAnemometer),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-ANEM-TI",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.AnemTi, ctx.Capabilities is not null && ctx.Capabilities.HasHeatedSonicAnemometer),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.AnemTi}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
             ResolveDisplayName = static (_, _) => "Nacelle Turbulence Intensity Sensor",
@@ -1104,7 +1104,7 @@ public static class TurbineSensorDescriptors
         // --- CONVERTER DC-LINK, POWER FACTOR, SYNCHROSCOPE, LIQUID COOLING & PAD-MOUNT XFMR ---
         new()
         {
-            Key = "CONV-DC",
+            Key = TurbineSensorSuffix.ConvDc,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1119,7 +1119,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 6,
             NumericFormat = "F0",
             DisplayUnitSuffix = " V DC",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-DC",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvDc}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter DC-Link Bus Voltage Sensor",
@@ -1129,7 +1129,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-PF",
+            Key = TurbineSensorSuffix.ConvPf,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1143,7 +1143,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 7,
             NumericFormat = "F3",
             DisplayUnitSuffix = " PF",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-PF",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvPf}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Grid-Side Inverter Power Factor Meter",
@@ -1153,7 +1153,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-SYNC",
+            Key = TurbineSensorSuffix.ConvSync,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1168,7 +1168,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 7,
             NumericFormat = "F2",
             DisplayUnitSuffix = " Hz",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-SYNC",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvSync}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Grid-Side ANSI 25 Sync Frequency Meter",
@@ -1178,7 +1178,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-COOL",
+            Key = TurbineSensorSuffix.ConvCool,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1192,7 +1192,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 18,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-COOL",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvCool}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter Liquid-Cooling Loop Temperature RTD",
@@ -1201,7 +1201,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "PAD-XFMR",
+            Key = TurbineSensorSuffix.PadXfmr,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1215,7 +1215,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 24,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PAD-XFMR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.PadXfmr}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Pad-Mount GSU Transformer Top-Oil RTD",
@@ -1225,7 +1225,7 @@ public static class TurbineSensorDescriptors
         // --- GENERATOR PHASES, SEPARATE DE/NDE BEARINGS, OIL DEBRIS & FILTER ΔP ---
         new()
         {
-            Key = "GEN-PHASES",
+            Key = TurbineSensorSuffix.GenPhases,
             Category = "Electrical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1239,7 +1239,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 16,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-PHASES",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GenPhases}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Stator Winding Phase Temperature Spread Monitor",
@@ -1248,7 +1248,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "GEN-BRG-DE",
+            Key = TurbineSensorSuffix.GenBrgDe,
             Category = "Mechanical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1262,7 +1262,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 16,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-BRG-DE",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GenBrgDe}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Generator Drive-End Bearing RTD",
@@ -1271,7 +1271,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "GEN-BRG-NDE",
+            Key = TurbineSensorSuffix.GenBrgNde,
             Category = "Mechanical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1285,7 +1285,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 16,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-BRG-NDE",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GenBrgNde}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Generator Non-Drive-End Bearing RTD",
@@ -1294,7 +1294,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "OIL-DEBRIS",
+            Key = TurbineSensorSuffix.OilDebris,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1308,8 +1308,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 26,
             NumericFormat = "F0",
             DisplayUnitSuffix = " ppm",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("OIL-DEBRIS", ctx.Capabilities is null || ctx.Capabilities.HasOilDebrisMonitor),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-OIL-DEBRIS",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.OilDebris, ctx.Capabilities is null || ctx.Capabilities.HasOilDebrisMonitor),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.OilDebris}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
@@ -1324,7 +1324,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "OIL-FILT-DP",
+            Key = TurbineSensorSuffix.OilFiltDp,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1338,7 +1338,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 26,
             NumericFormat = "F2",
             DisplayUnitSuffix = " bar",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-OIL-FILT-DP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.OilFiltDp}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
@@ -1349,7 +1349,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "PITCH-ASYM",
+            Key = TurbineSensorSuffix.PitchAsym,
             Category = "Mechanical",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1363,7 +1363,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 24,
             JitterLatencyMs = 6,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PITCH-ASYM",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.PitchAsym}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Blade Pitch Asymmetry Encoder",
@@ -1377,7 +1377,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "PITCH-RESV",
+            Key = TurbineSensorSuffix.PitchResv,
             Category = "Safety",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1392,7 +1392,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 14,
             NumericFormat = "F0",
             DisplayUnitSuffix = "% reserve",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PITCH-RESV",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.PitchResv}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Emergency Pitch Backup Reserve Sensor",
@@ -1406,7 +1406,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "BLD-STRAIN",
+            Key = TurbineSensorSuffix.BldStrain,
             Category = "Mechanical",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1421,7 +1421,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 10,
             NumericFormat = "F0",
             DisplayUnitSuffix = " µε",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BLD-STRAIN",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.BldStrain}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Blade Root Strain Gauge",
@@ -1430,7 +1430,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "LPS-CNT",
+            Key = TurbineSensorSuffix.LpsCnt,
             Category = "Safety",
             ComponentKey = "cms",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1442,7 +1442,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 365,
             BaseLatencyMs = 240,
             JitterLatencyMs = 30,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LPS-CNT",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.LpsCnt}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
             ResolveDisplayName = static (_, _) => "Lightning Protection Strike Counter",
@@ -1452,7 +1452,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "AVIA-LGT",
+            Key = TurbineSensorSuffix.AviaLgt,
             Category = "Safety",
             ComponentKey = "cms",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1465,7 +1465,7 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 260,
             JitterLatencyMs = 30,
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-AVIA-LGT",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.AviaLgt}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
             ResolveDisplayName = static (_, _) => "Aviation Obstruction Beacon Monitor",
@@ -1481,7 +1481,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "AIR-FILT",
+            Key = TurbineSensorSuffix.AirFilt,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1495,8 +1495,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 22,
             NumericFormat = "F0",
             DisplayUnitSuffix = " Pa ΔP",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("AIR-FILT", ctx.Capabilities is null || ctx.Capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-AIR-FILT",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.AirFilt, ctx.Capabilities is null || ctx.Capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.AirFilt}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle Intake Air Filter Delta-P Monitor",
@@ -1509,7 +1509,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "DAMP-POS",
+            Key = TurbineSensorSuffix.DampPos,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1522,8 +1522,8 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 198,
             JitterLatencyMs = 22,
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("DAMP-POS", ctx.Capabilities is null || ctx.Capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-DAMP-POS",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.DampPos, ctx.Capabilities is null || ctx.Capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.DampPos}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle Intake Damper Position Sensor",
@@ -1539,7 +1539,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "HVAC-HRS",
+            Key = TurbineSensorSuffix.HvacHrs,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1553,8 +1553,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 24,
             NumericFormat = "F1",
             DisplayUnitSuffix = " hr",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("HVAC-HRS", ctx.Capabilities is not null && ctx.Capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HVAC-HRS",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.HvacHrs, ctx.Capabilities is not null && ctx.Capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.HvacHrs}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle HVAC Chiller Runtime Counter",
@@ -1563,7 +1563,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "HVAC-RUN",
+            Key = TurbineSensorSuffix.HvacRun,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1576,8 +1576,8 @@ public static class TurbineSensorDescriptors
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 206,
             JitterLatencyMs = 24,
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("HVAC-RUN", ctx.Capabilities is not null && ctx.Capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HVAC-RUN",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.HvacRun, ctx.Capabilities is not null && ctx.Capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.HvacRun}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "Nacelle HVAC Chiller Status Contact",
@@ -1602,7 +1602,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "ICE-DET",
+            Key = TurbineSensorSuffix.IceDet,
             Category = "Safety",
             ComponentKey = "rotor",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1616,7 +1616,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 18,
             NumericFormat = "F0",
             DisplayUnitSuffix = "%",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-ICE-DET",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.IceDet}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
             ResolveDisplayName = static (_, _) => "Blade Ice Accretion Detector",
@@ -1632,7 +1632,7 @@ public static class TurbineSensorDescriptors
         // (eliminating previous discrepancy where ScadaSensorStatusBuilder recomputed YawAngleDeg - WindDirectionDeg).
         new()
         {
-            Key = "YAW-ERR",
+            Key = TurbineSensorSuffix.YawErr,
             Category = "Mechanical",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1646,7 +1646,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 14,
             NumericFormat = "F0",
             DisplayUnitSuffix = "°",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-ERR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.YawErr}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Nacelle Yaw Heading Error Sensor",
@@ -1669,7 +1669,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-MVAR",
+            Key = TurbineSensorSuffix.ConvMvar,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1683,8 +1683,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 8,
             NumericFormat = "+0.00;-0.00;0.00",
             DisplayUnitSuffix = " MVAr",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("CONV-MVAR", ctx.Capabilities is null || ctx.Capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-MVAR",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.ConvMvar, ctx.Capabilities is null || ctx.Capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvMvar}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter Reactive Power Meter",
@@ -1709,7 +1709,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "YAW-BATT",
+            Key = TurbineSensorSuffix.YawBatt,
             Category = "Safety",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1723,8 +1723,8 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 20,
             NumericFormat = "F0",
             DisplayUnitSuffix = "% SoC",
-            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("YAW-BATT", ctx.Capabilities is not null && ctx.Capabilities.HasYawBackupBattery),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-BATT",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(TurbineSensorSuffix.YawBatt, ctx.Capabilities is not null && ctx.Capabilities.HasYawBackupBattery),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.YawBatt}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Yaw Backup Battery Charge Sensor",
@@ -1748,7 +1748,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "YAW-BRK-DEP",
+            Key = TurbineSensorSuffix.YawBrkDep,
             Category = "Mechanical",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1763,7 +1763,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 14,
             NumericFormat = "F1",
             DisplayUnitSuffix = " mm",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-BRK-DEP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.YawBrkDep}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Yaw Brake Caliper Pad Depth Gauge",
@@ -1791,7 +1791,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "YAW-MOT-TMP",
+            Key = TurbineSensorSuffix.YawMotTmp,
             Category = "Thermal",
             ComponentKey = "yaw",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1806,7 +1806,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 12,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-MOT-TMP",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.YawMotTmp}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
             ResolveDisplayName = static (_, _) => "Yaw Drive Motor Temperature RTD",
@@ -1843,7 +1843,7 @@ public static class TurbineSensorDescriptors
         // --- BL-137: MULTI-LOOP COOLING & COOLERTOP SENSORS ---
         new()
         {
-            Key = "GBX-CFLW",
+            Key = TurbineSensorSuffix.GbxCflw,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1861,7 +1861,7 @@ public static class TurbineSensorDescriptors
             IsInstalled = static (_, ctx) => !ctx.IsDirectDrive && ctx.IsOptionalInstalled(
                 "GBX-CFLW",
                 ctx.Capabilities?.CoolingArchitecture?.GearboxCoolingKind != GearboxCoolingKind.NONE),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GBX-CFLW",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GbxCflw}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, _) => "Gearbox Oil Cooler Flow Sensor",
@@ -1890,7 +1890,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "GBX-CFAN",
+            Key = TurbineSensorSuffix.GbxCfan,
             Category = "Mechanical",
             ComponentKey = "drivetrain",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1907,7 +1907,7 @@ public static class TurbineSensorDescriptors
             IsInstalled = static (_, ctx) => !ctx.IsDirectDrive && ctx.IsOptionalInstalled(
                 "GBX-CFAN",
                 ctx.Capabilities?.CoolingArchitecture?.GearboxCoolingKind != GearboxCoolingKind.NONE),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GBX-CFAN",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GbxCfan}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, _) => "Gearbox Oil Cooler Fan Status Contact",
@@ -1932,7 +1932,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-PBAR",
+            Key = TurbineSensorSuffix.ConvPbar,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1951,7 +1951,7 @@ public static class TurbineSensorDescriptors
                 "CONV-PBAR",
                 ctx.Capabilities is null
                     || ctx.Capabilities.EffectiveCoolingArchitecture(ctx.IsDirectDrive ? DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS : DrivetrainArchetype.GEARED_DFIG).ConverterCoolingKind == ConverterCoolingKind.LIQUID_GLYCOL_LOOP),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-PBAR",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvPbar}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter Glycol Loop Pressure Sensor",
@@ -1981,7 +1981,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CONV-PRUN",
+            Key = TurbineSensorSuffix.ConvPrun,
             Category = "Electrical",
             ComponentKey = "converter",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -1999,7 +1999,7 @@ public static class TurbineSensorDescriptors
                 "CONV-PRUN",
                 ctx.Capabilities is null
                     || ctx.Capabilities.EffectiveCoolingArchitecture(ctx.IsDirectDrive ? DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS : DrivetrainArchetype.GEARED_DFIG).ConverterCoolingKind == ConverterCoolingKind.LIQUID_GLYCOL_LOOP),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-PRUN",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.ConvPrun}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
             ResolveDisplayName = static (_, _) => "Converter Glycol Pump Status Contact",
@@ -2032,7 +2032,7 @@ public static class TurbineSensorDescriptors
 
         new()
         {
-            Key = "CTOP-DT",
+            Key = TurbineSensorSuffix.CtopDt,
             Category = "Safety",
             ComponentKey = "seal",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -2050,7 +2050,7 @@ public static class TurbineSensorDescriptors
             IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(
                 "CTOP-DT",
                 ctx.Capabilities?.CoolingArchitecture?.HasFactoryCoolerTop == true),
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CTOP-DT",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.CtopDt}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
             ResolveDisplayName = static (_, _) => "CoolerTop Heat Rejection Delta-T Sensor",
@@ -2075,7 +2075,7 @@ public static class TurbineSensorDescriptors
         // --- BL-114: GENERATOR BEARING RTD ---
         new()
         {
-            Key = "GBRG-RTD",
+            Key = TurbineSensorSuffix.GbrgRtd,
             Category = "Mechanical",
             ComponentKey = "generator",
             OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
@@ -2090,7 +2090,7 @@ public static class TurbineSensorDescriptors
             JitterLatencyMs = 22,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GBRG-RTD",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-{TurbineSensorSuffix.GbrgRtd}",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
             ResolveDisplayName = static (_, _) => "Generator Bearing Temperature RTD",

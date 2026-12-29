@@ -25,8 +25,8 @@
     "tier2HostTarget": "met-mast-01",
     "tier3Controller": "MET-001-RTU",
     "tier4SensorsAffected": [
-      "site-precip-01",
-      "{uid}-blade-strain"
+      "MET-001-RAIN",
+      "{uid}-BLD-STRAIN"
     ],
     "nonSensorSignals": [
       "WX-202 Hail Squall Detected \u2014 Severe Leading-Edge Tip Abrasion Risk"

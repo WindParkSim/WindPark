@@ -46,7 +46,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "t-XXX", "substation-main", "bess-01"]
   tier3Controllers: ["MET-001-RTU", "{uid}-IO-NENV", "SUB-001-RTU-XFMR", "BES-001-RTU-SAFE"]
-  tier4Sensors: ["{uid}-intake-dp", "sub-intake-dp", "{uid}-smoke-01", "bess-hvac-temp"]
+  tier4Sensors: ["{uid}-AIR-FILT", "MET-001-SMOKE", "{uid}-SMOKE-OPT", "BES-001-HVAC-TMP"]
   nonSensorOperationalSignals: ["WX-209 Regional Wildfire Air Quality / Heavy Smoke Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

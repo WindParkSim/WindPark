@@ -17,7 +17,7 @@ targetSelection: "COMPLETING_WORK_ORDER"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-RTU-CMS"
-  tier4SensorsAffected: ["{uid}-vib-main"]
+  tier4SensorsAffected: ["{uid}-CMS-VIB"]
   nonSensorSignals: ["Qualitative Follow-Up Tech Note (Zero-Point Calibration Omitted)"]
 remoteResetClears: true
 requiresPhysicalDispatch: false

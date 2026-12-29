@@ -61,8 +61,8 @@
       "FDR-001-IED"
     ],
     "tier4Sensors": [
-      "SUB-001-DC-BUS-125V",
-      "FDR-001-FAULT"
+      "SUB-001-DC-125V",
+      "FDR-001-CURR"
     ],
     "nonSensorOperationalSignals": [
       "SYS-310 OT Control Cabinet 24V DC Brownout"

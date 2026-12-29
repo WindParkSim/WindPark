@@ -37,7 +37,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX", "substation-main", "fence-west", "fence-east"]
   tier3Controllers: ["{uid}-RTU-CMS", "SUB-001-RTU-XFMR", "FNC-001-PIDS-PNL", "FNC-002-PIDS-PNL"]
-  tier4Sensors: ["{uid}-tower-accel", "fence-west-seismic", "fence-east-seismic", "sub-xfmr-buchholz"]
+  tier4Sensors: ["{uid}-TWR-VIB", "FNC-001-SEISMIC", "FNC-002-SEISMIC", "SUB-001-XFMR-BUCH"]
   nonSensorOperationalSignals: ["GEO-401 USGS M5.1 Regional Seismic Event: Mandatory Post-Quake Safety Lockout"]
 engineReadiness: "PARTIAL_SHIPPED"
 backlogDependencies:

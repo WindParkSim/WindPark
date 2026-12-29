@@ -35,7 +35,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "gate-south", "culvert-south"]
   tier3Controllers: ["MET-001-RTU", "GAT-001-PACS-PNL", "CLV-001-RTU"]
-  tier4Sensors: ["site-wind-anem-01", "site-precip-01", "site-temp-01", "gate-south-pacs"]
+  tier4Sensors: ["MET-001-ANEM-90", "MET-001-RAIN", "MET-001-TEMP", "GAT-001-PACS"]
   nonSensorOperationalSignals: ["WX-302 Winter Blizzard Road Closure Advisory", "County Highway Snow-Closure Notice"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

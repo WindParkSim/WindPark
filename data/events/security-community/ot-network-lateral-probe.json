@@ -72,10 +72,10 @@
       "ADM-001-PACS-PNL"
     ],
     "tier4Sensors": [
-      "ot-ids-admin-core",
-      "ot-ids-substation-bus",
-      "ot-ids-bess-bus",
-      "om-biometric"
+      "ADM-001-OT-IDS",
+      "SUB-001-OT-IDS",
+      "BES-001-OT-IDS",
+      "ADM-001-BIOM"
     ],
     "nonSensorOperationalSignals": [
       "SEC-220 OT-IDS Lateral Movement Alert",

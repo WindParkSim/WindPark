@@ -21,8 +21,8 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-PLC-CONV",
     "tier4SensorsAffected": [
-      "{uid}-conv-temp",
-      "{uid}-dc-link-v"
+      "{uid}-CONV-TMP",
+      "{uid}-CONV-DC"
     ],
     "nonSensorSignals": []
   },
