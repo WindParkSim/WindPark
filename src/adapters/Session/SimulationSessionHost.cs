@@ -2109,6 +2109,27 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.REBOOT_TURBINE_CONTROLLER => (
                 OperationalLogCategory.COMMAND,
                 $"Ordered local PLC controller reboot on {target}."),
+            CommandType.REBOOT_OT_CONTROLLER => (
+                OperationalLogCategory.COMMAND,
+                $"Ordered Tier-3 controller reboot on {(cmd.Payload.TryGetValue("controllerModuleId", out var rbc) ? rbc : target)}."),
+            CommandType.RUN_CONTROLLER_DIAGNOSTIC => (
+                OperationalLogCategory.COMMAND,
+                $"Ran PLC logic/calibration self-test on {(cmd.Payload.TryGetValue("controllerModuleId", out var dgc) ? dgc : target)}."),
+            CommandType.FORCE_POLL_RTU => (
+                OperationalLogCategory.COMMAND,
+                $"Ordered force poll & buffer flush on RTU {(cmd.Payload.TryGetValue("controllerModuleId", out var prc) ? prc : target)}."),
+            CommandType.RESET_IED_86_LOCKOUT => (
+                OperationalLogCategory.COMMAND,
+                $"Ordered ANSI 86 lockout reset on IED {(cmd.Payload.TryGetValue("controllerModuleId", out var r86) ? r86 : target)}."),
+            CommandType.SET_PIDS_ZONE_BYPASS => (
+                OperationalLogCategory.COMMAND,
+                $"Set PIDS zone bypass={(cmd.Payload.TryGetValue("bypassed", out var pbp) ? pbp : "?")} on {(cmd.Payload.TryGetValue("controllerModuleId", out var pidsc) ? pidsc : target)}."),
+            CommandType.SET_PACS_ACCESS_CONTROL => (
+                OperationalLogCategory.COMMAND,
+                $"Issued PACS access control '{(cmd.Payload.TryGetValue("action", out var pact) ? pact : "UPDATE")}' on {(cmd.Payload.TryGetValue("controllerModuleId", out var pacsc) ? pacsc : target)}."),
+            CommandType.SET_OT_IDS_ISOLATION => (
+                OperationalLogCategory.COMMAND,
+                $"Set OT-IDS segment isolation={(cmd.Payload.TryGetValue("isolated", out var idsi) ? idsi : "?")} on {(cmd.Payload.TryGetValue("controllerModuleId", out var idsc) ? idsc : target)}."),
             CommandType.EMERGENCY_STOP_TURBINE => (
                 OperationalLogCategory.EMERGENCY,
                 $"Unit Emergency Stop triggered on {target}. Mechanical brake engaged and unit locked out."),

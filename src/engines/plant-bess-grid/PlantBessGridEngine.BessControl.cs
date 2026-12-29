@@ -276,6 +276,8 @@ public sealed partial class PlantBessGridEngine
         {
             if (templateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase)
                 || templateId.StartsWith("pw-sensor-", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(templateId, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(templateId, "ec-hv-ied-relay-service", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(templateId, "pw-electrical-yard-inspection", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(templateId, "pw-routine-compliance", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(templateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)

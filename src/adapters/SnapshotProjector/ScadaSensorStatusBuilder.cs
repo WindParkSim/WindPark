@@ -195,7 +195,9 @@ public static partial class ScadaSensorStatusBuilder
         if (TryBuildSingleSensor(snapshot, sensorId, out var item) && item is not null)
         {
             isCommsLoss = item.HealthLevel == ScadaSensorHealthLevel.COMMS_LOSS
-                || item.ControllerHealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+                || item.ControllerHealthState is SupervisionHealthState.COMMS_LOSS
+                    or SupervisionHealthState.WATCHDOG_FAULT
+                    or SupervisionHealthState.ISOLATED_RESTARTING;
             return item.HealthLevel switch
             {
                 ScadaSensorHealthLevel.COMMS_LOSS => SensorThresholdSeverity.COMMS_LOSS,

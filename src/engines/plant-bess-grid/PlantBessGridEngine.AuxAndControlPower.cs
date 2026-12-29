@@ -358,7 +358,8 @@ public sealed partial class PlantBessGridEngine
         ref int nextDieselAtsRetransferTicks,
         ref int nextDieselAtsStartDelayTicks,
         ref bool justEnteredUpsThisTick,
-        ref double nextAtsBusV)
+        ref double nextAtsBusV,
+        IReadOnlyList<OtControllerRuntimeState>? controllerStates = null)
     {
         int idx = assets.FindIndex(a => string.Equals(a.AssetId, cmd.TargetEntityId, StringComparison.OrdinalIgnoreCase));
         if (idx < 0)
@@ -652,6 +653,37 @@ public sealed partial class PlantBessGridEngine
                         cmd,
                         ActuatorProgressState.REJECTED,
                         $"{asset.AssetId}: Breaker close rejected. Fault/fire lockout active."));
+                    break;
+                }
+
+                // BL-153: Gate breaker close on latched IED ANSI 86 lockout (except DEBUG_TOOLS).
+                string? iedIdForAsset = OtControllerPolicy.ResolveIedModuleIdForAsset(asset.AssetId);
+                var iedStateForAsset = iedIdForAsset is not null ? OtControllerPolicy.FindState(controllerStates, iedIdForAsset) : null;
+                if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS && iedStateForAsset?.Ansi86LockoutLatched == true)
+                {
+                    string tripCode = string.IsNullOrWhiteSpace(iedStateForAsset.Ansi86TripCode) ? "86" : iedStateForAsset.Ansi86TripCode;
+                    string msg = $"{asset.AssetId}: Breaker close rejected. ANSI 86 lockout latched on {iedIdForAsset} ({tripCode}). Reset 86 relay first.";
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-86-blk-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_RESTORE_BLOCKED_ANSI86",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "ELEC-208",
+                        Summary: msg,
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = $"Protective Relay ({iedIdForAsset})",
+                            ["controllerModuleId"] = iedIdForAsset!
+                        }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        msg));
                     break;
                 }
 

@@ -281,6 +281,43 @@ public static class ActionButtonCatalog
                 ActionButtonKind.ONE_SHOT,
                 $"{scope}:REBOOT_PLC"),
 
+            CommandType.REBOOT_OT_CONTROLLER => new(
+                $"ACTION_BTN:OT_CTRL:REBOOT:{SanitizeToken(GetParam("controllerModuleId"), scope)}",
+                ActionButtonKind.ONE_SHOT,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:REBOOT"),
+
+            CommandType.RUN_CONTROLLER_DIAGNOSTIC => new(
+                $"ACTION_BTN:OT_CTRL:DIAG:{SanitizeToken(GetParam("controllerModuleId"), scope)}",
+                ActionButtonKind.ONE_SHOT,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:DIAG"),
+
+            CommandType.FORCE_POLL_RTU => new(
+                $"ACTION_BTN:OT_CTRL:POLL:{SanitizeToken(GetParam("controllerModuleId"), scope)}",
+                ActionButtonKind.ONE_SHOT,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:POLL"),
+
+            CommandType.RESET_IED_86_LOCKOUT => new(
+                $"ACTION_BTN:OT_CTRL:RESET_86:{SanitizeToken(GetParam("controllerModuleId"), scope)}",
+                ActionButtonKind.ONE_SHOT,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:RESET_86"),
+
+            CommandType.SET_PIDS_ZONE_BYPASS => new(
+                $"ACTION_BTN:OT_CTRL:PIDS_BYPASS:{SanitizeToken(GetParam("bypassed"), "TOGGLE")}",
+                ActionButtonKind.STATEFUL,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:PIDS_BYPASS"),
+
+            CommandType.SET_PACS_ACCESS_CONTROL => new(
+                $"ACTION_BTN:OT_CTRL:PACS:{SanitizeToken(GetParam("action"), "UPDATE")}",
+                string.Equals(GetParam("action"), "RELOCK", StringComparison.OrdinalIgnoreCase)
+                    ? ActionButtonKind.ONE_SHOT
+                    : ActionButtonKind.STATEFUL,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:PACS:{SanitizeToken(GetParam("action"), "UPDATE")}"),
+
+            CommandType.SET_OT_IDS_ISOLATION => new(
+                $"ACTION_BTN:OT_CTRL:IDS_ISOLATE:{SanitizeToken(GetParam("isolated"), "TOGGLE")}",
+                ActionButtonKind.STATEFUL,
+                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:IDS_ISOLATE"),
+
             CommandType.COMMAND_YAW_UNTWIST => new(
                 "ACTION_BTN:TURBINE:YAW_UNTWIST",
                 ActionButtonKind.ONE_SHOT,

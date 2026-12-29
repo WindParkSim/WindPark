@@ -41,6 +41,21 @@ public static class CommandRouter
             }
         }
 
+        if (command.CommandType is CommandType.REBOOT_OT_CONTROLLER
+            or CommandType.RUN_CONTROLLER_DIAGNOSTIC
+            or CommandType.FORCE_POLL_RTU
+            or CommandType.RESET_IED_86_LOCKOUT
+            or CommandType.SET_PIDS_ZONE_BYPASS
+            or CommandType.SET_PACS_ACCESS_CONTROL
+            or CommandType.SET_OT_IDS_ISOLATION)
+        {
+            bool hasCtrlId = command.Payload.TryGetValue("controllerModuleId", out var cid) && !string.IsNullOrWhiteSpace(cid);
+            if (!hasCtrlId && string.IsNullOrWhiteSpace(command.TargetEntityId))
+            {
+                return new CommandValidationResult(false, $"controllerModuleId or TargetEntityId is required for {command.CommandType}.");
+            }
+        }
+
         return new CommandValidationResult(true);
     }
 }

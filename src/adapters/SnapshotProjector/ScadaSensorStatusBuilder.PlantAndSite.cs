@@ -328,7 +328,9 @@ public static partial class ScadaSensorStatusBuilder
                     : descriptor.GetControllerModuleId(plant, plantContext);
                 var ctrlDef = ControllerModuleCatalog.ResolveByModuleId(ctrlId);
                 var ctrlHealth = ResolveControllerHealth(systemHealthMap, ctrlDef, ctrlId);
-                unavailable = ctrlHealth is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+                unavailable = ctrlHealth is SupervisionHealthState.COMMS_LOSS
+                    or SupervisionHealthState.WATCHDOG_FAULT
+                    or SupervisionHealthState.ISOLATED_RESTARTING;
             }
 
             if (unavailable)

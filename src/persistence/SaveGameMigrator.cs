@@ -29,6 +29,14 @@ public static class SaveGameMigrator
         var normalizedWeather = wx.SeasonStartDayOfYear is >= 1 and <= 365
             ? wx
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
+        if (normalizedWeather.ControllerStates is { Count: > 0 })
+        {
+            var normWxCtrls = OtControllerPolicy.NormalizeLegacyStates(normalizedWeather.ControllerStates, out bool wxCtrlChanged);
+            if (wxCtrlChanged)
+            {
+                normalizedWeather = normalizedWeather with { ControllerStates = normWxCtrls };
+            }
+        }
 
         var fleet = document.State.TurbineFleet;
         int currentMigrationDay = Math.Max(1, normalizedWeather.DayNumber);
@@ -70,6 +78,16 @@ public static class SaveGameMigrator
             {
                 updatedT = updatedT with { TargetRotorHubAzimuthDeg = null };
                 fleetChanged = true;
+            }
+
+            if (updatedT.ControllerStates is { Count: > 0 })
+            {
+                var normCtrls = OtControllerPolicy.NormalizeLegacyStates(updatedT.ControllerStates, out bool ctrlChanged);
+                if (ctrlChanged)
+                {
+                    updatedT = updatedT with { ControllerStates = normCtrls };
+                    fleetChanged = true;
+                }
             }
 
             // BL-111 Step 2A: Backfill ONLY missing universal YAW-BRK-DEP / YAW-MOT-TMP records on legacy saves
@@ -145,6 +163,15 @@ public static class SaveGameMigrator
 
         // BL-081: Migrate active BL-076 emergency saves that predate PlantEmergencyPhase into STEP_8_AWAITING_SAFETY_INSPECTION.
         var migratedPlant = nextState.PlantBessGrid;
+        if (migratedPlant.ControllerStates is { Count: > 0 })
+        {
+            var normPlantCtrls = OtControllerPolicy.NormalizeLegacyStates(migratedPlant.ControllerStates, out bool plantCtrlChanged);
+            if (plantCtrlChanged)
+            {
+                migratedPlant = migratedPlant with { ControllerStates = normPlantCtrls };
+                nextState = nextState with { PlantBessGrid = migratedPlant };
+            }
+        }
         if (migratedPlant.PlantEmergencyActive && migratedPlant.PlantEmergencyPhase == PlantEmergencyPhase.NONE)
         {
             nextState = nextState with

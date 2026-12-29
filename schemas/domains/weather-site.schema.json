@@ -327,6 +327,16 @@
           "description": "True during an extremely rare armed assault emergency until Police declare all-clear."
         }
       }
+    },
+    "controllerStates": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/OtControllerRuntimeState" }
+        },
+        { "type": "null" }
+      ],
+      "description": "Optional persisted runtime state records for weather/civil/PIDS/PACS/Admin-IDS Tier-3 controllers (BL-153)."
     }
   }
 }

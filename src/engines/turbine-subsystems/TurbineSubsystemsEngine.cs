@@ -238,11 +238,25 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             TurbineUnitState nextTurbine = workingTurbine;
             bool anySubsystemFaulted = false;
 
+            var turbineCtrlDefs = ControllerModuleCatalog.CreateTurbineModules(workingTurbine.TurbineId, workingTurbine.Archetype);
+
             // activeModules is pre-sorted ordinally by SubsystemId, so "{turbineId}-{SubsystemId}" is already sorted.
             for (int ri = 0; ri < results.Length; ri++)
             {
                 var r = results[ri];
-                childSupervision.Add(r.Record);
+                var matchedDef = turbineCtrlDefs.FirstOrDefault(d => string.Equals(d.SupervisionModuleId, r.Record.ModuleId, StringComparison.OrdinalIgnoreCase));
+                var ctrlState = matchedDef is not null
+                    ? OtControllerPolicy.FindState(workingTurbine.SafeControllerStates, matchedDef.ControllerModuleId)
+                    : null;
+                var effectiveState = OtControllerPolicy.ResolveSupervisionOverride(ctrlState, r.Record.HealthState);
+                childSupervision.Add(effectiveState == r.Record.HealthState
+                    ? r.Record
+                    : r.Record with
+                    {
+                        HealthState = effectiveState,
+                        ConsecutiveFaultCount = effectiveState == SupervisionHealthState.ONLINE ? 0 : Math.Max(1, r.Record.ConsecutiveFaultCount),
+                        LastFaultSummary = effectiveState == SupervisionHealthState.ONLINE ? null : $"{matchedDef?.DisplayName ?? r.Record.ModuleId} reporting {effectiveState}"
+                    });
                 if (r.FaultEvent is not null)
                 {
                     anySubsystemFaulted = true;
@@ -263,15 +277,19 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             // Direct-Drive turbines omit the gearbox module but still track their Main Bearing Lube I/O Module.
             if (workingTurbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
             {
+                var drvtBase = workingTurbine.CatastrophicFailure ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE;
+                var drvtState = OtControllerPolicy.ResolveSupervisionOverride(
+                    OtControllerPolicy.FindState(workingTurbine.SafeControllerStates, $"{workingTurbine.TurbineId}-IO-DRVT"),
+                    drvtBase);
                 childSupervision.Add(new SubsystemSupervisionRecord(
                     ModuleId: $"{workingTurbine.TurbineId}-IO-DRVT",
                     OwnerEngine: EngineId.TURBINE_SUBSYSTEMS,
                     CriticalityTier: CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED,
-                    HealthState: workingTurbine.CatastrophicFailure ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE,
+                    HealthState: drvtState,
                     SimulatedLatencyTicks: 0,
                     LastHeartbeatTick: input.Tick,
-                    ConsecutiveFaultCount: 0,
-                    LastFaultSummary: null));
+                    ConsecutiveFaultCount: drvtState == SupervisionHealthState.ONLINE ? 0 : 1,
+                    LastFaultSummary: drvtState == SupervisionHealthState.ONLINE ? null : $"{workingTurbine.TurbineId}-IO-DRVT reporting {drvtState}"));
             }
 
             if (nextTurbine.InspectionBoostTicksRemaining > 0)
