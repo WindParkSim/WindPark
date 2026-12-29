@@ -94,6 +94,10 @@ public sealed class FleetAutomationTests
         Assert.True(txAuto.Schedule.BatSmartCurtailment);
         Assert.Equal(FleetAutomationProgramId.DEFAULT, txAuto.ActiveProgram);
         Assert.NotEmpty(txAuto.History);
+        Assert.Equal("Baseline Started", txAuto.History[0].EventLabel);
+        Assert.Contains("Baseline program started", txAuto.History[0].Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("Texas", txAuto.History[0].Details, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("starter", txAuto.History[0].Details, StringComparison.OrdinalIgnoreCase);
 
         var (otherWorld, _, _) = LoadMapSetup("colorado-front-range");
         var otherAuto = otherWorld.TurbineFleet.SafeFleetAutomation;

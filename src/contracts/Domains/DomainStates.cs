@@ -422,9 +422,9 @@ public enum PitchFeatherAlgorithm
                         DayNumber: 1,
                         MinuteOfDay: 360,
                         Category: FleetAutomationHistoryCategory.TRIGGERS,
-                        EventLabel: "Baseline Active",
+                        EventLabel: "Baseline Started",
                         Target: "Default",
-                        Details: "Texas starter baseline active (1. Wind >= 22.0 m/s, 2. Schedule 22:00 to 06:00, 3. Default 100%).")
+                        Details: "Baseline program started (Wind >= 22.0 m/s, Schedule 22:00 to 06:00, Default 100%).")
                 ]);
 
         public static bool IsMinuteInWindow(int minuteOfDay, int startMinuteOfDay, int endMinuteOfDay)
