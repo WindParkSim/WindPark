@@ -171,8 +171,8 @@ public static class TurbineSensorDescriptors
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
-                ? $"Main Shaft Speed Encoder ({ctx.TurbineId})"
-                : $"Gearbox Speed Encoder ({ctx.TurbineId})",
+                ? "Main Shaft Speed Encoder"
+                : "Gearbox Speed Encoder",
             ReadValue = static (_, ctx) => ctx.Telemetry.RotorRpm,
             EvaluateStatus = static (unit, _, _) => unit.CatastrophicFailure
                 ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "FAULT")
@@ -204,7 +204,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PITCH-RES",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Blade Pitch Angle Resolver ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Blade Pitch Angle Resolver",
             ReadValue = static (_, ctx) => ctx.Telemetry.PitchAngleDeg,
             EvaluateStatus = static (unit, _, _) => unit.BladeDelaminationDetected
                 ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "CRITICAL")
@@ -232,7 +232,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-ROTOR-ACOUST",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Rotor Acoustic Noise Monitor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Rotor Acoustic Noise Monitor",
             ReadValue = static (_, ctx) => ctx.Telemetry.AcousticNoiseDba,
             OemAlerts =
             [
@@ -260,7 +260,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CMS-VIB",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
-            ResolveDisplayName = static (_, ctx) => $"Drivetrain CMS Vibration Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Drivetrain CMS Vibration Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.GearboxVibrationMmS,
             EvaluateStatus = static (unit, _, vib) =>
             {
@@ -295,7 +295,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BRK-WEAR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoBrak,
-            ResolveDisplayName = static (_, ctx) => $"Rotor Holding Brake Pad Wear Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Rotor Holding Brake Pad Wear Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.BrakePadWearPct,
             OemAlerts =
             [
@@ -322,7 +322,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BRK-TEMP",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoBrak,
-            ResolveDisplayName = static (_, ctx) => $"Rotor Holding Brake Disc Temp RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Rotor Holding Brake Disc Temperature RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.BrakeDiscTempC
         },
 
@@ -346,8 +346,8 @@ public static class TurbineSensorDescriptors
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
-                ? $"Main Bearing Lube Level Sensor ({ctx.TurbineId})"
-                : $"Gearbox Sump Oil Level Sensor ({ctx.TurbineId})",
+                ? "Main Bearing Lube Level Sensor"
+                : "Gearbox Sump Oil Level Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.GearboxOilLevelPct,
             EvaluateStatus = static (unit, _, lvl) =>
             {
@@ -386,8 +386,8 @@ public static class TurbineSensorDescriptors
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
-                ? $"Main Bearing Lube Temp RTD ({ctx.TurbineId})"
-                : $"Gearbox Sump Oil Temp RTD ({ctx.TurbineId})",
+                ? "Main Bearing Lube Temperature RTD"
+                : "Gearbox Sump Oil Temperature RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.GearboxOilTempC,
             OemAlerts =
             [
@@ -416,7 +416,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-AZIM",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Yaw Nacelle Azimuth Encoder ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Yaw Nacelle Azimuth Encoder",
             ReadValue = static (_, ctx) => ctx.Telemetry.YawAngleDeg
         },
 
@@ -439,7 +439,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-TWIST",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Yaw Cable Twist Counter ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Yaw Cable Twist Counter",
             ReadValue = static (_, ctx) => Math.Abs(ctx.Telemetry.CableTwistTurns),
             FormatValue = static (_, ctx, _) => $"{ctx.Telemetry.CableTwistTurns:F2} turns",
             EvaluateStatus = static (unit, _, absTwist) =>
@@ -482,7 +482,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-TWR-VIB",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Tower Fore-Aft Accelerometer ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Tower Fore-Aft Vibration Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.TowerVibrationMmS
         },
 
@@ -507,7 +507,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GND-IED",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Converter Ground-Fault Relay ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Converter Ground-Fault Relay",
             ReadValue = static (unit, _) => unit.GroundFaultAlarm ? 145.0 : 4.2,
             EvaluateStatus = static (unit, ctx, _) => ctx.ConverterCommsLost
                 ? new SensorEvaluationResult(SensorThresholdSeverity.COMMS_LOSS, "COMMS LOSS", ForceTimeout: true)
@@ -538,7 +538,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BRK-AUX",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"MV Breaker Auxiliary Contact ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "MV Breaker Auxiliary Contact",
             ReadValue = static (unit, _) => unit.BreakerClosed ? 0.0 : 1.0,
             EvaluateStatus = static (unit, _, _) => unit.BreakerClosed
                 ? new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "CLOSED", ValueDisplayOverride: "CLOSED")
@@ -563,7 +563,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LOTO-SW",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Turbine LOTO Isolation Interlock ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Turbine LOTO Isolation Interlock",
             ReadValue = static (unit, _) => unit.LotoLocked ? 1.0 : 0.0,
             EvaluateStatus = static (unit, _, _) => unit.LotoLocked
                 ? new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "LOTO", ValueDisplayOverride: "LOTO LOCKED")
@@ -589,7 +589,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-STAT-RTD",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
-            ResolveDisplayName = static (_, ctx) => $"Generator Stator Winding RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Generator Stator Winding Temperature RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.StatorWindingTempC,
             OemAlerts =
             [
@@ -617,7 +617,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-MBRG-RTD",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
-            ResolveDisplayName = static (_, ctx) => $"Main Shaft Bearing Temp RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Main Shaft Bearing Temperature RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.MainBearingTempC
         },
 
@@ -640,7 +640,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-COOL",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
-            ResolveDisplayName = static (_, ctx) => $"Generator Cooling Loop Flow ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Generator Cooling Loop Flow Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.CoolingFlowPct
         },
 
@@ -663,7 +663,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-RPM",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
-            ResolveDisplayName = static (_, ctx) => $"Generator Shaft Speed Tachometer ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Generator Shaft Speed Tachometer",
             ReadValue = static (_, ctx) => ctx.Telemetry.GeneratorRpm
         },
 
@@ -686,7 +686,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-TMP",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Converter IGBT Junction Temp RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Converter IGBT Junction Temperature RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.ConverterTempC,
             EvaluateStatus = static (_, ctx, v) => EvaluateConverterThreshold(ctx, v, SensorThresholdSpec.Upper(ConverterTempWarningC, ConverterTempCriticalC)),
             OemAlerts =
@@ -715,7 +715,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-SMOKE-OPT",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Optical Smoke Detector ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Optical Smoke Detector",
             ReadValue = static (unit, ctx) => unit.NacelleFireActive || ctx.Telemetry.SmokeDetected ? 2.0 : 0.0,
             EvaluateStatus = static (unit, ctx, _) => unit.NacelleFireActive || ctx.Telemetry.SmokeDetected
                 ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "SMOKE ALERT", ValueDisplayOverride: "SMOKE DETECTED")
@@ -746,7 +746,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-FIRE-TMP",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Fire Thermal Detector ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Fire Thermal Detector",
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleAmbientTempC,
             EvaluateStatus = static (unit, _, tempC) =>
             {
@@ -776,7 +776,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-MOIST-PRB",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Relative Humidity Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Relative Humidity Hygrometer",
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleHumidityPct,
             EvaluateStatus = static (unit, _, _) => unit.NacelleMoistureAlert
                 ? new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "WET ALERT")
@@ -802,7 +802,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-NAC-ENV",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Bay Ambient Temp Probe ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Bay Ambient Temperature Probe",
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleAmbientTempC,
             OemAlerts =
             [
@@ -828,7 +828,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BASE-DOOR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Tower Base Door Contact ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Tower Base Door Contact",
             ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ResolveBaseDoorStatus(ctx.SecurityPacs)).Numeric,
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ResolveBaseDoorStatus(ctx.SecurityPacs)),
             OemAlerts =
@@ -856,7 +856,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HATCH-TMPR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Roof Hatch Tamper Switch ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Roof Hatch Tamper Switch",
             ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SecurityPacs.NacelleHatchTamper ? SecuritySensorStatus.TAMPER : SecuritySensorStatus.ARMED).Numeric,
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.NacelleHatchTamper ? SecuritySensorStatus.TAMPER : SecuritySensorStatus.ARMED),
             OemAlerts =
@@ -883,7 +883,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LADDER-PIR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Tower Ladder PIR Motion Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Tower Ladder Motion Sensor",
             ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SecurityPacs.TowerLadderMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED).Numeric,
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.TowerLadderMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED),
             OemAlerts =
@@ -910,7 +910,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-NAC-PIR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Interior PIR Motion Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Interior Motion Sensor",
             ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SecurityPacs.NacelleMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED).Numeric,
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.NacelleMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED),
             OemAlerts =
@@ -937,7 +937,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LPS-MON",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
-            ResolveDisplayName = static (_, ctx) => $"Lightning Protection Continuity Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Lightning Protection Continuity Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.LpsIntact ? 0.0 : 2.0,
             EvaluateStatus = static (_, ctx, _) => ctx.Telemetry.LpsIntact
                 ? new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "INTACT", ValueDisplayOverride: "INTACT")
@@ -962,7 +962,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HEAT-RLY",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Blade Anti-Ice Heater Relay Status ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Blade Anti-Ice Heater Status Relay",
             ReadValue = static (unit, ctx) => unit.BladeHeaterFaulted ? 3.0 : (ctx.Telemetry.HeatersActive ? 1.0 : 0.0),
             EvaluateStatus = static (unit, ctx, _) => unit.BladeHeaterFaulted
                 ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "FAULT", ValueDisplayOverride: "FAULT")
@@ -995,7 +995,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HTR-HRS",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
-            ResolveDisplayName = static (_, ctx) => $"Blade Heater Runtime Hours ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Blade Heater Runtime Counter",
             ReadValue = static (unit, _) => unit.BladeHeaterRuntimeHours,
             EvaluateStatus = static (unit, _, hrs) =>
             {
@@ -1032,7 +1032,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-NAC-ANEM",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Ultrasonic Anemometer ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Wind Speed Anemometer",
             ReadValue = static (_, ctx) => ctx.LocalWindMps
         },
 
@@ -1057,7 +1057,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-DC",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Converter DC-Link Bus Voltage ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Converter DC-Link Bus Voltage Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.DcLinkVoltageV,
             EvaluateStatus = static (_, ctx, v) => EvaluateConverterThreshold(ctx, v, SensorThresholdSpec.Upper(1220.0, 1280.0))
         },
@@ -1081,7 +1081,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-PF",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Grid-Side Inverter Power Factor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Grid-Side Inverter Power Factor Meter",
             ReadValue = static (_, ctx) => ctx.Telemetry.PowerFactor,
             EvaluateStatus = static (_, ctx, v) => EvaluateConverterThreshold(ctx, v, SensorThresholdSpec.Lower(0.92, 0.85))
         },
@@ -1106,7 +1106,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-SYNC",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Grid-Side ANSI 25 Sync Delta Hz ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Grid-Side ANSI 25 Sync Frequency Meter",
             ReadValue = static (_, ctx) => ctx.Telemetry.GridSyncDeltaHz,
             EvaluateStatus = static (_, ctx, v) => EvaluateConverterThreshold(ctx, v, SensorThresholdSpec.Upper(0.25, 0.60))
         },
@@ -1130,7 +1130,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-COOL",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Converter Liquid-Cooling Loop Temp ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Converter Liquid-Cooling Loop Temperature RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.ConverterCoolantTempC
         },
 
@@ -1153,7 +1153,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PAD-XFMR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Pad-Mount GSU Transformer Top-Oil RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Pad-Mount GSU Transformer Top-Oil RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.TransformerTempC
         },
 
@@ -1177,7 +1177,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-PHASES",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
-            ResolveDisplayName = static (_, ctx) => $"Stator Winding Phase Spread Delta ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Stator Winding Phase Temperature Spread Monitor",
             ReadValue = static (_, ctx) => ctx.Telemetry.StatorPhaseDeltaC
         },
 
@@ -1200,7 +1200,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-BRG-DE",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
-            ResolveDisplayName = static (_, ctx) => $"Generator Drive-End Bearing RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Generator Drive-End Bearing RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.GenBearingDeTempC
         },
 
@@ -1223,7 +1223,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GEN-BRG-NDE",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
-            ResolveDisplayName = static (_, ctx) => $"Generator Non-Drive-End Bearing RTD ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Generator Non-Drive-End Bearing RTD",
             ReadValue = static (_, ctx) => ctx.Telemetry.GenBearingNdeTempC
         },
 
@@ -1248,8 +1248,8 @@ public static class TurbineSensorDescriptors
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
-                ? $"Main Bearing Grease Wear Debris ({ctx.TurbineId})"
-                : $"Gearbox Oil Ferrous Wear Debris ({ctx.TurbineId})",
+                ? "Main Bearing Grease Wear Debris Sensor"
+                : "Gearbox Oil Ferrous Wear Debris Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.OilDebrisPpm,
             OemAlerts =
             [
@@ -1277,8 +1277,8 @@ public static class TurbineSensorDescriptors
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
             ResolveDisplayName = static (_, ctx) => ctx.IsDirectDrive
-                ? $"Main Bearing Lube Filter ΔP ({ctx.TurbineId})"
-                : $"Gearbox Oil Filter Diff Pressure ({ctx.TurbineId})",
+                ? "Main Bearing Lube Filter Delta-P Sensor"
+                : "Gearbox Oil Filter Delta-P Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.LubeFilterDeltaPBar
         },
 
@@ -1301,7 +1301,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PITCH-ASYM",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Per-Blade Pitch Encoder Asymmetry B1/B2/B3 ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Blade Pitch Asymmetry Encoder",
             ReadValue = static (_, ctx) => ctx.Telemetry.BladePitchDeltaDeg,
             FormatValue = static (_, _, v) => $"Δ{v:F2}° across B1–B3",
             OemAlerts =
@@ -1330,7 +1330,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-PITCH-RESV",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Emergency Pitch Backup Reserve ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Emergency Pitch Backup Reserve Sensor",
             ReadValue = static (_, ctx) => ctx.Telemetry.PitchReservePct,
             OemAlerts =
             [
@@ -1359,7 +1359,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-BLD-STRAIN",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Blade Root Fiber-Optic Strain Gauge ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Blade Root Strain Gauge",
             ReadValue = static (_, ctx) => ctx.Telemetry.BladeRootStrainUe
         },
 
@@ -1380,7 +1380,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LPS-CNT",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
-            ResolveDisplayName = static (_, ctx) => $"Lightning Protection (LPS) Strike Counter ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Lightning Protection Strike Counter",
             ReadValue = static (_, ctx) => ctx.Telemetry.LightningStrikeCount,
             FormatValue = static (_, ctx, _) => $"{ctx.Telemetry.LightningStrikeCount} strikes logged"
         },
@@ -1403,7 +1403,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-AVIA-LGT",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
-            ResolveDisplayName = static (_, ctx) => $"FAA/ICAO Aviation Obstruction Beacon ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Aviation Obstruction Beacon Monitor",
             ReadValue = static (unit, _) => unit.AviationBeaconFaultTick.HasValue ? 1.0 : 0.0,
             EvaluateStatus = static (unit, _, _) => unit.AviationBeaconFaultTick.HasValue
                 ? new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "UNLIT", ValueDisplayOverride: "STROBE FAULT (48h FAA Grace)")
@@ -1434,7 +1434,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-AIR-FILT",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Intake Air Filter ΔP Monitor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Intake Air Filter Delta-P Monitor",
             ReadValue = static (_, ctx) => ctx.Telemetry.IntakeFilterDeltaPPa,
             OemAlerts =
             [
@@ -1461,7 +1461,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-DAMP-POS",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Intake Louver Damper Position ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Intake Damper Position Sensor",
             ReadValue = static (unit, _) => unit.HvacDamperJammed ? 2.0 : (unit.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC ? 1.0 : 0.0),
             EvaluateStatus = static (unit, _, _) => unit.HvacDamperJammed
                 ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "JAMMED", ValueDisplayOverride: "JAMMED")
@@ -1492,7 +1492,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HVAC-HRS",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle HVAC Chiller Runtime Hours ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle HVAC Chiller Runtime Counter",
             ReadValue = static (unit, _) => unit.HvacRuntimeHours
         },
 
@@ -1515,7 +1515,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-HVAC-RUN",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle HVAC Chiller Run Status ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle HVAC Chiller Status Contact",
             ReadValue = static (unit, _) => unit.HvacCoolingFaulted ? 2.0 : (unit.HvacDrawMw > 0.001 ? 1.0 : 0.0),
             EvaluateStatus = static (unit, _, _) =>
             {
@@ -1554,7 +1554,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-ICE-DET",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
-            ResolveDisplayName = static (_, ctx) => $"Blade Ice Accretion Detector ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Blade Ice Accretion Detector",
             ReadValue = static (unit, _) => unit.BladeIceAccumulationPct,
             OemAlerts =
             [
@@ -1584,7 +1584,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-ERR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Nacelle Yaw Heading Error Sensor ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Nacelle Yaw Heading Error Sensor",
             ReadValue = static (_, ctx) => Math.Abs(ctx.Telemetry.YawErrorDeg),
             EvaluateStatus = static (unit, _, yawErrAbs) =>
             {
@@ -1622,7 +1622,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-MVAR",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
-            ResolveDisplayName = static (_, ctx) => $"Converter Reactive Power Output ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Converter Reactive Power Meter",
             ReadValue = static (unit, _) => unit.ReactivePowerMvar,
             EvaluateStatus = static (unit, ctx, qVal) =>
             {
@@ -1662,7 +1662,7 @@ public static class TurbineSensorDescriptors
             ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-YAW-BATT",
             ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
             ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcYawn,
-            ResolveDisplayName = static (_, ctx) => $"Yaw Backup Battery State of Charge ({ctx.TurbineId})",
+            ResolveDisplayName = static (_, _) => "Yaw Backup Battery Charge Sensor",
             ReadValue = static (unit, _) => unit.YawBackupBatterySocPct,
             EvaluateStatus = static (_, _, soc) =>
             {

@@ -76,6 +76,18 @@ public sealed partial class SingleValueSensorAuditTests
                     $"[{mapId}] Multi-value SensorName detected on '{s.SensorId}': '{s.SensorName}' (matched '{frag}')");
             }
 
+            // B2. BL-156 Format A Canonical Sensor Display Name Invariant
+            Assert.False(
+                s.SensorName.Contains('—') || s.SensorName.Contains('–'),
+                $"[{mapId}] Dash character prohibited in Format A SensorName on '{s.SensorId}': '{s.SensorName}'");
+            Assert.False(
+                AssetOrUnitSuffixRegex().IsMatch(s.SensorName),
+                $"[{mapId}] Redundant asset-ID or unit suffix in SensorName on '{s.SensorId}': '{s.SensorName}'");
+            string lastWord = s.SensorName.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
+            Assert.True(
+                ApprovedInstrumentNouns.Contains(lastWord),
+                $"[{mapId}] SensorName '{s.SensorName}' on '{s.SensorId}' must end with an approved Format A instrument noun (got '{lastWord}').");
+
             // C. Permanent Single-Value Sensor Invariant on CurrentValueDisplay
             Assert.False(
                 s.CurrentValueDisplay.Contains(" • ", StringComparison.Ordinal),
@@ -102,6 +114,17 @@ public sealed partial class SingleValueSensorAuditTests
             }
         }
     }
+
+    private static readonly HashSet<string> ApprovedInstrumentNouns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "RTD", "Probe", "Resolver", "Encoder", "Tachometer", "CT", "Meter", "Sensor", "Contact",
+        "Counter", "Detector", "Relay", "Transmitter", "Gauge", "Monitor", "Array", "Switch",
+        "Interlock", "Radar", "Profiler", "Vane", "Anemometer", "Hygrometer"
+    };
+
+    // Detects trailing redundant asset-ID or unit suffixes like "(TUR-001)", "(MW)", "(°C)", "(90m)".
+    [GeneratedRegex(@"\([^)]+\)\s*$", RegexOptions.Compiled)]
+    private static partial Regex AssetOrUnitSuffixRegex();
 
     // Detects two distinct unit-bearing numeric quantities in one display string (e.g., "12.0 MW (200 A)" or "52.0°C (61.0°C)").
     [GeneratedRegex(@"\d\s*(?:°C|%|MW|kW|kWh|V|A|Hz|m/s|RPM|bar|ppm|mm|mV|dBA|Pa|PF|turns|ns|MΩ|kg/m³|hPa).*\(\s*[^)]*\d", RegexOptions.Compiled)]
