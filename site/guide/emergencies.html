@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Police, Fire, EMS &amp; SAR</span>
           </nav>
-          <span class="docs-kicker">Part IV: Emergency Response &bull; Chapter 14 of 15</span>
+          <span class="docs-kicker">Part IV: Emergency Response &bull; Chapter 15 of 16</span>
           <h1>Handling Emergencies: Police, Fire, EMS, and SAR</h1>
           <p class="docs-lead">When a fire breaks out in a nacelle, a technician is injured 100 meters up a tower, or an intruder breaches a substation fence, routine maintenance stops immediately. Learn how to summon the right public responders quickly, protect lives, and avoid repeated false alarms.</p>
         </header>
@@ -172,7 +172,7 @@
   </table>
 </div>
 
-<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Life-Safety First &amp; False-Dispatch Fine Policy</div><p><strong>Genuine Emergencies Cost $0:</strong> Never hesitate to call Police, Fire, EMS, SAR, or USCG during real active hazards. Standing down an en-route emergency unit when conditions resolve is also free.</p><p><strong>Rolling 30-Day Municipal Fines:</strong> Repeated needless dispatches with no qualifying emergency within a rolling 30-day window trigger escalating municipal authority fines recorded in your Financial Ledger. Confirm the alarm type before hitting dispatch (for example, do not send Police for a mechanical sensor fault).</p></div>
+<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Life-Safety First &amp; False-Dispatch Fine Policy</div><p><strong>Genuine Emergencies Cost $0:</strong> Never hesitate to call Police, Fire, EMS, SAR, or USCG during real active hazards. Standing down an en-route emergency unit when conditions resolve is also free.</p><p><strong>Repeated False Alarms:</strong> Repeated needless dispatches with no qualifying emergency trigger escalating municipal authority fines recorded in your Financial Ledger. Confirm the alarm type before hitting dispatch (for example, do not send Police for a mechanical sensor fault).</p></div>
 
 <aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Physical Security &amp; Specialized Rescue at Remote Plants</strong><p>Learn why unmanned substations rely on PIDS fence panels and PACS access doors, and why remote tower/offshore rescues require high-angle SAR or USCG teams.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/lifecycle-security-esd.html">Core Concept 12: Security, Rescue &amp; Fail-Safe ESD &rarr;</a><a class="guide-concept-link" href="../concepts/basics-storms-lightning.html">The Basics: Storms &amp; Lightning Safety &rarr;</a></div></aside>
 
@@ -186,15 +186,7 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="Location-Specific Dispatch" data-lightbox-caption="Always verify the exact target asset ID (TUR-*, BES-*, SUB-*, FNC-*) before dispatching responders."><img src="../assets/images/dialog-dispatch-cmms.webp" alt="WindPark Dispatch console where operators verify target location and responder assignment." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Exact Targeting:</strong> Specific asset IDs prevent misdirected staging across large rural or offshore sites.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Active crew locations during hazards:</strong> If a wildfire, lightning storm, or intruder strikes while technicians are on site, check <code>Crew Status Report...</code> immediately to know which pads hold people.</li>
-  <li><strong>Corroborate security alarms calmly:</strong> Check whether a perimeter contact matches a scheduled crew arrival in the <code>Operational Log</code> or an authorized gate access before calling Police, preventing needless false dispatches.</li>
-  <li><strong>Fire-damaged lockouts remain latched:</strong> After Fire clears an active nacelle or BESS fire, damaged equipment stays locked out until specialized inspection and restoration work orders complete.</li>
-  <li><strong>Offshore response lead times:</strong> On Virginia Atlantic Array maps, maritime USCG and vessel extraction take longer than land dispatch, making early preventive intervention even more valuable.</li>
-</ul>
-
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated capture of the <code>Emergency Services (911)</code> agency selector mode is tracked in our future app-capture queue.</p></div>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Active crew locations during hazards:</strong> If a wildfire, lightning storm, or intruder strikes while technicians are on site, check <code>Crew Status Report...</code> immediately to know which pads hold people.</li><li><strong>Corroborate security alarms calmly:</strong> Check whether a perimeter contact matches a scheduled crew arrival in the <code>Operational Log</code> or an authorized gate access before calling Police, preventing needless false dispatches.</li><li><strong>Fire-damaged lockouts remain latched:</strong> After Fire clears an active nacelle or BESS fire, damaged equipment stays locked out until specialized inspection and restoration work orders complete.</li><li><strong>Offshore response lead times:</strong> On Virginia Atlantic Array maps, maritime USCG and vessel extraction take longer than land dispatch, making early preventive intervention even more valuable.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Reports, Sensors &amp; Logs</span>
           </nav>
-          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 06 of 15</span>
+          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 06 of 16</span>
           <h1>Reports: Turbines, Sensors, Logs, and Inspections</h1>
           <p class="docs-lead">Alarms tell you when something already crossed a threshold. The bottom diagnostic tabs let you spot developing issues earlier, filter thousands of single-value sensors down to one clue, audit past events, and stay ahead of compliance inspections.</p>
         </header>
@@ -157,7 +157,7 @@
 
 <h2 id="turbine-matrix">Turbine Matrix: Spotting Silent Underperformers</h2>
 <p><code>Turbine Matrix</code> lays out every commissioned turbine side by side with live operational state, megawatt output, wind speed, rotor RPM, yaw/pitch angles, fault count, and LOTO status. Because turbines inside the same wind corridor should generally produce similar output (allowing for downwind wake shadows), scanning this table is the fastest way to catch subtle performance drags <em>before</em> an alarm fires.</p>
-<p>For example, if <code>TUR-003</code> sees 10.2 m/s wind and delivers 2.6 MW while neighboring <code>TUR-004</code> sees 10.1 m/s wind and delivers only 1.1 MW with no fault trip, suspect blade icing drag, a manual derate left on from earlier, yaw misalignment, or an active pitch feather override. Double-click the row to open <code>TurbineDetailWindow</code> and inspect its dials and logs directly.</p>
+<p>For example, if two neighboring turbines face almost identical wind speeds yet one produces dramatically less megawatts with no active fault trip, suspect blade icing drag, a manual derate left on from earlier, yaw misalignment, or an active pitch feather override. Double-click the row to open <strong>Turbine Details</strong> and inspect its dials and logs directly.</p>
 
 <h2 id="sensors-matrix">Sensors Directory &amp; Sensor Detail Console</h2>
 <p>The <code>Sensors</code> tab lists every single-value Tier-4 physical probe across the entire plant. Use its combined dropdown filters (category, asset/location, component, fault state, alert filter, and watch status) to slice huge instrumentation lists instantly:</p>
@@ -166,7 +166,7 @@
   <li>Filter by <strong>Alert Status</strong> to review every sensor carrying an active OEM alarm or temporarily silenced alert so nothing gets forgotten after an incident.</li>
   <li>Filter by <strong>Location = <code>BES-001</code></strong> or <strong><code>SUB-001</code></strong> during heat waves or blackouts to inspect thermal, voltage, and off-gas trends side by side.</li>
 </ul>
-<p>Double-click any row to launch <code>SensorDetailWindow</code>. Inside, the subtitle confirms exact Tier-1 through Tier-4 linkage. A configurable telemetry sparkline (up to 64 sampled points) reveals whether a reading jumped sharply (a glitch or sudden fault) or drifted steadily upward over hours (cooling degradation or bearing wear). If a probe drops into a transient communication timeout, try a remote <strong>Sensor Reboot</strong> first; if it reads physically drifted, iced, or flatlined while its parent controller is healthy, dispatch a field calibration or replacement ticket.</p>
+<p>Double-click any row to launch the <strong>Sensor Detail</strong> console. Inside, the subtitle confirms exact Tier-1 through Tier-4 linkage. A configurable telemetry sparkline reveals whether a reading jumped sharply (a glitch or sudden fault) or drifted steadily upward over hours (cooling degradation or bearing wear). If a probe drops into a transient communication timeout, try a remote <strong>Sensor Reboot</strong> first; if it reads physically drifted, iced, or flatlined while its parent controller is healthy, dispatch a field calibration or replacement ticket.</p>
 
 <div class="guide-figure-grid">
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-bottom-sensors-matrix.webp" data-lightbox-title="Sensors Directory Matrix" data-lightbox-caption="Filter plant-wide single-value Tier-4 sensors by location, component, fault state, alert status, or watchlist pin."><img src="../assets/images/ui-bottom-sensors-matrix.webp" alt="WindPark bottom Sensors matrix tab showing category, location, component, fault, and alert filters." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Sensors Tab:</strong> Combine asset, component, and Alert dropdowns to isolate offline or silenced OEM probes quickly.</figcaption></figure>
@@ -180,20 +180,12 @@
 <p>When making an intentional decision that could confuse you ten minutes later (such as leaving <code>TUR-006</code> derated overnight for bearing break-in or silencing a noisy probe pending parts), log a short explanation via <code>Operations &rarr; Add Operational Log Note...</code>. Good shift notes save real troubleshooting time during busy cascades.</p>
 
 <h2 id="inspections">Inspections Tracker: Staying Ahead of Wear &amp; Rules</h2>
-<p>Prevention is dramatically cheaper than emergency breakdowns. The <code>Inspections</code> tab tracks recurring mechanical, electrical, and compliance obligations across the fleet, including 6-month yaw brake and mechanical inspections, blade/lightning checks, and substation compliance audits. Letting recurring inspections slip overdue raises unexpected fault probabilities and exposes the plant to regulatory findings.</p>
+<p>Prevention is dramatically cheaper than emergency breakdowns. The <code>Inspections</code> tab tracks recurring mechanical, electrical, and compliance obligations across the fleet, including regulatory safety inspections, yaw brake checks, oil changes, and custom operator trackers. Letting recurring inspections slip overdue raises unexpected fault risk and exposes the plant to compliance findings. See <a href="compliance-inspections.html">Chapter 10: Compliance &amp; Inspections</a> for the full schedule and fleet-sweep workflow.</p>
 <p>You can also add your own plant-specific reminders (for example, revisiting a repaired transformer oil sample or checking drainage culvert debris after heavy spring rain) using <code>Operations &rarr; New Custom Inspection Tracker...</code>.</p>
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-bottom-inspections-tab.webp" data-lightbox-title="Inspections Tracker Tab" data-lightbox-caption="Central schedule of recurring mechanical, yaw, electrical, and custom operator inspections."><img src="../assets/images/ui-bottom-inspections-tab.webp" alt="WindPark bottom Inspections Tracker tab showing due intervals, asset targets, and completion statuses." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Inspections Tab:</strong> Schedule routine inspections ahead of time using low-cost <code>Schedule</code> tier dispatches.</figcaption></figure>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Performance outliers in <code>Turbine Matrix</code>:</strong> Compare turbines facing similar wind speeds. Unexplained MW gaps often reveal icing, forgotten derates, or yaw lag long before alarms trip.</li>
-  <li><strong>Active silenced filters in <code>Sensors</code>:</strong> Periodically check the Alert filter for silenced OEM monitors so temporary suppressions never become permanent blind spots.</li>
-  <li><strong>Crew clearance lines in <code>Operational Log</code>:</strong> Never rely on memory before pulling a LOTO lock. Always confirm the log confirms <code>Zero personnel in LOTO zone</code> and sign-off completion.</li>
-  <li><strong>Amber or overdue <code>Inspections</code> rows:</strong> Pair upcoming inspections with calm-wind windows on the Market Forecast to save on both dispatch rates and Lost-MWh.</li>
-</ul>
-
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Captures</div><p>Dedicated cropped shots of the bottom <code>Turbine Matrix</code> and <code>Operational Log</code> tabs are tracked in our future app-capture queue while concurrent code work completes.</p></div>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Performance outliers in <code>Turbine Matrix</code>:</strong> Compare turbines facing similar wind speeds. Unexplained MW gaps often reveal icing, forgotten derates, or yaw lag long before alarms trip.</li><li><strong>Active silenced filters in <code>Sensors</code>:</strong> Periodically check the Alert filter for silenced OEM monitors so temporary suppressions never become permanent blind spots.</li><li><strong>Crew clearance lines in <code>Operational Log</code>:</strong> Never rely on memory before pulling a LOTO lock. Always confirm the log confirms <code>Zero personnel in LOTO zone</code> and sign-off completion.</li><li><strong>Due-soon or overdue <code>Inspections</code> rows:</strong> Pair upcoming inspections with calm-wind windows on the Market Forecast to save on both dispatch rates and Lost-MWh.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

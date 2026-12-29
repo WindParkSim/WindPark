@@ -86,8 +86,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -113,7 +113,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -135,7 +135,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -143,7 +143,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a>
           </nav>
-          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 01 of 15</span>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 01 of 16</span>
           <h1>WindPark Guide: Welcome &amp; Introduction</h1>
           <p class="docs-lead">Welcome to the control room. This guide trains you from your very first shift on how every system in a utility-scale wind power plant fits together, what decisions belong on your desk, and what to watch before small drifts turn into major outages.</p>
         </header>
@@ -152,7 +152,7 @@
 <h2 id="welcome-control-room">Welcome to the Control Room</h2>
 <p>When you sit down at the WindPark console, you are taking charge of a living industrial power station. Spread across miles of plains, ridges, or open ocean are towering wind turbines, underground medium-voltage collector cables, a high-voltage step-up substation, a containerized battery storage yard, backup diesel generators, and hundreds of physical sensors reporting back continuously over rugged industrial networks. Out in the field, technicians are climbing ladders, driving heavy service trucks, and working around lethal voltage while electricity demand and wholesale market prices rise and fall every hour.</p>
 <p>If this looks intimidating on Day 1, take a breath. You are not expected to memorize every acronym before clicking a single button. Routine plant operations run automatically in the background so you can focus on judgment, diagnosis, safety, and timing. Treat this handbook like a veteran operator sitting beside your chair: each chapter builds naturally on the one before it, explaining why a system works the way it does, how it connects to the rest of the plant, what actions you may need to take, and which subtle warning signs deserve your attention.</p>
-<p><strong>Brand new to wind turbines or power grids?</strong> Before diving into live console procedures, spend a few minutes browsing <a href="../learn.html">Wind Energy Core Concepts</a> (eight accessible Basics primers and twelve deeper wind plant and grid modules covering blade physics through emergency shutdowns) and keep the <a href="../glossary.html">Utility &amp; SCADA Glossary</a> open as your quick dictionary. Throughout every chapter of this guide and Core Concepts, you can also hover over or click any <strong>dotted-underlined term</strong> to pop up an instant definition and jump directly to its full glossary entry.</p>
+<p><strong>Brand new to wind turbines or power grids?</strong> Before diving into live console procedures, spend a few minutes browsing <a href="../learn.html">Wind Energy Core Concepts</a> (eight accessible Basics articles and thirteen deeper wind plant and grid modules covering blade physics through environmental stewardship and emergency shutdowns) and keep the <a href="../glossary.html">Utility &amp; SCADA Glossary</a> open as your quick dictionary. Throughout every chapter of this guide and Core Concepts, you can also hover over or click any <strong>dotted-underlined term</strong> to pop up an instant definition and jump directly to its full glossary entry.</p>
 
 <aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">New to Wind Power Plants? Start With These Two Companion Resources</strong><p>This guide focuses on operating WindPark's control room. For clear explanations, real hardware photos, interactive models, and quick vocabulary lookups, pair each chapter with our Core Concepts curriculum and searchable 144-term Glossary.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html">Explore Core Concepts &amp; The Basics &rarr;</a><a class="guide-concept-link" href="../concepts/basics-power-of-wind.html">Start With The Basics &rarr;</a><a class="guide-concept-link" href="../glossary.html">Open Utility &amp; SCADA Glossary (144 Terms) &rarr;</a></div></aside>
 
@@ -163,7 +163,7 @@
 
 <h3>1. Protect People and Enforce Safety Interlocks</h3>
 <p>Nothing on the console outranks human life. Technicians working inside a spinning nacelle or next to 34.5 kV switchgear rely on you to verify true zero-energy isolation before they step into the hazard zone. Clicking a soft stop button is never enough. You are responsible for bringing equipment to a safe parked state, opening the proper electrical isolation path, and applying verified Lock-Out / Tag-Out (LOTO) locks so machinery cannot be accidentally started remotely while someone is inside.</p>
-<p>Safety also means managing the endurance of your workforce and reacting decisively during emergencies. Pushing exhausted crews below 20% stamina sharply increases the chance of human error and secondary equipment damage. When a genuine fire, medical emergency, high-angle tower rescue, or perimeter threat happens, your job is to call public emergency responders (911 or USCG offshore) without hesitation and follow immediate life-safety directives such as shelter-in-place.</p>
+<p>Safety also means managing the endurance of your workforce and reacting decisively during emergencies. Pushing your crews to exhaustion sharply raises the risk of human error and secondary equipment damage. When a genuine fire, medical emergency, high-angle tower rescue, or perimeter threat happens, your job is to call public emergency responders (911 or USCG offshore) without hesitation and follow immediate life-safety directives such as shelter-in-place.</p>
 
 <h3>2. Maintain Equipment Health and Diagnose Root Causes</h3>
 <p>Industrial machines rarely fail without sending clues first. Bearing temperatures drift slightly upward over days. Vibration sensors tick higher during turbulent wind shifts. Oil loops work harder as summer ambient temperatures climb. Your job is to watch for early patterns, investigate the true source before dispatching expensive repairs, and keep recurring preventive inspections (like 6-month yaw brake checks) on schedule.</p>
@@ -185,7 +185,7 @@
 <p>Real-world generating stations share land, skies, and communities with farms, towns, and wildlife. Operators balance production with environmental stewardship: managing winter blade icing and ice-throw exclusion zones around towers, switching control-room ventilation to recirculation during wildfire smoke, keeping acoustic noise limits reasonable near homes, honoring automated shadow-flicker pauses, and supporting seasonal nocturnal bat/wildlife smart curtailment.</p>
 
 <h2 id="how-systems-connect">How the Plant's Systems Interact</h2>
-<p>New operators often treat each window as an isolated minigame. In reality, a single change in one corner of WindPark ripples immediately across the others. Keep this end-to-end chain in your head during every shift:</p>
+<p>New operators often become lost in subpanels and settings. In reality, a single change in one corner of WindPark ripples immediately across the others. Keep this end-to-end chain in your head during every shift:</p>
 <ul>
   <li><strong>Weather &amp; Terrain &rarr; Turbines:</strong> Wind speed, direction, shear, ambient temperature, and icing dictate both how much power each turbine can extract and how hard upstream wakes buffet downwind neighbors.</li>
   <li><strong>Turbines &rarr; Collector Feeders &amp; Switchyard:</strong> Power leaves each nacelle, steps up to medium voltage along collector feeders, and meets the 138 kV substation POI breaker. Opening one feeder breaker isolates an entire row of turbines cleanly while healthy feeders stay online.</li>
@@ -209,7 +209,7 @@
   </table>
 </div>
 
-<p>Career slots are created from <code>File &rarr; Main Menu &amp; Save Slots...</code>. Every region uses the same 4-tier OT/SCADA topology, so skills learned on your first map carry straight across the entire simulator:</p>
+<p>Operating profiles are created from <code>File &rarr; Main Menu &amp; Save Slots...</code>. Every region uses the same 4-tier OT/SCADA topology, so skills learned on your first site carry straight across the entire simulator:</p>
 <ul>
   <li><strong>Texas High Plains (Recommended First Shift):</strong> Wide-open grid export headroom and steady wind corridor. Ideal for practicing alarm triage, LOTO isolation, BESS mode transitions, and scheduled CMMS dispatch without nonstop crises.</li>
   <li><strong>California Coastal Basin (High Tempo):</strong> Aging equipment, elevated wildfire and smoke-recirculation exposure, tighter environmental rules, and frequent competing incidents that test prioritization under pressure.</li>
@@ -218,32 +218,26 @@
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-map-selector.webp" data-lightbox-title="Save Slot & Map Selector" data-lightbox-caption="Select an operating region, review full-buildout field geometry, and manage local offline career save slots."><img src="../assets/images/dialog-map-selector.webp" alt="WindPark map and save slot selector displaying Texas High Plains region preview and career options." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Map &amp; Save Slot Selector:</strong> All career saves stay locally inside your Windows user profile with zero cloud accounts or telemetry.</figcaption></figure>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Do not run at 100X blindly while learning.</strong> Start at <code>1X</code> or <code>10X</code> until you recognize normal sound cues, thermal curves, and alarm severity colors. Press <code>Spacebar</code> anytime to pause and think through an unfamiliar situation.</li>
-  <li><strong>Never confuse "stopped" with "safe."</strong> A parked turbine with an energized electrical path is not locked out. Always verify LOTO before crews enter the hazard zone.</li>
-  <li><strong>Commit manual checkpoints before major experiments.</strong> Press <code>Ctrl+S</code> before launching expensive construction projects or testing emergency procedures, and configure autosave intervals inside <code>File &rarr; Settings...</code>.</li>
-  <li><strong>Keep diagnostic support local and safe.</strong> If you ever encounter a software bug, <code>Help &rarr; Export Diagnostic Bundle...</code> builds a sanitized offline ZIP containing zero personal paths or cloud uploads.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Do not rush at maximum speed while learning.</strong> Start at <code>1X</code> or <code>10X</code> until you recognize normal sound cues, thermal curves, and alarm severity colors. Press <code>Spacebar</code> anytime to pause and think through an unfamiliar situation.</li><li><strong>Never confuse "stopped" with "safe."</strong> A parked turbine with an energized electrical path is not locked out. Always verify LOTO before crews enter the hazard zone.</li><li><strong>Commit manual checkpoints before major experiments.</strong> Press <code>Ctrl+S</code> before launching expensive construction projects or testing emergency procedures, and configure autosave intervals inside <code>File &rarr; Settings...</code>.</li><li><strong>Keep diagnostic support local and safe.</strong> If you ever encounter a software bug, <code>Help &rarr; Export Diagnostic Bundle...</code> builds a sanitized offline ZIP containing zero personal paths or cloud uploads.</li></ul></section>
 
 <h2 id="chapter-directory">Complete Handbook Directory</h2>
-<p>Work through these 15 chapters in order from first console orientation through emergency response, or bookmark individual chapters as a quick shift reference.</p>
+<p>Work through these 16 chapters in order from first console orientation through emergency response, or bookmark individual chapters as a quick shift reference.</p>
 
 <div class="guide-index-part">
   <h3>Part I: Orientation &amp; Architecture</h3>
   <div class="guide-index-grid">
     <a class="guide-index-card" href="index.html"><span class="guide-card-num">CHAPTER 01</span><strong>Welcome &amp; Introduction</strong><span>Six core operator responsibilities, system interactions, and first-shift rhythm.</span></a>
-    <a class="guide-index-card" href="main-screen.html"><span class="guide-card-num">CHAPTER 02</span><strong>Main Screen Overview</strong><span>5-zone console layout, shortcuts, auto-1X alarm drop, themes, and pop-outs.</span></a>
-    <a class="guide-index-card" href="ot-hierarchy.html"><span class="guide-card-num">CHAPTER 03</span><strong>The OT 4-Tier Hierarchy</strong><span>Containment chain, COMMS_LOSS cascades, PIDS/PACS panels, and non-sensor rules.</span></a>
-    <a class="guide-index-card" href="overview-mimic-forecast.html"><span class="guide-card-num">CHAPTER 04</span><strong>Overview, Mimic &amp; Forecast</strong><span>Wake cones, MW flow conservation, breaker verification, and 24-hour LMP planning.</span></a>
+    <a class="guide-index-card" href="main-screen.html"><span class="guide-card-num">CHAPTER 02</span><strong>Main Screen Overview</strong><span>5-zone console layout, UI button states, indicator lamps, and core iconography.</span></a>
+    <a class="guide-index-card" href="ot-hierarchy.html"><span class="guide-card-num">CHAPTER 03</span><strong>The OT 4-Tier Hierarchy</strong><span>Containment chain, decoding tags left to right, COMMS_LOSS cascades, and security panels.</span></a>
+    <a class="guide-index-card" href="overview-mimic-forecast.html"><span class="guide-card-num">CHAPTER 04</span><strong>Overview, Mimic &amp; Forecast</strong><span>Wake cones, MW flow conservation, 24-hour LMP planning, and operational playbooks.</span></a>
   </div>
 </div>
 
 <div class="guide-index-part">
   <h3>Part II: Monitoring &amp; Alerts</h3>
   <div class="guide-index-grid">
-    <a class="guide-index-card" href="alarms.html"><span class="guide-card-num">CHAPTER 05</span><strong>Managing Alarms &amp; Pop-outs</strong><span>Severity tiers, ACK vs. Horn Silence vs. OEM silence, alarm floods, and sticky notes.</span></a>
-    <a class="guide-index-card" href="reports.html"><span class="guide-card-num">CHAPTER 06</span><strong>Reports, Sensors &amp; Logs</strong><span>Turbine Matrix, Sensors filtering, 64-point trends, Operational Log, and Inspections.</span></a>
+    <a class="guide-index-card" href="alarms.html"><span class="guide-card-num">CHAPTER 05</span><strong>Managing Alarms &amp; Pop-outs</strong><span>Color-coded severity tiers, ACK vs. Horn Silence vs. OEM silence, alarm floods, and notes.</span></a>
+    <a class="guide-index-card" href="reports.html"><span class="guide-card-num">CHAPTER 06</span><strong>Reports, Sensors &amp; Logs</strong><span>Turbine Matrix, Sensors filtering, 64-point trends, Operational Log, and Inspections overview.</span></a>
     <a class="guide-index-card" href="alerts.html"><span class="guide-card-num">CHAPTER 07</span><strong>Watchlists &amp; User Alarms</strong><span>Proactive pinning, timestamp forensics in history, and custom USR-* rules.</span></a>
   </div>
 </div>
@@ -252,19 +246,20 @@
   <h3>Part III: Core Plant Operations</h3>
   <div class="guide-index-grid">
     <a class="guide-index-card" href="turbines.html"><span class="guide-card-num">CHAPTER 08</span><strong>Turbine Management</strong><span>Orthographic mimic, yaw untwist, feathering, cooling loops, and fleet policies.</span></a>
-    <a class="guide-index-card" href="dispatch-work-orders.html"><span class="guide-card-num">CHAPTER 09</span><strong>Dispatching &amp; Work Orders</strong><span>4-tier CMMS targeting, dispatch tiers, LOTO safety gates, stamina, and cranes.</span></a>
-    <a class="guide-index-card" href="demand-finance.html"><span class="guide-card-num">CHAPTER 10</span><strong>Demand, LMP &amp; Finance</strong><span>Power Balance zones, PPA vs. spot, curtailment, cash alerts, and Lost-MWh ledger.</span></a>
-    <a class="guide-index-card" href="bess.html"><span class="guide-card-num">CHAPTER 11</span><strong>Leveraging the BESS</strong><span>All 5 PCS modes, negative-price capture, SoH wear, and H2 off-gas isolation.</span></a>
-    <a class="guide-index-card" href="switchyard.html"><span class="guide-card-num">CHAPTER 12</span><strong>The Switchyard</strong><span>Collector feeders, 138 kV POI, 480 V aux bus, breaker control power, and black-start.</span></a>
-    <a class="guide-index-card" href="construction.html"><span class="guide-card-num">CHAPTER 13</span><strong>Construction</strong><span>Greenfield pads, repowering, substation tiers, aux builds, retrofits, and haul gates.</span></a>
+    <a class="guide-index-card" href="dispatch-work-orders.html"><span class="guide-card-num">CHAPTER 09</span><strong>Dispatching &amp; Work Orders</strong><span>4-tier CMMS targeting, dispatch tiers, LOTO safety gates, fatigue rest, and cranes.</span></a>
+    <a class="guide-index-card" href="compliance-inspections.html"><span class="guide-card-num">CHAPTER 10</span><strong>Compliance &amp; Inspections</strong><span>Regulatory cycles, fleet sweeps, oil and brake intervals, pitch exercise, and custom trackers.</span></a>
+    <a class="guide-index-card" href="demand-finance.html"><span class="guide-card-num">CHAPTER 11</span><strong>Demand, LMP &amp; Finance</strong><span>Power Balance zones, PPA vs. spot, curtailment, cash alerts, and Lost-MWh ledger.</span></a>
+    <a class="guide-index-card" href="bess.html"><span class="guide-card-num">CHAPTER 12</span><strong>Leveraging the BESS</strong><span>All 5 PCS modes, negative-price capture, SoH wear, and H2 off-gas isolation.</span></a>
+    <a class="guide-index-card" href="switchyard.html"><span class="guide-card-num">CHAPTER 13</span><strong>The Switchyard</strong><span>Collector feeders, 138 kV POI, 480 V aux bus, breaker control power, and black-start.</span></a>
+    <a class="guide-index-card" href="construction.html"><span class="guide-card-num">CHAPTER 14</span><strong>Construction</strong><span>Greenfield pads, repowering, substation tiers, aux builds, retrofits, and haul gates.</span></a>
   </div>
 </div>
 
 <div class="guide-index-part">
   <h3>Part IV: Emergency Response</h3>
   <div class="guide-index-grid">
-    <a class="guide-index-card" href="emergencies.html"><span class="guide-card-num">CHAPTER 14</span><strong>Police, Fire, EMS &amp; SAR</strong><span>911/USCG targeting, agency qualification rules, shelter-in-place, and false-alarm fines.</span></a>
-    <a class="guide-index-card" href="catastrophic-response.html"><span class="guide-card-num">CHAPTER 15</span><strong>Catastrophic Response &amp; ESD</strong><span>Unit E-STOP, EMERG-400 sequence, 30-min safety hold, SYS ARM, and recovery.</span></a>
+    <a class="guide-index-card" href="emergencies.html"><span class="guide-card-num">CHAPTER 15</span><strong>Police, Fire, EMS &amp; SAR</strong><span>911/USCG targeting, agency qualification rules, shelter-in-place, and false-alarm fines.</span></a>
+    <a class="guide-index-card" href="catastrophic-response.html"><span class="guide-card-num">CHAPTER 16</span><strong>Catastrophic Response &amp; ESD</strong><span>Unit E-STOP, EMERG-400 sequence, 30-min safety hold, SYS ARM, and recovery.</span></a>
   </div>
 </div>
 

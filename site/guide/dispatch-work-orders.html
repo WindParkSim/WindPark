@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Dispatching &amp; Work Orders</span>
           </nav>
-          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 09 of 15</span>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 09 of 16</span>
           <h1>Dispatching &amp; Work Orders</h1>
           <p class="docs-lead">Your CMMS dispatch console connects the control room to real people in the field. Every work order trades off speed, cash cost, crew stamina, safety isolation, and weather windows. Learn how to plan smartly and protect every crew entering your gates.</p>
         </header>
@@ -166,7 +166,7 @@
     <thead><tr><th>Tier</th><th>Arrival Window</th><th>Economics &amp; Cancellation Rules</th><th>Best Real-World Use</th></tr></thead>
     <tbody>
       <tr><td class="mono-cell">Schedule</td><td>3 to 10 days out</td><td>Lowest hourly rate with sliding lead-time discounts. Free cancellation anytime before mobilization begins.</td><td>Recurring 6-month inspections, non-urgent sensor calibration, planned bearing/oil swaps timed inside forecasted wind lulls.</td></tr>
-      <tr><td class="mono-cell">Normal</td><td>4 to 48 hours</td><td>Balanced cost and speed. Carries a <strong>10% mobilization fee</strong> if canceled once staging starts.</td><td>Single-turbine outages, failed cooling fans/pumps, persistent PLC faults that cannot reboot remotely.</td></tr>
+      <tr><td class="mono-cell">Normal</td><td>Standard prompt window</td><td>Balanced cost and speed. Carries a mobilization fee if canceled once staging starts.</td><td>Single-turbine outages, failed cooling fans/pumps, persistent PLC faults that cannot reboot remotely.</td></tr>
       <tr><td class="mono-cell">Emergency</td><td>Immediate</td><td>Premium rate. Can <strong>preempt</strong> an active plant crew working a lower-priority ticket (triggering an abort penalty). Burns stamina rapidly.</td><td>Fire/thermal damage, multi-feeder outages, severe security repairs, or peak-price revenue losses that clearly exceed the emergency premium.</td></tr>
     </tbody>
   </table>
@@ -185,7 +185,7 @@
 
 <aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why LOTO Saves Lives &amp; How Heavy Repairs Work</strong><p>Read the plain-English safety primer covering the personal padlock analogy, gearbox oil volumes (200 to 800 L), up-tower hoists versus giant cranes, and reliability metrics.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/safety-loto-maintenance.html">Core Concept 10: Safety, LOTO &amp; Heavy Maintenance &rarr;</a><a class="guide-concept-link" href="../concepts/basics-safety-locks.html">The Basics: Safety Locks (LOTO) &rarr;</a></div></aside>
 
-<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Safety Interlock: Never Guess Demobilization Status</div><p>Seeing quiet sensors does not mean technicians have climbed down from the tower. Always double-check <code>WorkOrderDetailWindow</code> or the <code>Operational Log</code> to verify crew exit and sign-off before releasing any LOTO lock.</p></div>
+<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Safety Interlock: Never Guess Demobilization Status</div><p>Seeing quiet sensors does not mean technicians have climbed down from the tower. Always double-check the <strong>Work Order Detail</strong> ticket or the <code>Operational Log</code> to verify crew exit and sign-off before releasing any LOTO lock.</p></div>
 
 <div class="guide-figure-grid">
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="CMMS Dispatch & Ticketing Console" data-lightbox-caption="Select 4-tier target, qualified crew, job template, and priority tier while verifying ETA and cost before dispatch."><img src="../assets/images/dialog-dispatch-cmms.webp" alt="WindPark CMMS Dispatch and Ticketing console showing target asset, job action, priority tier, and preview card." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Dispatch Console (<code>Ctrl+D</code>):</strong> Review the live preview card for specialty fit, cost, and ETA before committing cash.</figcaption></figure>
@@ -194,8 +194,8 @@
 
 <h2 id="stamina-logistics">Crew Stamina, Rest &amp; Heavy Crane Logistics</h2>
 <ul>
-  <li><strong>Managing Fatigue &amp; Human Error:</strong> Open <strong>Crew Status Report...</strong> on the right rail regularly. Teams pushed below <strong>20% stamina</strong> carry elevated risk of installation errors and accidental component damage during repairs. Issue a proactive <strong>24-hour Mandatory Crew Rest</strong> during calm shifts to recover faster; if you push a crew below <strong>10% stamina</strong>, they enter automatic forced rest immediately regardless of active outages.</li>
-  <li><strong>Linking Related Work Orders:</strong> Complex repairs often involve multiple dependent jobs (for example, electrical inspection followed by mechanical swap). Link tickets cleanly inside <code>WorkOrderDetailWindow</code> so prerequisite holds stay transparent.</li>
+  <li><strong>Managing Fatigue &amp; Human Error:</strong> Open <strong>Crew Status Report...</strong> on the right rail regularly. Pushing teams toward exhaustion raises the risk of installation errors and accidental component damage during repairs. Issue a proactive scheduled rest during calm shifts to recover readiness faster than waiting for an involuntary fatigue stand-down during an active outage.</li>
+  <li><strong>Linking Related Work Orders:</strong> Complex repairs often involve multiple dependent jobs (for example, electrical inspection followed by mechanical swap). Link tickets cleanly inside the <strong>Work Order Detail</strong> ticket so prerequisite holds stay transparent.</li>
   <li><strong>Heavy Cranes &amp; Offshore Vessels:</strong> Minor generator bearing swaps can use an internal tower hoist, yet major gearbox, blade, and yaw-bearing replacements demand heavy all-terrain cranes (or offshore jack-up vessels) with long mobilization lead times. High wind suspends lift safety automatically even after the crane reaches your site. Monitor active arrivals and wind gates inside <code>Operations &rarr; Logistics &amp; Heavy Cranes...</code>.</li>
 </ul>
 
@@ -204,13 +204,7 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-detail.webp" data-lightbox-title="Crew Detail View" data-lightbox-caption="Inspect an individual team's active ticket, shift fatigue recovery rate, and availability."><img src="../assets/images/dialog-crew-detail.webp" alt="Crew Detail window displaying individual responder specialty, assignment history, and recovery status." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Crew Detail:</strong> Check exact specialty credentials before pulling a team off routine work via Emergency preemption.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Tickets sitting at <code>Waiting: LOTO Clearance</code>:</strong> Check the <code>Work Orders</code> bottom tab promptly after dispatching so an unisolated turbine never wastes paid crew arrival time at the gate.</li>
-  <li><strong>Crews sliding under 25% stamina:</strong> Rest teams before they cross 20% so tired technicians do not create expensive secondary damage on high-voltage or drivetrain jobs.</li>
-  <li><strong>Wind forecasts blocking booked cranes:</strong> A storm rolling in during a crane window pauses lifts while mobilization costs remain active. Always align heavy component jobs with calmer forecast bands.</li>
-  <li><strong>Hidden abort penalties:</strong> Frequent <code>Emergency</code> preemptions cancel in-progress work, incur abort fees, and stack fatigue rapidly. Reserve them for genuine high-stakes faults.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Tickets sitting at <code>Waiting: LOTO Clearance</code>:</strong> Check the <code>Work Orders</code> bottom tab promptly after dispatching so an unisolated turbine never wastes paid crew arrival time at the gate.</li><li><strong>Signs of crew fatigue:</strong> Rotate heavily tasked teams into proactive rest before exhaustion leads to costly secondary damage on high-voltage or drivetrain jobs.</li><li><strong>Wind forecasts blocking booked cranes:</strong> A storm rolling in during a crane window pauses lifts while mobilization costs remain active. Always align heavy component jobs with calmer forecast bands.</li><li><strong>Hidden abort penalties:</strong> Frequent <code>Emergency</code> preemptions cancel in-progress work, incur abort fees, and add fatigue rapidly. Reserve them for genuine high-stakes faults.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Leveraging the BESS</span>
           </nav>
-          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 11 of 15</span>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 12 of 16</span>
           <h1>Leveraging the BESS</h1>
           <p class="docs-lead">A co-located Battery Energy Storage System (BES-001) acts as your plant's flexible shock absorber. Used well, it captures curtailed wind, turns negative prices into evening profit, and keeps critical substation controls alive during blackouts.</p>
         </header>
@@ -163,13 +163,13 @@
 <p>Switch PCS modes inside <code>BESS Controls...</code> on the right rail or straight from <code>Systems &rarr; BESS PCS Mode</code> in the top menu bar:</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Mode Label</th><th>Internal ID</th><th>How It Works &amp; When Operators Override Into It</th></tr></thead>
+    <thead><tr><th>Mode Label</th><th>How It Works &amp; When Operators Override Into It</th></tr></thead>
     <tbody>
-      <tr><td><strong>Auto</strong></td><td class="mono-cell">AUTO_PLANT_BALANCE</td><td>Automated Energy Management System (EMS) balancing across live surplus, deficit, and grid demand. Keep this active during routine calm shifts.</td></tr>
-      <tr><td><strong>Standby Idle</strong></td><td class="mono-cell">IDLE</td><td>Holds 0 MW charge/discharge while keeping BMS monitoring and HVAC cooling active. Use during flat price spreads, thermal cool-downs, planned inspections, or automatically during <code>EMERG-102</code>.</td></tr>
-      <tr><td><strong>Manual Charge</strong></td><td class="mono-cell">CHARGE_ARBITRAGE</td><td>Actively pulls surplus wind or low-cost grid power into the racks to raise State of Charge (SoC). Override into this mode ahead of expected peaks or during negative-LMP and AGC curtailment windows.</td></tr>
-      <tr><td><strong>Manual Discharge</strong></td><td class="mono-cell">DISCHARGE_FIRM</td><td>Actively exports stored DC-to-AC energy to cover demand deficits or capture high evening LMP spikes. Also useful to deliberately free up headroom before a forecasted overnight wind surge.</td></tr>
-      <tr><td><strong>Islanded Black-Start</strong></td><td class="mono-cell">ISLANDED_BLACK_START</td><td>Grid-forming mode energizing the <strong>480 V Station Auxiliary Bus</strong> independently when the 138 kV utility grid goes black, keeping relays, SCADA comms, and breaker control power alive without diesel burn.</td></tr>
+      <tr><td><strong>Auto</strong></td><td>Automated Energy Management System (EMS) balancing across live surplus, deficit, and grid demand. Keep this active during routine calm shifts.</td></tr>
+      <tr><td><strong>Standby Idle</strong></td><td>Holds 0 MW charge/discharge while keeping BMS monitoring and HVAC cooling active. Use during flat price spreads, thermal cool-downs, planned inspections, or automatically during plant emergency shutdown.</td></tr>
+      <tr><td><strong>Manual Charge</strong></td><td>Actively pulls surplus wind or low-cost grid power into the racks to raise State of Charge (SoC). Override into this mode ahead of expected peaks or during negative-LMP and AGC curtailment windows.</td></tr>
+      <tr><td><strong>Manual Discharge</strong></td><td>Actively exports stored DC-to-AC energy to cover demand deficits or capture high evening LMP spikes. Also useful to deliberately free up headroom before a forecasted overnight wind surge.</td></tr>
+      <tr><td><strong>Islanded Black-Start</strong></td><td>Grid-forming mode energizing the <strong>480 V Station Auxiliary Bus</strong> independently when the 138 kV utility grid goes black, keeping relays, SCADA comms, and breaker control power alive without diesel burn.</td></tr>
     </tbody>
   </table>
 </div>
@@ -200,7 +200,7 @@
 <h2 id="thermal-safety">Thermal Loops, Controllers &amp; H2 Off-Gas Safety</h2>
 
 <aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">How Grid-Scale Batteries Work (SoC vs. SoH)</strong><p>Explore the smartphone-battery wear analogy, LFP container architecture, and how grid-forming inverters help restart a darkened plant.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/bess-and-black-start.html">Core Concept 07: BESS &amp; Black-Start &rarr;</a><a class="guide-concept-link" href="../concepts/basics-giant-batteries.html">The Basics: Giant Batteries &rarr;</a></div></aside>
-<p>Inside <code>BessControlsWindow</code>, three focused tabs separate market dispatch from equipment survival:</p>
+<p>Inside the <strong>BESS Controls</strong> console, three focused tabs separate market dispatch from equipment survival:</p>
 <ul>
   <li><strong>Charge Control:</strong> Select PCS mode and watch live SoC, MW flow, and rack availability.</li>
   <li><strong>Thermal:</strong> Supervise HVAC and liquid cooling loops alongside rack temperatures. During blistering summer afternoons, pushing heavy discharge on top of high ambient heat can push racks into thermal warnings unless cooling keeps pace.</li>
@@ -214,13 +214,7 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Coordinates BESS breaker isolation, 138 kV POI switching, and auxiliary black-start buses."><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console displaying breakers, ATS-001, UPS-001, and backup diesel controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Cross-Console Tie-In:</strong> Perform electrical breaker isolation and LOTO locks for <code>BES-001</code> inside Switchyard &amp; Aux Power.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>SoC hitting 100% before negative prices begin:</strong> A full battery leaves nowhere for cheap or curtailed overnight wind to go. Watch the 24-hour forecast and discharge during earlier positive hours to preserve headroom.</li>
-  <li><strong>SoC dropping below 20% during storm risks:</strong> Leaving a small reserve keeps <code>ISLANDED_BLACK_START</code> viable if a lightning storm or regional fault knocks out the 138 kV utility line.</li>
-  <li><strong>Rising rack temperatures in <code>Thermal</code>:</strong> If cooling loops cannot drop temperatures under sustained charge/discharge, move PCS to <code>IDLE</code> temporarily and inspect cooling faults before H2 off-gas trips occur.</li>
-  <li><strong>Forgotten manual mode overrides:</strong> After overriding into <code>Manual Charge</code> or <code>Manual Discharge</code> for a specific market window, switch back to <code>AUTO_PLANT_BALANCE</code> once the window passes so the battery does not sit empty or pegged at 100%.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>SoC hitting full before negative prices begin:</strong> A full battery leaves nowhere for cheap or curtailed overnight wind to go. Watch the 24-hour forecast and discharge during earlier positive hours to preserve headroom.</li><li><strong>Low reserve SoC during storm risks:</strong> Leaving a healthy reserve keeps <strong>Islanded Black-Start</strong> viable if a lightning storm or regional fault knocks out the 138 kV utility line.</li><li><strong>Rising rack temperatures in <code>Thermal</code>:</strong> If cooling loops cannot drop temperatures under sustained charge/discharge, move PCS to <code>Standby Idle</code> temporarily and inspect cooling faults before H2 off-gas trips occur.</li><li><strong>Forgotten manual mode overrides:</strong> After overriding into <code>Manual Charge</code> or <code>Manual Discharge</code> for a specific market window, switch back to <code>Auto</code> once the window passes so the battery does not sit empty or pegged full.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

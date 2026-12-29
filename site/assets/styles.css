@@ -4653,3 +4653,527 @@ table.spec-table {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* =========================================================================
+   Guide Watchpoints Card (Item #10), Alarm Color Swatches (Item #12),
+   OT Tag Breakdown (Item #8) & Authentic ACTION_BTN / IEC 60073 Mock-Ups (Item #5)
+   ========================================================================= */
+
+.guide-watchpoints {
+  margin: 26px 0 18px;
+  padding: 16px 20px 14px;
+  background: #f2f6fa;
+  border: 1px solid #c3d5e5;
+  border-left: 4px solid #185a87;
+  border-radius: var(--radius-sm);
+  max-width: 74ch;
+}
+
+.guide-watchpoints-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d5e2ee;
+}
+
+.guide-watchpoints-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background: #dcebf7;
+  border: 1px solid #a9c8e2;
+  color: #185a87;
+  flex-shrink: 0;
+}
+
+.guide-watchpoints-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #185a87;
+  line-height: 1.2;
+}
+
+.guide-watchpoints h2 {
+  margin: 1px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 1.08rem !important;
+  color: #151a1f !important;
+  line-height: 1.25 !important;
+}
+
+.guide-watchpoints ul {
+  margin: 0 !important;
+  padding-left: 18px !important;
+}
+
+.guide-watchpoints li {
+  margin-bottom: 6px;
+  color: #2c3640;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.guide-watchpoints li:last-child {
+  margin-bottom: 0;
+}
+
+/* Live ScadaAlarmPalette Severity Badges (Graphite Dark authentic pills) */
+.alarm-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.alarm-tier-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.alarm-tier-badge--crit { background: #301619; border-color: #7d343b; color: #ff7a80; border-left: 3px solid #e55960; }
+.alarm-tier-badge--crit::before { background: #e55960; }
+.alarm-tier-badge--warn { background: #2d2312; border-color: #7a571f; color: #f0ae43; border-left: 3px solid #e09a2b; }
+.alarm-tier-badge--warn::before { background: #e09a2b; }
+.alarm-tier-badge--adv { background: #162d20; border-color: #2d6243; color: #6dc48e; border-left: 3px solid #4ead73; }
+.alarm-tier-badge--adv::before { background: #4ead73; }
+.alarm-tier-badge--info { background: #152938; border-color: #2e5d7e; color: #78bce8; border-left: 3px solid #58a4d6; }
+.alarm-tier-badge--info::before { background: #58a4d6; }
+.alarm-tier-badge--loto { background: #282e36; border-color: #616b77; color: #d5dce3; border-left: 3px solid #a2adb8; }
+.alarm-tier-badge--loto::before { background: #a2adb8; }
+
+.alarm-demo-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 12px;
+  background: #0e1114;
+  border: 1px solid #2c343d;
+  border-radius: var(--radius-xs);
+  max-width: 74ch;
+}
+
+.alarm-demo-row {
+  padding: 8px 10px;
+  background: #301619;
+  border: 1px solid #7d343b;
+  border-left: 4px solid #e55960;
+  color: #f5c2c6;
+  font-size: 0.82rem;
+  line-height: 1.38;
+}
+
+.alarm-demo-row strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: #ff7a80;
+  margin-bottom: 2px;
+}
+
+.alarm-demo-row--read {
+  background: #140b0d;
+  border-color: #3a1f23;
+  border-left-color: #4a181d;
+  color: #78565c;
+}
+
+.alarm-demo-row--read strong {
+  color: #8f484d;
+  font-weight: 500;
+}
+
+@media (max-width: 680px) {
+  .alarm-demo-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Left-to-Right OT Tag Breakdown Cards */
+.ot-tag-grid {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 20px;
+  max-width: 74ch;
+}
+
+.ot-tag-breakdown {
+  padding: 11px 14px;
+  background: #0e1114;
+  border: 1px solid #2c343d;
+  border-radius: var(--radius-xs);
+}
+
+.ot-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.ot-tok {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  line-height: 1.2;
+}
+
+.ot-tok code {
+  background: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: inherit !important;
+}
+
+.ot-tok span {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.88;
+}
+
+.ot-tok--asset { background: #152938; border: 1px solid #35678a; color: #7cb9e2; }
+.ot-tok--unit { background: #222931; border: 1px solid #4d5966; color: #d5dce3; }
+.ot-tok--ctrl { background: #2d2312; border: 1px solid #7d591f; color: #f0ae43; }
+.ot-tok--sig { background: #162d20; border: 1px solid #2e6745; color: #8adba8; }
+
+.ot-sep {
+  color: #5b6774;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.ot-tag-gloss {
+  font-size: 0.83rem;
+  color: #b7c2cd;
+}
+
+/* Authentic ACTION_BTN Mock-Up Gallery & IEC 60073 Lamp Faceplate */
+@keyframes wp-pulse-steel-exec {
+  from { opacity: 0.36; }
+  to { opacity: 0.07; }
+}
+
+@keyframes wp-pulse-steel-paused {
+  from { opacity: 0.18; }
+  to { opacity: 0.05; }
+}
+
+@keyframes wp-pulse-red-exec {
+  from { background-color: #b91c1c; }
+  to { background-color: #4a111d; }
+}
+
+.wp-ui-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.wp-ui-cell {
+  background: #12161b;
+  border: 1px solid #2c343d;
+  padding: 10px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  text-align: center;
+}
+
+.wp-ui-cap {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: #94a1ae;
+}
+
+.wp-ui-cap strong {
+  color: #d5dce3;
+  display: block;
+}
+
+.wp-ui-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 29px;
+  padding: 4px 11px;
+  background: #262d35;
+  color: #d5dce3;
+  border: 1px solid #414b56;
+  border-radius: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  transition: background-color 0.08s linear, border-color 0.08s linear, color 0.08s linear;
+}
+
+.wp-ui-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.wp-ui-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0 solid transparent;
+  pointer-events: none;
+}
+
+.wp-ui-btn:hover:not(:disabled):not([data-wp-state="executing"]):not([data-wp-state="queued_paused"]):not([data-wp-state="confirmed_selected"]):not([data-wp-state="confirmed_complete"]):not([data-wp-state="rejected"]):not([data-wp-state="loto_selected"]):not([data-wp-state="locked_red"]) {
+  background: #303842;
+  border-color: #5d6b7b;
+}
+
+.wp-ui-btn[data-wp-state="executing"]::before {
+  background: #58a4d6;
+  animation: wp-pulse-steel-exec 0.65s ease-in-out infinite alternate;
+}
+
+.wp-ui-btn[data-wp-state="queued_paused"]::before {
+  background: #58a4d6;
+  animation: wp-pulse-steel-paused 0.9s ease-in-out infinite alternate;
+}
+
+.wp-ui-btn[data-wp-state="confirmed_selected"],
+.wp-ui-btn[data-wp-state="confirmed_complete"] {
+  background: #183044;
+  border-color: #58a4d6;
+  color: #edf2f7;
+}
+
+.wp-ui-btn[data-wp-state="confirmed_selected"]::after,
+.wp-ui-btn[data-wp-state="confirmed_complete"]::after {
+  border: 1.5px solid #58a4d6;
+}
+
+.wp-ui-btn[data-wp-state="rejected"] {
+  background: #262d35;
+  border-color: #b87a1e;
+}
+
+.wp-ui-btn[data-wp-state="rejected"]::after {
+  border: 1.5px solid #b87a1e;
+}
+
+.wp-ui-btn[data-wp-state="loto_selected"] {
+  background: #4a5460;
+  border-color: #a2adb8;
+  color: #ffffff;
+}
+
+.wp-ui-btn[data-wp-state="loto_selected"]::after {
+  border: 1.5px solid #a2adb8;
+}
+
+.wp-ui-btn--proceed {
+  border-color: #a855f7;
+}
+
+.wp-ui-btn--proceed::after {
+  border: 1.5px solid #a855f7;
+}
+
+.wp-ui-btn--proceed:hover {
+  border-color: #c084fc !important;
+}
+
+.wp-ui-btn--danger {
+  border-color: #7d343b;
+  color: #e2c7ca;
+  font-weight: 700;
+  padding-left: 13px;
+  box-shadow: inset 3px 0 0 #b83b44;
+}
+
+.wp-ui-btn--danger:hover:not([data-wp-state="executing"]):not([data-wp-state="locked_red"]) {
+  background: #871a20;
+  border-color: #f43f5e;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.wp-ui-btn--danger[data-wp-state="executing"] {
+  color: #ffffff;
+  border-color: #fb7185;
+  box-shadow: none;
+  animation: wp-pulse-red-exec 0.65s ease-in-out infinite alternate;
+}
+
+.wp-ui-btn--danger[data-wp-state="locked_red"] {
+  background: #38121a;
+  border-color: #88273a;
+  color: #d48896;
+  box-shadow: none;
+  cursor: default;
+}
+
+.wp-ui-btn--soft-danger {
+  border-color: #6d3238;
+  color: #d9a4aa;
+  font-weight: 700;
+  padding-left: 12px;
+  box-shadow: inset 2px 0 0 #a84048;
+}
+
+.wp-ui-btn--soft-danger:hover {
+  background: #301619;
+  border-color: #cf343c;
+  color: #fda4af;
+}
+
+.wp-ui-btn--sysarm {
+  border-color: #9e6b1a;
+  color: #e8cf9e;
+  font-weight: 700;
+  padding-left: 13px;
+  box-shadow: inset 3px 0 0 #d98a16;
+}
+
+.wp-ui-btn--sysarm:hover:not(:disabled):not([data-wp-state="executing"]) {
+  background: #2d2312;
+  border-color: #e09a2b;
+  color: #f0ae43;
+}
+
+.wp-ui-btn--sysarm:disabled {
+  background: #191e24;
+  border-color: #2c343d;
+  color: #5d6a78;
+  box-shadow: none;
+  opacity: 0.72;
+  cursor: default;
+}
+
+.wp-ui-btn--sysarm[data-wp-state="executing"] {
+  box-shadow: none;
+  color: #edf2f7;
+  padding-left: 11px;
+}
+
+.wp-iec-panel {
+  background: #0e1114;
+  border: 1px solid #2c343d;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.wp-iec-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wp-iec-lamp {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  background: #14181d;
+  border: 1px solid #242b33;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #d5dce3;
+}
+
+.wp-iec-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid transparent;
+}
+
+.wp-iec-dot--red { background: #451a1c; border-color: #6b272a; }
+.wp-iec-dot--red.is-lit { background: #ef4444; border-color: #fca5a5; }
+.wp-iec-dot--yellow { background: #4a3d12; border-color: #6e5b1c; }
+.wp-iec-dot--yellow.is-lit { background: #facc15; border-color: #fef08a; }
+.wp-iec-dot--green { background: #133a24; border-color: #215b3a; }
+.wp-iec-dot--green.is-lit { background: #22c55e; border-color: #4ade80; }
+.wp-iec-dot--white { background: #2a313a; border-color: #434d59; }
+.wp-iec-dot--white.is-lit { background: #ffffff; border-color: #ffffff; }
+
+@media (max-width: 780px) {
+  .wp-ui-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wp-iec-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Environmental Myth-Busting Cards & Source List */
+.myth-card {
+  margin: 16px 0;
+  padding: 15px 18px;
+  background: #f5f7f8;
+  border: 1px solid #bec6cf;
+  border-left: 4px solid #1e6b3e;
+  border-radius: var(--radius-sm);
+  max-width: 74ch;
+}
+
+.myth-claim {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #a61b22;
+  margin-bottom: 4px;
+}
+
+.myth-fact-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1e6b3e;
+  margin-top: 8px;
+  margin-bottom: 3px;
+}
+
+.myth-card p {
+  margin: 0 !important;
+  font-size: 0.93rem;
+}

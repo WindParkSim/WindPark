@@ -38,7 +38,7 @@
       const convNodeCls = dead ? "sw-node--dead" : (rebooting ? "sw-node--info" : "sw-node--live");
 
       const statusMsg = dead
-        ? "TUR-002-PLC-CONV: Heartbeat lost for 15 s. All 4 child Tier-4 sensors cascaded to COMMS_LOSS. TUR-002-PLC-PTCH remains NOMINAL."
+        ? "TUR-002-PLC-CONV: Heartbeat lost. All 4 child Tier-4 sensors cascaded to COMMS_LOSS. TUR-002-PLC-PTCH remains NOMINAL."
         : (rebooting
           ? "Command queued: Remote reboot sent to TUR-002-PLC-CONV (TUR-002). Awaiting polling heartbeat..."
           : "All supervised Tier-3 controllers reporting nominal heartbeat. 6 of 6 displayed Tier-4 sensors online.");
@@ -729,13 +729,197 @@
     render();
   }
 
+  // 7. Interactive ACTION_BTN States & IEC 60073 Lamp Gallery (main-screen.html)
+  function mountUiControlsGallery(root) {
+    let derateState = "IDLE"; // IDLE | EXECUTING | COMPLETE | SELECTED
+    let pausedDemo = false;
+    let rejectActive = false;
+    let lotoState = "OFF"; // OFF | ON
+    let estopState = "IDLE"; // IDLE | EXECUTING | LOCKED | ARMING
+    let lampTest = false;
+    let statusMsg = "Click any sample control below to preview WindPark's real button feedback, animation timing, or IEC 60073 lamp test.";
+    let timers = [];
+
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+
+    function render() {
+      const derateAttr = derateState === "EXECUTING" ? "executing"
+        : (derateState === "COMPLETE" ? "confirmed_complete"
+        : (derateState === "SELECTED" ? "confirmed_selected" : "idle"));
+      const derateLabel = derateState === "SELECTED" ? "Derate 70% Active" : "Derate 70%";
+
+      const estopAttr = estopState === "EXECUTING" ? "executing"
+        : (estopState === "LOCKED" ? "locked_red" : "idle");
+      const estopLabel = estopState === "LOCKED" ? "E-STOP LOCKED" : "Unit E-STOP";
+      const sysarmReady = estopState === "LOCKED";
+      const sysarmArming = estopState === "ARMING";
+
+      root.innerHTML =
+        '<div class="sw-header">' +
+          '<span class="sw-eyebrow">Interactive Reference // Button States &amp; IEC 60073 Lamps</span>' +
+          '<span class="sw-badge sw-badge--info">LIVE PREVIEW</span>' +
+        '</div>' +
+        '<div class="sw-body">' +
+          '<div class="wp-ui-grid">' +
+            '<div class="wp-ui-cell">' +
+              '<button type="button" class="wp-ui-btn" data-act="derate" data-wp-state="' + derateAttr + '">' + esc(derateLabel) + '</button>' +
+              '<div class="wp-ui-cap"><strong>Action Lifecycle</strong>Idle &rarr; Steel Blue pulse &rarr; solid hold</div>' +
+            '</div>' +
+            '<div class="wp-ui-cell">' +
+              '<button type="button" class="wp-ui-btn" data-act="paused" data-wp-state="' + (pausedDemo ? "queued_paused" : "idle") + '">' + (pausedDemo ? "Queued (Paused)" : "Simulate Paused") + '</button>' +
+              '<div class="wp-ui-cap"><strong>Queued While Paused</strong>Dimmed slower Steel Blue pulse</div>' +
+            '</div>' +
+            '<div class="wp-ui-cell">' +
+              '<button type="button" class="wp-ui-btn" data-act="reject" data-wp-state="' + (rejectActive ? "rejected" : "idle") + '">Test Blocked</button>' +
+              '<div class="wp-ui-cap"><strong>Interlock Rejected</strong>Quiet dim-amber outline, zero blink</div>' +
+            '</div>' +
+            '<div class="wp-ui-cell">' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button type="button" class="wp-ui-btn" data-act="loto-on" data-wp-state="' + (lotoState === "ON" ? "loto_selected" : "idle") + '">LOTO ON</button>' +
+                '<button type="button" class="wp-ui-btn" data-act="loto-off" data-wp-state="' + (lotoState === "OFF" ? "confirmed_selected" : "idle") + '">LOTO OFF</button>' +
+              '</div>' +
+              '<div class="wp-ui-cap"><strong>Lockout Tag Pair</strong>Inverted slate ON vs. Steel Blue OFF</div>' +
+            '</div>' +
+            '<div class="wp-ui-cell">' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">' +
+                '<button type="button" class="wp-ui-btn wp-ui-btn--proceed" data-act="proceed">PROCEED</button>' +
+                '<button type="button" class="wp-ui-btn wp-ui-btn--soft-danger" data-act="soft911">911 / USCG</button>' +
+              '</div>' +
+              '<div class="wp-ui-cap"><strong>Dialog &amp; Tier-2 Red</strong>Purple commit &bull; Soft red emergency</div>' +
+            '</div>' +
+            '<div class="wp-ui-cell">' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">' +
+                '<button type="button" class="wp-ui-btn wp-ui-btn--danger" data-act="estop" data-wp-state="' + estopAttr + '"' + (estopState === "LOCKED" || sysarmArming ? " disabled" : "") + '>' + esc(estopLabel) + '</button>' +
+                '<button type="button" class="wp-ui-btn wp-ui-btn--sysarm" data-act="sysarm" data-wp-state="' + (sysarmArming ? "executing" : "idle") + '"' + (!sysarmReady ? " disabled" : "") + '>SYS ARM</button>' +
+              '</div>' +
+              '<div class="wp-ui-cap"><strong>Tier-1 Danger &amp; SYS ARM</strong>Red E-STOP &rarr; Amber-keyline reset</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="wp-iec-panel">' +
+            '<div style="font-family:Consolas,monospace;font-size:10px;color:#94a1ae;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;">IEC 60073 Flat 4-Color Indicator Faceplate</div>' +
+            '<div class="wp-iec-grid">' +
+              '<div class="wp-iec-lamp"><span class="wp-iec-dot wp-iec-dot--red' + (lampTest || estopState === "LOCKED" ? " is-lit" : "") + '"></span><span>Fault / Lockout</span></div>' +
+              '<div class="wp-iec-lamp"><span class="wp-iec-dot wp-iec-dot--yellow' + (lampTest || lotoState === "ON" || rejectActive ? " is-lit" : "") + '"></span><span>Caution / Isolated</span></div>' +
+              '<div class="wp-iec-lamp"><span class="wp-iec-dot wp-iec-dot--green' + (lampTest || estopState !== "LOCKED" ? " is-lit" : "") + '"></span><span>Nominal / Healthy</span></div>' +
+              '<div class="wp-iec-lamp"><span class="wp-iec-dot wp-iec-dot--white' + (lampTest || pausedDemo ? " is-lit" : "") + '"></span><span>Mode Active</span></div>' +
+            '</div>' +
+            '<button type="button" class="wp-ui-btn" data-act="lamptest">Hold: Lamp Test</button>' +
+          '</div>' +
+          '<div class="sw-status-bar">' + esc(statusMsg) + '</div>' +
+        '</div>';
+
+      root.querySelector('[data-act="derate"]').addEventListener("click", function () {
+        if (derateState === "EXECUTING" || derateState === "COMPLETE") { return; }
+        clearTimers();
+        if (derateState === "SELECTED") {
+          derateState = "IDLE";
+          statusMsg = "Derate 70% cleared. Button returned to resting neutral slate (IDLE).";
+          render();
+          return;
+        }
+        derateState = "EXECUTING";
+        statusMsg = "EXECUTING: Fast Steel Blue pulse runs strictly on the clicked button until verification arrives.";
+        render();
+        timers.push(setTimeout(function () {
+          derateState = "COMPLETE";
+          statusMsg = "CONFIRMED_COMPLETE: Quiet solid Steel Blue hold (zero blink) confirms actuation finished.";
+          render();
+          timers.push(setTimeout(function () {
+            derateState = "SELECTED";
+            statusMsg = "CONFIRMED_SELECTED: Stateful toggle locked active. Click again to return to IDLE.";
+            render();
+          }, 1200));
+        }, 1400));
+      });
+
+      root.querySelector('[data-act="paused"]').addEventListener("click", function () {
+        pausedDemo = !pausedDemo;
+        statusMsg = pausedDemo
+          ? "QUEUED_PAUSED: Slower, dimmed Steel Blue pulse shows a command queued safely while paused."
+          : "Paused queue cleared back to resting neutral slate.";
+        render();
+      });
+
+      root.querySelector('[data-act="reject"]').addEventListener("click", function () {
+        rejectActive = true;
+        statusMsg = "REJECTED: Quiet dim-amber outline holds briefly (no blink) when an interlock blocks a command.";
+        render();
+        timers.push(setTimeout(function () {
+          rejectActive = false;
+          render();
+        }, 1100));
+      });
+
+      root.querySelector('[data-act="loto-on"]').addEventListener("click", function () {
+        lotoState = "ON";
+        statusMsg = "LOTO_SELECTED: Inverted mid-slate fill with white text distinguishes an active physical lockout tag.";
+        render();
+      });
+      root.querySelector('[data-act="loto-off"]').addEventListener("click", function () {
+        lotoState = "OFF";
+        statusMsg = "CONFIRMED_SELECTED: Steel Blue outline marks LOTO OFF (unlocked state).";
+        render();
+      });
+
+      root.querySelector('[data-act="proceed"]').addEventListener("click", function () {
+        statusMsg = "PROCEED (Purple border): Reserved exclusively for confirming high-impact dialog actions.";
+        render();
+      });
+      root.querySelector('[data-act="soft911"]').addEventListener("click", function () {
+        statusMsg = "Tier-2 Soft Danger (2px red keyline): Used for reversible urgent actions such as 911/USCG dispatch.";
+        render();
+      });
+
+      root.querySelector('[data-act="estop"]').addEventListener("click", function () {
+        if (estopState !== "IDLE") { return; }
+        clearTimers();
+        estopState = "EXECUTING";
+        statusMsg = "Unit E-STOP EXECUTING: Pulsing red strictly during active emergency isolation.";
+        render();
+        timers.push(setTimeout(function () {
+          estopState = "LOCKED";
+          statusMsg = "LOCKED_RED: Dimmed red (never grey). SYS ARM now shows its amber-keyline ready state.";
+          render();
+        }, 1400));
+      });
+
+      root.querySelector('[data-act="sysarm"]').addEventListener("click", function () {
+        if (estopState !== "LOCKED") { return; }
+        clearTimers();
+        estopState = "ARMING";
+        statusMsg = "SYS ARM arming: Calm Steel Blue pulse (zero red) returns the E-STOP safely to rest.";
+        render();
+        timers.push(setTimeout(function () {
+          estopState = "IDLE";
+          statusMsg = "SYS ARM complete: Unit E-STOP returned to resting muted-red keyline state.";
+          render();
+        }, 1300));
+      });
+
+      const lt = root.querySelector('[data-act="lamptest"]');
+      const ltOn = function () { lampTest = true; statusMsg = "Lamp Test active: All four IEC 60073 indicator colors lit (Red, Yellow, Green, White)."; render(); };
+      const ltOff = function () { if (lampTest) { lampTest = false; render(); } };
+      lt.addEventListener("pointerdown", ltOn);
+      lt.addEventListener("pointerup", ltOff);
+      lt.addEventListener("pointerleave", ltOff);
+      lt.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); ltOn(); } });
+      lt.addEventListener("keyup", ltOff);
+    }
+
+    render();
+  }
+
   const WIDGET_REGISTRY = {
     "ot-comms-cascade": mountOtCommsCascade,
     "alarm-annunciator": mountAlarmAnnunciator,
     "loto-sequencer": mountLotoSequencer,
     "power-balance": mountPowerBalance,
     "aux-switchyard": mountAuxSwitchyard,
-    "emerg-esd-hold": mountEmergEsdHold
+    "emerg-esd-hold": mountEmergEsdHold,
+    "ui-controls-gallery": mountUiControlsGallery
   };
 
   document.querySelectorAll("[data-widget]").forEach(function (el) {

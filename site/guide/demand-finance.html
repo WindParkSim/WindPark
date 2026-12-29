@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Demand, LMP &amp; Finance</span>
           </nav>
-          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 10 of 15</span>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 11 of 16</span>
           <h1>Managing Demand: Financial, LMP, and Power Balance</h1>
           <p class="docs-lead">Keeping every turbine spinning at 100% is not always the smartest move. Learn how electricity markets settle every megawatt-hour, why negative prices can bleed cash overnight, and how to read your balance bar and Lost-MWh ledger to protect plant profitability.</p>
         </header>
@@ -172,7 +172,7 @@
     <tbody>
       <tr><td class="mono-cell">Solid Teal / Green</td><td>Supply &gt; Demand and Spot LMP &ge; $0/MWh</td><td>Healthy surplus at positive pricing. Let turbines run; route extra megawatts into BESS if heading toward a higher evening peak.</td></tr>
       <tr><td class="mono-cell">Red Zebra Stripes</td><td>Supply &gt; Demand and Spot LMP &lt; $0/MWh</td><td><strong>Over-Production Loss.</strong> Shift BESS to <code>Manual Charge</code> to capture energy profitably, or feather/derate turbines until prices recover.</td></tr>
-      <tr><td class="mono-cell">Blue Zebra Stripes</td><td>Demand &gt; Supply</td><td>Grid deficit; external utility generators cover the gap. If spot LMP is high, discharge BESS (<code>DISCHARGE_FIRM</code>) to capture peak margin.</td></tr>
+      <tr><td class="mono-cell">Blue Zebra Stripes</td><td>Demand &gt; Supply</td><td>Grid deficit; external utility generators cover the gap. If spot LMP is high, discharge BESS (<code>Manual Discharge</code>) to capture peak margin.</td></tr>
     </tbody>
   </table>
 </div>
@@ -181,25 +181,19 @@
 <ul>
   <li><strong>Contracted PPA vs. Volatile Spot Market:</strong> Power Purchase Agreements (PPAs) lock in a fixed sale price for a baseline share of generation, cushioning cashflow when spot prices crash. The remaining uncontracted share rides live nodal LMP, creating both your biggest upside during heat-wave peaks and your biggest downside during negative overnight dips.</li>
   <li><strong>Mandatory AGC Caps vs. Voluntary Economic Curtailment:</strong> A utility AGC curtailment directive is a mandatory grid-safety ceiling enforced at the 138 kV POI. By contrast, economic curtailment is <em>your</em> voluntary decision to feather blades during negative prices so equipment stops burning life at a loss.</li>
-  <li><strong>Cash Balance Alert Thresholds:</strong> The Cash Balance tile stays calm slate when liquidity is comfortable. Dropping <strong>below $250,000</strong> turns the tile <strong>amber</strong> (tight operating reserve; pause non-essential CapEx and avoid rush fees). Dropping <strong>below $0</strong> turns it <strong>red</strong> (overdrawn; diagnose hourly drains immediately inside the Financial Ledger).</li>
+  <li><strong>Cash Balance Alert Thresholds:</strong> The Cash Balance tile stays calm slate when liquidity is comfortable. Dropping low turns the tile <strong>amber</strong> (tight operating reserve; pause non-essential CapEx and avoid rush fees). Going negative turns it <strong>red</strong> (overdrawn; diagnose hourly drains immediately inside the Financial Ledger).</li>
 </ul>
 
 <h2 id="dashboards-ledger">Using Dashboards &amp; Lost-MWh Attribution</h2>
-<p>Click <code>GEN</code>, <code>DEMAND</code>, the <code>Live Power Balance</code> bar, <code>Market Price</code>, or <strong>Dashboards...</strong> to open <code>PlantDashboardsWindow</code> with <code>2H</code>, <code>24H</code>, <code>7D</code>, and <code>30D</code> views. Zooming out to <code>7D</code> or <code>30D</code> reveals repeating daily price dips and seasonal wind shifts that are invisible from a single snapshot.</p>
-<p>Click <strong>Cash Balance</strong> anytime to launch <code>FinancialReportWindow</code>. Study the <strong>Lost-MWh attribution</strong> section carefully: it breaks unrealized production down across natural wind deficits, utility AGC curtailment, equipment faults, negative-price feathering, and LOTO maintenance downtime so you know whether revenue leaks come from grid rules, reliability, or missed storage timing.</p>
+<p>Click <code>GEN</code>, <code>DEMAND</code>, the <code>Live Power Balance</code> bar, <code>Market Price</code>, or <strong>Dashboards...</strong> to open the unified <strong>Plant Dashboards</strong> console with <code>2H</code>, <code>24H</code>, <code>7D</code>, and <code>30D</code> views. Zooming out to <code>7D</code> or <code>30D</code> reveals repeating daily price dips and seasonal wind shifts that are invisible from a single snapshot.</p>
+<p>Click <strong>Cash Balance</strong> anytime to launch the <strong>Financial Ledger</strong>. Study the <strong>Lost-MWh attribution</strong> section carefully: it breaks unrealized production down across natural wind deficits, utility AGC curtailment, equipment faults, negative-price feathering, and LOTO maintenance downtime so you know whether revenue leaks come from grid rules, reliability, or missed storage timing.</p>
 
 <div class="guide-figure-grid">
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-plant-dashboards.webp" data-lightbox-title="Plant Dashboards (2H / 24H / 7D / 30D)" data-lightbox-caption="Historical trends for wind output, utility load, spot LMP, and daily revenue vs. operating expense."><img src="../assets/images/dialog-plant-dashboards.webp" alt="WindPark unified Plant Dashboards window showing generation, demand, market price, and P&L trend tabs." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Plant Dashboards:</strong> Review 24H and 7D trends together to spot repeating overnight negative-LMP windows.</figcaption></figure>
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-financial-ledger.webp" data-lightbox-title="Financial Ledger & Lost-MWh Report" data-lightbox-caption="Full revenue/expense audit covering PPA/spot sales, payroll, work orders, authority fines, and Lost-MWh causes."><img src="../assets/images/dialog-financial-ledger.webp" alt="WindPark Financial Ledger showing cashflow breakdown, revenue lines, penalties, and Lost-MWh attribution." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Financial Ledger:</strong> Click <code>Cash Balance</code> on the right rail to audit revenue leaks and operating expenses.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Sustained negative hourly cashflow (<code>-$/hr</code>):</strong> Spot negative LMP immediately, check whether BESS has room to absorb surplus wind, and feather uncontracted output if storage is full.</li>
-  <li><strong>Growing fault share in Lost-MWh:</strong> If equipment faults outpace wind deficits or curtailment, shift budget from aggressive expansion into preventive inspections, cooling fixes, and crew rest.</li>
-  <li><strong>Cash balance dipping toward $250,000:</strong> Always preserve an emergency repair buffer before approving multi-million-dollar greenfield pads or repowering builds.</li>
-  <li><strong>Unreconciled authority fines:</strong> Check the ledger's penalty lines after any emergency false dispatch or OSHA safety violation to prevent repeating costly procedural mistakes.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Sustained negative hourly cashflow (<code>-$/hr</code>):</strong> Spot negative LMP immediately, check whether BESS has room to absorb surplus wind, and feather uncontracted output if storage is full.</li><li><strong>Growing fault share in Lost-MWh:</strong> If equipment faults outpace wind deficits or curtailment, shift budget from aggressive expansion into preventive inspections, cooling fixes, and crew rest.</li><li><strong>Amber cash balance warning:</strong> Always preserve an emergency repair buffer before approving multi-million-dollar greenfield pads or repowering builds.</li><li><strong>Unreconciled authority fines:</strong> Check the ledger's penalty lines after any emergency false dispatch or safety violation to prevent repeating costly procedural mistakes.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Managing Alarms &amp; Pop-outs</span>
           </nav>
-          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 05 of 15</span>
+          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 05 of 16</span>
           <h1>Managing Alarms: Acknowledging, Silencing, and Pop-outs</h1>
           <p class="docs-lead">Alarms are your plant's voice. Learning to read severity tiers calmly, separate acknowledging from silencing, and pin critical reminders as floating notes keeps you in control even when twenty alerts ring at once.</p>
         </header>
@@ -159,15 +159,20 @@
 <p>The annunciator rail sorts every active condition into five color-coded tiers so your eyes immediately separate life-safety hazards from routine status confirmations. The numeric counter strip at the top of the rail is more than a scoreboard: every button acts as a <strong>multi-select filter</strong>. During a chaotic incident, toggle off <code>INFO</code> and <code>ADV</code> so only <code>CRIT</code> and <code>WARN</code> remain visible until the plant stabilizes.</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Tier</th><th>What Triggers It</th><th>Console Speed Behavior</th><th>First Operator Priority</th></tr></thead>
+    <thead><tr><th>Tier &amp; Live Color</th><th>What Triggers It</th><th>Console Speed Behavior</th><th>First Operator Priority</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">CRIT</td><td>Equipment trip, nacelle/BESS fire, H2 off-gas detection, catastrophic failure, armed security breach, or severe overspeed.</td><td>Auto-drops to <code>1X</code> immediately.</td><td>Life safety first (911/USCG/E-STOP/shelter), then containment and isolation.</td></tr>
-      <tr><td class="mono-cell">WARN</td><td>Approaching thermal/vibration limits, utility AGC export cap, breaker anomaly, or Tier-3 controller fault.</td><td>Auto-drops to <code>1X</code> immediately.</td><td>Diagnose trend and act early before a warning escalates into a hard trip.</td></tr>
-      <tr><td class="mono-cell">ADV</td><td>Operational advisory, weather watch, curtailment status, or policy notification.</td><td>No automatic speed drop.</td><td>Adjust shift plan, BESS posture, or fleet policies proactively.</td></tr>
-      <tr><td class="mono-cell">INFO</td><td>Routine completion messages, nominal state shifts, or dispatch progress logs.</td><td>No automatic speed drop.</td><td>Confirm expected transitions, then filter out if busy.</td></tr>
-      <tr><td class="mono-cell">LOTO</td><td>Active physical/logical Lock-Out / Tag-Out isolation boundary on an asset.</td><td>No automatic speed drop.</td><td>Persistent safety reminder; stays pinned until lock removal.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--crit">CRIT</span></td><td>Equipment trip, nacelle/BESS fire, H2 off-gas detection, catastrophic failure, armed security breach, or severe overspeed.</td><td>Auto-drops to <code>1X</code> immediately.</td><td>Life safety first (911/USCG/E-STOP/shelter), then containment and isolation.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--warn">WARN</span></td><td>Approaching thermal/vibration limits, utility AGC export cap, breaker anomaly, or Tier-3 controller fault.</td><td>Auto-drops to <code>1X</code> immediately.</td><td>Diagnose trend and act early before a warning escalates into a hard trip.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--adv">ADV</span></td><td>Operational advisory, weather watch, curtailment status, or policy notification.</td><td>No automatic speed drop.</td><td>Adjust shift plan, BESS posture, or fleet policies proactively.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--info">INFO</span></td><td>Routine completion messages, nominal state shifts, or dispatch progress logs.</td><td>No automatic speed drop.</td><td>Confirm expected transitions, then filter out if busy.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--loto">LOTO</span></td><td>Active physical/logical Lock-Out / Tag-Out isolation boundary on an asset.</td><td>No automatic speed drop.</td><td>Persistent safety reminder; stays pinned until lock removal.</td></tr>
     </tbody>
   </table>
+</div>
+
+<div class="alarm-demo-pair" aria-label="Unread versus read alarm row visual comparison">
+  <div class="alarm-demo-row"><strong>UNREAD: ELEC-402 &bull; TUR-002</strong>Ground-fault protection trip (bright stripe &amp; bold headline until inspected)</div>
+  <div class="alarm-demo-row alarm-demo-row--read"><strong>READ: ELEC-402 &bull; TUR-002</strong>Ground-fault protection trip (dimmed after clicking; fault still active until resolved)</div>
 </div>
 
 <h2 id="ack-vs-silence">Four Actions New Operators Often Confuse</h2>
@@ -193,7 +198,7 @@
 </ol>
 
 <h2 id="sticky-notes">Detached Alert Sticky Notes (Pop-Outs)</h2>
-<p>When juggling multiple consoles (such as watching a cooling turbine while negotiating Switchyard breakers), detach key alarms into floating <strong>Alert Notes</strong> (<code>AlarmStickyNoteWindow</code>). Unlike static paper notes, detached alerts stay wired live to the simulation:</p>
+<p>When juggling multiple consoles (such as watching a cooling turbine while negotiating Switchyard breakers), detach key alarms into floating <strong>Alert Sticky Notes</strong>. Unlike static paper notes, detached alerts stay wired live to the plant:</p>
 <ul>
   <li><strong>Real-Time <code>ACTIVE</code> / <code>CLEARED</code> Badge:</strong> Instantly confirms when a repair crew or cooling adjustment finally resolves the fault without making you re-scan the main rail.</li>
   <li><strong>Clickable Entity Links:</strong> Jump directly from the floating note straight to its <code>ASSET</code>, parent <code>TIER-3</code> controller, or exact Tier-4 <code>SOURCE</code> sensor.</li>
@@ -205,15 +210,7 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="High-Tempo Alarm Cascade" data-lightbox-caption="Real cascading incident in California showing how multi-select filtering isolates Critical trips during heavy alarm volume."><img src="../assets/images/crisis-california-alarms.webp" alt="Multi-alarm California crisis scenario in WindPark demonstrating triage load and active severity counts." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Crisis Filtering:</strong> Isolate <code>CRIT</code> first during cascading wildfire, thermal, or grid incidents.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Forgetting silenced OEM sensor alerts:</strong> Silencing a chattering sensor keeps the rail readable today, yet if you forget to dispatch a repair or check the <code>Sensors</code> Alert filter later, real degradation can go unnoticed.</li>
-  <li><strong>Unacknowledged <code>CRIT</code> count after hitting <code>F9</code>:</strong> Remember that horn silence stops the noise, not the hazard. Confirm the unacknowledged counter reaches zero only after inspecting every line.</li>
-  <li><strong><code>LOTO</code> pins remaining active after work finishes:</strong> LOTO notices stay visible intentionally so you never lose track of locked-out capacity sitting idle.</li>
-  <li><strong>Sticky notes turning <code>CLEARED</code>:</strong> Clean up cleared floating notes periodically so your control screen stays uncluttered for the next shift wave.</li>
-</ul>
-
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated live close-up of a floating <code>AlarmStickyNoteWindow</code> with its memo drawer expanded is tracked in our future app-capture queue. The interactive widget above models its exact live layout and state transitions.</p></div>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Forgetting silenced OEM sensor alerts:</strong> Silencing a chattering sensor keeps the rail readable today, yet if you forget to dispatch a repair or check the <code>Sensors</code> Alert filter later, real degradation can go unnoticed.</li><li><strong>Unacknowledged <code>CRIT</code> count after hitting <code>F9</code>:</strong> Remember that horn silence stops the noise, not the hazard. Confirm the unacknowledged counter reaches zero only after inspecting every line.</li><li><strong><code>LOTO</code> pins remaining active after work finishes:</strong> LOTO notices stay visible intentionally so you never lose track of locked-out capacity sitting idle.</li><li><strong>Sticky notes turning <code>CLEARED</code>:</strong> Clean up cleared floating notes periodically so your control screen stays uncluttered for the next shift wave.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

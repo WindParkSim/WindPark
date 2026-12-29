@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>The OT 4-Tier Hierarchy</span>
           </nav>
-          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 03 of 15</span>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 03 of 16</span>
           <h1>The OT 4-Tier Hierarchy: WindPark's Building Blocks</h1>
           <p class="docs-lead">Understanding the four-tier chain between your screen and the field is the single biggest skill jump a new operator can make. It separates calm root-cause troubleshooters from frantic guessers dispatching five repair crews for one offline PLC.</p>
         </header>
@@ -195,18 +195,59 @@
   <div class="guide-svg-caption"><strong>Canonical 4-Tier Chain:</strong> Every Tier-4 field reading is owned by one Tier-2 asset/location and aggregated by one live-supervised Tier-3 OT device.</div>
 </div>
 
-<h2 id="controller-ids">Reading Controller IDs at a Glance</h2>
-<p>Every Tier-3 controller ID follows a predictable blueprint combining asset name, device class (<code>PLC</code>, <code>RTU</code>, <code>IED</code>, <code>I/O</code>, <code>PIDS-PNL</code>, <code>PACS-PNL</code>, or <code>IDS-GW</code>), and subsystem role. Once you learn the pattern, you can recognize which equipment shares a parent directly from an alarm row without opening an extra dialog:</p>
+<h2 id="controller-ids">Decoding Controller &amp; Sensor Names Left to Right</h2>
+<p>Every Tier-3 controller and Tier-4 sensor ID follows a readable left-to-right blueprint. Read the segments in order like an address: <strong>Asset / Zone</strong> &rarr; <strong>Unit Number</strong> &rarr; <strong>Device Class or Subsystem</strong> &rarr; <strong>Specific Signal</strong>. Once you learn a handful of prefixes and suffixes, you can map any shortcut tag straight to the physical hardware without opening an extra dialog:</p>
+
+<div class="ot-tag-grid">
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <span class="ot-tok ot-tok--asset"><code>TUR</code><span>Asset Type</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--unit"><code>002</code><span>Unit #</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--ctrl"><code>PLC</code><span>Device Class</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--ctrl"><code>CONV</code><span>Subsystem</span></span>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-3 Controller:</strong> Turbine 002 &rarr; Programmable Logic Controller &rarr; Power Converter subsystem.</div>
+  </div>
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <span class="ot-tok ot-tok--asset"><code>TUR</code><span>Asset Type</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--unit"><code>001</code><span>Unit #</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--sig"><code>OIL</code><span>Component</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--sig"><code>TEMP</code><span>Reading</span></span>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-4 Sensor:</strong> Turbine 001 &rarr; Gearbox Oil &rarr; Temperature reading (single value).</div>
+  </div>
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <span class="ot-tok ot-tok--asset"><code>BES</code><span>Asset Type</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--unit"><code>001</code><span>Yard #</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--sig"><code>OFFGAS</code><span>Subsystem</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--sig"><code>H2</code><span>Gas Type</span></span>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-4 Sensor:</strong> Battery Yard 001 &rarr; Off-Gas Detector &rarr; Hydrogen (H2) concentration.</div>
+  </div>
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <span class="ot-tok ot-tok--asset"><code>SUB</code><span>Location</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--unit"><code>001</code><span>Site #</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--sig"><code>XFMR</code><span>Component</span></span><span class="ot-sep">-</span>
+      <span class="ot-tok ot-tok--sig"><code>DGA</code><span>Reading</span></span>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-4 Sensor:</strong> Main Substation 001 &rarr; Main Transformer &rarr; Dissolved Gas Analysis monitor.</div>
+  </div>
+</div>
+
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Asset / Scope</th><th>Controller ID Pattern</th><th>What Lives Behind It</th></tr></thead>
+    <thead><tr><th>Asset Prefix</th><th>Common Tier-3 Controller Pattern</th><th>Common Tier-4 Sensor Suffixes</th></tr></thead>
     <tbody>
-      <tr><td>Wind Turbines</td><td class="mono-cell">&#123;TUR&#125;-IO-DRVT, -PLC-PTCH, -IO-GENR, -IO-BRAK, -PLC-YAWN, -IO-NENV, -PLC-CONV, -RTU-CMS</td><td>Eight dedicated Tier-3 controllers per turbine supervising drivetrain, pitch, generator, brake, yaw, nacelle environment, main converter PLC, and Condition Monitoring vibration RTU.</td></tr>
-      <tr><td>BESS Yard (<code>BES-001</code>)</td><td class="mono-cell">BES-001-PLC-BMS, BES-1XX-IO-CELL, BES-001-PLC-PCS, BES-001-RTU-SAFE</td><td>Battery management PLC, rack cell monitoring I/O, bidirectional inverter PCS PLC, and fire/off-gas safety RTU.</td></tr>
-      <tr><td>Substation &amp; Aux</td><td class="mono-cell">SUB-001-RTU-XFMR, SUB-001-IED-POI, SUB-001-RTU-AUX, SUB-001-IDS-GW, UPS-001-PLC, ATS-001-PLC, GEN-001-RTU-AUX</td><td>Main transformer monitoring, POI protection relay IED, station auxiliary bus RTU, OT intrusion gateway, and backup power PLCs/RTUs.</td></tr>
-      <tr><td>MV Collector Feeders</td><td class="mono-cell">FDR-001-IED .. FDR-008-IED</td><td>Microprocessor protection relays guarding each medium-voltage collector circuit between turbine rows and the substation.</td></tr>
-      <tr><td>Weather &amp; Civil</td><td class="mono-cell">MET-001-RTU, MET-002-RTU, CLV-001-RTU</td><td>Meteorological mast, site LiDAR pad, and south drainage culvert monitoring RTUs.</td></tr>
-      <tr><td>Site Security</td><td class="mono-cell">FNC-001-PIDS-PNL, FNC-002-PIDS-PNL, GAT-001-PACS-PNL, ADM-001-PACS-PNL, ADM-001-IDS-GW</td><td>Perimeter fence intrusion panels, main gate and O&amp;M building access panels, and OT network intrusion gateway.</td></tr>
+      <tr><td class="mono-cell">TUR-###</td><td class="mono-cell">-IO-DRVT, -PLC-PTCH, -IO-GENR, -IO-BRAK, -PLC-YAWN, -IO-NENV, -PLC-CONV, -RTU-CMS</td><td class="mono-cell">-OIL-TEMP, -OIL-LVL, -STAT-RTD, -YAW-TWIST, -PITCH-RES, -CMS-VIB, -BRK-WEAR, -LOTO-SW</td></tr>
+      <tr><td class="mono-cell">BES-001</td><td class="mono-cell">-PLC-BMS, -1XX-IO-CELL, -PLC-PCS, -RTU-SAFE</td><td class="mono-cell">-SYS-SOC, -SYS-TEMP, -SYS-VOLT, -OFFGAS-H2, -OFFGAS-CO, -HVAC-TMP</td></tr>
+      <tr><td class="mono-cell">SUB-001</td><td class="mono-cell">-RTU-XFMR, -IED-POI, -RTU-AUX, -IDS-GW</td><td class="mono-cell">-POI-MW, -POI-HZ, -POI-KV, -XFMR-OIL, -XFMR-WDG, -XFMR-DGA, -BRK-SF6</td></tr>
+      <tr><td class="mono-cell">FDR-###</td><td class="mono-cell">FDR-001-IED .. FDR-008-IED</td><td class="mono-cell">-PWR (feeder MW), -CURR (feeder amps)</td></tr>
+      <tr><td class="mono-cell">MET / CLV</td><td class="mono-cell">MET-001-RTU, MET-002-RTU, CLV-001-RTU</td><td class="mono-cell">-ANEM-90, -VANE-90, -LIDAR, -SMOKE, -ICE, -RAIN, -FLOOD</td></tr>
+      <tr><td class="mono-cell">GEN / UPS / ATS</td><td class="mono-cell">GEN-001-RTU-AUX, UPS-001-PLC, ATS-001-PLC</td><td class="mono-cell">-AUX-DSL, -BATT-V, -OUT-V, -SOC, -BUS-V, -STATE</td></tr>
+      <tr><td class="mono-cell">FNC / GAT / ADM</td><td class="mono-cell">FNC-001-PIDS-PNL, GAT-001-PACS-PNL, ADM-001-PACS-PNL, ADM-001-IDS-GW</td><td class="mono-cell">-PIDS, -RADAR, -SEISMIC, -PACS, -GLASS, -OT-IDS</td></tr>
     </tbody>
   </table>
 </div>
@@ -239,13 +280,7 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-sensor-detail.webp" data-lightbox-title="Sensor Detail & 4-Tier Linkage" data-lightbox-caption="Displays Tier-1 to Tier-4 ownership, live telemetry trend, remote sensor reboot, 1:1 OEM monitor card, and custom USR-* alert rules."><img src="../assets/images/dialog-sensor-detail.webp" alt="Sensor Detail window showing 4-tier parent linkage, live reading, sampling trend, and OEM alert card." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Sensor Detail:</strong> The subtitle always identifies the exact Tier-2 asset and Tier-3 controller above that probe.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Simultaneous multi-sensor dropouts:</strong> Four sensors on the same asset hitting <code>COMMS_LOSS</code> together is a classic Tier-3 controller signature, not four broken probes.</li>
-  <li><strong>Repeated reboots on the same controller:</strong> Controllers rarely fail completely on the first hiccup. If a PLC requires frequent reboots, investigate underlying causes (heat, auxiliary power quality, recent maintenance work, or physical tampering) and schedule a proper repair ticket.</li>
-  <li><strong>OT-IDS gateway warnings:</strong> Alerts on <code>SUB-001-IDS-GW</code> or <code>ADM-001-IDS-GW</code> reflect industrial network anomalies, not sensor drift. Cross-check active PIDS/PACS door contacts and recent field access in the Operational Log immediately.</li>
-  <li><strong>Remember the offshore parity:</strong> Even on Virginia Atlantic Array maps, the same canonical IDs (<code>SUB-001</code>, <code>MET-001</code>, <code>TUR-*</code>, <code>FNC-*</code>) govern the entire 4-tier tree, making cross-region diagnostics identical.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Simultaneous multi-sensor dropouts:</strong> Four sensors on the same asset hitting <code>COMMS_LOSS</code> together is a classic Tier-3 controller signature, not four broken probes.</li><li><strong>Repeated reboots on the same controller:</strong> Controllers rarely fail completely on the first hiccup. If a PLC requires frequent reboots, investigate underlying causes (heat, auxiliary power quality, recent maintenance work, or physical tampering) and schedule a proper repair ticket.</li><li><strong>OT-IDS gateway warnings:</strong> Alerts on <code>SUB-001-IDS-GW</code> or <code>ADM-001-IDS-GW</code> reflect industrial network anomalies, not sensor drift. Cross-check active PIDS/PACS door contacts and recent field access in the Operational Log immediately.</li><li><strong>Remember the offshore parity:</strong> Even on Virginia Atlantic Array maps, the same canonical IDs (<code>SUB-001</code>, <code>MET-001</code>, <code>TUR-*</code>, <code>FNC-*</code>) govern the entire 4-tier tree, making cross-region diagnostics identical.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

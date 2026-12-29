@@ -41,6 +41,7 @@
           items: [
             { slug: "turbines", path: "guide/turbines.html", title: "Turbine Management" },
             { slug: "dispatch-work-orders", path: "guide/dispatch-work-orders.html", title: "Dispatching & Work Orders" },
+            { slug: "compliance-inspections", path: "guide/compliance-inspections.html", title: "Compliance & Inspections" },
             { slug: "demand-finance", path: "guide/demand-finance.html", title: "Demand, LMP & Finance" },
             { slug: "bess", path: "guide/bess.html", title: "Leveraging the BESS" },
             { slug: "switchyard", path: "guide/switchyard.html", title: "The Switchyard" },
@@ -104,7 +105,8 @@
             { slug: "alarm-triage-monitoring", path: "concepts/alarm-triage-monitoring.html", title: "Alarm Triage & Ergonomics", badge: "09" },
             { slug: "safety-loto-maintenance", path: "concepts/safety-loto-maintenance.html", title: "Safety, LOTO & Maintenance", badge: "10" },
             { slug: "weather-wildlife-stewardship", path: "concepts/weather-wildlife-stewardship.html", title: "Weather, Wildlife & Community", badge: "11" },
-            { slug: "lifecycle-security-esd", path: "concepts/lifecycle-security-esd.html", title: "Lifecycle, Security & ESD", badge: "12" }
+            { slug: "environmental-myths-facts", path: "concepts/environmental-myths-facts.html", title: "Environmental Protection & Myths", badge: "12" },
+            { slug: "lifecycle-security-esd", path: "concepts/lifecycle-security-esd.html", title: "Lifecycle, Security & ESD", badge: "13" }
           ]
         }
       ]

@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,14 +149,14 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Watchlists &amp; User Alarms</span>
           </nav>
-          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 07 of 15</span>
+          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 07 of 16</span>
           <h1>Alerts: Watchlists, Alarms History, and User Alarms</h1>
           <p class="docs-lead">Factory OEM alarms are safety nets designed to catch equipment right before it trips. By combining Watchlist pins, timestamp forensics in Alarms History, and custom early-warning USR-* rules, you give yourself time to intervene calmly before peak-hour outages happen.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="watchlist">Building a Focused Operator Watchlist</h2>
-<p>Think of the <code>Watchlist</code> bottom tab as a custom scratchpad of the sensors you care about most right now. Instead of re-filtering the entire <code>Sensors</code> directory every minute, pin key probes from <code>Sensors</code> or <code>SensorDetailWindow</code> so they stay lined up side by side. Practical moments to populate your Watchlist include:</p>
+<p>Think of the <code>Watchlist</code> bottom tab as a custom scratchpad of the sensors you care about most right now. Instead of re-filtering the entire <code>Sensors</code> directory every minute, pin key probes from <code>Sensors</code> or the <strong>Sensor Detail</strong> console so they stay lined up side by side. Practical moments to populate your Watchlist include:</p>
 <ul>
   <li><strong>Post-Repair Break-In:</strong> Pin newly serviced gearbox oil or bearing temperature probes for several hours after returning a turbine to service to confirm temperatures settle smoothly.</li>
   <li><strong>Seasonal Weather Extremes:</strong> During a blistering summer heat wave, pin generator stator temperatures across leading-edge turbines alongside <code>BES-001</code> rack temperatures so you can derate early instead of absorbing forced trips.</li>
@@ -173,25 +173,19 @@
 <h2 id="user-alarms">Designing Custom User Threshold Rules (USR-*)</h2>
 <p>Factory OEM alarms fire close to equipment protection limits. Custom rules (<code>USR-1</code>, <code>USR-2</code>, and beyond) let you place an earlier soft warning line right where you want it, giving you breathing room to adjust cooling, apply a mild derate, or book a lower-cost <code>Schedule</code> work order before an automatic shutdown hits during peak pricing.</p>
 <ol>
-  <li>Open any target Tier-4 sensor in <code>SensorDetailWindow</code>.</li>
+  <li>Open any target Tier-4 sensor in the <strong>Sensor Detail</strong> console.</li>
   <li>In the User Alert card below the OEM monitor card, select a comparison operator (<code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>), a numeric threshold, a severity (<code>INFO</code>, <code>ADV</code>, <code>WARN</code>, <code>CRIT</code>), and a crisp label describing what the margin means.</li>
-  <li>Save the rule. To deploy that same early-warning margin consistently across identical sibling turbines, click the <strong>Copy Rule</strong> preview action inside <code>SensorDetailWindow</code> to inspect every target sensor before applying.</li>
+  <li>Save the rule. To deploy that same early-warning margin consistently across identical sibling turbines, click the <strong>Copy Rule</strong> preview action to inspect every target sensor before applying.</li>
 </ol>
 <p>Once rules accumulate, manage them centrally through <strong>Alerts Management...</strong> (launched right from the alarms rail). Select any row to tweak its operator, threshold, severity, or label, toggle <code>Silenced</code> temporarily during planned testing, delete rules that are no longer useful, or double-click a row to jump directly to its sensor trend.</p>
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-alerts-management.webp" data-lightbox-title="Alerts Management Console (USR-*)" data-lightbox-caption="Centralized table to edit, silence/unsilence, or delete custom user-defined SCADA threshold rules across the entire plant."><img src="../assets/images/dialog-alerts-management.webp" alt="WindPark Alerts Management console displaying plant-wide custom USR-* threshold rules table and inline editor." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Alerts Management:</strong> Keep plant-wide <code>USR-*</code> margins tidy so every active alert earns real operator attention.</figcaption></figure>
 
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Shift Workflow: Setting Clean Pre-Trip Margins</div><p>On aging units, place a <code>WARN</code>-level <code>USR-*</code> rule roughly <strong>5 to 8 &deg;C below</strong> the factory gearbox or stator trip limit. Avoid placing rules so tight that normal peak-wind operation trips them constantly, or you will train yourself to ignore real warnings (classic alarm fatigue).</p></div>
+<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Shift Workflow: Setting Clean Pre-Trip Margins</div><p>On aging units, place a <code>WARN</code>-level <code>USR-*</code> rule comfortably <strong>below</strong> the factory gearbox or stator trip limit. Avoid placing rules so tight that normal peak-wind operation trips them constantly, or you will train yourself to ignore real warnings (classic alarm fatigue).</p></div>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Balancing Early Warnings Against Alarm Fatigue</strong><p>Explore the car-dashboard analogy showing why setting clean pre-trip user margins buys calm reaction time without flooding your annunciator rail.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Alarm Triage &amp; Early-Warning Margins &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Balancing Early Warnings Against Alarm Fatigue</strong><p>Explore the dashboard analogy showing why setting clean pre-trip user margins buys calm reaction time without flooding your annunciator rail.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Alarm Triage &amp; Early-Warning Margins &rarr;</a></div></aside>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Noisy <code>USR-*</code> thresholds:</strong> If the same custom rule chatters on and off every afternoon, widen the margin slightly or move it to <code>ADV</code> so your <code>WARN</code> and <code>CRIT</code> counters remain trustworthy.</li>
-  <li><strong>Stale silenced rules:</strong> Check <code>Alerts Management...</code> periodically after maintenance outages to re-enable rules silenced temporarily during testing and delete one-off rules tied to completed break-ins.</li>
-  <li><strong>Repeating clusters in <code>Alarms History</code>:</strong> Three warnings on the same bearing, controller, or feeder within a week point toward a deeper physical defect waiting to become a forced outage.</li>
-  <li><strong>Overstuffed Watchlist:</strong> Pin 5 to 10 high-priority signals at a time; pinning forty sensors turns your Watchlist back into a miniature Sensors directory.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Noisy <code>USR-*</code> thresholds:</strong> If the same custom rule chatters on and off every afternoon, widen the margin slightly or move it to <code>ADV</code> so your <code>WARN</code> and <code>CRIT</code> counters remain trustworthy.</li><li><strong>Stale silenced rules:</strong> Check <code>Alerts Management...</code> periodically after maintenance outages to re-enable rules silenced temporarily during testing and delete one-off rules tied to completed break-ins.</li><li><strong>Repeating clusters in <code>Alarms History</code>:</strong> Frequent warnings on the same bearing, controller, or feeder within a week point toward a deeper physical defect waiting to become a forced outage.</li><li><strong>Overstuffed Watchlist:</strong> Pin a focused shortlist of high-priority signals at a time; pinning dozens turns your Watchlist back into a miniature Sensors directory.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

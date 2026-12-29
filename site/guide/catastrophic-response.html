@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Catastrophic Response &amp; ESD</span>
           </nav>
-          <span class="docs-kicker">Part IV: Emergency Response &bull; Chapter 15 of 15</span>
+          <span class="docs-kicker">Part IV: Emergency Response &bull; Chapter 16 of 16</span>
           <h1>Catastrophic Response: Plant-Wide and Unit Emergencies</h1>
           <p class="docs-lead">Knowing when to stop one turbine versus shutting down the entire power plant defines calm command presence. Learn how both emergency stops work, why EMERG-400 preserves auxiliary control power and enforces a 30-minute safety hold, and how to bring the plant back safely.</p>
         </header>
@@ -178,7 +178,7 @@
   <li><strong>Two-Step Confirmation Gate:</strong> Verify intent with <code>[PROCEED]</code> or back out cleanly with <code>[CANCEL]</code>.</li>
   <li><strong><code>EMERG-102</code> (BESS Set to Idle):</strong> Halts battery power transfer immediately and cancels any running ramp-in sequence so energy storage stops pushing current into a faulted bus.</li>
   <li><strong><code>EMERG-101</code> (Fleet Spin-Down / Park):</strong> Broadcasts Spin-Down / Park across every running turbine not already in LOTO, catastrophic failure, fire arrest, or E-STOP lockout.</li>
-  <li><strong><code>EMERG-103</code> (Switchyard Breaker Isolation):</strong> Waits until every rotor slows to a verified stop (<code>&le; 0.5 RPM</code>), then opens all main and collector feeder breakers <strong>except</strong> <code>GEN-001</code>, <code>UPS-001</code>, and <code>ATS-001</code>. Keeping those three auxiliary assets alive ensures SCADA telemetry, alarms, lighting, and breaker control power survive the shutdown.</li>
+  <li><strong><code>EMERG-103</code> (Switchyard Breaker Isolation):</strong> Waits until every rotor slows to a verified stop, then opens all main and collector feeder breakers <strong>except</strong> <code>GEN-001</code>, <code>UPS-001</code>, and <code>ATS-001</code>. Keeping those three auxiliary assets alive ensures SCADA telemetry, alarms, lighting, and breaker control power survive the shutdown.</li>
   <li><strong><code>EMERG-400</code> (Mandatory 30-Minute Safety Hold):</strong> Locks the plant out of restart for 30 mandatory minutes while emergency crews respond and initial safety checks occur.</li>
   <li><strong>Amber-Keyline <code>SYS ARM</code> Reset:</strong> Once the hold timer hits zero and required safety checks pass, the button transitions into an amber-keyline ready state allowing you to re-arm normal plant control.</li>
 </ol>
@@ -189,22 +189,14 @@
   <li><strong>Clear Every Active Hazard &amp; Verify LOTO:</strong> Confirm no active fires, downed lines, ongoing rescue climbs, or forgotten LOTO locks remain on target equipment.</li>
   <li><strong>Confirm 480 V Aux &amp; Reserves:</strong> Check <code>UPS-001</code> charge, <code>GEN-001</code> fuel level, and <code>ATS-001</code> transfer mode inside Switchyard &amp; Aux Power.</li>
   <li><strong>Restore Substation &amp; Healthy Feeders Sequentially:</strong> Close <code>SUB-001</code> once the utility grid is stable, then energize healthy MV collector feeders one branch at a time, watching for fresh relay trips.</li>
-  <li><strong>Restore BESS &amp; Stagger Turbine Starts:</strong> Return <code>BES-001</code> to <code>AUTO_PLANT_BALANCE</code> (or <code>IDLE</code> if still inspecting racks), and restart healthy turbines in small staggered groups so inrush current, auxiliary loads, and grid ramp-rate limits stay smooth.</li>
+  <li><strong>Restore BESS &amp; Stagger Turbine Starts:</strong> Return <code>BES-001</code> to <code>Auto</code> (or <code>Standby Idle</code> if still inspecting racks), and restart healthy turbines in small staggered groups so inrush current, auxiliary loads, and grid ramp-rate limits stay smooth.</li>
 </ol>
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-top-control-bar.webp" data-lightbox-title="Permanent Plant Status Bar" data-lightbox-caption="Monitor permanent plant-wide posture, wind conditions, and automatic 1X speed drop during emergencies."><img src="../assets/images/ui-top-control-bar.webp" alt="Top control and status bar where console speed drops to 1X during Warning and Critical emergencies." loading="lazy"></button><figcaption><strong>Permanent Plant Status Bar (Click to Zoom):</strong> Expect automatic <code>1X</code> speed lock on Critical alarms so emergency shutdown phases stay clearly observable.</figcaption></figure>
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="Plant-Wide Crisis Escalation" data-lightbox-caption="Multi-unit thermal, wildfire, or electrical cascades illustrate when transitioning from unit triage to EMERG-400 protects the plant."><img src="../assets/images/crisis-california-alarms.webp" alt="Severe multi-alarm California crisis scenario requiring calm triage and emergency shutdown readiness." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Escalation Trigger:</strong> Reserve <code>EMERG-400</code> for uncontained plant-wide safety, wildfire, or substation hazards that localized Unit E-STOPs cannot contain.</figcaption></figure>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Active unit lockouts after E-STOP:</strong> An E-STOPped turbine stays out of service until its underlying hazard clears and lockout resets cleanly. Do not assume clearing alarms automatically restarts it.</li>
-  <li><strong>30-minute hold timer &amp; safety clearance:</strong> While waiting through an <code>EMERG-400</code> hold, use the pause wisely to review <code>Alarms History</code>, verify 911/USCG status, and plan which feeders stay isolated during recovery.</li>
-  <li><strong>Preserved auxiliary reserves:</strong> Verify <code>GEN-001</code> fuel and <code>UPS-001</code> battery health throughout long shutdown holds so breaker control power stays ready for restart.</li>
-  <li><strong>Post-reset ramp-rate discipline:</strong> Bring healthy capacity back smoothly in waves rather than all at once, confirming MW flow and temperatures settle normally before stepping console speed back up.</li>
-</ul>
-
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated live capture showing the active <code>EMERG-400</code> 30-minute hold banner alongside the amber-keyline <code>SYS ARM</code> ready button is tracked in our future app-capture queue.</p></div>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Active unit lockouts after E-STOP:</strong> An E-STOPped turbine stays out of service until its underlying hazard clears and lockout resets cleanly. Do not assume clearing alarms automatically restarts it.</li><li><strong>30-minute hold timer &amp; safety clearance:</strong> While waiting through an <code>EMERG-400</code> hold, use the pause wisely to review <code>Alarms History</code>, verify 911/USCG status, and plan which feeders stay isolated during recovery.</li><li><strong>Preserved auxiliary reserves:</strong> Verify <code>GEN-001</code> fuel and <code>UPS-001</code> battery health throughout long shutdown holds so breaker control power stays ready for restart.</li><li><strong>Post-reset ramp-rate discipline:</strong> Bring healthy capacity back smoothly in waves rather than all at once, confirming MW flow and temperatures settle normally before stepping console speed back up.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

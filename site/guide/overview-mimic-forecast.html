@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Overview, Mimic &amp; Forecast</span>
           </nav>
-          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 04 of 15</span>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 04 of 16</span>
           <h1>Understanding the Overview, Mimic, and Market Forecast</h1>
           <p class="docs-lead">The center viewport gives you three distinct lenses on the exact same live plant: physical wind flow across the terrain, electrical flow through breakers and feeders, and the 24-hour economic forecast ahead of you.</p>
         </header>
@@ -191,22 +191,23 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/offshore-virginia-array.webp" data-lightbox-title="Offshore Array Overview" data-lightbox-caption="Offshore maps share identical 4-tier OT/SCADA topology with maritime array layout and substation platform."><img src="../assets/images/offshore-virginia-array.webp" alt="Virginia Atlantic Offshore Wind Array displayed inside WindPark Site Overview." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Offshore Parity:</strong> Identical wake cones, feeder logic, and forecast rules apply across onshore and offshore plants.</figcaption></figure>
 </div>
 
-<h2 id="shift-check">What Operators Need to Do Every Shift Cycle</h2>
+<h2 id="shift-check">What Operators Need to Do During...</h2>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Wakes, Terrain &amp; Why Prices Go Negative</strong><p>See illustrated diagrams explaining why upstream wind turbines shadow downwind neighbors (5% to 20%+ loss) and how overnight wind surpluses push wholesale spot prices below $0/MWh.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/wakes-and-siting.html">Core Concept 02: Wakes, Terrain &amp; Siting &rarr;</a><a class="guide-concept-link" href="../concepts/grid-markets-curtailment.html">Core Concept 06: Grid Markets &amp; Negative Pricing &rarr;</a></div></aside>
-<ol>
-  <li>Open <code>Site Overview</code> and note prevailing wind direction, any heavy wake corridors, and turbines displaying parked, fault, or LOTO badges.</li>
-  <li>Switch to <code>Plant &amp; Grid Mimic</code> and confirm every healthy collector feeder, the main substation transformer, and the POI breaker carry expected MW flow with no unintended open segments.</li>
-  <li>Review <code>Grid Market &amp; Forecast</code> for the next 12 to 24 hours: mark wind lulls for scheduled CMMS repairs, identify negative-LMP windows requiring BESS headroom or feathering, and note storm peaks that restrict outdoor crew work.</li>
-</ol>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Wakes, Terrain &amp; Why Prices Go Negative</strong><p>See illustrated diagrams explaining why upstream wind turbines shadow downwind neighbors and how overnight wind surpluses push wholesale spot prices below $0/MWh.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/wakes-and-siting.html">Core Concept 02: Wakes, Terrain &amp; Siting &rarr;</a><a class="guide-concept-link" href="../concepts/grid-markets-curtailment.html">Core Concept 06: Grid Markets &amp; Negative Pricing &rarr;</a></div></aside>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Operating Situation</th><th>Primary Lens</th><th>Recommended Operator Steps</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Routine Shift Handover</strong></td><td class="mono-cell">All 3 Views</td><td>Scan <code>Site Overview</code> for wind angle and parked/LOTO units, confirm expected MW continuity across all feeders on <code>Plant &amp; Grid Mimic</code>, and mark the next 24-hour lull, peak, and weather windows on <code>Grid Market &amp; Forecast</code>.</td></tr>
+      <tr><td><strong>Sudden Wind-Direction Shift</strong></td><td class="mono-cell">Site Overview</td><td>Enable <code>Wake Cones &rarr; All Turbines</code> to spot newly stacked rows losing downwind output, and inspect any leading-edge unit running aggressively (for example, Over-Boost) that may be shadowing neighbors heavily.</td></tr>
+      <tr><td><strong>Approaching Negative-LMP Window</strong></td><td class="mono-cell">Market Forecast</td><td>Discharge BESS during the preceding positive hours to free charging headroom, switch to <code>Manual Charge</code> as spot pricing dips negative, and feather surplus uncontracted units once storage nears full.</td></tr>
+      <tr><td><strong>Unplanned Feeder or Substation Outage</strong></td><td class="mono-cell">Plant Mimic</td><td>Look immediately at breaker symbols to verify whether an entire collector feeder tripped open. Isolate downstream faults cleanly, check healthy sibling feeders stay exporting, and cross-check live energization before LOTO.</td></tr>
+      <tr><td><strong>Incoming High-Wind Front</strong></td><td class="mono-cell">Overview + Forecast</td><td>Confirm no crane lifts or tower climbs sit inside the storm window, review crew fatigue ahead of post-storm inspections, verify BESS/diesel backup readiness, and consider shifting fleet posture to Conservative or Storm Safe.</td></tr>
+    </tbody>
+  </table>
+</div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Unusual zero-MW branches on the mimic:</strong> If an entire row of healthy turbines shows zero output while wind is strong, glance straight at the mimic to check whether one shared MV collector feeder breaker tripped open.</li>
-  <li><strong>Wind shifts aligning turbine rows:</strong> Changing wind direction can suddenly stack wake shadows down a tight column, dropping plant output even when average wind speed looks steady.</li>
-  <li><strong>BESS sitting at 100% SoC heading into a negative-LMP night:</strong> A full battery cannot absorb surplus overnight wind, forcing unnecessary economic curtailment or losses.</li>
-  <li><strong>Maintenance windows colliding with peak prices:</strong> Check the 24-hour price curve before approving discretionary offline work orders so you do not trade peak evening revenue for a routine job that could have waited six hours.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Unusual zero-MW branches on the mimic:</strong> If an entire row of healthy turbines shows zero output while wind is strong, glance straight at the mimic to check whether one shared MV collector feeder breaker tripped open.</li><li><strong>Wind shifts aligning turbine rows:</strong> Changing wind direction can suddenly stack wake shadows down a tight column, dropping plant output even when average wind speed looks steady.</li><li><strong>Full BESS heading into a negative-LMP night:</strong> A full battery cannot absorb surplus overnight wind, forcing unnecessary economic curtailment or losses.</li><li><strong>Maintenance windows colliding with peak prices:</strong> Check the 24-hour price curve before approving discretionary offline work orders so you do not trade peak evening revenue for a routine job that could have waited.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

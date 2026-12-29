@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Main Screen Overview | WindPark Guide</title>
-  <meta name="description" content="New-operator walkthrough of WindPark's 5-zone SCADA layout, how panels interact, auto-1X alarm protection, shortcuts, dual themes, and pop-outs.">
+  <meta name="description" content="Walkthrough of WindPark's 5-zone SCADA layout, cross-panel navigation, live UI button lifecycle states, IEC 60073 lamps, and core console iconography.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/main-screen.html">
   <meta property="og:title" content="Main Screen Overview | WindPark Guide">
-  <meta property="og:description" content="New-operator walkthrough of WindPark's 5-zone SCADA layout, how panels interact, auto-1X alarm protection, shortcuts, dual themes, and pop-outs.">
+  <meta property="og:description" content="Walkthrough of WindPark's 5-zone SCADA layout, cross-panel navigation, live UI button lifecycle states, IEC 60073 lamps, and core console iconography.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Main Screen Overview | WindPark Guide">
-  <meta name="twitter:description" content="New-operator walkthrough of WindPark's 5-zone SCADA layout, how panels interact, auto-1X alarm protection, shortcuts, dual themes, and pop-outs.">
+  <meta name="twitter:description" content="Walkthrough of WindPark's 5-zone SCADA layout, cross-panel navigation, live UI button lifecycle states, IEC 60073 lamps, and core console iconography.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,9 +149,9 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Main Screen Overview</span>
           </nav>
-          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 02 of 15</span>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 02 of 16</span>
           <h1>Main Screen Overview</h1>
-          <p class="docs-lead">Real industrial control rooms never hide alarms behind nested tabs. Learn why WindPark locks its workspace into five permanent zones, how clicking in one zone updates another, and which shortcuts keep you ahead of fast-moving shifts.</p>
+          <p class="docs-lead">Real industrial control rooms never hide alarms behind nested tabs. Learn why WindPark locks its workspace into five permanent zones, how clicking in one zone updates another, and how to read button animations and status lamps at a glance.</p>
         </header>
         <article class="guide-article">
 
@@ -164,7 +164,7 @@
   <table class="spec-table">
     <thead><tr><th>Zone</th><th>Primary Role</th><th>What New Operators Should Notice</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">Menu Bar (Row 0)</td><td>8-item Win32 bar (<code>File</code>, <code>View</code>, <code>Plant</code>, <code>Operations</code>, <code>Turbines</code>, <code>Systems</code>, <code>Alarms</code>, <code>Help</code>).</td><td>Gives direct keyboard-accessible reach to every console window, theme toggle, wake-cone mode, pop-out wallboard, and all five BESS PCS modes without digging through right-rail cards.</td></tr>
+      <tr><td class="mono-cell">Menu Bar (Row 0)</td><td>8-item top menu (<code>File</code>, <code>View</code>, <code>Plant</code>, <code>Operations</code>, <code>Turbines</code>, <code>Systems</code>, <code>Alarms</code>, <code>Help</code>).</td><td>Gives direct keyboard-accessible reach to every console window, wake-cone mode, secondary display view, and all five BESS PCS modes without digging through right-rail cards.</td></tr>
       <tr><td class="mono-cell">Top Control Bar</td><td>Simulation speed (<code>1X</code>, <code>10X</code>, <code>50X</code>, <code>100X</code>), pause, live site wind telemetry, and permanent plant-wide status bar.</td><td>Acts as your situational guardrail. Whenever a <strong>Warning or Critical</strong> alarm fires while running fast, time automatically drops back to <code>1X</code> so a cascading event cannot race past you.</td></tr>
       <tr><td class="mono-cell">Left Alarms Rail</td><td>Severity-coded annunciator with live counter filters, unread/read styling, inline inspector drawer, <code>ACK ALL</code>, horn silence, and pop-out notes.</td><td>Never disappears while you switch center or bottom tabs. Clicking an alarm opens details and marks it seen without clearing the physical fault underneath.</td></tr>
       <tr><td class="mono-cell">Center + Bottom Tabs</td><td>Top viewport switches between <code>Site Overview</code>, <code>Plant &amp; Grid Mimic</code>, and <code>Grid Market &amp; Forecast</code>. Bottom strip holds 7 operational tables.</td><td>Pairs macro awareness above with unit-by-unit precision below, including <code>Turbine Matrix</code>, <code>Sensors</code>, <code>Watchlist</code>, <code>Operational Log</code>, <code>Work Orders</code>, <code>Inspections</code>, and <code>Alarms History</code>.</td></tr>
@@ -178,7 +178,7 @@
 <p>Rather than hunting through dropdown menus to locate the same equipment in three different windows, use the console's built-in cross-linking to move straight from symptom to action:</p>
 <ul>
   <li><strong>Selection Flows Left-to-Right:</strong> Clicking a turbine marker on <code>Site Overview</code> or a row in <code>Turbine Matrix</code> automatically updates the <strong>Selected Turbine Summary Card</strong> on the right rail with that unit's live state, output, interlocks, and quick <strong>View Details</strong> button. Pressing <code>Ctrl+D</code> afterwards pre-targets the CMMS Dispatch console when appropriate.</li>
-  <li><strong>KPI Tiles Jump straight to History:</strong> Clicking <code>GEN</code>, <code>DEMAND</code>, the <code>Live Power Balance</code> bar, or <code>Market Price</code> on the right rail opens the unified <code>PlantDashboardsWindow</code> directly on the matching trend tab. Clicking <code>Cash Balance</code> jumps straight into the <code>FinancialReportWindow</code> Ledger and Lost-MWh breakdown.</li>
+  <li><strong>KPI Tiles Jump Straight to History:</strong> Clicking <code>GEN</code>, <code>DEMAND</code>, the <code>Live Power Balance</code> bar, or <code>Market Price</code> on the right rail opens the unified <strong>Plant Dashboards</strong> console directly on the matching trend tab. Clicking <code>Cash Balance</code> jumps straight into the <strong>Financial Ledger</strong> and Lost-MWh breakdown.</li>
   <li><strong>Double-Click Universal Drill-Down:</strong> Anytime you see a tabular row in <code>Turbine Matrix</code>, <code>Sensors</code>, <code>Watchlist</code>, <code>Work Orders</code>, <code>Alerts Management</code>, or <code>Financial Ledger</code>, double-clicking opens that item's full diagnostic window immediately.</li>
   <li><strong>Alarms Track Upstream Ownership:</strong> Clicking any alarm card highlights its triggering details inside the inspector pane, letting you navigate directly to the affected asset, parent Tier-3 controller, or exact Tier-4 sensor.</li>
 </ul>
@@ -189,40 +189,29 @@
 
 <figure class="guide-figure" style="max-width:460px;"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-right-rail-operations.webp" data-lightbox-title="Right Operations Rail" data-lightbox-caption="Houses Plant-Wide Operations KPIs, Live Power Balance, Selected Turbine Summary, Switchyard/BESS launchers, and Dispatch/911."><img src="../assets/images/ui-right-rail-operations.webp" alt="Cropped right operations rail with Plant-Wide Operations KPIs, turbine card, BESS/switchyard, and dispatch buttons." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Right Operations Rail:</strong> Live economic summary at top, selected turbine in the middle, and electrical/emergency launchers anchored below.</figcaption></figure>
 
-<h2 id="keyboard-shortcuts">Keyboard Shortcuts &amp; Shift Flow</h2>
-<p>Every shortcut works from both the main console and open non-modal operational dialogs, except when your cursor is actively typing inside a text box. Building muscle memory for the first five shortcuts dramatically reduces stress during heavy weather or multi-alarm triage.</p>
+<h2 id="ui-controls-iconography">UI Concepts, Button States &amp; Indicator Iconography</h2>
+<p>WindPark uses calm neutral slate panels across healthy equipment so genuine color always means something urgent or selected. Whenever you press an operational button, <strong>motion lives strictly on the clicked button</strong> until the plant verifies the change took effect, preventing guesswork without cluttering surrounding banners or cards.</p>
+<p>Click the sample controls below to preview WindPark's real button transitions, animations, and IEC 60073 four-color indicator faceplate firsthand:</p>
+
+<div class="scada-widget" data-widget="ui-controls-gallery"></div>
+
+<h3 id="console-iconography">Core Console Iconography Reference</h3>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Shortcut</th><th>Action</th><th>When to Reach for It</th></tr></thead>
+    <thead><tr><th>Visual Cue</th><th>Where It Appears</th><th>Operational Meaning</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">Spacebar</td><td>Pause / Resume simulation</td><td>Works immediately even after clicking buttons, dropdowns, or checkboxes. Pause whenever three events hit at once so you can read carefully and plan your sequence.</td></tr>
-      <tr><td class="mono-cell">1 / 2 / 3 / 4</td><td>Set speed: 1X / 10X / 50X / 100X</td><td>Use <code>10X</code> or <code>50X</code> during steady overnight wind or multi-day construction waits; stay at <code>1X</code> while executing switching, LOTO, or emergency recovery.</td></tr>
-      <tr><td class="mono-cell">Ctrl + D</td><td>Open Dispatch &amp; Ticketing</td><td>Fastest way to assign repair crews or scheduled inspections after identifying a failing component.</td></tr>
-      <tr><td class="mono-cell">Ctrl + S</td><td>Save career slot immediately</td><td>Hit before big CapEx commitments, risky outage windows, or stepping away from the keyboard.</td></tr>
-      <tr><td class="mono-cell">F9</td><td>Silence active alarm horn</td><td>Stops the audible horn while you triage without hiding or acknowledging active alarms. New incoming alarms sound the horn again automatically.</td></tr>
-      <tr><td class="mono-cell">Ctrl + M</td><td>Mute / restore alarm audio</td><td>Master toggle for managing loud cascading incidents while reviewing diagnostics calmly.</td></tr>
-      <tr><td class="mono-cell">F1</td><td>Open Operator Handbook</td><td>Opens the in-game quick reference and offline diagnostic bundle exporter from anywhere in the console.</td></tr>
-      <tr><td class="mono-cell">Esc</td><td>Close active dialog</td><td>Clears pop-up windows rapidly when returning to the main console, and skips the startup console hydration sequence.</td></tr>
+      <tr><td class="mono-cell">Wake Cone Wedge</td><td>Site Overview</td><td>Lower-speed, turbulent airflow trailing downwind behind an operating rotor.</td></tr>
+      <tr><td class="mono-cell">Open / Closed Breaker</td><td>Plant &amp; Grid Mimic, Switchyard</td><td>De-energized open gap isolates downstream buses; closed energized symbol carries live MW flow.</td></tr>
+      <tr><td class="mono-cell">MW Flow Arrows / Pips</td><td>Plant &amp; Grid Mimic, Switchyard</td><td>Live direction of energy flow between turbines, BESS (charge vs. discharge), and the utility grid.</td></tr>
+      <tr><td class="mono-cell">Inverted Slate LOTO Tag</td><td>Turbine Detail, Switchyard, Alarms</td><td>Active physical/logical Lock-Out / Tag-Out isolation holding equipment out of service for crew safety.</td></tr>
+      <tr><td class="mono-cell">3px Red Keyline &rarr; Crimson</td><td>E-STOP / Plant ESD Buttons</td><td>Muted red at rest to avoid glare; turns solid crimson on hover to confirm high-impact emergency intent.</td></tr>
+      <tr><td class="mono-cell">3px Amber Keyline</td><td><code>SYS ARM</code> Reset</td><td>Signals emergency shutdown system is tripped and awaiting authorized re-arm after safety checks clear.</td></tr>
+      <tr><td class="mono-cell">Bold vs. Dimmed Alarm Row</td><td>Alarms Rail</td><td>Bold bright row marks an unread condition; clicking dims it to track inspection progress without clearing the fault.</td></tr>
     </tbody>
   </table>
 </div>
 
-<h2 id="themes-popouts">Dual Themes &amp; Multi-Monitor Pop-Outs</h2>
-<p>Real control rooms adapt to lighting shifts. Toggle between <strong>Graphite Dark</strong> (low-glare night shift) and <strong>WinCC Light</strong> (bright daytime desk) anytime under <code>View &rarr; Theme</code>. Semantic fault colors remain carefully calibrated in both themes, and the alarm annunciator faceplate stays dark-neutral so critical alerts always stand out with identical visual weight.</p>
-<p>If you play on two monitors or an ultrawide display, open <code>View &rarr; Pop-Outs</code> to detach live synchronized windows onto secondary screen space:</p>
-<ul>
-  <li><strong>2D Site Layout...:</strong> Keeps wind vectors, wake cones, and unit positions continuously visible while your main monitor stays in diagnostic tables.</li>
-  <li><strong>Plant &amp; Grid Mimic Wallboard...:</strong> Turns a spare screen into an authentic overhead substation mimic showing live breaker states and MW conservation across feeders, BESS, and POI.</li>
-  <li><strong>Switchyard One-Line...:</strong> Dedicated electrical switching view especially valuable during feeder isolation, grid blackouts, and black-start restoration.</li>
-</ul>
-
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Check your speed indicator after every alarm.</strong> Once a Warning or Critical alarm forces speed down to <code>1X</code>, it stays at <code>1X</code> until you intentionally step it back up. That prevents you from accidentally resuming at <code>100X</code> with an unresolved thermal trip.</li>
-  <li><strong>Read the footer confirmation line after every command.</strong> Remote SCADA buttons queue real actions that can take time or fail an interlock. Watching the footer confirms whether your command succeeded or reported a block.</li>
-  <li><strong>Keep <code>Ctrl+M</code> in mind.</strong> If you mute master alarm audio during a noisy incident, remember to restore it once the plant stabilizes so new overnight alerts still catch your ear.</li>
-  <li><strong>Watch for hidden active pop-outs.</strong> Secondary dialogs remember their size and keep updating live. Arrange them purposefully during calm shifts so you are never scrambling for space during a crisis.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Check your speed indicator after every alarm.</strong> Once a Warning or Critical alarm forces speed down to <code>1X</code>, it stays at <code>1X</code> until you intentionally step it back up (press <code>Spacebar</code> anytime to pause and assess calmly).</li><li><strong>Read the footer confirmation line after every command.</strong> Remote SCADA buttons queue real actions that can take time or hit a safety interlock. Watching the footer confirms whether your command succeeded or reported a block.</li><li><strong>Look for amber-outline rejections.</strong> A brief dim-amber outline on a clicked button means an interlock prevented execution; check active LOTO, breaker control power, or E-STOP status before retrying.</li><li><strong>Watch for persistent dimmed-red lockouts.</strong> Emergency stop controls never turn grey when locked; dimmed red indicates an active lockout that requires inspection and <code>SYS ARM</code> reset.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -272,5 +261,6 @@
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/guide-widgets.js" defer></script>
 </body>
 </html>

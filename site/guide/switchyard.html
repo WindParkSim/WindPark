@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>The Switchyard</span>
           </nav>
-          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 12 of 15</span>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 13 of 16</span>
           <h1>The Switchyard</h1>
           <p class="docs-lead">Your switchyard is the electrical heart of the plant. It gathers power from every turbine row, delivers exports onto the 138 kV transmission grid, and protects the 480 V auxiliary bus that keeps breakers controllable when the outside grid goes dark.</p>
         </header>
@@ -177,7 +177,7 @@
 <p>When a regional transmission outage drops the entire plant dark, resist the impulse to slam every breaker shut the second the utility grid flickers back on. Execute a calm, disciplined restoration order:</p>
 <ol>
   <li><strong>Confirm Fault Clearance First:</strong> Verify zero active substation fires, unresolved ground faults, or personnel LOTO tags sit on any bus you plan to energize.</li>
-  <li><strong>Verify 480 V Station Aux Power:</strong> Confirm <code>ATS-001</code> is feeding relays, SCADA comms, lighting, and breaker control power through <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> (<code>ISLANDED_BLACK_START</code>).</li>
+  <li><strong>Verify 480 V Station Aux Power:</strong> Confirm <code>ATS-001</code> is feeding relays, SCADA comms, lighting, and breaker control power through <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> (<strong>Islanded Black-Start</strong>).</li>
   <li><strong>Re-Close Substation &amp; Healthy Feeders One Branch at a Time:</strong> Once the 138 kV grid stabilizes, restore <code>SUB-001</code>, then close healthy MV collector feeders sequentially while watching for unexpected trip indications.</li>
   <li><strong>Staggered Turbine Return:</strong> Return turbines online in small groups instead of all at once to avoid inrush spikes, tripping aux buses, or violating grid ramp-rate limits.</li>
 </ol>
@@ -187,15 +187,7 @@
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Grid Mimic" data-lightbox-caption="Cross-check breaker changes live on the mimic wallboard to verify downstream de-energization before applying LOTO."><img src="../assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Grid Mimic illustrating collector feeders connected through the substation to the consumer grid." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Cross-Check Habit:</strong> Always verify breaker status visually on the live mimic before applying electrical LOTO locks.</figcaption></figure>
 </div>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong><code>GEN-001</code> fuel burn during prolonged blackouts:</strong> An extended grid outage running backup diesel depletes fuel reserves steadily. Switch to <code>BES-001</code> Islanded Black-Start when battery SoC allows, or schedule fuel replenishment early.</li>
-  <li><strong><code>UPS-001</code> discharge rate:</strong> Running <code>ATS-001</code> on <code>Manual: UPS</code> buys instant clean power, yet it is a finite bridge, not a long-term generator. Return to <code>AUTO</code> or utility feed once stable.</li>
-  <li><strong>Winter auxiliary load spikes:</strong> Turning on fleet-wide blade heaters across dozens of turbines in sub-freezing weather raises 480 V aux demand significantly. Watch aux bus health carefully during ice storms.</li>
-  <li><strong>Unintended feeder trips stranding healthy output:</strong> If several turbines go dark together with zero unit faults, inspect their shared <code>FDR-00X</code> breaker inside Switchyard before digging into individual nacelles.</li>
-</ul>
-
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated close-up screenshot of the detached <code>SwitchyardOneLinePopoutWindow</code> is tracked in our future app-capture queue.</p></div>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong><code>GEN-001</code> fuel burn during prolonged blackouts:</strong> An extended grid outage running backup diesel depletes fuel reserves steadily. Switch to <strong>Islanded Black-Start</strong> when battery SoC allows, or schedule fuel replenishment early.</li><li><strong><code>UPS-001</code> discharge rate:</strong> Running <code>ATS-001</code> on <code>Manual: UPS</code> buys instant clean power, yet it is a finite bridge, not a long-term generator. Return to <code>AUTO</code> or utility feed once stable.</li><li><strong>Winter auxiliary load spikes:</strong> Turning on fleet-wide blade heaters across dozens of turbines in sub-freezing weather raises 480 V aux demand significantly. Watch aux bus health carefully during ice storms.</li><li><strong>Unintended feeder trips stranding healthy output:</strong> If several turbines go dark together with zero unit faults, inspect their shared <code>FDR-00X</code> breaker inside Switchyard before digging into individual nacelles.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

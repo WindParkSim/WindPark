@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Turbine Management | WindPark Guide</title>
-  <meta name="description" content="New-operator guide to TurbineDetailWindow, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
+  <meta name="description" content="New-operator guide to Turbine Details, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/turbines.html">
   <meta property="og:title" content="Turbine Management | WindPark Guide">
-  <meta property="og:description" content="New-operator guide to TurbineDetailWindow, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
+  <meta property="og:description" content="New-operator guide to Turbine Details, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Turbine Management | WindPark Guide">
-  <meta name="twitter:description" content="New-operator guide to TurbineDetailWindow, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
+  <meta name="twitter:description" content="New-operator guide to Turbine Details, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -92,8 +92,8 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,14 +149,14 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Turbine Management</span>
           </nav>
-          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 08 of 15</span>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 08 of 16</span>
           <h1>Turbine Management</h1>
           <p class="docs-lead">Each wind turbine is a coordinated mechanical, aerodynamic, and electrical machine balancing maximum output against structural life. Learn how unit controls work, when to stop gently versus urgently, and how fleet-wide policies ripple into wakes, noise, and auxiliary power.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="unit-console">Inside the Turbine Detail Console</h2>
-<p>Open any turbine by double-clicking its row in <code>Turbine Matrix</code>, clicking its map marker, or pressing <strong>View Details</strong> on the right-rail summary card. Inside <code>TurbineDetailWindow</code>, the left side displays a static 2D orthographic engineering mimic paired with live status gauges and position dials showing blade pitch angle, yaw heading, down-tower cable-twist turns, rotor RPM, and active megawatts. The right side organizes deep diagnostics across 9 dedicated tabs covering drivetrain and bearings, cooling loops, controllers, retrofits, electrical status, and unit event logs.</p>
+<p>Open any turbine by double-clicking its row in <code>Turbine Matrix</code>, clicking its map marker, or pressing <strong>Unit Details...</strong> on the right-rail summary card. Inside the <strong>Turbine Details</strong> console, the left side displays a static 2D orthographic engineering mimic paired with live status gauges and position dials showing blade pitch angle, yaw heading, down-tower cable-twist turns, rotor RPM, and active megawatts. The right side organizes deep diagnostics across 9 dedicated tabs covering switching, drivetrain and bearings, cooling loops, controllers, maintenance, and unit event logs.</p>
 <p>Think of a turbine as juggling three tightly linked systems at once: <strong>aerodynamics</strong> (capturing lift from wind while keeping blade loading safe), <strong>steering</strong> (keeping the nacelle pointed squarely into the wind without twisting internal cables too far), and <strong>thermal/mechanical health</strong> (moving heat out of the gearbox, generator stator, and converter while keeping bearing wear manageable).</p>
 
 <div class="guide-svg-frame">
@@ -234,13 +234,7 @@
   <li><strong>Smoke Recirculation, Wildlife &amp; Shadow Flicker:</strong> Toggle intake recirculation during regional wildfires, enforce ice-throw exclusion rules during freezing events, activate nocturnal bat smart curtailment, and schedule shadow-flicker pauses to stay compliant with environmental permits and community trust.</li>
 </ul>
 
-<h2 id="watchpoints">What to Keep an Eye On</h2>
-<ul>
-  <li><strong>Cable twist approaching automatic untwist:</strong> High twist counts mean a unit may briefly drop offline for unwinding; avoid mistaking a healthy untwist pause for a mechanical failure.</li>
-  <li><strong>Thermal drift relative to ambient wind:</strong> A gearbox or stator rising steadily faster than neighboring towers under the same load signals cooling-loop degradation or bearing wear early.</li>
-  <li><strong>Overdue 6-month yaw inspections:</strong> Let them lapse and yaw drag climbs quietly, costing megawatts from misaligned wind tracking and inviting motor/brake faults.</li>
-  <li><strong>Forgotten Manual Feather (88°) overrides:</strong> After an overnight negative-LMP dip clears, check <code>Turbine Matrix</code> or Fleet Policies to ensure units you feathered manually return to Auto Pitch so you do not miss morning peak revenue.</li>
-</ul>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Cable twist approaching automatic untwist:</strong> High twist counts mean a unit may briefly drop offline for unwinding; avoid mistaking a healthy untwist pause for a mechanical failure.</li><li><strong>Thermal drift relative to ambient wind:</strong> A gearbox or stator rising steadily faster than neighboring towers under the same load signals cooling-loop degradation or bearing wear early.</li><li><strong>Overdue yaw brake inspections:</strong> Let them lapse and yaw drag climbs quietly, costing megawatts from misaligned wind tracking and inviting motor or brake faults.</li><li><strong>Forgotten Manual Feather (88°) overrides:</strong> After an overnight negative-LMP dip clears, check <code>Turbine Matrix</code> or Fleet Policies to ensure units you feathered manually return to Auto Pitch so you do not miss morning peak revenue.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
