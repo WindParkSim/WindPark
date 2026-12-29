@@ -94,6 +94,21 @@
       ],
       "description": "Canonical 4-tier turbine safety, hardware-fault, soft/overridable-trip, and operational hold bitmask flags unified on lockoutReasons (BL-135 Wave 3B)."
     },
+    "CoolingLoopKind": {
+      "type": "string",
+      "enum": ["GEARBOX_OIL", "GENERATOR", "CONVERTER_GLYCOL"],
+      "description": "Capability-gated turbine cooling loop identifier (BL-137)."
+    },
+    "CoolingLoopMode": {
+      "type": "string",
+      "enum": ["AUTO", "MANUAL_BOOST"],
+      "description": "Thermostatic AUTO or forced high-speed MANUAL_BOOST supervisory cooling mode (BL-137)."
+    },
+    "CoolingPumpSelection": {
+      "type": "string",
+      "enum": ["PRIMARY", "STANDBY"],
+      "description": "Active circulation pump selection on dual-pump oil/glycol loops (BL-137)."
+    },
     "SubsystemHealth": {
       "type": "object",
       "additionalProperties": false,
@@ -358,6 +373,20 @@
           "type": "boolean",
           "description": "True when the nacelle intake damper actuator is jammed (HVAC-402), preventing mode switching until serviced (BL-064)."
         },
+        "gearboxCoolingMode": { "$ref": "#/$defs/CoolingLoopMode" },
+        "gearboxActivePump": { "$ref": "#/$defs/CoolingPumpSelection" },
+        "gearboxPrimaryPumpFaulted": { "type": "boolean" },
+        "gearboxFanFaulted": { "type": "boolean" },
+        "generatorCoolingMode": { "$ref": "#/$defs/CoolingLoopMode" },
+        "generatorFanFaulted": { "type": "boolean" },
+        "converterCoolingMode": { "$ref": "#/$defs/CoolingLoopMode" },
+        "converterActivePump": { "$ref": "#/$defs/CoolingPumpSelection" },
+        "converterPrimaryPumpFaulted": { "type": "boolean" },
+        "converterCoolantLowFault": { "type": "boolean" },
+        "coolingBoostDrawMw": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Live parasitic electrical draw in MW from MANUAL_BOOST cooling loops (BL-137; 0 on passive free-flow CoolerTops)."
+        },
         "intakeFilterFoulingPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "thermalDerateActive": { "type": "boolean" },
         "lastLpsCheckDay": { "type": "integer", "minimum": 0 },
@@ -457,7 +486,9 @@
                     "oilLevelPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
                     "oilDebrisIndex": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
                     "lubeFilterDeltaPBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-                    "cmsVibrationMmS": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+                    "cmsVibrationMmS": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                    "gearboxOilCoolerFlowPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                    "gearboxCoolerFanRunning": { "type": "boolean" }
                   }
                 }
               ],
@@ -529,6 +560,8 @@
                 "health": { "$ref": "#/$defs/SubsystemHealth" },
                 "converterTempC": { "type": "number" },
                 "converterCoolantTempC": { "type": "number" },
+                "converterGlycolPressureBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "converterPumpRunning": { "type": "boolean" },
                 "dcLinkVoltageV": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
                 "gridSyncDeltaHz": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
                 "powerFactor": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
@@ -546,7 +579,8 @@
                 "heatersActive": { "type": "boolean" },
                 "lpsIntact": { "type": "boolean" },
                 "lightningStrikeCount": { "type": "integer", "minimum": 0 },
-                "nacelleMoistureAlert": { "type": "boolean" }
+                "nacelleMoistureAlert": { "type": "boolean" },
+                "coolerTopDeltaTC": { "type": "number" }
               }
             }
           }

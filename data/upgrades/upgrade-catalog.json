@@ -627,7 +627,7 @@
       "category": "TURBINE_RETROFIT",
       "sysTab": "TURBINES",
       "subGroup": "Turbine OEM Retrofits",
-      "name": "High-Temp Nacelle Cooling Loop Upgrade",
+      "name": "High-Temp Extended CoolerTop / Cooling Upgrade",
       "offshoreName": null,
       "scope": "PER-TURBINE",
       "scopeKind": "TURBINE_RETROFIT",
@@ -649,13 +649,13 @@
       "hourlyOverheadUsd": 0.0,
       "dailyRevenueUsd": 0.0,
       "phases": [
-        "High-Temp Nacelle Cooling Loop Upgrade"
+        "High-Temp Extended CoolerTop / Cooling Upgrade"
       ],
-      "effect": "Raises ambient high-temperature derate threshold by +5 C and reduces steady-state generator stator and converter telemetry temperatures by -4 C.",
+      "effect": "Installs an Extended CoolerTop roof radiator on the 7 verified CoolerTop models (or upgraded internal high-temp heat exchangers on non-CoolerTop models), raising ambient derate threshold by +5 C, heat rejection by +35%, and cutting steady-state stator/converter temperatures by -4 C.",
       "perks": [
         "+5 C ambient high-temperature derate threshold",
-        "-4 C generator stator & power converter telemetry temp",
-        "Extends continuous full-load output during hot afternoons"
+        "+35% CoolerTop radiator heat rejection on verified CoolerTop models",
+        "-4 C generator stator & power converter telemetry temp"
       ]
     },
     {

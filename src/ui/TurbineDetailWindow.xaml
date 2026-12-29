@@ -794,28 +794,115 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- TEMPORARY HOME: DRIVETRAIN & CONDITION MONITORING (BL-166 Rev 11; styled identically to ECS hero strip) -->
-                        <Border x:Name="WP_TDET_CMS_PREDICTIVE_STRIP" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
-                                debug:DebugTag.Info="[WP-TDET-CMS-PREDICTIVE-STRIP] Leading-Indicator Oil Ferrous Wear Debris, Lube Filter ΔP &amp; CMS Vibration Predictive Diagnostics">
+                        <!-- BL-137: MULTI-LOOP COOLING SUBCOMPONENTS (Quiet neutral card; capability-gated rows) -->
+                        <Border x:Name="WP_TDET_MULTILOOP_COOLING_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8"
+                                debug:DebugTag.Info="[WP-TDET-MULTILOOP-COOLING-CARD] Capability-Gated Multi-Loop Cooling Subcomponents &amp; External CoolerTop Controls">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="DRIVETRAIN &amp; CONDITION MONITORING" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding EcsDrvtControllerIdText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Text="MULTI-LOOP COOLING SUBCOMPONENTS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" VerticalAlignment="Center" />
+                                    <TextBlock Text="AUTO default • MANUAL BOOST adds thermal headroom &amp; wear" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
-                                <UniformGrid Columns="4" Margin="-3,0">
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
-                                        <StackPanel><TextBlock Text="OIL FERROUS DEBRIS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsOilDebrisDisplay}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
-                                        <StackPanel><TextBlock Text="LUBE FILTER ΔP" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsFilterDpDisplay}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
-                                        <StackPanel><TextBlock Text="CMS VIBRATION" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsVibrationDisplay}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular" /></StackPanel>
-                                    </Border>
-                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="3,0">
-                                        <StackPanel><TextBlock Text="PREDICTIVE CMS STATUS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding CmsPredictiveStatusText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextWrapping="Wrap" /></StackPanel>
-                                    </Border>
-                                </UniformGrid>
+
+                                <!-- Row 1: Gearbox Oil Cooling Loop (geared only) -->
+                                <Border x:Name="WP_TDET_COOL_GBX_ROW" Visibility="{Binding GearboxCoolingLoopVisibility}"
+                                        Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="0,0,0,4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}">
+                                                <Run Text="Gearbox Oil Cooling Loop " /><Run Text="{Binding GbxCoolingCtrlId, Mode=OneWay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Normal" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding GbxCoolingDescText}" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding GbxCoolingReadoutText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" Margin="6,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding GbxCoolingStateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding GbxCoolingStateBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="WP_TDET_COOL_GBX_AUTO_BTN" Content="Auto" Command="{Binding SetCoolingLoopModeCommand}" CommandParameter="GEARBOX_OIL|AUTO" IsEnabled="{Binding CanControlGearboxCoolingLoop}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_LOOP:GEARBOX_OIL_AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding GbxAutoActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,3,0" />
+                                            <Button x:Name="WP_TDET_COOL_GBX_BOOST_BTN" Content="Manual Boost" Command="{Binding SetCoolingLoopModeCommand}" CommandParameter="GEARBOX_OIL|MANUAL_BOOST" IsEnabled="{Binding CanControlGearboxCoolingLoop}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_LOOP:GEARBOX_OIL_MANUAL_BOOST" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding GbxBoostActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_TDET_COOL_GBX_PRI_BTN" Content="Pri." Visibility="{Binding DualPumpSwitchVisibility}" Command="{Binding SwitchCoolingPumpCommand}" CommandParameter="GEARBOX_OIL|PRIMARY" IsEnabled="{Binding CanControlGearboxPumpSwitch}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_PUMP:GEARBOX_OIL_PRIMARY" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding GbxPriPumpActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,3,0" />
+                                            <Button x:Name="WP_TDET_COOL_GBX_STBY_BTN" Content="Standby" Visibility="{Binding DualPumpSwitchVisibility}" Command="{Binding SwitchCoolingPumpCommand}" CommandParameter="GEARBOX_OIL|STANDBY" IsEnabled="{Binding CanControlGearboxPumpSwitch}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_PUMP:GEARBOX_OIL_STANDBY" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding GbxStbyPumpActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Row 2: Generator Cooling Loop -->
+                                <Border x:Name="WP_TDET_COOL_GEN_ROW"
+                                        Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="0,0,0,4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}">
+                                                <Run Text="Generator Cooling Loop " /><Run Text="{Binding GenCoolingCtrlId, Mode=OneWay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Normal" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding GenCoolingDescText}" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding GenCoolingReadoutText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" Margin="6,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding GenCoolingStateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding GenCoolingStateBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="WP_TDET_COOL_GEN_AUTO_BTN" Content="Auto" Command="{Binding SetCoolingLoopModeCommand}" CommandParameter="GENERATOR|AUTO" IsEnabled="{Binding CanControlCoolingLoops}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_LOOP:GENERATOR_AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding GenAutoActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,3,0" />
+                                            <Button x:Name="WP_TDET_COOL_GEN_BOOST_BTN" Content="Manual Boost" Command="{Binding SetCoolingLoopModeCommand}" CommandParameter="GENERATOR|MANUAL_BOOST" IsEnabled="{Binding CanControlCoolingLoops}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_LOOP:GENERATOR_MANUAL_BOOST" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding GenBoostActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Row 3: Converter / IGBT Glycol Loop -->
+                                <Border x:Name="WP_TDET_COOL_CONV_ROW" Visibility="{Binding ConverterGlycolLoopVisibility}"
+                                        Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6" Margin="0,0,0,4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}">
+                                                <Run Text="Converter Glycol Loop " /><Run Text="{Binding ConvCoolingCtrlId, Mode=OneWay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Normal" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding ConvCoolingDescText}" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding ConvCoolingReadoutText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" Margin="6,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding ConvCoolingStateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding ConvCoolingStateBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="WP_TDET_COOL_CONV_AUTO_BTN" Content="Auto" Command="{Binding SetCoolingLoopModeCommand}" CommandParameter="CONVERTER_GLYCOL|AUTO" IsEnabled="{Binding CanControlCoolingLoops}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_LOOP:CONVERTER_GLYCOL_AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ConvAutoActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,3,0" />
+                                            <Button x:Name="WP_TDET_COOL_CONV_BOOST_BTN" Content="Manual Boost" Command="{Binding SetCoolingLoopModeCommand}" CommandParameter="CONVERTER_GLYCOL|MANUAL_BOOST" IsEnabled="{Binding CanControlCoolingLoops}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_LOOP:CONVERTER_GLYCOL_MANUAL_BOOST" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ConvBoostActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_TDET_COOL_CONV_PRI_BTN" Content="Pri." Visibility="{Binding DualPumpSwitchVisibility}" Command="{Binding SwitchCoolingPumpCommand}" CommandParameter="CONVERTER_GLYCOL|PRIMARY" IsEnabled="{Binding CanControlConverterPumpSwitch}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_PUMP:CONVERTER_GLYCOL_PRIMARY" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ConvPriPumpActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,3,0" />
+                                            <Button x:Name="WP_TDET_COOL_CONV_STBY_BTN" Content="Standby" Visibility="{Binding DualPumpSwitchVisibility}" Command="{Binding SwitchCoolingPumpCommand}" CommandParameter="CONVERTER_GLYCOL|STANDBY" IsEnabled="{Binding CanControlConverterPumpSwitch}" ToolTip="{Binding CoolingControlToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:COOLING_PUMP:CONVERTER_GLYCOL_STANDBY" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ConvStbyPumpActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Row 4: External CoolerTop Radiator (7 verified models only) -->
+                                <Border x:Name="WP_TDET_COOL_CTOP_ROW" Visibility="{Binding CoolerTopRowVisibility}"
+                                        Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="8,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}">
+                                                <Run Text="External CoolerTop Radiator " /><Run Text="{Binding CoolerTopCtrlId, Mode=OneWay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Normal" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding CoolerTopDescText}" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding CoolerTopReadoutText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" Margin="6,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding CoolerTopStateText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding CoolerTopStateBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                                        <TextBlock Grid.Column="3" Text="Passive / External" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>

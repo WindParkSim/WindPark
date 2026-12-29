@@ -84,6 +84,15 @@
       "HIGH_TEMP_COOLING",
       "RADAR_AVIATION_STROBE",
       "YAW_BACKUP_BATTERY"
-    ]
+    ],
+    "coolingArchitecture": {
+      "hasFactoryCoolerTop": true,
+      "coolerTopKind": "EXTERNAL_CLOSED_LOOP_LIQUID",
+      "supportsExtendedCoolerTopUpgrade": true,
+      "gearboxCoolingKind": "NONE",
+      "generatorCoolingKind": "CLOSED_LOOP_GLYCOL_COOLERTOP",
+      "converterCoolingKind": "LIQUID_GLYCOL_LOOP",
+      "hasDualRedundantPumps": true
+    }
   }
 }

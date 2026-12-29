@@ -805,6 +805,25 @@ public static class SeasonalClimateMath
     };
 }
 
+public enum CoolingLoopKind
+{
+    GEARBOX_OIL,
+    GENERATOR,
+    CONVERTER_GLYCOL
+}
+
+public enum CoolingLoopMode
+{
+    AUTO,
+    MANUAL_BOOST
+}
+
+public enum CoolingPumpSelection
+{
+    PRIMARY,
+    STANDBY
+}
+
 public sealed record TurbineComponentTelemetry(
     double RotorRpm = 11.4,
     double PitchAngleDeg = 2.5,
@@ -865,7 +884,12 @@ public sealed record TurbineComponentTelemetry(
     double RotorHubAzimuthDeg = 0.0,
     double LidarPreviewWindSpeedMps = 0.0,
     double LocalTurbulenceIntensityPct = 10.0,
-    SensorQualityFlag AnemometerQuality = SensorQualityFlag.GOOD)
+    SensorQualityFlag AnemometerQuality = SensorQualityFlag.GOOD,
+    double GearboxOilCoolerFlowPct = 96.0,
+    bool GearboxCoolerFanRunning = true,
+    double ConverterGlycolPressureBar = 2.4,
+    bool ConverterPumpRunning = true,
+    double CoolerTopDeltaTC = 12.0)
 {
     public static readonly TurbineComponentTelemetry Default = new();
 }
@@ -959,7 +983,18 @@ public sealed record TurbineUnitState(
     bool YawMotorFailed = false,
     bool RotorLockPinEngaged = false,
     bool ManualFeatherOverride = false,
-    double? TargetRotorHubAzimuthDeg = null)
+    double? TargetRotorHubAzimuthDeg = null,
+    CoolingLoopMode GearboxCoolingMode = CoolingLoopMode.AUTO,
+    CoolingPumpSelection GearboxActivePump = CoolingPumpSelection.PRIMARY,
+    bool GearboxPrimaryPumpFaulted = false,
+    bool GearboxFanFaulted = false,
+    CoolingLoopMode GeneratorCoolingMode = CoolingLoopMode.AUTO,
+    bool GeneratorFanFaulted = false,
+    CoolingLoopMode ConverterCoolingMode = CoolingLoopMode.AUTO,
+    CoolingPumpSelection ConverterActivePump = CoolingPumpSelection.PRIMARY,
+    bool ConverterPrimaryPumpFaulted = false,
+    bool ConverterCoolantLowFault = false,
+    double CoolingBoostDrawMw = 0.0)
 {
     [JsonIgnore]
     public bool EffectiveRotorLockPinEngaged =>
@@ -1764,7 +1799,12 @@ public sealed record TurbineInternalState(
     double PitchSealSeepageRate = 0.0,
     double LpsReceptorIntegrityPct = 100.0,
     double YawMotorWearPct = 0.0,
-    double YawBrakeDragMultiplier = 1.0)
+    double YawBrakeDragMultiplier = 1.0,
+    double GearboxPumpWearPct = 0.0,
+    double CoolingFanWearPct = 0.0,
+    double ConverterPumpWearPct = 0.0,
+    double ConverterCoolantSeepageRate = 0.0,
+    double CoolerTopFoulingPct = 0.0)
 {
     public static readonly TurbineInternalState Default = new();
 }

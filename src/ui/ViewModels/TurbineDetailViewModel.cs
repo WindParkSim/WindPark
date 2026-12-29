@@ -536,6 +536,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         SetBatOverrideCommand = new RelayCommand(p => SetEnvOverride(batOverride: p?.ToString()), _ => CanChangeEnvCustomOverrides);
         SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => CanChangeYawOffset);
         YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => CanYawUntwist);
+        InitializePhase4Commands();
 
         ApplySnapshot(session.CurrentSnapshot);
     }

@@ -1838,6 +1838,238 @@ public static class TurbineSensorDescriptors
                 new("YAW-207", AlarmSeverity.WARNING, $">= {YawMotorTempWarningC:F1} °C", "Yaw drive motor winding temperature elevated"),
                 new("YAW-407", AlarmSeverity.CRITICAL, $">= {YawMotorTempCriticalC:F1} °C", "Yaw drive motor over-temperature; yaw tracking paused or locked")
             ]
+        },
+
+        // --- BL-137: MULTI-LOOP COOLING & COOLERTOP SENSORS ---
+        new()
+        {
+            Key = "GBX-CFLW",
+            Category = "Mechanical",
+            ComponentKey = "drivetrain",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 240,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Lower(55.0, 30.0),
+            StrainDescription = "Gearbox Oil Cooler Circulation Flow Transmitter (~8 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 156,
+            JitterLatencyMs = 20,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = "%",
+            IsInstalled = static (_, ctx) => !ctx.IsDirectDrive && ctx.IsOptionalInstalled(
+                "GBX-CFLW",
+                ctx.Capabilities?.CoolingArchitecture?.GearboxCoolingKind != GearboxCoolingKind.NONE),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GBX-CFLW",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
+            ResolveDisplayName = static (_, _) => "Gearbox Oil Cooler Flow Sensor",
+            ReadValue = static (_, ctx) => ctx.Telemetry.GearboxOilCoolerFlowPct,
+            EvaluateStatus = static (unit, _, flow) =>
+            {
+                if (unit.GearboxPrimaryPumpFaulted && unit.GearboxActivePump == CoolingPumpSelection.PRIMARY)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "PUMP FAULT");
+                }
+                if (unit.ParkedByOperator || unit.LotoLocked || unit.ActivePowerMw <= 0.01)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "STANDBY");
+                }
+                var sev = flow <= 30.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (flow <= 55.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, SensorDescriptor<TurbineUnitState, TurbineSensorContext>.FormatDefaultStatusLabel(sev));
+            },
+            OemAlerts =
+            [
+                new("COOL-203", AlarmSeverity.WARNING, "<= 55.0 %", "Gearbox oil cooler flow degraded"),
+                new("COOL-403", AlarmSeverity.CRITICAL, "<= 30.0 %", "Gearbox oil cooler circulation flow critical")
+            ]
+        },
+
+        new()
+        {
+            Key = "GBX-CFAN",
+            Category = "Mechanical",
+            ComponentKey = "drivetrain",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 250,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Gearbox Oil Cooler Fan Contactor Status Contact (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 158,
+            JitterLatencyMs = 20,
+            IsInstalled = static (_, ctx) => !ctx.IsDirectDrive && ctx.IsOptionalInstalled(
+                "GBX-CFAN",
+                ctx.Capabilities?.CoolingArchitecture?.GearboxCoolingKind != GearboxCoolingKind.NONE),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GBX-CFAN",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoDrvt,
+            ResolveDisplayName = static (_, _) => "Gearbox Oil Cooler Fan Status Contact",
+            ReadValue = static (unit, ctx) => unit.GearboxFanFaulted ? 2.0 : (ctx.Telemetry.GearboxCoolerFanRunning ? 1.0 : 0.0),
+            EvaluateStatus = static (unit, ctx, _) =>
+            {
+                if (unit.GearboxFanFaulted)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "FAULT", ValueDisplayOverride: "FAULT");
+                }
+                bool running = ctx.Telemetry.GearboxCoolerFanRunning;
+                return new SensorEvaluationResult(
+                    SensorThresholdSeverity.ONLINE,
+                    running ? "RUNNING" : "STANDBY",
+                    ValueDisplayOverride: running ? "RUNNING" : "STANDBY");
+            },
+            OemAlerts =
+            [
+                new("COOL-404", AlarmSeverity.CRITICAL, "Fan Fault", "Gearbox oil cooler fan motor or contactor fault")
+            ]
+        },
+
+        new()
+        {
+            Key = "CONV-PBAR",
+            Category = "Electrical",
+            ComponentKey = "converter",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 260,
+            Unit = "bar",
+            Thresholds = SensorThresholdSpec.Lower(1.4, 0.9),
+            StrainDescription = "Converter Liquid Glycol Loop Pressure Transmitter (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 170,
+            JitterLatencyMs = 22,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " bar",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(
+                "CONV-PBAR",
+                ctx.Capabilities is null
+                    || ctx.Capabilities.EffectiveCoolingArchitecture(ctx.IsDirectDrive ? DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS : DrivetrainArchetype.GEARED_DFIG).ConverterCoolingKind == ConverterCoolingKind.LIQUID_GLYCOL_LOOP),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-PBAR",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
+            ResolveDisplayName = static (_, _) => "Converter Glycol Loop Pressure Sensor",
+            ReadValue = static (_, ctx) => ctx.Telemetry.ConverterGlycolPressureBar,
+            EvaluateStatus = static (unit, ctx, bar) =>
+            {
+                if (ctx.ConverterCommsLost)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.COMMS_LOSS, "COMMS LOSS", ForceTimeout: true);
+                }
+                if (unit.ConverterCoolantLowFault || bar <= 0.9)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "LOW PRESS");
+                }
+                if (bar <= 1.4)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "WARNING");
+                }
+                return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE");
+            },
+            OemAlerts =
+            [
+                new("CONV-202", AlarmSeverity.WARNING, "<= 1.40 bar", "Converter glycol cooling loop pressure low"),
+                new("CONV-402", AlarmSeverity.CRITICAL, "<= 0.90 bar", "Converter glycol cooling loop pressure critical; coolant loss")
+            ]
+        },
+
+        new()
+        {
+            Key = "CONV-PRUN",
+            Category = "Electrical",
+            ComponentKey = "converter",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 260,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Converter Glycol Pump Run Auxiliary Contact (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 172,
+            JitterLatencyMs = 22,
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(
+                "CONV-PRUN",
+                ctx.Capabilities is null
+                    || ctx.Capabilities.EffectiveCoolingArchitecture(ctx.IsDirectDrive ? DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS : DrivetrainArchetype.GEARED_DFIG).ConverterCoolingKind == ConverterCoolingKind.LIQUID_GLYCOL_LOOP),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CONV-PRUN",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcConv,
+            ResolveDisplayName = static (_, _) => "Converter Glycol Pump Status Contact",
+            ReadValue = static (unit, ctx) =>
+                unit.ConverterPrimaryPumpFaulted && unit.ConverterActivePump == CoolingPumpSelection.PRIMARY
+                    ? 2.0
+                    : (ctx.Telemetry.ConverterPumpRunning ? 1.0 : 0.0),
+            EvaluateStatus = static (unit, ctx, _) =>
+            {
+                if (ctx.ConverterCommsLost)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.COMMS_LOSS, "COMMS LOSS", ForceTimeout: true);
+                }
+                if (unit.ConverterPrimaryPumpFaulted && unit.ConverterActivePump == CoolingPumpSelection.PRIMARY)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "PRI FAULT", ValueDisplayOverride: "PRI FAULT");
+                }
+                if (!ctx.Telemetry.ConverterPumpRunning)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "STANDBY", ValueDisplayOverride: "STANDBY");
+                }
+                string lbl = unit.ConverterActivePump == CoolingPumpSelection.STANDBY ? "STBY RUN" : "PRI RUN";
+                return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, lbl, ValueDisplayOverride: lbl);
+            },
+            OemAlerts =
+            [
+                new("CONV-403", AlarmSeverity.CRITICAL, "Pump Fault", "Converter primary glycol circulation pump faulted")
+            ]
+        },
+
+        new()
+        {
+            Key = "CTOP-DT",
+            Category = "Safety",
+            ComponentKey = "seal",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 260,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Lower(5.0, 2.5),
+            StrainDescription = "External CoolerTop Radiator Heat-Rejection Delta-T Probe (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 208,
+            JitterLatencyMs = 24,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled(
+                "CTOP-DT",
+                ctx.Capabilities?.CoolingArchitecture?.HasFactoryCoolerTop == true),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-CTOP-DT",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoNenv,
+            ResolveDisplayName = static (_, _) => "CoolerTop Heat Rejection Delta-T Sensor",
+            ReadValue = static (_, ctx) => ctx.Telemetry.CoolerTopDeltaTC,
+            EvaluateStatus = static (unit, _, dt) =>
+            {
+                if (unit.ParkedByOperator || unit.LotoLocked || unit.ActivePowerMw <= 0.05)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "STANDBY");
+                }
+                var sev = dt <= 2.5
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (dt <= 5.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, SensorDescriptor<TurbineUnitState, TurbineSensorContext>.FormatDefaultStatusLabel(sev));
+            },
+            OemAlerts =
+            [
+                new("COOL-204", AlarmSeverity.WARNING, "<= 5.0 °C ΔT", "External CoolerTop radiator heat rejection degraded; fin fouling suspected")
+            ]
         }
     ];
 

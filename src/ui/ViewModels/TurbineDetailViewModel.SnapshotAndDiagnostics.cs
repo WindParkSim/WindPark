@@ -951,6 +951,12 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(HvacRecircVisualState));
         OnPropertyChanged(nameof(HvacCoolAutoVisualState));
         OnPropertyChanged(nameof(HvacCoolEcoOffVisualState));
+        ApplyPhase4CoolingSnapshot(
+            unit,
+            modelCaps,
+            isDirectDrive,
+            snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED,
+            eval.IsUnderConstruction);
 
         if (_pendingYawOffsetDeg.HasValue && ((Math.Abs(unit.WakeSteeringOffsetDeg - _pendingYawOffsetDeg.Value) < 0.2 && !unit.TargetWakeSteeringOffsetDeg.HasValue) || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:WAKE_STEER", out _)))
         {

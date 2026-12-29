@@ -84,6 +84,15 @@
       "ULTRASONIC_BAT",
       "RADAR_AVIATION_STROBE",
       "OIL_DEBRIS_CMS"
-    ]
+    ],
+    "coolingArchitecture": {
+      "hasFactoryCoolerTop": false,
+      "coolerTopKind": "NONE",
+      "supportsExtendedCoolerTopUpgrade": false,
+      "gearboxCoolingKind": "OIL_TO_AIR_FAN",
+      "generatorCoolingKind": "FORCED_AIR_BLOWER",
+      "converterCoolingKind": "AIR_COOLED_STACK",
+      "hasDualRedundantPumps": false
+    }
   }
 }

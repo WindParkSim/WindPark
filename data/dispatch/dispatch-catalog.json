@@ -2223,6 +2223,146 @@
       "demobilizationBaseMinutes": 15
     },
     {
+      "templateId": "pw-cooling-pump-overhaul",
+      "displayName": "Cooling Circulation Pump Overhaul",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 2250,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 120,
+      "description": "Overhaul or replace a faulted gearbox oil or converter glycol primary circulation pump, replace shaft seals, and verify primary loop flow and standby switchover readiness.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "CPMP",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain",
+        "converter",
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-cooling-fan-contactor-service",
+      "displayName": "Cooling Fan Motor & Contactor Replacement",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 1450,
+      "normalPlanningHoursMin": 3,
+      "normalPlanningHoursMax": 10,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Replace failed cooling fan motors and chattering contactors on gearbox oil or generator heat-exchanger loops and verify automatic staging.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "CFAN",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain",
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-converter-glycol-service",
+      "displayName": "Converter Glycol Loop Pressure Test & Flush",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CONVERTER_ELECTRICAL",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 1280,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Pressure-test the power converter glycol cooling loop, repair hose seepage fittings, bleed air pockets, and top off coolant to rated operating pressure.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "GLYC",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "converter"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-coolertop-fin-wash",
+      "displayName": "External CoolerTop Radiator Fin Wash & Inspection",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 890,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 16,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 75,
+      "description": "Wash dust, smoke residue, pollen, salt spray, and rime fouling from external roof-mounted CoolerTop or liquid-to-air radiator fins and verify heat-rejection delta-T.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "CTOP",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "seal",
+        "cms"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
       "templateId": "ec-turbine-oem-retrofit",
       "displayName": "OEM Hardware Retrofit Package Installation",
       "resourceType": "EXTERNAL_CONTRACTOR",
