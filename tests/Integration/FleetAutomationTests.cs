@@ -250,6 +250,7 @@ public sealed class FleetAutomationTests
         var updatedAuto = world.TurbineFleet.SafeFleetAutomation with
         {
             ActiveProgram = FleetAutomationProgramId.WIND,
+            ManualOverrideHold = true,
             WindProgramLatched = true,
             WindDwellRemainingMin = 7,
             Wind = world.TurbineFleet.SafeFleetAutomation.Wind with { ThresholdMps = 21.5 }
@@ -280,6 +281,7 @@ public sealed class FleetAutomationTests
 
         var rAuto = restored.State.TurbineFleet.SafeFleetAutomation;
         Assert.Equal(FleetAutomationProgramId.WIND, rAuto.ActiveProgram);
+        Assert.True(rAuto.ManualOverrideHold);
         Assert.True(rAuto.WindProgramLatched);
         Assert.Equal(7, rAuto.WindDwellRemainingMin);
         Assert.Equal(21.5, rAuto.Wind.ThresholdMps);
@@ -287,5 +289,64 @@ public sealed class FleetAutomationTests
         Assert.True(restored.State.TurbineFleet.Turbines[0].RemoteFleetControl);
         Assert.False(restored.State.TurbineFleet.Turbines[1].RemoteFleetControl);
         Assert.NotEmpty(rAuto.History);
+    }
+
+    [Fact]
+    public async Task DefaultParkOverrideHold_BlocksWindAndSchedulePreemption_UntilRunProgramClearsHold()
+    {
+        var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 23.0, minuteOfDay: 23 * 60);
+
+        // Engage Wind first (23.0 m/s >= 22.0 m/s during overnight Schedule window)
+        (world, _) = await StepAsync(engine, world, tick: 1, stepMinutes: 1, windMps: 23.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.WIND, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.False(world.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
+
+        // Operator commands Default -> Spin-Down / Park -> enters OVERRIDE / HOLD on Default
+        var parkCmd = new CommandEnvelope(
+            CommandId: "cmd-def-park",
+            IssuedAtTick: 1,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: null,
+            CommandType: CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            Payload: new Dictionary<string, string>
+            {
+                ["program"] = "DEFAULT",
+                ["runPosture"] = "PARKED"
+            });
+        (world, _) = await StepAsync(engine, world, tick: 2, commands: [parkCmd], windMps: 23.0, minuteOfDay: 23 * 60);
+
+        var held = world.TurbineFleet.SafeFleetAutomation;
+        Assert.True(held.ManualOverrideHold);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, held.ActiveProgram);
+        Assert.Equal(FleetDefaultRunPosture.PARKED, held.DefaultProgram.RunPosture);
+        Assert.False(held.WindProgramLatched);
+        Assert.Contains(held.History, h => h.EventLabel == "Override / Hold");
+
+        // Subsequent ticks keep OVERRIDE / HOLD even though wind is still 23 m/s and time is 23:00
+        (world, _) = await StepAsync(engine, world, tick: 3, stepMinutes: 5, windMps: 23.0, minuteOfDay: 23 * 60);
+        Assert.True(world.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+
+        // Operator presses RUN PROGRAM -> clears hold, resets posture to RUN, resumes Wind preemption immediately!
+        var runProgCmd = new CommandEnvelope(
+            CommandId: "cmd-run-prog",
+            IssuedAtTick: 3,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: null,
+            CommandType: CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            Payload: new Dictionary<string, string>
+            {
+                ["program"] = "DEFAULT",
+                ["action"] = "RUN_PROGRAM"
+            });
+        (world, _) = await StepAsync(engine, world, tick: 4, commands: [runProgCmd], windMps: 23.0, minuteOfDay: 23 * 60);
+
+        var resumed = world.TurbineFleet.SafeFleetAutomation;
+        Assert.False(resumed.ManualOverrideHold);
+        Assert.Equal(FleetDefaultRunPosture.RUN, resumed.DefaultProgram.RunPosture);
+        Assert.Equal(FleetAutomationProgramId.WIND, resumed.ActiveProgram);
+        Assert.Contains(resumed.History, h => h.EventLabel == "Program Resumed");
     }
 }

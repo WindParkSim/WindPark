@@ -163,6 +163,24 @@ public sealed partial class TurbineSubsystemsEngine
 
             case "DEFAULT":
             {
+                if (cmd.Payload.TryGetValue("action", out var act)
+                    && string.Equals(act, "RUN_PROGRAM", StringComparison.OrdinalIgnoreCase))
+                {
+                    next = next with
+                    {
+                        ManualOverrideHold = false,
+                        DefaultProgram = next.DefaultProgram with { RunPosture = FleetDefaultRunPosture.RUN }
+                    };
+                    next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.TRIGGERS,
+                        "Program Resumed",
+                        "Fleet",
+                        "Manual Override / Hold cleared. Automated program priority resumed.");
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED,
+                        "Manual Override / Hold cleared. Automated program priority resumed."));
+                    return next;
+                }
+
                 var d = next.DefaultProgram;
                 var orig = d;
                 if (cmd.Payload.TryGetValue("runPosture", out var rp) && Enum.TryParse<FleetDefaultRunPosture>(rp, true, out var posture))
@@ -191,14 +209,27 @@ public sealed partial class TurbineSubsystemsEngine
                     d = d with { BatSmartCurtailment = batSmart };
                 }
 
-                if (d != orig)
+                bool triggerHold = d.RunPosture == FleetDefaultRunPosture.PARKED
+                    || next.ActiveProgram != FleetAutomationProgramId.DEFAULT;
+                if (d != orig || (triggerHold && !next.ManualOverrideHold))
                 {
-                    next = next with { DefaultProgram = d };
+                    bool nextHold = next.ManualOverrideHold || triggerHold;
+                    next = next with
+                    {
+                        DefaultProgram = d,
+                        ManualOverrideHold = nextHold,
+                        ActiveProgram = nextHold ? FleetAutomationProgramId.DEFAULT : next.ActiveProgram,
+                        WindProgramLatched = nextHold ? false : next.WindProgramLatched,
+                        WindDwellRemainingMin = nextHold ? 0 : next.WindDwellRemainingMin
+                    };
                     string summary = d.RunPosture == FleetDefaultRunPosture.PARKED
-                        ? "Default set to Spin-Down / Park"
-                        : $"Default: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}";
-                    next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.EDITS,
-                        "Settings Changed",
+                        ? "Default set to Spin-Down / Park (holding until RUN PROGRAM)."
+                        : (nextHold
+                            ? $"Default override active: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode} (holding until RUN PROGRAM)."
+                            : $"Default: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}");
+                    next = next.AppendHistory(day, min,
+                        nextHold ? FleetAutomationHistoryCategory.TRIGGERS : FleetAutomationHistoryCategory.EDITS,
+                        nextHold ? "Override / Hold" : "Settings Changed",
                         "Default",
                         summary);
                 }
@@ -318,6 +349,16 @@ public sealed partial class TurbineSubsystemsEngine
         var next = state;
         int day = Math.Max(1, weather.DayNumber);
         int min = Math.Clamp(weather.MinuteOfDay, 0, 1439);
+
+        if (next.ManualOverrideHold)
+        {
+            return next with
+            {
+                ActiveProgram = FleetAutomationProgramId.DEFAULT,
+                WindProgramLatched = false,
+                WindDwellRemainingMin = 0
+            };
+        }
 
         bool windLatched = next.WindProgramLatched;
         int dwellRem = next.WindDwellRemainingMin;

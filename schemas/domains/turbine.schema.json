@@ -103,6 +103,10 @@
       "required": ["activeProgram", "windProgramLatched", "windDwellRemainingMin", "wind", "schedule", "defaultProgram", "history"],
       "properties": {
         "activeProgram": { "$ref": "#/$defs/FleetAutomationProgramId" },
+        "manualOverrideHold": {
+          "type": "boolean",
+          "description": "When true, an operator override in Default (such as Spin-Down / Park or overriding while Wind/Schedule was active) holds Default active and suspends Wind/Schedule preemption until RUN PROGRAM clears the hold."
+        },
         "windProgramLatched": { "type": "boolean" },
         "windDwellRemainingMin": { "type": "integer", "minimum": 0 },
         "wind": { "$ref": "#/$defs/FleetWindProgramConfig" },

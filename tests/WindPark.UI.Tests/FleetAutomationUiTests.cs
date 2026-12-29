@@ -45,15 +45,39 @@ public sealed class FleetAutomationUiTests
                     foreach (var cmd in cmds)
                     {
                         if (cmd.CommandType == CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS
-                            && cmd.Payload.TryGetValue("program", out var prog)
-                            && string.Equals(prog, "SCHEDULE", StringComparison.OrdinalIgnoreCase))
+                            && cmd.Payload.TryGetValue("program", out var prog))
                         {
-                            var s = auto.Schedule;
-                            if (cmd.Payload.TryGetValue("startMinuteOfDay", out var sm) && int.TryParse(sm, out int sMin))
-                                s = s with { StartMinuteOfDay = sMin };
-                            if (cmd.Payload.TryGetValue("endMinuteOfDay", out var em) && int.TryParse(em, out int eMin))
-                                s = s with { EndMinuteOfDay = eMin };
-                            auto = auto with { Schedule = s };
+                            if (string.Equals(prog, "SCHEDULE", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var s = auto.Schedule;
+                                if (cmd.Payload.TryGetValue("startMinuteOfDay", out var sm) && int.TryParse(sm, out int sMin))
+                                    s = s with { StartMinuteOfDay = sMin };
+                                if (cmd.Payload.TryGetValue("endMinuteOfDay", out var em) && int.TryParse(em, out int eMin))
+                                    s = s with { EndMinuteOfDay = eMin };
+                                auto = auto with { Schedule = s };
+                            }
+                            else if (string.Equals(prog, "DEFAULT", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (cmd.Payload.TryGetValue("action", out var act) && string.Equals(act, "RUN_PROGRAM", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    auto = auto with
+                                    {
+                                        ManualOverrideHold = false,
+                                        DefaultProgram = auto.DefaultProgram with { RunPosture = FleetDefaultRunPosture.RUN }
+                                    };
+                                }
+                                else if (cmd.Payload.TryGetValue("runPosture", out var rp)
+                                    && Enum.TryParse<FleetDefaultRunPosture>(rp, true, out var posture))
+                                {
+                                    bool hold = posture == FleetDefaultRunPosture.PARKED;
+                                    auto = auto with
+                                    {
+                                        ManualOverrideHold = hold || auto.ManualOverrideHold,
+                                        ActiveProgram = hold ? FleetAutomationProgramId.DEFAULT : auto.ActiveProgram,
+                                        DefaultProgram = auto.DefaultProgram with { RunPosture = posture }
+                                    };
+                                }
+                            }
                         }
                         else if (cmd.CommandType == CommandType.SET_TURBINE_REMOTE_CONTROL)
                         {
@@ -214,6 +238,76 @@ public sealed class FleetAutomationUiTests
     }
 
     [Fact]
+    public async Task FleetAutomationViewModel_RequiresConfirmationForImmediateFleetChanges_DrivesActionButtonStates_AndHandlesOverrideHold()
+    {
+        await using var session = CreateTexasSession(out var orch);
+        await using var _ = orch;
+        session.SetPaused(true);
+
+        int confirmPrompts = 0;
+        bool allowConfirm = false;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var vm = new FleetAutomationViewModel(session)
+            {
+                ConfirmFleetAction = _ =>
+                {
+                    confirmPrompts++;
+                    return allowConfirm;
+                }
+            };
+            var detailVm = new TurbineDetailViewModel(session, "TUR-001");
+            try
+            {
+                Assert.Equal("ACTIVE", vm.DefaultStatusText);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.RunProgramButtonVisibility);
+
+                // Cancel Spin-Down / Park -> blocked, zero tracker pending!
+                vm.SetDefaultPostureCommand.Execute("PARKED");
+                Assert.Equal(1, confirmPrompts);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultParkState);
+
+                // Approve Spin-Down / Park -> immediate t = 0 ms QUEUED_PAUSED on clicked button!
+                allowConfirm = true;
+                vm.SetDefaultPostureCommand.Execute("PARKED");
+                Assert.Equal(2, confirmPrompts);
+                Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.DefaultParkState);
+
+                // Advance 1 tick -> engine applies OVERRIDE / HOLD, RUN PROGRAM appears, TurbineDetail reflects it
+                session.SetPaused(false);
+                var heldSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                vm.ApplySnapshot(heldSnap);
+                detailVm.ApplySnapshot(heldSnap);
+
+                Assert.True(vm.ManualOverrideHold);
+                Assert.Equal("OVERRIDE / HOLD", vm.DefaultStatusText);
+                Assert.Equal("OVERRIDE / HOLD", vm.StatusBadgeText);
+                Assert.Equal(System.Windows.Visibility.Visible, vm.RunProgramButtonVisibility);
+                Assert.Equal("Running Program: Override / Hold", detailVm.RunningProgramButtonText);
+
+                // Confirm RUN PROGRAM -> clears hold back to ACTIVE
+                session.SetPaused(true);
+                vm.RunProgramCommand.Execute(null);
+                Assert.Equal(3, confirmPrompts);
+                Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.RunProgramActionState);
+
+                session.SetPaused(false);
+                var resumedSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                vm.ApplySnapshot(resumedSnap);
+                Assert.False(vm.ManualOverrideHold);
+                Assert.Equal("ACTIVE", vm.DefaultStatusText);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.RunProgramButtonVisibility);
+            }
+            finally
+            {
+                vm.Cleanup();
+                detailVm.Cleanup();
+            }
+        });
+    }
+
+    [Fact]
     public async Task VisualCapture_FleetAutomationAndRemoteScrims_DualTheme()
     {
         await using var session = CreateTexasSession(out var orch, world =>
@@ -250,6 +344,30 @@ public sealed class FleetAutomationUiTests
                     WpfVisualCaptureHelper.CaptureRenderedWindow(fWin, ResolveCapturePath("bl161_fleet_auto_status_light.png"));
                     fWin.SelectTab(2);
                     WpfVisualCaptureHelper.CaptureRenderedWindow(fWin, ResolveCapturePath("bl161_fleet_auto_history_light.png"));
+
+                    // Capture OVERRIDE / HOLD + RUN PROGRAM state in both themes
+                    var holdSnap = session.CurrentSnapshot with
+                    {
+                        TurbineFleet = session.CurrentSnapshot.TurbineFleet with
+                        {
+                            FleetAutomation = session.CurrentSnapshot.TurbineFleet.SafeFleetAutomation with
+                            {
+                                ManualOverrideHold = true,
+                                ActiveProgram = FleetAutomationProgramId.DEFAULT,
+                                DefaultProgram = session.CurrentSnapshot.TurbineFleet.SafeFleetAutomation.DefaultProgram with
+                                {
+                                    RunPosture = FleetDefaultRunPosture.PARKED
+                                }
+                            }
+                        }
+                    };
+                    var vmField = typeof(FleetAutomationWindow).GetField("_viewModel", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    var fvm = (FleetAutomationViewModel)vmField!.GetValue(fWin)!;
+                    fvm.ApplySnapshot(holdSnap);
+                    fWin.SelectTab(0);
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(fWin, ResolveCapturePath("bl161_fleet_auto_override_hold_light.png"));
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark);
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(fWin, ResolveCapturePath("bl161_fleet_auto_override_hold_dark.png"));
                 }
                 finally
                 {

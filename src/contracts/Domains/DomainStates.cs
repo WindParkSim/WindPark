@@ -363,7 +363,8 @@ public enum PitchFeatherAlgorithm
         FleetWindProgramConfig Wind,
         FleetScheduleProgramConfig Schedule,
         FleetDefaultProgramConfig DefaultProgram,
-        IReadOnlyList<FleetAutomationHistoryEntry> History)
+        IReadOnlyList<FleetAutomationHistoryEntry> History,
+        bool ManualOverrideHold = false)
     {
         public const int MaxHistoryEntries = 80;
         public const double WindReleaseDeadbandMps = 2.0;
@@ -444,6 +445,9 @@ public enum PitchFeatherAlgorithm
             FleetAutomationProgramId.SCHEDULE => "Schedule",
             _ => "Default"
         };
+
+        public static string FormatActiveModeDisplayName(FleetAutomationState state) =>
+            state.ManualOverrideHold ? "Override / Hold" : FormatProgramDisplayName(state.ActiveProgram);
 
         public static string FormatMinuteOfDay(int minuteOfDay)
         {

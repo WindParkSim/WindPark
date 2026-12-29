@@ -275,10 +275,7 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 $"{scope}:ENV_OVERRIDE"),
 
-            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => new(
-                $"ACTION_BTN:FLEET:AUTO_{SanitizeToken(GetParam("program", "action"), "UPDATE")}",
-                ActionButtonKind.STATEFUL,
-                $"PLANT:FLEET_AUTO:{SanitizeToken(GetParam("program", "field"), "PROGRAMS")}"),
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => ResolveFleetAutomationAction(payload),
 
             CommandType.SET_TURBINE_REMOTE_CONTROL => string.Equals(GetParam("returnAllEligible"), "true", StringComparison.OrdinalIgnoreCase)
                 ? new(
@@ -559,6 +556,127 @@ public static class ActionButtonCatalog
         }
 
         return resolved;
+    }
+
+    private static ActionButtonDescriptor ResolveFleetAutomationAction(IReadOnlyDictionary<string, string>? payload)
+    {
+        string? Get(string key) => payload is not null && payload.TryGetValue(key, out var val) ? val : null;
+        string program = (Get("program") ?? string.Empty).Trim().ToUpperInvariant();
+
+        return program switch
+        {
+            "WIND" when Get("enabled") is { } en => new(
+                string.Equals(en, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_WIND_EN"
+                    : "ACTION_BTN:FLEET:AUTO_WIND_DIS",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:WIND_EN"),
+            "WIND" when Get("thresholdMps") is not null => new(
+                "ACTION_BTN:FLEET:AUTO_WIND_SET",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:FLEET_AUTO:WIND_THR"),
+            "WIND" when Get("hwrtAction") is { } ha => new(
+                string.Equals(ha, "PARK", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_WIND_HWRT_PARK"
+                    : "ACTION_BTN:FLEET:AUTO_WIND_HWRT",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:WIND_HWRT"),
+            "WIND" when Get("stdAction") is { } sa => new(
+                sa.Trim().ToUpperInvariant() switch
+                {
+                    "DERATE_50" => "ACTION_BTN:FLEET:AUTO_WIND_STD50",
+                    "PARK" => "ACTION_BTN:FLEET:AUTO_WIND_STD_PARK",
+                    _ => "ACTION_BTN:FLEET:AUTO_WIND_STD70"
+                },
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:WIND_STD"),
+            "WIND" when Get("pitchAlgorithm") is not null => new(
+                "ACTION_BTN:FLEET:AUTO_WIND_PITCH",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:WIND_PITCH"),
+
+            "SCHEDULE" when Get("enabled") is { } en => new(
+                string.Equals(en, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_SCHED_EN"
+                    : "ACTION_BTN:FLEET:AUTO_SCHED_DIS",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:SCHED_EN"),
+            "SCHEDULE" when Get("acousticMode") is { } am => new(
+                string.Equals(am, "STANDARD", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_SCHED_STD"
+                    : "ACTION_BTN:FLEET:AUTO_SCHED_LOW",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:SCHED_AC"),
+            "SCHEDULE" when Get("powerLimitPct") is { } pp => new(
+                NormalizePercentToken(pp) switch
+                {
+                    "0" => "ACTION_BTN:FLEET:AUTO_SCHED_PARK",
+                    "70" => "ACTION_BTN:FLEET:AUTO_SCHED_70",
+                    "85" => "ACTION_BTN:FLEET:AUTO_SCHED_85",
+                    _ => "ACTION_BTN:FLEET:AUTO_SCHED_100"
+                },
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:SCHED_PWR"),
+            "SCHEDULE" when Get("batSmartCurtailment") is { } bm => new(
+                string.Equals(bm, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON"
+                    : "ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:SCHED_BAT"),
+            "SCHEDULE" when Get("startMinuteOfDay") is not null || Get("endMinuteOfDay") is not null => new(
+                "ACTION_BTN:FLEET:AUTO_SCHED_WIN",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:SCHED_WIN"),
+
+            "DEFAULT" when string.Equals(Get("action"), "RUN_PROGRAM", StringComparison.OrdinalIgnoreCase) => new(
+                "ACTION_BTN:FLEET:AUTO_RUN_PROGRAM",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:FLEET_AUTO:RUN_PROGRAM"),
+            "DEFAULT" when Get("powerLimitPct") is { } pp => new(
+                NormalizePercentToken(pp) switch
+                {
+                    "50" => "ACTION_BTN:FLEET:AUTO_DEF_50",
+                    "70" => "ACTION_BTN:FLEET:AUTO_DEF_70",
+                    "85" => "ACTION_BTN:FLEET:AUTO_DEF_85",
+                    "105" => "ACTION_BTN:FLEET:AUTO_DEF_105",
+                    _ => "ACTION_BTN:FLEET:AUTO_DEF_100"
+                },
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:DEF_PWR"),
+            "DEFAULT" when Get("runPosture") is { } rp => new(
+                string.Equals(rp, "PARKED", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_DEF_PARK"
+                    : "ACTION_BTN:FLEET:AUTO_DEF_RUN",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:DEF_POSTURE"),
+            "DEFAULT" when Get("highWindMode") is { } hw => new(
+                string.Equals(hw, "HIGH_WIND_RIDE_THROUGH", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_DEF_HW_ON"
+                    : "ACTION_BTN:FLEET:AUTO_DEF_HW_STD",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:DEF_HW"),
+            "DEFAULT" when Get("acousticMode") is { } am => new(
+                string.Equals(am, "LOW_NOISE", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+                    : "ACTION_BTN:FLEET:AUTO_DEF_AC_STD",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:DEF_AC"),
+            "DEFAULT" when Get("batSmartCurtailment") is { } bm => new(
+                string.Equals(bm, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_DEF_BAT_ON"
+                    : "ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:DEF_BAT"),
+            "DEFAULT" when Get("pitchAlgorithm") is not null => new(
+                "ACTION_BTN:FLEET:AUTO_DEF_PITCH",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:DEF_PITCH"),
+
+            _ => new(
+                $"ACTION_BTN:FLEET:AUTO_{(string.IsNullOrWhiteSpace(program) ? "UPDATE" : program)}",
+                ActionButtonKind.STATEFUL,
+                $"PLANT:FLEET_AUTO:{(string.IsNullOrWhiteSpace(program) ? "PROGRAMS" : program)}")
+        };
     }
 
     private static string ResolveRotorIndexToken(string? mode, string? angleDeg)

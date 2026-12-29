@@ -66,7 +66,7 @@ public sealed partial class TurbineDetailViewModel
 
     private void UpdateFleetAutomationState(TurbineUnitState unit, FleetAutomationState fleetAuto, bool isUnitNonCommandable)
     {
-        string progName = FleetAutomationState.FormatProgramDisplayName(fleetAuto.ActiveProgram);
+        string progName = FleetAutomationState.FormatActiveModeDisplayName(fleetAuto);
         bool isRemote = unit.RemoteFleetControl;
         bool showScrim = isRemote && !isUnitNonCommandable;
         bool canToggleMode = !isUnitNonCommandable;

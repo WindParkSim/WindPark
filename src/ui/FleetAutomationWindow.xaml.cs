@@ -27,10 +27,16 @@ public partial class FleetAutomationWindow : Window
         _session = session;
         _viewModel = new FleetAutomationViewModel(session);
         _viewModel.OpenTurbineDetailRequested = id => OpenTurbineDetailRequested?.Invoke(id);
+        _viewModel.ConfirmFleetAction = ConfirmFleetAction;
         DataContext = _viewModel;
 
         WP_FAUTO_SCHED_BAR.ScheduleWindowCommitted += (startMin, endMin) =>
-            _viewModel.CommitScheduleWindow(startMin, endMin);
+        {
+            if (!_viewModel.CommitScheduleWindow(startMin, endMin))
+            {
+                WP_FAUTO_SCHED_BAR.InvalidateVisual();
+            }
+        };
 
         var tabsMenu = new MenuItem { Header = "_Tabs" };
         tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Programs", () => SelectTab(0), "ScadaIconPitch", "Ctrl+1"));
@@ -52,7 +58,21 @@ public partial class FleetAutomationWindow : Window
             _snapshotCoalescer.Cancel();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _viewModel.Cleanup();
         };
+    }
+
+    private bool ConfirmFleetAction(FleetAutomationConfirmRequest req)
+    {
+        var dialog = new ConfirmActionDialog(
+            title: req.DialogTitle,
+            targetLine: req.TargetLine,
+            impactSummary: req.ImpactSummary,
+            isHighRisk: req.IsHighRisk)
+        {
+            Owner = this
+        };
+        return dialog.ShowDialog() == true;
     }
 
     public void SelectTab(int index)
