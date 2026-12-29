@@ -2184,11 +2184,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             && nextUpsMode == AuxUnitOperatingMode.AUTO_STANDBY
             && IsAssetAvailable(assets, "UPS-001")
             && nextUpsChargePct < 99.5;
-        double atsBaseLoadKw = auxBusSource == AuxBusSource.DE_ENERGIZED
-            ? 0.0
-            : DispatchPricingPolicy.StationAuxBaseLoadKw
-                + (upsActivelyFloatCharging ? DispatchPricingPolicy.UpsFloatChargeLoadKw : 0.0)
-                + thermalLoopOut.LoadKw;
+        double atsBaseLoadKw = ComputeDynamicStationAuxLoadKw(
+            auxBusSource: auxBusSource,
+            turbines: input.ReadOnlyWorld.TurbineFleet.Turbines,
+            assets: assets,
+            ambientTempC: input.ReadOnlyWorld.WeatherSite.AmbientTempC,
+            mainXfmrTopOilTempC: prev.SafeSubstationTelemetry.MainXfmrTopOilTempC,
+            hasSubTxOnafCooling: currentUpgrades.Contains("SUB_TX_ONAF_COOLING", StringComparer.OrdinalIgnoreCase),
+            upsActivelyFloatCharging: upsActivelyFloatCharging,
+            bessThermalLoopLoadKw: thermalLoopOut.LoadKw);
 
         // Dynamic Diesel-to-BESS charging headroom scales automatically with ATS demand (never exceeds 1.50 MW genset rating).
         // Internal BESS charge controller auto-selects Substation (Wind/Grid) first; Diesel via ATS -> BES-AUX only when Substation is unavailable.

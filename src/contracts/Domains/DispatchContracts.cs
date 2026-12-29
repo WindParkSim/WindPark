@@ -695,7 +695,15 @@ public static class DispatchPricingPolicy
     public const int ContractorReturnTransitMaxMin = 30;
 
     // Centralized ATS / station auxiliary bus load & per-source standby constants
-    public const double StationAuxBaseLoadKw = 350.0;                  // 0.35 MW nominal station auxiliary bus load
+    public const double StationAuxBaseLoadKw = 350.0;                  // 0.35 MW nominal station auxiliary bus reference
+    public const double StationAuxControlHouseBaseKw = 300.0;          // Control-house SCADA, switchyard lighting & security/PIDS baseline
+    public const double TurbineAuxStandbyCabinetKw = 8.0;              // Per energized non-LOTO turbine control cabinet & aviation lights
+    public const double TurbineBladeHeaterActiveKw = 35.0;             // Per turbine actively heating blades (MANUAL_ON or cold/icing AUTO)
+    public const double TurbineColdStandbyHeaterKw = 6.0;              // Per energized non-LOTO turbine cold trace heaters (< 5.0 C ambient)
+    public const double TurbineNacelleHvacActiveKw = 14.0;             // Per energized non-LOTO turbine active nacelle HVAC cooling (>= 30.0 C)
+    public const double SubstationXfmrOnafStage1Kw = 18.0;             // Main transformer ONAF cooling fans Stage 1 (>= 55.0 C top oil)
+    public const double SubstationXfmrOnafStage2Kw = 36.0;             // Main transformer ONAF cooling fans Stage 2 (>= 68.0 C top oil)
+    public const double SubstationXfmrOnafUpgradeExtraKw = 12.0;       // Extra cooling bank when SUB_TX_ONAF_COOLING is installed & active
     public const double UpsFloatChargeLoadKw = 25.0;                   // +25 kW ATS load while UPS-001 float-charges (< 99.5% SoC)
     public const double DieselRatedPowerKw = 1500.0;                   // 1.50 MW black-start diesel nameplate rating
     public const double DieselStandbyNoLoadKw = 20.0;                  // No-load standby draw during manual START_RUN
