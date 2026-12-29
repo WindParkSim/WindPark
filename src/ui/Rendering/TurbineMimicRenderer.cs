@@ -103,6 +103,14 @@ public sealed partial class TurbineMimicRenderer
                 break;
         }
 
+        if (model.CommsLoss)
+        {
+            // Amber dashed diagram boundary indicating Tier-3 COMMS_LOSS / telemetry timeout (mimic-and-onelines §2.3).
+            AddRect(canvas, 6, 6, LogicalWidth - 12, LogicalHeight - 12, null, cad.AccentAmber, 1.8, Dash63);
+            AddRect(canvas, LogicalWidth - 188, 12, 174, 22, cad.AccentAmberBg, cad.AccentAmber, 1.2, Dash42);
+            AddText(canvas, LogicalWidth - 101, 27, "COMMS LOSS / TIMEOUT", cad.AccentAmber, 9.2, bold: true, align: "middle");
+        }
+
         return true;
     }
 

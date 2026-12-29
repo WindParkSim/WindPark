@@ -111,6 +111,7 @@ public static class ScadaAlarmAudioClassifier
         // 8. [P5] Warning / Caution Advisories (Long Steady Tone — One-Shot)
         bool isWarningTier = ev.Severity == AlarmSeverity.WARNING
             || code.StartsWith("WX-2", StringComparison.Ordinal)
+            || code.StartsWith("MOIST-", StringComparison.Ordinal)
             || code.StartsWith("GEAR-2", StringComparison.Ordinal)
             || code.StartsWith("MAINT-2", StringComparison.Ordinal)
             || code.StartsWith("AUTH-2", StringComparison.Ordinal)

@@ -332,8 +332,8 @@ public sealed partial class ScadaMainViewModel
         if (t.NacelleFireActive) clues.Add("FIRE!");
         else if (t.EmergencyStopLockout) clues.Add("E-LOCKOUT");
         else if (t.CatastrophicFailure) clues.Add("SEIZURE");
-        if (t.SafeTelemetry.GearboxOilLevelPct <= 15.0) clues.Add("CRIT-OIL");
-        else if (t.SafeTelemetry.GearboxOilLevelPct <= 30.0) clues.Add("LOW-OIL");
+        if (t.SafeTelemetry.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct) clues.Add("CRIT-OIL");
+        else if (t.SafeTelemetry.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct) clues.Add("LOW-OIL");
         if (t.ComplianceFineLeviedForCycle) clues.Add("FINE");
         else if (t.ComplianceRequestRaisedDay is not null) clues.Add("MAINT-DUE");
         if (t.GroundFaultAlarm) clues.Add("ELEC-402");

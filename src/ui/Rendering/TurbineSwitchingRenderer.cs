@@ -180,6 +180,13 @@ public sealed class TurbineSwitchingRenderer
             TurbineMimicRenderer.AddText(canvas, 808, 186, model.ActivePowerText, model.GridConnected ? cad.AccentNom : cad.CadDeenergized, 11.5, bold: true);
         }
 
+        if (model.CommsLoss)
+        {
+            TurbineMimicRenderer.AddRect(canvas, 6, 6, LogicalWidth - 12, LogicalHeight - 12, null, cad.AccentAmber, 1.8, Dash63);
+            TurbineMimicRenderer.AddRect(canvas, LogicalWidth - 188, 12, 174, 22, cad.AccentAmberBg, cad.AccentAmber, 1.2, Dash42);
+            TurbineMimicRenderer.AddText(canvas, LogicalWidth - 101, 27, "COMMS LOSS / TIMEOUT", cad.AccentAmber, 9.2, bold: true, align: "middle");
+        }
+
         return true;
     }
 

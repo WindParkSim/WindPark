@@ -272,7 +272,7 @@ public sealed partial class BessGridControlViewModel
                 ? "Lock ATS-001 to BES-001 islanded PCS feed."
                 : (plant.BessCapacityMwh <= 0.01 ? "BESS is not built."
                     : (plant.BessThermalLockoutActive ? "BESS thermal lockout active."
-                        : (plant.BessSocPct <= 10.0 ? $"BESS SoC is at or below 10% ({plant.BessSocPct:F1}%)."
+                        : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocCriticalPct ? $"BESS SoC is below {PlantAndBessSensorDescriptors.BessSysSocCriticalPct:F0}% ({plant.BessSocPct:F1}%)."
                             : (besAsset?.LotoLocked == true ? "BES-001 is in Electrical LOTO."
                                 : (besAsset is { BreakerClosed: false } ? "BES-001 breaker is OPEN."
                                     : (besAuxAsset?.LotoLocked == true ? "BES-AUX isolator is in Electrical LOTO."
@@ -595,15 +595,23 @@ public sealed partial class BessGridControlViewModel
                 string.Equals(r.MutexGroupKey, unitModeMutex, StringComparison.OrdinalIgnoreCase)
                 && r.ProgressState == ActuatorProgressState.REJECTED);
 
-            // Sensor-verified control power lamp state (shared single source of truth with PlantBessGridEngine)
+            var (ctrlId, hostEntityId, compKey) = ResolveAssetControllerMetadata(a.AssetId);
+            var ctrlState = healthMap.TryGetValue(ctrlId, out var hs) ? hs : SupervisionHealthState.ONLINE;
+            bool ctrlCommsLoss = ctrlState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+
+            // Sensor-verified control power lamp state (IEC 60073 flat 4-color parity; forced off on COMMS_LOSS)
             var cp = BreakerControlPowerEvaluator.Evaluate(a.AssetId, plant, healthMap);
-            var (cpLabel, cpFill, cpBorder) = cp.State switch
-            {
-                BreakerControlPowerState.ENERGIZED => ("PWR", NominalBrush, LampOnBorderBrush),
-                BreakerControlPowerState.SENSOR_FAULT => ("FLT", WarningBrush, LampFaultBorderBrush),
-                _ => ("0V", LampOffFillBrush, LampOffBorderBrush)
-            };
-            string cpTooltip = $"Control Power: {cp.State} ({cp.BackingSensorId}: {cp.ReadingDisplay})\n{cp.Reason}";
+            var (cpLabel, cpFill, cpBorder) = ctrlCommsLoss
+                ? ("---", LampOffFillBrush, LampOffBorderBrush)
+                : cp.State switch
+                {
+                    BreakerControlPowerState.ENERGIZED => ("PWR", LampOnFillBrush, LampOnBorderBrush),
+                    BreakerControlPowerState.SENSOR_FAULT => ("FLT", LampFaultFillBrush, LampFaultBorderBrush),
+                    _ => ("0V", LampOffFillBrush, LampOffBorderBrush)
+                };
+            string cpTooltip = ctrlCommsLoss
+                ? $"Control Power: COMMS LOSS ({ctrlId} telemetry unavailable)"
+                : $"Control Power: {cp.State} ({cp.BackingSensorId}: {cp.ReadingDisplay})\n{cp.Reason}";
 
             bool isGenRunning = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
                 && (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
@@ -765,8 +773,6 @@ public sealed partial class BessGridControlViewModel
                 ? ActionButtonLifecycleState.REJECTED
                 : ResolveSwitchyardActionState(lotoTag, a.AssetId, pendingLotoTarget.HasValue);
 
-            var (ctrlId, hostEntityId, compKey) = ResolveAssetControllerMetadata(a.AssetId);
-            var ctrlState = healthMap.TryGetValue(ctrlId, out var hs) ? hs : SupervisionHealthState.ONLINE;
             string ctrlStatusText = $"[{ctrlId} • {ctrlState}]";
             Brush ctrlStatusBrush = ctrlState == SupervisionHealthState.ONLINE
                 ? NominalBrush

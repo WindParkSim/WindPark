@@ -955,21 +955,46 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
             && trigger.Metadata.TryGetValue("triggerMoistureSensor", out string? rawMoist)
             && string.Equals(rawMoist, "true", StringComparison.OrdinalIgnoreCase);
 
-        var scadaAlarm = new EventEnvelope(
-            EventId: $"elec402-{input.TurbineId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: input.TurbineId,
-            EventType: "TURBINE_GROUND_FAULT_TRIP",
-            Severity: AlarmSeverity.CRITICAL,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: alarmCode,
-            Summary: $"{input.TurbineId}: {alarmText}",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = $"Converter Ground-Fault Relay (IED-04 @ {input.TurbineId})",
-                ["subsystem"] = "CONVERTER_ELECTRICAL"
-            });
+        bool moistWasAlert = input.CurrentTurbine.NacelleMoistureAlert;
+        bool moistSensorHealthy = IsTurbineSensorHealthy(input.CurrentTurbine, $"{input.TurbineId}-MOIST-PRB");
+
+        var events = new List<EventEnvelope>(2)
+        {
+            new(
+                EventId: $"elec402-{input.TurbineId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: input.TurbineId,
+                EventType: "TURBINE_GROUND_FAULT_TRIP",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: alarmCode,
+                Summary: $"{input.TurbineId}: {alarmText} Breaker open.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = $"Converter Ground-Fault Relay (IED-04 @ {input.TurbineId})",
+                    ["subsystem"] = "CONVERTER_ELECTRICAL"
+                })
+        };
+
+        if (triggerMoisture && !moistWasAlert && moistSensorHealthy)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"moist201-{input.TurbineId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: input.TurbineId,
+                EventType: "NACELLE_MOISTURE_INGRESS_ALERT",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "MOIST-201",
+                Summary: $"{input.TurbineId}: Nacelle moisture ingress detected. Enclosure condensation risk.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{input.TurbineId}-IO-NENV",
+                    ["sensorSource"] = $"{input.TurbineId}-MOIST-PRB"
+                }));
+        }
 
         return Task.FromResult(new SubsystemTickOutput(
             SubsystemId,
@@ -979,8 +1004,23 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
             t => t with
             {
                 GroundFaultAlarm = true,
+                BreakerClosed = false,
                 NacelleMoistureAlert = triggerMoisture ? true : t.NacelleMoistureAlert
             },
-            [scadaAlarm]));
+            events));
+    }
+
+    internal static bool IsTurbineSensorHealthy(TurbineUnitState turbine, string sensorId)
+    {
+        if (turbine.Sensors is not { Count: > 0 }) return true;
+        for (int i = 0; i < turbine.Sensors.Count; i++)
+        {
+            var s = turbine.Sensors[i];
+            if (string.Equals(s.SensorId, sensorId, StringComparison.OrdinalIgnoreCase))
+            {
+                return !s.HardwareFaultActive && !s.SoftGlitchActive && s.RebootTicksRemaining == 0;
+            }
+        }
+        return true;
     }
 }

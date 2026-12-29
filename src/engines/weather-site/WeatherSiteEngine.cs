@@ -913,6 +913,123 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
         // Reflect hardware faults, soft glitches, and reboots into live WeatherSensors telemetry cards.
         var healthById = wxSensorHealth.ToDictionary(static h => h.SensorId, StringComparer.OrdinalIgnoreCase);
+
+        static bool IsSensorLive(IReadOnlyDictionary<string, SensorHealthRecord> map, string sensorId) =>
+            !map.TryGetValue(sensorId, out var sr)
+            || (!sr.HardwareFaultActive && !sr.SoftGlitchActive && sr.RebootTicksRemaining == 0);
+
+        bool tempSensorLive = IsSensorLive(healthById, "MET-001-TEMP");
+        if (tempSensorLive)
+        {
+            if (prev.AmbientTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotWarnC
+                && nextTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotWarnC
+                && nextTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wx-heat-warn-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "AMBIENT_HEAT_WARNING",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WX-204",
+                    Summary: $"MET-001: Site ambient heat wave ({nextTempC:F1} °C). Fleet thermal derating possible.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "MET-001-RTU",
+                        ["sensorSource"] = "MET-001-TEMP"
+                    }));
+            }
+            if (prev.AmbientTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC
+                && nextTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wx-heat-crit-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "EXTREME_HEAT_ALERT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WX-404",
+                    Summary: $"MET-001: Extreme ambient heat wave ({nextTempC:F1} °C). Severe thermal derating active.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "MET-001-RTU",
+                        ["sensorSource"] = "MET-001-TEMP"
+                    }));
+            }
+            if (prev.AmbientTempC > WeatherAndSecuritySensorDescriptors.AmbientTempColdWarnC
+                && nextTempC <= WeatherAndSecuritySensorDescriptors.AmbientTempColdWarnC)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wx-cold-warn-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "EXTREME_COLD_ADVISORY",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WX-205",
+                    Summary: $"MET-001: Site extreme cold advisory ({nextTempC:F1} °C). Cold-weather icing and lube stress elevated.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "MET-001-RTU",
+                        ["sensorSource"] = "MET-001-TEMP"
+                    }));
+            }
+        }
+
+        // Unified threshold-crossing emission for smoke (WX-209) and dust (WX-208), deduplicated across
+        // Chaos Event handlers, NWS queue entries, and SET_WEATHER presets (BL-170).
+        double prevSmokePct = prev.SmokePlumeDensityRatio * 100.0;
+        double nextSmokePct = nextSmokePlume * 100.0;
+        if (IsSensorLive(healthById, "MET-001-SMOKE")
+            && prevSmokePct < WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct
+            && nextSmokePct >= WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct
+            && !emitted.Any(static e => string.Equals(e.AlarmCode, "WX-209", StringComparison.OrdinalIgnoreCase)))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wx-smoke-plume-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: "MET-001",
+                EventType: "REGIONAL_WILDFIRE_SMOKE_PLUME",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WX-209",
+                Summary: $"MET-001: Regional wildfire smoke plume detected ({nextSmokePct:F0}% density).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "MET-001-RTU",
+                    ["sensorSource"] = "MET-001-SMOKE"
+                }));
+        }
+
+        double prevDustPct = prev.DustStormIntensityRatio * 100.0;
+        double nextDustPct = nextDustStorm * 100.0;
+        if (IsSensorLive(healthById, "MET-001-DUST")
+            && prevDustPct < WeatherAndSecuritySensorDescriptors.DustStormWarnPct
+            && nextDustPct >= WeatherAndSecuritySensorDescriptors.DustStormWarnPct
+            && !emitted.Any(static e => string.Equals(e.AlarmCode, "WX-208", StringComparison.OrdinalIgnoreCase)))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wx-haboob-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: "MET-001",
+                EventType: "HABOOB_DUST_STORM_WARNING",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WX-208",
+                Summary: $"MET-001: Airborne dust storm particulate warning active ({nextDustPct:F0}% density).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "MET-001-RTU",
+                    ["sensorSource"] = "MET-001-DUST"
+                }));
+        }
         var projectedReadings = new List<WeatherSensorReading>(sensorReadings.Count);
         foreach (var sr in sensorReadings)
         {
@@ -1093,21 +1210,6 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 else if (string.Equals(eid, "wildfire-regional-smoke-plume", StringComparison.OrdinalIgnoreCase))
                 {
                     nextSmokePlume = Math.Max(nextSmokePlume, 0.85);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-smoke-plume-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "REGIONAL_WILDFIRE_SMOKE_PLUME",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WX-209",
-                        Summary: "MET-001: Regional wildfire heavy smoke plume over site (off-site fire, no on-site flames).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "MET-001-RTU",
-                            ["sensorSource"] = "Regional Air Quality Advisory & Met Mast RTU (MET-001-RTU)"
-                        }));
                 }
                 else if (string.Equals(eid, "haboob-dust-storm", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1116,21 +1218,6 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                     nextGust = Math.Max(nextGust, 23.0);
                     craneAllowed = false;
                     roadMultiplier = Math.Max(roadMultiplier, 1.85);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-haboob-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "HABOOB_DUST_STORM_WARNING",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WX-208",
-                        Summary: "MET-001: Severe haboob dust storm active (18.5+ m/s, zero visibility).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "MET-001-RTU",
-                            ["sensorSource"] = "Met Mast #1 Anemometer & Atmo Station (MET-001-RTU)"
-                        }));
                 }
                 else if (string.Equals(eid, "dry-santa-ana-wind-event", StringComparison.OrdinalIgnoreCase))
                 {

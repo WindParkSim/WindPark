@@ -310,6 +310,55 @@ public sealed class ScadaStatusBarTests
         Assert.Contains("PLANT EMERGENCY", vm.BessIsolationBannerText, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task OnlinePlantStatusBar_NeverReportsAllNominal_DuringFaultTripActiveAlarmsHeatOrSmoke()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 9.5);
+        var orch = new SimulationOrchestrator(170101UL, 1, baseWorld, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        var vm = new ScadaMainViewModel(session);
+
+        var baseSnap = ScadaSnapshotProjector.Project(baseWorld, [], []);
+
+        // 1. Fault-tripped turbine must never show ALL PLANT SYSTEMS NOMINAL.
+        var faultSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines = baseSnap.TurbineFleet.Turbines
+                    .Select((t, i) => i == 0 ? t with { OperationalState = TurbineOperationalState.FAULT_TRIP } : t)
+                    .ToList()
+            }
+        };
+        vm.ApplySnapshot(faultSnap);
+        Assert.DoesNotContain("ALL PLANT SYSTEMS NOMINAL", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ScadaStatusSeverity.Critical, vm.TopPlantStatusSeverity);
+
+        // 2. Active warning alarm must never show ALL PLANT SYSTEMS NOMINAL.
+        var warnAlarmSnap = baseSnap with
+        {
+            ActiveAlarms =
+            [
+                new EventEnvelope("w1", 1, EngineId.WEATHER_SITE, "MET-001", "TEST_WARN", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "WX-204", "Heat warning")
+            ]
+        };
+        vm.ApplySnapshot(warnAlarmSnap);
+        Assert.DoesNotContain("ALL PLANT SYSTEMS NOMINAL", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ScadaStatusSeverity.Warning, vm.TopPlantStatusSeverity);
+
+        // 3. Severe ambient heat (>= 35 C) and smoke (>= 35%) must trigger SEVERE WEATHER.
+        var heatSmokeSnap = baseSnap with
+        {
+            WeatherSite = baseSnap.WeatherSite with { AmbientTempC = 38.0, SmokePlumeDensityRatio = 0.65 }
+        };
+        vm.ApplySnapshot(heatSmokeSnap);
+        Assert.Equal("SEVERE WEATHER", vm.TopPlantStatusBadgeText);
+        Assert.Contains("TEMP", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("SMOKE", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string LocateRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

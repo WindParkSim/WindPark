@@ -46,6 +46,13 @@ public static class WeatherAndSecuritySensorDescriptors
     public const double RainWarningMmph = 5.0;
     public const double RainCriticalMmph = 12.0;
     public const double CulvertFloodCriticalMmph = 18.0;
+    public const double AmbientTempColdWarnC = -15.0;
+    public const double AmbientTempHotWarnC = 35.0;
+    public const double AmbientTempHotCritC = 45.0;
+    public const double SmokePlumeWarnPct = 35.0;
+    public const double SmokePlumeCritPct = 70.0;
+    public const double DustStormWarnPct = 35.0;
+    public const double DustStormCritPct = 70.0;
     public const double WildlifeActivityWarningPct = 55.0;
     public const double WildlifeActivityCriticalPct = 85.0;
 
@@ -99,7 +106,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "MET-001-ANEM-90",
             HostEntityId = "MET-001",
             Category = "Weather",
-            DisplayName = "Met Mast #1 Hub Wind Speed (90m)",
+            DisplayName = "Met Mast #1 Hub Wind Speed Anemometer",
             DefaultHealthPct = 92.0,
             ExpectedLifespanDays = 52,
             IsCriticalControlSensor = true,
@@ -118,7 +125,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.FreeStreamWindSpeedMps,
             OemAlerts =
             [
-                new("WX-202", AlarmSeverity.WARNING, ">= 14.0 m/s", "High-wind advisory. Crane mobilization limit exceeded.")
+                new("WX-202", AlarmSeverity.WARNING, $">= {HighWindAdvisoryMps:F1} m/s", "High-wind advisory. Crane mobilization limit exceeded.")
             ]
         },
 
@@ -152,7 +159,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "MET-001-ANEM-40",
             HostEntityId = "MET-001",
             Category = "Weather",
-            DisplayName = "Met Mast #1 Lower Wind Speed (40m)",
+            DisplayName = "Met Mast #1 Lower Wind Speed Anemometer",
             DefaultHealthPct = 95.0,
             ExpectedLifespanDays = 68,
             IsCriticalControlSensor = false,
@@ -198,7 +205,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.FreeStreamWindSpeedMps,
             OemAlerts =
             [
-                new("WX-401", AlarmSeverity.CRITICAL, ">= 22.0 m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
+                new("WX-401", AlarmSeverity.CRITICAL, $">= {SevereWindGaleMps:F1} m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
             ]
         },
 
@@ -238,12 +245,12 @@ public static class WeatherAndSecuritySensorDescriptors
             HighMechanicalStrain = false,
             Unit = "°C",
             Thresholds = SensorThresholdSpec.Band(
-                warningLow: -15.0,
-                warningHigh: 35.0,
+                warningLow: AmbientTempColdWarnC,
+                warningHigh: AmbientTempHotWarnC,
                 criticalLow: -100.0,
-                criticalHigh: 45.0,
+                criticalHigh: AmbientTempHotCritC,
                 hasLowerCritical: false),
-            CatalogThresholdsOverride = SensorThresholdSpec.Upper(35.0, 45.0),
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(AmbientTempHotWarnC, AmbientTempHotCritC),
             StrainDescription = "Aspirated Meteorological Platinum RTD (~9 mo service life)",
             RecommendedServiceIntervalDays = 180,
             ComponentKey = "site-atmo",
@@ -253,7 +260,69 @@ public static class WeatherAndSecuritySensorDescriptors
             JitterLatencyMs = 540,
             NumericFormat = "F1",
             DisplayUnitSuffix = " °C",
-            ReadValue = static (wx, _) => wx.AmbientTempC
+            ReadValue = static (wx, _) => wx.AmbientTempC,
+            OemAlerts =
+            [
+                new("WX-204", AlarmSeverity.WARNING, $">= {AmbientTempHotWarnC:F1} °C", "Site ambient heat wave advisory. Fleet thermal derating possible."),
+                new("WX-404", AlarmSeverity.CRITICAL, $">= {AmbientTempHotCritC:F1} °C", "Extreme ambient heat wave. Severe thermal derating active."),
+                new("WX-205", AlarmSeverity.WARNING, $"<= {AmbientTempColdWarnC:F1} °C", "Site extreme cold advisory. Cold-weather icing and lube stress elevated.")
+            ]
+        },
+
+        new()
+        {
+            Key = "MET-001-SMOKE",
+            HostEntityId = "MET-001",
+            Category = "Weather",
+            DisplayName = "Met Mast Optical Smoke Sensor",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 240,
+            IsCriticalControlSensor = false,
+            HighMechanicalStrain = false,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Upper(SmokePlumeWarnPct, SmokePlumeCritPct),
+            StrainDescription = "Aspirated Optical Smoke Particulate Scattering Sensor (~8 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "site-atmo",
+            ControllerModuleId = "MET-001-RTU",
+            OwnerEngine = EngineId.WEATHER_SITE,
+            BaseLatencyMs = 4_200,
+            JitterLatencyMs = 520,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = "%",
+            ReadValue = static (wx, _) => Math.Round(wx.SmokePlumeDensityRatio * 100.0, 1),
+            OemAlerts =
+            [
+                new("WX-209", AlarmSeverity.WARNING, $">= {SmokePlumeWarnPct:F0}%", "Regional wildfire heavy smoke plume detected over site.")
+            ]
+        },
+
+        new()
+        {
+            Key = "MET-001-DUST",
+            HostEntityId = "MET-001",
+            Category = "Weather",
+            DisplayName = "Met Mast Airborne Dust Sensor",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 210,
+            IsCriticalControlSensor = false,
+            HighMechanicalStrain = true,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Upper(DustStormWarnPct, DustStormCritPct),
+            StrainDescription = "Optical Airborne Particulate Dust Concentration Sensor (~7 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "site-atmo",
+            ControllerModuleId = "MET-001-RTU",
+            OwnerEngine = EngineId.WEATHER_SITE,
+            BaseLatencyMs = 4_210,
+            JitterLatencyMs = 520,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = "%",
+            ReadValue = static (wx, _) => Math.Round(wx.DustStormIntensityRatio * 100.0, 1),
+            OemAlerts =
+            [
+                new("WX-208", AlarmSeverity.WARNING, $">= {DustStormWarnPct:F0}%", "Airborne dust storm particulate warning active. Reduced visibility.")
+            ]
         },
 
         new()
@@ -362,7 +431,7 @@ public static class WeatherAndSecuritySensorDescriptors
             },
             OemAlerts =
             [
-                new("WILD-201", AlarmSeverity.WARNING, ">= 55% density", "High migratory raptor / seabird flock activity in rotor corridor")
+                new("WILD-201", AlarmSeverity.WARNING, $">= {WildlifeActivityWarningPct:F0}% density", "High migratory raptor / seabird flock activity in rotor corridor")
             ]
         },
 
@@ -400,7 +469,7 @@ public static class WeatherAndSecuritySensorDescriptors
             },
             OemAlerts =
             [
-                new("WILD-202", AlarmSeverity.WARNING, ">= 55% activity", "High warm calm-evening ultrasonic bat activity in rotor corridor")
+                new("WILD-202", AlarmSeverity.WARNING, $">= {WildlifeActivityWarningPct:F0}% activity", "High warm calm-evening ultrasonic bat activity in rotor corridor")
             ]
         },
 
@@ -436,7 +505,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "MET-001-RAIN",
             HostEntityId = "MET-001",
             Category = "Weather",
-            DisplayName = "Tipping-Bucket Rain Gauge",
+            DisplayName = "Site Precipitation Rain Gauge",
             DefaultHealthPct = 97.0,
             ExpectedLifespanDays = 240,
             IsCriticalControlSensor = false,
@@ -456,8 +525,8 @@ public static class WeatherAndSecuritySensorDescriptors
             OemAlerts =
             [
                 new("WX-102", AlarmSeverity.INFO, ">= 0.8 mm/h", "Light rain detected on site"),
-                new("WX-201", AlarmSeverity.WARNING, ">= 5.0 mm/h", "Moderate rainfall active. Wet site road surfaces."),
-                new("WX-402", AlarmSeverity.CRITICAL, ">= 12.0 mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
+                new("WX-201", AlarmSeverity.WARNING, $">= {RainWarningMmph:F1} mm/h", "Moderate rainfall active. Wet site road surfaces."),
+                new("WX-402", AlarmSeverity.CRITICAL, $">= {RainCriticalMmph:F1} mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
             ]
         },
 
@@ -490,7 +559,7 @@ public static class WeatherAndSecuritySensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")),
             OemAlerts =
             [
-                new("WX-403", AlarmSeverity.CRITICAL, ">= 18.0 mm/h", "Extreme rainfall & south culvert flooding / road washout")
+                new("WX-403", AlarmSeverity.CRITICAL, $">= {CulvertFloodCriticalMmph:F1} mm/h", "Extreme rainfall & south culvert flooding / road washout")
             ]
         },
 
@@ -500,7 +569,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "FNC-001-PIDS",
             HostEntityId = "FNC-001",
             Category = "Security",
-            DisplayName = "West Fence Fiber-Optic PIDS",
+            DisplayName = "West Fence Fiber-Optic PIDS Sensor",
             DefaultHealthPct = 97.5,
             ExpectedLifespanDays = 240,
             Unit = "STATE",
@@ -581,7 +650,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "FNC-002-PIDS",
             HostEntityId = "FNC-002",
             Category = "Security",
-            DisplayName = "East Fence Fiber-Optic PIDS",
+            DisplayName = "East Fence Fiber-Optic PIDS Sensor",
             DefaultHealthPct = 97.5,
             ExpectedLifespanDays = 240,
             Unit = "STATE",
@@ -662,7 +731,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "GAT-001-PACS",
             HostEntityId = "GAT-001",
             Category = "Security",
-            DisplayName = "South Entry Gate Contact Sensor",
+            DisplayName = "South Entry Gate Position Contact",
             DefaultHealthPct = 98.0,
             ExpectedLifespanDays = 280,
             Unit = "STATE",
@@ -689,7 +758,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "GAT-002-PACS",
             HostEntityId = "GAT-002",
             Category = "Security",
-            DisplayName = "North Service Gate Contact Sensor",
+            DisplayName = "North Service Gate Position Contact",
             DefaultHealthPct = 98.0,
             ExpectedLifespanDays = 280,
             Unit = "STATE",
@@ -716,7 +785,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "ADM-001-PACS",
             HostEntityId = "ADM-001",
             Category = "Security",
-            DisplayName = "Admin HQ Main Door Contact Sensor",
+            DisplayName = "Admin HQ Main Door Position Contact",
             DefaultHealthPct = 99.0,
             ExpectedLifespanDays = 330,
             Unit = "STATE",
@@ -743,7 +812,7 @@ public static class WeatherAndSecuritySensorDescriptors
             Key = "ADM-001-BIOM",
             HostEntityId = "ADM-001",
             Category = "Security",
-            DisplayName = "Admin HQ Biometric Access Reader",
+            DisplayName = "Admin HQ Biometric Access Contact",
             DefaultHealthPct = 99.0,
             ExpectedLifespanDays = 310,
             Unit = "STATE",

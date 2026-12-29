@@ -1088,20 +1088,20 @@ public sealed partial class ScadaMainViewModel
         {
             "drivetrain" => (
                 $"Oil {tel.GearboxOilLevelPct:F1}% • {tel.GearboxOilTempC:F1}°C • {tel.GearboxVibrationMmS:F2} mm/s",
-                unit.CatastrophicFailure || tel.GearboxOilLevelPct <= 15.0 ? "CRITICAL" : (tel.GearboxOilLevelPct <= 30.0 ? "LOW OIL" : "NOMINAL"),
-                unit.CatastrophicFailure || tel.GearboxOilLevelPct <= 15.0 ? CriticalBrush : (tel.GearboxOilLevelPct <= 30.0 ? WarningBrush : NominalBrush)),
+                unit.CatastrophicFailure || tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct ? "CRITICAL" : (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? "LOW OIL" : "NOMINAL"),
+                unit.CatastrophicFailure || tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct ? CriticalBrush : (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? WarningBrush : NominalBrush)),
             "rotor" => (
                 $"{tel.RotorRpm:F1} RPM • Pitch {tel.PitchAngleDeg:F1}° • {tel.AcousticNoiseDba:F1} dBA",
                 tel.LeadingEdgeErosionPct >= 45.0 ? "EROSION" : "NOMINAL",
                 tel.LeadingEdgeErosionPct >= 45.0 ? WarningBrush : NominalBrush),
             "generator" => (
                 $"Stator {tel.StatorWindingTempC:F1}°C • Brg {tel.MainBearingTempC:F1}°C",
-                tel.StatorWindingTempC >= 105.0 ? "OVER-TEMP" : "NOMINAL",
-                tel.StatorWindingTempC >= 105.0 ? CriticalBrush : NominalBrush),
+                tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? "OVER-TEMP" : "NOMINAL",
+                tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? CriticalBrush : NominalBrush),
             "braking" => (
                 $"Pads {tel.BrakePadWearPct:F0}% • Disc {tel.BrakeDiscTempC:F0}°C",
-                tel.BrakePadWearPct >= 65.0 ? "PADS WORN" : (tel.HoldingBrakeEngaged ? "ENGAGED" : "NOMINAL"),
-                tel.BrakePadWearPct >= 65.0 ? WarningBrush : NominalBrush),
+                tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? "PADS WORN" : (tel.HoldingBrakeEngaged ? "ENGAGED" : "NOMINAL"),
+                tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct ? WarningBrush : NominalBrush),
             "yaw" => (
                 $"Yaw {tel.YawAngleDeg:F0}° • Twist {tel.CableTwistTurns:F2}t",
                 unit.NacelleFireActive || tel.SmokeDetected ? "FIRE/SMOKE" : "NOMINAL",

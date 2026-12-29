@@ -324,6 +324,20 @@ public sealed class SensorAlertHistoryStore
             {
                 result.Add("CLV-001-FLOOD");
             }
+            else if (code.Equals("WX-204", StringComparison.OrdinalIgnoreCase)
+                || code.Equals("WX-205", StringComparison.OrdinalIgnoreCase)
+                || code.Equals("WX-404", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("MET-001-TEMP");
+            }
+            else if (code.Equals("WX-209", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("MET-001-SMOKE");
+            }
+            else if (code.Equals("WX-208", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("MET-001-DUST");
+            }
             else if (code.Equals("BESS-201", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add("BES-001-HVAC-TMP");

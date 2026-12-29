@@ -6,6 +6,41 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-098]` Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-23
+- **Details:** Declutter Tab 1 (`Overview & Curve`) of `TurbineDetailWindow` by moving the `ACTIVE UNIT ALARMS` and `OPEN UNIT WORK ORDERS` sections out of the Overview tab and into **two dedicated tabs** on `WP_TDET_TABS`:
+  - **Dedicated `Alarms` Tab & `Work Orders` Tab (8 Tabs Total):** Relocate `WP_TDET_UNIT_ALARMS_CARD` into a dedicated **`Alarms`** tab and `WP_TDET_UNIT_WOS_CARD` into a dedicated **`Work Orders`** tab in `WP_TDET_TABS` (displaying crisp active counts in tab headers when non-zero, e.g., `Alarms (2)`, `Work Orders (1)`, while ensuring all 8 tab headers fit cleanly at `MinWidth="880"` without wrapping or clipping).
+  - **Header Pill Redirect & Card Parity:** Update the header `WP_TDET_ALARM_PILL` click action (`JumpToAlarmsOverviewCommand`) to switch directly to the new `Alarms` tab, align unit alarm rows with `BL-093`'s unified alarm cards (`Long` / `Short`), and preserve double-click work-order inspection into `WorkOrderDetailWindow`.
+- **Technical Notes:** - **XAML & ViewModel (`src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/ViewModels/TurbineDetailViewModel.SnapshotAndDiagnostics.cs`):** Removed the 2-column alarm/WO grid from `WP_TDET_TAB_OVERVIEW`, added dedicated `WP_TDET_TAB_ALARMS` (Tab 7, index `6`, preserving `BL-093` `ScadaAlarmLongCard`) and `WP_TDET_TAB_WORK_ORDERS` (Tab 8, index `7`, preserving double-click `WorkOrderDetailWindow` inspection), added named tab index constants (`OverviewTabIndex`..`WorkOrdersTabIndex`) and live `AlarmsTabHeader`/`WorkOrdersTabHeader` count badges, redirected `WP_TDET_ALARM_PILL` (`JumpToAlarmsOverviewCommand`) to `AlarmsTabIndex`, and tightened tab header labels & `TabItem` padding (`8,5`, `11px`) so all 8 tabs fit cleanly on a single row at `MinWidth="880"`.
+  - **Walkthrough & Tests (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/TurbineDetailTabsTests.cs`, `tests/WindPark.UI.Tests/ScadaAlarmCardsVisualTests.cs`):** Updated `[WP-TDET-TABS]` copy and walkthrough text to 8 tabs, added UI + visual regression test verifying `WP_TDET_ALARM_PILL` navigation, count badges, empty states, single-row zero-clipping tab geometry at `Width="880"`, and visually inspected 96-DPI PNG captures. Verified via Release build (`0 warnings, 0 errors`), `WindPark.UI.Tests` (`166/166`), `WindPark.Tests` (`331/331`), and `validate.py`.
+
+### ✅ `[BL-125]` Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-23
+- **Details:** Bug fix: when a turbine enters YAW_CABLE_UNTWIST (automatic at +/-3.0 turns via YAW-401 or operator-commanded via YAW-103), TurbineSubsystemsEngine.Operations.cs currently drops ActivePowerMw to 0.0 MW and opens the unit breaker instantaneously in a single tick without executing a staged aerodynamic pitch-to-feather spin-down and rotor park before unwinding the nacelle 3 turns. Fix the untwist state machine so the turbine executes a realistic staged spin-down to parked/feathered rotor state, opens the unit breaker cleanly, unwinds CableTwistTurns to 0.00 turns, and then performs a staged spin-up and grid resynchronization with paired INFO completion alerts.
+- **Technical Notes:** Implemented in `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs` and `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs` reusing the existing `TurbineTransitionPhase` state machine (zero schema changes required): both automatic untwist (`YAW-401` / `YAW-103`) and operator-commanded `COMMAND_YAW_UNTWIST` (`YAW-103`) on a spinning/connected unit now initiate `SPINNING_DOWN_PITCH` -> `SPINNING_DOWN_BREAKER` -> `SPINNING_DOWN_BRAKE` (preserving `ParkedByOperator`), unwind `CableTwistTurns` to `0.00` while parked/feathered with holding brake engaged, emit `YAW-104` INFO, and automatically execute `STARTING_BRAKE_RELEASE` -> `STARTING_GRID_SYNC` (`TURBINE_STARTUP_COMPLETED` INFO) when not operator-parked/locked. Added deterministic multi-tick tests in `tests/integration/YawUntwistStagedSequenceTests.cs`. Verified via Release build (`0 warnings, 0 errors`), `WindPark.Tests` (`331/331`), `WindPark.UI.Tests` (`166/166`), and `validate.py`.
+
+### ✅ `[BL-132]` Add --start-muted CLI Flag & Suppress Audio Playback Across Build/UI Tests
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-23
+- **Details:** Add a --start-muted CLI startup flag (with -start-muted alias and WINDPARK_START_MUTED=1 environment variable support) that starts WindPark with master sound volume set to 0 for the active session without overwriting the user's persisted volume in user-settings.json. Update the build and UI test suite (plus automated developer profiling/stress launches) to run muted so SCADA alarm horns, startup chimes, and tactile audio cues never emit on developer workstations during local builds or test runs.
+- **Technical Notes:** Implemented across `src/adapters/Session/LaunchOptions.cs` (`StartMuted` property parsing `--start-muted`/`-start-muted`, `--no-start-muted`/`-no-start-muted`, and `WINDPARK_START_MUTED=1|true`), `src/ui/Audio/ScadaAudioService.cs` (session-only `startMuted` sets in-memory `MasterVolumePct = 0` without overwriting `user-settings.json`, plus hardened `_suppressAllPlayback` guards on Channel B and preview slots), `src/app/App.xaml.cs` (wired `_launchOptions.StartMuted`), `tools/Profile-WindPark.ps1` (passes `--start-muted` by default in `Stress`/`Launch` runs before `$AppArgs`), `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`, and silenced all real-backend UI tests (`Bl100ConstructionUiTests.cs`, `ScadaAlarmCardsVisualTests.cs`, `ScadaStatusBarTests.cs`, `SettingsConsoleViewModelTests.cs`). Added unit tests in `tests/LaunchOptionsTests.cs` and `tests/WindPark.UI.Tests/ScadaAudioTests.cs`. Verified via Release build (`0 warnings, 0 errors`), `WindPark.Tests` (`329/329`), `WindPark.UI.Tests` (`165/165`), and Python validators.
+
+### ✅ `[BL-124]` Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID
+- **Status:** Complete
+- **Priority:** 🔴 Critical
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-23
+- **Details:** Update the plant-wide Sensors Matrix tab (WP_TAB_SENSORS) so operators can locate any specific sensor referenced in SCADA alarms directly by its canonical Sensor ID: replace the Location column in WP_SENSORS_GRID with the full canonical Sensor ID (e.g., TUR-004-OIL-LVL, GEN-001-DSL-HRS, SUB-001-XFMR-OIL) while retaining the existing Location cascading filter dropdown, and extend the Sensor Matrix search filter so operators can search directly by full or partial Sensor ID in addition to sensor name and category.
+- **Technical Notes:** Files: `src/ui/MainWindow.xaml` (`WP_SCADA_SENSORS_GRID` column replaced `Location` with full canonical `Sensor ID` bound to `SensorId`, `Width="165"`, updated `[WP-TAB-SENSORS]` & `[WP-SENSOR-COL-ID]` debug tags while retaining `WP_SENSORS_LOC_FILTER`), `src/ui/ViewModels/ScadaMainViewModel.FiltersAndViews.cs` (existing `SensorId` row binding and case-insensitive search predicate verified), and `tests/WindPark.UI.Tests/SensorMatrixCascadingFiltersTests.cs` (added full/partial `SensorId` search + `MainWindow` column/filter regression tests). Verified via Release build (`0 warnings, 0 errors`), `WindPark.UI.Tests` (`165/165`), `WindPark.Tests` (`329/329`), and `validate.py`.
+
 ### ✅ `[BL-131]` Rename Construction 'Ready Only' Filter to Buildable Label, Default Checked, Align Catalog Row Layout & Update Help Mock-Up
 - **Status:** Complete
 - **Priority:** 🔵 Medium

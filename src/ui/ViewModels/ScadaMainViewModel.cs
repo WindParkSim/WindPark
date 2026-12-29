@@ -1780,6 +1780,19 @@ public sealed partial class ScadaMainViewModel : ObservableBase
                 ? string.Join(", ", ids)
                 : $"{string.Join(", ", ids.Take(3))} +{ids.Count - 3}";
 
+        var faultTripIds = snapshot.TurbineFleet.Turbines
+            .Where(static t => t.OperationalState == TurbineOperationalState.FAULT_TRIP || t.CatastrophicFailure)
+            .Select(static t => t.TurbineId)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        int activeCriticalAlarmCount = snapshot.ActiveAlarms?.Count(static a =>
+            a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY) ?? 0;
+        int activeWarningAlarmCount = snapshot.ActiveAlarms?.Count(static a =>
+            a.Severity == AlarmSeverity.WARNING) ?? 0;
+        bool severeAmbientHeat = wx.AmbientTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotWarnC;
+        bool smokePlumeActive = (wx.SmokePlumeDensityRatio * 100.0) >= WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct;
+        bool dustStormActive = (wx.DustStormIntensityRatio * 100.0) >= WeatherAndSecuritySensorDescriptors.DustStormWarnPct;
+
         if (unitEmergencyIds.Count > 0)
         {
             _onlinePlantStatusSeverity = ScadaStatusSeverity.Critical;
@@ -1815,11 +1828,22 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             _onlinePlantStatusBadgeText = "BESS LOCKOUT";
             _onlinePlantStatusMessageText = $"BESS THERMAL LOCKOUT ACTIVE // RACK TEMP {pGrid.BessRackTempC:F1}°C • BATTERY YARD ISOLATED";
         }
-        else if (wx.FreeStreamWindSpeedMps >= 22.0 || wx.PrecipitationMmph >= 12.0)
+        else if (wx.FreeStreamWindSpeedMps >= WeatherAndSecuritySensorDescriptors.SevereWindGaleMps
+                 || wx.PrecipitationMmph >= WeatherAndSecuritySensorDescriptors.RainCriticalMmph
+                 || severeAmbientHeat
+                 || smokePlumeActive
+                 || dustStormActive)
         {
-            _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
+            _onlinePlantStatusSeverity = wx.AmbientTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC
+                ? ScadaStatusSeverity.Critical
+                : ScadaStatusSeverity.Warning;
             _onlinePlantStatusBadgeText = "SEVERE WEATHER";
-            _onlinePlantStatusMessageText = $"PLANT WEATHER ALERT // WIND {wx.FreeStreamWindSpeedMps:F1} m/s • PRECIP {wx.PrecipitationMmph:F1} mm/h • {onlineUnits}/{totalUnits} UNITS ONLINE";
+            var wxParts = new List<string>(4) { $"WIND {wx.FreeStreamWindSpeedMps:F1} m/s" };
+            if (wx.PrecipitationMmph >= WeatherAndSecuritySensorDescriptors.RainCriticalMmph) wxParts.Add($"PRECIP {wx.PrecipitationMmph:F1} mm/h");
+            if (severeAmbientHeat) wxParts.Add($"TEMP {wx.AmbientTempC:F1} °C");
+            if (smokePlumeActive) wxParts.Add($"SMOKE {wx.SmokePlumeDensityRatio * 100.0:F0}%");
+            if (dustStormActive) wxParts.Add($"DUST {wx.DustStormIntensityRatio * 100.0:F0}%");
+            _onlinePlantStatusMessageText = $"PLANT WEATHER ALERT // {string.Join(" • ", wxParts)} • {onlineUnits}/{totalUnits} UNITS ONLINE";
         }
         else if (pGrid.ActiveCurtailmentCause != CurtailmentCause.NONE)
         {
@@ -1834,6 +1858,21 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
             _onlinePlantStatusBadgeText = "CURTAILMENT";
             _onlinePlantStatusMessageText = $"POI EXPORT CAP {pGrid.EffectivePoiCapMw:F1} MW ({cause}) // {onlineUnits}/{totalUnits} UNITS ONLINE • AVAILABILITY {snapshot.PlantKpis.PlantAvailabilityPct:F1}%";
+        }
+        else if (faultTripIds.Count > 0 || activeCriticalAlarmCount > 0)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Critical;
+            _onlinePlantStatusBadgeText = faultTripIds.Count > 0 ? "UNIT FAULT" : "CRITICAL ALARMS";
+            string faultDetail = faultTripIds.Count > 0
+                ? $"FAULT TRIP: {FormatIdSummary(faultTripIds)} • "
+                : string.Empty;
+            _onlinePlantStatusMessageText = $"{faultDetail}{activeCriticalAlarmCount} CRITICAL / {activeWarningAlarmCount} WARNING ACTIVE • {onlineUnits}/{totalUnits} UNITS ONLINE";
+        }
+        else if (activeWarningAlarmCount > 0)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
+            _onlinePlantStatusBadgeText = "PLANT WARNINGS";
+            _onlinePlantStatusMessageText = $"{MapTitle.ToUpperInvariant()} // {activeWarningAlarmCount} WARNING ALARM(S) ACTIVE • {onlineUnits}/{totalUnits} UNITS ONLINE • AVAILABILITY {snapshot.PlantKpis.PlantAvailabilityPct:F1}%";
         }
         else if (totalUnits == 0)
         {

@@ -451,8 +451,8 @@ public sealed partial class TurbineDetailViewModel
 
         bool boostHealthOk = unit.OverallHealthPct >= 75.0
             && !unit.ThermalDerateActive
-            && tel.GearboxOilLevelPct > 30.0
-            && tel.GearboxVibrationMmS < 2.8;
+            && tel.GearboxOilLevelPct > TurbineSensorDescriptors.OilLevelWarningPct
+            && tel.GearboxVibrationMmS < TurbineSensorDescriptors.DrivetrainVibWarningMmS;
         CanDerate50 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 50.0;
         CanDerate70 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 70.0;
         CanDerate85 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 85.0;
@@ -805,8 +805,8 @@ public sealed partial class TurbineDetailViewModel
         }
         else if (unit.EmergencyStopLockout)
         {
-            OilStatusText = OilLevelPct <= 15.0 ? "CRITICAL OIL" : (OilLevelPct <= 30.0 ? "LOW OIL" : "NOMINAL");
-            OilBrush = OilLevelPct <= 15.0 ? CriticalBrush : (OilLevelPct <= 30.0 ? WarningBrush : NominalBrush);
+            OilStatusText = OilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct ? "CRITICAL OIL" : (OilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? "LOW OIL" : "NOMINAL");
+            OilBrush = OilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct ? CriticalBrush : (OilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? WarningBrush : NominalBrush);
             OilBadgeBackground = ResolveBadgeBackground(OilBrush);
             string inspState = unit.EmergencyInspectionCompleted ? "DONE" : "PENDING";
             string repState = unit.EmergencyRepairCompleted ? "DONE" : "PENDING";
@@ -823,7 +823,7 @@ public sealed partial class TurbineDetailViewModel
             HazardBannerText = "EMERGENCY: CATASTROPHIC DRIVETRAIN SEIZURE | Lubrication oil exhausted, unit offline.";
             HazardBannerVisibility = Visibility.Visible;
         }
-        else if (OilLevelPct <= 15.0)
+        else if (OilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct)
         {
             OilStatusText = "CRITICAL OIL";
             OilBrush = CriticalBrush;
@@ -831,7 +831,7 @@ public sealed partial class TurbineDetailViewModel
             HazardBannerText = $"CRITICAL OIL LEVEL ({OilLevelPct:F1}%) | Severe bearing friction and thermal rise active.";
             HazardBannerVisibility = Visibility.Visible;
         }
-        else if (OilLevelPct <= 30.0)
+        else if (OilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct)
         {
             OilStatusText = "LOW OIL";
             OilBrush = WarningBrush;
@@ -856,7 +856,7 @@ public sealed partial class TurbineDetailViewModel
         if (modelCaps.HasOilDebrisMonitor)
         {
             CmsOilDebrisDisplay = $"{tel.OilDebrisPpm:F1} ppm";
-            CmsOilDebrisBrush = tel.OilDebrisPpm >= 120.0 ? CriticalBrush : (tel.OilDebrisPpm >= 65.0 ? WarningBrush : NominalBrush);
+            CmsOilDebrisBrush = tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisCriticalPpm ? CriticalBrush : (tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisWarningPpm ? WarningBrush : NominalBrush);
         }
         else
         {
@@ -864,20 +864,20 @@ public sealed partial class TurbineDetailViewModel
             CmsOilDebrisBrush = ScadaThemeManager.CurrentPalette.TextMuted;
         }
         CmsFilterDpDisplay = $"{tel.LubeFilterDeltaPBar:F2} bar";
-        CmsFilterDpBrush = tel.LubeFilterDeltaPBar >= 2.4 ? CriticalBrush : (tel.LubeFilterDeltaPBar >= 1.6 ? WarningBrush : NominalBrush);
+        CmsFilterDpBrush = tel.LubeFilterDeltaPBar >= TurbineSensorDescriptors.LubeFilterDeltaPCriticalBar ? CriticalBrush : (tel.LubeFilterDeltaPBar >= TurbineSensorDescriptors.LubeFilterDeltaPWarningBar ? WarningBrush : NominalBrush);
         CmsVibrationDisplay = $"{tel.GearboxVibrationMmS:F2} mm/s";
-        CmsVibrationBrush = tel.GearboxVibrationMmS >= 5.0 ? CriticalBrush : (tel.GearboxVibrationMmS >= 2.8 ? WarningBrush : NominalBrush);
-        if (tel.GearboxVibrationMmS >= 5.0 || (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= 120.0))
+        CmsVibrationBrush = tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibCriticalMmS ? CriticalBrush : (tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibWarningMmS ? WarningBrush : NominalBrush);
+        if (tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibCriticalMmS || (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisCriticalPpm))
         {
             CmsPredictiveStatusText = "SPALLING CRITICAL — SERVICE DRIVETRAIN";
             CmsPredictiveStatusBrush = CriticalBrush;
         }
-        else if (tel.GearboxVibrationMmS >= 2.8)
+        else if (tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibWarningMmS)
         {
             CmsPredictiveStatusText = "VIBRATION ELEVATED (VIB-201)";
             CmsPredictiveStatusBrush = WarningBrush;
         }
-        else if (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= 65.0)
+        else if (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisWarningPpm)
         {
             CmsPredictiveStatusText = "EARLY DEBRIS (GEAR-205) — OIL FLUSH WINDOW";
             CmsPredictiveStatusBrush = WarningBrush;
@@ -989,7 +989,7 @@ public sealed partial class TurbineDetailViewModel
             : (unit.YawTwistHangFault ? "  •  TWIST HANG FAULT" : string.Empty);
         YawStatusText = $"Yaw Wake Steering: {unit.WakeSteeringOffsetDeg:+0;-0;0}°{yawSlewNote}  •  Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns{untwistNote}";
         YawStatusBrush = unit.YawTwistHangFault || unit.StormBroadsideDamageActive ? CriticalBrush
-            : (unit.IsYawUntwistSequenceActive || Math.Abs(tel.CableTwistTurns) >= 2.2 ? WarningBrush : (Math.Abs(shownYaw) >= 0.5 ? InfoBrush : NominalBrush));
+            : (unit.IsYawUntwistSequenceActive || Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns ? WarningBrush : (Math.Abs(shownYaw) >= 0.5 ? InfoBrush : NominalBrush));
 
         if (unit.StormBroadsideDamageActive)
         {
@@ -1000,8 +1000,8 @@ public sealed partial class TurbineDetailViewModel
         {
             string auxState = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED ? "BLACKOUT ACTIVE" : "STANDBY / CHARGING";
             YawBackupBatteryStatusText = $"Storm Yaw Backup Battery: {unit.YawBackupBatterySocPct:F0}% SoC ({auxState})  •  Last Tested: {FormatServiceDay(unit.YawBackupBatteryLastTestedDay, currentDay)}";
-            YawBackupBatteryStatusBrush = unit.YawBackupBatterySocPct <= 15.0 ? CriticalBrush
-                : (unit.YawBackupBatterySocPct <= 35.0 ? WarningBrush : NominalBrush);
+            YawBackupBatteryStatusBrush = unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryCriticalSocPct ? CriticalBrush
+                : (unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct ? WarningBrush : NominalBrush);
         }
         else
         {
@@ -1087,8 +1087,8 @@ public sealed partial class TurbineDetailViewModel
             wearContext: unit.WindExposureTier == WindExposureTier.LEADING_EDGE ? "Leading-Edge Load" : "Standard Load",
             lastServiceDay: tel.GearboxLastServiceDay,
             currentDay: currentDay,
-            serviceLabel: unit.CatastrophicFailure || unit.NacelleFireActive ? "Emergency Overhaul" : (OilLevelPct <= 30.0 ? "Service Oil Now" : "Service Oil"),
-            urgent: unit.CatastrophicFailure || unit.NacelleFireActive || OilLevelPct <= 15.0));
+            serviceLabel: unit.CatastrophicFailure || unit.NacelleFireActive ? "Emergency Overhaul" : (OilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? "Service Oil Now" : "Service Oil"),
+            urgent: unit.CatastrophicFailure || unit.NacelleFireActive || OilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct));
 
         // 2. Hub Pitch PLC (BL-027: raw LeadingEdgeErosionPct hidden until External Contractor Drone Inspection!)
         double displayedLeePct = unit.InspectedLeadingEdgeErosionPct ?? 0.0;
@@ -1116,7 +1116,7 @@ public sealed partial class TurbineDetailViewModel
             urgent: unit.BladeDelaminationDetected));
 
         // 3. Generator & Stator I/O Module
-        var (genStatus, genBrush) = tel.StatorWindingTempC >= 105.0
+        var (genStatus, genBrush) = tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC
             ? ("OVER-TEMP", CriticalBrush)
             : (tel.GeneratorWearPct >= 40.0 ? ("HIGH WEAR", WarningBrush) : ("NOMINAL", NominalBrush));
         nextComponents.Add(BuildRow(
@@ -1132,10 +1132,10 @@ public sealed partial class TurbineDetailViewModel
             lastServiceDay: tel.GeneratorLastServiceDay,
             currentDay: currentDay,
             serviceLabel: "Service Generator",
-            urgent: tel.StatorWindingTempC >= 105.0));
+            urgent: tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC));
 
         // 4. High-Speed Brake Safety I/O
-        var (brkStatus, brkBrush) = tel.BrakePadWearPct >= 65.0
+        var (brkStatus, brkBrush) = tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct
             ? ("PADS WORN", WarningBrush)
             : (tel.HoldingBrakeEngaged ? ("ENGAGED", InfoBrush) : ("NOMINAL", NominalBrush));
         nextComponents.Add(BuildRow(
@@ -1151,12 +1151,12 @@ public sealed partial class TurbineDetailViewModel
             lastServiceDay: tel.BrakeLastServiceDay,
             currentDay: currentDay,
             serviceLabel: "Service Brakes",
-            urgent: tel.BrakePadWearPct >= 80.0));
+            urgent: tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearCriticalPct));
 
         // 5. Yaw & Tower Safety PLC
         var (yawStatus, yawBrush) = unit.NacelleFireActive || tel.SmokeDetected
             ? ("FIRE / SMOKE", CriticalBrush)
-            : (Math.Abs(tel.CableTwistTurns) >= 2.2 ? ("CABLE TWIST", WarningBrush) : ("NOMINAL", NominalBrush));
+            : (Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns ? ("CABLE TWIST", WarningBrush) : ("NOMINAL", NominalBrush));
         nextComponents.Add(BuildRow(
             snapshot: snapshot,
             unit: unit,
@@ -1198,7 +1198,7 @@ public sealed partial class TurbineDetailViewModel
                 ? ("DOOR / PIR", WarningBrush)
                 : (unit.NacelleMoistureAlert
                     ? ("MOISTURE", WarningBrush)
-                    : (tel.NacelleAmbientTempC >= 45.0 ? ("HIGH TEMP", WarningBrush) : (sealIssueDiscovered ? ("DEFECT FOUND", WarningBrush) : ("NOMINAL", NominalBrush)))));
+                    : (tel.NacelleAmbientTempC >= TurbineSensorDescriptors.NacelleAmbientTempWarningC ? ("HIGH TEMP", WarningBrush) : (sealIssueDiscovered ? ("DEFECT FOUND", WarningBrush) : ("NOMINAL", NominalBrush)))));
         double displayedStructureWear = sealIssueDiscovered
             ? Math.Clamp(100.0 - unit.InspectedSealIntegrityPct!.Value, 0.0, 100.0)
             : 0.0;
@@ -1215,7 +1215,7 @@ public sealed partial class TurbineDetailViewModel
             lastServiceDay: tel.SealLastServiceDay,
             currentDay: currentDay,
             serviceLabel: sealIssueDiscovered ? "Reseal Structure" : "Service Enclosure",
-            urgent: pacsCritical || pacsWarning || unit.NacelleMoistureAlert || sealIssueDiscovered || tel.NacelleAmbientTempC >= 45.0));
+            urgent: pacsCritical || pacsWarning || unit.NacelleMoistureAlert || sealIssueDiscovered || tel.NacelleAmbientTempC >= TurbineSensorDescriptors.NacelleAmbientTempWarningC));
 
         // 7. Main Turbine & Converter PLC
         var (convStatus, convBrush) = unit.GroundFaultAlarm || !unit.PlcHeartbeatOk
@@ -1412,8 +1412,8 @@ public sealed partial class TurbineDetailViewModel
             new("30-Day Routine Compliance", unit.LastComplianceInspectionDay == 0 ? "Pre-Commissioning" : FormatServiceDay(unit.LastComplianceInspectionDay, currentDay), "30-Day Cycle", ComplianceStatusText, ComplianceBrush),
             new(unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lubrication" : "Drivetrain & Gearbox Oil", FormatServiceDay(tel.GearboxLastServiceDay, currentDay), "Condition / 60-Day", OilStatusText, OilBrush),
             new("Blade Composite Drone Survey (LEE)", droneStatus, "Periodic / Post-Storm", unit.BladeDelaminationDetected ? "DELAMINATION" : (unit.LastBladeDroneInspectionDay.HasValue ? "INSPECTED" : "UNINSPECTED"), droneBrush),
-            new("Pitch Hydraulics & Accumulators", FormatServiceDay(tel.RotorLastServiceDay, currentDay), "90-Day / As Needed", unit.PitchLockoutActive ? "LOCKOUT" : (tel.PitchReservePct <= 75.0 ? "LOW RESERVE" : "NOMINAL"), unit.PitchLockoutActive ? CriticalBrush : (tel.PitchReservePct <= 75.0 ? WarningBrush : NominalBrush)),
-            new("Generator & Stator Cooling", FormatServiceDay(tel.GeneratorLastServiceDay, currentDay), "90-Day", tel.StatorWindingTempC >= 95.0 ? "HIGH TEMP" : "NOMINAL", tel.StatorWindingTempC >= 105.0 ? CriticalBrush : (tel.StatorWindingTempC >= 95.0 ? WarningBrush : NominalBrush)),
+            new("Pitch Hydraulics & Accumulators", FormatServiceDay(tel.RotorLastServiceDay, currentDay), "90-Day / As Needed", unit.PitchLockoutActive ? "LOCKOUT" : (tel.PitchReservePct <= TurbineSensorDescriptors.PitchReserveWarningPct ? "LOW RESERVE" : "NOMINAL"), unit.PitchLockoutActive ? CriticalBrush : (tel.PitchReservePct <= TurbineSensorDescriptors.PitchReserveWarningPct ? WarningBrush : NominalBrush)),
+            new("Generator & Stator Cooling", FormatServiceDay(tel.GeneratorLastServiceDay, currentDay), "90-Day", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempWarningC ? "HIGH TEMP" : "NOMINAL", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? CriticalBrush : (tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempWarningC ? WarningBrush : NominalBrush)),
             new("Nacelle Intake Filter & Enclosure", FormatServiceDay(tel.SealLastServiceDay, currentDay), "90-Day / Smoke Event", unit.IntakeFilterFoulingPct >= 45.0 ? $"FOULED ({unit.IntakeFilterFoulingPct:F0}%)" : "NOMINAL", unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : NominalBrush),
             new("Lightning Protection (LPS) & CMS", FormatServiceDay(unit.LastLpsCheckDay, currentDay), "30-Day / Post-Strike", tel.LpsIntact ? "INTACT" : "CHECK LPS", tel.LpsIntact ? NominalBrush : WarningBrush)
         };
@@ -1446,12 +1446,12 @@ public sealed partial class TurbineDetailViewModel
             int daysSinceYb = Math.Max(0, currentDay - unit.YawBackupBatteryLastTestedDay);
             string ybStatus = unit.StormBroadsideDamageActive
                 ? "BROADSIDE LOCKOUT (YAW-405)"
-                : (unit.YawBackupBatterySocPct <= 35.0
+                : (unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct
                     ? $"LOW SOC ({unit.YawBackupBatterySocPct:F0}%)"
                     : (daysSinceYb > 90 ? $"TEST OVERDUE ({daysSinceYb}d)" : $"{unit.YawBackupBatterySocPct:F0}% SoC"));
-            Brush ybBrush = unit.StormBroadsideDamageActive || unit.YawBackupBatterySocPct <= 15.0
+            Brush ybBrush = unit.StormBroadsideDamageActive || unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryCriticalSocPct
                 ? CriticalBrush
-                : (unit.YawBackupBatterySocPct <= 35.0 || daysSinceYb > 90 ? WarningBrush : NominalBrush);
+                : (unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct || daysSinceYb > 90 ? WarningBrush : NominalBrush);
             next.Add(new("Storm Yaw Backup Battery", FormatServiceDay(unit.YawBackupBatteryLastTestedDay, currentDay), "90-Day Load Test", ybStatus, ybBrush));
         }
         SyncListInPlace(UnitMaintenanceLedger, next);
@@ -1464,7 +1464,7 @@ public sealed partial class TurbineDetailViewModel
         IReadOnlyList<TurbineSensorRowItem> sensors)
     {
         bool powerCrit = unit.PitchLockoutActive || unit.YawTwistHangFault || unit.StormBroadsideDamageActive || unit.EmergencyStopLockout;
-        bool powerWarn = Math.Abs(tel.CableTwistTurns) >= 2.2 || unit.DerateCapPct < 99.5;
+        bool powerWarn = Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns || unit.DerateCapPct < 99.5;
         PowerTabAlertVisibility = (powerCrit || powerWarn) ? Visibility.Visible : Visibility.Collapsed;
         PowerTabAlertBrush = powerCrit ? CriticalBrush : WarningBrush;
 

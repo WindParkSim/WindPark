@@ -458,6 +458,7 @@ public sealed partial class TurbineDetailViewModel
         var disp = _ownerDispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
             disp.BeginInvoke(() =>
             {
                 if (!_cleanedUp) RefreshUnitInspections(_lastSnapshot);
@@ -603,7 +604,7 @@ public sealed partial class TurbineDetailViewModel
         string masterBadge = $"[{unit.TurbineId}-PLC-CONV • {masterStatus}]";
         bool chipGridSync = unit.BreakerClosed && !isLoto;
         bool chipAuxPower = snapshot.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED;
-        bool chipYawBatt = hasYawBatt && unit.YawBackupBatterySocPct > 15.0;
+        bool chipYawBatt = hasYawBatt && unit.YawBackupBatterySocPct > TurbineSensorDescriptors.YawBackupBatteryCriticalSocPct;
         bool chipSafety = !unit.EmergencyStopLockout && !unit.CatastrophicFailure && !unit.NacelleFireActive;
         string masterSummary = $"State: {StateLabel}  •  Output: {unit.ActivePowerMw:F2} MW  •  Wind: {localWindMps:F1} m/s  •  MV Breaker: {RailBreakerText}";
         if (MasterPlcItem is null)
