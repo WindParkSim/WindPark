@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="bess">
+<body data-docs-book="guide" data-docs-slug="bess" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Leveraging the BESS</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 11 of 15</span></div>
-        <h1>Leveraging the BESS</h1>
-        <p class="page-lead">A co-located Battery Energy Storage System (BES-001) acts as your plant's flexible shock absorber. Used well, it captures curtailed wind, turns negative prices into evening profit, and keeps critical substation controls alive during blackouts.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part III: Core Plant Operations</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Leveraging the BESS</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 11 of 15</span>
+          <h1>Leveraging the BESS</h1>
+          <p class="docs-lead">A co-located Battery Energy Storage System (BES-001) acts as your plant's flexible shock absorber. Used well, it captures curtailed wind, turns negative prices into evening profit, and keeps critical substation controls alive during blackouts.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="bess-role">Why Battery Storage Changes Everything</h2>
 <p>Without storage, wind energy has a strict "use it right now or lose it" constraint. When an overnight transmission bottleneck caps exports or spot prices turn negative, a wind-only plant has no choice except to spill clean energy by feathering blades. Co-located <code>BES-001</code> solves that problem by pairing modular lithium-iron-phosphate (LFP) battery racks with HVAC/liquid cooling, fire suppression, a Battery Management System (<code>BMS</code>), and a bidirectional Power Conversion System (<code>PCS</code>).</p>
@@ -208,7 +199,7 @@
 
 <h2 id="thermal-safety">Thermal Loops, Controllers &amp; H2 Off-Gas Safety</h2>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">How Grid-Scale Batteries Work (SoC vs. SoH)</strong><p>Explore the smartphone-battery wear analogy, LFP container architecture, and how grid-forming inverters help restart a darkened plant.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-6">Core Concept 06: BESS &amp; Black-Start &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">How Grid-Scale Batteries Work (SoC vs. SoH)</strong><p>Explore the smartphone-battery wear analogy, LFP container architecture, and how grid-forming inverters help restart a darkened plant.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/bess-and-black-start.html">Core Concept 07: BESS &amp; Black-Start &rarr;</a><a class="guide-concept-link" href="../concepts/basics-giant-batteries.html">The Basics: Giant Batteries &rarr;</a></div></aside>
 <p>Inside <code>BessControlsWindow</code>, three focused tabs separate market dispatch from equipment survival:</p>
 <ul>
   <li><strong>Charge Control:</strong> Select PCS mode and watch live SoC, MW flow, and rack availability.</li>
@@ -231,12 +222,11 @@
   <li><strong>Forgotten manual mode overrides:</strong> After overriding into <code>Manual Charge</code> or <code>Manual Discharge</code> for a specific market window, switch back to <code>AUTO_PLANT_BALANCE</code> once the window passes so the battery does not sit empty or pegged at 100%.</li>
 </ul>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -278,7 +268,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>

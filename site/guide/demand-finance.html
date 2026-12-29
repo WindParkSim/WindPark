@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="demand-finance">
+<body data-docs-book="guide" data-docs-slug="demand-finance" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Demand, LMP &amp; Finance</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 10 of 15</span></div>
-        <h1>Managing Demand: Financial, LMP, and Power Balance</h1>
-        <p class="page-lead">Keeping every turbine spinning at 100% is not always the smartest move. Learn how electricity markets settle every megawatt-hour, why negative prices can bleed cash overnight, and how to read your balance bar and Lost-MWh ledger to protect plant profitability.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part III: Core Plant Operations</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Demand, LMP &amp; Finance</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 10 of 15</span>
+          <h1>Managing Demand: Financial, LMP, and Power Balance</h1>
+          <p class="docs-lead">Keeping every turbine spinning at 100% is not always the smartest move. Learn how electricity markets settle every megawatt-hour, why negative prices can bleed cash overnight, and how to read your balance bar and Lost-MWh ledger to protect plant profitability.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="market-basics">Why Output Does Not Always Equal Profit</h2>
 <p>In WindPark, your plant earns revenue only for energy actually delivered to and consumed by the grid. Because power grids cannot store energy inside overhead lines, total supply and total demand must balance continuously. When brisk overnight wind surges at 02:00 AM while homes and factories sleep, regional supply can overwhelm local transmission lines. Wholesale <strong>Locational Marginal Prices (LMP)</strong> respond by plunging toward zero and sometimes turning <strong>negative</strong>.</p>
@@ -173,7 +164,7 @@
 
 <div class="scada-widget" data-widget="power-balance"></div>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Supply-Demand Seesaws &amp; Negative Wholesale Pricing</strong><p>Understand why electric grids must balance every second, how transmission congestion acts like a two-lane bridge, and why overnight wind pushes spot prices below zero.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-5">Core Concept 05: Grid Balancing &amp; Negative Prices &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Supply-Demand Seesaws &amp; Negative Wholesale Pricing</strong><p>Understand why electric grids must balance every second, how transmission congestion acts like a two-lane bridge, and why overnight wind pushes spot prices below zero.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/grid-markets-curtailment.html">Core Concept 06: Grid Markets &amp; Negative Prices &rarr;</a></div></aside>
 
 <div class="table-wrap">
   <table class="spec-table">
@@ -210,12 +201,11 @@
   <li><strong>Unreconciled authority fines:</strong> Check the ledger's penalty lines after any emergency false dispatch or OSHA safety violation to prevent repeating costly procedural mistakes.</li>
 </ul>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -257,7 +247,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
   <script src="../assets/guide-widgets.js" defer></script>
 </body>

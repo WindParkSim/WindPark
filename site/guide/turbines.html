@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="turbines">
+<body data-docs-book="guide" data-docs-slug="turbines" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Turbine Management</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 08 of 15</span></div>
-        <h1>Turbine Management</h1>
-        <p class="page-lead">Each wind turbine is a coordinated mechanical, aerodynamic, and electrical machine balancing maximum output against structural life. Learn how unit controls work, when to stop gently versus urgently, and how fleet-wide policies ripple into wakes, noise, and auxiliary power.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part III: Core Plant Operations</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Turbine Management</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 08 of 15</span>
+          <h1>Turbine Management</h1>
+          <p class="docs-lead">Each wind turbine is a coordinated mechanical, aerodynamic, and electrical machine balancing maximum output against structural life. Learn how unit controls work, when to stop gently versus urgently, and how fleet-wide policies ripple into wakes, noise, and auxiliary power.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="unit-console">Inside the Turbine Detail Console</h2>
 <p>Open any turbine by double-clicking its row in <code>Turbine Matrix</code>, clicking its map marker, or pressing <strong>View Details</strong> on the right-rail summary card. Inside <code>TurbineDetailWindow</code>, the left side displays a static 2D orthographic engineering mimic paired with live status gauges and position dials showing blade pitch angle, yaw heading, down-tower cable-twist turns, rotor RPM, and active megawatts. The right side organizes deep diagnostics across 9 dedicated tabs covering drivetrain and bearings, cooling loops, controllers, retrofits, electrical status, and unit event logs.</p>
@@ -206,7 +197,7 @@
 
 <h2 id="core-commands">Choosing the Right Stop or Override Command</h2>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Blade Physics, Nacelle Anatomy &amp; Weather Limits</strong><p>New to how wind speed cubes into power, what sits inside the nacelle, or why icing and summer heat change output? Review these three illustrated Core Concept modules.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-1">Module 01: Wind Physics &amp; Power Curve &rarr;</a><a class="guide-concept-link" href="../learn.html#module-2">Module 02: Inside a Turbine &rarr;</a><a class="guide-concept-link" href="../learn.html#module-9">Module 09: Weather &amp; Wildlife &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Blade Physics, Nacelle Anatomy &amp; Weather Limits</strong><p>New to how wind speed cubes into power, what sits inside the nacelle, or why icing and summer heat change output? Review these three illustrated Core Concept modules.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/turbine-anatomy.html">Core Concept 01: Turbine Anatomy &rarr;</a><a class="guide-concept-link" href="../concepts/power-curves-physics.html">Core Concept 03: Power Curves &rarr;</a><a class="guide-concept-link" href="../concepts/weather-wildlife-stewardship.html">Core Concept 11: Weather &amp; Wildlife &rarr;</a></div></aside>
 <p>New operators often treat every stop button as interchangeable. Using the right command saves mechanical wear, preserves electrical readiness, and keeps maintenance crews safe:</p>
 <div class="table-wrap">
   <table class="spec-table">
@@ -251,12 +242,11 @@
   <li><strong>Forgotten Manual Feather (88°) overrides:</strong> After an overnight negative-LMP dip clears, check <code>Turbine Matrix</code> or Fleet Policies to ensure units you feathered manually return to Auto Pitch so you do not miss morning peak revenue.</li>
 </ul>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -298,7 +288,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>

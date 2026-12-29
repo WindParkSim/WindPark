@@ -52,7 +52,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="index">
+<body data-docs-book="guide" data-docs-slug="index" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -87,8 +87,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -114,8 +114,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -132,38 +132,29 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 01 of 15</span></div>
-        <h1>WindPark Guide: Welcome &amp; Introduction</h1>
-        <p class="page-lead">Welcome to the control room. This guide trains you from your very first shift on how every system in a utility-scale wind power plant fits together, what decisions belong on your desk, and what to watch before small drifts turn into major outages.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part I: Orientation &amp; Architecture</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a>
+          </nav>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 01 of 15</span>
+          <h1>WindPark Guide: Welcome &amp; Introduction</h1>
+          <p class="docs-lead">Welcome to the control room. This guide trains you from your very first shift on how every system in a utility-scale wind power plant fits together, what decisions belong on your desk, and what to watch before small drifts turn into major outages.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="welcome-control-room">Welcome to the Control Room</h2>
 <p>When you sit down at the WindPark console, you are taking charge of a living industrial power station. Spread across miles of plains, ridges, or open ocean are towering wind turbines, underground medium-voltage collector cables, a high-voltage step-up substation, a containerized battery storage yard, backup diesel generators, and hundreds of physical sensors reporting back continuously over rugged industrial networks. Out in the field, technicians are climbing ladders, driving heavy service trucks, and working around lethal voltage while electricity demand and wholesale market prices rise and fall every hour.</p>
 <p>If this looks intimidating on Day 1, take a breath. You are not expected to memorize every acronym before clicking a single button. Routine plant operations run automatically in the background so you can focus on judgment, diagnosis, safety, and timing. Treat this handbook like a veteran operator sitting beside your chair: each chapter builds naturally on the one before it, explaining why a system works the way it does, how it connects to the rest of the plant, what actions you may need to take, and which subtle warning signs deserve your attention.</p>
 <p><strong>Brand new to wind turbines or power grids?</strong> Before diving into live console procedures, spend a few minutes browsing <a href="../learn.html">Wind Energy Core Concepts</a> (twelve illustrated, high-school-level primers explaining how wind power plants work from blade physics to emergency shutdowns) and keep the <a href="../glossary.html">Utility &amp; SCADA Glossary</a> open as your quick dictionary. Throughout every chapter of this guide, you can also hover over or click any <strong>dotted-underlined term</strong> to pop up an instant definition and jump directly to its full glossary entry.</p>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">New to Wind Power Plants? Start With These Two Companion Resources</strong><p>This guide focuses on operating WindPark's control room. For plain-English physics, diagrams, analogies, and quick vocabulary lookups, pair each chapter with our illustrated Core Concepts curriculum and searchable 144-term Glossary.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html">Explore Wind Energy Core Concepts (12 Modules) &rarr;</a><a class="guide-concept-link" href="../glossary.html">Open Utility &amp; SCADA Glossary (144 Terms) &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">New to Wind Power Plants? Start With These Two Companion Resources</strong><p>This guide focuses on operating WindPark's control room. For plain-English physics, diagrams, analogies, and quick vocabulary lookups, pair each chapter with our illustrated Core Concepts curriculum and searchable 144-term Glossary.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html">Explore Core Concepts &amp; The Basics &rarr;</a><a class="guide-concept-link" href="../concepts/basics-power-of-wind.html">Start With The Basics (5th-Grade) &rarr;</a><a class="guide-concept-link" href="../glossary.html">Open Utility &amp; SCADA Glossary (144 Terms) &rarr;</a></div></aside>
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/hero-scada-overview.webp" data-lightbox-title="WindPark Main SCADA Console (Graphite Dark)" data-lightbox-caption="Primary operations layout showing the left alarm annunciator, center site overview, bottom diagnostic matrix, and right operations rail."><img src="../assets/images/hero-scada-overview.webp" alt="WindPark main SCADA operations console displaying Graphite Dark interface, site wake map, alarms rail, and plant-wide KPIs." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Main Console (Graphite Dark):</strong> Every system discussed across all 15 chapters connects back to this single operational workspace.</figcaption></figure>
 
@@ -277,12 +268,11 @@
   </div>
 </div>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -324,7 +314,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>

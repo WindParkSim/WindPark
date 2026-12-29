@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="ot-hierarchy">
+<body data-docs-book="guide" data-docs-slug="ot-hierarchy" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>The OT 4-Tier Hierarchy</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 03 of 15</span></div>
-        <h1>The OT 4-Tier Hierarchy: WindPark's Building Blocks</h1>
-        <p class="page-lead">Understanding the four-tier chain between your screen and the field is the single biggest skill jump a new operator can make. It separates calm root-cause troubleshooters from frantic guessers dispatching five repair crews for one offline PLC.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part I: Orientation &amp; Architecture</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>The OT 4-Tier Hierarchy</span>
+          </nav>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 03 of 15</span>
+          <h1>The OT 4-Tier Hierarchy: WindPark's Building Blocks</h1>
+          <p class="docs-lead">Understanding the four-tier chain between your screen and the field is the single biggest skill jump a new operator can make. It separates calm root-cause troubleshooters from frantic guessers dispatching five repair crews for one offline PLC.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="four-tiers">Why Plants Use an Unbroken 4-Tier Chain</h2>
 <p>In real-world utility infrastructure, sensors do not magically talk straight to a control-room monitor over consumer Wi-Fi. A bearing temperature probe inside a nacelle sits 100 meters in the air inside intense electromagnetic noise. It wires locally into a rugged industrial controller mounted on that specific subsystem. That controller collects signals from its attached probes, executes fast local safety logic, and reports up to the central SCADA network.</p>
@@ -226,7 +217,7 @@
 
 <div class="scada-widget" data-widget="ot-comms-cascade"></div>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Control Loops Run at Different Speeds</strong><p>Learn how millisecond protection relays, sub-second PLCs, 1-second SCADA polling, and hours-ahead EMS schedules stack together inside real-world utility plants.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-7">Core Concept 07: SCADA, PPC &amp; OT Control Speeds &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Control Loops Run at Different Speeds</strong><p>Learn how millisecond protection relays, sub-second PLCs, 1-second SCADA polling, and hours-ahead EMS schedules stack together inside real-world utility plants.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/scada-ot-layers.html">Core Concept 08: SCADA, PPC &amp; OT Control Speeds &rarr;</a></div></aside>
 
 <h2 id="triage-workflow">What Operators Need to Do During a COMMS_LOSS Event</h2>
 <ol>
@@ -256,12 +247,11 @@
   <li><strong>Remember the offshore parity:</strong> Even on Virginia Atlantic Array maps, the same canonical IDs (<code>SUB-001</code>, <code>MET-001</code>, <code>TUR-*</code>, <code>FNC-*</code>) govern the entire 4-tier tree, making cross-region diagnostics identical.</li>
 </ul>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -303,7 +293,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
   <script src="../assets/guide-widgets.js" defer></script>
 </body>

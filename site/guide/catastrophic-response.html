@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="catastrophic-response">
+<body data-docs-book="guide" data-docs-slug="catastrophic-response" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Catastrophic Response &amp; ESD</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 15 of 15</span></div>
-        <h1>Catastrophic Response: Plant-Wide and Unit Emergencies</h1>
-        <p class="page-lead">Knowing when to stop one turbine versus shutting down the entire power plant defines calm command presence. Learn how both emergency stops work, why EMERG-400 preserves auxiliary control power and enforces a 30-minute safety hold, and how to bring the plant back safely.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part IV: Emergency Response</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Catastrophic Response &amp; ESD</span>
+          </nav>
+          <span class="docs-kicker">Part IV: Emergency Response &bull; Chapter 15 of 15</span>
+          <h1>Catastrophic Response: Plant-Wide and Unit Emergencies</h1>
+          <p class="docs-lead">Knowing when to stop one turbine versus shutting down the entire power plant defines calm command presence. Learn how both emergency stops work, why EMERG-400 preserves auxiliary control power and enforces a 30-minute safety hold, and how to bring the plant back safely.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="unit-vs-plant">Containment vs. Full-Plant Shutdown</h2>
 <p>Every emergency requires matching the shutdown scope to the threat. Using a plant-wide shutdown for one faulty turbine throws away 30 minutes of healthy fleet revenue unnecessarily. Conversely, trying to nurse individual turbines along while an uncontained fire or fault tears through the main substation risks destroying the heart of your plant.</p>
@@ -181,7 +172,7 @@
 
 <div class="scada-widget" data-widget="emerg-esd-hold"></div>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Fail-Safe Shutdowns Keep Backup Power Alive</strong><p>See the school exit-sign analogy explaining why EMERG-400 opens high-voltage export breakers while deliberately preserving 480 V auxiliary power on GEN-001, UPS-001, and ATS-001.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-12">Core Concept 12: Fail-Safe Emergency Shutdowns &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Fail-Safe Shutdowns Keep Backup Power Alive</strong><p>See the school exit-sign analogy explaining why EMERG-400 opens high-voltage export breakers while deliberately preserving 480 V auxiliary power on GEN-001, UPS-001, and ATS-001.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/lifecycle-security-esd.html">Core Concept 12: Fail-Safe Emergency Shutdowns &rarr;</a></div></aside>
 
 <ol>
   <li><strong>Two-Step Confirmation Gate:</strong> Verify intent with <code>[PROCEED]</code> or back out cleanly with <code>[CANCEL]</code>.</li>
@@ -215,12 +206,11 @@
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated live capture showing the active <code>EMERG-400</code> 30-minute hold banner alongside the amber-keyline <code>SYS ARM</code> ready button is tracked in our future app-capture queue.</p></div>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -262,7 +252,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
   <script src="../assets/guide-widgets.js" defer></script>
 </body>

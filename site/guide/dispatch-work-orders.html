@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="dispatch-work-orders">
+<body data-docs-book="guide" data-docs-slug="dispatch-work-orders" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Dispatching &amp; Work Orders</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 09 of 15</span></div>
-        <h1>Dispatching &amp; Work Orders</h1>
-        <p class="page-lead">Your CMMS dispatch console connects the control room to real people in the field. Every work order trades off speed, cash cost, crew stamina, safety isolation, and weather windows. Learn how to plan smartly and protect every crew entering your gates.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part III: Core Plant Operations</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Dispatching &amp; Work Orders</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 09 of 15</span>
+          <h1>Dispatching &amp; Work Orders</h1>
+          <p class="docs-lead">Your CMMS dispatch console connects the control room to real people in the field. Every work order trades off speed, cash cost, crew stamina, safety isolation, and weather windows. Learn how to plan smartly and protect every crew entering your gates.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="four-tier-dispatch">How 4-Tier Targeting Saves Money and Time</h2>
 <p>Press <code>Ctrl+D</code> (or click <strong>DISPATCH &amp; TICKETING...</strong> on the right rail) to launch the CMMS console. Targets mirror the exact 4-tier OT hierarchy you learned in Chapter 3: <strong>Plant-Wide</strong>, <strong>Asset / Unit</strong>, <strong>Tracked OT Controller</strong>, or <strong>Physical Sensor</strong>. Selecting the narrowest accurate target ensures the right specialist arrives with the right parts.</p>
@@ -192,7 +183,7 @@
 
 <div class="scada-widget" data-widget="loto-sequencer"></div>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why LOTO Saves Lives &amp; How Heavy Repairs Work</strong><p>Read the plain-English safety primer covering the personal padlock analogy, gearbox oil volumes (200 to 800 L), up-tower hoists versus giant cranes, and reliability metrics.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-8">Core Concept 08: Safety, LOTO &amp; Heavy Maintenance &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why LOTO Saves Lives &amp; How Heavy Repairs Work</strong><p>Read the plain-English safety primer covering the personal padlock analogy, gearbox oil volumes (200 to 800 L), up-tower hoists versus giant cranes, and reliability metrics.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/safety-loto-maintenance.html">Core Concept 10: Safety, LOTO &amp; Heavy Maintenance &rarr;</a><a class="guide-concept-link" href="../concepts/basics-safety-locks.html">The Basics: Safety Locks (LOTO) &rarr;</a></div></aside>
 
 <div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Safety Interlock: Never Guess Demobilization Status</div><p>Seeing quiet sensors does not mean technicians have climbed down from the tower. Always double-check <code>WorkOrderDetailWindow</code> or the <code>Operational Log</code> to verify crew exit and sign-off before releasing any LOTO lock.</p></div>
 
@@ -221,12 +212,11 @@
   <li><strong>Hidden abort penalties:</strong> Frequent <code>Emergency</code> preemptions cancel in-progress work, incur abort fees, and stack fatigue rapidly. Reserve them for genuine high-stakes faults.</li>
 </ul>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -268,7 +258,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
   <script src="../assets/guide-widgets.js" defer></script>
 </body>

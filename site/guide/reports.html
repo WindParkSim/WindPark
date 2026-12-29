@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="reports">
+<body data-docs-book="guide" data-docs-slug="reports" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Reports, Sensors &amp; Logs</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 06 of 15</span></div>
-        <h1>Reports: Turbines, Sensors, Logs, and Inspections</h1>
-        <p class="page-lead">Alarms tell you when something already crossed a threshold. The bottom diagnostic tabs let you spot developing issues earlier, filter thousands of single-value sensors down to one clue, audit past events, and stay ahead of compliance inspections.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part II: Monitoring &amp; Alerts</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Reports, Sensors &amp; Logs</span>
+          </nav>
+          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 06 of 15</span>
+          <h1>Reports: Turbines, Sensors, Logs, and Inspections</h1>
+          <p class="docs-lead">Alarms tell you when something already crossed a threshold. The bottom diagnostic tabs let you spot developing issues earlier, filter thousands of single-value sensors down to one clue, audit past events, and stay ahead of compliance inspections.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="turbine-matrix">Turbine Matrix: Spotting Silent Underperformers</h2>
 <p><code>Turbine Matrix</code> lays out every commissioned turbine side by side with live operational state, megawatt output, wind speed, rotor RPM, yaw/pitch angles, fault count, and LOTO status. Because turbines inside the same wind corridor should generally produce similar output (allowing for downwind wake shadows), scanning this table is the fastest way to catch subtle performance drags <em>before</em> an alarm fires.</p>
@@ -184,7 +175,7 @@
 
 <h2 id="operational-log">Operational Log: Your Shift Memory</h2>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Spotting Trouble Early With Trends &amp; Condition Monitoring</strong><p>See how watching slow temperature climbs and quarterly oil/vibration checks gives maintenance teams months of warning before a major gearbox or bearing failure.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-10">Core Concept 10: Early-Warning Trend Lines &rarr;</a><a class="guide-concept-link" href="../learn.html#module-8">Core Concept 08: Predictive Maintenance (CMS) &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Spotting Trouble Early With Trends &amp; Condition Monitoring</strong><p>See how watching slow temperature climbs and quarterly oil/vibration checks gives maintenance teams months of warning before a major gearbox or bearing failure.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Early-Warning Trend Lines &rarr;</a><a class="guide-concept-link" href="../concepts/safety-loto-maintenance.html">Core Concept 10: Predictive Maintenance (CMS) &rarr;</a></div></aside>
 <p>The <code>Operational Log</code> keeps an uneditable chronological record of everything happening across the plant: breaker switching, LOTO locks and removals, crew gate arrivals, demobilizations, completed repairs, market events, and regulatory notices. This tab is essential whenever you return from a pause or verify whether a crew has safely cleared out before removing LOTO.</p>
 <p>When making an intentional decision that could confuse you ten minutes later (such as leaving <code>TUR-006</code> derated overnight for bearing break-in or silencing a noisy probe pending parts), log a short explanation via <code>Operations &rarr; Add Operational Log Note...</code>. Good shift notes save real troubleshooting time during busy cascades.</p>
 
@@ -204,12 +195,11 @@
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Captures</div><p>Dedicated cropped shots of the bottom <code>Turbine Matrix</code> and <code>Operational Log</code> tabs are tracked in our future app-capture queue while concurrent code work completes.</p></div>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -251,7 +241,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>

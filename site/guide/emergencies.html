@@ -58,7 +58,7 @@
 }
   </script>
 </head>
-<body data-guide-slug="emergencies">
+<body data-docs-book="guide" data-docs-slug="emergencies" data-docs-root="../">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -93,8 +93,8 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
-            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>Plain-English Primers on How Wind Power Plants Work</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
         </div>
@@ -120,8 +120,8 @@
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
           <a href="index.html" aria-current="page">WindPark Guide (15 Chapters)</a>
-          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
           <div class="mobile-drawer-label">More</div>
           <a href="../regions.html">8 US Operating Regions</a>
@@ -138,31 +138,22 @@
     </div>
   </header>
 
-  <main id="main-content">
-    <section class="page-hero band--dark">
-      <div class="container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Police, Fire, EMS &amp; SAR</span>
-        </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 14 of 15</span></div>
-        <h1>Handling Emergencies: Police, Fire, EMS, and SAR</h1>
-        <p class="page-lead">When a fire breaks out in a nacelle, a technician is injured 100 meters up a tower, or an intruder breaches a substation fence, routine maintenance stops immediately. Learn how to summon the right public responders quickly, protect lives, and avoid repeated false alarms.</p>
-        <div class="guide-meta-row">
-          <span class="guide-part-pill">Part IV: Emergency Response</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="section band--light">
-      <div class="container">
-        <div class="guide-mobile-toc" data-guide-mobile-toc></div>
-        <div class="guide-shell">
-          <aside class="guide-sidebar" data-guide-sidebar aria-label="WindPark Guide chapters">
-            <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
-          </aside>
-          <div class="guide-content">
-            <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
-            <article class="guide-article">
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 15 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Police, Fire, EMS &amp; SAR</span>
+          </nav>
+          <span class="docs-kicker">Part IV: Emergency Response &bull; Chapter 14 of 15</span>
+          <h1>Handling Emergencies: Police, Fire, EMS, and SAR</h1>
+          <p class="docs-lead">When a fire breaks out in a nacelle, a technician is injured 100 meters up a tower, or an intruder breaches a substation fence, routine maintenance stops immediately. Learn how to summon the right public responders quickly, protect lives, and avoid repeated false alarms.</p>
+        </header>
+        <article class="guide-article">
 
 <h2 id="dispatch-911">The Golden Rule: Exact Asset Targeting</h2>
 <p>Click <strong>EMERGENCY SERVICES (911)</strong> on the right rail (or <code>Operations &rarr; Emergency Services (911)...</code>) whenever a real hazard threatens people, structures, or site security. Always select the <strong>specific asset or physical location</strong> of the incident (for example, <code>TUR-004</code>, <code>BES-001</code>, <code>SUB-001</code>, or <code>FNC-001</code>) rather than a broad plant-wide call. On sprawling rural acreage or offshore lease areas, accurate location targeting routes fire engines, ambulances, patrol units, or rescue boats straight to the exact pad or gate where seconds count.</p>
@@ -183,7 +174,7 @@
 
 <div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Life-Safety First &amp; False-Dispatch Fine Policy</div><p><strong>Genuine Emergencies Cost $0:</strong> Never hesitate to call Police, Fire, EMS, SAR, or USCG during real active hazards. Standing down an en-route emergency unit when conditions resolve is also free.</p><p><strong>Rolling 30-Day Municipal Fines:</strong> Repeated needless dispatches with no qualifying emergency within a rolling 30-day window trigger escalating municipal authority fines recorded in your Financial Ledger. Confirm the alarm type before hitting dispatch (for example, do not send Police for a mechanical sensor fault).</p></div>
 
-<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Physical Security &amp; Specialized Rescue at Remote Plants</strong><p>Learn why unmanned substations rely on PIDS fence panels and PACS access doors, and why remote tower/offshore rescues require high-angle SAR or USCG teams.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-12">Core Concept 12: Security, Rescue &amp; Fail-Safe Design &rarr;</a></div></aside>
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Physical Security &amp; Specialized Rescue at Remote Plants</strong><p>Learn why unmanned substations rely on PIDS fence panels and PACS access doors, and why remote tower/offshore rescues require high-angle SAR or USCG teams.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/lifecycle-security-esd.html">Core Concept 12: Security, Rescue &amp; Fail-Safe ESD &rarr;</a><a class="guide-concept-link" href="../concepts/basics-storms-lightning.html">The Basics: Storms &amp; Lightning Safety &rarr;</a></div></aside>
 
 <div class="guide-figure-grid">
   <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-wildfire.webp" data-lightbox-title="Fire & Wildland Response" data-lightbox-caption="External fire units coordinate with plant operators to protect towers, substations, and perimeter lines."><img src="../assets/images/photo-incident-wildfire.webp" alt="Wildland fire engines responding to a brush fire near a California wind power plant ridge." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Fire Response:</strong> Combine Fire dispatch with sector parking, feeder isolation, and smoke recirculation.</figcaption></figure>
@@ -205,12 +196,11 @@
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated capture of the <code>Emergency Services (911)</code> agency selector mode is tracked in our future app-capture queue.</p></div>
 
-            </article>
-            <div class="guide-pager" data-guide-pager></div>
-          </div>
-        </div>
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
       </div>
-    </section>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -252,7 +242,7 @@
     </div>
   </div>
   <script src="../assets/app.js" defer></script>
-  <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>
