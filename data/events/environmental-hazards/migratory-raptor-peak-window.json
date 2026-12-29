@@ -68,7 +68,7 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "site-wildlife-rtu"
+      "MET-001-RTU"
     ],
     "tier4Sensors": [
       "site-avian-radar-01",

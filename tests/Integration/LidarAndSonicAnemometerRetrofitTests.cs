@@ -123,7 +123,7 @@ public sealed class LidarAndSonicAnemometerRetrofitTests
         var supRecords = new[]
         {
             new SubsystemSupervisionRecord(
-                ModuleId: $"{tOn.TurbineId}-rotor-blades-pitch",
+                ModuleId: $"{tOn.TurbineId}-PLC-PTCH",
                 OwnerEngine: EngineId.TURBINE_SUBSYSTEMS,
                 CriticalityTier: CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED,
                 HealthState: SupervisionHealthState.COMMS_LOSS,

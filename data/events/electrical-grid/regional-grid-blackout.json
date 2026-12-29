@@ -69,10 +69,10 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "sub-ied-poi",
-      "sub-rtu-aux",
-      "bess-plc-pcs",
-      "{uid}-plc-pitch"
+      "SUB-001-IED-POI",
+      "SUB-001-RTU-AUX",
+      "BES-001-PLC-PCS",
+      "{uid}-PLC-PTCH"
     ],
     "tier4Sensors": [
       "sub-poi-sync",

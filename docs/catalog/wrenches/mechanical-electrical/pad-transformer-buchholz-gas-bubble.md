@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-plc-converter"
+  tier3Controller: "{uid}-PLC-CONV"
   tier4SensorsAffected: ["{uid}-xfmr-temp"]
   nonSensorSignals: ["Qualitative Pad-Mount Transformer Oil/Gas Bleed Finding"]
 remoteResetClears: false

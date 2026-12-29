@@ -34,7 +34,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
-  tier3Controllers: ["{uid}-rtu-cms", "{uid}-plc-pitch"]
+  tier3Controllers: ["{uid}-RTU-CMS", "{uid}-PLC-PTCH"]
   tier4Sensors: ["{uid}-blade-strain", "{uid}-vib-main", "{uid}-lps-cnt"]
   nonSensorOperationalSignals: ["Drone Optical/Thermal Inspection Qualitative Report", "Acoustic Noise (dBA) Drift"]
 engineReadiness: "SHIPPED_READY"

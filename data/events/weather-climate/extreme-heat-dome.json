@@ -74,11 +74,11 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "sub-rtu-xfmr",
-      "bess-plc-bms",
-      "{uid}-io-generator",
-      "{uid}-plc-converter"
+      "MET-001-RTU",
+      "SUB-001-RTU-XFMR",
+      "BES-001-PLC-BMS",
+      "{uid}-IO-GENR",
+      "{uid}-PLC-CONV"
     ],
     "tier4Sensors": [
       "site-temp-01",

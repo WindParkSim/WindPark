@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-io-drivetrain"
+  tier3Controller: "{uid}-IO-DRVT"
   tier4SensorsAffected: ["{uid}-lube-filt-dp", "{uid}-gbx-temp"]
   nonSensorSignals: []
 remoteResetClears: false

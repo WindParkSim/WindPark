@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-plc-yaw"
+  tier3Controller: "{uid}-PLC-YAWN"
   tier4SensorsAffected: ["{uid}-yaw-twist"]
   nonSensorSignals: []
 remoteResetClears: true

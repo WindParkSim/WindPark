@@ -87,10 +87,10 @@
       "bess-01"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "{uid}-io-nacelle-env",
-      "sub-rtu-xfmr",
-      "bess-rtu-safety"
+      "MET-001-RTU",
+      "{uid}-IO-NENV",
+      "SUB-001-RTU-XFMR",
+      "BES-001-RTU-SAFE"
     ],
     "tier4Sensors": [
       "{uid}-intake-dp",

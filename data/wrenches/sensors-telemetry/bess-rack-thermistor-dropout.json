@@ -19,7 +19,7 @@
   "targetSelection": "BESS_OR_SUBSTATION",
   "otHierarchyMapping": {
     "tier2HostTarget": "bess-01",
-    "tier3Controller": "bess-io-rack-1..4",
+    "tier3Controller": "BES-101-IO-CELL",
     "tier4SensorsAffected": [
       "bess-rack-1..4-temp"
     ],

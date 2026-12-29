@@ -70,9 +70,9 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "lidar-rtu-01",
-      "{uid}-plc-pitch",
-      "{uid}-rtu-cms"
+      "MET-002-RTU",
+      "{uid}-PLC-PTCH",
+      "{uid}-RTU-CMS"
     ],
     "tier4Sensors": [
       "site-lidar-shear-01",

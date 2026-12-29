@@ -31,7 +31,7 @@ chainsFrom: []
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["substation-main", "bess-01"]
-  tier3Controllers: ["sub-ied-poi", "bess-plc-pcs"]
+  tier3Controllers: ["SUB-001-IED-POI", "BES-001-PLC-PCS"]
   tier4Sensors: ["sub-poi-sync", "bess-pcs-ac-v"]
   nonSensorOperationalSignals: ["GRID-209 ISO Capacity Call: Nuclear Baseload Outage (+18 MW demand, 1.45x LMP)"]
 engineReadiness: "SHIPPED_READY"

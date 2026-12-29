@@ -754,6 +754,19 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         return merged;
     }
 
+    private static string MapSubsystemIdToControllerModuleId(string turbineId, string subsystemId) => subsystemId switch
+    {
+        "drivetrain-gearbox" => $"{turbineId}-IO-DRVT",
+        "rotor-blades-pitch" => $"{turbineId}-PLC-PTCH",
+        "generator-stator" => $"{turbineId}-IO-GENR",
+        "braking-speed" => $"{turbineId}-IO-BRAK",
+        "yaw-tower-nacelle" => $"{turbineId}-PLC-YAWN",
+        "nacelle-housing-env" => $"{turbineId}-IO-NENV",
+        "converter-electrical" => $"{turbineId}-PLC-CONV",
+        "cms-ancillary" => $"{turbineId}-RTU-CMS",
+        _ => $"{turbineId}-{subsystemId}"
+    };
+
     private async Task<(SubsystemTickOutput? Output, SubsystemSupervisionRecord Record, EventEnvelope? FaultEvent)> RunSubsystemIsolatedAsync(
         ISubsystemModule module,
         EngineTickInput engineInput,
@@ -762,7 +775,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         IReadOnlyList<CommandEnvelope> turbineCommands,
         CancellationToken parentToken)
     {
-        string scopedModuleId = $"{turbine.TurbineId}-{module.SubsystemId}";
+        string rngSubstreamKey = $"{turbine.TurbineId}-{module.SubsystemId}";
+        string scopedModuleId = MapSubsystemIdToControllerModuleId(turbine.TurbineId, module.SubsystemId);
         var subInput = new SubsystemTickInput(
             Tick: engineInput.Tick,
             TurbineId: turbine.TurbineId,
@@ -770,7 +784,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             LocalWind: localWind,
             Commands: turbineCommands,
             IncomingEvents: engineInput.IncomingEvents,
-            Rng: engineInput.Rng.DeriveSubstream(scopedModuleId));
+            Rng: engineInput.Rng.DeriveSubstream(rngSubstreamKey));
 
         try
         {

@@ -83,10 +83,10 @@
       "feeder-a..h"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "lidar-rtu-01",
-      "{uid}-plc-pitch",
-      "feeder-a-ied"
+      "MET-001-RTU",
+      "MET-002-RTU",
+      "{uid}-PLC-PTCH",
+      "FDR-001-IED"
     ],
     "tier4Sensors": [
       "site-wind-anem-01",

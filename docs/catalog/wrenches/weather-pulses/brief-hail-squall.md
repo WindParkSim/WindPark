@@ -20,7 +20,7 @@ trigger:
 targetSelection: "SITE_WIDE"
 otHierarchyMapping:
   tier2HostTarget: "met-mast-01"
-  tier3Controller: "met-rtu-01"
+  tier3Controller: "MET-001-RTU"
   tier4SensorsAffected: ["site-precip-01", "{uid}-blade-strain"]
   nonSensorSignals: ["WX-202 Hail Squall Detected — Severe Leading-Edge Tip Abrasion Risk"]
 remoteResetClears: false

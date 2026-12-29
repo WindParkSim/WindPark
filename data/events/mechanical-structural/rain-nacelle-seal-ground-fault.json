@@ -71,8 +71,8 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "{uid}-plc-converter",
-      "{uid}-io-nacelle-env"
+      "{uid}-PLC-CONV",
+      "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
       "{uid}-conv-gnd",

@@ -118,7 +118,7 @@ public sealed class TurbineBearingAssembliesTests
         var (world, _, tid) = CreateWorld();
         var sup = new[]
         {
-            new SubsystemSupervisionRecord($"{tid}-generator-stator", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost")
+            new SubsystemSupervisionRecord($"{tid}-IO-GENR", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost")
         };
         var snap = ScadaSnapshotProjector.Project(world, [], sup);
         var gbrg = ScadaSensorStatusBuilder.FindSensorById(snap, $"{tid}-GBRG-RTD");

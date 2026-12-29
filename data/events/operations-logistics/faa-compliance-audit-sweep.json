@@ -75,7 +75,7 @@
       "om-building"
     ],
     "tier3Controllers": [
-      "{uid}-io-nacelle-env"
+      "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
       "{uid}-avia-lgt"

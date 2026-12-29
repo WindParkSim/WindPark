@@ -22,11 +22,12 @@ trigger:
 targetSelection: "PERIMETER_ZONE"
 otHierarchyMapping:
   tier2HostTarget: "fence-east"
-  tier3Controller: "pids-panel-east"
+  tier3Controller: "FNC-002-PIDS-PNL"
   tier4SensorsAffected: ["fence-east-radar"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false
+surfaceAlarmText: "PERIMETER RADAR MOTION RETURN DETECTED"
 escalationChainsTo: []
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []

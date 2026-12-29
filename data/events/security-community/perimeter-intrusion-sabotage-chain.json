@@ -88,12 +88,12 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "pids-panel-west",
-      "pids-panel-east",
-      "pacs-panel-gates",
-      "sub-rtu-aux",
-      "bess-rtu-safety",
-      "{uid}-io-nacelle-env"
+      "FNC-001-PIDS-PNL",
+      "FNC-002-PIDS-PNL",
+      "GAT-001-PACS-PNL",
+      "SUB-001-RTU-AUX",
+      "BES-001-RTU-SAFE",
+      "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
       "fence-west-pids",

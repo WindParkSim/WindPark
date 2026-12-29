@@ -34,7 +34,7 @@ chainsTo:
   - "brush-wildfire-front"
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
-  tier3Controllers: ["{uid}-plc-yaw", "{uid}-io-nacelle-env", "{uid}-io-brake"]
+  tier3Controllers: ["{uid}-PLC-YAWN", "{uid}-IO-NENV", "{uid}-IO-BRAK"]
   tier4Sensors: ["{uid}-yaw-drive-curr", "{uid}-yaw-brake-press", "{uid}-nacelle-temp", "{uid}-smoke-01"]
   nonSensorOperationalSignals: ["Qualitative Nacelle/Yaw Inspection Clue"]
 engineReadiness: "SHIPPED_READY"

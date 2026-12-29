@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-io-nacelle-env"
+  tier3Controller: "{uid}-IO-NENV"
   tier4SensorsAffected: ["ALL_CHILD_SENSORS_COMMS_LOSS"]
   nonSensorSignals: ["SYS-205 Tier-3 I/O Module Comms Loss"]
 remoteResetClears: true

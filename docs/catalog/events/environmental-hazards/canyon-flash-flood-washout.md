@@ -40,7 +40,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["culvert-south"]
-  tier3Controllers: ["culvert-south-rtu", "met-rtu-01"]
+  tier3Controllers: ["CLV-001-RTU", "MET-001-RTU"]
   tier4Sensors: ["culvert-water-lvl-01", "site-precip-01"]
   nonSensorOperationalSignals: ["ROAD-401 Main Haul Culvert Washed Out: Heavy Access Severed"]
 engineReadiness: "SHIPPED_READY"

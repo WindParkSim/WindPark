@@ -319,9 +319,9 @@ public sealed class MultiLoopCoolingAndCoolerTopTests
         var (world, _, tid) = CreateFixture("cold-climate-dfig-3p6mw");
         var sup = new[]
         {
-            new SubsystemSupervisionRecord($"{tid}-drivetrain-gearbox", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost"),
-            new SubsystemSupervisionRecord($"{tid}-converter-electrical", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost"),
-            new SubsystemSupervisionRecord($"{tid}-nacelle-housing-env", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost")
+            new SubsystemSupervisionRecord($"{tid}-IO-DRVT", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost"),
+            new SubsystemSupervisionRecord($"{tid}-PLC-CONV", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost"),
+            new SubsystemSupervisionRecord($"{tid}-IO-NENV", EngineId.TURBINE_SUBSYSTEMS, CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED, SupervisionHealthState.COMMS_LOSS, 0, world.Tick, 1, "Lost")
         };
         var snap = ScadaSnapshotProjector.Project(world, [], sup);
         foreach (string suffix in new[] { "GBX-CFLW", "GBX-CFAN", "CONV-PBAR", "CONV-PRUN", "CTOP-DT" })

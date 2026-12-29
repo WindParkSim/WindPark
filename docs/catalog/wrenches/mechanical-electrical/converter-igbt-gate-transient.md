@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-plc-converter"
+  tier3Controller: "{uid}-PLC-CONV"
   tier4SensorsAffected: ["{uid}-conv-temp", "{uid}-dc-link-v"]
   nonSensorSignals: []
 remoteResetClears: true

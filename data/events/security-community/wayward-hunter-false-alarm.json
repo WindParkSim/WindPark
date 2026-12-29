@@ -70,9 +70,9 @@
       "gate-south"
     ],
     "tier3Controllers": [
-      "pids-panel-east",
-      "pids-panel-west",
-      "pacs-panel-gates"
+      "FNC-002-PIDS-PNL",
+      "FNC-001-PIDS-PNL",
+      "GAT-001-PACS-PNL"
     ],
     "tier4Sensors": [
       "fence-east-pids",

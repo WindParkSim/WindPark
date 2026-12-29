@@ -306,8 +306,8 @@ public sealed partial class TurbineSubsystemsEngine
                             Summary: $"{current.TurbineId}: Generator carbon-brush and slip-ring arc warning (stator {nextStatorTemp:F1} Â°C).",
                             Metadata: new Dictionary<string, string>
                             {
-                                ["controllerModuleId"] = $"{current.TurbineId}-IO-GEN",
-                                ["sensorSource"] = $"Generator Slip-Ring Monitor ({current.TurbineId}-IO-GEN)"
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-GENR",
+                                ["sensorSource"] = $"Generator Slip-Ring Monitor ({current.TurbineId}-IO-GENR)"
                             }));
                     }
                     else if (string.Equals(mWid, "pad-transformer-buchholz-gas-bubble", StringComparison.OrdinalIgnoreCase))

@@ -80,9 +80,9 @@
       "met-mast-01"
     ],
     "tier3Controllers": [
-      "{uid}-rtu-cms",
-      "{uid}-io-drivetrain",
-      "met-rtu-01"
+      "{uid}-RTU-CMS",
+      "{uid}-IO-DRVT",
+      "MET-001-RTU"
     ],
     "tier4Sensors": [
       "{uid}-vib-main",

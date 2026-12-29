@@ -40,7 +40,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["fence-east", "fence-west", "t-XXX", "feeder-a..h"]
-  tier3Controllers: ["pids-panel-west", "pids-panel-east", "{uid}-io-nacelle-env", "feeder-a-ied"]
+  tier3Controllers: ["FNC-001-PIDS-PNL", "FNC-002-PIDS-PNL", "{uid}-IO-NENV", "FDR-001-IED"]
   tier4Sensors: ["fence-east-pids", "fence-west-pids", "{uid}-base-door", "feeder-a-fault"]
   nonSensorOperationalSignals: ["SEC-210 Morning Crew Discovery of Stripped Grounding Copper", "POL-201 Forensic Restitution Recovery"]
 engineReadiness: "SHIPPED_READY"

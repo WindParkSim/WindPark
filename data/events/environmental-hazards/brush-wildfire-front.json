@@ -100,9 +100,9 @@
       "substation-main"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "sub-rtu-xfmr",
-      "{uid}-io-nacelle-env"
+      "MET-001-RTU",
+      "SUB-001-RTU-XFMR",
+      "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
       "site-temp-01",

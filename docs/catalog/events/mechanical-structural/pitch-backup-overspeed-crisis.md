@@ -29,7 +29,7 @@ chainsTo:
   - "brush-wildfire-front"
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
-  tier3Controllers: ["{uid}-plc-pitch", "{uid}-io-brake", "{uid}-io-drivetrain"]
+  tier3Controllers: ["{uid}-PLC-PTCH", "{uid}-IO-BRAK", "{uid}-IO-DRVT"]
   tier4Sensors: ["{uid}-pitch-backup-v", "{uid}-pitch-enc", "{uid}-rpm-01", "{uid}-brake-temp"]
   nonSensorOperationalSignals: ["Qualitative Post-Overspeed Forensic Mechanical Report"]
 engineReadiness: "SHIPPED_READY"

@@ -64,9 +64,9 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "{uid}-plc-pitch",
-      "{uid}-io-brake",
-      "{uid}-io-drivetrain"
+      "{uid}-PLC-PTCH",
+      "{uid}-IO-BRAK",
+      "{uid}-IO-DRVT"
     ],
     "tier4Sensors": [
       "{uid}-pitch-backup-v",

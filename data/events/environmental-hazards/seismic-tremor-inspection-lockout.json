@@ -75,10 +75,10 @@
       "fence-east"
     ],
     "tier3Controllers": [
-      "{uid}-rtu-cms",
-      "sub-rtu-xfmr",
-      "pids-panel-west",
-      "pids-panel-east"
+      "{uid}-RTU-CMS",
+      "SUB-001-RTU-XFMR",
+      "FNC-001-PIDS-PNL",
+      "FNC-002-PIDS-PNL"
     ],
     "tier4Sensors": [
       "{uid}-tower-accel",

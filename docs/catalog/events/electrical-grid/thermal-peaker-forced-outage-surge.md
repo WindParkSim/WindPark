@@ -31,7 +31,7 @@ chainsFrom: []
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["substation-main", "bess-01"]
-  tier3Controllers: ["sub-ied-poi", "bess-plc-pcs"]
+  tier3Controllers: ["SUB-001-IED-POI", "BES-001-PLC-PCS"]
   tier4Sensors: ["sub-poi-sync", "bess-pcs-ac-v"]
   nonSensorOperationalSignals: ["GRID-209 ISO Acute Capacity Call: Thermal Peaker Trip (+15 MW demand, 1.55x LMP)"]
 engineReadiness: "SHIPPED_READY"

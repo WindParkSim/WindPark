@@ -70,8 +70,8 @@
       "substation-main"
     ],
     "tier3Controllers": [
-      "sub-rtu-xfmr",
-      "sub-ied-poi"
+      "SUB-001-RTU-XFMR",
+      "SUB-001-IED-POI"
     ],
     "tier4Sensors": [
       "sub-xfmr-oil-temp",

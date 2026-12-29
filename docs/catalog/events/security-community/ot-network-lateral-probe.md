@@ -29,7 +29,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["om-building", "substation-main", "bess-01"]
-  tier3Controllers: ["ot-sec-gateway", "sub-ot-ids", "pacs-panel-om"]
+  tier3Controllers: ["ADM-001-IDS-GW", "SUB-001-IDS-GW", "ADM-001-PACS-PNL"]
   tier4Sensors: ["ot-ids-admin-core", "ot-ids-substation-bus", "ot-ids-bess-bus", "om-biometric"]
   nonSensorOperationalSignals: ["SEC-220 OT-IDS Lateral Movement Alert", "POL-201 Cyber-Forensics Incident Report"]
 engineReadiness: "SHIPPED_READY"

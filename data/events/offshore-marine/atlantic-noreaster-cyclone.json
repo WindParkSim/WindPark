@@ -74,10 +74,10 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "sub-ied-poi",
-      "{uid}-plc-pitch",
-      "{uid}-io-nacelle-env"
+      "MET-001-RTU",
+      "SUB-001-IED-POI",
+      "{uid}-PLC-PTCH",
+      "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
       "site-wind-anem-01",

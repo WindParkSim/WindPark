@@ -16,7 +16,7 @@ trigger:
 targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "feeder-a..h"
-  tier3Controller: "feeder-a-ied"
+  tier3Controller: "FDR-001-IED"
   tier4SensorsAffected: ["feeder-a-fault", "feeder-a-vi"]
   nonSensorSignals: ["FDR-301 MV Collector Feeder Tripped — Inspect Before Reclose"]
 remoteResetClears: true

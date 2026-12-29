@@ -16,7 +16,7 @@ trigger:
 targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "substation-main"
-  tier3Controller: "sub-rtu-aux"
+  tier3Controller: "SUB-001-RTU-AUX"
   tier4SensorsAffected: ["ALL_CHILD_SENSORS_COMMS_LOSS"]
   nonSensorSignals: ["SYS-207 Substation Aux RTU Polling Timeout"]
 remoteResetClears: true

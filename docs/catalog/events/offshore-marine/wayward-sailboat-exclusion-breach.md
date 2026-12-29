@@ -32,7 +32,7 @@ chainsTo:
   - "subsea-export-cable-anchor-drag"
 otHierarchyMapping:
   tier2HostTargets: ["offshore-platform", "t-XXX"]
-  tier3Controllers: ["osp-marine-radar-rtu", "sub-rtu-aux"]
+  tier3Controllers: ["MET-001-RTU", "SUB-001-RTU-AUX"]
   tier4Sensors: ["osp-marine-radar-01", "osp-ais-rx-01", "sub-thermal-cam"]
   nonSensorOperationalSignals: ["MAR-205 Unidentified Sailing Vessel Inside 500m Turbine Safety Exclusion Zone", "USCG-102 Coast Guard Escort & Mariner Safety Clearance"]
 engineReadiness: "SHIPPED_READY"

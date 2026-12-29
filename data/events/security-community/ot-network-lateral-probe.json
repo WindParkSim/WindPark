@@ -67,9 +67,9 @@
       "bess-01"
     ],
     "tier3Controllers": [
-      "ot-sec-gateway",
-      "sub-ot-ids",
-      "pacs-panel-om"
+      "ADM-001-IDS-GW",
+      "SUB-001-IDS-GW",
+      "ADM-001-PACS-PNL"
     ],
     "tier4Sensors": [
       "ot-ids-admin-core",

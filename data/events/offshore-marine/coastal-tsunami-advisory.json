@@ -78,8 +78,8 @@
       "om-building"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "sub-rtu-aux"
+      "MET-001-RTU",
+      "SUB-001-RTU-AUX"
     ],
     "tier4Sensors": [
       "site-wave-hs-01",

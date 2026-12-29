@@ -36,7 +36,7 @@ chainsTo:
   - "regional-grid-blackout"
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX", "substation-main", "fence-west", "fence-east"]
-  tier3Controllers: ["{uid}-rtu-cms", "sub-rtu-xfmr", "pids-panel-west", "pids-panel-east"]
+  tier3Controllers: ["{uid}-RTU-CMS", "SUB-001-RTU-XFMR", "FNC-001-PIDS-PNL", "FNC-002-PIDS-PNL"]
   tier4Sensors: ["{uid}-tower-accel", "fence-west-seismic", "fence-east-seismic", "sub-xfmr-buchholz"]
   nonSensorOperationalSignals: ["GEO-401 USGS M5.1 Regional Seismic Event: Mandatory Post-Quake Safety Lockout"]
 engineReadiness: "PARTIAL_SHIPPED"

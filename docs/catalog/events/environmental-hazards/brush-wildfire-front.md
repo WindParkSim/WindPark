@@ -55,7 +55,7 @@ chainsTo:
   - "wildfire-regional-smoke-plume"
 otHierarchyMapping:
   tier2HostTargets: ["fence-west", "fence-east", "gate-north", "t-XXX", "substation-main"]
-  tier3Controllers: ["met-rtu-01", "sub-rtu-xfmr", "{uid}-io-nacelle-env"]
+  tier3Controllers: ["MET-001-RTU", "SUB-001-RTU-XFMR", "{uid}-IO-NENV"]
   tier4Sensors: ["site-temp-01", "{uid}-smoke-01", "{uid}-intake-dp", "sub-thermal-cam", "bess-thermal-cam"]
   nonSensorOperationalSignals: ["FIRE-401 Brush Wildfire Front Active", "Field Crew Firebreak Observation"]
 engineReadiness: "SHIPPED_READY"

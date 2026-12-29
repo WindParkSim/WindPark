@@ -289,7 +289,7 @@ public sealed partial class WeatherSiteEngine
                     Summary: $"MET-001: Weather pulse active ({entry.SourceEventOrWrenchId}): {entry.PeakWindMps:F1} m/s wind / {entry.PeakPrecipMmph:F1} mm/h precip.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = "Met Mast RTU (MET-001-RTU-01)",
+                        ["sensorSource"] = "Met Mast RTU (MET-001-RTU)",
                         ["queueEntryId"] = entry.EntryId
                     }));
                 entry = entry with { WarningIssued = true };

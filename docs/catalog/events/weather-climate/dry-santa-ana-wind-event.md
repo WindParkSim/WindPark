@@ -35,7 +35,7 @@ chainsTo:
   - "wildfire-regional-smoke-plume"
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "substation-main", "t-XXX"]
-  tier3Controllers: ["met-rtu-01", "sub-ied-poi", "{uid}-io-nacelle-env"]
+  tier3Controllers: ["MET-001-RTU", "SUB-001-IED-POI", "{uid}-IO-NENV"]
   tier4Sensors: ["site-wind-anem-01", "site-temp-01", "{uid}-smoke-01", "{uid}-anem-01"]
   nonSensorOperationalSignals: ["WX-207 Red Flag Fire-Weather Warning", "Utility PSPS Watch Advisory"]
 engineReadiness: "PARTIAL_SHIPPED"

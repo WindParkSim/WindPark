@@ -60,8 +60,8 @@
       "substation-main"
     ],
     "tier3Controllers": [
-      "sub-ied-poi",
-      "sub-rtu-xfmr"
+      "SUB-001-IED-POI",
+      "SUB-001-RTU-XFMR"
     ],
     "tier4Sensors": [
       "sub-sf6-press-01"
