@@ -2181,6 +2181,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.DEBUG_SET_SENSOR_STATE => (
                 OperationalLogCategory.ADJUSTMENT,
                 $"[DEBUG] Sensor '{(cmd.Payload.TryGetValue("sensorId", out var dsid) ? dsid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dsact) ? dsact : "?")}"),
+            CommandType.DEBUG_SET_CONTROLLER_STATE => (
+                OperationalLogCategory.ADJUSTMENT,
+                $"[DEBUG] Controller '{(cmd.Payload.TryGetValue("controllerModuleId", out var dcid) ? dcid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dcact) ? dcact : "?")}"),
             CommandType.DEBUG_WORKFORCE_OVERRIDE => (
                 OperationalLogCategory.ADJUSTMENT,
                 $"[DEBUG] Workforce override: {(cmd.Payload.TryGetValue("action", out var wfAct) ? wfAct : "?")}"),

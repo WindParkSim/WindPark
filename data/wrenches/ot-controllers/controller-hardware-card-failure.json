@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "controller-hardware-card-failure",
+  "displayName": "Turbine I/O Controller Hardware Card Failure",
+  "description": "An aging power-regulation capacitor or backplane transceiver fails permanently inside a turbine drivetrain I/O module ({uid}-IO-DRVT). Unlike transient soft hangs, remote Watchdog Reset / Reboot completes with SYS-211 and the hardware fault persists until a crew completes physical field replacement.",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.8,
+  "cooldownGameDays": 14,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.025,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Permanent electronics failure on a turbine drivetrain I/O module card requiring physical field replacement."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-IO-DRVT",
+    "tier4SensorsAffected": [
+      "ALL_CHILD_SENSORS_COMMS_LOSS"
+    ],
+    "nonSensorSignals": [
+      "SYS-410 Tier-3 Controller Hardware Card Failure"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "SYS-410",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "TURBINE I/O CONTROLLER HARDWARE CARD FAILURE",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-153"
+  ]
+}

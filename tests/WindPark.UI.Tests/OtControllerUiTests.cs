@@ -224,4 +224,31 @@ public sealed class OtControllerUiTests
             }
         });
     }
+
+    [Fact]
+    public void DebugControlsViewModel_PopulatesControllerOptions_AndSubmitsDebugControllerCommand()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var session = CreateSession();
+            try
+            {
+                using var mainVm = new ScadaMainViewModel(session);
+                using var dbgVm = new DebugControlsViewModel(session, mainVm);
+                Assert.NotEmpty(dbgVm.ControllerOptions);
+                Assert.Contains(dbgVm.ControllerOptions, c => c.ControllerModuleId == "MET-001-RTU");
+                Assert.Contains(dbgVm.ControllerOptions, c => c.ControllerModuleId == "SUB-001-IED-POI");
+                Assert.Contains(dbgVm.ControllerOptions, c => c.ControllerModuleId == "TUR-001-IO-DRVT");
+
+                dbgVm.SelectedController = dbgVm.ControllerOptions.First(c => c.ControllerModuleId == "MET-001-RTU");
+                dbgVm.InjectControllerActionCommand.Execute("BUFFER_STALL");
+                Assert.Contains("MET-001-RTU", dbgVm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("BUFFER_STALL", dbgVm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

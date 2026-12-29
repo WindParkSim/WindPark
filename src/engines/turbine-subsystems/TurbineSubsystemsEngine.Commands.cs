@@ -39,18 +39,7 @@ public sealed partial class TurbineSubsystemsEngine
 
                 if (string.Equals(wCat, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase))
                 {
-                    current = current with { PlcHeartbeatOk = false };
-                    events.Add(new EventEnvelope(
-                        EventId: $"tur-ot-wrench-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_CONTROLLER_WRENCH_FAULT",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "OT-301" : wCode,
-                        Summary: $"{current.TurbineId}: {wText ?? "Controller heartbeat timeout detected."}",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Turbine Master PLC ({current.TurbineId}-PLC-MAIN)" }));
+                    ApplyTurbineControllerWrench(ref current, ev, input.Tick, ctrlStates, events);
                 }
                 else if (string.Equals(wCat, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase))
                 {
@@ -2913,6 +2902,7 @@ public sealed partial class TurbineSubsystemsEngine
                 case CommandType.REBOOT_OT_CONTROLLER:
                 case CommandType.RUN_CONTROLLER_DIAGNOSTIC:
                 case CommandType.FORCE_POLL_RTU:
+                case CommandType.DEBUG_SET_CONTROLLER_STATE:
                     TryHandleTurbineControllerCommand(ref current, cmd, input.Tick, ctrlDefs, ctrlStates, events);
                     break;
 

@@ -33,8 +33,8 @@ public sealed class DebugCatalogTriggerTests
         var wrenches = MapPresetLoader.DiscoverAllWrenches(dataDir);
 
         Assert.Equal(8, maps.Count);
-        Assert.Equal(41, events.Count);
-        Assert.Equal(34, wrenches.Count);
+        Assert.Equal(42, events.Count);
+        Assert.Equal(36, wrenches.Count);
 
         foreach (var map in maps)
         {
@@ -134,6 +134,10 @@ public sealed class DebugCatalogTriggerTests
             else if (ev.EventId == "ot-network-lateral-probe")
             {
                 Assert.NotEmpty(report2.WorldState.WeatherSite.SafeSiteSecurity.ActiveIncidents);
+            }
+            else if (ev.EventId == "ot-controller-dc-bus-brownout")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "SYS-310");
             }
 
             // Ensure Chaos Visibility Firewall remains spotless.
@@ -245,6 +249,30 @@ public sealed class DebugCatalogTriggerTests
             else if (wr.WrenchId == "marine-fog-swell-spike")
             {
                 Assert.Contains(combined, e => e.AlarmCode == "MAR-201");
+            }
+            else if (wr.WrenchId == "met-rtu-telemetry-buffer-stall")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "SYS-214");
+            }
+            else if (wr.WrenchId == "controller-hardware-card-failure")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "SYS-410");
+            }
+            else if (wr.WrenchId == "nacelle-io-module-comms-loss")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "SYS-205");
+            }
+            else if (wr.WrenchId == "substation-rtu-polling-timeout")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "SYS-207");
+            }
+            else if (wr.WrenchId == "bess-bms-plc-heartbeat-jitter")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "SYS-206");
+            }
+            else if (wr.WrenchId == "feeder-ied-relay-spurious-trip")
+            {
+                Assert.Contains(combined, e => e.AlarmCode == "FDR-301");
             }
             else if (wr.WrenchId == "sudden-wind-direction-veer")
             {

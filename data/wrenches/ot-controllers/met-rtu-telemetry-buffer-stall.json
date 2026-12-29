@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "met-rtu-telemetry-buffer-stall",
+  "displayName": "Met Mast RTU Telemetry Buffer Stall",
+  "description": "Storm static or serial/IP polling contention stalls the Met Mast RTU (MET-001-RTU) transmit buffer. Frames accumulate in the local queue and polling success drops sharply, placing the RTU into DEGRADED status until an operator executes Force Poll / Flush Buffer or a remote Watchdog Reset from OtControllerDetailWindow.",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.9,
+  "cooldownGameDays": 8,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.045,
+    "mapModifierKey": "severeStormRisk",
+    "conditionSummary": "Transient polling contention stalls the Met Mast RTU telemetry buffer, queuing frames until flushed or rebooted."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "MET-001",
+    "tier3Controller": "MET-001-RTU",
+    "tier4SensorsAffected": [
+      "ALL_CHILD_SENSORS_DEGRADED"
+    ],
+    "nonSensorSignals": [
+      "SYS-214 Met Mast RTU Telemetry Buffer Stalled"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SYS-214",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "MET MAST RTU TELEMETRY BUFFER STALL",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-153"
+  ]
+}
