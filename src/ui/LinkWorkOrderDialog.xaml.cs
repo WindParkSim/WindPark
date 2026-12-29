@@ -57,12 +57,12 @@ public partial class LinkWorkOrderDialog : Window
 
     private void RefreshModeAndList()
     {
-        ScadaControlState.SetVisualState(
+        ActionButton.SetState(
             WP_LINKWO_PARENT_BTN,
-            _isParentLink ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        ScadaControlState.SetVisualState(
+            ActionButtonDispatch.ResolveInstantToggle(_isParentLink));
+        ActionButton.SetState(
             WP_LINKWO_CHILD_BTN,
-            !_isParentLink ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+            ActionButtonDispatch.ResolveInstantToggle(!_isParentLink));
 
         var eligible = _allCandidates
             .Where(c => _isParentLink ? c.CanBeParent : c.CanBeChild)

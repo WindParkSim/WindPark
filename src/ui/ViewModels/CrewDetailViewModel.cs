@@ -166,13 +166,13 @@ public sealed class CrewDetailViewModel : ObservableBase
         {
             if (SetProperty(ref _isPendingCrewRest, value))
             {
-                OnPropertyChanged(nameof(OrderRestVisualState));
+                OnPropertyChanged(nameof(OrderRestActionState));
             }
         }
     }
-    public ScadaButtonVisualState OrderRestVisualState => _isPendingCrewRest
-        ? ScadaButtonVisualState.Executing
-        : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState OrderRestActionState => _isPendingCrewRest
+        ? ActionButtonLifecycleState.EXECUTING
+        : ActionButtonLifecycleState.IDLE;
     public string OrderRestButtonLabel { get => _orderRestButtonLabel; private set => SetProperty(ref _orderRestButtonLabel, value); }
     public string OrderRestTooltip { get => _orderRestTooltip; private set => SetProperty(ref _orderRestTooltip, value); }
 

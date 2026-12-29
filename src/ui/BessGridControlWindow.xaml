@@ -263,12 +263,12 @@
                                                 <Button Content="{Binding ActionLabel}" IsEnabled="{Binding CanToggleBreaker}"
                                                         Command="{Binding DataContext.ToggleFeederBreakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" MinWidth="96" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
                                                         debug:DebugTag.Info="[WP-BESS-ELEC-ISOLATE-BTN] Open Breaker To Isolate or Close Breaker To Restore Electrical Asset" />
                                                 <Button Content="{Binding LotoButtonLabel}" IsEnabled="{Binding CanToggleLoto}"
                                                         Command="{Binding DataContext.ToggleElectricalLotoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:LOTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LotoActionState}" FontWeight="SemiBold" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:LOTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LotoActionState}" FontWeight="SemiBold" MinWidth="112" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
                                                         debug:DebugTag.Info="[WP-BESS-ELEC-LOTO-BTN] Engage or Remove Electrical LOTO On Isolated Asset (Confirmation Required To Remove)" />
                                                 <Button Content="Sensors" Click="BreakerRowSensorsButton_Click"
                                                         Style="{StaticResource ScadaButtonStyle}" Padding="8,4" FontSize="10.5"

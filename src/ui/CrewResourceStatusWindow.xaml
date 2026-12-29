@@ -16,44 +16,15 @@
         debug:DebugTag.Info="[WP-CREW-WINDOW] Crew &amp; Emergency Resource Status Report Console (BL-087)">
     <Window.Resources>
         <!-- Reusable clickable WO-XXXX tag button style (single-click opens WorkOrderDetailWindow) -->
-        <Style x:Key="ScadaWoTagButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="6,1" />
+        <Style x:Key="ScadaWoTagButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaChipLinkButtonStyle}">
             <Setter Property="Margin" Value="0,0,6,0" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="10.5" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="TagBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaBorderMajorBrush}" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
-                            </Trigger>
-                            <DataTrigger Binding="{Binding IsEmergencyWorkOrder}" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaSoftDangerBgBrush}" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaCriticalBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaSoftDangerTextBrush}" />
-                            </DataTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEmergencyWorkOrder}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ScadaSoftDangerBgBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaCriticalBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource ScadaSoftDangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Reusable 7-day vertical mini bar item template -->
@@ -431,7 +402,7 @@
                                         <DataTemplate>
                                             <Button Content="{Binding CrewRestButtonLabel}"
                                                     IsEnabled="{Binding CanOrderCrewRest}"
-                                                    theme:ScadaControlState.VisualState="{Binding CrewRestVisualState}"
+                                                    theme:ActionButton.State="{Binding CrewRestActionState}"
                                                     theme:ActionButton.Tag="ACTION_BTN:CREW:ORDER_REST"
                                                     theme:ActionButton.Kind="ONE_SHOT"
                                                     Style="{StaticResource ScadaButtonStyle}"
@@ -634,11 +605,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="ALL" Tag="ALL" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:ALL" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyAllState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="POLICE" Tag="POLICE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:POLICE" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyPoliceState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="FIRE" Tag="FIRE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:FIRE" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyFireState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="EMS" Tag="EMS" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:EMS" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyEmsState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="SAR" Tag="SAR" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:SAR" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencySarState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" />
+                                    <Button Content="ALL" Tag="ALL" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:ALL" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ActionButton.State="{Binding AgencyAllState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="POLICE" Tag="POLICE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:POLICE" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ActionButton.State="{Binding AgencyPoliceState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="FIRE" Tag="FIRE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:FIRE" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ActionButton.State="{Binding AgencyFireState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="EMS" Tag="EMS" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:EMS" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ActionButton.State="{Binding AgencyEmsState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="SAR" Tag="SAR" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:SAR" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ActionButton.State="{Binding AgencySarState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" />
                                 </StackPanel>
                                 <CheckBox x:Name="WP_CREW_EMG_AVAIL_CHK" Grid.Column="2" Content="Available Only" IsChecked="{Binding EmergencyAvailableOnly}"
                                           FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center"

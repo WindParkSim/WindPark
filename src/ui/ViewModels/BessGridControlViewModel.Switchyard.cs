@@ -738,17 +738,81 @@ public sealed partial class BessGridControlViewModel
                                     ? ("OPEN\nSTANDBY", WarningBrush, DefaultRowBgBrush)
                                     : ("CLOSED\nONLINE", NominalBrush, cp.State == BreakerControlPowerState.SENSOR_FAULT ? WarnRowBgBrush : DefaultRowBgBrush))))));
 
-            string actionLabel = pendingBreakerTarget.HasValue
-                ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
-                : (a.BreakerClosed ? "Open Breaker" : "Close Breaker");
+            string breakerCloseTag = "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE";
+            string breakerOpenTag = "ACTION_BTN:SWITCHYARD:BREAKER:OPEN";
+            string breakerTag = (pendingBreakerTarget ?? !a.BreakerClosed) ? breakerCloseTag : breakerOpenTag;
+            ActionButtonLifecycleState breakerActionState;
+            string actionLabel;
+            if (pendingBreakerTarget.HasValue)
+            {
+                actionLabel = pendingBreakerTarget.Value ? "Closing..." : "Opening...";
+                breakerActionState = breakerRejected
+                    ? ActionButtonLifecycleState.REJECTED
+                    : ResolveSwitchyardActionState(breakerTag, a.AssetId, hasLocalPendingTarget: true);
+            }
+            else if (breakerRejected)
+            {
+                actionLabel = a.BreakerClosed ? "Open Breaker" : "Close Breaker";
+                breakerActionState = ActionButtonLifecycleState.REJECTED;
+            }
+            else
+            {
+                // Keep CONFIRMED_COMPLETE visible for its full 1400ms hold AND freeze the executed label
+                // instead of prematurely flipping from "Open Breaker" to "Close Breaker" on the completion tick.
+                string completedBreakerTag = a.BreakerClosed ? breakerCloseTag : breakerOpenTag;
+                var completedBreakerState = _session.ResolveStateful(completedBreakerTag, a.AssetId, isConfirmedOnSnapshot: false);
+                if (completedBreakerState == ActionButtonLifecycleState.CONFIRMED_COMPLETE)
+                {
+                    breakerActionState = ActionButtonLifecycleState.CONFIRMED_COMPLETE;
+                    actionLabel = a.BreakerClosed ? "Close Breaker" : "Open Breaker";
+                }
+                else
+                {
+                    breakerActionState = ResolveSwitchyardActionState(breakerTag, a.AssetId, hasLocalPendingTarget: false);
+                    actionLabel = a.BreakerClosed ? "Open Breaker" : "Close Breaker";
+                }
+            }
+
             // Spring-trip OPEN is always allowed at any voltage; CLOSE requires ENERGIZED control power and BES-AUX cross-interlock.
             bool canToggleBreaker = !pendingBreakerTarget.HasValue
                 && !pendingLotoTarget.HasValue
                 && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive && !besAuxBlockedByBesLoto && cp.State == BreakerControlPowerState.ENERGIZED));
 
-            string lotoBtnLabel = pendingLotoTarget.HasValue
-                ? (pendingLotoTarget.Value ? "Engaging LOTO..." : "Removing LOTO...")
-                : (isLoto ? "LOTO OFF" : "LOTO ON");
+            string lotoOnTag = "ACTION_BTN:SWITCHYARD:LOTO:ON";
+            string lotoOffTag = "ACTION_BTN:SWITCHYARD:LOTO:OFF";
+            string lotoTag = (pendingLotoTarget ?? !isLoto) ? lotoOnTag : lotoOffTag;
+            ActionButtonLifecycleState lotoActionState;
+            string lotoBtnLabel;
+            if (pendingLotoTarget.HasValue)
+            {
+                lotoBtnLabel = pendingLotoTarget.Value ? "Engaging LOTO..." : "Removing LOTO...";
+                lotoActionState = lotoRejected
+                    ? ActionButtonLifecycleState.REJECTED
+                    : ResolveSwitchyardActionState(lotoTag, a.AssetId, hasLocalPendingTarget: true);
+            }
+            else if (lotoRejected)
+            {
+                lotoBtnLabel = isLoto ? "LOTO OFF" : "LOTO ON";
+                lotoActionState = ActionButtonLifecycleState.REJECTED;
+            }
+            else
+            {
+                string completedLotoTag = isLoto ? lotoOnTag : lotoOffTag;
+                var completedLotoState = _session.ResolveStateful(completedLotoTag, a.AssetId, isConfirmedOnSnapshot: false);
+                if (completedLotoState == ActionButtonLifecycleState.CONFIRMED_COMPLETE)
+                {
+                    lotoActionState = ActionButtonLifecycleState.CONFIRMED_COMPLETE;
+                    lotoBtnLabel = isLoto ? "LOTO ON" : "LOTO OFF";
+                }
+                else
+                {
+                    lotoBtnLabel = isLoto ? "LOTO OFF" : "LOTO ON";
+                    lotoActionState = isLoto
+                        ? ActionButtonLifecycleState.LOTO_SELECTED
+                        : ResolveSwitchyardActionState(lotoTag, a.AssetId, hasLocalPendingTarget: false);
+                }
+            }
+
             bool canToggleLoto = !pendingLotoTarget.HasValue
                 && !pendingBreakerTarget.HasValue
                 && (isLoto || (isIsolated && !isGenRunning));
@@ -758,20 +822,6 @@ public sealed partial class BessGridControlViewModel
                 : (isLoto
                     ? LotoBrush
                     : (cp.State == BreakerControlPowerState.SENSOR_FAULT || isIsolated ? WarningBrush : NeutralRowBorderBrush));
-
-            string breakerTag = (pendingBreakerTarget ?? !a.BreakerClosed)
-                ? "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE"
-                : "ACTION_BTN:SWITCHYARD:BREAKER:OPEN";
-            ActionButtonLifecycleState breakerActionState = breakerRejected
-                ? ActionButtonLifecycleState.REJECTED
-                : ResolveSwitchyardActionState(breakerTag, a.AssetId, pendingBreakerTarget.HasValue);
-
-            string lotoTag = (pendingLotoTarget ?? !isLoto)
-                ? "ACTION_BTN:SWITCHYARD:LOTO:ON"
-                : "ACTION_BTN:SWITCHYARD:LOTO:OFF";
-            ActionButtonLifecycleState lotoActionState = lotoRejected
-                ? ActionButtonLifecycleState.REJECTED
-                : ResolveSwitchyardActionState(lotoTag, a.AssetId, pendingLotoTarget.HasValue);
 
             string ctrlStatusText = $"[{ctrlId} • {ctrlState}]";
             Brush ctrlStatusBrush = ctrlState == SupervisionHealthState.ONLINE
@@ -794,8 +844,6 @@ public sealed partial class BessGridControlViewModel
                 StatusBrush: brush,
                 RowBackgroundBrush: rowBg,
                 RowBorderBrush: highlighted ? HighlightBorderBrush : rowBorderBrush,
-                BreakerButtonVisualState: ActionButtonDispatch.ToLegacy(breakerActionState),
-                LotoButtonVisualState: ActionButtonDispatch.ToLegacy(lotoActionState),
                 BreakerActionState: breakerActionState,
                 LotoActionState: lotoActionState,
                 ControlPowerState: cp.State,

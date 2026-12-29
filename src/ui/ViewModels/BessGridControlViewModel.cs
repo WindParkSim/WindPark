@@ -26,8 +26,6 @@ public sealed record DynamicFeederBreakerItem(
     Brush StatusBrush,
     Brush RowBackgroundBrush,
     Brush RowBorderBrush,
-    ScadaButtonVisualState BreakerButtonVisualState,
-    ScadaButtonVisualState LotoButtonVisualState,
     ActionButtonLifecycleState BreakerActionState = ActionButtonLifecycleState.IDLE,
     ActionButtonLifecycleState LotoActionState = ActionButtonLifecycleState.IDLE,
     BreakerControlPowerState ControlPowerState = BreakerControlPowerState.UNPOWERED,
@@ -340,13 +338,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
     public ActionButtonLifecycleState AuxBessActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState RampInActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
 
-    public ScadaButtonVisualState AutoArbitrageEnableVisualState => ActionButtonDispatch.ToLegacy(AutoArbitrageEnableActionState);
-    public ScadaButtonVisualState AutoArbitrageDisableVisualState => ActionButtonDispatch.ToLegacy(AutoArbitrageDisableActionState);
-    public ScadaButtonVisualState AutoPlantBalanceVisualState => ActionButtonDispatch.ToLegacy(AutoPlantBalanceActionState);
-    public ScadaButtonVisualState AuxGridVisualState => ActionButtonDispatch.ToLegacy(AuxGridActionState);
-    public ScadaButtonVisualState AuxDieselVisualState => ActionButtonDispatch.ToLegacy(AuxDieselActionState);
-    public ScadaButtonVisualState AuxBessVisualState => ActionButtonDispatch.ToLegacy(AuxBessActionState);
-    public ScadaButtonVisualState RampInVisualState => ActionButtonDispatch.ToLegacy(RampInActionState);
+
 
     public void HighlightAsset(string? assetId)
     {
@@ -434,13 +426,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         OnPropertyChanged(nameof(AuxDieselActionState));
         OnPropertyChanged(nameof(AuxBessActionState));
         OnPropertyChanged(nameof(RampInActionState));
-        OnPropertyChanged(nameof(AutoArbitrageEnableVisualState));
-        OnPropertyChanged(nameof(AutoArbitrageDisableVisualState));
-        OnPropertyChanged(nameof(AutoPlantBalanceVisualState));
-        OnPropertyChanged(nameof(AuxGridVisualState));
-        OnPropertyChanged(nameof(AuxDieselVisualState));
-        OnPropertyChanged(nameof(AuxBessVisualState));
-        OnPropertyChanged(nameof(RampInVisualState));
+
         NotifyExpandedBessPropertiesChanged();
         NotifySwitchyardPropertiesChanged();
     }

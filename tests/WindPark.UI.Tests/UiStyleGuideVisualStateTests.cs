@@ -35,19 +35,19 @@ public sealed class UiStyleGuideVisualStateTests
         await using var session = CreateSession("nebraska-great-plains", 960101UL);
         using var vm = new ScadaMainViewModel(session);
 
-        // Initial 1X speed selected; Pause uses the exact same Selected visual state & Teal border when active
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.Speed1xVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.SpeedPauseVisualState);
+        // Initial 1X speed selected; Pause uses the exact same CONFIRMED_SELECTED visual state & Steel Blue border when active
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.Speed1xActionState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, vm.SpeedPauseActionState);
 
         vm.SetSpeedCommand.Execute("0");
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.SpeedPauseVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.Speed1xVisualState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.SpeedPauseActionState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, vm.Speed1xActionState);
         Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.SpeedPauseBorderBrush).Color);
 
-        // BESS mode switches from Selected -> Executing immediately on click, then Selected on confirming tick
+        // BESS mode switches from CONFIRMED_SELECTED -> EXECUTING immediately on click
         vm.SetBessModeCommand.Execute("CHARGE_ARBITRAGE");
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.BessChargeVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.BessIdleVisualState);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.BessChargeActionState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, vm.BessIdleActionState);
     }
 
     [Fact]
@@ -58,25 +58,25 @@ public sealed class UiStyleGuideVisualStateTests
 
         // Routine dispatch: Tier 3 Controller + Plant Crew + Normal Priority all use Teal Selected, Preview border stays neutral
         vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.TierControllerVisualState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.TierControllerActionState);
         Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.TierControllerBorder).Color);
 
         vm.SelectTargetTierCommand.Execute("ASSET_LOCATION");
         vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.ContractorResourceVisualState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.ContractorResourceActionState);
         Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.ContractorResourceBorder).Color);
 
         vm.SelectPriorityCommand.Execute("NORMAL");
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.NormalPriorityVisualState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.NormalPriorityActionState);
         Assert.Equal(ScadaThemeManager.CurrentPalette.BorderMinor.Color, ((SolidColorBrush)vm.PreviewCardBorderBrush).Color);
 
         // Emergency Services (911 / USCG) is the sole Red choice exception & elevates Preview border
         var emgVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
             ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
             LocationId: "SUB-001"));
-        Assert.Equal(ScadaButtonVisualState.EmergencySelected, emgVm.EmergencyResourceVisualState);
-        Assert.Equal(ScadaButtonVisualState.Selected, emgVm.EmergencyPriorityVisualState);
+        Assert.Equal(ActionButtonLifecycleState.EMERGENCY_SELECTED, emgVm.EmergencyResourceActionState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, emgVm.EmergencyPriorityActionState);
         Assert.Equal(ScadaThemeManager.CurrentPalette.AccentCrit.Color, ((SolidColorBrush)emgVm.PreviewCardBorderBrush).Color);
     }
 
@@ -90,29 +90,29 @@ public sealed class UiStyleGuideVisualStateTests
         var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
         Assert.Equal("CLOSED\nONLINE", sub.StatusBadge);
         Assert.Equal(ScadaThemeManager.CurrentPalette.BorderMinor.Color, ((SolidColorBrush)sub.RowBorderBrush).Color);
-        Assert.Equal(ScadaButtonVisualState.Normal, sub.BreakerButtonVisualState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
 
-        // Two-button ENABLE / DISABLE controls enter Executing immediately on click
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.AutoArbitrageDisableVisualState);
+        // Two-button ENABLE / DISABLE controls enter EXECUTING immediately on click
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.AutoArbitrageDisableActionState);
         vm.SetAutoArbitrageEnabledCommand.Execute("true");
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.AutoArbitrageEnableVisualState);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.AutoArbitrageEnableActionState);
 
         var tempStorePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"wp-style-{Guid.NewGuid():N}.json");
         try
         {
             var gfVm = new GlobalFeatheringViewModel(session, new WindPark.Adapters.Presets.FeatheringProfileStore(tempStorePath));
-            Assert.Equal(ScadaButtonVisualState.Selected, gfVm.EconCurtailDisableVisualState);
+            Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, gfVm.EconCurtailDisableActionState);
             gfVm.SetEconomicCurtailmentEnabledCommand.Execute("true");
-            Assert.Equal(ScadaButtonVisualState.Executing, gfVm.EconCurtailEnableVisualState);
+            Assert.Equal(ActionButtonLifecycleState.EXECUTING, gfVm.EconCurtailEnableActionState);
         }
         finally
         {
             if (System.IO.File.Exists(tempStorePath)) System.IO.File.Delete(tempStorePath);
         }
 
-        // Aux Bus 3-way selector transitions from Selected -> Executing on transfer
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.AuxGridVisualState);
+        // Aux Bus 3-way selector transitions from CONFIRMED_SELECTED -> EXECUTING on transfer
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.AuxGridActionState);
         vm.SetAuxBusSourceCommand.Execute("BACKUP_DIESEL_GENERATOR");
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.AuxDieselVisualState);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.AuxDieselActionState);
     }
 }

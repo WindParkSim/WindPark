@@ -266,12 +266,12 @@ public sealed class StartupAndSelectionLayoutStabilityTests
                 // Direct session.SetPaused(true/false) (as performed by boot hydration and UI walkthrough)
                 // must immediately synchronize speed button highlights without waiting for the next tick.
                 session.SetPaused(true);
-                Assert.Equal(ScadaButtonVisualState.Selected, vm.SpeedPauseVisualState);
-                Assert.Equal(ScadaButtonVisualState.Normal, vm.Speed1xVisualState);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.SpeedPauseActionState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.Speed1xActionState);
 
                 session.SetPaused(false);
-                Assert.Equal(ScadaButtonVisualState.Normal, vm.SpeedPauseVisualState);
-                Assert.Equal(ScadaButtonVisualState.Selected, vm.Speed1xVisualState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.SpeedPauseActionState);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.Speed1xActionState);
 
                 // In-place live tick sync: re-applying an unchanged snapshot must NOT emit Reset/Clear on
                 // Turbines, ActiveAlarms, or OperationalLog.

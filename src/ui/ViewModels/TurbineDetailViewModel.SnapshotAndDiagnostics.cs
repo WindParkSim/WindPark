@@ -322,8 +322,7 @@ public sealed partial class TurbineDetailViewModel
             : ActionButtonLifecycleState.IDLE;
         OnPropertyChanged(nameof(HighWindStdActionState));
         OnPropertyChanged(nameof(HighWindHwrtActionState));
-        OnPropertyChanged(nameof(HighWindStdVisualState));
-        OnPropertyChanged(nameof(HighWindHwrtVisualState));
+
 
         // Unified BL-145 subsystem control eligibility & disabled tooltips
         CanChangePitchProfile = eval.CanChangePitchProfile;
@@ -369,10 +368,7 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(ReactiveAutoQActionState));
         OnPropertyChanged(nameof(ReactiveManualActionState));
         OnPropertyChanged(nameof(ReactiveStatcomActionState));
-        OnPropertyChanged(nameof(ReactiveUnityVisualState));
-        OnPropertyChanged(nameof(ReactiveAutoQVisualState));
-        OnPropertyChanged(nameof(ReactiveManualVisualState));
-        OnPropertyChanged(nameof(ReactiveStatcomVisualState));
+
 
         CanSetReactiveUnity = eval.CanChangeReactiveMode;
         CanSetReactiveOnline = eval.CanChangeReactiveMode && SupportsOnlineReactive;
@@ -692,7 +688,7 @@ public sealed partial class TurbineDetailViewModel
             : ActionButtonLifecycleState.IDLE;
         EngageLotoActionState = isLotoPendingOn
             ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
-            : _session.ResolveStateful("ACTION_BTN:TURBINE:LOTO:ON", _turbineId, isLotoOnSelected);
+            : _session.ResolveStateful("ACTION_BTN:TURBINE:LOTO:ON", _turbineId, isLotoOnSelected, isLotoStyle: true);
         RemoveLotoActionState = isLotoPendingOff
             ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
             : _session.ResolveStateful("ACTION_BTN:TURBINE:LOTO:OFF", _turbineId, isLotoOffSelected);
@@ -717,18 +713,6 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(RebootPlcActionState));
         OnPropertyChanged(nameof(RoutineComplianceActionState));
         OnPropertyChanged(nameof(EmergencySafetyActionState));
-        OnPropertyChanged(nameof(Derate50VisualState));
-        OnPropertyChanged(nameof(Derate70VisualState));
-        OnPropertyChanged(nameof(Derate85VisualState));
-        OnPropertyChanged(nameof(Derate100VisualState));
-        OnPropertyChanged(nameof(Boost105VisualState));
-        OnPropertyChanged(nameof(Boost110VisualState));
-        OnPropertyChanged(nameof(ParkVisualState));
-        OnPropertyChanged(nameof(LotoVisualState));
-        OnPropertyChanged(nameof(EngageLotoVisualState));
-        OnPropertyChanged(nameof(RemoveLotoVisualState));
-        OnPropertyChanged(nameof(RestartVisualState));
-        OnPropertyChanged(nameof(RebootPlcVisualState));
 
         // Prominent Oil Reservoir Header Card
         OilReservoirTitle = isDirectDrive
@@ -913,9 +897,7 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(HeaterAutoActionState));
         OnPropertyChanged(nameof(HeaterOnActionState));
         OnPropertyChanged(nameof(HeaterOffActionState));
-        OnPropertyChanged(nameof(HeaterAutoVisualState));
-        OnPropertyChanged(nameof(HeaterOnVisualState));
-        OnPropertyChanged(nameof(HeaterOffVisualState));
+
 
         if (_pendingHvacMode.HasValue && (unit.HvacRecirculationMode == _pendingHvacMode.Value || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:HVAC_INTAKE", out _)))
         {
@@ -947,10 +929,7 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(HvacRecircActionState));
         OnPropertyChanged(nameof(HvacCoolAutoActionState));
         OnPropertyChanged(nameof(HvacCoolEcoOffActionState));
-        OnPropertyChanged(nameof(HvacFreshVisualState));
-        OnPropertyChanged(nameof(HvacRecircVisualState));
-        OnPropertyChanged(nameof(HvacCoolAutoVisualState));
-        OnPropertyChanged(nameof(HvacCoolEcoOffVisualState));
+
         ApplyPhase4CoolingSnapshot(
             unit,
             modelCaps,
@@ -981,12 +960,7 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(YawP10ActionState));
         OnPropertyChanged(nameof(YawP15ActionState));
         OnPropertyChanged(nameof(YawUntwistActionState));
-        OnPropertyChanged(nameof(YawM15VisualState));
-        OnPropertyChanged(nameof(YawM10VisualState));
-        OnPropertyChanged(nameof(YawZeroVisualState));
-        OnPropertyChanged(nameof(YawP10VisualState));
-        OnPropertyChanged(nameof(YawP15VisualState));
-        OnPropertyChanged(nameof(YawUntwistVisualState));
+
 
         string yawSlewNote = yawSlewing
             ? $" (SLEWING → {shownYaw:+0;-0;0}°)"

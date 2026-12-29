@@ -1200,22 +1200,22 @@ public sealed partial class ScadaMainViewModel
         BessDischargeBorder = dischargeActive ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         BessBlackStartBorder = blkStartActive ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
 
-        ScadaButtonVisualState activeState = bessSwitching ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected;
-        BessAutoVisualState = _errorBessMode == BessPcsMode.AUTO_PLANT_BALANCE
-            ? ScadaButtonVisualState.Error
-            : (autoActive ? activeState : ScadaButtonVisualState.Normal);
-        BessIdleVisualState = _errorBessMode == BessPcsMode.IDLE
-            ? ScadaButtonVisualState.Error
-            : (idleActive ? activeState : ScadaButtonVisualState.Normal);
-        BessChargeVisualState = _errorBessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
-            ? ScadaButtonVisualState.Error
-            : (chargeActive ? activeState : ScadaButtonVisualState.Normal);
-        BessDischargeVisualState = _errorBessMode is BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE
-            ? ScadaButtonVisualState.Error
-            : (dischargeActive ? activeState : ScadaButtonVisualState.Normal);
-        BessBlackStartVisualState = _errorBessMode == BessPcsMode.ISLANDED_BLACK_START
-            ? ScadaButtonVisualState.Error
-            : (blkStartActive ? activeState : ScadaButtonVisualState.Normal);
+        ActionButtonLifecycleState activeState = bessSwitching ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED;
+        BessAutoActionState = _errorBessMode == BessPcsMode.AUTO_PLANT_BALANCE
+            ? ActionButtonLifecycleState.REJECTED
+            : (autoActive ? activeState : ActionButtonLifecycleState.IDLE);
+        BessIdleActionState = _errorBessMode == BessPcsMode.IDLE
+            ? ActionButtonLifecycleState.REJECTED
+            : (idleActive ? activeState : ActionButtonLifecycleState.IDLE);
+        BessChargeActionState = _errorBessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
+            ? ActionButtonLifecycleState.REJECTED
+            : (chargeActive ? activeState : ActionButtonLifecycleState.IDLE);
+        BessDischargeActionState = _errorBessMode is BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE
+            ? ActionButtonLifecycleState.REJECTED
+            : (dischargeActive ? activeState : ActionButtonLifecycleState.IDLE);
+        BessBlackStartActionState = _errorBessMode == BessPcsMode.ISLANDED_BLACK_START
+            ? ActionButtonLifecycleState.REJECTED
+            : (blkStartActive ? activeState : ActionButtonLifecycleState.IDLE);
         OnPropertyChanged(nameof(IsBessModeAuto));
         OnPropertyChanged(nameof(IsBessModeIdle));
         OnPropertyChanged(nameof(IsBessModeCharge));

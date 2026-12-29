@@ -299,7 +299,7 @@ public sealed class ImmediateUiFeedbackTests
         vm.MarkRebootOrdered();
         Assert.False(vm.CanReboot);
         Assert.Equal("Reboot Ordered...", vm.RebootButtonLabel);
-        Assert.Equal(WindPark.UI.Theme.ScadaButtonVisualState.Executing, vm.RebootButtonVisualState);
+        Assert.Equal(WindPark.Contracts.Common.ActionButtonLifecycleState.EXECUTING, vm.RebootButtonActionState);
 
         // Confirming tick reports active RTU reboot countdown -> seamlessly hands off to Rebooting (2m)...
         var updatedSensors = baseUnit.Sensors!

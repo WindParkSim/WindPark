@@ -7,6 +7,7 @@ using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -57,7 +58,7 @@ public sealed record SensorCadenceOptionItem(
     string Label,
     string WindowSpan,
     bool IsSelected,
-    ScadaButtonVisualState VisualState);
+    ActionButtonLifecycleState ActionState);
 
 public sealed record SensorThresholdSummaryItem(
     string Title,
@@ -292,7 +293,7 @@ public sealed class SensorDetailViewModel : ObservableBase
 
     public bool IsWatched { get; private set; }
     public string WatchButtonLabel => IsWatched ? "★ Watching" : "☆ Watch Sensor";
-    public ScadaButtonVisualState WatchButtonVisualState => IsWatched ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState WatchButtonActionState => ActionButtonDispatch.ResolveInstantToggle(IsWatched);
 
     public int TotalAlertCount { get; private set; }
     public string AlertCountDisplay { get; private set; } = "0 ALERTS";
@@ -303,9 +304,9 @@ public sealed class SensorDetailViewModel : ObservableBase
     public string RebootButtonLabel => _sensor is { RebootTicksRemaining: > 0 }
         ? $"Rebooting ({_sensor.RebootTicksRemaining}m)..."
         : (_rebootOrdered ? "Reboot Ordered..." : "Reboot Sensor");
-    public ScadaButtonVisualState RebootButtonVisualState => (_rebootOrdered || _sensor is { RebootTicksRemaining: > 0 })
-        ? ScadaButtonVisualState.Executing
-        : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState RebootButtonActionState => (_rebootOrdered || _sensor is { RebootTicksRemaining: > 0 })
+        ? ActionButtonLifecycleState.EXECUTING
+        : ActionButtonLifecycleState.IDLE;
 
     public bool IsDiscreteSensor => _sensor?.ThresholdMode == SensorThresholdMode.DISCRETE_STATUS;
 
@@ -358,7 +359,7 @@ public sealed class SensorDetailViewModel : ObservableBase
         _rebootOrderedTick = _session.CurrentSnapshot.Tick;
         OnPropertyChanged(nameof(CanReboot));
         OnPropertyChanged(nameof(RebootButtonLabel));
-        OnPropertyChanged(nameof(RebootButtonVisualState));
+        OnPropertyChanged(nameof(RebootButtonActionState));
     }
 
     public void ToggleWatched()
@@ -373,7 +374,7 @@ public sealed class SensorDetailViewModel : ObservableBase
         IsWatched = _session.IsSensorWatched(_canonicalSensorId);
         OnPropertyChanged(nameof(IsWatched));
         OnPropertyChanged(nameof(WatchButtonLabel));
-        OnPropertyChanged(nameof(WatchButtonVisualState));
+        OnPropertyChanged(nameof(WatchButtonActionState));
     }
 
     public void SetSampleInterval(int intervalTicks)
@@ -529,7 +530,7 @@ public sealed class SensorDetailViewModel : ObservableBase
                 Label: FormatIntervalLabel(ticks),
                 WindowSpan: FormatIntervalSpan(ticks),
                 IsSelected: selected,
-                VisualState: selected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal));
+                ActionState: ActionButtonDispatch.ResolveInstantToggle(selected)));
         }
         SyncCollection(CadenceOptions, cadList);
 
@@ -1103,7 +1104,7 @@ public sealed class SensorDetailViewModel : ObservableBase
         OnPropertyChanged(nameof(Stat6ValueBrush));
         OnPropertyChanged(nameof(IsWatched));
         OnPropertyChanged(nameof(WatchButtonLabel));
-        OnPropertyChanged(nameof(WatchButtonVisualState));
+        OnPropertyChanged(nameof(WatchButtonActionState));
         OnPropertyChanged(nameof(TotalAlertCount));
         OnPropertyChanged(nameof(AlertCountDisplay));
         OnPropertyChanged(nameof(AlertCountBrush));
@@ -1116,7 +1117,7 @@ public sealed class SensorDetailViewModel : ObservableBase
         OnPropertyChanged(nameof(HasNoUserRulesVisibility));
         OnPropertyChanged(nameof(CanReboot));
         OnPropertyChanged(nameof(RebootButtonLabel));
-        OnPropertyChanged(nameof(RebootButtonVisualState));
+        OnPropertyChanged(nameof(RebootButtonActionState));
         OnPropertyChanged(nameof(SensorUnitDisplay));
     }
 }

@@ -734,11 +734,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private Brush _bessChargeBorder = SpeedDefaultBorderBrush;
     private Brush _bessDischargeBorder = SpeedDefaultBorderBrush;
     private Brush _bessBlackStartBorder = SpeedDefaultBorderBrush;
-    private ScadaButtonVisualState _bessAutoVisualState = ScadaButtonVisualState.Normal;
-    private ScadaButtonVisualState _bessIdleVisualState = ScadaButtonVisualState.Selected;
-    private ScadaButtonVisualState _bessChargeVisualState = ScadaButtonVisualState.Normal;
-    private ScadaButtonVisualState _bessDischargeVisualState = ScadaButtonVisualState.Normal;
-    private ScadaButtonVisualState _bessBlackStartVisualState = ScadaButtonVisualState.Normal;
+    private ActionButtonLifecycleState _bessAutoActionState = ActionButtonLifecycleState.IDLE;
+    private ActionButtonLifecycleState _bessIdleActionState = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    private ActionButtonLifecycleState _bessChargeActionState = ActionButtonLifecycleState.IDLE;
+    private ActionButtonLifecycleState _bessDischargeActionState = ActionButtonLifecycleState.IDLE;
+    private ActionButtonLifecycleState _bessBlackStartActionState = ActionButtonLifecycleState.IDLE;
     private BessPcsMode? _errorBessMode;
     private static Brush SpeedDefaultBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
     private static Brush SpeedActiveBorderBrush => ScadaThemeManager.CurrentPalette.AccentSteel;
@@ -784,11 +784,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private Thickness _speed50xBorderThickness = SpeedDefaultThickness;
     private Brush _speed100xBorderBrush = SpeedDefaultBorderBrush;
     private Thickness _speed100xBorderThickness = SpeedDefaultThickness;
-    private ScadaButtonVisualState _speedPauseVisualState = ScadaButtonVisualState.Normal;
-    private ScadaButtonVisualState _speed1xVisualState = ScadaButtonVisualState.Selected;
-    private ScadaButtonVisualState _speed10xVisualState = ScadaButtonVisualState.Normal;
-    private ScadaButtonVisualState _speed50xVisualState = ScadaButtonVisualState.Normal;
-    private ScadaButtonVisualState _speed100xVisualState = ScadaButtonVisualState.Normal;
+    private ActionButtonLifecycleState _speedPauseActionState = ActionButtonLifecycleState.IDLE;
+    private ActionButtonLifecycleState _speed1xActionState = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    private ActionButtonLifecycleState _speed10xActionState = ActionButtonLifecycleState.IDLE;
+    private ActionButtonLifecycleState _speed50xActionState = ActionButtonLifecycleState.IDLE;
+    private ActionButtonLifecycleState _speed100xActionState = ActionButtonLifecycleState.IDLE;
 
     private string _sensorsFilterText = string.Empty;
     private string _selectedSensorCategory = "All Categories";
@@ -1588,16 +1588,16 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public Brush BessChargeBorder { get => _bessChargeBorder; private set => SetProperty(ref _bessChargeBorder, value); }
     public Brush BessDischargeBorder { get => _bessDischargeBorder; private set => SetProperty(ref _bessDischargeBorder, value); }
     public Brush BessBlackStartBorder { get => _bessBlackStartBorder; private set => SetProperty(ref _bessBlackStartBorder, value); }
-    public ScadaButtonVisualState BessAutoVisualState { get => _bessAutoVisualState; private set => SetProperty(ref _bessAutoVisualState, value); }
-    public ScadaButtonVisualState BessIdleVisualState { get => _bessIdleVisualState; private set => SetProperty(ref _bessIdleVisualState, value); }
-    public ScadaButtonVisualState BessChargeVisualState { get => _bessChargeVisualState; private set => SetProperty(ref _bessChargeVisualState, value); }
-    public ScadaButtonVisualState BessDischargeVisualState { get => _bessDischargeVisualState; private set => SetProperty(ref _bessDischargeVisualState, value); }
-    public ScadaButtonVisualState BessBlackStartVisualState { get => _bessBlackStartVisualState; private set => SetProperty(ref _bessBlackStartVisualState, value); }
-    public bool IsBessModeAuto => _bessAutoVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
-    public bool IsBessModeIdle => _bessIdleVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
-    public bool IsBessModeCharge => _bessChargeVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
-    public bool IsBessModeDischarge => _bessDischargeVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
-    public bool IsBessModeBlackStart => _bessBlackStartVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public ActionButtonLifecycleState BessAutoActionState { get => _bessAutoActionState; private set => SetProperty(ref _bessAutoActionState, value); }
+    public ActionButtonLifecycleState BessIdleActionState { get => _bessIdleActionState; private set => SetProperty(ref _bessIdleActionState, value); }
+    public ActionButtonLifecycleState BessChargeActionState { get => _bessChargeActionState; private set => SetProperty(ref _bessChargeActionState, value); }
+    public ActionButtonLifecycleState BessDischargeActionState { get => _bessDischargeActionState; private set => SetProperty(ref _bessDischargeActionState, value); }
+    public ActionButtonLifecycleState BessBlackStartActionState { get => _bessBlackStartActionState; private set => SetProperty(ref _bessBlackStartActionState, value); }
+    public bool IsBessModeAuto => _bessAutoActionState is ActionButtonLifecycleState.CONFIRMED_SELECTED or ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED;
+    public bool IsBessModeIdle => _bessIdleActionState is ActionButtonLifecycleState.CONFIRMED_SELECTED or ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED;
+    public bool IsBessModeCharge => _bessChargeActionState is ActionButtonLifecycleState.CONFIRMED_SELECTED or ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED;
+    public bool IsBessModeDischarge => _bessDischargeActionState is ActionButtonLifecycleState.CONFIRMED_SELECTED or ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED;
+    public bool IsBessModeBlackStart => _bessBlackStartActionState is ActionButtonLifecycleState.CONFIRMED_SELECTED or ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED;
     public bool CanCommandBess
     {
         get => _canCommandBess;
@@ -1948,11 +1948,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public Thickness Speed50xBorderThickness { get => _speed50xBorderThickness; private set => SetProperty(ref _speed50xBorderThickness, value); }
     public Brush Speed100xBorderBrush { get => _speed100xBorderBrush; private set => SetProperty(ref _speed100xBorderBrush, value); }
     public Thickness Speed100xBorderThickness { get => _speed100xBorderThickness; private set => SetProperty(ref _speed100xBorderThickness, value); }
-    public ScadaButtonVisualState SpeedPauseVisualState { get => _speedPauseVisualState; private set => SetProperty(ref _speedPauseVisualState, value); }
-    public ScadaButtonVisualState Speed1xVisualState { get => _speed1xVisualState; private set => SetProperty(ref _speed1xVisualState, value); }
-    public ScadaButtonVisualState Speed10xVisualState { get => _speed10xVisualState; private set => SetProperty(ref _speed10xVisualState, value); }
-    public ScadaButtonVisualState Speed50xVisualState { get => _speed50xVisualState; private set => SetProperty(ref _speed50xVisualState, value); }
-    public ScadaButtonVisualState Speed100xVisualState { get => _speed100xVisualState; private set => SetProperty(ref _speed100xVisualState, value); }
+    public ActionButtonLifecycleState SpeedPauseActionState { get => _speedPauseActionState; private set => SetProperty(ref _speedPauseActionState, value); }
+    public ActionButtonLifecycleState Speed1xActionState { get => _speed1xActionState; private set => SetProperty(ref _speed1xActionState, value); }
+    public ActionButtonLifecycleState Speed10xActionState { get => _speed10xActionState; private set => SetProperty(ref _speed10xActionState, value); }
+    public ActionButtonLifecycleState Speed50xActionState { get => _speed50xActionState; private set => SetProperty(ref _speed50xActionState, value); }
+    public ActionButtonLifecycleState Speed100xActionState { get => _speed100xActionState; private set => SetProperty(ref _speed100xActionState, value); }
 
     private void UpdateSpeedHighlight()
     {
@@ -1961,23 +1961,23 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
 
         SpeedPauseBorderBrush = paused ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         SpeedPauseBorderThickness = paused ? SpeedActiveThickness : SpeedDefaultThickness;
-        SpeedPauseVisualState = paused ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        SpeedPauseActionState = ActionButtonDispatch.ResolveInstantToggle(paused);
 
         Speed1xBorderBrush = spd == 1 ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         Speed1xBorderThickness = spd == 1 ? SpeedActiveThickness : SpeedDefaultThickness;
-        Speed1xVisualState = spd == 1 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        Speed1xActionState = ActionButtonDispatch.ResolveInstantToggle(spd == 1);
 
         Speed10xBorderBrush = spd == 10 ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         Speed10xBorderThickness = spd == 10 ? SpeedActiveThickness : SpeedDefaultThickness;
-        Speed10xVisualState = spd == 10 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        Speed10xActionState = ActionButtonDispatch.ResolveInstantToggle(spd == 10);
 
         Speed50xBorderBrush = spd == 50 ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         Speed50xBorderThickness = spd == 50 ? SpeedActiveThickness : SpeedDefaultThickness;
-        Speed50xVisualState = spd == 50 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        Speed50xActionState = ActionButtonDispatch.ResolveInstantToggle(spd == 50);
 
         Speed100xBorderBrush = spd == 100 ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         Speed100xBorderThickness = spd == 100 ? SpeedActiveThickness : SpeedDefaultThickness;
-        Speed100xVisualState = spd == 100 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        Speed100xActionState = ActionButtonDispatch.ResolveInstantToggle(spd == 100);
         OnPropertyChanged(nameof(PostureShortLabel));
         OnPropertyChanged(nameof(PostureDotBrush));
     }

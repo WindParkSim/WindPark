@@ -24,6 +24,7 @@ public enum ActionButtonLifecycleState
     QUEUED_PAUSED,
     EXECUTING,
     CONFIRMED_SELECTED,
+    LOTO_SELECTED,
     CONFIRMED_COMPLETE,
     REJECTED,
     LOCKED_RED,

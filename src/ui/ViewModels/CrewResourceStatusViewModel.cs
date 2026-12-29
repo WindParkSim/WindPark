@@ -2,8 +2,10 @@
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -61,9 +63,9 @@ public sealed record CrewResourceCardItem(
     bool IsPendingCrewRest = false,
     Brush? UnitCodeBrush = null)
 {
-    public ScadaButtonVisualState CrewRestVisualState => IsPendingCrewRest
-        ? ScadaButtonVisualState.Executing
-        : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState CrewRestActionState => IsPendingCrewRest
+        ? ActionButtonLifecycleState.EXECUTING
+        : ActionButtonLifecycleState.IDLE;
 }
 
 public sealed class CrewResourceStatusViewModel : ObservableBase
@@ -271,11 +273,11 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             }
         }
     }
-    public ScadaButtonVisualState AgencyAllState => _emergencyAgencyFilter == "ALL" ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState AgencyPoliceState => _emergencyAgencyFilter == "POLICE" ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState AgencyFireState => _emergencyAgencyFilter == "FIRE" ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState AgencyEmsState => _emergencyAgencyFilter == "EMS" ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState AgencySarState => _emergencyAgencyFilter == "SAR" ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState AgencyAllState => ActionButtonDispatch.ResolveInstantToggle(_emergencyAgencyFilter == "ALL");
+    public ActionButtonLifecycleState AgencyPoliceState => ActionButtonDispatch.ResolveInstantToggle(_emergencyAgencyFilter == "POLICE");
+    public ActionButtonLifecycleState AgencyFireState => ActionButtonDispatch.ResolveInstantToggle(_emergencyAgencyFilter == "FIRE");
+    public ActionButtonLifecycleState AgencyEmsState => ActionButtonDispatch.ResolveInstantToggle(_emergencyAgencyFilter == "EMS");
+    public ActionButtonLifecycleState AgencySarState => ActionButtonDispatch.ResolveInstantToggle(_emergencyAgencyFilter == "SAR");
 
     public string EmergencySearchText
     {

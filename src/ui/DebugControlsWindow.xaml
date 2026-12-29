@@ -17,9 +17,9 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <Style x:Key="DebugModeToggleButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+        <Style x:Key="DebugModeToggleButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
             <Setter Property="Padding" Value="12,5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11.5" />
         </Style>
     </Window.Resources>
 

@@ -295,8 +295,8 @@ public sealed class ComprehensiveDialogViewModelTests
         Assert.True(vm.ControlsUnlocked);
         // Online turbine cannot engage LOTO ON until parked; LOTO OFF and Spin-Up / Run are Selected
         Assert.False(vm.CanEngageLoto);
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.RemoveLotoVisualState);
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.RemoveLotoActionState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.RestartActionState);
 
         // Per-turbine Blade Heater, HVAC, Yaw Offset, Untwist, Derate
         vm.SetBladeHeaterModeCommand.Execute("MANUAL_ON");

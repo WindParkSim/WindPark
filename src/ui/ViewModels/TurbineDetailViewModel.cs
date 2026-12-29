@@ -602,14 +602,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public ActionButtonLifecycleState ShadowOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState BatOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState BatOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState EnvInheritVisualState => ActionButtonDispatch.ToLegacy(EnvInheritActionState);
-    public ScadaButtonVisualState EnvCustomVisualState => ActionButtonDispatch.ToLegacy(EnvCustomActionState);
-    public ScadaButtonVisualState NightNoiseOnVisualState => ActionButtonDispatch.ToLegacy(NightNoiseOnActionState);
-    public ScadaButtonVisualState NightNoiseOffVisualState => ActionButtonDispatch.ToLegacy(NightNoiseOffActionState);
-    public ScadaButtonVisualState ShadowOnVisualState => ActionButtonDispatch.ToLegacy(ShadowOnActionState);
-    public ScadaButtonVisualState ShadowOffVisualState => ActionButtonDispatch.ToLegacy(ShadowOffActionState);
-    public ScadaButtonVisualState BatOnVisualState => ActionButtonDispatch.ToLegacy(BatOnActionState);
-    public ScadaButtonVisualState BatOffVisualState => ActionButtonDispatch.ToLegacy(BatOffActionState);
+
     public ObservableCollection<string> InstalledCapabilityBadges { get; } = new();
     public RelayCommand PreviousTurbineCommand { get; }
     public RelayCommand NextTurbineCommand { get; }
@@ -708,15 +701,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public ActionButtonLifecycleState ReactiveAutoQActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState ReactiveManualActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState ReactiveStatcomActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState ReactiveUnityVisualState => ActionButtonDispatch.ToLegacy(ReactiveUnityActionState);
-    public ScadaButtonVisualState ReactiveAutoQVisualState => ActionButtonDispatch.ToLegacy(ReactiveAutoQActionState);
-    public ScadaButtonVisualState ReactiveManualVisualState => ActionButtonDispatch.ToLegacy(ReactiveManualActionState);
-    public ScadaButtonVisualState ReactiveStatcomVisualState => ActionButtonDispatch.ToLegacy(ReactiveStatcomActionState);
+
     public Brush HighWindStatusBrush { get => _highWindStatusBrush; private set => SetProperty(ref _highWindStatusBrush, value); }
     public ActionButtonLifecycleState HighWindStdActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState HighWindHwrtActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState HighWindStdVisualState => ActionButtonDispatch.ToLegacy(HighWindStdActionState);
-    public ScadaButtonVisualState HighWindHwrtVisualState => ActionButtonDispatch.ToLegacy(HighWindHwrtActionState);
+
     public double CurveActivePowerMw { get => _curveActivePowerMw; private set => SetProperty(ref _curveActivePowerMw, value); }
     public double CurveRatedPowerMw { get => _curveRatedPowerMw; private set => SetProperty(ref _curveRatedPowerMw, value); }
     public double CurveDerateCapPct { get => _curveDerateCapPct; private set => SetProperty(ref _curveDerateCapPct, value); }
@@ -799,8 +788,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public RelayCommand SetHvacCoolingModeCommand { get; }
     public ActionButtonLifecycleState HvacCoolAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState HvacCoolEcoOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState HvacCoolAutoVisualState => ActionButtonDispatch.ToLegacy(HvacCoolAutoActionState);
-    public ScadaButtonVisualState HvacCoolEcoOffVisualState => ActionButtonDispatch.ToLegacy(HvacCoolEcoOffActionState);
+
     public RelayCommand SetHighWindModeCommand { get; }
     public RelayCommand SetYawOffsetCommand { get; }
     public RelayCommand YawUntwistCommand { get; }
@@ -818,9 +806,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public ActionButtonLifecycleState HeaterAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState HeaterOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState HeaterOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState HeaterAutoVisualState => ActionButtonDispatch.ToLegacy(HeaterAutoActionState);
-    public ScadaButtonVisualState HeaterOnVisualState => ActionButtonDispatch.ToLegacy(HeaterOnActionState);
-    public ScadaButtonVisualState HeaterOffVisualState => ActionButtonDispatch.ToLegacy(HeaterOffActionState);
+
     public string HvacStatusText { get => _hvacStatusText; private set => SetProperty(ref _hvacStatusText, value); }
     public Brush HvacStatusBrush { get => _hvacStatusBrush; private set => SetProperty(ref _hvacStatusBrush, value); }
     public Brush HvacFreshBorder { get => _hvacFreshBorder; private set => SetProperty(ref _hvacFreshBorder, value); }
@@ -833,14 +819,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public ActionButtonLifecycleState Derate100ActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState Boost105ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState Boost110ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState HvacFreshVisualState => ActionButtonDispatch.ToLegacy(HvacFreshActionState);
-    public ScadaButtonVisualState HvacRecircVisualState => ActionButtonDispatch.ToLegacy(HvacRecircActionState);
-    public ScadaButtonVisualState Derate50VisualState => ActionButtonDispatch.ToLegacy(Derate50ActionState);
-    public ScadaButtonVisualState Derate70VisualState => ActionButtonDispatch.ToLegacy(Derate70ActionState);
-    public ScadaButtonVisualState Derate85VisualState => ActionButtonDispatch.ToLegacy(Derate85ActionState);
-    public ScadaButtonVisualState Derate100VisualState => ActionButtonDispatch.ToLegacy(Derate100ActionState);
-    public ScadaButtonVisualState Boost105VisualState => ActionButtonDispatch.ToLegacy(Boost105ActionState);
-    public ScadaButtonVisualState Boost110VisualState => ActionButtonDispatch.ToLegacy(Boost110ActionState);
+
     public bool CanDerate50 { get => _canDerate50; private set => SetProperty(ref _canDerate50, value); }
     public bool CanDerate85 { get => _canDerate85; private set => SetProperty(ref _canDerate85, value); }
     public bool CanBoost105 { get => _canBoost105; private set => SetProperty(ref _canBoost105, value); }
@@ -872,18 +851,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public ActionButtonLifecycleState YawP10ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState YawP15ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState YawUntwistActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ScadaButtonVisualState ParkVisualState => ActionButtonDispatch.ToLegacy(ParkActionState);
-    public ScadaButtonVisualState LotoVisualState => ActionButtonDispatch.ToLegacy(LotoActionState);
-    public ScadaButtonVisualState EngageLotoVisualState => ActionButtonDispatch.ToLegacy(EngageLotoActionState);
-    public ScadaButtonVisualState RemoveLotoVisualState => ActionButtonDispatch.ToLegacy(RemoveLotoActionState);
-    public ScadaButtonVisualState RestartVisualState => ActionButtonDispatch.ToLegacy(RestartActionState);
-    public ScadaButtonVisualState RebootPlcVisualState => ActionButtonDispatch.ToLegacy(RebootPlcActionState);
-    public ScadaButtonVisualState YawM15VisualState => ActionButtonDispatch.ToLegacy(YawM15ActionState);
-    public ScadaButtonVisualState YawM10VisualState => ActionButtonDispatch.ToLegacy(YawM10ActionState);
-    public ScadaButtonVisualState YawZeroVisualState => ActionButtonDispatch.ToLegacy(YawZeroActionState);
-    public ScadaButtonVisualState YawP10VisualState => ActionButtonDispatch.ToLegacy(YawP10ActionState);
-    public ScadaButtonVisualState YawP15VisualState => ActionButtonDispatch.ToLegacy(YawP15ActionState);
-    public ScadaButtonVisualState YawUntwistVisualState => ActionButtonDispatch.ToLegacy(YawUntwistActionState);
+
     public Brush UnitActionsCardBorderBrush { get; private set; } = NeutralBorderBrush;
     public Brush FeatherCardBorderBrush { get; private set; } = NeutralBorderBrush;
     public Brush ComplianceCardBorderBrush { get; private set; } = NeutralBorderBrush;

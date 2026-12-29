@@ -162,7 +162,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             ActionButtonLifecycleState.CONFIRMED_COMPLETE,
             tracker.ResolveState("ACTION_BTN:TURBINE:REBOOT_PLC", "TUR-001", isConfirmedOnSnapshot: false));
 
-        // REJECTED receipt clears active flash immediately to IDLE
+        // REJECTED receipt stops pulse immediately and holds quiet 1.0s dim-amber REJECTED outline (Rev 7)
         tracker.RecordSubmission(new CommandEnvelope(
             "cmd-derate-1", 31, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "70" }), isPaused: false);
@@ -172,7 +172,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
                 "TUR-001", "TUR-001:DERATE", ActuatorProgressState.REJECTED, 32, 32)
         ]));
         Assert.Equal(
-            ActionButtonLifecycleState.IDLE,
+            ActionButtonLifecycleState.REJECTED,
             tracker.ResolveState("ACTION_BTN:TURBINE:DERATE:70", "TUR-001", isConfirmedOnSnapshot: false));
     }
 
@@ -331,7 +331,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             a.ActionBtnTag == "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE" && a.TargetEntityId == "SUB-001" && a.ProgressState == ActuatorProgressState.REJECTED);
 
         tracker.ReconcileSnapshot(snapEmerg);
-        Assert.Equal(ActionButtonLifecycleState.IDLE, tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
+        Assert.Equal(ActionButtonLifecycleState.REJECTED, tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
 
         // LOTO on isolated asset + Backup Diesel remain allowed during Plant Emergency
         orch.EnqueueCommand(new CommandEnvelope(

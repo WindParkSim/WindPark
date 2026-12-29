@@ -13,26 +13,34 @@ public sealed record TrackedActionButtonEntry(
     long IssuedAtTick,
     long SequenceId,
     DateTimeOffset? OneShotCompletedAtUtc = null,
+    DateTimeOffset? RejectedAtUtc = null,
     string? StatusMessage = null);
 
 /// <summary>
 /// Session-wide, thread-safe ACTION_BTN lifecycle tracker shared by all open SCADA windows.
 /// Guarantees zero-latency click feedback (t = 0 ms), mutex-group supersession, engine-verified
-/// completion (zero artificial dwell or arbitrary tick timeouts), one-shot 3x outline-flash
-/// completion tracking, and immediate rejection/offline abort handling.
-/// Locked to docs/ui/action-btn-reference.html.
+/// completion (zero artificial dwell or arbitrary tick timeouts), quiet ISA-101 1.4s solid
+/// CONFIRMED_COMPLETE hold (zero blink), quiet 1.0s dim-amber REJECTED hold, and inverted
+/// LOTO_SELECTED resolution. Locked to docs/ui/action-btn-reference.html (Rev 7).
 /// </summary>
 public sealed class ScadaActionButtonTracker : IDisposable
 {
     /// <summary>
-    /// Matches the 3x Bright Teal outline flash duration (0.38s * 6 alternate = 2.28s + small buffer)
+    /// Quiet ISA-101 solid Steel Blue confirmation hold duration (1.4s, zero blink)
     /// before a confirmed one-shot action cleanly returns to IDLE slate.
     /// </summary>
-    public static readonly TimeSpan OneShotFlashDuration = TimeSpan.FromMilliseconds(2350);
+    public static readonly TimeSpan OneShotConfirmHoldDuration = TimeSpan.FromMilliseconds(1400);
+
+    /// <summary>
+    /// Quiet IEC 60073 dim-amber caution outline hold duration (1.0s, zero blink)
+    /// when a command is rejected or aborted before returning cleanly to last-known state.
+    /// </summary>
+    public static readonly TimeSpan RejectionHoldDuration = TimeSpan.FromMilliseconds(1000);
 
     private readonly object _lock = new();
     private readonly Dictionary<string, TrackedActionButtonEntry> _byMutexGroup = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TrackedActionButtonEntry> _completedOneShots = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, TrackedActionButtonEntry> _rejectedButtons = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Timer> _pendingResetTimers = new();
     private long _sequence;
     private bool _isPaused;
@@ -106,8 +114,9 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 SequenceId: seq);
 
             _byMutexGroup[desc.MutexGroupKey] = entry;
-            // Clear any lingering one-shot flash for the same key so a re-click starts cleanly.
-            _completedOneShots.Remove(BuildButtonKey(desc.ActionBtnTag, command.TargetEntityId));
+            string btnKey = BuildButtonKey(desc.ActionBtnTag, command.TargetEntityId);
+            _completedOneShots.Remove(btnKey);
+            _rejectedButtons.Remove(btnKey);
         }
 
         StatesChanged?.Invoke();
@@ -116,22 +125,34 @@ public sealed class ScadaActionButtonTracker : IDisposable
 
     /// <summary>
     /// Immediately marks a command rejected (e.g., CommandRouter validation failure) so any
-    /// pulse stops immediately with no Bright Teal outline.
+    /// pulse stops immediately into the quiet 1.0s dim-amber REJECTED outline hold.
     /// </summary>
     public void RecordImmediateRejection(CommandEnvelope command, string? reason = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         var desc = ActionButtonCatalog.Resolve(command);
-        bool changed;
+        string btnKey = BuildButtonKey(desc.ActionBtnTag, command.TargetEntityId);
+        long seq;
         lock (_lock)
         {
-            changed = _byMutexGroup.Remove(desc.MutexGroupKey);
-            _completedOneShots.Remove(BuildButtonKey(desc.ActionBtnTag, command.TargetEntityId));
+            _byMutexGroup.Remove(desc.MutexGroupKey);
+            _completedOneShots.Remove(btnKey);
+            seq = Interlocked.Increment(ref _sequence);
+            _rejectedButtons[btnKey] = new TrackedActionButtonEntry(
+                ActionBtnTag: desc.ActionBtnTag,
+                CommandType: command.CommandType,
+                Kind: desc.Kind,
+                TargetEntityId: command.TargetEntityId,
+                MutexGroupKey: desc.MutexGroupKey,
+                State: ActionButtonLifecycleState.REJECTED,
+                IssuedAtTick: command.IssuedAtTick,
+                SequenceId: seq,
+                RejectedAtUtc: DateTimeOffset.UtcNow,
+                StatusMessage: reason);
         }
-        if (changed)
-        {
-            StatesChanged?.Invoke();
-        }
+
+        ScheduleRejectionReset(btnKey, seq);
+        StatesChanged?.Invoke();
     }
 
     /// <summary>
@@ -144,13 +165,13 @@ public sealed class ScadaActionButtonTracker : IDisposable
         ArgumentNullException.ThrowIfNull(snapshot);
         bool changed = false;
         var newlyCompletedOneShots = new List<(string Key, long Seq)>();
+        var newlyRejected = new List<(string Key, long Seq)>();
 
         lock (_lock)
         {
             var snapshotActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
             var executingByMutex = new Dictionary<string, ActiveActuatorRecord>(StringComparer.OrdinalIgnoreCase);
 
-            // Pass 1: Index live EXECUTING records and apply explicit COMPLETED / REJECTED receipts.
             foreach (var rec in snapshotActuators)
             {
                 if (rec.ProgressState == ActuatorProgressState.EXECUTING)
@@ -163,14 +184,30 @@ public sealed class ScadaActionButtonTracker : IDisposable
             {
                 if (rec.ProgressState == ActuatorProgressState.REJECTED)
                 {
+                    _byMutexGroup.TryGetValue(rec.MutexGroupKey, out var existing);
                     if (_byMutexGroup.Remove(rec.MutexGroupKey))
                     {
                         changed = true;
                     }
-                    if (_completedOneShots.Remove(BuildButtonKey(rec.ActionBtnTag, rec.TargetEntityId)))
+                    string btnKey = BuildButtonKey(rec.ActionBtnTag, rec.TargetEntityId);
+                    if (_completedOneShots.Remove(btnKey))
                     {
                         changed = true;
                     }
+                    long seq = Interlocked.Increment(ref _sequence);
+                    _rejectedButtons[btnKey] = new TrackedActionButtonEntry(
+                        ActionBtnTag: rec.ActionBtnTag,
+                        CommandType: rec.CommandType,
+                        Kind: rec.Kind,
+                        TargetEntityId: rec.TargetEntityId,
+                        MutexGroupKey: rec.MutexGroupKey,
+                        State: ActionButtonLifecycleState.REJECTED,
+                        IssuedAtTick: existing?.IssuedAtTick ?? rec.StartedTick,
+                        SequenceId: seq,
+                        RejectedAtUtc: DateTimeOffset.UtcNow,
+                        StatusMessage: rec.StatusMessage);
+                    newlyRejected.Add((btnKey, seq));
+                    changed = true;
                 }
                 else if (rec.ProgressState == ActuatorProgressState.COMPLETED)
                 {
@@ -180,9 +217,14 @@ public sealed class ScadaActionButtonTracker : IDisposable
                         changed = true;
                     }
 
+                    string btnKey = BuildButtonKey(rec.ActionBtnTag, rec.TargetEntityId);
+                    if (_rejectedButtons.Remove(btnKey))
+                    {
+                        changed = true;
+                    }
+
                     if (rec.Kind == ActionButtonKind.ONE_SHOT)
                     {
-                        string btnKey = BuildButtonKey(rec.ActionBtnTag, rec.TargetEntityId);
                         long seq = Interlocked.Increment(ref _sequence);
                         _completedOneShots[btnKey] = new TrackedActionButtonEntry(
                             ActionBtnTag: rec.ActionBtnTag,
@@ -201,7 +243,6 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 }
             }
 
-            // Pass 2: Sync ongoing EXECUTING actuators from the snapshot (covers actions initiated from another window or headless script).
             foreach (var (mutexKey, rec) in executingByMutex)
             {
                 var liveState = _isPaused
@@ -226,25 +267,19 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 }
             }
 
-            // Pass 3: Reconcile pending commands whose execution tick has already elapsed and have no active EXECUTING actuator remaining.
             foreach (var key in _byMutexGroup.Keys.ToList())
             {
                 if (executingByMutex.ContainsKey(key))
                 {
-                    continue; // Still physically executing — NEVER cut pulse short!
+                    continue;
                 }
 
                 var pending = _byMutexGroup[key];
-                // Commands queued on tick T execute on tick T+1. Once snapshot.Tick > IssuedAtTick
-                // and the engine reports no ongoing EXECUTING transition for this mutex group,
-                // the command has finished (or settled synchronously on tick T+1).
                 if (snapshot.Tick > pending.IssuedAtTick)
                 {
                     _byMutexGroup.Remove(key);
                     changed = true;
 
-                    // If a 1-tick ONE_SHOT command completed cleanly without emitting an explicit receipt,
-                    // trigger its 3x Bright Teal outline flash -> Idle cleanly.
                     if (pending.Kind == ActionButtonKind.ONE_SHOT)
                     {
                         string btnKey = BuildButtonKey(pending.ActionBtnTag, pending.TargetEntityId);
@@ -263,23 +298,36 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 }
             }
 
-            // Pass 4: Prune expired one-shot completion flashes.
             var now = DateTimeOffset.UtcNow;
             foreach (var key in _completedOneShots.Keys.ToList())
             {
                 var done = _completedOneShots[key];
-                if (done.OneShotCompletedAtUtc.HasValue && (now - done.OneShotCompletedAtUtc.Value) >= OneShotFlashDuration)
+                if (done.OneShotCompletedAtUtc.HasValue && (now - done.OneShotCompletedAtUtc.Value) >= OneShotConfirmHoldDuration)
                 {
                     _completedOneShots.Remove(key);
                     changed = true;
                 }
             }
+
+            foreach (var key in _rejectedButtons.Keys.ToList())
+            {
+                var rej = _rejectedButtons[key];
+                if (rej.RejectedAtUtc.HasValue && (now - rej.RejectedAtUtc.Value) >= RejectionHoldDuration)
+                {
+                    _rejectedButtons.Remove(key);
+                    changed = true;
+                }
+            }
         }
 
-        // Schedule deterministic auto-clear to IDLE after the 3x Bright Teal outline flash finishes (~2.35s).
         foreach (var (btnKey, seq) in newlyCompletedOneShots)
         {
-            ScheduleOneShotFlashReset(btnKey, seq);
+            ScheduleOneShotHoldReset(btnKey, seq);
+        }
+
+        foreach (var (btnKey, seq) in newlyRejected)
+        {
+            ScheduleRejectionReset(btnKey, seq);
         }
 
         if (changed && !suppressEvent)
@@ -295,9 +343,11 @@ public sealed class ScadaActionButtonTracker : IDisposable
         string actionBtnTag,
         string? targetEntityId,
         bool isConfirmedOnSnapshot,
-        bool isLockedRed = false)
+        bool isLockedRed = false,
+        bool isLotoSelectedStyle = false)
     {
         string btnKey = BuildButtonKey(actionBtnTag, targetEntityId);
+        var now = DateTimeOffset.UtcNow;
         lock (_lock)
         {
             foreach (var entry in _byMutexGroup.Values)
@@ -312,9 +362,18 @@ public sealed class ScadaActionButtonTracker : IDisposable
             if (_completedOneShots.TryGetValue(btnKey, out var completed))
             {
                 if (!completed.OneShotCompletedAtUtc.HasValue
-                    || (DateTimeOffset.UtcNow - completed.OneShotCompletedAtUtc.Value) < OneShotFlashDuration)
+                    || (now - completed.OneShotCompletedAtUtc.Value) < OneShotConfirmHoldDuration)
                 {
                     return ActionButtonLifecycleState.CONFIRMED_COMPLETE;
+                }
+            }
+
+            if (_rejectedButtons.TryGetValue(btnKey, out var rejected))
+            {
+                if (!rejected.RejectedAtUtc.HasValue
+                    || (now - rejected.RejectedAtUtc.Value) < RejectionHoldDuration)
+                {
+                    return ActionButtonLifecycleState.REJECTED;
                 }
             }
         }
@@ -324,9 +383,14 @@ public sealed class ScadaActionButtonTracker : IDisposable
             return ActionButtonLifecycleState.LOCKED_RED;
         }
 
-        return isConfirmedOnSnapshot
-            ? ActionButtonLifecycleState.CONFIRMED_SELECTED
-            : ActionButtonLifecycleState.IDLE;
+        if (isConfirmedOnSnapshot)
+        {
+            return isLotoSelectedStyle
+                ? ActionButtonLifecycleState.LOTO_SELECTED
+                : ActionButtonLifecycleState.CONFIRMED_SELECTED;
+        }
+
+        return ActionButtonLifecycleState.IDLE;
     }
 
     /// <summary>
@@ -361,15 +425,16 @@ public sealed class ScadaActionButtonTracker : IDisposable
     }
 
     /// <summary>
-    /// Immediately clears all expired or active one-shot completion flashes (useful in deterministic tests).
+    /// Immediately clears all active one-shot confirmation and rejection holds (useful in deterministic tests).
     /// </summary>
     public void ClearCompletedOneShots()
     {
         bool changed;
         lock (_lock)
         {
-            changed = _completedOneShots.Count > 0;
+            changed = _completedOneShots.Count > 0 || _rejectedButtons.Count > 0;
             _completedOneShots.Clear();
+            _rejectedButtons.Clear();
         }
         if (changed)
         {
@@ -382,9 +447,10 @@ public sealed class ScadaActionButtonTracker : IDisposable
         bool changed;
         lock (_lock)
         {
-            changed = _byMutexGroup.Count > 0 || _completedOneShots.Count > 0;
+            changed = _byMutexGroup.Count > 0 || _completedOneShots.Count > 0 || _rejectedButtons.Count > 0;
             _byMutexGroup.Clear();
             _completedOneShots.Clear();
+            _rejectedButtons.Clear();
         }
         if (changed)
         {
@@ -392,7 +458,7 @@ public sealed class ScadaActionButtonTracker : IDisposable
         }
     }
 
-    private void ScheduleOneShotFlashReset(string btnKey, long seq)
+    private void ScheduleOneShotHoldReset(string btnKey, long seq)
     {
         Timer? timer = null;
         timer = new Timer(_ =>
@@ -415,7 +481,45 @@ public sealed class ScadaActionButtonTracker : IDisposable
             {
                 StatesChanged?.Invoke();
             }
-        }, null, OneShotFlashDuration, Timeout.InfiniteTimeSpan);
+        }, null, OneShotConfirmHoldDuration, Timeout.InfiniteTimeSpan);
+
+        lock (_lock)
+        {
+            if (_disposed)
+            {
+                timer.Dispose();
+            }
+            else
+            {
+                _pendingResetTimers.Add(timer);
+            }
+        }
+    }
+
+    private void ScheduleRejectionReset(string btnKey, long seq)
+    {
+        Timer? timer = null;
+        timer = new Timer(_ =>
+        {
+            bool changed = false;
+            lock (_lock)
+            {
+                if (_rejectedButtons.TryGetValue(btnKey, out var current) && current.SequenceId == seq)
+                {
+                    _rejectedButtons.Remove(btnKey);
+                    changed = true;
+                }
+                if (timer is not null)
+                {
+                    _pendingResetTimers.Remove(timer);
+                }
+            }
+            timer?.Dispose();
+            if (changed && !_disposed)
+            {
+                StatesChanged?.Invoke();
+            }
+        }, null, RejectionHoldDuration, Timeout.InfiniteTimeSpan);
 
         lock (_lock)
         {

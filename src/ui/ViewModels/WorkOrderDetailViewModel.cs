@@ -319,9 +319,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     public bool CanSelectPlantCrew => false;
     public bool CanSelectContractor => false;
     public bool CanSelectEmergency => false;
-    public ScadaButtonVisualState PlantResourceVisualState => ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ContractorResourceVisualState => ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EmergencyResourceVisualState => ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState PlantResourceActionState => ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ContractorResourceActionState => ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState EmergencyResourceActionState => ActionButtonLifecycleState.IDLE;
 
     public bool CanEditAssignee => CanEditPriority && _order?.ResourceType == DispatchResourceType.PLANT_WORKFORCE;
     public Visibility AssigneePickerVisibility => CanEditAssignee ? Visibility.Visible : Visibility.Collapsed;
@@ -490,9 +490,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     public Brush NormalPriorityBorder => SelectedPriority == DispatchPriority.NORMAL ? TealBrush : DefaultBorderBrush;
     public Brush EmergencyPriorityBorder => SelectedPriority == DispatchPriority.EMERGENCY ? RedBrush : DefaultBorderBrush;
 
-    public ScadaButtonVisualState SchedulePriorityVisualState => SelectedPriority == DispatchPriority.SCHEDULE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState NormalPriorityVisualState => SelectedPriority == DispatchPriority.NORMAL ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EmergencyPriorityVisualState => SelectedPriority == DispatchPriority.EMERGENCY ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState SchedulePriorityActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedPriority == DispatchPriority.SCHEDULE);
+    public ActionButtonLifecycleState NormalPriorityActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedPriority == DispatchPriority.NORMAL);
+    public ActionButtonLifecycleState EmergencyPriorityActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedPriority == DispatchPriority.EMERGENCY);
 
     public Brush SummaryCardBorderBrush =>
         (IsEmergencyServiceOrder || _order?.Status == WorkOrderStatus.ABORTED_FAILED)
@@ -1234,9 +1234,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         OnPropertyChanged(nameof(SchedulePriorityBorder));
         OnPropertyChanged(nameof(NormalPriorityBorder));
         OnPropertyChanged(nameof(EmergencyPriorityBorder));
-        OnPropertyChanged(nameof(SchedulePriorityVisualState));
-        OnPropertyChanged(nameof(NormalPriorityVisualState));
-        OnPropertyChanged(nameof(EmergencyPriorityVisualState));
+        OnPropertyChanged(nameof(SchedulePriorityActionState));
+        OnPropertyChanged(nameof(NormalPriorityActionState));
+        OnPropertyChanged(nameof(EmergencyPriorityActionState));
         OnPropertyChanged(nameof(UpdatedCostPreviewDisplay));
         OnPropertyChanged(nameof(MetricCostDisplay));
         OnPropertyChanged(nameof(MetricCostSubline));

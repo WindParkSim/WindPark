@@ -60,46 +60,17 @@
             </Setter>
         </Style>
 
-        <Style x:Key="SubGroupChipStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
-            <Setter Property="Padding" Value="8,3" />
+        <Style x:Key="SubGroupChipStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
             <Setter Property="FontSize" Value="10.5" />
             <Setter Property="Margin" Value="0,0,5,0" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
-                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+                    <Setter Property="theme:ActionButton.State" Value="CONFIRMED_SELECTED" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="WoTagButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="10.5" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="6,2" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource ScadaBorderMajorBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style x:Key="WoTagButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaChipLinkButtonStyle}" />
         <!-- Clean dark ControlTemplate for Turbines Matrix pins (never reverts to Windows Aero white/gray when disabled) -->
         <Style x:Key="MatrixPinButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="30" />
@@ -170,20 +141,7 @@
             </Setter>
         </Style>
 
-        <!-- Clean transparent wrapper Button style for interactive dark chips/cards -->
-        <Style x:Key="FlatCardButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style x:Key="FlatCardButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaFlatCardButtonStyle}" />
     </Window.Resources>
 
     

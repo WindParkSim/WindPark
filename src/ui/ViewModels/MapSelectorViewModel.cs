@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using WindPark.Adapters.Catalog;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
@@ -122,9 +123,9 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
                 OnPropertyChanged(nameof(IsFilterAllActive));
                 OnPropertyChanged(nameof(IsFilterOnshoreActive));
                 OnPropertyChanged(nameof(IsFilterOffshoreActive));
-                OnPropertyChanged(nameof(FilterAllVisualState));
-                OnPropertyChanged(nameof(FilterOnshoreVisualState));
-                OnPropertyChanged(nameof(FilterOffshoreVisualState));
+                OnPropertyChanged(nameof(FilterAllActionState));
+                OnPropertyChanged(nameof(FilterOnshoreActionState));
+                OnPropertyChanged(nameof(FilterOffshoreActionState));
             }
         }
     }
@@ -133,9 +134,9 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
     public bool IsFilterOnshoreActive => _accessFilter == "ONSHORE";
     public bool IsFilterOffshoreActive => _accessFilter == "OFFSHORE";
 
-    public ScadaButtonVisualState FilterAllVisualState => IsFilterAllActive ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FilterOnshoreVisualState => IsFilterOnshoreActive ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FilterOffshoreVisualState => IsFilterOffshoreActive ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState FilterAllActionState => ActionButtonDispatch.ResolveInstantToggle(IsFilterAllActive);
+    public ActionButtonLifecycleState FilterOnshoreActionState => ActionButtonDispatch.ResolveInstantToggle(IsFilterOnshoreActive);
+    public ActionButtonLifecycleState FilterOffshoreActionState => ActionButtonDispatch.ResolveInstantToggle(IsFilterOffshoreActive);
 
     public string VisibleMapCountText
     {

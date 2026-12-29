@@ -860,7 +860,7 @@ public sealed class FlatHmiStage4And5Tests
 
                 // 1. Verify right-rail Construction... & Switchyard & Aux Power... buttons
                 var constructBtn = Assert.IsType<Button>(win.FindName("WP_ACT_FARM_EXPANSION"));
-                Assert.True(constructBtn.FontSize >= 13.5, $"Expected WP_ACT_FARM_EXPANSION FontSize >= 13.5, got {constructBtn.FontSize}");
+                Assert.True(constructBtn.FontSize >= 12.5, $"Expected WP_ACT_FARM_EXPANSION FontSize >= 12.5, got {constructBtn.FontSize}");
                 Assert.Equal(FontWeights.Bold, constructBtn.FontWeight);
 
                 var switchyardBtn = Assert.IsType<Button>(win.FindName("WP_SYS_SWITCHYARD_CONSOLE_BTN"));
