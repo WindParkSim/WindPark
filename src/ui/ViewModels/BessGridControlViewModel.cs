@@ -91,11 +91,20 @@ public sealed partial class BessGridControlViewModel : ObservableBase
     private static Brush WarnRowBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
     private static Brush DefaultRowBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
     private static Brush NeutralRowBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
-    private static Brush LampOffFillBrush => ScadaThemeManager.CurrentPalette.BgBtn;
-    private static Brush LampOffBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
-    private static Brush LampOnBorderBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
-    private static Brush LampFaultBorderBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static readonly Brush LampOffFillBrush = FreezeIec(0x13, 0x3A, 0x24);
+    private static readonly Brush LampOffBorderBrush = FreezeIec(0x21, 0x5B, 0x3A);
+    private static readonly Brush LampOnFillBrush = FreezeIec(0x22, 0xC5, 0x5E);
+    private static readonly Brush LampOnBorderBrush = FreezeIec(0x4A, 0xDE, 0x80);
+    private static readonly Brush LampFaultFillBrush = FreezeIec(0xFA, 0xCC, 0x15);
+    private static readonly Brush LampFaultBorderBrush = FreezeIec(0xFE, 0xF0, 0x8A);
     private static Brush HighlightBorderBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+
+    private static SolidColorBrush FreezeIec(byte r, byte g, byte b)
+    {
+        var br = new SolidColorBrush(Color.FromRgb(r, g, b));
+        br.Freeze();
+        return br;
+    }
 
     private readonly ISimulationSessionHost _session;
     private readonly Dictionary<string, (bool TargetClosed, long IssuedTick)> _pendingBreakerTargets = new(StringComparer.OrdinalIgnoreCase);

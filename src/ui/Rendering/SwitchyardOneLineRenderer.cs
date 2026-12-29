@@ -74,7 +74,14 @@ public sealed class SwitchyardOneLineRenderer
     private static Brush Red => ScadaThemeManager.CurrentPalette.AccentCrit;
     private static Brush Sky => ScadaThemeManager.CurrentPalette.AccentInfo;
     private static Brush LotoGrey => ScadaThemeManager.CurrentPalette.AccentLoto;
-    private static Brush LampOffFill => ScadaThemeManager.CurrentPalette.BgToolbar;
+    private static readonly Brush IecGreenLit = Freeze(Color.FromRgb(0x22, 0xC5, 0x5E));
+    private static readonly Brush IecGreenRim = Freeze(Color.FromRgb(0x4A, 0xDE, 0x80));
+    private static readonly Brush IecGreenOff = Freeze(Color.FromRgb(0x13, 0x3A, 0x24));
+    private static readonly Brush IecGreenOffRim = Freeze(Color.FromRgb(0x21, 0x5B, 0x3A));
+    private static readonly Brush IecYellowLit = Freeze(Color.FromRgb(0xFA, 0xCC, 0x15));
+    private static readonly Brush IecYellowRim = Freeze(Color.FromRgb(0xFE, 0xF0, 0x8A));
+
+    private static Brush LampOffFill => IecGreenOff;
 
     private static readonly DoubleCollection FlowDashPattern = FreezeDash(DashOn, DashOff);
     private static readonly DoubleCollection UnbuiltDashPattern = FreezeDash(5, 4);
@@ -252,7 +259,7 @@ public sealed class SwitchyardOneLineRenderer
             Brush subBorder = auxFlow.SubCommsLoss ? Amber : SwitchColor(sub!);
             var subRect = AddRect(_staticLayer, 176, 24, 160, 72, 5, CardBg, subBorder, 1.6, clickable: true, dash: auxFlow.SubCommsLoss ? NoFeedersDashPattern : null);
             AttachClick(subRect, "SUB-001", onSelectAsset, auxFlow.SubCommsLoss ? "SUB-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"SUB-001: {AssetStateText(sub!)} | Control Power: {subCp.BackingSensorId} ({subCp.ReadingDisplay})");
-            AddLedDot(_staticLayer, 194, 39, "SUB-001", subCp);
+            AddLedDot(_staticLayer, 194, 39, "SUB-001", subCp, auxFlow.SubCommsLoss);
             AddText(_staticLayer, 262, 34, "SUB-001", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
             AddText(_staticLayer, 256, 55, auxFlow.SubCommsLoss ? "---" : AssetStateText(sub!), 12, auxFlow.SubCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
             AddText(_staticLayer, 256, 74, auxFlow.SubCommsLoss ? "COMMS LOSS" : (subLive ? "ENERGIZED" : "ISOLATED"), 12, auxFlow.SubCommsLoss ? Amber : (subLive ? Teal : Amber), bold: true, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
@@ -309,7 +316,7 @@ public sealed class SwitchyardOneLineRenderer
             Brush besBorder = auxFlow.BessCommsLoss ? Amber : SwitchColor(bes!);
             var besRect = AddRect(_staticLayer, 656, 24, 182, 72, 5, CardBg, besBorder, 1.6, clickable: true, dash: auxFlow.BessCommsLoss ? NoFeedersDashPattern : null);
             AttachClick(besRect, "BES-001", onSelectAsset, auxFlow.BessCommsLoss ? "BES-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"BES-001: {AssetStateText(bes!)} | SoC {plant.BessSocPct:F1}% | Control Power: {besCp.BackingSensorId} ({besCp.ReadingDisplay})");
-            AddLedDot(_staticLayer, 674, 39, "BES-001", besCp);
+            AddLedDot(_staticLayer, 674, 39, "BES-001", besCp, auxFlow.BessCommsLoss);
             AddText(_staticLayer, 754, 34, auxFlow.BessCommsLoss ? "BES-001 (---)" : $"BES-001 ({plant.BessSocPct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
             AddText(_staticLayer, 747, 55, auxFlow.BessCommsLoss ? "---" : AssetStateText(bes!), 12, auxFlow.BessCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
             string besSub = auxFlow.BessCommsLoss ? "COMMS LOSS" : (bessToAts ? "ISLANDED AUX" : (flow.BessToAtsStandbyFlow ? "BLK-START STBY" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK"))));
@@ -326,7 +333,7 @@ public sealed class SwitchyardOneLineRenderer
             {
                 var besAuxCp = BreakerControlPowerEvaluator.Evaluate("BES-AUX", plant, healthMap);
                 AddSwitchSymbol(_staticLayer, 590, 124, besAux!, besAuxCp, onSelectAsset);
-                AddLedDot(_staticLayer, 612, 114, "BES-AUX", besAuxCp);
+                AddLedDot(_staticLayer, 622, 108, "BES-AUX", besAuxCp, auxFlow.BessCommsLoss);
                 AddText(_staticLayer, 590, 99, "BES-AUX", 12, besAux!.LotoLocked ? LotoGrey : TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-AUX", onSelectAsset: onSelectAsset);
             }
 
@@ -356,7 +363,7 @@ public sealed class SwitchyardOneLineRenderer
             Brush upsBorder = auxFlow.UpsCommsLoss ? Amber : SwitchColor(ups!);
             var upsRect = AddRect(_staticLayer, 28, 148, 176, 72, 5, CardBg, upsBorder, 1.6, clickable: true, dash: auxFlow.UpsCommsLoss ? NoFeedersDashPattern : null);
             AttachClick(upsRect, "UPS-001", onSelectAsset, auxFlow.UpsCommsLoss ? "UPS-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"UPS-001: {AssetStateText(ups!)} | Mode: {plant.UpsOperatingMode} | Control Power: {upsCp.BackingSensorId} ({upsCp.ReadingDisplay})");
-            AddLedDot(_staticLayer, 46, 163, "UPS-001", upsCp);
+            AddLedDot(_staticLayer, 46, 163, "UPS-001", upsCp, auxFlow.UpsCommsLoss);
             AddText(_staticLayer, 122, 158, auxFlow.UpsCommsLoss ? "UPS-001 (---)" : $"UPS-001 ({plant.UpsChargePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
             AddText(_staticLayer, 116, 179, auxFlow.UpsCommsLoss ? "---" : plant.UpsOperatingMode.ToString().Replace('_', '/'), 12, auxFlow.UpsCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
             string upsStatus = auxFlow.UpsCommsLoss ? "COMMS LOSS" : (upsToAts ? "BRIDGING" : (atsToUps ? "FLOAT CHG" : (upsOutLive ? "125 V" : "0 V")));
@@ -378,7 +385,7 @@ public sealed class SwitchyardOneLineRenderer
             Brush atsBorder = auxFlow.AtsCommsLoss ? Amber : (auxDead ? Red : SwitchColor(ats!));
             var atsRect = AddRect(_staticLayer, 362, 148, 136, 72, 5, auxDead ? DeadAtsBg : CardBg, atsBorder, 1.8, clickable: true, dash: auxFlow.AtsCommsLoss ? NoFeedersDashPattern : null);
             AttachClick(atsRect, "ATS-001", onSelectAsset, auxFlow.AtsCommsLoss ? "ATS-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"ATS-001: {AssetStateText(ats!)} | Mode: {plant.AtsTransferMode} | Control Power: {atsCp.BackingSensorId} ({atsCp.ReadingDisplay})");
-            AddLedDot(_staticLayer, 378, 163, "ATS-001", atsCp);
+            AddLedDot(_staticLayer, 378, 163, "ATS-001", atsCp, auxFlow.AtsCommsLoss);
             AddText(_staticLayer, 424, 158, "ATS-001", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
             AddText(_staticLayer, 430, 179, atsFeedLabel, 12, auxFlow.AtsCommsLoss ? Amber : (auxDead ? Red : Teal), bold: true, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
             AddText(_staticLayer, 430, 198, auxFlow.AtsCommsLoss ? "---" : plant.AtsTransferMode.ToString().Replace("MANUAL_", "MAN:"), 12, auxFlow.AtsCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
@@ -401,7 +408,7 @@ public sealed class SwitchyardOneLineRenderer
             Brush genBorder = auxFlow.GenCommsLoss ? Amber : SwitchColor(gen!);
             var genRect = AddRect(_staticLayer, 656, 148, 182, 72, 5, CardBg, genBorder, 1.6, clickable: true, dash: auxFlow.GenCommsLoss ? NoFeedersDashPattern : null);
             AttachClick(genRect, "GEN-001", onSelectAsset, auxFlow.GenCommsLoss ? "GEN-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"GEN-001: {AssetStateText(gen!)} | Fuel {plant.DieselFuelReservePct:F0}% | Control Power: {genCp.BackingSensorId} ({genCp.ReadingDisplay})");
-            AddLedDot(_staticLayer, 674, 163, "GEN-001", genCp);
+            AddLedDot(_staticLayer, 674, 163, "GEN-001", genCp, auxFlow.GenCommsLoss);
             AddText(_staticLayer, 754, 158, auxFlow.GenCommsLoss ? "GEN-001 (---)" : $"GEN-001 ({plant.DieselFuelReservePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
             string genModeText = auxFlow.GenCommsLoss
                 ? "---"
@@ -516,14 +523,17 @@ public sealed class SwitchyardOneLineRenderer
         canvas.Children.Add(blade);
     }
 
-    private static void AddLedDot(Canvas canvas, double cx, double cy, string assetId, BreakerControlPowerResult cp)
+    private static void AddLedDot(Canvas canvas, double cx, double cy, string assetId, BreakerControlPowerResult cp, bool commsLoss = false)
     {
-        var (fill, stroke) = cp.State switch
-        {
-            BreakerControlPowerState.ENERGIZED => (Teal, TealStroke),
-            BreakerControlPowerState.SENSOR_FAULT => (Amber, AmberStroke),
-            _ => (LampOffFill, SlateDead)
-        };
+        // IEC 60073 flat 4-color parity: Green energized, Yellow sensor fault, dimmed off when unpowered or on COMMS_LOSS.
+        var (fill, stroke) = commsLoss
+            ? (IecGreenOff, IecGreenOffRim)
+            : cp.State switch
+            {
+                BreakerControlPowerState.ENERGIZED => (IecGreenLit, IecGreenRim),
+                BreakerControlPowerState.SENSOR_FAULT => (IecYellowLit, IecYellowRim),
+                _ => (IecGreenOff, IecGreenOffRim)
+            };
         var dot = new Ellipse
         {
             Width = 10,
@@ -531,7 +541,9 @@ public sealed class SwitchyardOneLineRenderer
             Fill = fill,
             Stroke = stroke,
             StrokeThickness = 1.2,
-            ToolTip = $"{assetId} Control Power: {cp.State} ({cp.BackingSensorId}: {cp.ReadingDisplay})"
+            ToolTip = commsLoss
+                ? $"{assetId} Control Power: COMMS LOSS"
+                : $"{assetId} Control Power: {cp.State} ({cp.BackingSensorId}: {cp.ReadingDisplay})"
         };
         Canvas.SetLeft(dot, cx - 5);
         Canvas.SetTop(dot, cy - 5);
