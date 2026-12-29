@@ -237,4 +237,53 @@ public sealed class TurbineDetailConsoleOverhaulTests
 
         Assert.Empty(exceptions);
     }
+
+    [Fact]
+    public void CrossThreadRenameAndApplySnapshot_NeverThrowsCollectionViewDispatcherException()
+    {
+        Exception? failure = null;
+        var owner = new Thread(() =>
+        {
+            SimulationSessionHost? session = null;
+            TurbineDetailViewModel? vm = null;
+            try
+            {
+                session = CreateSession();
+                string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+                vm = new TurbineDetailViewModel(session, tid);
+
+                // InitializeTabViews calls CollectionViewSource.GetDefaultView, which binds a Dispatcher to this thread.
+                Assert.NotNull(System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread));
+
+                Task.Run(() =>
+                {
+                    for (int i = 0; i < 10; i++)
+                    {
+                        vm.CustomNameDraft = $"Unit-{i}";
+                        vm.SaveRenameCommand.Execute(null);
+                        vm.ApplySnapshot(session.CurrentSnapshot);
+                        vm.CustomNameDraft = string.Empty;
+                        vm.SaveRenameCommand.Execute(null);
+                    }
+                }).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+            finally
+            {
+                vm?.Cleanup();
+                if (session is not null)
+                {
+                    session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+                System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+            }
+        });
+        owner.Start();
+        owner.Join();
+
+        Assert.Null(failure);
+    }
 }

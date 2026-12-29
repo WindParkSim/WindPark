@@ -444,13 +444,22 @@ public sealed partial class TurbineDetailViewModel
         ClearUnitWoFilterCommand = new RelayCommand(_ => UnitWoFilterText = string.Empty);
         ClearUnitInspFilterCommand = new RelayCommand(_ => UnitInspFilterText = string.Empty);
 
+        BindingOperations.EnableCollectionSynchronization(UnitWorkOrders, _snapshotSync);
         UnitWorkOrdersView = CollectionViewSource.GetDefaultView(UnitWorkOrders);
         UnitWorkOrdersView.Filter = FilterUnitWorkOrder;
 
+        BindingOperations.EnableCollectionSynchronization(UnitInspections, _snapshotSync);
         UnitInspectionsView = CollectionViewSource.GetDefaultView(UnitInspections);
         UnitInspectionsView.Filter = FilterUnitInspection;
 
         _session.CustomInspectionTrackersChanged += OnCustomInspectionTrackersChanged;
+    }
+
+    private void CleanupTabViews()
+    {
+        _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
+        BindingOperations.DisableCollectionSynchronization(UnitWorkOrders);
+        BindingOperations.DisableCollectionSynchronization(UnitInspections);
     }
 
     private void OnCustomInspectionTrackersChanged()
@@ -462,11 +471,18 @@ public sealed partial class TurbineDetailViewModel
             if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
             disp.BeginInvoke(() =>
             {
-                if (!_cleanedUp) RefreshUnitInspections(_lastSnapshot);
+                if (_cleanedUp) return;
+                lock (_snapshotSync)
+                {
+                    RefreshUnitInspections(_lastSnapshot);
+                }
             });
             return;
         }
-        RefreshUnitInspections(_lastSnapshot);
+        lock (_snapshotSync)
+        {
+            RefreshUnitInspections(_lastSnapshot);
+        }
     }
 
     public void AddUnitCustomInspectionTracker(
@@ -947,19 +963,59 @@ public sealed partial class TurbineDetailViewModel
 
     private void RefreshUnitWorkOrdersFilter()
     {
-        if (UnitWorkOrdersView is null) return;
-        UnitWorkOrdersView.Refresh();
-        int visible = UnitWorkOrdersView.Cast<object>().Count();
-        UnitWoMatchCountDisplay = $"{visible} / {UnitWorkOrders.Count}";
-        UnitWoFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (UnitWorkOrdersView is null || _cleanedUp) return;
+        var disp = _ownerDispatcher;
+        if (disp is not null && !disp.CheckAccess())
+        {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
+            disp.BeginInvoke(() =>
+            {
+                if (_cleanedUp || UnitWorkOrdersView is null) return;
+                lock (_snapshotSync)
+                {
+                    UnitWorkOrdersView.Refresh();
+                    int visible = UnitWorkOrdersView.Cast<object>().Count();
+                    UnitWoMatchCountDisplay = $"{visible} / {UnitWorkOrders.Count}";
+                    UnitWoFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+                }
+            });
+            return;
+        }
+        lock (_snapshotSync)
+        {
+            UnitWorkOrdersView.Refresh();
+            int visible = UnitWorkOrdersView.Cast<object>().Count();
+            UnitWoMatchCountDisplay = $"{visible} / {UnitWorkOrders.Count}";
+            UnitWoFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void RefreshUnitInspectionsFilter()
     {
-        if (UnitInspectionsView is null) return;
-        UnitInspectionsView.Refresh();
-        int visible = UnitInspectionsView.Cast<object>().Count();
-        UnitInspMatchCountDisplay = $"{visible} / {UnitInspections.Count}";
-        UnitInspFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (UnitInspectionsView is null || _cleanedUp) return;
+        var disp = _ownerDispatcher;
+        if (disp is not null && !disp.CheckAccess())
+        {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
+            disp.BeginInvoke(() =>
+            {
+                if (_cleanedUp || UnitInspectionsView is null) return;
+                lock (_snapshotSync)
+                {
+                    UnitInspectionsView.Refresh();
+                    int visible = UnitInspectionsView.Cast<object>().Count();
+                    UnitInspMatchCountDisplay = $"{visible} / {UnitInspections.Count}";
+                    UnitInspFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+                }
+            });
+            return;
+        }
+        lock (_snapshotSync)
+        {
+            UnitInspectionsView.Refresh();
+            int visible = UnitInspectionsView.Cast<object>().Count();
+            UnitInspMatchCountDisplay = $"{visible} / {UnitInspections.Count}";
+            UnitInspFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 }
