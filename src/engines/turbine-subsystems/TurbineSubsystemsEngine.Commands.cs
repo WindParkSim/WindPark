@@ -2857,7 +2857,8 @@ public sealed partial class TurbineSubsystemsEngine
                         tel = current.SafeTelemetry;
                         if (string.Equals(faultType, "GROUND_FAULT", StringComparison.OrdinalIgnoreCase))
                         {
-                            current = current with { GroundFaultAlarm = true, NacelleMoistureAlert = true };
+                            bool moistWasAlert = current.NacelleMoistureAlert;
+                            current = current with { GroundFaultAlarm = true, BreakerClosed = false, NacelleMoistureAlert = true };
                             events.Add(new EventEnvelope(
                                 EventId: $"dbg-elec402-{current.TurbineId}-t{input.Tick}",
                                 Tick: input.Tick,
@@ -2867,11 +2868,29 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.CRITICAL,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "ELEC-402",
-                                Summary: $"{current.TurbineId}: Electrical ground/insulation fault protective trip (Debug Injected).",
+                                Summary: $"{current.TurbineId}: Electrical ground-fault protection trip. Breaker open.",
                                 Metadata: new Dictionary<string, string>
                                 {
                                     ["sensorSource"] = $"Converter Ground-Fault Relay (IED-04 @ {current.TurbineId}) [Debug]"
                                 }));
+                            if (!moistWasAlert && ConverterElectricalSubsystemModule.IsTurbineSensorHealthy(current, $"{current.TurbineId}-MOIST-PRB"))
+                            {
+                                events.Add(new EventEnvelope(
+                                    EventId: $"dbg-moist201-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "NACELLE_MOISTURE_INGRESS_ALERT",
+                                    Severity: AlarmSeverity.WARNING,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "MOIST-201",
+                                    Summary: $"{current.TurbineId}: Nacelle moisture ingress detected. Enclosure condensation risk.",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                        ["sensorSource"] = $"{current.TurbineId}-MOIST-PRB"
+                                    }));
+                            }
                         }
                         else if (string.Equals(faultType, "DEGRADE_SEAL", StringComparison.OrdinalIgnoreCase))
                         {

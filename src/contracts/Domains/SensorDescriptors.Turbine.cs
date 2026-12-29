@@ -109,6 +109,8 @@ public static class TurbineSensorDescriptors
     public const double ConverterTempTripC = 96.0;
     public const double NacelleAmbientTempWarningC = 45.0;
     public const double NacelleAmbientTempCriticalC = 65.0;
+    public const double NacelleHumidityWarnPct = 78.0;
+    public const double NacelleHumidityCritPct = 92.0;
     public const double PitchAsymmetryWarningDeg = 1.5;
     public const double PitchAsymmetryCriticalDeg = 3.0;
     public const double PitchReserveWarningPct = 75.0;
@@ -768,7 +770,7 @@ public static class TurbineSensorDescriptors
             DefaultHealthPct = 96.0,
             ExpectedLifespanDays = 185,
             Unit = "% RH",
-            Thresholds = SensorThresholdSpec.Upper(78.0, 92.0),
+            Thresholds = SensorThresholdSpec.Upper(NacelleHumidityWarnPct, NacelleHumidityCritPct),
             StrainDescription = "Capacitive Relative Humidity Hygrometer (~6 mo service life)",
             RecommendedServiceIntervalDays = 180,
             BaseLatencyMs = 245,
@@ -782,7 +784,11 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleHumidityPct,
             EvaluateStatus = static (unit, _, _) => unit.NacelleMoistureAlert
                 ? new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "WET ALERT")
-                : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")
+                : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
+            OemAlerts =
+            [
+                new("MOIST-201", AlarmSeverity.WARNING, $">= {NacelleHumidityWarnPct:F0}% RH", "Nacelle moisture ingress detected. Enclosure condensation risk.")
+            ]
         },
 
         new()
