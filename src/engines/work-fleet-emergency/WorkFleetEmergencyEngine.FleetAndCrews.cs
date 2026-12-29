@@ -359,6 +359,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     {
                         ["sensorSource"] = "Workforce Dispatch & Cost Control",
                         ["abortedWorkOrderId"] = interruptedId ?? string.Empty,
+                        ["crewId"] = c.CrewId,
                         ["costUsd"] = abortPenaltyUsd.ToString(CultureInfo.InvariantCulture)
                     }));
             }
@@ -760,10 +761,11 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        // Allocate next unused PLT-XX slot (PLT-01 is reserved for starter plant-crew-alpha).
-        int nextSlot = 2;
+        // Allocate next unused PLT-XX slot (re-uses PLT-01 if starter plant-crew-alpha resigned).
+        int nextSlot = 1;
         while (roster.Any(c =>
-            string.Equals(c.CrewId, $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
+            string.Equals(c.CrewId, nextSlot == 1 ? "plant-crew-alpha" : $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(c.CrewId, $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
             || string.Equals(c.EffectiveUnitCode, $"PLT-{nextSlot:D2}", StringComparison.OrdinalIgnoreCase)))
         {
             nextSlot++;
@@ -772,7 +774,7 @@ public sealed partial class WorkFleetEmergencyEngine
         string phonetic = nextSlot <= PlantCrewDesignations.Length
             ? PlantCrewDesignations[nextSlot - 1]
             : $"Unit {nextSlot}";
-        string crewId = $"plant-crew-{nextSlot}";
+        string crewId = nextSlot == 1 ? "plant-crew-alpha" : $"plant-crew-{nextSlot}";
         string unitCode = $"PLT-{nextSlot:D2}";
         string displayName = $"Plant Field Crew {phonetic}";
 

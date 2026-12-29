@@ -1604,6 +1604,14 @@ public sealed record DailyFinancialSummary(
     double ImportedMwh = 0.0,
     double GridImportRevenueUsd = 0.0);
 
+public sealed record CrewResignationNotice(
+    string NoticeId,
+    string CrewId,
+    string CrewName,
+    string UnitCode,
+    long Tick,
+    string Message);
+
 public sealed record WorkEmergencyState(
     string SchemaVersion,
     long Tick,
@@ -1625,7 +1633,8 @@ public sealed record WorkEmergencyState(
     SubstationUpgradeProjectRecord? ActiveSubstationUpgrade = null,
     BessConstructionProjectRecord? ActiveBessConstructionProject = null,
     IReadOnlyList<int>? OshaProceduralViolationDays = null,
-    IReadOnlyList<PlantUpgradeProjectRecord>? ActivePlantUpgrades = null)
+    IReadOnlyList<PlantUpgradeProjectRecord>? ActivePlantUpgrades = null,
+    CrewResignationNotice? PendingCrewResignation = null)
 {
     public IReadOnlyList<PartsShipmentRecord> SafePartsShipments => PartsShipments ?? Array.Empty<PartsShipmentRecord>();
     public IReadOnlyList<CraneBookingRecord> SafeCraneBookings => CraneBookings ?? Array.Empty<CraneBookingRecord>();
@@ -1839,6 +1848,85 @@ public sealed record TurbineInternalState(
 }
 
 /// <summary>
+/// INTERNAL_ONLY: Hidden per-crew chronic-overwork burnout state (BL-112).
+/// Never projected into ScadaSnapshot or exposed numerically in UI.
+/// </summary>
+public sealed record CrewBurnoutInternalState(
+    double BurnoutPct = 0.0,
+    bool BurnoutWarningEmitted = false,
+    int LastResignationRollDay = 0)
+{
+    public static readonly CrewBurnoutInternalState Default = new();
+}
+
+/// <summary>
+/// INTERNAL_ONLY: Hidden WORK_FLEET_EMERGENCY internal state persisted in save-game.schema.json.
+/// </summary>
+public sealed record WorkEmergencyInternalState(
+    IReadOnlyDictionary<string, CrewBurnoutInternalState>? CrewBurnout = null)
+{
+    private static readonly IReadOnlyDictionary<string, CrewBurnoutInternalState> EmptyCrewBurnout =
+        new Dictionary<string, CrewBurnoutInternalState>(0, StringComparer.OrdinalIgnoreCase);
+
+    public static readonly WorkEmergencyInternalState Default = new(EmptyCrewBurnout);
+
+    [JsonIgnore]
+    public IReadOnlyDictionary<string, CrewBurnoutInternalState> SafeCrewBurnout => CrewBurnout ?? EmptyCrewBurnout;
+
+    public CrewBurnoutInternalState GetCrewBurnout(string crewId)
+    {
+        if (string.IsNullOrWhiteSpace(crewId) || CrewBurnout is null)
+        {
+            return CrewBurnoutInternalState.Default;
+        }
+
+        if (CrewBurnout.TryGetValue(crewId, out var found))
+        {
+            return found;
+        }
+
+        foreach (var kv in CrewBurnout)
+        {
+            if (string.Equals(kv.Key, crewId, StringComparison.OrdinalIgnoreCase))
+            {
+                return kv.Value;
+            }
+        }
+
+        return CrewBurnoutInternalState.Default;
+    }
+
+    public WorkEmergencyInternalState WithCrewBurnout(string crewId, CrewBurnoutInternalState state)
+    {
+        var next = new Dictionary<string, CrewBurnoutInternalState>(SafeCrewBurnout.Count + 1, StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in SafeCrewBurnout)
+        {
+            next[kv.Key] = kv.Value;
+        }
+        next[crewId] = state;
+        return this with { CrewBurnout = next };
+    }
+
+    public WorkEmergencyInternalState WithoutCrewBurnout(string crewId)
+    {
+        if (CrewBurnout is null || CrewBurnout.Count == 0)
+        {
+            return this;
+        }
+
+        var next = new Dictionary<string, CrewBurnoutInternalState>(SafeCrewBurnout.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in SafeCrewBurnout)
+        {
+            if (!string.Equals(kv.Key, crewId, StringComparison.OrdinalIgnoreCase))
+            {
+                next[kv.Key] = kv.Value;
+            }
+        }
+        return this with { CrewBurnout = next };
+    }
+}
+
+/// <summary>
 /// INTERNAL_ONLY: Compile-time firewalled domain-engine internal state sibling alongside ChaosInternalState.
 /// Persisted in save-game.schema.json and omitted structurally from ScadaSnapshot.
 /// </summary>
@@ -1848,7 +1936,8 @@ public sealed record DomainInternalState(
     string VisibilityClassification = "INTERNAL_ONLY",
     WeatherInternalState? Weather = null,
     PlantBessGridInternalState? PlantBessGrid = null,
-    IReadOnlyDictionary<string, TurbineInternalState>? Turbines = null)
+    IReadOnlyDictionary<string, TurbineInternalState>? Turbines = null,
+    WorkEmergencyInternalState? WorkEmergency = null)
 {
     private static readonly IReadOnlyDictionary<string, TurbineInternalState> EmptyTurbines =
         new Dictionary<string, TurbineInternalState>(0, StringComparer.OrdinalIgnoreCase);
@@ -1859,7 +1948,8 @@ public sealed record DomainInternalState(
         VisibilityClassification: "INTERNAL_ONLY",
         Weather: WeatherInternalState.Default,
         PlantBessGrid: PlantBessGridInternalState.Default,
-        Turbines: EmptyTurbines);
+        Turbines: EmptyTurbines,
+        WorkEmergency: WorkEmergencyInternalState.Default);
 
     [JsonIgnore]
     public WeatherInternalState SafeWeather => Weather ?? WeatherInternalState.Default;
@@ -1869,6 +1959,9 @@ public sealed record DomainInternalState(
 
     [JsonIgnore]
     public IReadOnlyDictionary<string, TurbineInternalState> SafeTurbines => Turbines ?? EmptyTurbines;
+
+    [JsonIgnore]
+    public WorkEmergencyInternalState SafeWorkEmergency => WorkEmergency ?? WorkEmergencyInternalState.Default;
 
     public TurbineInternalState GetTurbine(string turbineId)
     {

@@ -20,10 +20,13 @@ public sealed partial class WorkFleetEmergencyEngine
         double MaintenanceCostScale,
         double CraneMobScale,
         double CraneStandbyScale,
-        double EmergencyEtaScale)
+        double EmergencyEtaScale,
+        double BurnoutBuildupScale = 1.0,
+        double BurnoutRestRecoveryScale = 1.0,
+        double OffshoreIsolationScale = 1.0)
     {
         public static readonly WorkforceUpgradeModifiers Default = new(
-            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
     }
 
     public static WorkforceUpgradeModifiers ComputeWorkforceUpgradeModifiers(
@@ -61,6 +64,30 @@ public sealed partial class WorkFleetEmergencyEngine
         double craneStandby = plant.HasPlantUpgrade("HQ_CFO_OFFICE") ? 0.88 : 1.0;
         double emergEta = plant.HasPlantUpgrade("HQ_SECURITY_CENTER") ? 0.65 : 1.0;
 
+        // BL-112: Workforce upgrades reduce chronic-overwork burnout buildup, boost rest recovery, and mitigate offshore isolation drift.
+        double burnoutBuildup = 1.0;
+        double burnoutRestRecovery = 1.0;
+        double offshoreIsolation = 1.0;
+        if (plant.HasPlantUpgrade("CREW_UTV_FLEET")) burnoutBuildup *= 0.92;
+        if (plant.HasPlantUpgrade("CREW_HYDRAULIC_TORQUE")) burnoutBuildup *= 0.90;
+        if (plant.HasPlantUpgrade("CREW_PPE_REST_TRAILER"))
+        {
+            burnoutBuildup *= 0.88;
+            burnoutRestRecovery *= 1.20;
+        }
+        if (plant.HasPlantUpgrade("BAY_BREAKROOM_BUNKS"))
+        {
+            burnoutBuildup *= 0.85;
+            burnoutRestRecovery *= 1.35;
+            offshoreIsolation *= 0.85;
+        }
+        if (plant.HasPlantUpgrade("BAY_CREW_REC_WELLNESS"))
+        {
+            burnoutBuildup *= 0.72;
+            burnoutRestRecovery *= 1.60;
+            offshoreIsolation *= 0.35;
+        }
+
         return new WorkforceUpgradeModifiers(
             TravelTimeScale: travel,
             InspectionWorkScale: insp,
@@ -73,7 +100,10 @@ public sealed partial class WorkFleetEmergencyEngine
             MaintenanceCostScale: maintCost,
             CraneMobScale: craneMob,
             CraneStandbyScale: craneStandby,
-            EmergencyEtaScale: emergEta);
+            EmergencyEtaScale: emergEta,
+            BurnoutBuildupScale: burnoutBuildup,
+            BurnoutRestRecoveryScale: burnoutRestRecovery,
+            OffshoreIsolationScale: offshoreIsolation);
     }
 
     private void HandleOrderPlantUpgrade(
@@ -525,7 +555,8 @@ public sealed partial class WorkFleetEmergencyEngine
         int stepMinutes,
         long tick,
         bool plantEmergencyActive,
-        List<EventEnvelope> emitted)
+        List<EventEnvelope> emitted,
+        List<string>? commissionedUpgradeIds = null)
     {
         for (int i = activePlantUpgrades.Count - 1; i >= 0; i--)
         {
@@ -556,6 +587,7 @@ public sealed partial class WorkFleetEmergencyEngine
 
             // Completed! Remove from active list, close linked WO, and emit commissioning event.
             activePlantUpgrades.RemoveAt(i);
+            commissionedUpgradeIds?.Add(proj.UpgradeId);
             SyncPlantUpgradeWorkOrder(orders, proj with { TicksRemaining = 0, GateBlockedReason = null }, completed: true, plantEmergencyActive: false);
 
             emitted.Add(new EventEnvelope(
