@@ -37,6 +37,7 @@ public sealed class YawUntwistStagedSequenceTests
         {
             ParkedByOperator = parkedByOperator,
             BreakerClosed = !parkedByOperator,
+            RemoteFleetControl = false,
             OperationalState = parkedByOperator ? TurbineOperationalState.PITCH_TO_FEATHER : TurbineOperationalState.NOMINAL,
             ActivePowerMw = parkedByOperator ? 0.0 : t0.RatedPowerMw * 0.75,
             Telemetry = t0.SafeTelemetry with

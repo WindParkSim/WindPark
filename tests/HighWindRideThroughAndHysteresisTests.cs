@@ -26,6 +26,7 @@ public sealed class HighWindRideThroughAndHysteresisTests
         {
             ModelId = "geared-dfig-3mw", // cutOut=25, reCutIn=20
             RatedPowerMw = 3.0,
+            RemoteFleetControl = false,
             Telemetry = TurbineComponentTelemetry.Default with { PitchReservePct = 98.0 }
         };
         var state = world with { TurbineFleet = world.TurbineFleet with { Turbines = [t0] } };

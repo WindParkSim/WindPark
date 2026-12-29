@@ -396,6 +396,7 @@ public sealed partial class TurbineDetailViewModel
         var ov = unit.SafeEnvironmentalOverrides;
         EnvOverrideCustomEnabled = !ov.InheritFleet;
         CanChangeEnvCustomOverrides = CanChangeEnvOverrides && EnvOverrideCustomEnabled;
+        CanChangeShadowOverrides = (CanChangeEnvOverrides || ShowRemoteLockoutScrim) && EnvOverrideCustomEnabled;
         EnvInheritActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT", _turbineId, ov.InheritFleet);
         EnvCustomActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM", _turbineId, !ov.InheritFleet);
         NightNoiseOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON", _turbineId, ov.NightLowNoiseEnabled);
@@ -491,8 +492,10 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetEnvOverride(bool? inheritFleet = null, bool? nightLowNoise = null, string? shadowOverride = null, string? batOverride = null)
     {
-        if (!CanChangeEnvOverrides) return;
-        if ((!string.IsNullOrWhiteSpace(shadowOverride) || !string.IsNullOrWhiteSpace(batOverride)) && !CanChangeEnvCustomOverrides) return;
+        bool isShadowOnly = inheritFleet is null && nightLowNoise is null && batOverride is null && !string.IsNullOrWhiteSpace(shadowOverride);
+        if (!isShadowOnly && !CanChangeEnvOverrides) return;
+        if (!string.IsNullOrWhiteSpace(shadowOverride) && !CanChangeShadowOverrides) return;
+        if (!string.IsNullOrWhiteSpace(batOverride) && !CanChangeEnvCustomOverrides) return;
         var payload = new Dictionary<string, string>();
         if (inheritFleet.HasValue) payload["inheritFleet"] = inheritFleet.Value ? "true" : "false";
         if (nightLowNoise.HasValue) payload["nightLowNoiseEnabled"] = nightLowNoise.Value ? "true" : "false";

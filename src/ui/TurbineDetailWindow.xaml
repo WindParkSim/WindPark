@@ -119,18 +119,57 @@
                 </Grid.ColumnDefinitions>
 
                 <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-                    <Button x:Name="WP_TDET_ACT_PARK" Content="Spin-Down / Park" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:SPIN_DOWN_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ParkActionState}" Command="{Binding ParkCommand}" ToolTip="{Binding ParkToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,1,6,1" Padding="10,4"
-                            debug:DebugTag.Info="[WP-TDET-ACT-PARK] Command Staged Aerodynamic Pitch-to-Feather Spin-Down &amp; Park" />
-                    <Button x:Name="WP_TDET_ACT_RESTART" Content="Spin-Up / Run" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:SPIN_UP_RUN" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RestartActionState}" Command="{Binding RestartCommand}" ToolTip="{Binding RestartToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,1,6,1" Padding="10,4"
-                            debug:DebugTag.Info="[WP-TDET-ACT-RESTART] Clear Operator Park State &amp; Resume Staged Grid Resync" />
+                    <Grid Margin="0,1,6,1">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="WP_TDET_ACT_PARK" Content="Spin-Down / Park" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:SPIN_DOWN_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ParkActionState}" Command="{Binding ParkCommand}" ToolTip="{Binding ParkToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="10,4"
+                                    debug:DebugTag.Info="[WP-TDET-ACT-PARK] Command Staged Aerodynamic Pitch-to-Feather Spin-Down &amp; Park" />
+                            <Button x:Name="WP_TDET_ACT_RESTART" Content="Spin-Up / Run" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:SPIN_UP_RUN" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RestartActionState}" Command="{Binding RestartCommand}" ToolTip="{Binding RestartToolTip}" ToolTipService.ShowOnDisabled="True" Padding="10,4"
+                                    debug:DebugTag.Info="[WP-TDET-ACT-RESTART] Clear Operator Park State &amp; Resume Staged Grid Resync" />
+                        </StackPanel>
+                        <Border Background="{DynamicResource ScadaRemoteLockoutZebraBrush}"
+                                BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                BorderThickness="1"
+                                Margin="-2,-1"
+                                Visibility="{Binding RemoteLockoutOverlayVisibility}"
+                                ToolTip="{Binding RemoteLockoutToolTip}"
+                                Panel.ZIndex="10">
+                            <Border Background="{DynamicResource ScadaRemoteLockoutStampBgBrush}"
+                                    BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                    BorderThickness="1"
+                                    Padding="6,1"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="REMOTE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaRemoteLockoutStampTextBrush}" />
+                            </Border>
+                        </Border>
+                    </Grid>
                     <Border Width="1" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="2,3,8,3" />
                     <Button x:Name="WP_TDET_LOTO_ON_BTN" Content="LOTO ON" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:LOTO:ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EngageLotoActionState}" Command="{Binding EngageLotoCommand}" ToolTip="{Binding EngageLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,1,6,1" Padding="10,4"
                             debug:DebugTag.Info="[WP-TDET-LOTO-ON-BTN] Engage Lock-Out / Tag-Out (LOTO) Isolation on Parked Turbine" />
                     <Button x:Name="WP_TDET_LOTO_OFF_BTN" Content="LOTO OFF" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:LOTO:OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RemoveLotoActionState}" Command="{Binding RemoveLotoCommand}" ToolTip="{Binding RemoveLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,1,6,1" Padding="10,4"
                             debug:DebugTag.Info="[WP-TDET-LOTO-OFF-BTN] Remove Lock-Out / Tag-Out (LOTO) Isolation From Turbine" />
                     <Border Width="1" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="2,3,8,3" />
-                    <Button x:Name="WP_TDET_ACT_REBOOT_PLC" Content="Reboot PLC" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:REBOOT_PLC" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RebootPlcActionState}" Command="{Binding RebootPlcCommand}" ToolTip="{Binding RebootPlcToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,1,0,1" Padding="10,4"
+                    <Button x:Name="WP_TDET_ACT_REBOOT_PLC" Content="Reboot PLC" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:REBOOT_PLC" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RebootPlcActionState}" Command="{Binding RebootPlcCommand}" ToolTip="{Binding RebootPlcToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,1,6,1" Padding="10,4"
                             debug:DebugTag.Info="[WP-TDET-ACT-REBOOT-PLC] Reboot Local Turbine PLC &amp; Reset Latched Protection Trip" />
+                    <Border Width="1" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="2,3,8,3" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,1,0,1">
+                        <TextBlock Text="REMOTE CONTROL:" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <Button x:Name="WP_TDET_REMOTE_FLEET_BTN" Content="Remote / Fleet" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanSetRemoteControlMode}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:REMOTE_CONTROL:REMOTE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding RemoteFleetActionState}" Command="{Binding SetRemoteControlCommand}" CommandParameter="true" ToolTip="{Binding RemoteControlModeToolTip}" ToolTipService.ShowOnDisabled="True" Padding="9,4" Margin="0,0,4,0"
+                                debug:DebugTag.Info="[WP-TDET-REMOTE-FLEET-BTN] Place Turbine Under Remote / Fleet Automation Control" />
+                        <Button x:Name="WP_TDET_LOCAL_MODE_BTN" Content="Local" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanSetRemoteControlMode}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:REMOTE_CONTROL:LOCAL" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LocalModeActionState}" Command="{Binding SetRemoteControlCommand}" CommandParameter="false" ToolTip="{Binding RemoteControlModeToolTip}" ToolTipService.ShowOnDisabled="True" Padding="9,4" Margin="0,0,8,0"
+                                debug:DebugTag.Info="[WP-TDET-LOCAL-MODE-BTN] Switch Turbine To Local Control (Bumpless Transfer)" />
+                        <Button x:Name="WP_TDET_RUNNING_PROGRAM_BTN"
+                                Style="{StaticResource ScadaChipLinkButtonStyle}"
+                                Content="{Binding RunningProgramButtonText}"
+                                Command="{Binding OpenFleetAutomationCommand}"
+                                Visibility="{Binding RunningProgramLinkVisibility}"
+                                ToolTip="{Binding RunningProgramToolTip}"
+                                FontFamily="Consolas"
+                                FontSize="10.5"
+                                FontWeight="SemiBold"
+                                VerticalAlignment="Center"
+                                debug:DebugTag.Info="[WP-TDET-RUNNING-PROGRAM-BTN] Clickable Running Fleet Program Link Opening Fleet Automation Console" />
+                    </StackPanel>
                 </WrapPanel>
 
                 <Grid Grid.Column="2" VerticalAlignment="Center">
@@ -385,14 +424,32 @@
                             <StackPanel>
                                 <TextBlock x:Name="WP_TDET_POWER_LIMIT_LABEL" Text="FLEXIBLE POWER RATING &amp; POWER BOOST" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" Margin="0,0,0,1" />
                                 <TextBlock Text="{Binding PowerRatingSummaryText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
-                                <WrapPanel>
-                                    <Button x:Name="WP_TDET_ACT_DERATE_50" Content="50% Load-Shed" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate50}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:50" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate50ActionState}" Command="{Binding DerateCommand}" CommandParameter="50" ToolTip="{Binding Derate50ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
-                                    <Button x:Name="WP_TDET_ACT_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate70}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:70" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate70ActionState}" Command="{Binding DerateCommand}" CommandParameter="70" ToolTip="{Binding Derate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
-                                    <Button x:Name="WP_TDET_ACT_DERATE_85" Content="85% Low-Wear" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate85}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:85" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate85ActionState}" Command="{Binding DerateCommand}" CommandParameter="85" ToolTip="{Binding Derate85ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
-                                    <Button x:Name="WP_TDET_ACT_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanFull100}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:100" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate100ActionState}" Command="{Binding DerateCommand}" CommandParameter="100" ToolTip="{Binding Full100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,2" Padding="9,3" />
-                                    <Button x:Name="WP_TDET_ACT_BOOST_105" Content="Boost 105%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost105}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:105" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Boost105ActionState}" Command="{Binding DerateCommand}" CommandParameter="105" ToolTip="{Binding Boost105ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
-                                    <Button x:Name="WP_TDET_ACT_BOOST_110" Content="Max Boost 110%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost110}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:110" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Boost110ActionState}" Command="{Binding DerateCommand}" CommandParameter="110" ToolTip="{Binding Boost110ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,2" Padding="9,3" />
-                                </WrapPanel>
+                                <Grid>
+                                    <WrapPanel>
+                                        <Button x:Name="WP_TDET_ACT_DERATE_50" Content="50% Load-Shed" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate50}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:50" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate50ActionState}" Command="{Binding DerateCommand}" CommandParameter="50" ToolTip="{Binding Derate50ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
+                                        <Button x:Name="WP_TDET_ACT_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate70}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:70" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate70ActionState}" Command="{Binding DerateCommand}" CommandParameter="70" ToolTip="{Binding Derate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
+                                        <Button x:Name="WP_TDET_ACT_DERATE_85" Content="85% Low-Wear" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate85}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:85" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate85ActionState}" Command="{Binding DerateCommand}" CommandParameter="85" ToolTip="{Binding Derate85ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
+                                        <Button x:Name="WP_TDET_ACT_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanFull100}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:100" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Derate100ActionState}" Command="{Binding DerateCommand}" CommandParameter="100" ToolTip="{Binding Full100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,2" Padding="9,3" />
+                                        <Button x:Name="WP_TDET_ACT_BOOST_105" Content="Boost 105%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost105}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:105" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Boost105ActionState}" Command="{Binding DerateCommand}" CommandParameter="105" ToolTip="{Binding Boost105ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,2" Padding="9,3" />
+                                        <Button x:Name="WP_TDET_ACT_BOOST_110" Content="Max Boost 110%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost110}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:DERATE:110" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding Boost110ActionState}" Command="{Binding DerateCommand}" CommandParameter="110" ToolTip="{Binding Boost110ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,2" Padding="9,3" />
+                                    </WrapPanel>
+                                    <Border Background="{DynamicResource ScadaRemoteLockoutZebraBrush}"
+                                            BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                            BorderThickness="1"
+                                            Margin="-2,-2,-2,0"
+                                            Visibility="{Binding RemoteLockoutOverlayVisibility}"
+                                            ToolTip="{Binding RemoteLockoutToolTip}"
+                                            Panel.ZIndex="10">
+                                        <Border Background="{DynamicResource ScadaRemoteLockoutStampBgBrush}"
+                                                BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                BorderThickness="1"
+                                                Padding="7,1"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="REMOTE" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaRemoteLockoutStampTextBrush}" />
+                                        </Border>
+                                    </Border>
+                                </Grid>
                             </StackPanel>
                         </Border>
 
@@ -407,10 +464,28 @@
                                 <StackPanel>
                                     <TextBlock Text="HIGH-WIND RIDE-THROUGH" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" Margin="0,0,0,2" />
                                     <TextBlock x:Name="WP_TDET_HWRT_STATUS" Text="{Binding HighWindStatusText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
-                                    <WrapPanel>
-                                        <Button x:Name="WP_TDET_HWRT_STD_BTN" Content="Standard Cut-Out" Command="{Binding SetHighWindModeCommand}" CommandParameter="STANDARD_CUTOUT" IsEnabled="{Binding CanSetHighWindStd}" ToolTip="{Binding HighWindStdToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:HIGH_WIND:STANDARD_CUTOUT" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding HighWindStdActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,5,0" />
-                                        <Button x:Name="WP_TDET_HWRT_ON_BTN" Content="Ride-Through" Command="{Binding SetHighWindModeCommand}" CommandParameter="HIGH_WIND_RIDE_THROUGH" IsEnabled="{Binding CanSetHighWindHwrt}" ToolTip="{Binding HwrtDisabledToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:HIGH_WIND:HIGH_WIND_RIDE_THROUGH" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding HighWindHwrtActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" />
-                                    </WrapPanel>
+                                    <Grid>
+                                        <WrapPanel>
+                                            <Button x:Name="WP_TDET_HWRT_STD_BTN" Content="Standard Cut-Out" Command="{Binding SetHighWindModeCommand}" CommandParameter="STANDARD_CUTOUT" IsEnabled="{Binding CanSetHighWindStd}" ToolTip="{Binding HighWindStdToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:HIGH_WIND:STANDARD_CUTOUT" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding HighWindStdActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,5,0" />
+                                            <Button x:Name="WP_TDET_HWRT_ON_BTN" Content="Ride-Through" Command="{Binding SetHighWindModeCommand}" CommandParameter="HIGH_WIND_RIDE_THROUGH" IsEnabled="{Binding CanSetHighWindHwrt}" ToolTip="{Binding HwrtDisabledToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:HIGH_WIND:HIGH_WIND_RIDE_THROUGH" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding HighWindHwrtActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" />
+                                        </WrapPanel>
+                                        <Border Background="{DynamicResource ScadaRemoteLockoutZebraBrush}"
+                                                BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                BorderThickness="1"
+                                                Margin="-2"
+                                                Visibility="{Binding RemoteLockoutOverlayVisibility}"
+                                                ToolTip="{Binding RemoteLockoutToolTip}"
+                                                Panel.ZIndex="10">
+                                            <Border Background="{DynamicResource ScadaRemoteLockoutStampBgBrush}"
+                                                    BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                    BorderThickness="1"
+                                                    Padding="7,1"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="REMOTE" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaRemoteLockoutStampTextBrush}" />
+                                            </Border>
+                                        </Border>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -662,8 +737,26 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Pitch Profile" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
-                                        <ComboBox x:Name="WP_TDET_FEATHER_COMBO" Grid.Column="2" ItemsSource="{Binding AvailablePitchAlgorithms}" SelectedItem="{Binding SelectedPitchAlgorithmSpec}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanChangePitchProfile}" ToolTip="{Binding PitchProfileToolTip}" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Center"
-                                                  debug:DebugTag.Info="[WP-TDET-FEATHER-COMBO] Per-Turbine Pitch Feather Algorithm Profile Selector" />
+                                        <Grid Grid.Column="2">
+                                            <ComboBox x:Name="WP_TDET_FEATHER_COMBO" ItemsSource="{Binding AvailablePitchAlgorithms}" SelectedItem="{Binding SelectedPitchAlgorithmSpec}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanChangePitchProfile}" ToolTip="{Binding PitchProfileToolTip}" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Center"
+                                                      debug:DebugTag.Info="[WP-TDET-FEATHER-COMBO] Per-Turbine Pitch Feather Algorithm Profile Selector" />
+                                            <Border Background="{DynamicResource ScadaRemoteLockoutZebraBrush}"
+                                                    BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                    BorderThickness="1"
+                                                    Margin="-1"
+                                                    Visibility="{Binding RemoteLockoutOverlayVisibility}"
+                                                    ToolTip="{Binding RemoteLockoutToolTip}"
+                                                    Panel.ZIndex="10">
+                                                <Border Background="{DynamicResource ScadaRemoteLockoutStampBgBrush}"
+                                                        BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                        BorderThickness="1"
+                                                        Padding="7,1"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="REMOTE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaRemoteLockoutStampTextBrush}" />
+                                                </Border>
+                                            </Border>
+                                        </Grid>
                                     </Grid>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -692,10 +785,28 @@
                                                     <Border Padding="0,2"><Grid><TextBlock Text="Actuator Mode" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><TextBlock Text="{Binding PositionActuatorModeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" /></Grid></Border>
                                                 </StackPanel>
                                             </Border>
-                                            <WrapPanel Margin="0,0,0,4">
-                                                <Button x:Name="WP_TDET_AUTO_PITCH_BTN" Content="Auto Pitch" Command="{Binding SetManualFeatherCommand}" CommandParameter="false" IsEnabled="{Binding CanToggleManualFeather}" ToolTip="{Binding ManualFeatherToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_MODE:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPitchActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,4,2" debug:DebugTag.Info="[WP-TDET-AUTO-PITCH-BTN] Restore Automatic Blade Pitch Control" />
-                                                <Button x:Name="WP_TDET_MAN_FEATHER_BTN" Content="Manual Feather (88°)" Command="{Binding SetManualFeatherCommand}" CommandParameter="true" IsEnabled="{Binding CanToggleManualFeather}" ToolTip="{Binding ManualFeatherToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_MODE:MANUAL_FEATHER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ManualFeatherActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,0,2" debug:DebugTag.Info="[WP-TDET-MAN-FEATHER-BTN] Command Manual 88° Blade Feather Override" />
-                                            </WrapPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <WrapPanel>
+                                                    <Button x:Name="WP_TDET_AUTO_PITCH_BTN" Content="Auto Pitch" Command="{Binding SetManualFeatherCommand}" CommandParameter="false" IsEnabled="{Binding CanToggleManualFeather}" ToolTip="{Binding ManualFeatherToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_MODE:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPitchActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,4,2" debug:DebugTag.Info="[WP-TDET-AUTO-PITCH-BTN] Restore Automatic Blade Pitch Control" />
+                                                    <Button x:Name="WP_TDET_MAN_FEATHER_BTN" Content="Manual Feather (88°)" Command="{Binding SetManualFeatherCommand}" CommandParameter="true" IsEnabled="{Binding CanToggleManualFeather}" ToolTip="{Binding ManualFeatherToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_MODE:MANUAL_FEATHER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ManualFeatherActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" Margin="0,0,0,2" debug:DebugTag.Info="[WP-TDET-MAN-FEATHER-BTN] Command Manual 88° Blade Feather Override" />
+                                                </WrapPanel>
+                                                <Border Background="{DynamicResource ScadaRemoteLockoutZebraBrush}"
+                                                        BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                        BorderThickness="1"
+                                                        Margin="-2,-2,-2,0"
+                                                        Visibility="{Binding RemoteLockoutOverlayVisibility}"
+                                                        ToolTip="{Binding RemoteLockoutToolTip}"
+                                                        Panel.ZIndex="10">
+                                                    <Border Background="{DynamicResource ScadaRemoteLockoutStampBgBrush}"
+                                                            BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                            BorderThickness="1"
+                                                            Padding="6,1"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center">
+                                                        <TextBlock Text="REMOTE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaRemoteLockoutStampTextBrush}" />
+                                                    </Border>
+                                                </Border>
+                                            </Grid>
                                             <WrapPanel>
                                                 <Button x:Name="WP_TDET_PITCH_EXERCISE_BTN" Content="Full-Stroke Exercise" Command="{Binding RunPitchExerciseCommand}" IsEnabled="{Binding CanRunPitchExercise}" ToolTip="{Binding PitchExerciseToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:PITCH_EXERCISE" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding PitchExerciseActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="7,3" debug:DebugTag.Info="[WP-TDET-PITCH-EXERCISE-BTN] Run 3-Tick Full-Stroke Blade Pitch Exercise (88°→44°→0°→88°)" />
                                             </WrapPanel>
@@ -789,14 +900,36 @@
                                 <TextBlock Text="ACOUSTIC &amp; ENVIRONMENTAL COMPLIANCE" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" Margin="0,0,0,2" />
                                 <TextBlock x:Name="WP_TDET_ENV_OVERRIDES_STATUS" Text="{Binding EnvOverrideStatusText}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                                 <WrapPanel>
-                                    <Button x:Name="WP_TDET_ENV_INHERIT_BTN" Content="Inherit Fleet" Command="{Binding SetEnvInheritCommand}" CommandParameter="true" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EnvInheritActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,2" />
-                                    <Button x:Name="WP_TDET_ENV_CUSTOM_BTN" Content="Unit Override" Command="{Binding SetEnvInheritCommand}" CommandParameter="false" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EnvCustomActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,10,2" />
-                                    <Button x:Name="WP_TDET_NOISE_ON_BTN" Content="Night Low-Noise On" Command="{Binding SetNightLowNoiseCommand}" CommandParameter="true" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding NightNoiseOnActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,2" />
-                                    <Button x:Name="WP_TDET_NOISE_OFF_BTN" Content="Off" Command="{Binding SetNightLowNoiseCommand}" CommandParameter="false" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding NightNoiseOffActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,10,2" />
-                                    <Button x:Name="WP_TDET_SHAD_ON_BTN" Content="Shadow Curtail" Command="{Binding SetShadowOverrideCommand}" CommandParameter="FORCE_ON" IsEnabled="{Binding CanChangeEnvCustomOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ShadowOnActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,2" />
-                                    <Button x:Name="WP_TDET_SHAD_OFF_BTN" Content="Ignore" Command="{Binding SetShadowOverrideCommand}" CommandParameter="FORCE_OFF" IsEnabled="{Binding CanChangeEnvCustomOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ShadowOffActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,10,2" />
-                                    <Button x:Name="WP_TDET_BAT_ON_BTN" Content="Bat Curtail" Command="{Binding SetBatOverrideCommand}" CommandParameter="FORCE_ON" IsEnabled="{Binding CanChangeEnvCustomOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BatOnActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,2" />
-                                    <Button x:Name="WP_TDET_BAT_OFF_BTN" Content="Ignore" Command="{Binding SetBatOverrideCommand}" CommandParameter="FORCE_OFF" IsEnabled="{Binding CanChangeEnvCustomOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BatOffActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,0,2" />
+                                    <Grid Margin="0,0,10,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="WP_TDET_ENV_INHERIT_BTN" Content="Inherit Fleet" Command="{Binding SetEnvInheritCommand}" CommandParameter="true" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EnvInheritActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_TDET_ENV_CUSTOM_BTN" Content="Unit Override" Command="{Binding SetEnvInheritCommand}" CommandParameter="false" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EnvCustomActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,10,0" />
+                                            <Button x:Name="WP_TDET_NOISE_ON_BTN" Content="Night Low-Noise On" Command="{Binding SetNightLowNoiseCommand}" CommandParameter="true" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding NightNoiseOnActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_TDET_NOISE_OFF_BTN" Content="Off" Command="{Binding SetNightLowNoiseCommand}" CommandParameter="false" IsEnabled="{Binding CanChangeEnvOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding NightNoiseOffActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,10,0" />
+                                            <Button x:Name="WP_TDET_BAT_ON_BTN" Content="Bat Curtail" Command="{Binding SetBatOverrideCommand}" CommandParameter="FORCE_ON" IsEnabled="{Binding CanChangeEnvCustomOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BatOnActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,0" />
+                                            <Button x:Name="WP_TDET_BAT_OFF_BTN" Content="Ignore" Command="{Binding SetBatOverrideCommand}" CommandParameter="FORCE_OFF" IsEnabled="{Binding CanChangeEnvCustomOverrides}" ToolTip="{Binding EnvOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BatOffActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" />
+                                        </StackPanel>
+                                        <Border Background="{DynamicResource ScadaRemoteLockoutZebraBrush}"
+                                                BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                BorderThickness="1"
+                                                Margin="-2,-1"
+                                                Visibility="{Binding RemoteLockoutOverlayVisibility}"
+                                                ToolTip="{Binding RemoteLockoutToolTip}"
+                                                Panel.ZIndex="10">
+                                            <Border Background="{DynamicResource ScadaRemoteLockoutStampBgBrush}"
+                                                    BorderBrush="{DynamicResource ScadaRemoteLockoutBorderBrush}"
+                                                    BorderThickness="1"
+                                                    Padding="7,1"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="REMOTE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaRemoteLockoutStampTextBrush}" />
+                                            </Border>
+                                        </Border>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <Button x:Name="WP_TDET_SHAD_ON_BTN" Content="Shadow Curtail" Command="{Binding SetShadowOverrideCommand}" CommandParameter="FORCE_ON" IsEnabled="{Binding CanChangeShadowOverrides}" ToolTip="{Binding ShadowOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ShadowOnActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" Margin="0,0,4,0" />
+                                        <Button x:Name="WP_TDET_SHAD_OFF_BTN" Content="Ignore" Command="{Binding SetShadowOverrideCommand}" CommandParameter="FORCE_OFF" IsEnabled="{Binding CanChangeShadowOverrides}" ToolTip="{Binding ShadowOverridesToolTip}" ToolTipService.ShowOnDisabled="True" theme:ActionButton.Tag="ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ShadowOffActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="8,3" />
+                                    </StackPanel>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

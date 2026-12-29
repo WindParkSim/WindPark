@@ -58,6 +58,7 @@ public sealed class YawSlewAndGeometryTests
             OperationalState = opState,
             BreakerClosed = breakerClosed,
             LockoutReasons = lockouts,
+            RemoteFleetControl = false,
             WakeSteeringOffsetDeg = wakeSteeringOffsetDeg,
             ActivePowerMw = breakerClosed ? model.RatedPowerMw * 0.65 : 0.0,
             YawBackupBatterySocPct = yawBackupBatterySocPct,

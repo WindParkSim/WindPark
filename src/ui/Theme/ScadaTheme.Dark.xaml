@@ -153,4 +153,25 @@
     <SolidColorBrush x:Key="ScadaChipLinkHoverBgBrush" Color="#1B354B" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverBorderBrush" Color="#58A4D6" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverTextBrush" Color="#D5DCE3" />
+
+    <!-- BL-161 Diagonal Zebra Blue REMOTE Lockout Overlay (Graphite Dark) -->
+    <SolidColorBrush x:Key="ScadaRemoteLockoutBorderBrush" Color="#58A4D6" />
+    <SolidColorBrush x:Key="ScadaRemoteLockoutStampBgBrush" Color="#122638" />
+    <SolidColorBrush x:Key="ScadaRemoteLockoutStampTextBrush" Color="#EFF6FC" />
+    <DrawingBrush x:Key="ScadaRemoteLockoutZebraBrush" TileMode="Tile" Viewport="0,0,12,12" ViewportUnits="Absolute" Viewbox="0,0,12,12" ViewboxUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#B8224868">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,12,12" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#B8102436">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M -6,6 L 6,-6 L 12,-6 L -6,12 Z M 0,12 L 12,0 L 18,0 L 6,12 Z M 6,18 L 18,6 L 18,12 L 12,18 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
 </ResourceDictionary>

@@ -1,0 +1,287 @@
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.Core.Rng;
+using WindPark.Engines.TurbineSubsystems;
+using WindPark.Persistence;
+using Xunit;
+
+namespace WindPark.Tests.Integration;
+
+/// <summary>
+/// Deterministic BL-161 integration tests for simplified fleet-wide automation:
+/// Texas starter baselines, fixed priority preemption (Wind -> Schedule -> Default),
+/// -2.0 m/s deadband + 10 min release dwell, capability clamping, bumpless Local transfer,
+/// safety auto-revert on LOTO/E-Stop, returnAllEligible, and save/load round-trip.
+/// </summary>
+public sealed class FleetAutomationTests
+{
+    private static (SimulationWorldState World, LoadedMapBundle Bundle, TurbineSubsystemsEngine Engine) LoadMapSetup(
+        string mapId,
+        double windMps = 10.0,
+        int minuteOfDay = 360)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: windMps);
+        world = world with
+        {
+            WeatherSite = world.WeatherSite with
+            {
+                FreeStreamWindSpeedMps = windMps,
+                MinuteOfDay = minuteOfDay,
+                TurbineWindSamples = world.TurbineFleet.Turbines.ToDictionary(
+                    t => t.TurbineId,
+                    _ => new TurbineWindSample(windMps, 0.0, 0.08, 0.0),
+                    StringComparer.OrdinalIgnoreCase)
+            }
+        };
+        var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
+        return (world, bundle, engine);
+    }
+
+    private static async Task<(SimulationWorldState World, IReadOnlyList<EventEnvelope> Events)> StepAsync(
+        TurbineSubsystemsEngine engine,
+        SimulationWorldState world,
+        long tick,
+        int stepMinutes = 1,
+        IReadOnlyList<CommandEnvelope>? commands = null,
+        double? windMps = null,
+        int? minuteOfDay = null)
+    {
+        var w = world.WeatherSite;
+        double effWind = windMps ?? w.FreeStreamWindSpeedMps;
+        var nextWeather = w with
+        {
+            FreeStreamWindSpeedMps = effWind,
+            MinuteOfDay = minuteOfDay ?? w.MinuteOfDay,
+            TurbineWindSamples = world.TurbineFleet.Turbines.ToDictionary(
+                t => t.TurbineId,
+                _ => new TurbineWindSample(effWind, 0.0, 0.08, 0.0),
+                StringComparer.OrdinalIgnoreCase)
+        };
+        var inputWorld = world with { Tick = tick, WeatherSite = nextWeather };
+        var output = await engine.ExecuteTickAsync(
+            new EngineTickInput(
+                Tick: tick,
+                SimulatedMinutesPerTick: stepMinutes,
+                ReadOnlyWorld: inputWorld,
+                Commands: commands ?? Array.Empty<CommandEnvelope>(),
+                IncomingEvents: Array.Empty<EventEnvelope>(),
+                Rng: new DeterministicRng(161001UL, "engine-turbine-subsystems", tick)),
+            CancellationToken.None);
+        var patched = output.StatePatch is not null ? output.StatePatch(inputWorld) : inputWorld;
+        return (patched, output.EmittedEvents);
+    }
+
+    [Fact]
+    public void MapPresets_TexasStarterHasPreconfiguredBaselines_WhileOtherMapsStartLocalAndDisabled()
+    {
+        var (txWorld, _, _) = LoadMapSetup("texas-high-plains");
+        var txAuto = txWorld.TurbineFleet.SafeFleetAutomation;
+        Assert.Equal(6, txWorld.TurbineFleet.Turbines.Count);
+        Assert.All(txWorld.TurbineFleet.Turbines, t => Assert.True(t.RemoteFleetControl));
+        Assert.True(txAuto.Wind.Enabled);
+        Assert.Equal(22.0, txAuto.Wind.ThresholdMps);
+        Assert.True(txAuto.Schedule.Enabled);
+        Assert.Equal(22 * 60, txAuto.Schedule.StartMinuteOfDay);
+        Assert.Equal(6 * 60, txAuto.Schedule.EndMinuteOfDay);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, txAuto.Schedule.AcousticMode);
+        Assert.Equal(85, txAuto.Schedule.PowerLimitPct);
+        Assert.True(txAuto.Schedule.BatSmartCurtailment);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, txAuto.ActiveProgram);
+        Assert.NotEmpty(txAuto.History);
+
+        var (otherWorld, _, _) = LoadMapSetup("colorado-front-range");
+        var otherAuto = otherWorld.TurbineFleet.SafeFleetAutomation;
+        Assert.All(otherWorld.TurbineFleet.Turbines, t => Assert.False(t.RemoteFleetControl));
+        Assert.False(otherAuto.Wind.Enabled);
+        Assert.False(otherAuto.Schedule.Enabled);
+    }
+
+    [Fact]
+    public async Task PriorityAndHysteresis_ScheduleActivatesOvernight_WindPreempts_AndHoldsForDeadbandAndDwell()
+    {
+        var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 23 * 60);
+
+        // Overnight 23:00 with calm wind -> Schedule activates (85%, Low-Noise, Bat Auto Smart)
+        (world, _) = await StepAsync(engine, world, tick: 1, stepMinutes: 1, windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        var u0Sched = world.TurbineFleet.Turbines[0];
+        Assert.Equal(85.0, u0Sched.DerateCapPct);
+        Assert.True(u0Sched.SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        Assert.Equal(ComplianceOverrideSetting.FORCE_ON, u0Sched.SafeEnvironmentalOverrides.BatCurtailmentOverride);
+
+        // Wind hits 22.5 m/s -> Wind preempts Schedule immediately!
+        (world, _) = await StepAsync(engine, world, tick: 2, stepMinutes: 1, windMps: 22.5, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.WIND, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+
+        // Wind drops to 20.5 m/s (above 22.0 - 2.0 = 20.0 m/s release deadband) -> stays in Wind and resets dwell!
+        (world, _) = await StepAsync(engine, world, tick: 3, stepMinutes: 5, windMps: 20.5, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.WIND, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(FleetAutomationState.WindReleaseDwellMin, world.TurbineFleet.SafeFleetAutomation.WindDwellRemainingMin);
+
+        // Wind drops to 19.0 m/s (below 20.0 m/s) for 6 min -> dwell counts down, still holds Wind!
+        (world, _) = await StepAsync(engine, world, tick: 4, stepMinutes: 6, windMps: 19.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.WIND, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(4, world.TurbineFleet.SafeFleetAutomation.WindDwellRemainingMin);
+
+        // Another 4 min at 19.0 m/s -> dwell expires, drops cleanly back to Schedule (still overnight)!
+        (world, _) = await StepAsync(engine, world, tick: 5, stepMinutes: 4, windMps: 19.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(85.0, world.TurbineFleet.Turbines[0].DerateCapPct);
+    }
+
+    [Fact]
+    public async Task CapabilityClamping_DuringWind_HwrtUnitEngagesRideThrough_WhileStandardUnitLoadSheds70()
+    {
+        var (world, bundle, engine) = LoadMapSetup("texas-high-plains", windMps: 22.5, minuteOfDay: 12 * 60);
+
+        (world, _) = await StepAsync(engine, world, tick: 1, stepMinutes: 1, windMps: 22.5, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAutomationProgramId.WIND, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+
+        foreach (var t in world.TurbineFleet.Turbines)
+        {
+            var caps = bundle.TurbineModels[t.ModelId].EffectiveCapabilities.WithInstalledRetrofits(t.InstalledRetrofits);
+            if (caps.HighWindRideThroughSupported)
+            {
+                Assert.Equal(HighWindOperationMode.HIGH_WIND_RIDE_THROUGH, t.HighWindOperationMode);
+                Assert.Equal(85.0, t.DerateCapPct);
+            }
+            else
+            {
+                Assert.Equal(HighWindOperationMode.STANDARD_CUTOUT, t.HighWindOperationMode);
+                Assert.Equal(70.0, t.DerateCapPct);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task BumplessLocalTransfer_PreservesActiveSetpoints_AndIgnoresSubsequentProgramChanges()
+    {
+        var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 23 * 60);
+
+        // Engage Schedule (85%, Low-Noise)
+        (world, _) = await StepAsync(engine, world, tick: 1, stepMinutes: 1, windMps: 10.0, minuteOfDay: 23 * 60);
+        var before = world.TurbineFleet.Turbines[0];
+        Assert.Equal(85.0, before.DerateCapPct);
+        Assert.True(before.SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+
+        // Switch TUR-001 to Local -> must preserve 85% and Low-Noise without parking!
+        var toLocalCmd = new CommandEnvelope(
+            CommandId: "cmd-local-1",
+            IssuedAtTick: 1,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: before.TurbineId,
+            CommandType: CommandType.SET_TURBINE_REMOTE_CONTROL,
+            Payload: new Dictionary<string, string> { ["enabled"] = "false" });
+        (world, _) = await StepAsync(engine, world, tick: 2, commands: [toLocalCmd], windMps: 10.0, minuteOfDay: 23 * 60);
+
+        var localUnit = world.TurbineFleet.Turbines[0];
+        Assert.False(localUnit.RemoteFleetControl);
+        Assert.Equal(85.0, localUnit.DerateCapPct);
+        Assert.True(localUnit.SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        Assert.False(localUnit.ParkedByOperator);
+
+        // Move to daytime (Default 100%, Standard) -> TUR-002 updates to 100%, Local TUR-001 keeps 85% & Low-Noise!
+        (world, _) = await StepAsync(engine, world, tick: 3, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(85.0, world.TurbineFleet.Turbines[0].DerateCapPct);
+        Assert.True(world.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        Assert.Equal(100.0, world.TurbineFleet.Turbines[1].DerateCapPct);
+        Assert.False(world.TurbineFleet.Turbines[1].SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+    }
+
+    [Fact]
+    public async Task SafetyAutoRevert_OnLotoAndEStop_AndReturnAllEligibleSkipsBlockedUnits()
+    {
+        var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 12 * 60);
+        var turbines = world.TurbineFleet.Turbines.ToList();
+        // Pre-park TUR-001 so LOTO ON engages cleanly.
+        turbines[0] = turbines[0] with { ParkedByOperator = true, BreakerClosed = false, OperationalState = TurbineOperationalState.PITCH_TO_FEATHER, RemoteFleetControl = true };
+        // Put TUR-003 into Local (eligible) and TUR-004 into comms loss (blocked).
+        turbines[2] = turbines[2] with { RemoteFleetControl = false };
+        turbines[3] = turbines[3] with { RemoteFleetControl = false, PlcHeartbeatOk = false };
+        world = world with { TurbineFleet = world.TurbineFleet with { Turbines = turbines } };
+
+        var safetyCmds = new CommandEnvelope[]
+        {
+            new("loto-1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, turbines[0].TurbineId, CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()),
+            new("estop-2", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, turbines[1].TurbineId, CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>())
+        };
+        (world, _) = await StepAsync(engine, world, tick: 1, commands: safetyCmds);
+
+        Assert.True(world.TurbineFleet.Turbines[0].LotoLocked);
+        Assert.False(world.TurbineFleet.Turbines[0].RemoteFleetControl);
+        Assert.True(world.TurbineFleet.Turbines[1].EmergencyStopLockout);
+        Assert.False(world.TurbineFleet.Turbines[1].RemoteFleetControl);
+        Assert.Contains(world.TurbineFleet.SafeFleetAutomation.History, h => h.Category == FleetAutomationHistoryCategory.UNITS && h.Target == turbines[0].TurbineId && h.Details.Contains("LOTO", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(world.TurbineFleet.SafeFleetAutomation.History, h => h.Category == FleetAutomationHistoryCategory.UNITS && h.Target == turbines[1].TurbineId && h.Details.Contains("E-Stop", StringComparison.OrdinalIgnoreCase));
+
+        // Return Eligible to Remote must return TUR-003 ONLY (skipping LOTO TUR-001, E-Stop TUR-002, and Comms-Loss TUR-004)!
+        var returnCmd = new CommandEnvelope(
+            "ret-all",
+            1,
+            CommandIssuer.PLAYER_OPERATOR,
+            EngineId.TURBINE_SUBSYSTEMS,
+            null,
+            CommandType.SET_TURBINE_REMOTE_CONTROL,
+            new Dictionary<string, string> { ["returnAllEligible"] = "true" });
+        (world, _) = await StepAsync(engine, world, tick: 2, commands: [returnCmd]);
+
+        Assert.False(world.TurbineFleet.Turbines[0].RemoteFleetControl);
+        Assert.False(world.TurbineFleet.Turbines[1].RemoteFleetControl);
+        Assert.True(world.TurbineFleet.Turbines[2].RemoteFleetControl);
+        Assert.False(world.TurbineFleet.Turbines[3].RemoteFleetControl);
+    }
+
+    [Fact]
+    public void SaveGameSerializer_RoundTripsFleetAutomationStateAndUnitRemoteFlags()
+    {
+        var (world, bundle, _) = LoadMapSetup("texas-high-plains", windMps: 23.0, minuteOfDay: 22 * 60 + 30);
+        var updatedAuto = world.TurbineFleet.SafeFleetAutomation with
+        {
+            ActiveProgram = FleetAutomationProgramId.WIND,
+            WindProgramLatched = true,
+            WindDwellRemainingMin = 7,
+            Wind = world.TurbineFleet.SafeFleetAutomation.Wind with { ThresholdMps = 21.5 }
+        };
+        var turbines = world.TurbineFleet.Turbines.ToList();
+        turbines[1] = turbines[1] with { RemoteFleetControl = false };
+        world = world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = turbines,
+                FleetAutomation = updatedAuto
+            }
+        };
+
+        var doc = new SaveGameDocument(
+            SchemaVersion: "0.4.0",
+            SaveId: "bl161-rt",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-12-29T00:00:00Z",
+            MasterSeed: 161UL,
+            CurrentTick: 12,
+            State: world,
+            HistorianSummary: new SaveHistorianSummary(100, 0));
+
+        string json = SaveGameSerializer.Serialize(doc);
+        var restored = SaveGameSerializer.Deserialize(json);
+
+        var rAuto = restored.State.TurbineFleet.SafeFleetAutomation;
+        Assert.Equal(FleetAutomationProgramId.WIND, rAuto.ActiveProgram);
+        Assert.True(rAuto.WindProgramLatched);
+        Assert.Equal(7, rAuto.WindDwellRemainingMin);
+        Assert.Equal(21.5, rAuto.Wind.ThresholdMps);
+        Assert.Equal(22 * 60, rAuto.Schedule.StartMinuteOfDay);
+        Assert.True(restored.State.TurbineFleet.Turbines[0].RemoteFleetControl);
+        Assert.False(restored.State.TurbineFleet.Turbines[1].RemoteFleetControl);
+        Assert.NotEmpty(rAuto.History);
+    }
+}

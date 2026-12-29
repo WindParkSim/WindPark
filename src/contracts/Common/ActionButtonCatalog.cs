@@ -275,6 +275,21 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 $"{scope}:ENV_OVERRIDE"),
 
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => new(
+                $"ACTION_BTN:FLEET:AUTO_{SanitizeToken(GetParam("program", "action"), "UPDATE")}",
+                ActionButtonKind.STATEFUL,
+                $"PLANT:FLEET_AUTO:{SanitizeToken(GetParam("program", "field"), "PROGRAMS")}"),
+
+            CommandType.SET_TURBINE_REMOTE_CONTROL => string.Equals(GetParam("returnAllEligible"), "true", StringComparison.OrdinalIgnoreCase)
+                ? new(
+                    "ACTION_BTN:FLEET:REMOTE_RETURN_ALL",
+                    ActionButtonKind.ONE_SHOT,
+                    "PLANT:FLEET_REMOTE_RETURN")
+                : new(
+                    $"ACTION_BTN:TURBINE:REMOTE_CONTROL:{(string.Equals(GetParam("enabled"), "true", StringComparison.OrdinalIgnoreCase) ? "REMOTE" : "LOCAL")}",
+                    ActionButtonKind.STATEFUL,
+                    $"{scope}:REMOTE_CONTROL"),
+
             // ---- Turbine One-Shot Actions ----
             CommandType.REBOOT_TURBINE_CONTROLLER => new(
                 "ACTION_BTN:TURBINE:REBOOT_PLC",

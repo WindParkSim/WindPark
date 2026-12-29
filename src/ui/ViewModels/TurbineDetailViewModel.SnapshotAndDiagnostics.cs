@@ -150,6 +150,10 @@ public sealed partial class TurbineDetailViewModel
         _lastEval = eval;
         bool isLoto = eval.IsLotoLocked;
         bool isLotoTransitioning = pendingLotoLocked.HasValue && pendingLotoLocked.Value != isLoto;
+        bool isUnitNonCommandable = IsUnitNonCommandableForRemote(unit) || eval.IsUnderConstruction || snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        UpdateFleetAutomationState(unit, snapshot.TurbineFleet.SafeFleetAutomation, isUnitNonCommandable);
+        bool progRemoteLocked = ShowRemoteLockoutScrim;
+        string progRemoteTip = RemoteLockoutToolTip;
 
         string displaySuffix = string.IsNullOrWhiteSpace(shownCustomName) ? modelDisplayName : shownCustomName!;
         WindowTitle = $"WindPark SCADA - Turbine {unit.TurbineId} ({displaySuffix}) Detail Console";
@@ -325,10 +329,11 @@ public sealed partial class TurbineDetailViewModel
 
 
         // Unified BL-145 subsystem control eligibility & disabled tooltips
-        CanChangePitchProfile = eval.CanChangePitchProfile;
-        PitchProfileToolTip = eval.CanChangePitchProfile
-            ? "Select blade pitch and feathering profile for this turbine."
-            : eval.PitchProfileDisabledReason;
+        CanChangePitchProfile = eval.CanChangePitchProfile && !progRemoteLocked;
+        PitchProfileToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanChangePitchProfile
+                ? "Select blade pitch and feathering profile for this turbine."
+                : eval.PitchProfileDisabledReason);
         CanChangeYawOffset = eval.CanChangeYawOffset;
         YawOffsetToolTip = eval.CanChangeYawOffset
             ? "Adjust nacelle yaw wake-steering offset relative to wind direction (-15 to +15 degrees)."
@@ -337,16 +342,18 @@ public sealed partial class TurbineDetailViewModel
         YawUntwistToolTip = eval.CanYawUntwist
             ? "Run proactive down-tower cable untwist cycle."
             : eval.YawUntwistDisabledReason;
-        CanSetHighWindStd = eval.CanChangeHighWindMode;
-        CanSetHighWindHwrt = eval.CanChangeHighWindMode && modelCaps.HighWindRideThroughSupported;
-        HighWindStdToolTip = eval.CanChangeHighWindMode
-            ? $"Cut out at nominal high-wind threshold ({cutOutDisplay:F0} m/s)."
-            : eval.HighWindModeDisabledReason;
-        HwrtDisabledToolTip = !eval.CanChangeHighWindMode
-            ? eval.HighWindModeDisabledReason
-            : (modelCaps.HighWindRideThroughSupported
-                ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
-                : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s).");
+        CanSetHighWindStd = eval.CanChangeHighWindMode && !progRemoteLocked;
+        CanSetHighWindHwrt = eval.CanChangeHighWindMode && !progRemoteLocked && modelCaps.HighWindRideThroughSupported;
+        HighWindStdToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanChangeHighWindMode
+                ? $"Cut out at nominal high-wind threshold ({cutOutDisplay:F0} m/s)."
+                : eval.HighWindModeDisabledReason);
+        HwrtDisabledToolTip = progRemoteLocked ? progRemoteTip
+            : (!eval.CanChangeHighWindMode
+                ? eval.HighWindModeDisabledReason
+                : (modelCaps.HighWindRideThroughSupported
+                    ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
+                    : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s)."));
         string latchTxt = unit.HighWindCutOutLatched ? $"  •  HYSTERESIS LATCHED (awaits <= {reCutDisplay:F0} m/s)" : string.Empty;
         string activeHwrtTxt = unit.HwrtActive ? "  •  HWRT TAPERING ACTIVE" : string.Empty;
         HighWindStatusText = $"Mode: {(hwrtModeSelected ? $"Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s)" : $"Standard Cut-Out ({cutOutDisplay:F0} m/s)")}  •  Re-Cut-In: {reCutDisplay:F0} m/s{activeHwrtTxt}{latchTxt}";
@@ -392,10 +399,17 @@ public sealed partial class TurbineDetailViewModel
         BladeHeaterControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : BladeHeaterHardwareNote;
         IntakeDamperControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
         ActiveChillerControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
-        CanChangeEnvOverrides = eval.CanChangeEnvOverrides;
-        CanChangeEnvCustomOverrides = eval.CanChangeEnvOverrides && !unit.SafeEnvironmentalOverrides.InheritFleet;
-        EnvOverridesToolTip = eval.CanChangeEnvOverrides
-            ? "Update per-unit environmental and acoustic compliance overrides."
+        CanChangeEnvOverrides = eval.CanChangeEnvOverrides && !progRemoteLocked;
+        CanChangeEnvCustomOverrides = eval.CanChangeEnvOverrides && !progRemoteLocked && !unit.SafeEnvironmentalOverrides.InheritFleet;
+        CanChangeShadowOverrides = eval.CanChangeEnvOverrides && !unit.SafeEnvironmentalOverrides.InheritFleet;
+        EnvOverridesToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanChangeEnvOverrides
+                ? "Update per-unit environmental and acoustic compliance overrides."
+                : eval.EnvOverridesDisabledReason);
+        ShadowOverridesToolTip = eval.CanChangeEnvOverrides
+            ? (unit.SafeEnvironmentalOverrides.InheritFleet
+                ? "Switch off Inherit Fleet to configure per-unit shadow flicker override."
+                : "Update per-unit shadow flicker compliance override.")
             : eval.EnvOverridesDisabledReason;
         bool statcomActiveNow = unit.ActivePowerMw <= 0.01 && Math.Abs(unit.ReactivePowerMvar) >= 0.05;
         string poiVStr = $"POI {snapshot.PlantBessGrid.PoiVoltagePu:F3} p.u. (Req {snapshot.PlantBessGrid.PoiReactiveTargetMvar:+0.0;-0.0;0.0} MVAr)";
@@ -449,50 +463,58 @@ public sealed partial class TurbineDetailViewModel
             && !unit.ThermalDerateActive
             && tel.GearboxOilLevelPct > TurbineSensorDescriptors.OilLevelWarningPct
             && tel.GearboxVibrationMmS < TurbineSensorDescriptors.DrivetrainVibWarningMmS;
-        CanDerate50 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 50.0;
-        CanDerate70 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 70.0;
-        CanDerate85 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 85.0;
-        CanFull100 = eval.CanSelectDerateChoice;
-        CanBoost105 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMaxBoostPct >= 105.0 && boostHealthOk;
-        CanBoost110 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMaxBoostPct >= 110.0 && boostHealthOk;
+        CanDerate50 = !progRemoteLocked && eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 50.0;
+        CanDerate70 = !progRemoteLocked && eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 70.0;
+        CanDerate85 = !progRemoteLocked && eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 85.0;
+        CanFull100 = !progRemoteLocked && eval.CanSelectDerateChoice;
+        CanBoost105 = !progRemoteLocked && eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMaxBoostPct >= 105.0 && boostHealthOk;
+        CanBoost110 = !progRemoteLocked && eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMaxBoostPct >= 110.0 && boostHealthOk;
 
-        Derate50ToolTip = !eval.CanSelectDerateChoice ? eval.Derate70DisabledReason
-            : (modelCaps.FlexibleRatingMinPct > 50.0 ? $"Unsupported on {modelDisplayName} (min flexible rating: {modelCaps.FlexibleRatingMinPct:F0}%)." : $"Load-shed {unit.TurbineId} to 50% ({unit.RatedPowerMw * 0.50:F2} MW) for minimum wear.");
-        Derate85ToolTip = !eval.CanSelectDerateChoice ? eval.Derate70DisabledReason
-            : $"Load-optimise {unit.TurbineId} at 85% ({unit.RatedPowerMw * 0.85:F2} MW) to reduce thermal & bearing fatigue.";
-        Boost105ToolTip = !eval.CanSelectDerateChoice ? eval.Full100DisabledReason
-            : (modelCaps.FlexibleRatingMaxBoostPct < 105.0 ? $"Power Boost unsupported on {modelDisplayName} (max rating: {modelCaps.FlexibleRatingMaxBoostPct:F0}%)."
-                : (!boostHealthOk ? "Power Boost locked: requires >= 75% unit health, nominal thermal/oil, and < 2.8 mm/s vibration."
-                    : $"Engage Power Optimised Boost 105% ({unit.RatedPowerMw * 1.05:F2} MW). Trade-off: ~1.35x wear & +4.3°C thermal load."));
-        Boost110ToolTip = !eval.CanSelectDerateChoice ? eval.Full100DisabledReason
-            : (modelCaps.FlexibleRatingMaxBoostPct < 110.0 ? $"110% Max Boost unsupported on {modelDisplayName} (max rating: {modelCaps.FlexibleRatingMaxBoostPct:F0}%)."
-                : (!boostHealthOk ? "Power Boost locked: requires >= 75% unit health, nominal thermal/oil, and < 2.8 mm/s vibration."
-                    : $"Engage Max Power Boost 110% ({unit.RatedPowerMw * 1.10:F2} MW). Trade-off: ~1.75x wear & +8.5°C thermal load."));
+        Derate50ToolTip = progRemoteLocked ? progRemoteTip
+            : (!eval.CanSelectDerateChoice ? eval.Derate70DisabledReason
+                : (modelCaps.FlexibleRatingMinPct > 50.0 ? $"Unsupported on {modelDisplayName} (min flexible rating: {modelCaps.FlexibleRatingMinPct:F0}%)." : $"Load-shed {unit.TurbineId} to 50% ({unit.RatedPowerMw * 0.50:F2} MW) for minimum wear."));
+        Derate85ToolTip = progRemoteLocked ? progRemoteTip
+            : (!eval.CanSelectDerateChoice ? eval.Derate70DisabledReason
+                : $"Load-optimise {unit.TurbineId} at 85% ({unit.RatedPowerMw * 0.85:F2} MW) to reduce thermal & bearing fatigue.");
+        Boost105ToolTip = progRemoteLocked ? progRemoteTip
+            : (!eval.CanSelectDerateChoice ? eval.Full100DisabledReason
+                : (modelCaps.FlexibleRatingMaxBoostPct < 105.0 ? $"Power Boost unsupported on {modelDisplayName} (max rating: {modelCaps.FlexibleRatingMaxBoostPct:F0}%)."
+                    : (!boostHealthOk ? "Power Boost locked: requires >= 75% unit health, nominal thermal/oil, and < 2.8 mm/s vibration."
+                        : $"Engage Power Optimised Boost 105% ({unit.RatedPowerMw * 1.05:F2} MW). Trade-off: ~1.35x wear & +4.3°C thermal load.")));
+        Boost110ToolTip = progRemoteLocked ? progRemoteTip
+            : (!eval.CanSelectDerateChoice ? eval.Full100DisabledReason
+                : (modelCaps.FlexibleRatingMaxBoostPct < 110.0 ? $"110% Max Boost unsupported on {modelDisplayName} (max rating: {modelCaps.FlexibleRatingMaxBoostPct:F0}%)."
+                    : (!boostHealthOk ? "Power Boost locked: requires >= 75% unit health, nominal thermal/oil, and < 2.8 mm/s vibration."
+                        : $"Engage Max Power Boost 110% ({unit.RatedPowerMw * 1.10:F2} MW). Trade-off: ~1.75x wear & +8.5°C thermal load.")));
 
         double projectedCapMw = unit.RatedPowerMw * (unit.DerateCapPct / 100.0);
         string boostNote = unit.DerateCapPct > 100.1
             ? $"  •  POWER BOOST ACTIVE (+{unit.DerateCapPct - 100.0:F0}%: elevated thermal & bearing wear)"
             : (unit.BoostAutoBackoffActive ? "  •  AUTO-BACKED OFF TO 100% (Protection Interlock)" : string.Empty);
         PowerRatingSummaryText = $"Active Rating: {unit.DerateCapPct:F0}% ({projectedCapMw:F2} MW)  •  Model Envelope: {modelCaps.FlexibleRatingMinPct:F0}%..{modelCaps.FlexibleRatingMaxBoostPct:F0}%{boostNote}";
-        CanPark = (!isParkPending && !isRestartPending && eval.CanPark) || isParkedSelected;
-        CanRestart = (!isRestartPending && !isParkPending && eval.CanRestart) || isRunningSelected;
+        CanPark = !progRemoteLocked && ((!isParkPending && !isRestartPending && eval.CanPark) || isParkedSelected);
+        CanRestart = !progRemoteLocked && ((!isRestartPending && !isParkPending && eval.CanRestart) || isRunningSelected);
         CanEngageLoto = !lotoPending && (eval.CanEngageLoto || isLotoOnSelected);
         CanRemoveLoto = !lotoPending && (eval.CanRemoveLoto || isLotoOffSelected);
         CanRebootPlc = !isRebootPending && eval.CanRebootPlc;
         CanUnitEmergencyStop = eval.CanEmergencyStop;
 
-        Derate70ToolTip = eval.CanDerate70
-            ? $"Cap {unit.TurbineId} output at 70% rated power."
-            : (eval.IsDerate70Selected ? $"Active setting: {unit.TurbineId} is capped at 70% rated output." : eval.Derate70DisabledReason);
-        Full100ToolTip = eval.CanFull100
-            ? $"Restore {unit.TurbineId} rated power limit to 100%."
-            : (eval.IsFull100Selected ? $"Active setting: {unit.TurbineId} is set to 100% rated output." : eval.Full100DisabledReason);
-        ParkToolTip = eval.CanPark
-            ? $"Command aerodynamic pitch-to-feather spin-down and park on {unit.TurbineId}."
-            : (isParkedSelected ? $"Active state: {unit.TurbineId} is spun down and parked." : eval.ParkDisabledReason);
-        RestartToolTip = eval.CanRestart
-            ? $"Clear park state and resume staged spin-up and grid resync on {unit.TurbineId}."
-            : (isRunningSelected ? $"Active state: {unit.TurbineId} is online and running." : eval.RestartDisabledReason);
+        Derate70ToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanDerate70
+                ? $"Cap {unit.TurbineId} output at 70% rated power."
+                : (eval.IsDerate70Selected ? $"Active setting: {unit.TurbineId} is capped at 70% rated output." : eval.Derate70DisabledReason));
+        Full100ToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanFull100
+                ? $"Restore {unit.TurbineId} rated power limit to 100%."
+                : (eval.IsFull100Selected ? $"Active setting: {unit.TurbineId} is set to 100% rated output." : eval.Full100DisabledReason));
+        ParkToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanPark
+                ? $"Command aerodynamic pitch-to-feather spin-down and park on {unit.TurbineId}."
+                : (isParkedSelected ? $"Active state: {unit.TurbineId} is spun down and parked." : eval.ParkDisabledReason));
+        RestartToolTip = progRemoteLocked ? progRemoteTip
+            : (eval.CanRestart
+                ? $"Clear park state and resume staged spin-up and grid resync on {unit.TurbineId}."
+                : (isRunningSelected ? $"Active state: {unit.TurbineId} is online and running." : eval.RestartDisabledReason));
         EngageLotoToolTip = isLotoPendingOn
             ? "LOTO ON transition pending PLC confirmation."
             : (eval.CanEngageLoto
@@ -613,7 +635,16 @@ public sealed partial class TurbineDetailViewModel
         }
         else
         {
-            ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm, snapshot.PlantBessGrid.PlantEmergencyActive));
+            var banner = TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm, snapshot.PlantBessGrid.PlantEmergencyActive);
+            if (progRemoteLocked && unit.OperationalState is TurbineOperationalState.NOMINAL or TurbineOperationalState.POWER_MAX or TurbineOperationalState.DERATED)
+            {
+                string extra = unit.SafeEnvironmentalOverrides.NightLowNoiseEnabled ? " • Low-Noise" : string.Empty;
+                banner = banner with
+                {
+                    StatusText = $"Unit online. Running Program: {RunningProgramName} ({unit.DerateCapPct:F0}%{extra})."
+                };
+            }
+            ApplyStatusBanner(banner);
         }
 
         // Unit Supervisory Controls left status badge

@@ -540,7 +540,7 @@ public sealed partial class TurbineSubsystemsEngine
             }
             else if (ev.EventType == "WORK_ORDER_LOTO_ENGAGED")
             {
-                current = current with { LotoLocked = true, BreakerClosed = false, ParkedByOperator = true };
+                current = current with { LotoLocked = true, BreakerClosed = false, ParkedByOperator = true, RemoteFleetControl = false };
             }
             else if (ev.EventType == "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR")
             {
@@ -1643,6 +1643,10 @@ public sealed partial class TurbineSubsystemsEngine
                 && OtControllerPolicy.ResolveCommandControllerModuleId(c) is { } cid
                 && cid.StartsWith($"{current.TurbineId}-", StringComparison.OrdinalIgnoreCase))))
         {
+            if (cmd.CommandType is CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS or CommandType.SET_TURBINE_REMOTE_CONTROL)
+            {
+                continue;
+            }
             if (stationAuxDeEnergized && cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
             {
                 events.Add(new EventEnvelope(
@@ -3008,6 +3012,31 @@ public sealed partial class TurbineSubsystemsEngine
                     };
                     internalState = TurbineInternalState.Default;
                     break;
+            }
+
+            // Safety auto-revert to Local on LOTO / Unit E-Stop, and bumpless transfer to Local
+            // when a targeted direct manual setpoint command is issued on a Remote / Fleet unit.
+            if (current.RemoteFleetControl)
+            {
+                bool safetyRevert = (cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO && current.LotoLocked)
+                    || (cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE && current.EmergencyStopLockout);
+                bool isEnvProgramOverride = cmd.CommandType == CommandType.SET_TURBINE_ENV_OVERRIDES
+                    && (cmd.Payload.ContainsKey("inheritFleet")
+                        || cmd.Payload.ContainsKey("nightLowNoiseEnabled")
+                        || cmd.Payload.ContainsKey("batCurtailmentOverride"));
+                bool directManualProgramOverride = cmd.TargetEntityId is not null
+                    && cmd.Issuer is CommandIssuer.PLAYER_OPERATOR or CommandIssuer.SCENARIO_SCRIPT
+                    && (isEnvProgramOverride
+                        || cmd.CommandType is CommandType.SET_TURBINE_DERATE_CAP
+                            or CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK
+                            or CommandType.COMMAND_TURBINE_RESTART
+                            or CommandType.SET_TURBINE_PITCH_ALGORITHM
+                            or CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER
+                            or CommandType.SET_TURBINE_HIGH_WIND_MODE);
+                if (safetyRevert || directManualProgramOverride)
+                {
+                    current = current with { RemoteFleetControl = false };
+                }
             }
         }
 

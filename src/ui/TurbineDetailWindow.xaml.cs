@@ -52,6 +52,7 @@ public partial class TurbineDetailWindow : Window
         _viewModel.OpenFilteredSensorsRequested = req => OpenFilteredSensorsRequested?.Invoke(req);
         _viewModel.OpenSensorDetailRequested = OpenSensorDetail;
         _viewModel.OpenWorkOrderDetailRequested = OpenWorkOrderDetail;
+        _viewModel.OpenFleetAutomationRequested = () => OpenFleetAutomationRequested?.Invoke();
         _viewModel.ActiveTurbineChanged = id =>
         {
             ResetViewport(_mimicZoom, WP_TDET_MIMIC_VIEWPORT, WP_TDET_MIMIC_SCALE, WP_TDET_MIMIC_TRANSLATE, WP_TDET_MIMIC_ZOOM_TEXT, WP_TDET_MIMIC_ZOOM_RESET);
@@ -68,6 +69,7 @@ public partial class TurbineDetailWindow : Window
         WP_TDET_MENUBAR.AddFileItem(ScadaWindowMenuBar.CreateActionItem("Open Dispatch Console...", () => _viewModel.OpenUnitDispatchCommand.Execute(null), "ScadaIconDispatch", "Ctrl+D"));
         WP_TDET_MENUBAR.AddFileItem(ScadaWindowMenuBar.CreateActionItem("Repower / Upgrade Unit...", OpenRepowerDialog, "ScadaIconConstruct"));
         WP_TDET_MENUBAR.AddFileItem(ScadaWindowMenuBar.CreateActionItem("Open Filtered Sensors...", () => _viewModel.OpenAllUnitSensorsCommand.Execute(null), "ScadaIconSensor"));
+        WP_TDET_MENUBAR.AddFileItem(ScadaWindowMenuBar.CreateActionItem("Fleet Automation & Programs...", () => OpenFleetAutomationRequested?.Invoke(), "ScadaIconPitch"));
 
         _viewTabItems =
         [
@@ -537,6 +539,7 @@ public partial class TurbineDetailWindow : Window
 
     public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
     public Action<string>? ActiveTurbineChanged { get; set; }
+    public Action? OpenFleetAutomationRequested { get; set; }
 
     private void OpenPrepopulatedDispatch(DispatchPrepopulateRequest prepopulate)
     {

@@ -51,6 +51,7 @@ public partial class MainWindow : Window
     private volatile bool _isClosed;
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
     private TurbineDetailWindow? _detailWindow;
+    private FleetAutomationWindow? _fleetAutomationWindow;
     private GlobalFeatheringWindow? _globalFeatheringWindow;
     private BessGridControlWindow? _bessGridControlWindow;
     private BessControlsWindow? _bessControlsWindow;
@@ -390,6 +391,7 @@ public partial class MainWindow : Window
     private void CloseAllChildWindows()
     {
         _detailWindow?.Close();
+        _fleetAutomationWindow?.Close();
         _globalFeatheringWindow?.Close();
         _bessGridControlWindow?.Close();
         _bessControlsWindow?.Close();
@@ -1169,6 +1171,35 @@ public partial class MainWindow : Window
         _bessControlsWindow.Show();
     }
 
+    private void OpenFleetAutomationMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        OpenFleetAutomationWindow();
+    }
+
+    private void OpenFleetAutomationWindow()
+    {
+        if (_fleetAutomationWindow is not null && _fleetAutomationWindow.IsLoaded)
+        {
+            _fleetAutomationWindow.Activate();
+            return;
+        }
+
+        _fleetAutomationWindow = new FleetAutomationWindow(_session)
+        {
+            Owner = this,
+            OpenTurbineDetailRequested = OpenTurbineDetailWindow
+        };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_fleetAutomationWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        UiWalkthroughCoordinator.AttachOnFirstOpen(
+            _fleetAutomationWindow,
+            UiWalkthroughCatalog.FleetAutomationSurfaceId,
+            _session,
+            _audioService.SettingsStore,
+            onBeforeStepDisplay: _fleetAutomationWindow.ApplyWalkthroughStepAction);
+        _fleetAutomationWindow.Closed += (_, _) => _fleetAutomationWindow = null;
+        _fleetAutomationWindow.Show();
+    }
+
     private void GlobalFeatheringButton_Click(object sender, RoutedEventArgs e)
     {
         if (_globalFeatheringWindow is not null && _globalFeatheringWindow.IsLoaded)
@@ -1870,6 +1901,7 @@ public partial class MainWindow : Window
         ControlRoomKeyboardShortcuts.AttachToChildWindow(_detailWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_detailWindow, UiWalkthroughCatalog.TurbineDetailSurfaceId, _session, _audioService.SettingsStore);
         _detailWindow.OpenFilteredSensorsRequested = req => OpenFilteredSensors(req, _detailWindow);
+        _detailWindow.OpenFleetAutomationRequested = OpenFleetAutomationWindow;
         _detailWindow.ActiveTurbineChanged = id =>
         {
             _viewModel.SelectTurbineById(id);

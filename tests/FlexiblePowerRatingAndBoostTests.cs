@@ -92,7 +92,8 @@ public sealed class FlexiblePowerRatingAndBoostTests
             ModelId = "mega-onshore-7p5mw",
             RatedPowerMw = 7.5,
             DerateCapPct = 110.0,
-            OverallHealthPct = 70.0 // Below 75% protection floor!
+            OverallHealthPct = 70.0, // Below 75% protection floor!
+            RemoteFleetControl = false
         };
         var customWorld = world with
         {

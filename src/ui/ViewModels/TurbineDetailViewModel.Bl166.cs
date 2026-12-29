@@ -451,7 +451,7 @@ public sealed partial class TurbineDetailViewModel
         CanEngageRotorLockPin = eval.CanToggleRotorLockPin && !unit.RotorLockPinEngaged;
         CanReleaseRotorLockPin = eval.CanToggleRotorLockPin && unit.RotorLockPinEngaged && !isLoto;
         CanIndexRotor = eval.CanIndexRotor;
-        CanToggleManualFeather = eval.CanToggleManualFeather;
+        CanToggleManualFeather = eval.CanToggleManualFeather && !ShowRemoteLockoutScrim;
         CanRunPitchExercise = eval.CanRunPitchExercise;
 
         RotorLockPinToolTip = eval.CanToggleRotorLockPin
@@ -460,9 +460,11 @@ public sealed partial class TurbineDetailViewModel
         RotorIndexToolTip = eval.CanIndexRotor
             ? "Index the stopped rotor hub to a target maintenance azimuth (requires pin released)."
             : eval.RotorIndexDisabledReason;
-        ManualFeatherToolTip = eval.CanToggleManualFeather
-            ? "Toggle manual feather (88°) override vs. automatic blade pitch control."
-            : eval.ManualFeatherDisabledReason;
+        ManualFeatherToolTip = ShowRemoteLockoutScrim
+            ? RemoteLockoutToolTip
+            : (eval.CanToggleManualFeather
+                ? "Toggle manual feather (88°) override vs. automatic blade pitch control."
+                : eval.ManualFeatherDisabledReason);
         PitchExerciseToolTip = eval.CanRunPitchExercise
             ? "Run parked full-stroke blade pitch exercise (88° → 0° → 88°)."
             : eval.PitchExerciseDisabledReason;

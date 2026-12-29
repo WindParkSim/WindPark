@@ -12,9 +12,108 @@
     "turbines": {
       "type": "array",
       "items": { "$ref": "#/$defs/TurbineUnit" }
+    },
+    "fleetAutomation": {
+      "oneOf": [
+        { "$ref": "#/$defs/FleetAutomationState" },
+        { "type": "null" }
+      ],
+      "description": "Simplified fleet-wide best-effort automation programs (fixed priority: 1. Wind, 2. Schedule, 3. Default) and transition history (BL-161)."
     }
   },
   "$defs": {
+    "FleetAutomationProgramId": {
+      "type": "string",
+      "enum": ["WIND", "SCHEDULE", "DEFAULT"]
+    },
+    "FleetWindHwrtAction": {
+      "type": "string",
+      "enum": ["RIDE_THROUGH", "PARK"]
+    },
+    "FleetWindStdAction": {
+      "type": "string",
+      "enum": ["DERATE_70", "DERATE_50", "PARK"]
+    },
+    "FleetAcousticMode": {
+      "type": "string",
+      "enum": ["STANDARD", "LOW_NOISE"]
+    },
+    "FleetDefaultRunPosture": {
+      "type": "string",
+      "enum": ["RUN", "PARKED"]
+    },
+    "FleetAutomationHistoryCategory": {
+      "type": "string",
+      "enum": ["TRIGGERS", "EDITS", "UNITS"]
+    },
+    "FleetWindProgramConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "thresholdMps", "hwrtAction", "stdAction", "pitchAlgorithm"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "thresholdMps": { "type": "number", "minimum": 10, "maximum": 35 },
+        "hwrtAction": { "$ref": "#/$defs/FleetWindHwrtAction" },
+        "stdAction": { "$ref": "#/$defs/FleetWindStdAction" },
+        "pitchAlgorithm": { "$ref": "#/$defs/PitchFeatherAlgorithm" }
+      }
+    },
+    "FleetScheduleProgramConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "startMinuteOfDay", "endMinuteOfDay", "acousticMode", "powerLimitPct", "batSmartCurtailment"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "startMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "endMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "acousticMode": { "$ref": "#/$defs/FleetAcousticMode" },
+        "powerLimitPct": { "type": "integer", "minimum": 0, "maximum": 115 },
+        "batSmartCurtailment": { "type": "boolean" }
+      }
+    },
+    "FleetDefaultProgramConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runPosture", "powerLimitPct", "pitchAlgorithm", "highWindMode", "acousticMode", "batSmartCurtailment"],
+      "properties": {
+        "runPosture": { "$ref": "#/$defs/FleetDefaultRunPosture" },
+        "powerLimitPct": { "type": "integer", "minimum": 50, "maximum": 115 },
+        "pitchAlgorithm": { "$ref": "#/$defs/PitchFeatherAlgorithm" },
+        "highWindMode": { "type": "string", "enum": ["STANDARD_CUTOUT", "HIGH_WIND_RIDE_THROUGH"] },
+        "acousticMode": { "$ref": "#/$defs/FleetAcousticMode" },
+        "batSmartCurtailment": { "type": "boolean" }
+      }
+    },
+    "FleetAutomationHistoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dayNumber", "minuteOfDay", "category", "eventLabel", "target", "details"],
+      "properties": {
+        "dayNumber": { "type": "integer", "minimum": 1 },
+        "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "category": { "$ref": "#/$defs/FleetAutomationHistoryCategory" },
+        "eventLabel": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
+    "FleetAutomationState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activeProgram", "windProgramLatched", "windDwellRemainingMin", "wind", "schedule", "defaultProgram", "history"],
+      "properties": {
+        "activeProgram": { "$ref": "#/$defs/FleetAutomationProgramId" },
+        "windProgramLatched": { "type": "boolean" },
+        "windDwellRemainingMin": { "type": "integer", "minimum": 0 },
+        "wind": { "$ref": "#/$defs/FleetWindProgramConfig" },
+        "schedule": { "$ref": "#/$defs/FleetScheduleProgramConfig" },
+        "defaultProgram": { "$ref": "#/$defs/FleetDefaultProgramConfig" },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FleetAutomationHistoryEntry" }
+        }
+      }
+    },
     "OperationalState": {
       "type": "string",
       "enum": [
@@ -625,6 +724,10 @@
             { "type": "null" }
           ],
           "description": "Optional persisted runtime state records for this turbine's 8 Tier-3 OT controllers (BL-153)."
+        },
+        "remoteFleetControl": {
+          "type": "boolean",
+          "description": "When true, this turbine follows the active fleet-wide automation program (1. Wind, 2. Schedule, 3. Default) with program-controlled UI lockouts; switching to Local performs a bumpless transfer (BL-161)."
         }
       }
     }

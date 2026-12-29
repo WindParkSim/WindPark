@@ -27,7 +27,8 @@ public sealed class UnitComplianceAndRetrofitsTests
         var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 14.0);
         var template = baseWorld.TurbineFleet.Turbines[0] with
         {
-            PitchAlgorithm = PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT
+            PitchAlgorithm = PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT,
+            RemoteFleetControl = false
         };
 
         var tLoud = template with { TurbineId = "TUR-001" };
