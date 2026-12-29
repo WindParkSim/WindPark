@@ -68,6 +68,7 @@ public sealed class PlantGridDiagramRenderer
         SolidColorBrush TextMutedBrush,
         SolidColorBrush TextDimBrush,
         SolidColorBrush LabelFaintBrush,
+        SolidColorBrush ClosedQuietStrokeBrush,
         SolidColorBrush TowerNominalBrush,
         SolidColorBrush TowerFaultBrush,
         SolidColorBrush TealBrush,
@@ -120,6 +121,7 @@ public sealed class PlantGridDiagramRenderer
         TextMutedBrush: Freeze(Color.FromRgb(148, 161, 174)),
         TextDimBrush: Freeze(Color.FromRgb(112, 126, 140)),
         LabelFaintBrush: Freeze(Color.FromRgb(82, 96, 112)),
+        ClosedQuietStrokeBrush: Freeze(Color.FromRgb(94, 107, 120)),
         TowerNominalBrush: Freeze(Color.FromRgb(112, 126, 140)),
         TowerFaultBrush: Freeze(Color.FromRgb(180, 54, 78)),
         TealBrush: Freeze(Color.FromRgb(78, 173, 115)),
@@ -172,6 +174,7 @@ public sealed class PlantGridDiagramRenderer
         TextMutedBrush: Freeze(Color.FromRgb(71, 83, 94)),
         TextDimBrush: Freeze(Color.FromRgb(99, 112, 124)),
         LabelFaintBrush: Freeze(Color.FromRgb(115, 127, 138)),
+        ClosedQuietStrokeBrush: Freeze(Color.FromRgb(122, 135, 148)),
         TowerNominalBrush: Freeze(Color.FromRgb(79, 89, 100)),
         TowerFaultBrush: Freeze(Color.FromRgb(166, 27, 34)),
         TealBrush: Freeze(Color.FromRgb(30, 107, 62)),
@@ -225,6 +228,7 @@ public sealed class PlantGridDiagramRenderer
     private static SolidColorBrush TextMutedBrush => ActivePalette.TextMutedBrush;
     private static SolidColorBrush TextDimBrush => ActivePalette.TextDimBrush;
     private static SolidColorBrush LabelFaintBrush => ActivePalette.LabelFaintBrush;
+    private static SolidColorBrush ClosedQuietStrokeBrush => ActivePalette.ClosedQuietStrokeBrush;
     private static SolidColorBrush TowerNominalBrush => ActivePalette.TowerNominalBrush;
     private static SolidColorBrush TowerFaultBrush => ActivePalette.TowerFaultBrush;
     private static SolidColorBrush TealBrush => ActivePalette.TealBrush;
@@ -261,6 +265,8 @@ public sealed class PlantGridDiagramRenderer
     private static SolidColorBrush WindowDimFlickerBrush => ActivePalette.WindowDimFlickerBrush;
     private static SolidColorBrush WindowDarkBrush => ActivePalette.WindowDarkBrush;
 
+    private static readonly DoubleCollection CommsBreakerDash = CreateFrozenDash(2.2, 1.6);
+
     private static readonly Brush HazardStripeBrush = CreateDiagonalStripeBrush(
         stripeColor: Color.FromRgb(250, 204, 21),
         baseColor: Color.FromRgb(17, 24, 39),
@@ -292,6 +298,7 @@ public sealed class PlantGridDiagramRenderer
     private Canvas? _logicalRoot;
     private Canvas? _staticLayer;
     private Canvas? _animLayer;
+    private Canvas? _breakerLayer;
     private ScaleTransform? _rootScale;
     private double _currentLogicalWidth = MinLogicalWidth;
     private double _zoomFactor = MinZoomFactor;
@@ -657,11 +664,19 @@ public sealed class PlantGridDiagramRenderer
             Background = Brushes.Transparent,
             IsHitTestVisible = false
         };
+        _breakerLayer = new Canvas
+        {
+            Width = _currentLogicalWidth,
+            Height = LogicalHeight,
+            Background = Brushes.Transparent,
+            IsHitTestVisible = false
+        };
 
         RenderLogicalWallboard(_staticLayer, model, _currentLogicalWidth);
 
         _logicalRoot.Children.Add(_staticLayer);
         _logicalRoot.Children.Add(_animLayer);
+        _logicalRoot.Children.Add(_breakerLayer);
 
         hostCanvas.Children.Add(_logicalRoot);
         UpdateViewportFit(hostCanvas);
@@ -696,6 +711,7 @@ public sealed class PlantGridDiagramRenderer
             || a.Bess.LotoLocked != b.Bess.LotoLocked
             || a.Bess.CommsLoss != b.Bess.CommsLoss
             || a.Bess.TopSwitchKind != b.Bess.TopSwitchKind
+            || a.Bess.AuxSwitchKind != b.Bess.AuxSwitchKind
             || a.Bess.ConstructionOverlay != b.Bess.ConstructionOverlay
             || a.Bess.Racks.Count != b.Bess.Racks.Count
             || a.AuxBus.Source != b.AuxBus.Source
@@ -713,6 +729,11 @@ public sealed class PlantGridDiagramRenderer
             || a.AuxBus.DieselTestOrSpooling != b.AuxBus.DieselTestOrSpooling
             || a.AuxBus.DieselBreakerClosed != b.AuxBus.DieselBreakerClosed
             || a.AuxBus.DieselLotoLocked != b.AuxBus.DieselLotoLocked
+            || a.AuxBus.UpsBreakerClosed != b.AuxBus.UpsBreakerClosed
+            || a.AuxBus.UpsLotoLocked != b.AuxBus.UpsLotoLocked
+            || a.AuxBus.AtsSwitchKind != b.AuxBus.AtsSwitchKind
+            || a.AuxBus.UpsSwitchKind != b.AuxBus.UpsSwitchKind
+            || a.AuxBus.DieselSwitchKind != b.AuxBus.DieselSwitchKind
             || a.VisibleFeeders.Count != b.VisibleFeeders.Count)
         {
             return true;
@@ -844,6 +865,7 @@ public sealed class PlantGridDiagramRenderer
             || a.LotoLocked != b.LotoLocked
             || a.CommsLoss != b.CommsLoss
             || a.TopSwitchKind != b.TopSwitchKind
+            || a.AuxSwitchKind != b.AuxSwitchKind
             || Math.Abs(a.WindToBessMw - b.WindToBessMw) > 0.04
             || Math.Abs(a.GridToBessMw - b.GridToBessMw) > 0.04
             || Math.Abs(a.BessToSubMw - b.BessToSubMw) > 0.04
@@ -1050,10 +1072,10 @@ public sealed class PlantGridDiagramRenderer
                 double tapY = sy + (stripH * 0.5);
                 Brush lineBrush = f.LotoLocked
                     ? LotoBorderBrush
-                    : (f.BreakerFaulted ? RedBrush : (!f.BreakerClosed ? AmberBrush : (f.FaultTurbineCount > 0 ? AmberBrush : TealBrush)));
+                    : (f.BreakerFaulted ? RedBrush : ((!f.BreakerClosed || f.SwitchKind == MimicSwitchKind.COMMS_LOSS) ? AmberBrush : (f.FaultTurbineCount > 0 ? AmberBrush : TealBrush)));
 
                 DrawHybridFlow(root, [new Point(fdrZoneX + fdrZoneW, tapY), new Point(bus34X, tapY)], lineBrush, f.IsExporting, compact ? 2.2 : 2.8, reverse: false, showChevron: false);
-                DrawSwitchIndicator(root, (fdrZoneX + fdrZoneW + bus34X) * 0.5, tapY, f.SwitchKind, compact ? 10.0 : 12.0, angleDeg: 0.0, lineBrush);
+                DrawBreakerSymbol(_breakerLayer ?? root, (fdrZoneX + fdrZoneW + bus34X) * 0.5, tapY, f.SwitchKind, compact ? 10.5 : 12.0, isVertical: false, lineBrush);
             }
         }
 
@@ -1097,10 +1119,9 @@ public sealed class PlantGridDiagramRenderer
 
             if (!bessUnbuilt)
             {
-                DrawHybridFlow(root, [new Point(onshoreTapX, mainLineY), new Point(onshoreTapX, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.6, reverse: false, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+                DrawHybridFlow(root, [new Point(onshoreTapX, mainLineY), new Point(onshoreTapX, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.6, reverse: false, showChevron: windToBessActive, inactiveBrush: AuxInactiveTrackBrush);
                 if (windToBessActive)
                 {
-                    DrawSwitchIndicator(root, onshoreTapX + 11, bessMidY, MimicSwitchKind.FLOW, 10.0, 0.0, SkyBrush);
                     AddCenteredText(root, onshoreTapX + 2, bessMidY - 18, "W→B", 8.0, SkyBrush, FontWeights.Bold);
                 }
             }
@@ -1110,10 +1131,9 @@ public sealed class PlantGridDiagramRenderer
             DrawHybridFlow(root, [new Point(bus34X, mainLineY), new Point(subX, mainLineY)], windFlowBrush, windToSubActive, 3.2, reverse: false, showChevron: true, unbuiltDashed: subUnbuilt);
             if (!bessUnbuilt)
             {
-                DrawHybridFlow(root, [new Point(bus34X, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.8, reverse: false, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+                DrawHybridFlow(root, [new Point(bus34X, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.8, reverse: false, showChevron: windToBessActive, inactiveBrush: AuxInactiveTrackBrush);
                 if (windToBessActive)
                 {
-                    DrawSwitchIndicator(root, (bus34X + subX) * 0.5, bessMidY, MimicSwitchKind.FLOW, 11.0, 0.0, SkyBrush);
                     AddCenteredText(root, (bus34X + subX) * 0.5, bessMidY - 18, $"WIND {m.Bess.WindToBessMw:F1}", 8.2, SkyBrush, FontWeights.Bold);
                 }
                 else
@@ -1194,6 +1214,20 @@ public sealed class PlantGridDiagramRenderer
         root.Children.Add(tapDot);
         AddText(root, auxGutterX + 6, bessY + (bessH * 0.5) - 4, "AUX", 7.8, (gridAuxActive || gridAuxStandby) ? gridAuxBrush : TextDimBrush, FontWeights.Bold);
 
+        if (m.AuxBus.AtsSwitchKind != MimicSwitchKind.UNBUILT)
+        {
+            double auxBreakerRowY = bessY + bessH + ((auxY - (bessY + bessH)) * 0.5);
+            DrawBreakerSymbol(_breakerLayer ?? root, auxGutterX, auxBreakerRowY, m.AuxBus.AtsSwitchKind, 10.5, isVertical: true, gridAuxBrush);
+            Brush atsTagBrush = m.AuxBus.AtsSwitchKind switch
+            {
+                MimicSwitchKind.FAULT => RedBrush,
+                MimicSwitchKind.LOTO => LotoTextBrush,
+                MimicSwitchKind.OPEN or MimicSwitchKind.COMMS_LOSS => AmberBrush,
+                _ => TextDimBrush
+            };
+            AddText(root, auxGutterX + 8.0, auxBreakerRowY - 4.5, "ATS", 7.0, atsTagBrush, FontWeights.Bold);
+        }
+
         // =====================================================================
         // 5. BESS STORAGE YARD & PCS (BES-001) + PATH 2 (SUBSTATION <-> BESS TOP)
         // =====================================================================
@@ -1208,7 +1242,7 @@ public sealed class PlantGridDiagramRenderer
         DrawHybridFlow(root, [new Point(bessBusX, subY + subH), new Point(bessBusX, bessY)], bessTopBrush, bessTopActive, 3.2, reverse: bessToSubDisch, showChevron: false, unbuiltDashed: bessUnbuilt);
         if (!bessUnbuilt)
         {
-            DrawSwitchIndicator(root, bessBusX, subY + subH + ((bessY - (subY + subH)) * 0.5), bess.TopSwitchKind, 11.5, angleDeg: bessToSubDisch ? -90.0 : 90.0, bessTopBrush);
+            DrawBreakerSymbol(_breakerLayer ?? root, bessBusX, subY + subH + ((bessY - (subY + subH)) * 0.5), bess.TopSwitchKind, 11.0, isVertical: true, bessTopBrush);
             if (subToBessImport)
             {
                 AddText(root, bessBusX + 11, subY + subH + 4, $"IMP {bess.GridToBessMw:F1} MW", 8.8, SkyBrush, FontWeights.Bold);
@@ -1228,7 +1262,8 @@ public sealed class PlantGridDiagramRenderer
             AddRect(root, subX, bessY, bessW, bessH, 5, bs.Fill, bs.Border, bs.StrokeWidth, bs.DashArray);
         }
 
-        AddText(root, subX + 9, bessY + 6, "BESS & PCS (BES-001)", 9.5, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+        bool narrowBess = bessW < 210.0;
+        AddText(root, subX + 9, bessY + 6, narrowBess ? "BESS (BES-001)" : "BESS & PCS (BES-001)", narrowBess ? 8.8 : 9.5, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
         double pillW = Math.Min(82.0, (bess.ModeBadgeText.Length * 6.2) + 12.0);
         bool bessConstruct = bess.ConstructionOverlay != MimicConstructionOverlay.NONE;
         AddRect(root, subX + bessW - pillW - 8, bessY + 5, pillW, 14, 3, bessConstruct ? HazardPillBgBrush : bs.PillBg, bessConstruct ? HazardYellowBrush : bs.Border, 0.9);
@@ -1329,13 +1364,32 @@ public sealed class PlantGridDiagramRenderer
         Brush auxBessBrush = dieselChgBessActive ? SkyBrush : (bessIslandedActive ? TealBrush : AmberBrush);
 
         DrawHybridFlow(root, [new Point(bessBusX, bessY + bessH), new Point(bessBusX, auxY)], auxBessBrush, auxBessActive, 3.0, reverse: dieselChgBessActive, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
-        if (auxBessActive)
+        if (!bessUnbuilt && m.AuxBus.AnyAuxAssetBuilt && bess.AuxSwitchKind != MimicSwitchKind.UNBUILT)
         {
-            DrawSwitchIndicator(root, bessBusX, bessY + bessH + ((auxY - (bessY + bessH)) * 0.5), MimicSwitchKind.FLOW, 11.0, angleDeg: dieselChgBessActive ? -90.0 : 90.0, auxBessBrush);
-            string path3Label = dieselChgBessActive
-                ? $"DSL CHG {bess.DieselToBessMw:F2} MW"
-                : (bessIslandedActive ? $"ISL AUX {bess.BessToAuxMw:F2} MW" : $"BLK STBY {bess.BessToAuxMw:F2} MW");
-            AddText(root, bessBusX + 11, bessY + bessH + 4, path3Label, 8.4, auxBessBrush, FontWeights.Bold);
+            double besAuxY = bessY + bessH + ((auxY - (bessY + bessH)) * 0.5);
+            Brush besAuxColor = bess.AuxSwitchKind switch
+            {
+                MimicSwitchKind.LOTO => LotoBorderBrush,
+                MimicSwitchKind.FAULT => RedBrush,
+                MimicSwitchKind.OPEN or MimicSwitchKind.COMMS_LOSS => AmberBrush,
+                _ => auxBessBrush
+            };
+            DrawBreakerSymbol(_breakerLayer ?? root, bessBusX, besAuxY, bess.AuxSwitchKind, 10.5, isVertical: true, besAuxColor);
+            if (auxBessActive)
+            {
+                string path3Label = dieselChgBessActive
+                    ? $"DSL CHG {bess.DieselToBessMw:F2} MW"
+                    : (bessIslandedActive ? $"ISL AUX {bess.BessToAuxMw:F2} MW" : $"BLK STBY {bess.BessToAuxMw:F2} MW");
+                AddText(root, bessBusX + 9.5, besAuxY - 4.5, path3Label, 8.0, auxBessBrush, FontWeights.Bold);
+            }
+            else if (bess.LotoLocked && bess.AuxSwitchKind == MimicSwitchKind.LOTO)
+            {
+                AddText(root, bessBusX + 9.5, besAuxY - 4.5, "BES-AUX • ZERO BACK-FEED", 7.3, LotoTextBrush, FontWeights.Bold);
+            }
+            else
+            {
+                AddText(root, bessBusX + 9.5, besAuxY - 4.5, "BES-AUX", 7.0, bess.AuxSwitchKind is MimicSwitchKind.OPEN or MimicSwitchKind.COMMS_LOSS ? AmberBrush : (bess.AuxSwitchKind == MimicSwitchKind.FAULT ? RedBrush : TextDimBrush), FontWeights.Bold);
+            }
         }
 
         // =====================================================================
@@ -1346,7 +1400,11 @@ public sealed class PlantGridDiagramRenderer
         bool auxAbnormal = !auxUnbuilt
             && (aux.IsDeadBus
                 || aux.AtsPower.ActiveInputFeed != MimicAtsInputFeed.GRID_STATION_SERVICE
-                || aux.DieselStartFailed);
+                || aux.DieselStartFailed
+                || aux.UpsLotoLocked
+                || !aux.UpsBreakerClosed
+                || aux.DieselLotoLocked
+                || !aux.DieselBreakerClosed);
         var upsSeverity = ClassifyUpsChargeSeverity(aux.UpsChargePct);
         Brush auxBorder = auxUnbuilt
             ? BorderNominalBrush
@@ -1355,6 +1413,7 @@ public sealed class PlantGridDiagramRenderer
                 : (auxAbnormal ? AmberBrush : BorderNominalBrush);
 
         AddRect(root, subX, auxY, subW, auxH, 5, aux.IsDeadBus ? DeadBusBgBrush : CardBrush, auxBorder, auxAbnormal ? 1.7 : 1.0, auxUnbuilt ? [4, 3] : null);
+        bool narrowAux = subW < 235.0;
         AddText(
             root,
             subX + 10,
@@ -1362,32 +1421,28 @@ public sealed class PlantGridDiagramRenderer
             auxUnbuilt
                 ? "STATION AUX & BLACK-START BUS (TIER 0 UNBUILT)"
                 : (aux.IsDeadBus ? "STATION AUX BUS [DEAD BUS]" : "STATION AUX & BLACK-START BUS"),
-            9.4,
+            narrowAux ? 8.1 : 9.4,
             aux.IsDeadBus ? RedBrush : TextMutedBrush,
             FontWeights.Bold);
 
-        const double padA = 8.0, innerGap = 14.0, bh3 = 66.0;
+        double padA = narrowAux ? 6.0 : 8.0;
+        double innerGap = narrowAux ? 18.0 : 22.0;
+        const double bh3 = 66.0;
         double bw3 = (subW - (padA * 2.0) - (innerGap * 2.0)) / 3.0;
         double by3 = auxY + 24.0;
         double xUps = subX + padA;
         double xAts = xUps + bw3 + innerGap;
         double xDsl = xAts + bw3 + innerGap;
         double busMidY = by3 + (bh3 * 0.5);
+        double auxBreakerSize = narrowAux ? 10.0 : 11.0;
 
         bool dslAnyFlow = aux.DieselToAtsFlowActive || aux.DieselToAtsStandbyFlow;
         Brush dslLinkBrush = aux.DieselToAtsFlowActive ? TealBrush : (aux.DieselToAtsStandbyFlow ? AmberBrush : AuxInactiveTrackBrush);
-        DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], dslLinkBrush, dslAnyFlow, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
-        if (!auxUnbuilt && (aux.DieselLotoLocked || !aux.DieselBreakerClosed))
+        DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], dslLinkBrush, dslAnyFlow, 2.6, reverse: false, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+        if (!auxUnbuilt && aux.DieselSwitchKind != MimicSwitchKind.UNBUILT)
         {
             double genSwX = xAts + bw3 + (innerGap * 0.5);
-            DrawSwitchIndicator(
-                root,
-                genSwX,
-                busMidY,
-                aux.DieselLotoLocked ? MimicSwitchKind.LOTO : MimicSwitchKind.OPEN,
-                10.0,
-                0.0,
-                aux.DieselLotoLocked ? LotoBorderBrush : AmberBrush);
+            DrawBreakerSymbol(_breakerLayer ?? root, genSwX, busMidY, aux.DieselSwitchKind, auxBreakerSize, isVertical: false, dslLinkBrush);
         }
         bool upsToAtsAny = aux.UpsToAtsFlowActive || aux.UpsToAtsStandbyFlow;
         bool upsFloatChg = !upsToAtsAny && aux.AtsToUpsFlowActive;
@@ -1396,10 +1451,22 @@ public sealed class PlantGridDiagramRenderer
                 ? RedBrush
                 : (upsSeverity == SensorThresholdSeverity.WARNING ? AmberBrush : TealBrush))
             : (aux.UpsToAtsStandbyFlow ? AmberBrush : (upsFloatChg ? SkyBrush : AuxInactiveTrackBrush));
-        DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, upsToAtsAny || upsFloatChg, 2.4, reverse: upsToAtsAny, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+        DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, upsToAtsAny || upsFloatChg, 2.4, reverse: upsToAtsAny, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+        if (!auxUnbuilt && aux.UpsSwitchKind != MimicSwitchKind.UNBUILT)
+        {
+            double upsSwX = xUps + bw3 + (innerGap * 0.5);
+            DrawBreakerSymbol(_breakerLayer ?? root, upsSwX, busMidY, aux.UpsSwitchKind, auxBreakerSize, isVertical: false, upsLinkBrush);
+        }
 
         bool upsCrit = aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL;
         bool upsWarn = aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.WARNING;
+        Brush upsTileAccent = auxUnbuilt
+            ? TextDimBrush
+            : (aux.UpsLotoLocked
+                ? LotoBorderBrush
+                : (!aux.UpsBreakerClosed
+                    ? AmberBrush
+                    : ((upsCrit || aux.IsDeadBus) ? RedBrush : (upsWarn ? AmberBrush : (aux.UpsToAtsFlowActive ? TealBrush : AmberBrush)))));
         DrawAuxTile(
             root,
             xUps,
@@ -1409,8 +1476,9 @@ public sealed class PlantGridDiagramRenderer
             "125V UPS",
             auxUnbuilt ? "--" : $"{aux.UpsChargePct:F0}%",
             aux.UpsSubLabel,
-            !auxUnbuilt && (upsToAtsAny || aux.IsDeadBus),
-            auxUnbuilt ? TextDimBrush : ((upsCrit || aux.IsDeadBus) ? RedBrush : (upsWarn ? AmberBrush : (aux.UpsToAtsFlowActive ? TealBrush : AmberBrush))));
+            !auxUnbuilt && (upsToAtsAny || aux.IsDeadBus || aux.UpsLotoLocked || !aux.UpsBreakerClosed),
+            upsTileAccent,
+            narrowAux);
         DrawAuxTile(
             root,
             xAts,
@@ -1421,7 +1489,8 @@ public sealed class PlantGridDiagramRenderer
             aux.AtsLabel,
             aux.AtsSubLabel,
             !auxUnbuilt && (aux.AtsPower.IsReceivingPower || aux.IsDeadBus),
-            auxUnbuilt ? TextDimBrush : (aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush)));
+            auxUnbuilt ? TextDimBrush : (aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush)),
+            narrowAux);
         Brush dslTileAccent = auxUnbuilt
             ? TextDimBrush
             : (aux.DieselLotoLocked
@@ -1429,7 +1498,18 @@ public sealed class PlantGridDiagramRenderer
                 : (!aux.DieselBreakerClosed
                     ? AmberBrush
                     : (aux.DieselStartFailed ? RedBrush : (aux.DieselTestOrSpooling ? SkyBrush : AmberBrush))));
-        DrawAuxTile(root, xDsl, by3, bw3, bh3, "DIESEL", aux.DieselValueLabel, aux.DieselSubLabel, !auxUnbuilt && (aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed), dslTileAccent);
+        DrawAuxTile(
+            root,
+            xDsl,
+            by3,
+            bw3,
+            bh3,
+            "DIESEL",
+            aux.DieselValueLabel,
+            aux.DieselSubLabel,
+            !auxUnbuilt && (aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed),
+            dslTileAccent,
+            narrowAux);
 
         // =====================================================================
         // 8. 138 kV BUSBAR, POI BREAKER, UTILITY GRID & CONNECTED LOAD + PUSH/PULL BAR
@@ -1452,7 +1532,7 @@ public sealed class PlantGridDiagramRenderer
         AddCenteredText(root, bus138X, 25, "138 kV", 9.0, m.UtilityBlackoutActive ? RedBrush : poiBrush, FontWeights.Bold);
 
         DrawHybridFlow(root, [new Point(bus138X, mainLineY), new Point(rightX, mainLineY)], poiBrush, poiActive, 3.4, reverse: poiReverse, showChevron: false);
-        DrawSwitchIndicator(root, poiBrkX, mainLineY, sub.PoiSwitchKind, 13.5, angleDeg: poiReverse ? 180.0 : 0.0, poiBrush);
+        DrawBreakerSymbol(_breakerLayer ?? root, poiBrkX, mainLineY, sub.PoiSwitchKind, 13.0, isVertical: false, poiBrush);
         AddCenteredText(root, poiBrkX, mainLineY - 22, "POI CB", 8.8, TextMutedBrush, FontWeights.Bold);
         AddCenteredText(root, poiBrkX, mainLineY + 12, poiReverse ? $"←{m.Bess.GridToBessMw:F1}" : $"{m.PoiExportMw:F1}MW", 9.2, poiBrush, FontWeights.Bold);
 
@@ -1598,71 +1678,134 @@ public sealed class PlantGridDiagramRenderer
         }
     }
 
-    private static void DrawSwitchIndicator(
-        Canvas root,
+    /// <summary>
+    /// Draws a single Locked Hybrid breaker legend glyph (ISA-101 semantic colors + Switchyard One-Line
+    /// internal markings) reusing the exact theme palette and geometry rendered on the mimic wallboard.
+    /// </summary>
+    public static void DrawLegendBreakerGlyph(Canvas host, MimicSwitchKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        host.Children.Clear();
+        double w = double.IsNaN(host.Width) || host.Width <= 0 ? 12.0 : host.Width;
+        double h = double.IsNaN(host.Height) || host.Height <= 0 ? 12.0 : host.Height;
+        DrawBreakerSymbol(host, w * 0.5, h * 0.5, kind, size: 10.5, isVertical: false, flowColor: TealBrush);
+    }
+
+    private static void DrawBreakerSymbol(
+        Canvas target,
         double cx,
         double cy,
         MimicSwitchKind kind,
         double size,
-        double angleDeg,
-        Brush color)
+        bool isVertical,
+        Brush flowColor)
     {
         if (kind == MimicSwitchKind.UNBUILT) return;
         double half = size * 0.5;
+        double x = cx - half;
+        double y = cy - half;
 
         switch (kind)
         {
             case MimicSwitchKind.FLOW:
             {
-                var arrow = new Polygon
+                AddRect(target, x, y, size, size, 1.5, RecessedBrush, ClosedQuietStrokeBrush, 1.1);
+                var bar = new Line
                 {
-                    Points =
-                    [
-                        new Point(-half * 0.85, -half * 0.78),
-                        new Point(half * 0.95, 0.0),
-                        new Point(-half * 0.85, half * 0.78)
-                    ],
-                    Fill = color,
-                    Stroke = BgBrush,
-                    StrokeThickness = 1.0,
-                    RenderTransform = new RotateTransform(angleDeg)
+                    Stroke = flowColor,
+                    StrokeThickness = 2.0,
+                    StrokeStartLineCap = PenLineCap.Flat,
+                    StrokeEndLineCap = PenLineCap.Flat
                 };
-                Canvas.SetLeft(arrow, cx);
-                Canvas.SetTop(arrow, cy);
-                root.Children.Add(arrow);
+                if (isVertical)
+                {
+                    bar.X1 = cx;
+                    bar.Y1 = y + 2.1;
+                    bar.X2 = cx;
+                    bar.Y2 = y + size - 2.1;
+                }
+                else
+                {
+                    bar.X1 = x + 2.1;
+                    bar.Y1 = cy;
+                    bar.X2 = x + size - 2.1;
+                    bar.Y2 = cy;
+                }
+                target.Children.Add(bar);
                 break;
             }
             case MimicSwitchKind.IDLE_CLOSED:
             {
-                var diamond = new Polygon
+                AddRect(target, x, y, size, size, 1.5, RecessedBrush, BorderNominalBrush, 1.1);
+                var bar = new Line
                 {
-                    Points =
-                    [
-                        new Point(0.0, -half * 0.56),
-                        new Point(half * 0.56, 0.0),
-                        new Point(0.0, half * 0.56),
-                        new Point(-half * 0.56, 0.0)
-                    ],
-                    Fill = RecessedBrush,
-                    Stroke = TextDimBrush,
-                    StrokeThickness = 1.3
+                    Stroke = ClosedQuietStrokeBrush,
+                    StrokeThickness = 2.0,
+                    StrokeStartLineCap = PenLineCap.Flat,
+                    StrokeEndLineCap = PenLineCap.Flat
                 };
-                Canvas.SetLeft(diamond, cx);
-                Canvas.SetTop(diamond, cy);
-                root.Children.Add(diamond);
+                if (isVertical)
+                {
+                    bar.X1 = cx;
+                    bar.Y1 = y + 2.1;
+                    bar.X2 = cx;
+                    bar.Y2 = y + size - 2.1;
+                }
+                else
+                {
+                    bar.X1 = x + 2.1;
+                    bar.Y1 = cy;
+                    bar.X2 = x + size - 2.1;
+                    bar.Y2 = cy;
+                }
+                target.Children.Add(bar);
                 break;
             }
             case MimicSwitchKind.OPEN:
-                AddRect(root, cx - half, cy - half, size, size, 1.5, BgBrush, AmberBrush, 1.6);
+            {
+                AddRect(target, x, y, size, size, 1.5, BgBrush, AmberBrush, 1.6);
+                target.Children.Add(new Line
+                {
+                    X1 = cx - (half * 0.48),
+                    Y1 = cy + (half * 0.48),
+                    X2 = cx + (half * 0.48),
+                    Y2 = cy - (half * 0.48),
+                    Stroke = AmberBrush,
+                    StrokeThickness = 1.8,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round
+                });
                 break;
+            }
             case MimicSwitchKind.FAULT:
-                AddRect(root, cx - half, cy - half, size, size, 1.5, RedDimBrush, RedBrush, 1.6);
-                root.Children.Add(new Line { X1 = cx - half + 2.2, Y1 = cy + half - 2.2, X2 = cx + half - 2.2, Y2 = cy - half + 2.2, Stroke = RedBrush, StrokeThickness = 1.6 });
+            {
+                AddRect(target, x, y, size, size, 1.5, RedDimBrush, RedBrush, 1.6);
+                target.Children.Add(new Line { X1 = x + 2.2, Y1 = y + size - 2.2, X2 = x + size - 2.2, Y2 = y + 2.2, Stroke = RedBrush, StrokeThickness = 1.6 });
+                target.Children.Add(new Line { X1 = x + 2.2, Y1 = y + 2.2, X2 = x + size - 2.2, Y2 = y + size - 2.2, Stroke = RedBrush, StrokeThickness = 1.6 });
                 break;
+            }
             case MimicSwitchKind.LOTO:
-                AddRect(root, cx - half, cy - half, size, size, 1.5, LotoBgBrush, LotoBorderBrush, 1.6);
-                AddCenteredText(root, cx, cy - (size * 0.42), "L", Math.Max(7.2, size * 0.62), LotoTextBrush, FontWeights.Bold);
+            {
+                AddRect(target, x, y, size, size, 1.5, LotoBgBrush, LotoBorderBrush, 1.6);
+                target.Children.Add(new Line
+                {
+                    X1 = cx - (half * 0.48),
+                    Y1 = cy + (half * 0.48),
+                    X2 = cx + (half * 0.48),
+                    Y2 = cy - (half * 0.48),
+                    Stroke = LotoBorderBrush,
+                    StrokeThickness = 1.8,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round
+                });
                 break;
+            }
+            case MimicSwitchKind.COMMS_LOSS:
+            {
+                AddRect(target, x, y, size, size, 1.5, AmberDimBrush, AmberBrush, 1.4, CommsBreakerDash);
+                AddCenteredText(target, cx, cy - (size * 0.44), "?", Math.Max(6.8, size * 0.68), AmberBrush, FontWeights.Bold);
+                break;
+            }
         }
     }
 
@@ -2059,12 +2202,12 @@ public sealed class PlantGridDiagramRenderer
         DrawCircleOutline(root, cx + (r * 0.55), cy, r, c2, 2.2);
     }
 
-    private static void DrawAuxTile(Canvas root, double x, double y, double w, double h, string title, string value, string sub, bool active, Brush accentBrush)
+    private static void DrawAuxTile(Canvas root, double x, double y, double w, double h, string title, string value, string sub, bool active, Brush accentBrush, bool narrow)
     {
         AddRect(root, x, y, w, h, 3, RecessedBrush, active ? accentBrush : BorderMutedBrush, active ? 1.5 : 1.0);
-        AddCenteredText(root, x + (w * 0.5), y + 7, title, 8.4, TextMutedBrush, FontWeights.Bold);
-        AddCenteredText(root, x + (w * 0.5), y + 25, value, 11.0, active ? accentBrush : TextPrimaryBrush, FontWeights.Bold);
-        AddCenteredText(root, x + (w * 0.5), y + 45, sub, 7.8, active ? accentBrush : TextDimBrush, active ? FontWeights.Bold : FontWeights.Normal);
+        AddCenteredText(root, x + (w * 0.5), y + 7, title, narrow ? 7.4 : 8.4, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 25, value, narrow ? 9.6 : 11.0, active ? accentBrush : TextPrimaryBrush, FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 45, sub, narrow ? 6.8 : 7.8, active ? accentBrush : TextDimBrush, active ? FontWeights.Bold : FontWeights.Normal);
     }
 
     private static (Brush Fg, Brush Bg) ResolveFeederBadgeBrushes(MimicFeederModel f)
@@ -2233,6 +2376,13 @@ public sealed class PlantGridDiagramRenderer
         var b = new SolidColorBrush(color);
         b.Freeze();
         return b;
+    }
+
+    private static DoubleCollection CreateFrozenDash(params double[] values)
+    {
+        var d = new DoubleCollection(values);
+        d.Freeze();
+        return d;
     }
 
     private sealed record BessVisualPalette(

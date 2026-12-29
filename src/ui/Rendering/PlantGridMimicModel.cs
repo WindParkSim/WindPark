@@ -29,7 +29,8 @@ public enum MimicSwitchKind
     IDLE_CLOSED,
     OPEN,
     FAULT,
-    LOTO
+    LOTO,
+    COMMS_LOSS
 }
 
 public enum MimicConstructionOverlay
@@ -106,7 +107,8 @@ public sealed record MimicBessModel(
     double BessToSubMw,
     double DieselToBessMw,
     double BessToAuxMw,
-    IReadOnlyList<MimicBessRackModel> Racks);
+    IReadOnlyList<MimicBessRackModel> Racks,
+    MimicSwitchKind AuxSwitchKind = MimicSwitchKind.UNBUILT);
 
 public sealed record MimicSubstationModel(
     int Tier,
@@ -175,7 +177,12 @@ public sealed record MimicAuxBusModel(
     bool GridToAtsStandbyFlow = false,
     bool DieselToAtsStandbyFlow = false,
     bool UpsToAtsStandbyFlow = false,
-    bool BessToAtsStandbyFlow = false);
+    bool BessToAtsStandbyFlow = false,
+    MimicSwitchKind AtsSwitchKind = MimicSwitchKind.UNBUILT,
+    MimicSwitchKind UpsSwitchKind = MimicSwitchKind.UNBUILT,
+    MimicSwitchKind DieselSwitchKind = MimicSwitchKind.UNBUILT,
+    bool UpsBreakerClosed = true,
+    bool UpsLotoLocked = false);
 
 public sealed record PlantGridMimicModel(
     string HeaderMapPillText,
@@ -399,15 +406,17 @@ public static class PlantGridMimicModelBuilder
             bool feederExporting = !fdrBlocked && feederMw > FlowActiveThresholdMw;
             totalFeederGenMw += feederMw;
 
-            MimicSwitchKind fdrSwitchKind = fdrLoto
-                ? MimicSwitchKind.LOTO
-                : fdrFaulted
-                    ? MimicSwitchKind.FAULT
-                    : !fdrBreakerClosed
-                        ? MimicSwitchKind.OPEN
-                        : feederExporting
-                            ? MimicSwitchKind.FLOW
-                            : MimicSwitchKind.IDLE_CLOSED;
+            MimicSwitchKind fdrSwitchKind = fdrCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : fdrLoto
+                    ? MimicSwitchKind.LOTO
+                    : fdrFaulted
+                        ? MimicSwitchKind.FAULT
+                        : !fdrBreakerClosed
+                            ? MimicSwitchKind.OPEN
+                            : feederExporting
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
 
             string badgeText = fdrConstruction != MimicConstructionOverlay.NONE
                 ? "WO"
@@ -846,15 +855,32 @@ public static class PlantGridMimicModelBuilder
         bool topFlowActive = gridToBessMw > FlowActiveThresholdMw || bessToSubMw > FlowActiveThresholdMw;
         MimicSwitchKind topSwitch = !hasBuiltCapacity
             ? MimicSwitchKind.UNBUILT
-            : bessLoto
-                ? MimicSwitchKind.LOTO
-                : bessFaultedOrLocked
-                    ? MimicSwitchKind.FAULT
-                    : (!bessBreakerClosed || utilityBlackout || subLoto)
-                        ? MimicSwitchKind.OPEN
-                        : topFlowActive
-                            ? MimicSwitchKind.FLOW
-                            : MimicSwitchKind.IDLE_CLOSED;
+            : bessCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : bessLoto
+                    ? MimicSwitchKind.LOTO
+                    : bessFaultedOrLocked
+                        ? MimicSwitchKind.FAULT
+                        : (!bessBreakerClosed || utilityBlackout || subLoto)
+                            ? MimicSwitchKind.OPEN
+                            : topFlowActive
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
+
+        bool auxTieFlowActive = bessToAuxMw > 0.005 || dieselToBessMw > FlowActiveThresholdMw;
+        MimicSwitchKind auxSwitch = (!hasBuiltCapacity || besAuxAsset is null)
+            ? MimicSwitchKind.UNBUILT
+            : bessCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : besAuxAsset.LotoLocked
+                    ? MimicSwitchKind.LOTO
+                    : AuxSwitchyardFlowEvaluator.IsAssetFaulted(besAuxAsset)
+                        ? MimicSwitchKind.FAULT
+                        : !besAuxAsset.BreakerClosed
+                            ? MimicSwitchKind.OPEN
+                            : auxTieFlowActive
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
 
         // Per-Rack Cell Models (Healthy / Warning / Failed EOL / Comms Timeout / In-Construction)
         var rackModels = new List<MimicBessRackModel>(racks.Count + (activeBessBuild is not null ? 1 : 0));
@@ -912,7 +938,8 @@ public static class PlantGridMimicModelBuilder
             BessToSubMw: bessToSubMw,
             DieselToBessMw: dieselToBessMw,
             BessToAuxMw: bessToAuxMw,
-            Racks: rackModels);
+            Racks: rackModels,
+            AuxSwitchKind: auxSwitch);
     }
 
     private static string BuildBessDetailText(
@@ -1027,15 +1054,17 @@ public static class PlantGridMimicModelBuilder
 
         MimicSwitchKind poiSwitch = !subBuilt
             ? MimicSwitchKind.UNBUILT
-            : subLoto
-                ? MimicSwitchKind.LOTO
-                : hardFaultOrBlackout
-                    ? MimicSwitchKind.FAULT
-                    : !subBreakerClosed
-                        ? MimicSwitchKind.OPEN
-                        : poiFlowActive
-                            ? MimicSwitchKind.FLOW
-                            : MimicSwitchKind.IDLE_CLOSED;
+            : subCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : subLoto
+                    ? MimicSwitchKind.LOTO
+                    : hardFaultOrBlackout
+                        ? MimicSwitchKind.FAULT
+                        : !subBreakerClosed
+                            ? MimicSwitchKind.OPEN
+                            : poiFlowActive
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
 
         string footer = subLoto
             ? "ISOLATED  •  LOTO"
@@ -1071,6 +1100,7 @@ public static class PlantGridMimicModelBuilder
     {
         var src = plant.AuxBusSource;
         var elecAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var atsAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase));
         var genAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
         var upsAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
 
@@ -1196,6 +1226,48 @@ public static class PlantGridMimicModelBuilder
                                     ? (plant.UpsChargePct <= AuxSwitchyardFlowEvaluator.UpsMinLiveChargePct ? "DEPLETED" : "NO FEED")
                                     : "FLOAT"))));
 
+        MimicSwitchKind atsSwitch = !atsBuilt
+            ? MimicSwitchKind.UNBUILT
+            : flow.AtsCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : atsAsset?.LotoLocked == true
+                    ? MimicSwitchKind.LOTO
+                    : (atsAsset is not null && AuxSwitchyardFlowEvaluator.IsAssetFaulted(atsAsset))
+                        ? MimicSwitchKind.FAULT
+                        : (!(atsAsset?.BreakerClosed ?? true) || plant.AtsTransferMode == AtsTransferMode.MANUAL_OFF)
+                            ? MimicSwitchKind.OPEN
+                            : (gridFeedLive || gridToAtsStandby)
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
+
+        MimicSwitchKind upsSwitch = !upsBuilt
+            ? MimicSwitchKind.UNBUILT
+            : flow.UpsCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : upsLotoLocked
+                    ? MimicSwitchKind.LOTO
+                    : upsFaulted
+                        ? MimicSwitchKind.FAULT
+                        : !upsBreakerClosed
+                            ? MimicSwitchKind.OPEN
+                            : (upsToAts || upsToAtsStandby || atsToUps)
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
+
+        MimicSwitchKind dieselSwitch = !dieselBuilt
+            ? MimicSwitchKind.UNBUILT
+            : flow.GenCommsLoss
+                ? MimicSwitchKind.COMMS_LOSS
+                : dieselLotoLocked
+                    ? MimicSwitchKind.LOTO
+                    : (dieselFaulted || dieselStartFailed)
+                        ? MimicSwitchKind.FAULT
+                        : !dieselBreakerClosed
+                            ? MimicSwitchKind.OPEN
+                            : (dslToAts || dieselToAtsStandby)
+                                ? MimicSwitchKind.FLOW
+                                : MimicSwitchKind.IDLE_CLOSED;
+
         return new MimicAuxBusModel(
             Source: src,
             AtsPower: atsPower,
@@ -1220,7 +1292,12 @@ public static class PlantGridMimicModelBuilder
             GridToAtsStandbyFlow: gridToAtsStandby,
             DieselToAtsStandbyFlow: dieselToAtsStandby,
             UpsToAtsStandbyFlow: upsToAtsStandby,
-            BessToAtsStandbyFlow: bessToAtsStandby);
+            BessToAtsStandbyFlow: bessToAtsStandby,
+            AtsSwitchKind: atsSwitch,
+            UpsSwitchKind: upsSwitch,
+            DieselSwitchKind: dieselSwitch,
+            UpsBreakerClosed: upsBreakerClosed,
+            UpsLotoLocked: upsLotoLocked);
     }
 
     private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(
