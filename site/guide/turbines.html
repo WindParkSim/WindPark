@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Turbine Management | WindPark Guide</title>
+  <meta name="description" content="Guide to Turbine Details: 9 console tabs, reactive power and STATCOM, wake steering, rotor indexing, ECS cooling, bearings, and Global Fleet Policies.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/turbines.html">
+  <meta property="og:title" content="Turbine Management | WindPark Guide">
+  <meta property="og:description" content="Guide to Turbine Details: 9 console tabs, reactive power and STATCOM, wake steering, rotor indexing, ECS cooling, bearings, and Global Fleet Policies.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Turbine Management | WindPark Guide">
+  <meta name="twitter:description" content="Guide to Turbine Details: 9 console tabs, reactive power and STATCOM, wake steering, rotor indexing, ECS cooling, bearings, and Global Fleet Policies.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/turbines.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Turbine Management",
+      "item": "https://windparksim.com/guide/turbines.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="turbines" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Turbine Management</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 08 of 16</span>
+          <h1>Turbine Management</h1>
+          <p class="docs-lead">Each wind turbine is a coordinated aerodynamic, mechanical, thermal, and power-electronic machine balancing energy harvest against grid voltage stability, structural life, and regulatory compliance. Learn how all nine console tabs work together, how to manage reactive power and environmental controls, and how fleet-wide policies cascade across the array.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="unit-console">Inside the Turbine Detail Console (9 Tabs + Status Rail)</h2>
+<p>Open any turbine by double-clicking its row in <code>Turbine Matrix</code>, clicking its map marker, or pressing <strong>Unit Details...</strong> on the right-rail summary card. Inside the <strong>Turbine Details</strong> console, use the header arrows (or <code>Alt+Left</code> / <code>Alt+Right</code>) to step cleanly across the fleet, press <code>F2</code> (or <code>File &rarr; Rename Turbine...</code>) to attach a custom unit nickname beside its permanently locked SCADA ID prefix, and click the unit alarm pill to jump straight to active faults. Directly underneath sits the canonical single status bar and a persistent 1-row supervisory command strip.</p>
+<p>The workspace splits into a <strong>9-tab diagnostic console</strong> on the left and a <strong>persistent Status Readout rail</strong> on the right. No matter which tab you inspect, the right rail keeps live <code>Run Mode</code>, <code>Output Cap</code>, four zoomed dials (<code>Rotor RPM</code>, <code>Wind Speed</code>, <code>Nacelle Yaw</code>, and <code>Blade Pitch</code>), a 20-segment <code>Active Power</code> bargraph displaying <code>MVAr</code> and power factor (<code>PF</code>), and a 20-lamp <strong>IEC 60073 Unit Annunciator</strong> with a hold-to-test <code>Lamp Test</code> button permanently in view.</p>
+
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Tab</th><th>Primary Purpose</th><th>What Operators Inspect or Command Here</th></tr></thead>
+    <tbody>
+      <tr><td class="mono-cell">1. Overview</td><td>Orthographic Engineering Mimic</td><td>Zoomable static 2D cutaway with optional callout cards linking major nacelle assemblies and live switching summary.</td></tr>
+      <tr><td class="mono-cell">2. Switching</td><td>Unit Electrical One-Line</td><td>Shows <code>52-WTG</code> turbine breaker, <code>52-FDR</code> feeder breaker, <code>89G</code> earthing switch, and the internal 480 V auxiliary bus.</td></tr>
+      <tr><td class="mono-cell">3. Dynamics</td><td>Power Curve &amp; Grid Support</td><td>Live OEM power curve dot, Flexible Power Rating (50% to 110%), High-Wind Ride-Through, and Reactive Power / STATCOM controls.</td></tr>
+      <tr><td class="mono-cell">4. Position</td><td>Yaw, Rotor &amp; Blade Pitch</td><td>N 0&deg; yaw compass, 7-step wake steering offsets, cable untwist, rotor brake/lock pin/indexing, pitch profiles, and full-stroke pitch exercise.</td></tr>
+      <tr><td class="mono-cell">5. ECS</td><td>Environmental Control &amp; Cooling</td><td>5-tile nacelle environment strip, blade anti-icing, intake damper &amp; chiller, noise/shadow/bat overrides, and multi-loop cooling controls.</td></tr>
+      <tr><td class="mono-cell">6. Drivetrain &amp; Bearings</td><td>Condition Monitoring</td><td>Leading-indicator oil ferrous debris, filter &Delta;P, CMS vibration, bearing RTDs, and 5 observable bearing assembly rows.</td></tr>
+      <tr><td class="mono-cell">7. Controllers</td><td>4-Tier OT Supervision</td><td>Master supervisory PLC plus secondary subsystem controllers with direct jumps to filtered Tier-4 sensor rows.</td></tr>
+      <tr><td class="mono-cell">8. Maintenance</td><td>Unit Work &amp; Compliance</td><td>Filtered work orders queue paired with the unit's recurring inspections tracker and custom tracker launcher.</td></tr>
+      <tr><td class="mono-cell">9. Alarms</td><td>Unit Alarm History</td><td>Active and historical SCADA alarms targeting this exact turbine, with toggleable info/history filtering.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="guide-svg-frame">
+  <svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wind turbine operating envelope from cut-in to high-wind cut-out and feathering">
+    <rect width="860" height="190" fill="#0e1114"/>
+    <rect x="40" y="40" width="130" height="90" fill="#171b20" stroke="#2c343d"/>
+    <text x="105" y="70" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="11" font-weight="700">PARKED / IDLE</text>
+    <text x="105" y="90" text-anchor="middle" fill="#d5dce3" font-family="Consolas, monospace" font-size="11">Pitch ~88°</text>
+    <text x="105" y="108" text-anchor="middle" fill="#707e8c" font-family="Segoe UI, sans-serif" font-size="10.5">&lt; ~3 m/s wind</text>
+
+    <rect x="190" y="40" width="200" height="90" fill="#152938" stroke="#58a4d6"/>
+    <text x="290" y="70" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">MPPT / CUT-IN</text>
+    <text x="290" y="90" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="11">Pitch ~0° (fine)</text>
+    <text x="290" y="108" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="10.5">RPM tracks wind speed</text>
+
+    <rect x="410" y="40" width="210" height="90" fill="#162d20" stroke="#4ead73"/>
+    <text x="515" y="70" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">RATED REGULATION</text>
+    <text x="515" y="90" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="11">Pitch ~5° to 28°</text>
+    <text x="515" y="108" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="10.5">Sheds excess lift at 100% MW</text>
+
+    <rect x="640" y="40" width="180" height="90" fill="#301619" stroke="#e55960"/>
+    <text x="730" y="70" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="11" font-weight="700">CUT-OUT / FEATHER</text>
+    <text x="730" y="90" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="11">Pitch 85° to 90°</text>
+    <text x="730" y="108" text-anchor="middle" fill="#ffb3b7" font-family="Segoe UI, sans-serif" font-size="10.5">&gt; ~20 to 25 m/s or fault</text>
+
+    <path d="M170 85 L190 85" stroke="#58a4d6" stroke-width="2"/>
+    <path d="M390 85 L410 85" stroke="#4ead73" stroke-width="2"/>
+    <path d="M620 85 L640 85" stroke="#e55960" stroke-width="2"/>
+
+    <line x1="40" y1="154" x2="820" y2="154" stroke="#414b56" stroke-width="1.5"/>
+    <text x="40" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10.5">0 m/s</text>
+    <text x="190" y="172" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10.5">Cut-In (~3 m/s)</text>
+    <text x="410" y="172" fill="#8adba8" font-family="Consolas, monospace" font-size="10.5">Rated (~11-13 m/s)</text>
+    <text x="640" y="172" fill="#ff8c91" font-family="Consolas, monospace" font-size="10.5">Cut-Out (~20-25 m/s)</text>
+  </svg>
+  <div class="guide-svg-caption"><strong>Turbine Aerodynamic Control Envelope:</strong> Blade pitch transitions smoothly from fine pitch (~0&deg;) to active regulation to full feather (85&deg; to 90&deg;).</div>
+</div>
+
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Blade Physics, Nacelle Anatomy &amp; Weather Limits</strong><p>Explore how wind speed cubes into power, what sits inside the nacelle, and why icing and summer heat affect output.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/turbine-anatomy.html">Core Concept 01: Turbine Anatomy &rarr;</a><a class="guide-concept-link" href="../concepts/power-curves-physics.html">Core Concept 03: Power Curves &rarr;</a><a class="guide-concept-link" href="../concepts/drivetrain-and-converters.html">Core Concept 04: Drivetrains &amp; Converters &rarr;</a><a class="guide-concept-link" href="../concepts/weather-wildlife-stewardship.html">Core Concept 11: Weather &amp; Wildlife &rarr;</a></div></aside>
+
+<h2 id="dynamics-reactive">Dynamics: Power Curve, Flexible Rating, HWRT &amp; Reactive Power</h2>
+<p>The <strong>Dynamics</strong> tab reveals whether a turbine is producing what the local wind actually supports. Plot your live operating dot against the manufacturer's OEM power curve (which you can pop out onto a second monitor): a dot sitting well below the curve despite healthy wind points immediately to thermal derating, blade icing, yaw misalignment, pitch offset, or an upstream wake. Notice the curve also marks <strong>Cut-In</strong>, <strong>Cut-Out</strong>, <strong>Re-Cut-In hysteresis</strong> (preventing units from flapping on and off right at storm cutoff), and <strong>High-Wind Ride-Through</strong> ramp bands.</p>
+
+<ul>
+  <li><strong>Flexible Power Rating &amp; Power Boost:</strong> Choose between <code>50% Load-Shed</code>, <code>Derate 70%</code>, <code>85% Low-Wear</code>, <code>Full 100%</code>, and (on eligible hardware) <code>Boost 105%</code> or <code>Max Boost 110%</code>. Use lower caps to reduce gearbox/stator heat, limit acoustic noise, or shed excess load gently; reserve Boost tiers for lucrative peak-price windows when temperatures and mechanical margins are comfortable.</li>
+  <li><strong>High-Wind Ride-Through (HWRT):</strong> Under <code>Standard Cut-Out</code>, severe gusts abruptly shut the turbine down until wind drops well below the re-cut-in threshold. On capable models, switching to <code>Ride-Through</code> feathers blades progressively along a soft upper-wind ramp so the unit keeps exporting partial megawatts safely through brief storm spikes instead of dropping offline immediately.</li>
+</ul>
+
+<h3 id="reactive-power-statcom">Reactive Power Management (MVAr), Power Factor &amp; STATCOM</h3>
+<p>Real electric grids need two complementary quantities: <strong>active power (MW)</strong> that turns motors and lights homes, and <strong>reactive power (MVAr)</strong> that sustains voltage levels along miles of transmission line. Modern variable-speed turbines use their power converter (<code>TUR-XXX-PLC-CONV</code>) to supply or absorb reactive power independently of mechanical wind speed. Monitor live <code>MVAr</code> and <code>PF</code> right beneath the Active Power bargraph on the right rail, and choose the right mode for current grid conditions:</p>
+
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Reactive Mode</th><th>How It Regulates Grid Voltage</th><th>When to Use It</th></tr></thead>
+    <tbody>
+      <tr><td class="mono-cell">Unity PF</td><td>Holds reactive power near 0 MVAr (power factor &approx; 1.00), dedicating 100% of converter current capacity to active MW export.</td><td>Default when transmission voltage sits comfortably near nominal (138 kV) and you want maximum real megawatt headroom.</td></tr>
+      <tr><td class="mono-cell">Auto Q(V)</td><td>Closed-loop voltage droop control: injects positive MVAr automatically when grid voltage sags and absorbs MVAr when voltage swells.</td><td>Best steady choice on weak rural feeders or during rapid utility demand swings where local bus voltage drifts frequently.</td></tr>
+      <tr><td class="mono-cell">Manual +Q</td><td>Commands fixed capacitive reactive injection to lift depressed feeder or POI voltage continuously.</td><td>Use temporarily when neighboring substations or heavy air-conditioning loads drag local voltage downward.</td></tr>
+      <tr><td class="mono-cell">STATCOM (0 RPM)</td><td>Turns the turbine's energized converter into a stopped-rotor static synchronous compensator while blades remain parked.</td><td>Valuable during becalmed nights, low-wind heat waves, or storm holds when the grid still needs continuous voltage support despite zero wind generation.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="position-controls">Position: Yaw, Wake Steering, Rotor Indexing &amp; Blade Pitch</h2>
+<p>The <strong>Position</strong> tab pairs a full-height yaw domain on the left with rotor mechanics and blade aerodynamics on the right so operators can see how every angle interacts:</p>
+<ul>
+  <li><strong>Yaw Compass &amp; Automatic Cable Untwist:</strong> High-voltage cables and fiber bundles hang down inside the tower from the rotating nacelle. Compare <code>Wind Direction</code>, <code>Commanded Yaw</code>, and <code>Nacelle Yaw</code> on the compass alongside <code>Yaw Error</code>, <code>Max Slew Rate</code>, <code>Yaw Backup Battery</code>, brake pad depth, and motor temperature. When <code>Cable Twist</code> approaches its safe turn limit, the unit unwinds back to <code>0.00</code> turns neutral automatically and realigns into the wind. You can also trigger <strong>Start Untwist</strong> proactively during calm wind lulls so an automatic unwind never interrupts peak generation.</li>
+  <li><strong>7-Step Wake Steering (<code>-15&deg;</code> to <code>+15&deg;</code>):</strong> An upstream turbine slows and churns the air behind it, starving downwind rows. By intentionally offsetting an upstream nacelle by <code>5&deg;</code> to <code>15&deg;</code>, you lose a tiny fraction of power on the front unit in exchange for deflecting the turbulent wake cone sideways off the downwind turbine, yielding a <strong>net gain across the row</strong>. Watch the translucent wake cones shift live on <code>Site Overview</code> as you adjust offset angles.</li>
+  <li><strong>Rotor Orientation, Brake &amp; Mechanical Lock Pin:</strong> When parked for blade inspection, hub work, or rope access, monitor <code>Hub Azimuth</code>, <code>Rotor Brake</code> wear/disc temperature, and lock-pin state. Use <code>Index 0&deg;</code>, <code>Index 60&deg;</code>, or <code>Jog +15&deg;</code> to rotate blades smoothly into service alignment, then engage the mechanical <strong>Rotor Lock Pin</strong> before technicians climb into the hub. Always release the lock pin before commanding <code>Spin-Up / Run</code>.</li>
+  <li><strong>Blade Pitch Profiles &amp; Full-Stroke Exercise:</strong> Choose a per-turbine pitch profile, switch between <code>Auto Pitch</code> and <code>Manual Feather (88&deg;)</code>, and inspect <code>Pitch Asymmetry (B1-B3)</code> (unequal angles indicate lagging valves or failing actuators) plus <code>Pitch Reserve</code> (emergency backup energy for fail-safe feathering). Trigger the remote <strong>Full-Stroke Exercise</strong> (<code>88&deg; &rarr; 44&deg; &rarr; 0&deg; &rarr; 88&deg;</code>) over SCADA to redistribute bearing grease and clear recurring pitch exercise reminders with zero truck dispatch cost.</li>
+</ul>
+
+<h2 id="ecs-cooling">Environmental Control System (ECS) &amp; Multi-Loop Cooling</h2>
+<p>The <strong>ECS</strong> tab manages how each turbine survives harsh ambient weather, protects nearby communities, and sheds internal heat without tripping on over-temperature:</p>
+<ul>
+  <li><strong>5-Tile Environment Strip:</strong> Glance across <code>Nacelle Ambient</code>, <code>Nacelle Humidity</code>, <code>Blade Ice</code>, <code>Acoustic Noise</code>, and <code>Air / Smoke</code> to separate external weather events from internal hardware faults.</li>
+  <li><strong>Electro-Thermal Blade Anti-Icing:</strong> Set equipped turbines to <code>Auto</code> (thermostat-driven), <code>Force On</code> (pre-heating ahead of freezing rain, ~120 kW/unit), or <code>Off</code>. Remember that running heaters draws heavily on your <strong>480 V Station Auxiliary Bus</strong>, so monitor aux load closely when heating dozens of turbines during grid disturbances.</li>
+  <li><strong>Nacelle Cooling, Intake Damper &amp; Active Chiller:</strong> During regional wildfire smoke or severe dust storms, toggle the intake damper from <code>Fresh Air</code> to <code>Smoke Recirc</code>. Recirculation cuts filter clogging by roughly 80% at the trade-off of a warmer internal nacelle baseline (~+6.5&deg;C). On units equipped with an active chiller, leave it on <code>Auto (&ge;22&deg;C)</code> for hot days or flip to <code>Eco-Off</code> in cool weather to reduce wear.</li>
+  <li><strong>Acoustic &amp; Environmental Compliance Overrides:</strong> Every unit defaults to <code>Inherit Fleet</code> rules, or you can switch to <code>Unit Override</code> to tailor <strong>Night Low-Noise</strong> operation, <strong>Shadow Flicker Curtailment</strong> (onshore clear sunrise/sunset windows near homes), or <strong>Bat Curtailment</strong> (nocturnal low-wind protection) on a single sensitive tower without penalizing the rest of the array.</li>
+  <li><strong>Multi-Loop Cooling Subcomponents:</strong> WindPark models separate capability-gated cooling loops: <strong>Gearbox Oil Cooling</strong> (geared drivetrains only), <strong>Generator Cooling</strong>, <strong>Converter / IGBT Glycol</strong>, and (on equipped models) a passive <strong>External CoolerTop Radiator</strong>. Leave loops on <code>Auto</code> during normal operation; engage <code>Manual Boost</code> ahead of summer heat spikes for extra thermal margin. On dual-pump hardware, toggle between <code>Pri.</code> and <code>Standby</code> pumps if a primary pump degrades so the unit stays online until repairs arrive.</li>
+</ul>
+
+<h2 id="drivetrain-bearings">Drivetrain, Bearings &amp; Condition Monitoring</h2>
+<p>Rather than displaying artificial health-percentage bars, WindPark mirrors real industrial SCADA: operators infer component wear on the <strong>Drivetrain &amp; Bearings</strong> tab from five physical leading indicators and periodic inspections:</p>
+<ul>
+  <li><strong>Condition Monitoring Indicators:</strong> Track <code>Oil Ferrous Debris</code> (microscopic steel particles shed by fatigued gears), <code>Lube Filter &Delta;P</code> (differential pressure climbing as filters clog), <code>CMS Vibration</code> (high-frequency accelerometer spikes catching bearing spalling weeks early), <code>Main Brg RTD</code>, and <code>Gen Brg RTD</code>.</li>
+  <li><strong>Five Bearing Assemblies:</strong> Watch status summaries across the <strong>Main Shaft Bearing</strong>, <strong>Gearbox Bearings</strong> (Planetary/IMS/HSS, geared only), <strong>Generator Bearings (DE/NDE)</strong>, <strong>Pitch Bearings</strong> (with remote 30-day exercise button right on the row), and <strong>Yaw Bearing Ring</strong>. Rising vibration paired with elevated debris or RTD temperatures warrants scheduling a proactive oil change or multi-shift Master/Child replacement work order inside a calm wind window rather than waiting for a catastrophic tower outage.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-turbine-detail.webp" data-lightbox-title="Turbine Detail Window (9 Tabs + Status Rail)" data-lightbox-caption="Displays orthographic turbine mimic, 2x2 radial dials, Active Power bargraph with MVAr/PF, IEC 60073 Unit Annunciator, and 9 subsystem tabs." aria-label="Enlarge image: Turbine Detail Window (9 Tabs + Status Rail)"><img src="../assets/images/dialog-turbine-detail.webp" alt="WindPark Turbine Detail Window showing 2D orthographic mimic, live status gauges, yaw/pitch dials, and 9-tab console." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Turbine Detail:</strong> Use the persistent right rail to compare RPM, wind, yaw, pitch, MVAr, and 20 annunciator lamps across all 9 tabs.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-fleet-feathering.webp" data-lightbox-title="Global Fleet Policies & Blade Pitch" data-lightbox-caption="Configure fleet-wide blade heaters, ice-throw exclusion, nacelle HVAC, wildlife/shadow policies, POI caps, and saved pitch/yaw profiles." aria-label="Enlarge image: Global Fleet Policies & Blade Pitch"><img src="../assets/images/dialog-fleet-feathering.webp" alt="Global Fleet Policies and Blade Pitch console displaying environmental overrides, curtailment, and unit matrix." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Fleet Policies:</strong> Set plant-wide posture centrally; use Turbine Detail whenever one tower needs an individual exception.</figcaption></figure>
+</div>
+
+<h2 id="core-commands">Choosing the Right Stop, Reset or Isolation Command</h2>
+<p>Every supervisory button in Row 1 exists for a distinct operational situation. Using the gentlest effective stop protects mechanical life and speeds recovery:</p>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Control</th><th>How It Acts</th><th>When to Use It &amp; Interlocks</th></tr></thead>
+    <tbody>
+      <tr><td class="mono-cell">Spin-Up / Run</td><td>Clears operator park state, aligns nacelle, releases holding brake, pitches toward fine angle, and resyncs to the grid.</td><td>Use after storms, inspections, or LOTO removal. Blocked by active LOTO, latched E-STOP, open/isolated breaker, engaged rotor lock pin, or active fault trip.</td></tr>
+      <tr><td class="mono-cell">Spin-Down / Park</td><td>Feathers blades aerodynamically first to shed lift gently, then sets the holding brake once rotor speed reaches zero.</td><td>Your default stop for maintenance, haul-corridor construction gates, icing holds, or incoming storms. Minimal mechanical wear.</td></tr>
+      <tr><td class="mono-cell">Manual Feather (88&deg;)</td><td>Holds blades edge-on at 88&deg; while keeping turbine logic energized and ready (inside the <code>Position</code> tab).</td><td>Ideal for brief negative-LMP windows or passing gust squalls without running a full park/brake cycle.</td></tr>
+      <tr><td class="mono-cell">Derate / Boost</td><td>Caps or boosts output between 50% and 110% while staying synchronized to the grid (inside <code>Dynamics</code>).</td><td>Use for thermal relief, minor wear management, acoustic limits, or short peak-price surges. Never substitutes for LOTO.</td></tr>
+      <tr><td class="mono-cell">LOTO ON / OFF</td><td>Applies or removes physical and logical safety isolation blocking any remote restart or re-energization.</td><td>Mandatory before technicians enter hazard zones. Rejected unless the rotor is parked (0 RPM) and electrical path is isolated first.</td></tr>
+      <tr><td class="mono-cell">Reboot PLC</td><td>Reboots the local turbine PLC and clears transient software hangs or resettable latched protection trips.</td><td>Try first for nuisance comms or watchdog faults before dispatching a technician. Blocked during active LOTO.</td></tr>
+      <tr><td class="mono-cell">UNIT EMERGENCY / SYS ARM</td><td>Aggressive emergency pitch feathering and rapid braking latching a red lockout; transitions to amber-keyline <code>SYS ARM</code> once cleared.</td><td>Reserve for urgent single-unit hazards (overspeed, fire, severe imbalance, imminent injury). Requires inspection and brake checks before re-arming.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="fleet-policies">Global Fleet Policies, Saved Profiles &amp; Economic Curtailment</h2>
+<p>Editing dozens of turbines individually during a sudden cold snap, smoke plume, or price plunge wastes critical time. Open <code>Turbines &rarr; Fleet Policies &amp; Blade Pitch...</code> to manage the entire fleet across three tabs:</p>
+<ul>
+  <li><strong>Operating &amp; Grid Policies:</strong> Set fleet-wide blade heaters (<code>Auto</code>, <code>Manual On</code>, <code>Off</code>), engage the site-wide <strong>Ice-Throw Exclusion Zone</strong> for field crews, toggle nacelle HVAC intake (<code>Fresh Air</code> vs. <code>Smoke / Dust Recirc</code>) and active chillers, switch <strong>Wildlife Curtailment</strong> between <code>Manual Compliance</code> and <code>Auto Smart</code> (avian radar + ultrasonic bat detector), and toggle onshore <strong>Shadow Flicker</strong> curtailment. Below sits the PPC control card letting you set an automatic <strong>Economic Curtailment Floor ($/MWh)</strong> and an optional <strong>Manual POI Export Cap (MW)</strong>.</li>
+  <li><strong>Pitch &amp; Yaw Profiles:</strong> Save any custom mix of per-turbine pitch algorithms and wake-steering angles under a descriptive name (for example, <em>High Wind Advisory</em> or <em>South-Southwest Wake Plan</em>) and recall it in one click whenever those wind directions return.</li>
+  <li><strong>Fleet Supervisory &amp; Unit Matrix:</strong> Execute confirmation-gated fleet-wide commands (<code>Derate 70%</code>, <code>Full 100%</code>, <code>Spin-Down / Park</code>, <code>Spin-Up / Run</code>, <code>LOTO ON/OFF</code>, and <code>Reboot PLC</code>) strictly on eligible units, and tune individual unit pitch programs and yaw offsets in the virtualized matrix below.</li>
+</ul>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Cable twist approaching automatic untwist:</strong> High twist counts trigger brief unwinding pauses that look like outages on calm/windy days. Proactively run <code>Start Untwist</code> during lulls.</li><li><strong>Stale Manual Feather (88&deg;) or Unit Overrides:</strong> After an overnight negative-LMP window or wildlife/noise hold clears, check <code>Turbine Matrix</code> and Fleet Policies so units return to <code>Auto Pitch</code> and <code>Inherit Fleet</code>.</li><li><strong>Leading drivetrain indicators rising together:</strong> Climbing <code>Oil Ferrous Debris</code>, <code>Filter &Delta;P</code>, and <code>CMS Vibration</code> signal wear weeks before failure. Book repairs during calm forecasts using the lower-cost <code>Schedule</code> tier.</li><li><strong>Aux-bus load during winter anti-icing:</strong> Running fleet-wide blade heaters pulls ~120 kW per equipped turbine off the 480 V aux bus; watch <code>Switchyard &amp; Aux Power</code> closely during storms.</li><li><strong>Forgotten Rotor Lock Pin before restart:</strong> Attempting <code>Spin-Up / Run</code> with the mechanical lock pin engaged triggers an interlock block. Confirm pin release and brake status on the <code>Position</code> tab first.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+</body>
+</html>

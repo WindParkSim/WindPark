@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>The Switchyard | WindPark Guide</title>
+  <meta name="description" content="New-operator guide to WindPark's switchyard: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start recovery.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/switchyard.html">
+  <meta property="og:title" content="The Switchyard | WindPark Guide">
+  <meta property="og:description" content="New-operator guide to WindPark's switchyard: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start recovery.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The Switchyard | WindPark Guide">
+  <meta name="twitter:description" content="New-operator guide to WindPark's switchyard: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start recovery.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/switchyard.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "The Switchyard",
+      "item": "https://windparksim.com/guide/switchyard.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="switchyard" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>The Switchyard</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 13 of 16</span>
+          <h1>The Switchyard</h1>
+          <p class="docs-lead">Your switchyard is the electrical heart of the plant. It gathers power from every turbine row, delivers exports onto the 138 kV transmission grid, and protects the 480 V auxiliary bus that keeps breakers controllable when the outside grid goes dark.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="voltage-path">From Nacelle to Transmission Grid</h2>
+<p>Open <code>Systems &rarr; Switchyard &amp; Auxiliary Power...</code> (or click the right-rail button) to command every medium- and high-voltage switching boundary in the plant. Power steps upward through two distinct layers:</p>
+<ul>
+  <li><strong>MV Collector Feeders (<code>FDR-001</code>..<code>FDR-008</code>):</strong> Underground medium-voltage circuits (commonly 34.5 kV) grouping rows of wind turbines back to substation switchgear. Opening one feeder breaker cleanly isolates that single branch for repair or fault containment while every other healthy feeder continues generating and earning revenue.</li>
+  <li><strong>Main Substation &amp; 138 kV POI Breaker (<code>SUB-001</code>):</strong> Steps collector power up to regional transmission voltage at the Point of Interconnection. Opening the POI breaker disconnects <strong>all</strong> plant exports instantaneously. Reserve POI trips for severe substation faults, mandatory utility safety shutoffs, or plant-wide emergencies.</li>
+  <li><strong>Electrical Asset LOTO:</strong> To isolate a collector feeder, transformer, BESS yard, or substation bay for maintenance, open its breaker first, verify visually on the Switchyard diagram and <code>Plant &amp; Grid Mimic</code> that downstream buses de-energized, then engage its LOTO lock.</li>
+</ul>
+
+<h2 id="aux-control-power">The 480 V Station Aux Bus &amp; Breaker Control Power</h2>
+<p>One of the most important non-obvious rules in WindPark (and in real-world utility substations) is that <strong>high-voltage circuit breakers cannot open or close remotely without low-voltage control power</strong>. That lifeline flows from your <strong>480 V Station Auxiliary Bus</strong>, which aggregates dynamic real-time loads from HVAC, cooling pumps, winter blade and sump heaters, lighting, and UPS float charging.</p>
+<p>An Automatic Transfer Switch (<strong>ATS-001</strong>) coordinates three backup paths to keep that bus alive when the 138 kV utility feed drops out: the grid aux transformer, <strong>GEN-001</strong> (on-site backup diesel generator), and <strong>UPS-001</strong> (station battery bank), alongside optional <strong>BES-001 Islanded Black-Start</strong>. Test how grid loss, ATS manual modes, and BESS black-start interact below:</p>
+
+<div class="guide-try-lead"><strong>Try it:</strong> Simulate a 138 kV utility grid blackout below and toggle <code>ATS-001</code> transfer modes and <code>BES-001</code> Islanded Black-Start to keep breaker control power alive.</div>
+
+<div class="scada-widget" data-widget="aux-switchyard"></div>
+
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">The Voltage Ladder: From 690 V to 138 kV+</strong><p>See why wind power plants step voltage up twice across collector feeders and substations, and how BESS can supply islanded black-start auxiliary power.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/electrical-balance-of-plant.html">Core Concept 05: Collection &amp; Voltage Ladder &rarr;</a><a class="guide-concept-link" href="../concepts/basics-electricity-journey.html">The Basics: Electricity From There to Here &rarr;</a></div></aside>
+
+<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Why Breakers Refuse Remote Switching</div><p>If a grid blackout coincides with an empty or offline diesel generator and a depleted station UPS, breaker control power drops out entirely. Remote SCADA switching locks out until auxiliary power returns via <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> Islanded Black-Start. Never leave all backup aux systems unmaintained.</p></div>
+
+<h2 id="black-start-order">Step-by-Step Black-Start Restoration Sequence</h2>
+<p>When a regional transmission outage drops the entire plant dark, resist the impulse to slam every breaker shut the second the utility grid flickers back on. Execute a calm, disciplined restoration order:</p>
+<ol>
+  <li><strong>Confirm Fault Clearance First:</strong> Verify zero active substation fires, unresolved ground faults, or personnel LOTO tags sit on any bus you plan to energize.</li>
+  <li><strong>Verify 480 V Station Aux Power:</strong> Confirm <code>ATS-001</code> is feeding relays, SCADA comms, lighting, and breaker control power through <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> (<strong>Islanded Black-Start</strong>).</li>
+  <li><strong>Re-Close Substation &amp; Healthy Feeders One Branch at a Time:</strong> Once the 138 kV grid stabilizes, restore <code>SUB-001</code>, then close healthy MV collector feeders sequentially while watching for unexpected trip indications.</li>
+  <li><strong>Staggered Turbine Return:</strong> Return turbines online in small groups instead of all at once to avoid inrush spikes, tripping aux buses, or violating grid ramp-rate limits.</li>
+</ol>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Operate MV feeder breakers, 138 kV POI breaker, ATS-001 transfer modes, backup diesel GEN-001, and station UPS-001." aria-label="Enlarge image: Switchyard & Auxiliary Power Console"><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console with ATS-001 mode buttons, diesel/UPS status, and breaker controls." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Switchyard Console:</strong> Check the active <code>ATS-001</code> mode (<code>AUTO</code>, <code>Manual: Diesel</code>, or <code>Manual: UPS</code>) during every grid disturbance.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Grid Mimic" data-lightbox-caption="Cross-check breaker changes live on the mimic wallboard to verify downstream de-energization before applying LOTO." aria-label="Enlarge image: Plant & Grid Mimic"><img src="../assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Grid Mimic illustrating collector feeders connected through the substation to the consumer grid." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Cross-Check Habit:</strong> Always verify breaker status visually on the live mimic before applying electrical LOTO locks.</figcaption></figure>
+</div>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong><code>GEN-001</code> fuel burn during prolonged blackouts:</strong> An extended grid outage running backup diesel depletes fuel reserves steadily. Switch to <strong>Islanded Black-Start</strong> when battery SoC allows, or schedule fuel replenishment early.</li><li><strong><code>UPS-001</code> discharge rate:</strong> Running <code>ATS-001</code> on <code>Manual: UPS</code> buys instant clean power, yet it is a finite bridge, not a long-term generator. Return to <code>AUTO</code> or utility feed once stable.</li><li><strong>Winter auxiliary load spikes:</strong> Turning on fleet-wide blade heaters across dozens of turbines in sub-freezing weather raises 480 V aux demand significantly. Watch aux bus health carefully during ice storms.</li><li><strong>Unintended feeder trips stranding healthy output:</strong> If several turbines go dark together with zero unit faults, inspect their shared <code>FDR-00X</code> breaker inside Switchyard before digging into individual nacelles.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/guide-widgets.js" defer></script>
+</body>
+</html>

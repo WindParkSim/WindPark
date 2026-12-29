@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Safety, LOTO &amp; Maintenance | Wind Energy Core Concepts | WindPark</title>
+  <meta name="description" content="Federal OSHA wind energy standards (29 CFR 1910.147, 1910.269), NFPA 70E arc-flash, 6-step LOTO verification, CMS maintenance, and industry career paths.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/concepts/safety-loto-maintenance.html">
+  <meta property="og:title" content="Safety, LOTO &amp; Maintenance | Wind Energy Core Concepts | WindPark">
+  <meta property="og:description" content="Federal OSHA wind energy standards (29 CFR 1910.147, 1910.269), NFPA 70E arc-flash, 6-step LOTO verification, CMS maintenance, and industry career paths.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Safety, LOTO &amp; Maintenance | Wind Energy Core Concepts | WindPark">
+  <meta name="twitter:description" content="Federal OSHA wind energy standards (29 CFR 1910.147, 1910.269), NFPA 70E arc-flash, 6-step LOTO verification, CMS maintenance, and industry career paths.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/concepts/safety-loto-maintenance.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Wind Energy Core Concepts",
+      "item": "https://windparksim.com/learn.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Safety, LOTO & Maintenance",
+      "item": "https://windparksim.com/concepts/safety-loto-maintenance.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="concepts" data-docs-slug="safety-loto-maintenance" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="../guide/index.html">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html" aria-current="page">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="Wind Energy Core Concepts navigation">
+        <noscript><a href="../learn.html">Browse Wind Energy Core Concepts &amp; The Basics</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Safety, LOTO &amp; Maintenance</span>
+          </nav>
+          <span class="docs-kicker">Part 3: Control, Safety &amp; Lifecycle • Concept 10 of 13</span>
+          <h1>Safety Regulations, LOTO Compliance &amp; Wind Careers</h1>
+          <p class="docs-lead">In utility-scale wind power, safety is a regulated engineering discipline backed by federal law, audited procedures, and specialized career credentials. Understanding these frameworks is essential whether you operate consoles or work up-tower.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="osha-standards">Federal Safety Standards &amp; Regulatory Compliance</h2>
+<p>United States wind power plants operate under binding federal safety, electrical, and environmental regulations. Compliance protects workers, preserves utility permits, and prevents catastrophic legal and financial exposure:</p>
+<ul>
+  <li><strong>OSHA 29 CFR 1910.147 (Control of Hazardous Energy / LOTO):</strong> Governs formal lockout/tagout programs, written machine-specific energy control procedures, annual audits, and the strict legal separation between <em>Authorized Employees</em> (who apply personal locks and perform work) and <em>Affected Employees</em> (who operate or work near isolated gear).</li>
+  <li><strong>OSHA 29 CFR 1910.269 (Electric Power Generation, Transmission &amp; Distribution):</strong> Covers high-voltage substation switching, minimum approach distances, grounding, and crew communications across generating stations.</li>
+  <li><strong>OSHA 29 CFR 1910.28 &amp; 1926.501 (Fall Protection):</strong> Mandates personal fall-arrest systems, rescue plans, and anchor-point ratings for technicians climbing 80- to 120-meter towers or walking nacelle roofs.</li>
+  <li><strong>OSHA 29 CFR 1910.146 (Permit-Required Confined Spaces):</strong> Applies to rotor hubs, tight nacelle cavities, and underground vaults with atmospheric, engulfment, or rescue hazards.</li>
+  <li><strong>NFPA 70E (Arc-Flash &amp; Electrical Safety):</strong> Establishes incident-energy boundary calculations, flame-resistant arc-rated PPE categories, and energized-work permits inside switchgear and converter cabinets.</li>
+  <li><strong>Environmental &amp; Aviation Compliance:</strong> EPA Spill Prevention, Control, and Countermeasure (<strong>SPCC</strong>) rules require secondary oil containment beneath transformers and gearbox storage, while FAA lighting standards require continuous obstruction beacon monitoring and timely outage reporting.</li>
+</ul>
+
+<h2 id="six-step-loto">Professional Six-Step Zero-Energy Verification</h2>
+<ol>
+  <li><strong>Prepare &amp; Notify:</strong> Identify every electrical, mechanical, hydraulic, and gravitational energy source and alert all affected control-room and site personnel.</li>
+  <li><strong>Controlled Shutdown:</strong> Feather and park the rotor, apply the mechanical holding brake, and bring connected circuits offline in approved sequence.</li>
+  <li><strong>Isolate Energy Sources:</strong> Open circuit breakers, visible air-gap disconnects, hydraulic isolation valves, and battery/UPS feeds.</li>
+  <li><strong>Lock Out &amp; Tag Out:</strong> Attach each worker's individual padlock and durable warning tag to a multi-lock hasp. No supervisor or remote operator may remove another worker's lock.</li>
+  <li><strong>Release Stored Energy:</strong> Discharge converter DC-link capacitors, bleed hydraulic accumulators, and pin the rotor where required.</li>
+  <li><strong>Verify Zero Energy ("Live-Dead-Live" &amp; Try-Start):</strong> Test a calibrated voltage meter on a known live source, verify zero voltage on the isolated circuit, re-verify the meter, and perform a physical try-start check before work begins.</li>
+</ol>
+
+<h2 id="loto-and-cms">Predictive Maintenance &amp; Reliability Metrics</h2>
+<ul>
+  <li><strong>Condition Monitoring Systems (CMS):</strong> Vibration accelerometers and quarterly oil-debris sampling detect microscopic bearing spalling or gear-tooth micropitting <strong>3 to 6 months</strong> before catastrophic failure.</li>
+  <li><strong>Repair Difficulty Ladder:</strong> Up-tower tasks using internal service hoists often take 1 to 3 days. Replacing a cracked yaw bearing or gearbox requires giant all-terrain cranes waiting for strict low-wind lift windows.</li>
+  <li><strong>Reliability Metrics:</strong> <em>Availability</em> tracks percent of time ready to run; <em>MTBF</em> measures average interval between failures; <em>MTTR</em> measures average time required to restore service.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-loto-switchgear.webp" data-lightbox-title="Verified Zero-Energy LOTO Hasp" data-lightbox-caption="Every crew member locks out the disconnect personally and keeps the sole key until exiting the hazard zone." aria-label="Enlarge image: Verified Zero-Energy LOTO Hasp"><img src="../assets/images/photo-concept-loto-switchgear.webp" alt="Heavy steel multi-lock LOTO scissor hasp with three personal padlocks securing an open switchgear disconnect" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption>Every crew member locks out the disconnect personally and keeps the sole key until exiting the hazard zone.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-hero-operations-bay.webp" data-lightbox-title="Plant Operations &amp; Maintenance Staging Bay" data-lightbox-caption="Coordinating spares, crews, cranes, and calm-wind windows turns major repairs from emergencies into planned outages." aria-label="Enlarge image: Plant Operations &amp; Maintenance Staging Bay"><img src="../assets/images/photo-hero-operations-bay.webp" alt="Wind power plant maintenance bay with staged parts, service trucks, and field technicians" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption>Coordinating spares, crews, cranes, and calm-wind windows turns major repairs from emergencies into planned outages.</figcaption></figure>
+</div>
+
+<h2 id="remote-security-rescue">Remote Site Security &amp; Emergency Rescue</h2>
+<p>Because substations, battery yards, and turbines span miles of unmanned rural acreage or open ocean, physical site security and specialized rescue belong directly inside plant safety programs:</p>
+<ul>
+  <li><strong>Perimeter &amp; Access Monitoring (PIDS / PACS):</strong> Fence vibration detectors (<code>PIDS</code>), badge-reader gate latches, and door contacts (<code>PACS</code>) detect trespass, copper theft, or unauthorized entry immediately, while industrial <code>OT-IDS</code> gateways watch control networks for anomalies.</li>
+  <li><strong>Specialized Rescue Response (SAR / USCG):</strong> Nacelle and tower-base injuries require trained high-angle rope extraction teams (<code>SAR</code>), and offshore arrays rely on maritime <strong>United States Coast Guard (USCG)</strong> vessel/helicopter rescue under strict sea-state limits.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-police.webp" data-lightbox-title="Perimeter Security &amp; Law Enforcement" data-lightbox-caption="Coordinated gate access logs, PIDS fence alerts, and local patrol response protect unmanned substations and hazardous electrical yards." aria-label="Enlarge image: Perimeter Security &amp; Law Enforcement"><img src="../assets/images/photo-incident-police.webp" alt="Law enforcement patrol response at a wind power plant substation perimeter gate" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption>Coordinated gate access logs, PIDS fence alerts, and local patrol response protect unmanned substations and hazardous electrical yards.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-high-angle-rescue.webp" data-lightbox-title="High-Angle Search &amp; Rescue (SAR)" data-lightbox-caption="Remote tower emergencies require specialized high-angle rescue teams capable of safe nacelle evacuation and trauma stabilization." aria-label="Enlarge image: High-Angle Search &amp; Rescue (SAR)"><img src="../assets/images/photo-incident-high-angle-rescue.webp" alt="High-angle technical search and rescue team performing rope extraction on a wind turbine" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption>Remote tower emergencies require specialized high-angle rescue teams capable of safe nacelle evacuation and trauma stabilization.</figcaption></figure>
+</div>
+
+<h2 id="wind-careers">Industry Career Paths &amp; Credentials</h2>
+<p>Real-world wind power plants employ both field specialists and remote control-room operators across well-defined certification ladders:</p>
+<ul>
+  <li><strong>Field Wind Turbine Technicians:</strong> Commonly earn <em>GWO Basic Safety Training</em> (Working at Heights, First Aid, Manual Handling, Fire Awareness), <em>OSHA 10/30</em>, <em>NFPA 70E Qualified Electrical Worker</em> training, and specialized hydraulic or composite-blade repair tickets.</li>
+  <li><strong>Control-Room Operators &amp; SCADA Analysts:</strong> Focus on grid-tie switching procedures, NERC-aligned system operator fundamentals, alarm management, weather/market forecasting, and OT cyber/network literacy.</li>
+  <li><strong>Official Safety Reference:</strong> Explore federal standards, hazard bulletins, and worker training resources at <a href="https://www.osha.gov/wind-energy" target="_blank" rel="noopener noreferrer">OSHA Wind Energy Safety (osha.gov/wind-energy)</a>.</li>
+</ul>
+
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Gearbox Care by the Numbers:</strong> A single utility gearbox holds <strong>200 to 800 liters</strong> of synthetic oil changed every 12 to 36 months and commonly requires major refurbishment around years 7 to 15.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Strong compliance habits protect people, extend hardware life, and prepare plants to operate responsibly alongside neighbors and wildlife.</div></div>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting &amp; Events</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="../guide/index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Reports, Sensors &amp; Logs | WindPark Guide</title>
+  <meta name="description" content="New-operator guide to WindPark's bottom diagnostic tabs: Turbine Matrix, Sensors matrix filtering, 64-point trends, Operational Log, and Inspections.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/reports.html">
+  <meta property="og:title" content="Reports, Sensors &amp; Logs | WindPark Guide">
+  <meta property="og:description" content="New-operator guide to WindPark's bottom diagnostic tabs: Turbine Matrix, Sensors matrix filtering, 64-point trends, Operational Log, and Inspections.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Reports, Sensors &amp; Logs | WindPark Guide">
+  <meta name="twitter:description" content="New-operator guide to WindPark's bottom diagnostic tabs: Turbine Matrix, Sensors matrix filtering, 64-point trends, Operational Log, and Inspections.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/reports.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Reports, Sensors & Logs",
+      "item": "https://windparksim.com/guide/reports.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="reports" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Reports, Sensors &amp; Logs</span>
+          </nav>
+          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 06 of 16</span>
+          <h1>Reports: Turbines, Sensors, Logs, and Inspections</h1>
+          <p class="docs-lead">Alarms tell you when something already crossed a threshold. The bottom diagnostic tabs let you spot developing issues earlier, filter thousands of single-value sensors down to one clue, audit past events, and stay ahead of compliance inspections.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="turbine-matrix">Turbine Matrix: Spotting Silent Underperformers</h2>
+<p><code>Turbine Matrix</code> lays out every commissioned turbine side by side with live operational state, megawatt output, wind speed, rotor RPM, yaw/pitch angles, fault count, and LOTO status. Because turbines inside the same wind corridor should generally produce similar output (allowing for downwind wake shadows), scanning this table is the fastest way to catch subtle performance drags <em>before</em> an alarm fires.</p>
+<p>For example, if two neighboring turbines face almost identical wind speeds yet one produces dramatically less megawatts with no active fault trip, suspect blade icing drag, a manual derate left on from earlier, yaw misalignment, or an active pitch feather override. Double-click the row to open <strong>Turbine Details</strong> and inspect its dials and logs directly.</p>
+
+<h2 id="sensors-matrix">Sensors Directory &amp; Sensor Detail Console</h2>
+<p>The <code>Sensors</code> tab lists every single-value Tier-4 physical probe across the entire plant. Use its combined dropdown filters (category, asset/location, component, fault state, alert filter, and watch status) to slice huge instrumentation lists instantly:</p>
+<ul>
+  <li>Filter by <strong>Fault State = <code>COMMS_LOSS</code></strong> during a storm to list every offline probe and check immediately whether they share one Tier-3 controller ID.</li>
+  <li>Filter by <strong>Alert Status</strong> to review every sensor carrying an active OEM alarm or temporarily silenced alert so nothing gets forgotten after an incident.</li>
+  <li>Filter by <strong>Location = <code>BES-001</code></strong> or <strong><code>SUB-001</code></strong> during heat waves or blackouts to inspect thermal, voltage, and off-gas trends side by side.</li>
+</ul>
+<p>Double-click any row to launch the <strong>Sensor Detail</strong> console. Inside, the subtitle confirms exact Tier-1 through Tier-4 linkage. A configurable telemetry sparkline reveals whether a reading jumped sharply (a glitch or sudden fault) or drifted steadily upward over hours (cooling degradation or bearing wear). If a probe drops into a transient communication timeout, try a remote <strong>Sensor Reboot</strong> first; if it reads physically drifted, iced, or flatlined while its parent controller is healthy, dispatch a field calibration or replacement ticket.</p>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-bottom-sensors-matrix.webp" data-lightbox-title="Sensors Directory Matrix" data-lightbox-caption="Filter plant-wide single-value Tier-4 sensors by location, component, fault state, alert status, or watchlist pin." aria-label="Enlarge image: Sensors Directory Matrix"><img src="../assets/images/ui-bottom-sensors-matrix.webp" alt="WindPark bottom Sensors matrix tab showing category, location, component, fault, and alert filters." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Sensors Tab:</strong> Combine asset, component, and Alert dropdowns to isolate offline or silenced OEM probes quickly.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-sensor-detail.webp" data-lightbox-title="Sensor Detail Window" data-lightbox-caption="Shows live value, latency, service dates, configurable trend buffer (up to 64 points), remote reboot, and alert rules." aria-label="Enlarge image: Sensor Detail Window"><img src="../assets/images/dialog-sensor-detail.webp" alt="Sensor Detail window displaying live trend chart, OEM alert monitor, and custom rule editor." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Sensor Detail:</strong> Inspect the 64-point trend curve to tell sudden glitches apart from slow thermal climbs.</figcaption></figure>
+</div>
+
+<h2 id="operational-log">Operational Log: Your Shift Memory</h2>
+
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Spotting Trouble Early With Trends &amp; Condition Monitoring</strong><p>See how watching slow temperature climbs and quarterly oil/vibration checks gives maintenance teams months of warning before a major gearbox or bearing failure.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Early-Warning Trend Lines &rarr;</a><a class="guide-concept-link" href="../concepts/safety-loto-maintenance.html">Core Concept 10: Predictive Maintenance (CMS) &rarr;</a></div></aside>
+<p>The <code>Operational Log</code> keeps an uneditable chronological record of everything happening across the plant: breaker switching, LOTO locks and removals, crew gate arrivals, demobilizations, completed repairs, market events, and regulatory notices. This tab is essential whenever you return from a pause or verify whether a crew has safely cleared out before removing LOTO.</p>
+<p>When making an intentional decision that could confuse you ten minutes later (such as leaving <code>TUR-006</code> derated overnight for bearing break-in or silencing a noisy probe pending parts), log a short explanation via <code>Operations &rarr; Add Operational Log Note...</code>. Good shift notes save real troubleshooting time during busy cascades.</p>
+
+<h2 id="inspections">Inspections Tracker: Staying Ahead of Wear &amp; Rules</h2>
+<p>Prevention is dramatically cheaper than emergency breakdowns. The <code>Inspections</code> tab tracks recurring mechanical, electrical, and compliance obligations across the fleet, including regulatory safety inspections, yaw brake checks, oil changes, and custom operator trackers. Letting recurring inspections slip overdue raises unexpected fault risk and exposes the plant to compliance findings. See <a href="compliance-inspections.html">Chapter 10: Compliance &amp; Inspections</a> for the full schedule and fleet-sweep workflow.</p>
+<p>You can also add your own plant-specific reminders (for example, revisiting a repaired transformer oil sample or checking drainage culvert debris after heavy spring rain) using <code>Operations &rarr; New Custom Inspection Tracker...</code>.</p>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-bottom-inspections-tab.webp" data-lightbox-title="Inspections Tracker Tab" data-lightbox-caption="Central schedule of recurring mechanical, yaw, electrical, and custom operator inspections." aria-label="Enlarge image: Inspections Tracker Tab"><img src="../assets/images/ui-bottom-inspections-tab.webp" alt="WindPark bottom Inspections Tracker tab showing due intervals, asset targets, and completion statuses." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Inspections Tab:</strong> Schedule routine inspections ahead of time using low-cost <code>Schedule</code> tier dispatches.</figcaption></figure>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Performance outliers in <code>Turbine Matrix</code>:</strong> Compare turbines facing similar wind speeds. Unexplained MW gaps often reveal icing, forgotten derates, or yaw lag long before alarms trip.</li><li><strong>Active silenced filters in <code>Sensors</code>:</strong> Periodically check the Alert filter for silenced OEM monitors so temporary suppressions never become permanent blind spots.</li><li><strong>Crew clearance lines in <code>Operational Log</code>:</strong> Never rely on memory before pulling a LOTO lock. Always confirm the log confirms <code>Zero personnel in LOTO zone</code> and sign-off completion.</li><li><strong>Due-soon or overdue <code>Inspections</code> rows:</strong> Pair upcoming inspections with calm-wind windows on the Market Forecast to save on both dispatch rates and Lost-MWh.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>The OT 4-Tier Hierarchy | WindPark Guide</title>
+  <meta name="description" content="New-operator guide to WindPark's 4-tier OT/SCADA hierarchy, single-value sensors, COMMS_LOSS cascades, PIDS/PACS termination, and troubleshooting flow.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/ot-hierarchy.html">
+  <meta property="og:title" content="The OT 4-Tier Hierarchy | WindPark Guide">
+  <meta property="og:description" content="New-operator guide to WindPark's 4-tier OT/SCADA hierarchy, single-value sensors, COMMS_LOSS cascades, PIDS/PACS termination, and troubleshooting flow.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The OT 4-Tier Hierarchy | WindPark Guide">
+  <meta name="twitter:description" content="New-operator guide to WindPark's 4-tier OT/SCADA hierarchy, single-value sensors, COMMS_LOSS cascades, PIDS/PACS termination, and troubleshooting flow.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/ot-hierarchy.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "The OT 4-Tier Hierarchy",
+      "item": "https://windparksim.com/guide/ot-hierarchy.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="ot-hierarchy" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>The OT 4-Tier Hierarchy</span>
+          </nav>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 03 of 16</span>
+          <h1>The OT 4-Tier Hierarchy: WindPark's Building Blocks</h1>
+          <p class="docs-lead">Understanding the four-tier chain between your screen and the field is the single biggest skill jump a new operator can make. It separates calm root-cause troubleshooters from frantic guessers dispatching five repair crews for one offline PLC.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="four-tiers">Why Plants Use an Unbroken 4-Tier Chain</h2>
+<p>In real-world utility infrastructure, sensors do not magically talk straight to a control-room monitor over consumer Wi-Fi. A bearing temperature probe inside a nacelle sits 100 meters in the air inside intense electromagnetic noise. It wires locally into a rugged industrial controller mounted on that specific subsystem. That controller collects signals from its attached probes, executes fast local safety logic, and reports up to the central SCADA network.</p>
+<p>WindPark enforces this exact four-tier containment chain everywhere across onshore and offshore plants. There are zero orphan sensors floating without an owner, and zero multi-value sensors hiding two unrelated readings inside one tag. Every single Tier-4 field sensor measures <strong>exactly one physical quantity or discrete contact state</strong> (oil temperature, oil level, DC link voltage, stator temperature, and door open/closed are always separate devices) and maps strictly 1:1 to its factory OEM monitor.</p>
+
+<div class="guide-svg-frame">
+  <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four-tier OT/SCADA containment chain from Facility to Single-Value Sensor">
+    <rect width="860" height="220" fill="#0e1114"/>
+    <line x1="175" y1="110" x2="220" y2="110" stroke="#58a4d6" stroke-width="2"/>
+    <line x1="390" y1="110" x2="435" y2="110" stroke="#58a4d6" stroke-width="2"/>
+    <line x1="615" y1="110" x2="660" y2="110" stroke="#58a4d6" stroke-width="2"/>
+    <rect x="20" y="55" width="155" height="110" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
+    <text x="32" y="79" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">TIER 1: FACILITY</text>
+    <text x="32" y="102" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600">Entire Plant Site</text>
+    <text x="32" y="124" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">Onshore station or</text>
+    <text x="32" y="140" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">offshore wind array</text>
+    <rect x="220" y="45" width="170" height="130" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
+    <text x="232" y="69" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">TIER 2: ASSET / LOC</text>
+    <text x="232" y="92" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">TUR-001..048, BES-001</text>
+    <text x="232" y="110" fill="#d5dce3" font-family="Consolas, monospace" font-size="10.5">SUB-001, FDR-001..008</text>
+    <text x="232" y="128" fill="#d5dce3" font-family="Consolas, monospace" font-size="10.5">MET-001, GEN-001, UPS-001</text>
+    <text x="232" y="146" fill="#94a1ae" font-family="Consolas, monospace" font-size="10.5">FNC-001, GAT-001, ADM-001</text>
+    <rect x="435" y="45" width="180" height="130" fill="#171b20" stroke="#e09a2b" stroke-width="1.5"/>
+    <text x="447" y="69" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">TIER 3: OT CONTROLLER</text>
+    <text x="447" y="92" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">PLC / RTU / IED / I/O</text>
+    <text x="447" y="112" fill="#d5dce3" font-family="Consolas, monospace" font-size="10.5">TUR-002-PLC-CONV</text>
+    <text x="447" y="128" fill="#d5dce3" font-family="Consolas, monospace" font-size="10.5">BES-001-PLC-BMS</text>
+    <text x="447" y="144" fill="#d5dce3" font-family="Consolas, monospace" font-size="10.5">FNC-001-PIDS-PNL</text>
+    <text x="447" y="162" fill="#e09a2b" font-family="Segoe UI, sans-serif" font-size="10">Heartbeat supervised live</text>
+    <rect x="660" y="45" width="180" height="130" fill="#171b20" stroke="#4ead73" stroke-width="1.5"/>
+    <text x="672" y="69" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">TIER 4: SENSOR (1:1)</text>
+    <text x="672" y="92" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="600">Single-Value Signal</text>
+    <text x="672" y="112" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">1 reading per sensor</text>
+    <text x="672" y="129" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">1:1 OEM alert mapping</text>
+    <text x="672" y="146" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">Cascades to COMMS_LOSS</text>
+    <text x="672" y="161" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">if Tier-3 drops offline</text>
+    <text x="20" y="198" fill="#707e8c" font-family="Consolas, monospace" font-size="10.5">INVARIANT: Non-sensor events (crew reports, weather bulletins, LMP/AGC, LOTO locks) sit OUTSIDE Tier 4.</text>
+  </svg>
+  <div class="guide-svg-caption"><strong>Canonical 4-Tier Chain:</strong> Every Tier-4 field reading is owned by one Tier-2 asset/location and aggregated by one live-supervised Tier-3 OT device.</div>
+</div>
+
+<h2 id="controller-ids">Decoding Controller &amp; Sensor Names Left to Right</h2>
+<p>Every Tier-3 controller and Tier-4 sensor ID follows a readable left-to-right blueprint. Read the segments in order like an address: <strong>Asset / Zone</strong> &rarr; <strong>Unit Number</strong> &rarr; <strong>Device Class or Subsystem</strong> &rarr; <strong>Specific Signal</strong>. Once you learn a handful of prefixes and suffixes, you can map any shortcut tag straight to the physical hardware without opening an extra dialog:</p>
+
+<div class="ot-tag-grid">
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <div class="ot-group ot-group--prefix">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--asset"><code>TUR</code><span>Asset Type</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--unit"><code>002</code><span>Unit #</span></span>
+        </div>
+        <span class="ot-group-tag">Prefix (Asset / Unit)</span>
+      </div>
+      <span class="ot-sep">-</span>
+      <div class="ot-group ot-group--ctrl">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--ctrl"><code>PLC</code><span>Device Class</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--ctrl"><code>CONV</code><span>Subsystem</span></span>
+        </div>
+        <span class="ot-group-tag">Suffix (Controller Role)</span>
+      </div>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-3 Controller:</strong> <span class="ot-u-prefix">Turbine 002</span> &rarr; <span class="ot-u-ctrl">Programmable Logic Controller &rarr; Power Converter subsystem</span>.</div>
+  </div>
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <div class="ot-group ot-group--prefix">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--asset"><code>TUR</code><span>Asset Type</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--unit"><code>001</code><span>Unit #</span></span>
+        </div>
+        <span class="ot-group-tag">Prefix (Asset / Unit)</span>
+      </div>
+      <span class="ot-sep">-</span>
+      <div class="ot-group ot-group--sig">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--sig"><code>OIL</code><span>Component</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--sig"><code>TEMP</code><span>Reading</span></span>
+        </div>
+        <span class="ot-group-tag">Suffix (Single-Value Signal)</span>
+      </div>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-4 Sensor:</strong> <span class="ot-u-prefix">Turbine 001</span> &rarr; <span class="ot-u-sig">Gearbox Oil &rarr; Temperature reading</span> (single value).</div>
+  </div>
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <div class="ot-group ot-group--prefix">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--asset"><code>BES</code><span>Asset Type</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--unit"><code>001</code><span>Yard #</span></span>
+        </div>
+        <span class="ot-group-tag">Prefix (Asset / Yard)</span>
+      </div>
+      <span class="ot-sep">-</span>
+      <div class="ot-group ot-group--sig">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--sig"><code>OFFGAS</code><span>Subsystem</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--sig"><code>H2</code><span>Gas Type</span></span>
+        </div>
+        <span class="ot-group-tag">Suffix (Single-Value Signal)</span>
+      </div>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-4 Sensor:</strong> <span class="ot-u-prefix">Battery Yard 001</span> &rarr; <span class="ot-u-sig">Off-Gas Detector &rarr; Hydrogen (H2) concentration</span>.</div>
+  </div>
+  <div class="ot-tag-breakdown">
+    <div class="ot-tag-row">
+      <div class="ot-group ot-group--prefix">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--asset"><code>SUB</code><span>Location</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--unit"><code>001</code><span>Site #</span></span>
+        </div>
+        <span class="ot-group-tag">Prefix (Location / Site)</span>
+      </div>
+      <span class="ot-sep">-</span>
+      <div class="ot-group ot-group--sig">
+        <div class="ot-group-tokens">
+          <span class="ot-tok ot-tok--sig"><code>XFMR</code><span>Component</span></span><span class="ot-sep">-</span>
+          <span class="ot-tok ot-tok--sig"><code>DGA</code><span>Reading</span></span>
+        </div>
+        <span class="ot-group-tag">Suffix (Single-Value Signal)</span>
+      </div>
+    </div>
+    <div class="ot-tag-gloss"><strong>Tier-4 Sensor:</strong> <span class="ot-u-prefix">Main Substation 001</span> &rarr; <span class="ot-u-sig">Main Transformer &rarr; Dissolved Gas Analysis monitor</span>.</div>
+  </div>
+</div>
+
+<div class="guide-try-lead"><strong>Try it:</strong> Click any facility, asset folder, or Tier-3 controller below to expand its live children and trace how WindPark links Tier 1 down to individual Tier-4 sensors.</div>
+
+<div class="scada-widget" data-widget="ot-hierarchy-tree"></div>
+
+<h2 id="comms-cascade">How Controller Failures Cascade to Sensors</h2>
+<p>This is where the 4-tier model interacts directly with Alarms, Sensors, and CMMS Dispatch. Every Tier-3 device emits a continuous supervision heartbeat. If a controller loses power, hangs, or enters <code>COMMS_LOSS</code> or <code>WATCHDOG_FAULT</code>, SCADA cannot hear any sensor wired behind it. Automatically, every child Tier-4 sensor displays <code>COMMS_LOSS</code> simultaneously.</p>
+<div class="guide-try-lead"><strong>Try it:</strong> Drop <code>TUR-002-PLC-CONV</code> offline inside the simulator below to watch four healthy child sensors cascade to <code>COMMS_LOSS</code> simultaneously while the sibling pitch controller stays online.</div>
+
+<div class="scada-widget" data-widget="ot-comms-cascade"></div>
+
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Control Loops Run at Different Speeds</strong><p>Learn how millisecond protection relays, sub-second PLCs, 1-second SCADA polling, and hours-ahead EMS schedules stack together inside real-world utility plants.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/scada-ot-layers.html">Core Concept 08: SCADA, PPC &amp; OT Control Speeds &rarr;</a></div></aside>
+
+<h2 id="triage-workflow">What Operators Need to Do During a COMMS_LOSS Event</h2>
+<ol>
+  <li><strong>Look for shared parents before dispatching.</strong> Count how many sensors dropped out at the exact same timestamp. If multiple readings share one turbine or substation area, open the alarm inspector and compare their Tier-3 controller IDs.</li>
+  <li><strong>Inspect the controller console.</strong> Navigate to <code>Systems &rarr; Controllers...</code> (or open the unit's <strong>Controllers</strong> tab) and check the live health badge. If the parent shows <code>COMMS_LOSS</code> or <code>WATCHDOG_FAULT</code>, the sensors downstream are probably physically intact.</li>
+  <li><strong>Try a remote PLC reboot first.</strong> Remote reboots clear transient software hangs or polling timeouts cleanly with zero dispatch cost and zero crew travel time. Wait to verify heartbeat recovery and confirm downstream sensor readings resume updating normally.</li>
+  <li><strong>Escalate to CMMS only when remote recovery fails.</strong> If the controller drops right back offline, refuses to reboot, or sits on a dead power feed, dispatch a controls/electrical technician directly against the <strong>Tier-3 controller</strong> (not individual Tier-4 sensors). Check physical proximity too: multiple nearby controllers dropping together may point to a shared auxiliary bus outage, lightning surge, or site intrusion.</li>
+</ol>
+
+<h2 id="pids-pacs">Hybrid PIDS/PACS Termination &amp; Non-Sensor Events</h2>
+<p>Two architectural boundaries frequently surprise new operators when troubleshooting security alarms or trying to silence noisy alerts:</p>
+<ul>
+  <li><strong>Where Security Contacts Terminate:</strong> Site-wide physical zones such as fence lines, entry gates, and the O&amp;M admin building terminate at dedicated security panels (<code>FNC-001-PIDS-PNL</code>, <code>GAT-001-PACS-PNL</code>, <code>ADM-001-PACS-PNL</code>). By contrast, security switches mounted directly on equipment (such as tower-base door contacts, nacelle hatches, or substation/BESS cabinet tamper switches) wire into that asset's local OT I/O or RTU (<code>TUR-001-IO-NENV</code>, <code>BES-001-RTU-SAFE</code>, or <code>SUB-001-RTU-AUX</code>).</li>
+  <li><strong>Non-Sensor Operational Event Boundary:</strong> Not every row in your alarm rail originates from a Tier-4 sensor. Human crew reports, inspection findings, regional weather advisories, wholesale LMP or AGC directives, LOTO lock notices, dispatch updates, and municipal fines are <strong>operational events</strong>. They intentionally live outside Tier 4 and <strong>cannot</strong> be silenced using OEM sensor alert silencing.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-ot-controllers.webp" data-lightbox-title="OT Controllers Supervision Console" data-lightbox-caption="Central view of every supervised Tier-3 PLC, RTU, IED, PIDS/PACS panel, and OT-IDS gateway with remote reboot controls." aria-label="Enlarge image: OT Controllers Supervision Console"><img src="../assets/images/dialog-ot-controllers.webp" alt="Tier-3 OT Controllers management console showing live PLC, RTU, and IED health badges." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>OT Controllers Console:</strong> Open via <code>Systems &rarr; Controllers...</code> to scan heartbeat health across the entire plant.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-sensor-detail.webp" data-lightbox-title="Sensor Detail & 4-Tier Linkage" data-lightbox-caption="Displays Tier-1 to Tier-4 ownership, live telemetry trend, remote sensor reboot, 1:1 OEM monitor card, and custom USR-* alert rules." aria-label="Enlarge image: Sensor Detail & 4-Tier Linkage"><img src="../assets/images/dialog-sensor-detail.webp" alt="Sensor Detail window showing 4-tier parent linkage, live reading, sampling trend, and OEM alert card." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Sensor Detail:</strong> The subtitle always identifies the exact Tier-2 asset and Tier-3 controller above that probe.</figcaption></figure>
+</div>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Simultaneous multi-sensor dropouts:</strong> Four sensors on the same asset hitting <code>COMMS_LOSS</code> together is a classic Tier-3 controller signature, not four broken probes.</li><li><strong>Repeated reboots on the same controller:</strong> Controllers rarely fail completely on the first hiccup. If a PLC requires frequent reboots, investigate underlying causes (heat, auxiliary power quality, recent maintenance work, or physical tampering) and schedule a proper repair ticket.</li><li><strong>OT-IDS gateway warnings:</strong> Alerts on <code>SUB-001-IDS-GW</code> or <code>ADM-001-IDS-GW</code> reflect industrial network anomalies, not sensor drift. Cross-check active PIDS/PACS door contacts and recent field access in the Operational Log immediately.</li><li><strong>Remember the offshore parity:</strong> Even on Virginia Atlantic Array maps, the same canonical IDs (<code>SUB-001</code>, <code>MET-001</code>, <code>TUR-*</code>, <code>FNC-*</code>) govern the entire 4-tier tree, making cross-region diagnostics identical.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/guide-widgets.js" defer></script>
+</body>
+</html>

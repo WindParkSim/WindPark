@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Main Screen Overview | WindPark Guide</title>
+  <meta name="description" content="Walkthrough of WindPark's 5-zone SCADA layout, cross-panel navigation, live UI button lifecycle states, IEC 60073 lamps, and core console iconography.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/main-screen.html">
+  <meta property="og:title" content="Main Screen Overview | WindPark Guide">
+  <meta property="og:description" content="Walkthrough of WindPark's 5-zone SCADA layout, cross-panel navigation, live UI button lifecycle states, IEC 60073 lamps, and core console iconography.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Main Screen Overview | WindPark Guide">
+  <meta name="twitter:description" content="Walkthrough of WindPark's 5-zone SCADA layout, cross-panel navigation, live UI button lifecycle states, IEC 60073 lamps, and core console iconography.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/main-screen.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Main Screen Overview",
+      "item": "https://windparksim.com/guide/main-screen.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="main-screen" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Main Screen Overview</span>
+          </nav>
+          <span class="docs-kicker">Part I: Orientation &amp; Architecture &bull; Chapter 02 of 16</span>
+          <h1>Main Screen Overview</h1>
+          <p class="docs-lead">Real industrial control rooms never hide alarms behind nested tabs. Learn why WindPark locks its workspace into five permanent zones, how clicking in one zone updates another, and how to read button animations and status lamps at a glance.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="console-zones">Why the Console Uses Five Fixed Zones</h2>
+<p>When a storm rolls across twenty turbines or a substation feeder trips unexpectedly, hunting for an alarm icon behind three collapsed menus costs precious seconds. WindPark follows industrial SCADA ergonomics: the screen is divided into five fixed zones framed by a top menu bar and a single footer status line. No matter which diagnostic table or forecast chart you open in the middle of the screen, your active alarms stay visible on the left and your plant-wide megawatts, market price, cash balance, and dispatch triggers stay visible on the right.</p>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/hero-scada-overview.webp" data-lightbox-title="Annotated Main Console Zones" data-lightbox-caption="1: Top Menu & Telemetry Bar, 2: Left SCADA Alarm Annunciator, 3: Center Viewport, 4: Bottom Diagnostic Tabs, 5: Right Operations Rail." aria-label="Enlarge image: Annotated Main Console Zones"><img src="../assets/images/hero-scada-overview.webp" alt="Annotated WindPark main console with numbered pins marking the five primary zones." loading="lazy"><span class="zone-pin" style="left:50%;top:5%;">1</span><span class="zone-pin" style="left:11%;top:52%;">2</span><span class="zone-pin" style="left:47%;top:36%;">3</span><span class="zone-pin" style="left:47%;top:79%;">4</span><span class="zone-pin" style="left:89%;top:52%;">5</span><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Console Zones:</strong> <span class="pin-dot-inline">1</span>Top Menu &amp; Speed/Telemetry Bar &nbsp; <span class="pin-dot-inline">2</span>Alarms Annunciator Rail &nbsp; <span class="pin-dot-inline">3</span>Center Viewport &nbsp; <span class="pin-dot-inline">4</span>Bottom Diagnostic Tabs &nbsp; <span class="pin-dot-inline">5</span>Right Operations Rail.</figcaption></figure>
+
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Zone</th><th>Primary Role</th><th>What New Operators Should Notice</th></tr></thead>
+    <tbody>
+      <tr><td class="mono-cell">Menu Bar (Row 0)</td><td>8-item top menu (<code>File</code>, <code>View</code>, <code>Plant</code>, <code>Operations</code>, <code>Turbines</code>, <code>Systems</code>, <code>Alarms</code>, <code>Help</code>).</td><td>Gives direct keyboard-accessible reach to every console window, wake-cone mode, secondary display view, and all five BESS PCS modes without digging through right-rail cards.</td></tr>
+      <tr><td class="mono-cell">Top Control Bar</td><td>Simulation speed (<code>1X</code>, <code>10X</code>, <code>50X</code>, <code>100X</code>), pause, live site wind telemetry, and permanent plant-wide status bar.</td><td>Acts as your situational guardrail. Whenever a <strong>Warning or Critical</strong> alarm fires while running fast, time automatically drops back to <code>1X</code> so a cascading event cannot race past you.</td></tr>
+      <tr><td class="mono-cell">Left Alarms Rail</td><td>Severity-coded annunciator with live counter filters, unread/read styling, inline inspector drawer, <code>ACK ALL</code>, horn silence, and pop-out notes.</td><td>Never disappears while you switch center or bottom tabs. Clicking an alarm opens details and marks it seen without clearing the physical fault underneath.</td></tr>
+      <tr><td class="mono-cell">Center + Bottom Tabs</td><td>Top viewport switches between <code>Site Overview</code>, <code>Plant &amp; Grid Mimic</code>, and <code>Grid Market &amp; Forecast</code>. Bottom strip holds 7 operational tables.</td><td>Pairs macro awareness above with unit-by-unit precision below, including <code>Turbine Matrix</code>, <code>Sensors</code>, <code>Watchlist</code>, <code>Operational Log</code>, <code>Work Orders</code>, <code>Inspections</code>, and <code>Alarms History</code>.</td></tr>
+      <tr><td class="mono-cell">Right Operations Rail</td><td>Stacks <code>Plant-Wide Operations</code> KPIs, the selected turbine summary card, <code>Switchyard &amp; BESS</code> launchers, and <code>Dispatch / 911</code> actions.</td><td>Designed as your action rail: almost every tile or button either reports a live operational bottleneck or opens the console needed to act on it.</td></tr>
+      <tr><td class="mono-cell">Footer Status Bar</td><td>Single canonical readout line showing command confirmations, active hover hints, and SCADA isolation badge.</td><td>Always glance here after pressing a button to confirm your remote command actually queued cleanly rather than hitting a safety interlock.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="panel-interactions">How the Console Zones Talk to Each Other</h2>
+<p>Rather than hunting through dropdown menus to locate the same equipment in three different windows, use the console's built-in cross-linking to move straight from symptom to action:</p>
+<ul>
+  <li><strong>Selection Flows Left-to-Right:</strong> Clicking a turbine marker on <code>Site Overview</code> or a row in <code>Turbine Matrix</code> automatically updates the <strong>Selected Turbine Summary Card</strong> on the right rail with that unit's live state, output, interlocks, and quick <strong>View Details</strong> button. Pressing <code>Ctrl+D</code> afterwards pre-targets the CMMS Dispatch console when appropriate.</li>
+  <li><strong>KPI Tiles Jump Straight to History:</strong> Clicking <code>GEN</code>, <code>DEMAND</code>, the <code>Live Power Balance</code> bar, or <code>Market Price</code> on the right rail opens the unified <strong>Plant Dashboards</strong> console directly on the matching trend tab. Clicking <code>Cash Balance</code> jumps straight into the <strong>Financial Ledger</strong> and Lost-MWh breakdown.</li>
+  <li><strong>Double-Click Universal Drill-Down:</strong> Anytime you see a tabular row in <code>Turbine Matrix</code>, <code>Sensors</code>, <code>Watchlist</code>, <code>Work Orders</code>, <code>Alerts Management</code>, or <code>Financial Ledger</code>, double-clicking opens that item's full diagnostic window immediately.</li>
+  <li><strong>Alarms Track Upstream Ownership:</strong> Clicking any alarm card highlights its triggering details inside the inspector pane, letting you navigate directly to the affected asset, parent Tier-3 controller, or exact Tier-4 sensor.</li>
+</ul>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-topbar-clock-speed-zoom.webp" data-lightbox-title="Top Control Bar (Left): Clock, Speed, Wind & Status" data-lightbox-caption="High-resolution 4K close-up showing WINDPARK SCADA header, Day/Clock readout, Pause button, 1X to 100X speed selector, wind telemetry, and active plant status banner." aria-label="Enlarge image: Top Control Bar (Left): Clock, Speed, Wind & Status"><img src="../assets/images/ui-topbar-clock-speed-zoom.webp" alt="Zoomed 4K close-up of the left half of WindPark's top control bar showing simulation clock, pause, 1X to 100X speed controls, live wind telemetry, and permanent plant warning banner." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Top Bar Close-Up (Left Half):</strong> Clock, Pause (<code>Spacebar</code>), speed selector (<code>1X</code> to <code>100X</code>), wind readout, and permanent plant warning banner.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-topbar-weather-zoom.webp" data-lightbox-title="Top Control Bar (Right): Weather Conditions" data-lightbox-caption="High-resolution 4K close-up showing ambient temperature, relative humidity, sky cover, and precipitation readout." aria-label="Enlarge image: Top Control Bar (Right): Weather Conditions"><img src="../assets/images/ui-topbar-weather-zoom.webp" alt="Zoomed 4K close-up of the right half of WindPark's top control bar showing ambient temperature, humidity, cloud cover, and precipitation." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Top Bar Close-Up (Right Half):</strong> Ambient temperature, relative humidity, cloud cover, and precipitation rate.</figcaption></figure>
+
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Industrial Control Screens Stay Calm Gray</strong><p>Wondering why healthy tiles avoid bright green or flashing animations? Real control rooms follow ISA-101 ergonomics so abnormal red and amber conditions leap out instantaneously.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Alarm Triage &amp; Ergonomics &rarr;</a><a class="guide-concept-link" href="../concepts/basics-operators.html">The Basics: Power Plant Operators &rarr;</a></div></aside>
+
+<figure class="guide-figure" style="max-width:460px;"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-right-rail-operations.webp" data-lightbox-title="Right Operations Rail" data-lightbox-caption="Houses Plant-Wide Operations KPIs, Live Power Balance, Selected Turbine Summary, Switchyard/BESS launchers, and Dispatch/911." aria-label="Enlarge image: Right Operations Rail"><img src="../assets/images/ui-right-rail-operations.webp" alt="Cropped right operations rail with Plant-Wide Operations KPIs, turbine card, BESS/switchyard, and dispatch buttons." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Right Operations Rail:</strong> Live economic summary at top, selected turbine in the middle, and electrical/emergency launchers anchored below.</figcaption></figure>
+
+<h2 id="ui-controls-iconography">UI Concepts, Button States &amp; Indicator Iconography</h2>
+<p>WindPark uses calm neutral slate panels across healthy equipment so genuine color always means something urgent or selected. Whenever you press an operational button, <strong>motion lives strictly on the clicked button</strong> until the plant verifies the change took effect, preventing guesswork without cluttering surrounding banners or cards.</p>
+
+<div class="guide-try-lead"><strong>Try it:</strong> Click any purple-framed button below to preview WindPark's real animations, interlock rejections, E-STOP lockout cycle, and IEC 60073 lamp test.</div>
+
+<div class="scada-widget" data-widget="ui-controls-gallery"></div>
+
+<h3 id="console-iconography">Core Console Iconography Reference</h3>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Visual Example</th><th>Visual Cue</th><th>Where It Appears</th><th>Operational Meaning</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-wake-cone.webp" alt="In-game crop showing TUR-004 turbine marker and green translucent downwind wake cone wedge." width="420" height="229" loading="lazy"></td>
+        <td class="mono-cell">Wake Cone Wedge</td>
+        <td>Site Overview</td>
+        <td>Lower-speed, turbulent airflow trailing downwind behind an operating rotor.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-breaker-states.webp" alt="In-game crop showing closed energized breaker symbol next to standby auxiliary breaker." width="280" height="118" loading="lazy"></td>
+        <td class="mono-cell">Closed / Standby Breaker</td>
+        <td>Mimic, Switchyard</td>
+        <td>Green closed bar on energized bus carries live MW flow; grey bus indicates standby or isolated state.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-mw-flow-pips.webp" alt="In-game crop showing green and blue dashed directional MW flow arrows between substation buses." width="395" height="230" loading="lazy"></td>
+        <td class="mono-cell">MW Flow Pips</td>
+        <td>Mimic, Switchyard</td>
+        <td>Live direction of active energy or UPS charge flow between turbines, BESS, and the utility grid.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-loto-tag.webp" alt="In-game crop showing LOTO ON and LOTO OFF isolation toggle buttons on the turbine command strip." width="326" height="66" loading="lazy"></td>
+        <td class="mono-cell">Lockout Tag (LOTO)</td>
+        <td>Turbine, Switchyard</td>
+        <td>Clear steel-bordered toggle indicating active vs. released physical/logical LOTO safety isolation.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-tier1-danger.webp" alt="In-game crop showing the resting UNIT EMERGENCY red-keyline danger button." width="308" height="72" loading="lazy"></td>
+        <td class="mono-cell">Tier-1 Danger</td>
+        <td>Turbine, Plant Rail</td>
+        <td>Muted red keyline at rest; turns solid crimson on hover for emergency confirmation.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-sys-arm.webp" alt="High-DPI visual of the resting SYS ARM amber-keyline safety reset button." width="310" height="84" loading="lazy"></td>
+        <td class="mono-cell">Amber Safety Reset</td>
+        <td>Turbine, Plant Rail</td>
+        <td>Amber keyline signals emergency shutdown awaiting authorized re-arm.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-alarm-unread-read.webp" alt="In-game crop comparing bright bold unread MOIST-201 alarm above dimmed read GEAR-201 alarm." width="460" height="135" loading="lazy"></td>
+        <td class="mono-cell">Unread / Read Alarm</td>
+        <td>Alarms Rail</td>
+        <td>Bright bold card (top) marks unread; clicking dims it (bottom) without clearing the underlying fault.</td>
+      </tr>
+      <tr>
+        <td><img class="icon-preview-thumb" src="../assets/images/icon-iec-lamps.webp" alt="In-game crop of the IEC 60073 Unit Annunciator faceplate showing red, yellow, and lit green indicator lamps." width="440" height="103" loading="lazy"></td>
+        <td class="mono-cell">IEC 60073 Lamps</td>
+        <td>Unit Annunciator</td>
+        <td>Red = Fault/Lockout, Yellow = Caution/Isolated, Green = Nominal, White = Mode Active.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Check your speed indicator after every alarm.</strong> Once a Warning or Critical alarm forces speed down to <code>1X</code>, it stays at <code>1X</code> until you intentionally step it back up (press <code>Spacebar</code> anytime to pause and assess calmly).</li><li><strong>Read the footer confirmation line after every command.</strong> Remote SCADA buttons queue real actions that can take time or hit a safety interlock. Watching the footer confirms whether your command succeeded or reported a block.</li><li><strong>Look for amber-outline rejections.</strong> A brief dim-amber outline on a clicked button means an interlock prevented execution; check active LOTO, breaker control power, or E-STOP status before retrying.</li><li><strong>Watch for persistent dimmed-red lockouts.</strong> Emergency stop controls never turn grey when locked; dimmed red indicates an active lockout that requires inspection and <code>SYS ARM</code> reset.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/guide-widgets.js" defer></script>
+</body>
+</html>

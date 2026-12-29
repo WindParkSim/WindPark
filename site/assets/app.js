@@ -194,14 +194,35 @@
     applyFeatureFilter();
   }
 
-  // 6. Client-Side Search & Category Chips (learn.html Field Guide Glossary)
+  // 6. Client-Side Search, Category Chips & A-Z Jump Bar (glossary.html)
   const glossarySearch = document.querySelector("[data-glossary-search]");
   const glossaryChips = Array.from(document.querySelectorAll("[data-glossary-chip]"));
-  if (glossarySearch || glossaryChips.length > 0) {
+  const glossaryAzBtns = Array.from(document.querySelectorAll("[data-glossary-az]"));
+  const glossaryClear = document.querySelector("[data-glossary-clear]");
+  if (glossarySearch || glossaryChips.length > 0 || glossaryAzBtns.length > 0) {
     const terms = Array.from(document.querySelectorAll("[data-glossary-term]"));
     const countLabel = document.querySelector("[data-glossary-count]");
     const emptyState = document.querySelector("[data-glossary-empty]");
     let activeCat = "ALL";
+    let activeLetter = "ALL";
+
+    // Disable A-Z buttons that have no terms in the glossary dataset
+    if (glossaryAzBtns.length > 0) {
+      const presentLetters = new Set();
+      terms.forEach(function (card) {
+        const heading = card.querySelector("h3");
+        const first = (card.getAttribute("data-glossary-letter") || (heading ? heading.textContent.trim().charAt(0) : "")).toUpperCase();
+        if (first) {
+          presentLetters.add(first);
+        }
+      });
+      glossaryAzBtns.forEach(function (btn) {
+        const letter = (btn.getAttribute("data-glossary-az") || "ALL").toUpperCase();
+        if (letter !== "ALL" && !presentLetters.has(letter)) {
+          btn.disabled = true;
+        }
+      });
+    }
 
     function applyGlossaryFilter() {
       const q = glossarySearch ? glossarySearch.value.trim().toLowerCase() : "";
@@ -209,9 +230,12 @@
 
       terms.forEach(function (card) {
         const cat = card.getAttribute("data-glossary-cat") || "";
+        const heading = card.querySelector("h3");
+        const letter = (card.getAttribute("data-glossary-letter") || (heading ? heading.textContent.trim().charAt(0) : "")).toUpperCase();
         const catOk = activeCat === "ALL" || cat === activeCat;
+        const letterOk = activeLetter === "ALL" || letter === activeLetter;
         const textOk = !q || card.textContent.toLowerCase().indexOf(q) !== -1;
-        const show = catOk && textOk;
+        const show = catOk && letterOk && textOk;
         card.hidden = !show;
         if (show) {
           visible += 1;
@@ -219,10 +243,13 @@
       });
 
       if (countLabel) {
-        countLabel.textContent = visible + " of " + terms.length + " terms";
+        countLabel.textContent = "Showing " + visible + " of " + terms.length + " terms";
       }
       if (emptyState) {
         emptyState.hidden = visible > 0;
+      }
+      if (glossaryClear) {
+        glossaryClear.hidden = !q && activeCat === "ALL" && activeLetter === "ALL";
       }
     }
 
@@ -238,7 +265,64 @@
         applyGlossaryFilter();
       });
     });
+    glossaryAzBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        activeLetter = (btn.getAttribute("data-glossary-az") || "ALL").toUpperCase();
+        glossaryAzBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        applyGlossaryFilter();
+      });
+    });
+    if (glossaryClear) {
+      glossaryClear.addEventListener("click", function () {
+        if (glossarySearch) {
+          glossarySearch.value = "";
+        }
+        activeCat = "ALL";
+        activeLetter = "ALL";
+        glossaryChips.forEach(function (c) {
+          c.setAttribute("aria-pressed", c.getAttribute("data-glossary-chip") === "ALL" ? "true" : "false");
+        });
+        glossaryAzBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-glossary-az") === "ALL" ? "true" : "false");
+        });
+        applyGlossaryFilter();
+        if (glossarySearch) {
+          glossarySearch.focus();
+        }
+      });
+    }
     applyGlossaryFilter();
+
+    // Highlight and scroll to #term-<slug> deep links arriving from the WindPark Guide
+    function highlightGlossaryHash() {
+      const hash = window.location.hash ? window.location.hash.slice(1) : "";
+      if (!hash || hash.indexOf("term-") !== 0) {
+        return;
+      }
+      const target = document.getElementById(hash);
+      if (!target || !target.hasAttribute("data-glossary-term")) {
+        return;
+      }
+      if (target.hidden) {
+        if (glossarySearch) { glossarySearch.value = ""; }
+        activeCat = "ALL";
+        activeLetter = "ALL";
+        glossaryChips.forEach(function (c) {
+          c.setAttribute("aria-pressed", c.getAttribute("data-glossary-chip") === "ALL" ? "true" : "false");
+        });
+        glossaryAzBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-glossary-az") === "ALL" ? "true" : "false");
+        });
+        applyGlossaryFilter();
+      }
+      terms.forEach(function (c) { c.classList.remove("is-highlighted"); });
+      target.classList.add("is-highlighted");
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    highlightGlossaryHash();
+    window.addEventListener("hashchange", highlightGlossaryHash);
   }
 
   // 7. Full-Resolution Screenshot Lightbox

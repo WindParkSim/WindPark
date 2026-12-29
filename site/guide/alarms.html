@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Managing Alarms &amp; Pop-outs | WindPark Guide</title>
+  <meta name="description" content="New-operator guide to WindPark's 5 alarm severity tiers, triage discipline, ACK vs. Horn Silence (F9) vs. OEM silence, alarm floods, and sticky notes.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/alarms.html">
+  <meta property="og:title" content="Managing Alarms &amp; Pop-outs | WindPark Guide">
+  <meta property="og:description" content="New-operator guide to WindPark's 5 alarm severity tiers, triage discipline, ACK vs. Horn Silence (F9) vs. OEM silence, alarm floods, and sticky notes.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Managing Alarms &amp; Pop-outs | WindPark Guide">
+  <meta name="twitter:description" content="New-operator guide to WindPark's 5 alarm severity tiers, triage discipline, ACK vs. Horn Silence (F9) vs. OEM silence, alarm floods, and sticky notes.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/alarms.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Managing Alarms & Pop-outs",
+      "item": "https://windparksim.com/guide/alarms.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="alarms" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Managing Alarms &amp; Pop-outs</span>
+          </nav>
+          <span class="docs-kicker">Part II: Monitoring &amp; Alerts &bull; Chapter 05 of 16</span>
+          <h1>Managing Alarms: Acknowledging, Silencing, and Pop-outs</h1>
+          <p class="docs-lead">Alarms are your plant's voice. Learning to read severity tiers calmly, separate acknowledging from silencing, and pin critical reminders as floating notes keeps you in control even when twenty alerts ring at once.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="severity-tiers">Understanding the 5 Severity Tiers</h2>
+<p>The annunciator rail sorts every active condition into five color-coded tiers so your eyes immediately separate life-safety hazards from routine status confirmations. The numeric counter strip at the top of the rail is more than a scoreboard: every button acts as a <strong>multi-select filter</strong>. During a chaotic incident, toggle off <code>INFO</code> and <code>ADV</code> so only <code>CRIT</code> and <code>WARN</code> remain visible until the plant stabilizes.</p>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Tier &amp; Live Color</th><th>What Triggers It</th><th>Console Speed Behavior</th><th>First Operator Priority</th></tr></thead>
+    <tbody>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--crit">CRIT</span></td><td>Equipment trip, nacelle/BESS fire, H2 off-gas detection, catastrophic failure, armed security breach, or severe overspeed.</td><td>Auto-drops to <code>1X</code> immediately.</td><td>Life safety first (911/USCG/E-STOP/shelter), then containment and isolation.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--warn">WARN</span></td><td>Approaching thermal/vibration limits, utility AGC export cap, breaker anomaly, or Tier-3 controller fault.</td><td>Auto-drops to <code>1X</code> immediately.</td><td>Diagnose trend and act early before a warning escalates into a hard trip.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--adv">ADV</span></td><td>Operational advisory, weather watch, curtailment status, or policy notification.</td><td>No automatic speed drop.</td><td>Adjust shift plan, BESS posture, or fleet policies proactively.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--info">INFO</span></td><td>Routine completion messages, nominal state shifts, or dispatch progress logs.</td><td>No automatic speed drop.</td><td>Confirm expected transitions, then filter out if busy.</td></tr>
+      <tr><td><span class="alarm-tier-badge alarm-tier-badge--loto">LOTO</span></td><td>Active physical/logical Lock-Out / Tag-Out isolation boundary on an asset.</td><td>No automatic speed drop.</td><td>Persistent safety reminder; stays pinned until lock removal.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="alarm-demo-pair" aria-label="Unread versus read alarm row visual comparison">
+  <div class="alarm-demo-row"><strong>UNREAD: ELEC-402 &bull; TUR-002</strong>Ground-fault protection trip (bright stripe &amp; bold headline until inspected)</div>
+  <div class="alarm-demo-row alarm-demo-row--read"><strong>READ: ELEC-402 &bull; TUR-002</strong>Ground-fault protection trip (dimmed after clicking; fault still active until resolved)</div>
+</div>
+
+<h2 id="ack-vs-silence">Four Actions New Operators Often Confuse</h2>
+<p>Pressing the wrong silence or acknowledge button during a shift creates dangerous blind spots. Understand the exact difference between all four actions below:</p>
+<ul>
+  <li><strong>Click to Inspect (Unread &rarr; Read Decay):</strong> Fresh alarms render bold and bright. Simply clicking an alarm card inspects its details and dims it to mark that you have seen it. It does <em>not</em> acknowledge or clear anything, letting you keep track of what you still need to read during a busy wave.</li>
+  <li><strong>ACK / ACK ALL (Acknowledge):</strong> Logs that the operator knows the condition exists and decrements the unacknowledged counter strip. <strong>Acknowledging never fixes, clears, or removes the underlying fault.</strong> Avoid blindly hitting <code>ACK ALL</code> the moment alarms arrive; inspecting each Critical/Warning item first ensures you never miss a life-safety trip buried underneath benign advisories.</li>
+  <li><strong>Silence Horn (<code>F9</code>) / Mute Audio (<code>Ctrl+M</code>):</strong> Affects sound only. Pressing <code>F9</code> quiets the horn for the current wave while keeping it armed so the <em>next</em> incoming alarm sounds again immediately. <code>Ctrl+M</code> acts as a master audio mute until toggled back on.</li>
+  <li><strong>Silence OEM Sensor Alert:</strong> Suppresses repeat alarm generation for <strong>one specific Tier-4 physical sensor</strong> (for example, a known chattering probe waiting for a scheduled replacement crew). Live sensor readings keep updating normally behind the scenes. Crucially, <strong>non-sensor operational events</strong> (LOTO notices, AGC directives, weather advisories, crew injuries, safety fines) <strong>cannot</strong> be silenced this way because you must never suppress safety or grid rules.</li>
+</ul>
+
+<div class="guide-try-lead"><strong>Try it:</strong> Filter severity badges, inspect an alarm card, test <code>Silence Horn (F9)</code>, and compare <code>ACK</code> against sensor-level silencing.</div>
+
+<div class="scada-widget" data-widget="alarm-annunciator"></div>
+
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Alarm Floods, Alarm Fatigue &amp; High-Performance HMIs</strong><p>Read the plain-English primer on why acknowledging never clears a fault, how alarm fatigue leads to missed trips, and how calm neutral layouts protect focus during storms.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Alarm Triage &amp; Ergonomics &rarr;</a></div></aside>
+
+<h2 id="alarm-flood">What to Do During an Alarm Flood</h2>
+<p>Severe storms, wildfires, or substation trips can stack a dozen alarms in seconds. Follow this calm four-step routine instead of clicking wildly:</p>
+<ol>
+  <li><strong>Pause or stay at <code>1X</code>, and press <code>F9</code> to quiet the horn.</strong> Silence restores focus so you can read clearly without turning off future alerts permanently.</li>
+  <li><strong>Filter strictly to <code>CRIT</code> first.</strong> Check immediately for fires, electrolyte H2 off-gas, injured personnel, armed intruders, or active substation faults requiring 911/USCG or emergency shutdown.</li>
+  <li><strong>Group by shared asset or parent controller.</strong> Read the source tags before opening tickets. Ten alarms under <code>TUR-002-PLC-CONV</code> or <code>FDR-003-IED</code> usually represent <em>one</em> upstream fault, not ten separate repairs.</li>
+  <li><strong>Acknowledge items only after triaging them, then re-enable <code>WARN</code>.</strong> Work systematically down from Critical threats to thermal/voltage warnings, leaving <code>LOTO</code> pins visible as safety anchors.</li>
+</ol>
+
+<h2 id="sticky-notes">Detached Alert Sticky Notes (Pop-Outs)</h2>
+<p>When juggling multiple consoles (such as watching a cooling turbine while negotiating Switchyard breakers), detach key alarms into floating <strong>Alert Sticky Notes</strong>. Unlike static paper notes, detached alerts stay wired live to the plant:</p>
+<ul>
+  <li><strong>Real-Time <code>ACTIVE</code> / <code>CLEARED</code> Badge:</strong> Instantly confirms when a repair crew or cooling adjustment finally resolves the fault without making you re-scan the main rail.</li>
+  <li><strong>Clickable Entity Links:</strong> Jump directly from the floating note straight to its <code>ASSET</code>, parent <code>TIER-3</code> controller, or exact Tier-4 <code>SOURCE</code> sensor.</li>
+  <li><strong>Expandable Shift Memo Drawer:</strong> Toggle open the bottom drawer to record quick context ("Waiting on calm wind for crane", "Checked with PLC reboot once") so you never lose your train of thought mid-shift.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-scada-alarms-rail.webp" data-lightbox-title="SCADA Alarm Annunciator Rail" data-lightbox-caption="Displays live unacknowledged counters, flat 2-line alarm cards, inspector pane, ACK ALL, and horn silence controls." aria-label="Enlarge image: SCADA Alarm Annunciator Rail"><img src="../assets/images/ui-scada-alarms-rail.webp" alt="Cropped WindPark SCADA Alarm Annunciator rail displaying multi-select severity filter strip and alarm cards." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Alarms Rail:</strong> Bold unread cards decay visually once clicked; severity buttons multi-select to cut noise.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="High-Tempo Alarm Cascade" data-lightbox-caption="Real cascading incident in California showing how multi-select filtering isolates Critical trips during heavy alarm volume." aria-label="Enlarge image: High-Tempo Alarm Cascade"><img src="../assets/images/crisis-california-alarms.webp" alt="Multi-alarm California crisis scenario in WindPark demonstrating triage load and active severity counts." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Crisis Filtering:</strong> Isolate <code>CRIT</code> first during cascading wildfire, thermal, or grid incidents.</figcaption></figure>
+</div>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Forgetting silenced OEM sensor alerts:</strong> Silencing a chattering sensor keeps the rail readable today, yet if you forget to dispatch a repair or check the <code>Sensors</code> Alert filter later, real degradation can go unnoticed.</li><li><strong>Unacknowledged <code>CRIT</code> count after hitting <code>F9</code>:</strong> Remember that horn silence stops the noise, not the hazard. Confirm the unacknowledged counter reaches zero only after inspecting every line.</li><li><strong><code>LOTO</code> pins remaining active after work finishes:</strong> LOTO notices stay visible intentionally so you never lose track of locked-out capacity sitting idle.</li><li><strong>Sticky notes turning <code>CLEARED</code>:</strong> Clean up cleared floating notes periodically so your control screen stays uncluttered for the next shift wave.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/guide-widgets.js" defer></script>
+</body>
+</html>
