@@ -16,7 +16,7 @@ trigger:
 targetSelection: "SITE_WIDE"
 otHierarchyMapping:
   tier2HostTarget: "met-mast-01"
-  tier3Controller: "met-rtu-01"
+  tier3Controller: "MET-001-RTU"
   tier4SensorsAffected: ["site-wind-anem-01", "site-lidar-shear-01"]
   nonSensorSignals: ["WX-105 Localized Gust Front — Heavy Crane & Rope-Access Weather Hold"]
 remoteResetClears: false

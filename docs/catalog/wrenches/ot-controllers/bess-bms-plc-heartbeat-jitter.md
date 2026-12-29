@@ -16,7 +16,7 @@ trigger:
 targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "bess-01"
-  tier3Controller: "bess-plc-bms"
+  tier3Controller: "BES-001-PLC-BMS"
   tier4SensorsAffected: ["ALL_CHILD_SENSORS_COMMS_LOSS"]
   nonSensorSignals: ["SYS-206 BESS BMS PLC Heartbeat Timeout — PCS Forced Idle"]
 remoteResetClears: true

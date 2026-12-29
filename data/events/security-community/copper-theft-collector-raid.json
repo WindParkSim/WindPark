@@ -81,10 +81,10 @@
       "feeder-a..h"
     ],
     "tier3Controllers": [
-      "pids-panel-west",
-      "pids-panel-east",
-      "{uid}-io-nacelle-env",
-      "feeder-a-ied"
+      "FNC-001-PIDS-PNL",
+      "FNC-002-PIDS-PNL",
+      "{uid}-IO-NENV",
+      "FDR-001-IED"
     ],
     "tier4Sensors": [
       "fence-east-pids",

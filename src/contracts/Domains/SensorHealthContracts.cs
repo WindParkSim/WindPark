@@ -151,22 +151,22 @@ public static class ControllerModuleCatalog
         bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         return
         [
-            new($"{turbineId}-IO-DRVT", $"{turbineId}-drivetrain-gearbox", turbineId, "drivetrain",
+            new($"{turbineId}-IO-DRVT", $"{turbineId}-IO-DRVT", turbineId, "drivetrain",
                 isDirectDrive ? "Main Bearing Lube I/O Module" : "Drivetrain & Lube I/O Module",
                 ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-PLC-PTCH", $"{turbineId}-rotor-blades-pitch", turbineId, "rotor",
+            new($"{turbineId}-PLC-PTCH", $"{turbineId}-PLC-PTCH", turbineId, "rotor",
                 "Hub Pitch PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-IO-GENR", $"{turbineId}-generator-stator", turbineId, "generator",
+            new($"{turbineId}-IO-GENR", $"{turbineId}-IO-GENR", turbineId, "generator",
                 "Generator & Stator I/O Module", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-IO-BRAK", $"{turbineId}-braking-speed", turbineId, "braking",
+            new($"{turbineId}-IO-BRAK", $"{turbineId}-IO-BRAK", turbineId, "braking",
                 "Rotor Brake & Overspeed Safety I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-PLC-YAWN", $"{turbineId}-yaw-tower-nacelle", turbineId, "yaw",
+            new($"{turbineId}-PLC-YAWN", $"{turbineId}-PLC-YAWN", turbineId, "yaw",
                 "Yaw & Tower Safety PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-IO-NENV", $"{turbineId}-nacelle-housing-env", turbineId, "seal",
+            new($"{turbineId}-IO-NENV", $"{turbineId}-IO-NENV", turbineId, "seal",
                 "Nacelle Enclosure & Env I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-PLC-CONV", $"{turbineId}-converter-electrical", turbineId, "converter",
+            new($"{turbineId}-PLC-CONV", $"{turbineId}-PLC-CONV", turbineId, "converter",
                 "Main Turbine & Converter PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new($"{turbineId}-RTU-CMS", $"{turbineId}-cms-ancillary", turbineId, "cms",
+            new($"{turbineId}-RTU-CMS", $"{turbineId}-RTU-CMS", turbineId, "cms",
                 "CMS & Ancillary RTU", ControllerModuleKind.RTU, EngineId.TURBINE_SUBSYSTEMS)
         ];
     }

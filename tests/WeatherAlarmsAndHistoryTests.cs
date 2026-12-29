@@ -286,7 +286,7 @@ public sealed class WeatherAlarmsAndHistoryTests
 
         // Simulation survived; TUR-001 tripped with SYS-901 WATCHDOG_FAULT while TUR-002 stayed healthy!
         Assert.Contains(rCrash.EmittedEvents, e => e.AlarmCode == "SYS-901" && e.TargetEntityId == "TUR-001");
-        Assert.Contains(rCrash.SupervisionRecords, r => r.ModuleId == "TUR-001-converter-electrical" && r.HealthState == SupervisionHealthState.WATCHDOG_FAULT);
+        Assert.Contains(rCrash.SupervisionRecords, r => r.ModuleId == "TUR-001-PLC-CONV" && r.HealthState == SupervisionHealthState.WATCHDOG_FAULT);
         Assert.True(rCrash.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002").ActivePowerMw > 0.0);
 
         // Next tick without crash injection + clear faults -> TUR-001 recovers cleanly!

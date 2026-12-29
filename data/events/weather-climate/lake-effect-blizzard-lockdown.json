@@ -70,9 +70,9 @@
       "culvert-south"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "pacs-panel-gates",
-      "culvert-south-rtu"
+      "MET-001-RTU",
+      "GAT-001-PACS-PNL",
+      "CLV-001-RTU"
     ],
     "tier4Sensors": [
       "site-wind-anem-01",

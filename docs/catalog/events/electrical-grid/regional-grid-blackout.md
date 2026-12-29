@@ -32,7 +32,7 @@ chainsTo:
   - "pitch-backup-overspeed-crisis"
 otHierarchyMapping:
   tier2HostTargets: ["substation-main", "bess-01", "t-XXX"]
-  tier3Controllers: ["sub-ied-poi", "sub-rtu-aux", "bess-plc-pcs", "{uid}-plc-pitch"]
+  tier3Controllers: ["SUB-001-IED-POI", "SUB-001-RTU-AUX", "BES-001-PLC-PCS", "{uid}-PLC-PTCH"]
   tier4Sensors: ["sub-poi-sync", "sub-dc-bus-125v", "sub-diesel-fuel", "{uid}-pitch-backup-v"]
   nonSensorOperationalSignals: ["GRID-402 Unplanned Regional Transmission Loss: POI Tripped"]
 engineReadiness: "SHIPPED_READY"

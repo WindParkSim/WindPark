@@ -40,7 +40,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["fence-west", "fence-east", "gate-north", "t-XXX"]
-  tier3Controllers: ["pids-panel-west", "pids-panel-east", "pacs-panel-gates", "{uid}-io-nacelle-env"]
+  tier3Controllers: ["FNC-001-PIDS-PNL", "FNC-002-PIDS-PNL", "GAT-001-PACS-PNL", "{uid}-IO-NENV"]
   tier4Sensors: ["fence-west-pids", "fence-east-pids", "fence-west-radar", "{uid}-base-door"]
   nonSensorOperationalSignals: ["SEC-210 Field Sighting: Civilian with Camera/Backpack Near Turbine Base", "EMS-910 Climber Fall Injury (if unchecked)"]
 engineReadiness: "SHIPPED_READY"

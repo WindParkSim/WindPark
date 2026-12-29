@@ -32,7 +32,7 @@ chainsTo:
   - "community-protest-escalation"
 otHierarchyMapping:
   tier2HostTargets: ["avian-radar-pad", "t-XXX"]
-  tier3Controllers: ["site-wildlife-rtu"]
+  tier3Controllers: ["MET-001-RTU"]
   tier4Sensors: ["site-avian-radar-01", "site-bat-det-01"]
   nonSensorOperationalSignals: ["WILD-201 Migratory Flyway Peak Advisory", "Delayed Grounds Wildlife Carcass Discovery", "WILD-301 Protected Species Fine"]
 engineReadiness: "SHIPPED_READY"

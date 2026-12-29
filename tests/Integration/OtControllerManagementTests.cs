@@ -138,7 +138,7 @@ public sealed class OtControllerManagementTests
             MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.REBOOT_OT_CONTROLLER, tid, payload: new() { ["controllerModuleId"] = $"{tid}-RTU-CMS" }));
         var t1 = orchestrator.CurrentState.TurbineFleet.Turbines[0];
         Assert.True(t1.BreakerClosed);
-        Assert.Equal(SupervisionHealthState.ISOLATED_RESTARTING, step1.SupervisionRecords.First(r => r.ModuleId == $"{tid}-cms-ancillary").HealthState);
+        Assert.Equal(SupervisionHealthState.ISOLATED_RESTARTING, step1.SupervisionRecords.First(r => r.ModuleId == $"{tid}-RTU-CMS").HealthState);
 
         var snap1 = ScadaSnapshotProjector.Project(orchestrator.CurrentState, step1.EmittedEvents, step1.SupervisionRecords);
         Assert.Contains(snap1.ActiveActuators!, a =>
@@ -533,7 +533,7 @@ public sealed class OtControllerManagementTests
 
         var snap = ScadaSnapshotProjector.Project(orchestrator.CurrentState, step.EmittedEvents, step.SupervisionRecords);
         Assert.Equal(SupervisionHealthState.COMMS_LOSS, snap.SystemHealth.First(r => r.ModuleId == "MET-001-RTU").HealthState);
-        Assert.Equal(SupervisionHealthState.WATCHDOG_FAULT, snap.SystemHealth.First(r => r.ModuleId == $"{tid}-drivetrain-gearbox").HealthState);
+        Assert.Equal(SupervisionHealthState.WATCHDOG_FAULT, snap.SystemHealth.First(r => r.ModuleId == $"{tid}-IO-DRVT").HealthState);
         Assert.True(OtControllerPolicy.FindState(snap.PlantBessGrid.SafeControllerStates, "FDR-001-IED")!.Ansi86LockoutLatched);
 
         // OT/SCADA audit: 100% of child sensors on faulted controllers cascade to COMMS_LOSS.

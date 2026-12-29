@@ -71,8 +71,8 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "{uid}-rtu-cms",
-      "{uid}-plc-pitch"
+      "{uid}-RTU-CMS",
+      "{uid}-PLC-PTCH"
     ],
     "tier4Sensors": [
       "{uid}-blade-strain",

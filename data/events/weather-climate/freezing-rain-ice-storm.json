@@ -73,9 +73,9 @@
       "substation-main"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "{uid}-io-nacelle-env",
-      "{uid}-rtu-cms"
+      "MET-001-RTU",
+      "{uid}-IO-NENV",
+      "{uid}-RTU-CMS"
     ],
     "tier4Sensors": [
       "site-ice-det-01",

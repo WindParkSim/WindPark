@@ -835,7 +835,7 @@ def generate_wrenches(collected_procedures: list[dict[str, Any]]) -> int:
             "requiresPhysicalDispatch": bool(fm["requiresPhysicalDispatch"]),
             "surfaceAlarmCode": alarm_code,
             "surfaceAlarmSeverity": sev,
-            "surfaceAlarmText": fm["displayName"].upper()[:140] if alarm_code else None,
+            "surfaceAlarmText": fm.get("surfaceAlarmText") or (fm["displayName"].upper()[:140] if alarm_code else None),
             "escalationChainsTo": fm.get("escalationChainsTo", []),
             "engineReadiness": fm["engineReadiness"],
             "backlogDependencies": fm.get("backlogDependencies", []),

@@ -17,7 +17,7 @@ public static partial class ScadaSensorStatusBuilder
         string uid = unit.TurbineId;
 
         bool converterCommsLost = !unit.PlcHeartbeatOk
-            || (systemHealthMap.TryGetValue($"{uid}-converter-electrical", out var convHealth)
+            || (systemHealthMap.TryGetValue($"{uid}-PLC-CONV", out var convHealth)
                 && convHealth is SupervisionHealthState.WATCHDOG_FAULT or SupervisionHealthState.COMMS_LOSS);
 
         double localWind = wx.TurbineWindSamples.TryGetValue(uid, out var sample)

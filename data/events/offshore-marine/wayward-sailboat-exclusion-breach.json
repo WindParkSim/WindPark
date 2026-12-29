@@ -70,8 +70,8 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "osp-marine-radar-rtu",
-      "sub-rtu-aux"
+      "MET-001-RTU",
+      "SUB-001-RTU-AUX"
     ],
     "tier4Sensors": [
       "osp-marine-radar-01",

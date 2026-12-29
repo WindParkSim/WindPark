@@ -32,7 +32,7 @@ chainsTo:
   - "brush-wildfire-front"
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
-  tier3Controllers: ["{uid}-io-drivetrain", "{uid}-rtu-cms"]
+  tier3Controllers: ["{uid}-IO-DRVT", "{uid}-RTU-CMS"]
   tier4Sensors: ["{uid}-oil-debris", "{uid}-gbx-temp", "{uid}-vib-main", "{uid}-oil-lvl"]
   nonSensorOperationalSignals: ["OEM Fleet Technical Service Bulletin (TSB) Advisory"]
 engineReadiness: "SHIPPED_READY"

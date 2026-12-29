@@ -16,7 +16,7 @@ trigger:
 targetSelection: "SITE_WIDE"
 otHierarchyMapping:
   tier2HostTarget: "met-mast-01"
-  tier3Controller: "met-rtu-01"
+  tier3Controller: "MET-001-RTU"
   tier4SensorsAffected: ["site-precip-01", "site-wind-anem-01", "{uid}-lps-cnt"]
   nonSensorSignals: ["WX-201 Passing Thunderstorm Cell — Lightning & Crane Standby Active"]
 remoteResetClears: false

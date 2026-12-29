@@ -33,7 +33,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["bess-01"]
-  tier3Controllers: ["bess-plc-bms", "bess-io-rack-1..4", "bess-plc-pcs", "bess-rtu-safety"]
+  tier3Controllers: ["BES-001-PLC-BMS", "BES-101-IO-CELL", "BES-001-PLC-PCS", "BES-001-RTU-SAFE"]
   tier4Sensors: ["bess-hvac-tmp", "bess-rack-1..4-temp", "bess-offgas-h2", "bess-offgas-co", "bess-thermal-cam"]
   nonSensorOperationalSignals: ["Qualitative BESS OEM Technician Finding"]
 engineReadiness: "SHIPPED_READY"

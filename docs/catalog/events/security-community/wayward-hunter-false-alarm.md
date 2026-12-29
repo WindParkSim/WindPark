@@ -31,7 +31,7 @@ chainsFrom: []
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["fence-east", "fence-west", "gate-south"]
-  tier3Controllers: ["pids-panel-east", "pids-panel-west", "pacs-panel-gates"]
+  tier3Controllers: ["FNC-002-PIDS-PNL", "FNC-001-PIDS-PNL", "GAT-001-PACS-PNL"]
   tier4Sensors: ["fence-east-pids", "fence-east-radar", "fence-west-pids"]
   nonSensorOperationalSignals: ["SEC-210 Staff Report: Armed Individual in Camo Spotted Near Timber Perimeter", "POL-102 Police All-Clear: Licensed Deer Hunter Escorted Back to Public Land"]
 engineReadiness: "SHIPPED_READY"

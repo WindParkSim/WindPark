@@ -16,7 +16,7 @@ trigger:
 targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "substation-main"
-  tier3Controller: "sub-ied-poi"
+  tier3Controller: "SUB-001-IED-POI"
   tier4SensorsAffected: ["sub-poi-sync"]
   nonSensorSignals: []
 remoteResetClears: false

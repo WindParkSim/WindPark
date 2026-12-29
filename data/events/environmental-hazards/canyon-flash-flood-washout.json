@@ -78,8 +78,8 @@
       "culvert-south"
     ],
     "tier3Controllers": [
-      "culvert-south-rtu",
-      "met-rtu-01"
+      "CLV-001-RTU",
+      "MET-001-RTU"
     ],
     "tier4Sensors": [
       "culvert-water-lvl-01",

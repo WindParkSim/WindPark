@@ -44,7 +44,7 @@ chainsTo:
   - "brush-wildfire-front"
 otHierarchyMapping:
   tier2HostTargets: ["fence-west", "fence-east", "gate-south", "substation-main", "bess-01", "t-XXX"]
-  tier3Controllers: ["pids-panel-west", "pids-panel-east", "pacs-panel-gates", "sub-rtu-aux", "bess-rtu-safety", "{uid}-io-nacelle-env"]
+  tier3Controllers: ["FNC-001-PIDS-PNL", "FNC-002-PIDS-PNL", "GAT-001-PACS-PNL", "SUB-001-RTU-AUX", "BES-001-RTU-SAFE", "{uid}-IO-NENV"]
   tier4Sensors: ["fence-west-pids", "fence-west-radar", "fence-west-seismic", "sub-mot-cam", "bess-mot-cam", "{uid}-base-door"]
   nonSensorOperationalSignals: ["SEC-210 Field Personnel Security Observation", "POL-201 Police Forensic Recovery Report"]
 engineReadiness: "SHIPPED_READY"

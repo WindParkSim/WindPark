@@ -16,7 +16,7 @@ trigger:
 targetSelection: "COMPLETING_WORK_ORDER"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-rtu-cms"
+  tier3Controller: "{uid}-RTU-CMS"
   tier4SensorsAffected: ["{uid}-vib-main", "{uid}-gbx-temp"]
   nonSensorSignals: ["Qualitative Follow-Up Inspection Clue (Misaligned Coupling Shims)"]
 remoteResetClears: false

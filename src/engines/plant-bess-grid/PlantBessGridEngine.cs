@@ -701,7 +701,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Metadata: new Dictionary<string, string>
                             {
                                 ["controllerModuleId"] = "SUB-001-IED-POI",
-                                ["sensorId"] = "SUB-001-SF6-PRESS",
+                                ["sensorId"] = "SUB-001-BRK-SF6",
                                 ["sensorSource"] = "138 kV Breaker SF6 Gas Pressure (SUB-001-IED-POI)"
                             }));
                     }

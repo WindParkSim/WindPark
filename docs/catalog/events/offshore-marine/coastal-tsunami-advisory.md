@@ -38,7 +38,7 @@ chainsFrom:
 chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["metocean-buoy-01", "offshore-platform", "om-building"]
-  tier3Controllers: ["met-rtu-01", "sub-rtu-aux"]
+  tier3Controllers: ["MET-001-RTU", "SUB-001-RTU-AUX"]
   tier4Sensors: ["site-wave-hs-01", "sub-dc-bus-125v"]
   nonSensorOperationalSignals: ["MAR-405 NOAA Coastal Tsunami Advisory: Immediate Marine Evacuation & Port Securing"]
 engineReadiness: "SHIPPED_READY"

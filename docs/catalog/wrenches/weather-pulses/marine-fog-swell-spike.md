@@ -16,7 +16,7 @@ trigger:
 targetSelection: "SITE_WIDE"
 otHierarchyMapping:
   tier2HostTarget: "metocean-buoy-01"
-  tier3Controller: "met-rtu-01"
+  tier3Controller: "MET-001-RTU"
   tier4SensorsAffected: ["site-wave-hs-01", "site-wind-anem-01"]
   nonSensorSignals: ["MAR-201 Groundswell > 1.8m & Marine Fog — CTV Transfers Suspended"]
 remoteResetClears: false

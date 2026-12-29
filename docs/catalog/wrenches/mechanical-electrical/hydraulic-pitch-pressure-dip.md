@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-plc-pitch"
+  tier3Controller: "{uid}-PLC-PTCH"
   tier4SensorsAffected: ["{uid}-pitch-backup-v", "{uid}-pitch-enc"]
   nonSensorSignals: []
 remoteResetClears: true

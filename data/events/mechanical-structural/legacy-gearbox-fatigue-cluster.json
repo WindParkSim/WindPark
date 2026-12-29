@@ -68,8 +68,8 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "{uid}-io-drivetrain",
-      "{uid}-rtu-cms"
+      "{uid}-IO-DRVT",
+      "{uid}-RTU-CMS"
     ],
     "tier4Sensors": [
       "{uid}-oil-debris",

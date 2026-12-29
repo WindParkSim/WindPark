@@ -37,9 +37,9 @@ public sealed class PerfOptimizationQuickWinsTests
         // Verify COMMS_LOSS cascades via O(1) controller lookup when a turbine controller is down.
         string turbineId = snapshot.TurbineFleet.Turbines[0].TurbineId;
         var faultedHealth = snapshot.SystemHealth.ToList();
-        faultedHealth.RemoveAll(h => string.Equals(h.ModuleId, $"{turbineId}-rotor-blades-pitch", StringComparison.OrdinalIgnoreCase));
+        faultedHealth.RemoveAll(h => string.Equals(h.ModuleId, $"{turbineId}-PLC-PTCH", StringComparison.OrdinalIgnoreCase));
         faultedHealth.Add(new PlayerSystemHealthRecord(
-            ModuleId: $"{turbineId}-rotor-blades-pitch",
+            ModuleId: $"{turbineId}-PLC-PTCH",
             OwnerEngine: EngineId.TURBINE_SUBSYSTEMS,
             HealthState: SupervisionHealthState.COMMS_LOSS,
             SimulatedLatencyTicks: 0,

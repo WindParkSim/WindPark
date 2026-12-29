@@ -37,7 +37,7 @@ chainsTo:
   - "regional-grid-blackout"
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "t-XXX", "substation-main"]
-  tier3Controllers: ["met-rtu-01", "{uid}-io-nacelle-env", "{uid}-rtu-cms"]
+  tier3Controllers: ["MET-001-RTU", "{uid}-IO-NENV", "{uid}-RTU-CMS"]
   tier4Sensors: ["site-ice-det-01", "site-temp-01", "{uid}-anem-01", "{uid}-vib-main"]
   nonSensorOperationalSignals: ["WX-205 Freezing Rain & Ice-Throw Warning", "OSHA Ice-Throw Safety Advisory"]
 engineReadiness: "SHIPPED_READY"

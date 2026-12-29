@@ -22,7 +22,7 @@ trigger:
 targetSelection: "PERIMETER_ZONE"
 otHierarchyMapping:
   tier2HostTarget: "fence-west"
-  tier3Controller: "pids-panel-west"
+  tier3Controller: "FNC-001-PIDS-PNL"
   tier4SensorsAffected: ["fence-west-radar", "site-avian-radar-01"]
   nonSensorSignals: ["SEC-210 Field Sighting: Unauthorized Consumer Drone Circling Outer Turbine"]
 remoteResetClears: true

@@ -1174,7 +1174,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAR-201",
                         Summary: "MET-001: Atlantic groundswell spike (> 1.8 m) and marine fog. CTV landings and Jack-Up Vessel lifts held.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Metocean Buoy RTU (MET-001-RTU-01)" }));
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Metocean Buoy RTU (MET-001-RTU)" }));
                 }
                 else
                 {
@@ -1196,7 +1196,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MET-201",
                         Summary: $"MET-001: {alarmText}",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU-01)" }));
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU)" }));
                 }
             }
             else if (ev.EventType == "INTERNAL_EVENT_EFFECT" && ev.Metadata!.TryGetValue("eventId", out var eid))
@@ -1238,7 +1238,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAR-405",
                         Summary: "MET-001: NOAA coastal tsunami surge warning. Offshore marine transfers and Jack-Up Vessel lifts suspended.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "NOAA / Metocean Buoy RTU (MET-001-RTU-01)" }));
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "NOAA / Metocean Buoy RTU (MET-001-RTU)" }));
                 }
                 else if (string.Equals(eid, "spring-frost-road-weight-ban", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1311,7 +1311,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MET-302",
                         Summary: "MET-001: Extreme dry Santa Ana wind event active. Elevated high-wind and wildfire risk.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU-01)" }));
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Met Mast RTU (MET-001-RTU)" }));
                 }
                 else if (string.Equals(eid, "seismic-tremor-inspection-lockout", StringComparison.OrdinalIgnoreCase))
                 {

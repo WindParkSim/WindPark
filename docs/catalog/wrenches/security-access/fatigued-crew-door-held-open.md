@@ -16,7 +16,7 @@ trigger:
 targetSelection: "COMPLETING_WORK_ORDER"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-io-nacelle-env"
+  tier3Controller: "{uid}-IO-NENV"
   tier4SensorsAffected: ["{uid}-base-door"]
   nonSensorSignals: ["SEC-102 Authorized Crew Departure — Door Held Open Alert"]
 remoteResetClears: false

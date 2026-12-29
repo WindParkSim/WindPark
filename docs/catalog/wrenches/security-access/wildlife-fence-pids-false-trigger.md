@@ -22,11 +22,12 @@ trigger:
 targetSelection: "PERIMETER_ZONE"
 otHierarchyMapping:
   tier2HostTarget: "fence-west"
-  tier3Controller: "pids-panel-west"
+  tier3Controller: "FNC-001-PIDS-PNL"
   tier4SensorsAffected: ["fence-west-pids"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false
+surfaceAlarmText: "PERIMETER FENCE PIDS VIBRATION DETECTED"
 escalationChainsTo: []
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []

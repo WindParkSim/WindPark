@@ -47,7 +47,7 @@ public sealed class SubsystemFaultIsolationTests
         Assert.True(t2.ActivePowerMw > 0.0);
         Assert.True(t2.PlcHeartbeatOk);
 
-        Assert.Contains(snapshot.SystemHealth, h => h.ModuleId == "TUR-001-drivetrain-gearbox" && h.HealthState == SupervisionHealthState.WATCHDOG_FAULT);
+        Assert.Contains(snapshot.SystemHealth, h => h.ModuleId == "TUR-001-IO-DRVT" && h.HealthState == SupervisionHealthState.WATCHDOG_FAULT);
         Assert.Contains(snapshot.ActiveAlarms, a => a.AlarmCode == "SYS-901" && a.TargetEntityId == "TUR-001");
     }
 

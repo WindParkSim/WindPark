@@ -71,9 +71,9 @@
       "t-XXX"
     ],
     "tier3Controllers": [
-      "{uid}-plc-yaw",
-      "{uid}-io-nacelle-env",
-      "{uid}-io-brake"
+      "{uid}-PLC-YAWN",
+      "{uid}-IO-NENV",
+      "{uid}-IO-BRAK"
     ],
     "tier4Sensors": [
       "{uid}-yaw-drive-curr",

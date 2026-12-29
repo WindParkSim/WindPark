@@ -163,7 +163,7 @@ public sealed class SensorDescriptorCoreTests
         Assert.Equal("GRID PRIMARY", items[1].CurrentValueDisplay);
 
         // 3. Tier-3 controller COMMS_LOSS cascades to child sensor without affecting sibling controller
-        sysHealth["TUR-001-drivetrain-gearbox"] = SupervisionHealthState.COMMS_LOSS;
+        sysHealth["TUR-001-IO-DRVT"] = SupervisionHealthState.COMMS_LOSS;
         var commsItems = new List<ScadaSensorStatusItem>();
         ScadaSensorStatusBuilder.EvaluateDescriptors(commsItems, descriptors, entityNoOpt, ctx, ctx.Tick, healthMap, sysHealth);
         Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, commsItems[0].HealthLevel);

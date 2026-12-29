@@ -75,11 +75,11 @@
       "fence-west"
     ],
     "tier3Controllers": [
-      "met-rtu-01",
-      "{uid}-io-nacelle-env",
-      "sub-rtu-xfmr",
-      "bess-rtu-safety",
-      "pids-panel-west"
+      "MET-001-RTU",
+      "{uid}-IO-NENV",
+      "SUB-001-RTU-XFMR",
+      "BES-001-RTU-SAFE",
+      "FNC-001-PIDS-PNL"
     ],
     "tier4Sensors": [
       "{uid}-intake-dp",

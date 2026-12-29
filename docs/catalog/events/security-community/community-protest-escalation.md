@@ -41,7 +41,7 @@ chainsTo:
   - "copper-theft-collector-raid"
 otHierarchyMapping:
   tier2HostTargets: ["gate-south", "om-building", "fence-west", "fence-east"]
-  tier3Controllers: ["pacs-panel-gates", "pacs-panel-om", "pids-panel-west"]
+  tier3Controllers: ["GAT-001-PACS-PNL", "ADM-001-PACS-PNL", "FNC-001-PIDS-PNL"]
   tier4Sensors: ["gate-south-pacs", "om-door-pacs", "fence-west-pids"]
   nonSensorOperationalSignals: ["SEC-210 Field Report: Demonstrators Gathering at Main Gate / Port Terminal", "OPS-301 Workforce & Contractor Access Disrupted", "Regional Press / Regulatory Scrutiny Notice"]
 engineReadiness: "PARTIAL_SHIPPED"

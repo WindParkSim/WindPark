@@ -16,7 +16,7 @@ trigger:
 targetSelection: "RANDOM_ACTIVE_TURBINE"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
-  tier3Controller: "{uid}-io-nacelle-env"
+  tier3Controller: "{uid}-IO-NENV"
   tier4SensorsAffected: ["{uid}-avia-lgt"]
   nonSensorSignals: ["48-Hour FAA/USCG Lighting Repair Grace Window"]
 remoteResetClears: false

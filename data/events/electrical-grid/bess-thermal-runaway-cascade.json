@@ -69,10 +69,10 @@
       "bess-01"
     ],
     "tier3Controllers": [
-      "bess-plc-bms",
-      "bess-io-rack-1..4",
-      "bess-plc-pcs",
-      "bess-rtu-safety"
+      "BES-001-PLC-BMS",
+      "BES-101-IO-CELL",
+      "BES-001-PLC-PCS",
+      "BES-001-RTU-SAFE"
     ],
     "tier4Sensors": [
       "bess-hvac-tmp",

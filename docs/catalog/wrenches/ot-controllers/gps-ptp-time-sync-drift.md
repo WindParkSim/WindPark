@@ -16,7 +16,7 @@ trigger:
 targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "substation-main"
-  tier3Controller: "sub-rtu-aux"
+  tier3Controller: "SUB-001-RTU-AUX"
   tier4SensorsAffected: ["sub-gps-ptp-sync"]
   nonSensorSignals: ["SYS-208 Plant PTP Grandmaster Time-Sync Holdover"]
 remoteResetClears: true

@@ -76,9 +76,9 @@
       "offshore-platform"
     ],
     "tier3Controllers": [
-      "feeder-a-ied",
-      "sub-ied-poi",
-      "sub-rtu-xfmr"
+      "FDR-001-IED",
+      "SUB-001-IED-POI",
+      "SUB-001-RTU-XFMR"
     ],
     "tier4Sensors": [
       "feeder-a-fault",

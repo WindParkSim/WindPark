@@ -63,8 +63,8 @@
       "bess-01"
     ],
     "tier3Controllers": [
-      "sub-ied-poi",
-      "bess-plc-pcs"
+      "SUB-001-IED-POI",
+      "BES-001-PLC-PCS"
     ],
     "tier4Sensors": [
       "sub-poi-sync",
