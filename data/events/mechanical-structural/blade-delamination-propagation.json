@@ -75,9 +75,9 @@
       "{uid}-PLC-PTCH"
     ],
     "tier4Sensors": [
-      "{uid}-blade-strain",
-      "{uid}-vib-main",
-      "{uid}-lps-cnt"
+      "{uid}-BLD-STRAIN",
+      "{uid}-CMS-VIB",
+      "{uid}-LPS-CNT"
     ],
     "nonSensorOperationalSignals": [
       "Drone Optical/Thermal Inspection Qualitative Report",

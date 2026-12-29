@@ -33,8 +33,8 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["offshore-platform", "t-XXX"]
   tier3Controllers: ["MET-001-RTU", "SUB-001-RTU-AUX"]
-  tier4Sensors: ["osp-marine-radar-01", "osp-ais-rx-01", "sub-thermal-cam"]
-  nonSensorOperationalSignals: ["MAR-205 Unidentified Sailing Vessel Inside 500m Turbine Safety Exclusion Zone", "USCG-102 Coast Guard Escort & Mariner Safety Clearance"]
+  tier4Sensors: ["SUB-001-THRM-CAM"]
+  nonSensorOperationalSignals: ["MAR-205 Unidentified Sailing Vessel Inside 500m Turbine Safety Exclusion Zone", "USCG-102 Coast Guard Escort & Mariner Safety Clearance", "USCG AIS / Marine Exclusion Radar Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []
 ---

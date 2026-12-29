@@ -27,7 +27,7 @@
     "tier2HostTarget": "fence-west",
     "tier3Controller": "FNC-001-PIDS-PNL",
     "tier4SensorsAffected": [
-      "fence-west-pids"
+      "FNC-001-PIDS"
     ],
     "nonSensorSignals": []
   },

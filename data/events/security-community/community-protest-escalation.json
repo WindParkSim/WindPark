@@ -88,9 +88,9 @@
       "FNC-001-PIDS-PNL"
     ],
     "tier4Sensors": [
-      "gate-south-pacs",
-      "om-door-pacs",
-      "fence-west-pids"
+      "GAT-001-PACS",
+      "ADM-001-PACS",
+      "FNC-001-PIDS"
     ],
     "nonSensorOperationalSignals": [
       "SEC-210 Field Report: Demonstrators Gathering at Main Gate / Port Terminal",

@@ -21,8 +21,8 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-PLC-PTCH",
     "tier4SensorsAffected": [
-      "{uid}-pitch-backup-v",
-      "{uid}-pitch-enc"
+      "{uid}-PITCH-RESV",
+      "{uid}-PITCH-RES"
     ],
     "nonSensorSignals": []
   },

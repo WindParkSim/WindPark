@@ -21,8 +21,8 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-IO-GENR",
     "tier4SensorsAffected": [
-      "{uid}-cool-flow",
-      "{uid}-gen-stator-temp"
+      "{uid}-GEN-COOL",
+      "{uid}-STAT-RTD"
     ],
     "nonSensorSignals": []
   },

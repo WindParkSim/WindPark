@@ -17,7 +17,7 @@ targetSelection: "COMPLETING_WORK_ORDER"
 otHierarchyMapping:
   tier2HostTarget: "t-XXX"
   tier3Controller: "{uid}-IO-NENV"
-  tier4SensorsAffected: ["{uid}-base-door"]
+  tier4SensorsAffected: ["{uid}-BASE-DOOR"]
   nonSensorSignals: ["SEC-102 Authorized Crew Departure — Door Held Open Alert"]
 remoteResetClears: false
 requiresPhysicalDispatch: true

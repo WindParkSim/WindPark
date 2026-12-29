@@ -36,7 +36,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "substation-main", "t-XXX"]
   tier3Controllers: ["MET-001-RTU", "SUB-001-IED-POI", "{uid}-IO-NENV"]
-  tier4Sensors: ["site-wind-anem-01", "site-temp-01", "{uid}-smoke-01", "{uid}-anem-01"]
+  tier4Sensors: ["MET-001-ANEM-90", "MET-001-TEMP", "{uid}-SMOKE-OPT", "{uid}-NAC-ANEM"]
   nonSensorOperationalSignals: ["WX-207 Red Flag Fire-Weather Warning", "Utility PSPS Watch Advisory"]
 engineReadiness: "PARTIAL_SHIPPED"
 backlogDependencies:

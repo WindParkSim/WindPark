@@ -21,7 +21,7 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-IO-DRVT",
     "tier4SensorsAffected": [
-      "{uid}-oil-lvl"
+      "{uid}-OIL-LVL"
     ],
     "nonSensorSignals": []
   },

@@ -87,10 +87,10 @@
       "FDR-001-IED"
     ],
     "tier4Sensors": [
-      "fence-east-pids",
-      "fence-west-pids",
-      "{uid}-base-door",
-      "feeder-a-fault"
+      "FNC-002-PIDS",
+      "FNC-001-PIDS",
+      "{uid}-BASE-DOOR",
+      "FDR-001-CURR"
     ],
     "nonSensorOperationalSignals": [
       "SEC-210 Morning Crew Discovery of Stripped Grounding Copper",

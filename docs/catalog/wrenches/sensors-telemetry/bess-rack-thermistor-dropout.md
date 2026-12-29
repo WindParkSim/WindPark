@@ -17,7 +17,7 @@ targetSelection: "BESS_OR_SUBSTATION"
 otHierarchyMapping:
   tier2HostTarget: "bess-01"
   tier3Controller: "BES-101-IO-CELL"
-  tier4SensorsAffected: ["bess-rack-1..4-temp"]
+  tier4SensorsAffected: ["{rackId}-TEMP"]
   nonSensorSignals: []
 remoteResetClears: true
 requiresPhysicalDispatch: false

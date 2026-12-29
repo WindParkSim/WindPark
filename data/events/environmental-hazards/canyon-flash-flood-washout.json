@@ -82,8 +82,8 @@
       "MET-001-RTU"
     ],
     "tier4Sensors": [
-      "culvert-water-lvl-01",
-      "site-precip-01"
+      "CLV-001-FLOOD",
+      "MET-001-RAIN"
     ],
     "nonSensorOperationalSignals": [
       "ROAD-401 Main Haul Culvert Washed Out: Heavy Access Severed"

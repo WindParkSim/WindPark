@@ -44,7 +44,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["met-mast-01", "site-lidar-01", "t-XXX", "feeder-a..h"]
   tier3Controllers: ["MET-001-RTU", "MET-002-RTU", "{uid}-PLC-PTCH", "FDR-001-IED"]
-  tier4Sensors: ["site-wind-anem-01", "site-precip-01", "{uid}-lps-cnt", "{uid}-pitch-enc"]
+  tier4Sensors: ["MET-001-ANEM-90", "MET-001-RAIN", "{uid}-LPS-CNT", "{uid}-PITCH-RES"]
   nonSensorOperationalSignals: ["WX-203 Mesoscale Severe Derecho Watch", "WX-301 Active Squall Line Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

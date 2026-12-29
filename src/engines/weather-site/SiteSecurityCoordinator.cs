@@ -460,7 +460,7 @@ internal static class SiteSecurityCoordinator
                     zoneStatuses[WeatherSensorIds.Fnc2Radar] = SecuritySensorStatus.MOTION_ALERT;
                     EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", WeatherSensorIds.Fnc2Radar, "SEC-202", AlarmSeverity.WARNING,
                         "PERIMETER_RADAR_CLUTTER",
-                        "FNC-002: Perimeter surveillance radar clutter detected (windblown debris, FNC-002-RADAR).");
+                        $"FNC-002: Perimeter surveillance radar clutter detected (windblown debris, {WeatherSensorIds.Fnc2Radar}).");
                 }
             }
             else if (!isOffshore && (nuisanceTicks <= 0 || string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)))

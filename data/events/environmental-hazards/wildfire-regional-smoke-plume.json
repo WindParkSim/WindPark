@@ -93,10 +93,10 @@
       "BES-001-RTU-SAFE"
     ],
     "tier4Sensors": [
-      "{uid}-intake-dp",
-      "sub-intake-dp",
-      "{uid}-smoke-01",
-      "bess-hvac-temp"
+      "{uid}-AIR-FILT",
+      "MET-001-SMOKE",
+      "{uid}-SMOKE-OPT",
+      "BES-001-HVAC-TMP"
     ],
     "nonSensorOperationalSignals": [
       "WX-209 Regional Wildfire Air Quality / Heavy Smoke Advisory"

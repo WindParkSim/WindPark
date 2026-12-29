@@ -1437,7 +1437,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SYS-214",
-                    Summary: "MET-001-RTU: Met Mast RTU telemetry buffer stalled. Force poll or reboot controller to clear.",
+                    Summary: $"{WeatherControllerIds.Met1Rtu}: Met Mast RTU telemetry buffer stalled. Force poll or reboot controller to clear.",
                     Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
             else if (ev.EventType == "INTERNAL_EVENT_EFFECT"
@@ -1461,7 +1461,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SYS-310",
-                    Summary: "MET-001-RTU: OT control cabinet 24V DC brownout stalled Met Mast RTU telemetry buffer.",
+                    Summary: $"{WeatherControllerIds.Met1Rtu}: OT control cabinet 24V DC brownout stalled Met Mast RTU telemetry buffer.",
                     Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
         }

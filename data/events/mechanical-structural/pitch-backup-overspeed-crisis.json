@@ -69,10 +69,10 @@
       "{uid}-IO-DRVT"
     ],
     "tier4Sensors": [
-      "{uid}-pitch-backup-v",
-      "{uid}-pitch-enc",
-      "{uid}-rpm-01",
-      "{uid}-brake-temp"
+      "{uid}-PITCH-RESV",
+      "{uid}-PITCH-RES",
+      "{uid}-GEAR-SPD",
+      "{uid}-BRK-TEMP"
     ],
     "nonSensorOperationalSignals": [
       "Qualitative Post-Overspeed Forensic Mechanical Report"

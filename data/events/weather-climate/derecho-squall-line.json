@@ -89,10 +89,10 @@
       "FDR-001-IED"
     ],
     "tier4Sensors": [
-      "site-wind-anem-01",
-      "site-precip-01",
-      "{uid}-lps-cnt",
-      "{uid}-pitch-enc"
+      "MET-001-ANEM-90",
+      "MET-001-RAIN",
+      "{uid}-LPS-CNT",
+      "{uid}-PITCH-RES"
     ],
     "nonSensorOperationalSignals": [
       "WX-203 Mesoscale Severe Derecho Watch",

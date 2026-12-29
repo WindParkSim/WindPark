@@ -85,6 +85,7 @@ Every physical measurement or detection signal follows one unbroken 4-tier chain
 - Every sensor carries `hostEntityId`, `componentKey`, and `controllerModuleId` and maps 1:1 to OEM alerts where applicable.
 - Turbine models instantiate only sensors matching hardware actually installed or retrofitted on that unit.
 - Non-sensor operational events (crew reports, external weather/market feeds, LOTO, E-Stops, dispatches, fines, core `SENS-*`/`SYS-*` alerts) are never faked as physical sensors.
+- **Canonical OT Registry & CI Gates:** All Tier-3 controller IDs, Tier-4 sensor IDs, controller kind/domain/status formatters, and alarm metadata tuples outside `src/contracts/` MUST use `OtIdentifiers.cs`, `OtDisplayNaming.cs`, and `OtMetadata.cs`. Hardcoded one-off IDs, duplicate UI formatters, and unresolvable catalog `tier3`/`tier4` entries are rejected continuously by `tests/OtControllerAndSensorIdHygieneTests.cs` and `tests/Integration/OtLiveEmissionAuditTests.cs`.
 
 ### Supervised Fault Isolation
 Engines and turbine subsystems run under explicit criticality tiers (`TIER_0_KERNEL_CRITICAL`, `TIER_1_ENGINE_SUPERVISED`, `TIER_2_SUBSYSTEM_ISOLATED`). Faults or timeouts in Tier-1/Tier-2 controllers cascade `COMMS_LOSS` to child sensors and surface authentically in the SCADA console without crashing the simulation.

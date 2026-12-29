@@ -497,7 +497,7 @@ public sealed partial class PlantBessGridEngine
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "DC-SAG", "FAULT", "24V DC control cabinet brownout stalled auxiliary RTU telemetry buffer."));
                 }
 
-                string trippedSummary = "SUB-001: OT control cabinet 24V DC brownout stalled SUB-001-RTU-AUX telemetry buffer.";
+                string trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} telemetry buffer.";
                 int fdrIdx = assets.FindIndex(a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) && a.BreakerClosed && !a.LotoLocked && !a.Faulted && !a.FireActive);
                 if (fdrIdx >= 0)
                 {
@@ -517,7 +517,7 @@ public sealed partial class PlantBessGridEngine
                             Ansi86TripSummary = msg
                         }).WithAppendedEvent(new OtControllerEventRecord(tick, "ANSI-27", "ANSI_TRIP", msg));
                     }
-                    trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled SUB-001-RTU-AUX and tripped {iedId} (ANSI 27/86).";
+                    trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} and tripped {iedId} (ANSI 27/86).";
                 }
                 emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, "OT_CONTROLLER_DC_BUS_BROWNOUT", "SYS-310", trippedSummary));
                 continue;
@@ -541,7 +541,7 @@ public sealed partial class PlantBessGridEngine
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "BMS-JITTER", "FAULT", "BMS master PLC heartbeat jitter forced PCS to safe IDLE."));
                 }
                 if (bessMode != BessPcsMode.FAULT_ISOLATED) bessMode = BessPcsMode.IDLE;
-                emitted.Add(CreatePlantCtrlAlarm(tick, "BES-001", PlantControllerIds.BesPlcBms, "OT_CONTROLLER_COMMS_LOSS", "SYS-206", "BES-001-PLC-BMS: BESS BMS PLC heartbeat timeout; PCS forced IDLE."));
+                emitted.Add(CreatePlantCtrlAlarm(tick, "BES-001", PlantControllerIds.BesPlcBms, "OT_CONTROLLER_COMMS_LOSS", "SYS-206", $"{PlantControllerIds.BesPlcBms}: BESS BMS PLC heartbeat timeout; PCS forced IDLE."));
             }
             else if (string.Equals(wrenchId, "substation-rtu-polling-timeout", StringComparison.OrdinalIgnoreCase) && substationTier >= 1)
             {
@@ -552,7 +552,7 @@ public sealed partial class PlantBessGridEngine
                     states[rtuIdx] = (st with { BufferStalled = true, BufferedFrameCount = 18, PollSuccessPct = 35.0 })
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "POLL-STALL", "RTU_POLL", "DNP3 polling timeout stalled substation auxiliary RTU buffer."));
                 }
-                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, "OT_CONTROLLER_BUFFER_STALL", "SYS-207", "SUB-001-RTU-AUX: Substation auxiliary RTU polling timeout; buffer stalled."));
+                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, "OT_CONTROLLER_BUFFER_STALL", "SYS-207", $"{PlantControllerIds.SubRtuAux}: Substation auxiliary RTU polling timeout; buffer stalled."));
             }
             else if (string.Equals(wrenchId, "feeder-ied-relay-spurious-trip", StringComparison.OrdinalIgnoreCase))
             {

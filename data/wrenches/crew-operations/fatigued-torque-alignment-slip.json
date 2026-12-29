@@ -21,8 +21,8 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-RTU-CMS",
     "tier4SensorsAffected": [
-      "{uid}-vib-main",
-      "{uid}-gbx-temp"
+      "{uid}-CMS-VIB",
+      "{uid}-OIL-TEMP"
     ],
     "nonSensorSignals": [
       "Qualitative Follow-Up Inspection Clue (Misaligned Coupling Shims)"

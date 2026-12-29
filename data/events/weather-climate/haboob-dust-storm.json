@@ -82,11 +82,11 @@
       "FNC-001-PIDS-PNL"
     ],
     "tier4Sensors": [
-      "{uid}-intake-dp",
-      "sub-intake-dp",
-      "bess-hvac-temp",
-      "fence-west-radar",
-      "site-wind-anem-01"
+      "{uid}-AIR-FILT",
+      "MET-001-DUST",
+      "BES-001-HVAC-TMP",
+      "FNC-001-RADAR",
+      "MET-001-ANEM-90"
     ],
     "nonSensorOperationalSignals": [
       "WX-208 Severe Dust Storm / Haboob Warning"

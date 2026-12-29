@@ -30,7 +30,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
   tier3Controllers: ["{uid}-PLC-PTCH", "{uid}-IO-BRAK", "{uid}-IO-DRVT"]
-  tier4Sensors: ["{uid}-pitch-backup-v", "{uid}-pitch-enc", "{uid}-rpm-01", "{uid}-brake-temp"]
+  tier4Sensors: ["{uid}-PITCH-RESV", "{uid}-PITCH-RES", "{uid}-GEAR-SPD", "{uid}-BRK-TEMP"]
   nonSensorOperationalSignals: ["Qualitative Post-Overspeed Forensic Mechanical Report"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

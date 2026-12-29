@@ -78,7 +78,7 @@
       "{uid}-IO-NENV"
     ],
     "tier4Sensors": [
-      "{uid}-avia-lgt"
+      "{uid}-AVIA-LGT"
     ],
     "nonSensorOperationalSignals": [
       "COMP-201 FAA & State Compliance Audit Active (24h Cure Window)",

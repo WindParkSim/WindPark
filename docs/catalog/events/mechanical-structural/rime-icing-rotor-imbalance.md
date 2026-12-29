@@ -43,7 +43,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX", "met-mast-01"]
   tier3Controllers: ["{uid}-RTU-CMS", "{uid}-IO-DRVT", "MET-001-RTU"]
-  tier4Sensors: ["{uid}-vib-main", "{uid}-tower-accel", "site-ice-det-01", "site-temp-01"]
+  tier4Sensors: ["{uid}-CMS-VIB", "{uid}-TWR-VIB", "MET-002-ICE", "MET-001-TEMP"]
   nonSensorOperationalSignals: ["Qualitative Inspection Clue (Zero Bearing Wear; Asymmetric Blade Rime)"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

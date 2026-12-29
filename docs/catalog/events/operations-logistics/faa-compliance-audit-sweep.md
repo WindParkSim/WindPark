@@ -39,7 +39,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX", "om-building"]
   tier3Controllers: ["{uid}-IO-NENV"]
-  tier4Sensors: ["{uid}-avia-lgt"]
+  tier4Sensors: ["{uid}-AVIA-LGT"]
   nonSensorOperationalSignals: ["COMP-201 FAA & State Compliance Audit Active (24h Cure Window)", "COMP-102 Audit Passed Cleanly", "COMP-401 Regulatory Non-Compliance Citation"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

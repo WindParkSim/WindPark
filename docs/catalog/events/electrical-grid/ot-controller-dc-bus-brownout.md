@@ -24,7 +24,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["SUB-001", "FDR-001"]
   tier3Controllers: ["SUB-001-RTU-AUX", "FDR-001-IED"]
-  tier4Sensors: ["SUB-001-DC-BUS-125V", "FDR-001-FAULT"]
+  tier4Sensors: ["SUB-001-DC-125V", "FDR-001-CURR"]
   nonSensorOperationalSignals: ["SYS-310 OT Control Cabinet 24V DC Brownout"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

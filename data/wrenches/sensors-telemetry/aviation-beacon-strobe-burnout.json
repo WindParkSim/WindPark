@@ -21,7 +21,7 @@
     "tier2HostTarget": "t-XXX",
     "tier3Controller": "{uid}-IO-NENV",
     "tier4SensorsAffected": [
-      "{uid}-avia-lgt"
+      "{uid}-AVIA-LGT"
     ],
     "nonSensorSignals": [
       "48-Hour FAA/USCG Lighting Repair Grace Window"

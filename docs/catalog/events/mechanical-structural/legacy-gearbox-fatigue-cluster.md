@@ -33,7 +33,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
   tier3Controllers: ["{uid}-IO-DRVT", "{uid}-RTU-CMS"]
-  tier4Sensors: ["{uid}-oil-debris", "{uid}-gbx-temp", "{uid}-vib-main", "{uid}-oil-lvl"]
+  tier4Sensors: ["{uid}-OIL-DEBRIS", "{uid}-OIL-TEMP", "{uid}-CMS-VIB", "{uid}-OIL-LVL"]
   nonSensorOperationalSignals: ["OEM Fleet Technical Service Bulletin (TSB) Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies: []

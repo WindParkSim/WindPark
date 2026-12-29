@@ -17,7 +17,7 @@ targetSelection: "SITE_WIDE"
 otHierarchyMapping:
   tier2HostTarget: "met-mast-01"
   tier3Controller: "MET-001-RTU"
-  tier4SensorsAffected: ["site-wind-dir-01", "{uid}-yaw-twist"]
+  tier4SensorsAffected: ["MET-001-VANE-90", "{uid}-YAW-TWIST"]
   nonSensorSignals: []
 remoteResetClears: false
 requiresPhysicalDispatch: false

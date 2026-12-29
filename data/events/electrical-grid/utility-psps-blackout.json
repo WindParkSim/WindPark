@@ -85,10 +85,10 @@
       "BES-001-PLC-BMS"
     ],
     "tier4Sensors": [
-      "sub-poi-sync",
-      "sub-dc-bus-125v",
-      "sub-diesel-fuel",
-      "bess-pcs-ac-v"
+      "SUB-001-POI-SYNC",
+      "SUB-001-DC-125V",
+      "GEN-001-AUX-DSL",
+      "BES-001-SYS-VOLT"
     ],
     "nonSensorOperationalSignals": [
       "GRID-201 Utility PSPS Advance Notice",

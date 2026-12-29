@@ -27,7 +27,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["substation-main"]
   tier3Controllers: ["SUB-001-IED-POI", "SUB-001-RTU-XFMR"]
-  tier4Sensors: ["sub-sf6-press-01"]
+  tier4Sensors: ["SUB-001-BRK-SF6"]
   nonSensorOperationalSignals: ["EPA Greenhouse Gas Leak Reporting Notice (if ignored into lockout)"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

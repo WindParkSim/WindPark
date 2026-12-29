@@ -81,11 +81,11 @@
       "{uid}-PLC-CONV"
     ],
     "tier4Sensors": [
-      "site-temp-01",
-      "sub-xfmr-oil-temp",
-      "bess-hvac-temp",
-      "{uid}-conv-temp",
-      "{uid}-gen-stator-temp"
+      "MET-001-TEMP",
+      "SUB-001-XFMR-OIL",
+      "BES-001-HVAC-TMP",
+      "{uid}-CONV-TMP",
+      "{uid}-STAT-RTD"
     ],
     "nonSensorOperationalSignals": [
       "WX-204 Multi-Day Heat Advisory",

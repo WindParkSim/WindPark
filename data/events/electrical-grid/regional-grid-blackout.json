@@ -75,10 +75,10 @@
       "{uid}-PLC-PTCH"
     ],
     "tier4Sensors": [
-      "sub-poi-sync",
-      "sub-dc-bus-125v",
-      "sub-diesel-fuel",
-      "{uid}-pitch-backup-v"
+      "SUB-001-POI-SYNC",
+      "SUB-001-DC-125V",
+      "GEN-001-AUX-DSL",
+      "{uid}-PITCH-RESV"
     ],
     "nonSensorOperationalSignals": [
       "GRID-402 Unplanned Regional Transmission Loss: POI Tripped"

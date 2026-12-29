@@ -71,8 +71,8 @@
       "MET-001-RTU"
     ],
     "tier4Sensors": [
-      "site-avian-radar-01",
-      "site-bat-det-01"
+      "MET-001-AVIAN-RDR",
+      "MET-001-BAT-DET"
     ],
     "nonSensorOperationalSignals": [
       "WILD-201 Migratory Flyway Peak Advisory",

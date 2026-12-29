@@ -35,7 +35,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["t-XXX"]
   tier3Controllers: ["{uid}-PLC-YAWN", "{uid}-IO-NENV", "{uid}-IO-BRAK"]
-  tier4Sensors: ["{uid}-yaw-drive-curr", "{uid}-yaw-brake-press", "{uid}-nacelle-temp", "{uid}-smoke-01"]
+  tier4Sensors: ["{uid}-YAW-MOT-TMP", "{uid}-YAW-BRK-DEP", "{uid}-NAC-ENV", "{uid}-SMOKE-OPT"]
   nonSensorOperationalSignals: ["Qualitative Nacelle/Yaw Inspection Clue"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

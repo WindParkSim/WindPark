@@ -29,7 +29,7 @@ chainsTo: []
 otHierarchyMapping:
   tier2HostTargets: ["substation-main", "bess-01"]
   tier3Controllers: ["SUB-001-IED-POI", "BES-001-PLC-PCS"]
-  tier4Sensors: ["sub-poi-sync", "bess-pcs-ac-v"]
+  tier4Sensors: ["SUB-001-POI-SYNC", "BES-001-SYS-VOLT"]
   nonSensorOperationalSignals: ["MKT-201 ISO Negative LMP Alert (-$15 to -$40/MWh)", "ISO Economic Curtailment Advisory"]
 engineReadiness: "SHIPPED_READY"
 backlogDependencies:

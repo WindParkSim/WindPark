@@ -485,7 +485,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "UPS-102",
-                    Summary: "UPS-001: 125 V DC output stabilized and energized (UPS-001-OUT-V: 125.0 V DC).",
+                    Summary: $"UPS-001: 125 V DC output stabilized and energized ({PlantSensorIds.UpsOutV}: 125.0 V DC).",
                     Metadata: OtMetadata.ForSensor(PlantSensorIds.UpsOutV, PlantControllerIds.UpsPlc)));
             }
         }
@@ -781,7 +781,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-403",
                     Summary: "SUB-001: Remote switching command blocked. Station auxiliary bus de-energized (Station Blackout).",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
+                    Metadata: nextSubstationTier >= 1
+                        ? OtMetadata.ForController(PlantControllerIds.SubRtuAux)
+                        : new Dictionary<string, string> { ["sensorSource"] = "Plant Control Room Interlock" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
@@ -815,14 +817,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "CYB-216",
-                    Summary: $"{targetLabel}: Remote SCADA command blocked while SUB-001-IDS-GW segment is isolated. Restore segment first.",
+                    Summary: $"{targetLabel}: Remote SCADA command blocked while {PlantControllerIds.SubIdsGw} segment is isolated. Restore segment first.",
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubIdsGw)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
                     cmd,
                     ActuatorProgressState.REJECTED,
-                    $"{targetLabel}: Blocked while SUB-001-IDS-GW is isolated."));
+                    $"{targetLabel}: Blocked while {PlantControllerIds.SubIdsGw} is isolated."));
                 continue;
             }
 
@@ -1375,7 +1377,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Summary: dieselWasActive
                             ? $"SUB-001: Station auxiliary bus transferred to {auxBusSource}. Backup diesel generator shut down."
                             : $"SUB-001: Station auxiliary black-start bus transferred to {auxBusSource}.",
-                        Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
+                        Metadata: nextSubstationTier >= 1
+                        ? OtMetadata.ForController(PlantControllerIds.SubRtuAux)
+                        : new Dictionary<string, string> { ["sensorSource"] = "Plant Control Room Interlock" }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         input.Tick,
                         EngineId.PLANT_BESS_GRID,

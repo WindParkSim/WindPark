@@ -35,7 +35,7 @@ chainsTo:
 otHierarchyMapping:
   tier2HostTargets: ["site-lidar-01", "t-XXX"]
   tier3Controllers: ["MET-002-RTU", "{uid}-PLC-PTCH", "{uid}-RTU-CMS"]
-  tier4Sensors: ["site-lidar-shear-01", "{uid}-pitch-enc", "{uid}-blade-strain", "{uid}-tower-accel"]
+  tier4Sensors: ["MET-002-LIDAR", "{uid}-PITCH-RES", "{uid}-BLD-STRAIN", "{uid}-TWR-VIB"]
   nonSensorOperationalSignals: ["WX-206 Extreme Terrain Shear & Microburst Alert"]
 engineReadiness: "PARTIAL_SHIPPED"
 backlogDependencies:

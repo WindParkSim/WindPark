@@ -886,7 +886,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GEAR-105",
-                            Summary: $"Gearbox kidney-loop oil flush and filtration complete. {current.TurbineId}-OIL-DEBRIS cleared to nominal.",
+                            Summary: $"Gearbox kidney-loop oil flush and filtration complete. {TurbineSensorIds.For(current.TurbineId).OilDebris} cleared to nominal.",
                             Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
                     }
                     else if (string.Equals(gearTpl, "pw-gearbox-oil-service", StringComparison.OrdinalIgnoreCase))
@@ -1227,7 +1227,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: internalState.YawBackupBatteryHealthPct < 70.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "YAW-105",
-                                Summary: $"Yaw storm backup battery load test complete ({current.TurbineId}-YAW-BATT; SoC {current.YawBackupBatterySocPct:F0} %, cell health {internalState.YawBackupBatteryHealthPct:F0} %; 90-day test window reset).",
+                                Summary: $"Yaw storm backup battery load test complete ({TurbineSensorIds.For(current.TurbineId).YawBatt}; SoC {current.YawBackupBatterySocPct:F0} %, cell health {internalState.YawBackupBatteryHealthPct:F0} %; 90-day test window reset).",
                                 Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
                                     extraKey: "yawBatteryHealthPct", extraValue: $"{internalState.YawBackupBatteryHealthPct:F0}%")));
                         }
@@ -1261,7 +1261,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "YAW-106",
-                            Summary: $"Yaw brake and caliper service complete ({current.TurbineId}-YAW-BRK-DEP restored to {TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1} mm; caliper drag cleared; 180-day maintenance window reset).",
+                            Summary: $"Yaw brake and caliper service complete ({TurbineSensorIds.For(current.TurbineId).YawBrkDep} restored to {TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1} mm; caliper drag cleared; 180-day maintenance window reset).",
                             Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Caliper Service",
                                 extraKey: "yawBrakePadDepthMm", extraValue: $"{TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1}")));
                     }
@@ -1295,7 +1295,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "YAW-107",
-                            Summary: $"Yaw drive motor replaced ({current.TurbineId}-YAW-MOT-TMP reset to {ambientMotorTempC:F1} Â°C; thermal and motor fault lockouts cleared).",
+                            Summary: $"Yaw drive motor replaced ({TurbineSensorIds.For(current.TurbineId).YawMotTmp} reset to {ambientMotorTempC:F1} Â°C; thermal and motor fault lockouts cleared).",
                             Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Motor Replacement",
                                 extraKey: "yawMotorTempC", extraValue: $"{ambientMotorTempC:F1}")));
                     }
@@ -1516,7 +1516,7 @@ public sealed partial class TurbineSubsystemsEngine
                                     Severity: AlarmSeverity.INFO,
                                     Visibility: EventVisibility.PLAYER_SCADA,
                                     AlarmCode: "HTR-105",
-                                    Summary: $"Electro-thermal blade heater load test passed ({current.TurbineId}-HTR-HRS; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr margin; 90-day test window reset).",
+                                    Summary: $"Electro-thermal blade heater load test passed ({TurbineSensorIds.For(current.TurbineId).HtrHrs}; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr margin; 90-day test window reset).",
                                     Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
                                         extraKey: "bladeHeaterServiceHours", extraValue: $"{nextSvcHrs:F1}")));
                             }
@@ -1544,7 +1544,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "HTR-106",
-                            Summary: $"Blade heater element and contactor service complete. {current.TurbineId}-HTR-HRS service timer reset and HTR-401 fault cleared.",
+                            Summary: $"Blade heater element and contactor service complete. {TurbineSensorIds.For(current.TurbineId).HtrHrs} service timer reset and HTR-401 fault cleared.",
                             Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
                     }
                     else
