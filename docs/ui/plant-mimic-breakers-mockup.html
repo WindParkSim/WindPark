@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA - BL-121 Plant &amp; Grid Mimic Breakers Mock-Up</title>
+<style>
+  :root {
+    /* Live Graphite Dark tokens (src/ui/Theme/ScadaTheme.Dark.xaml) */
+    --canvas: #121519;
+    --panel: #171B20;
+    --panel-alt: #1E2329;
+    --chrome: #1B1F24;
+    --section-hdr: #252B33;
+    --well: #0E1114;
+    --border-major: #414B56;
+    --border-minor: #2C343D;
+    --btn-bg: #262D35;
+    --btn-border: #414B56;
+    --btn-hover-bg: #303842;
+    --btn-hover-border: #5D6B7B;
+    --text: #D5DCE3;
+    --secondary: #94A1AE;
+    --muted: #707E8C;
+    --hdr-text: #C8D2DC;
+    --steel: #58A4D6;
+    --steel-bg: #183044;
+    --nominal: #4EAD73;
+    --nominal-bg: #162D20;
+    --amber: #E09A2B;
+    --amber-bg: #2D2312;
+    --red: #E55960;
+    --red-bg: #301619;
+    --loto: #A2ADB8;
+    --loto-bg: #242930;
+    --loto-border: #A2ADB8;
+    --page-bg: #0A0D10;
+    --toolbar-bg: #101419;
+  }
+
+  body.theme-light {
+    /* Live WinCC Light tokens (src/ui/Theme/ScadaTheme.Light.xaml) */
+    --canvas: #F5F7F8;
+    --panel: #E7EBEF;
+    --panel-alt: #DFE4E9;
+    --chrome: #CFD5DB;
+    --section-hdr: #C7CFD7;
+    --well: #FFFFFF;
+    --border-major: #85919E;
+    --border-minor: #BEC6CF;
+    --btn-bg: #E1E6EB;
+    --btn-border: #85919E;
+    --btn-hover-bg: #EEF2F6;
+    --btn-hover-border: #5F6D7B;
+    --text: #151A1F;
+    --secondary: #47535E;
+    --muted: #63707C;
+    --hdr-text: #1B242D;
+    --steel: #185A87;
+    --steel-bg: #D6E7F5;
+    --nominal: #1E6B3E;
+    --nominal-bg: #DFEEE5;
+    --amber: #9C5600;
+    --amber-bg: #FAEDD4;
+    --red: #A61B22;
+    --red-bg: #F8DFDF;
+    --loto: #4F5964;
+    --loto-bg: #DFE4E8;
+    --loto-border: #6E7A86;
+    --page-bg: #DDE3E9;
+    --toolbar-bg: #CFD5DB;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--page-bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .mono {
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* External Review Toolbar (outside simulated WPF window chrome) */
+  .review-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--toolbar-bg);
+    border-bottom: 1px solid var(--border-major);
+    padding: 8px 14px;
+  }
+  .review-bar-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 7px;
+  }
+  .review-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--hdr-text);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .review-meta {
+    font-size: 10.5px;
+    color: var(--secondary);
+  }
+  .controls-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+  }
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ctrl-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.35px;
+    margin-right: 2px;
+  }
+  .tog {
+    appearance: none;
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    cursor: pointer;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .tog:hover {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+  }
+  .tog.active {
+    background: var(--steel-bg);
+    border-color: var(--steel);
+    color: var(--text);
+  }
+
+  /* Page body */
+  .workspace {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* Simulated WPF Plant & Grid Mimic Window / Embedded Tab Card */
+  .wpf-frame {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+    padding: 8px;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .wpf-header {
+    background: var(--panel-alt);
+    border: 1px solid var(--border-minor);
+    padding: 5px 10px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .wpf-header-left, .wpf-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .wpf-hdr-title {
+    font-family: "Consolas", monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--hdr-text);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .wpf-pill {
+    background: var(--well);
+    border: 1px solid var(--border-major);
+    padding: 2px 7px;
+    font-family: "Consolas", monospace;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary);
+    white-space: nowrap;
+  }
+  .wpf-pill.strong {
+    color: var(--text);
+  }
+  .wpf-btn-stub {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--secondary);
+    white-space: nowrap;
+  }
+
+  /* Passive wallboard viewport (100% pointer-events: none) */
+  .viewport-shell {
+    background: var(--well);
+    border: 1px solid var(--border-major);
+    overflow: hidden;
+    line-height: 0;
+  }
+  .diagram-svg {
+    display: block;
+    pointer-events: none;
+    user-select: none;
+    shape-rendering: geometricPrecision;
+    text-rendering: geometricPrecision;
+  }
+
+  /* Slim 1-line static legend footer directly beneath viewport */
+  .legend-footer {
+    height: 24px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border-major);
+    border-top: none;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    overflow: hidden;
+    font-size: 9.8px;
+    color: var(--secondary);
+  }
+  .legend-items {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .legend-tag {
+    font-family: "Consolas", monospace;
+    font-size: 9.2px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Below-frame Design Review Reference Sheet */
+  .ref-grid {
+    width: 1178px;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 980px) {
+    .ref-grid { grid-template-columns: 1fr; }
+  }
+  .ref-card {
+    background: var(--panel);
+    border: 1px solid var(--border-major);
+  }
+  .ref-card-hdr {
+    background: var(--section-hdr);
+    border-bottom: 1px solid var(--border-minor);
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--hdr-text);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .ref-card-body {
+    padding: 10px 12px;
+  }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+  table.matrix th {
+    text-align: left;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    color: var(--secondary);
+    border-bottom: 1px solid var(--border-major);
+    padding: 4px 6px;
+    font-weight: 700;
+  }
+  table.matrix td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--border-minor);
+    vertical-align: middle;
+  }
+  table.matrix tr:last-child td {
+    border-bottom: none;
+  }
+  .notes-list {
+    margin: 0;
+    padding-left: 16px;
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.48;
+  }
+  .notes-list li {
+    margin-bottom: 5px;
+  }
+  .notes-list code {
+    font-family: "Consolas", monospace;
+    font-size: 10.2px;
+    color: var(--hdr-text);
+    background: var(--well);
+    border: 1px solid var(--border-minor);
+    padding: 0 3px;
+  }
+  .badge-note {
+    display: inline-block;
+    font-family: "Consolas", monospace;
+    font-size: 9.2px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border: 1px solid var(--border-major);
+    background: var(--well);
+    color: var(--secondary);
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body class="theme-dark">
+
+  <!-- EXTERNAL MOCK-UP REVIEW TOOLBAR (NOT PART OF WPF UI) -->
+  <div class="review-bar">
+    <div class="review-bar-head">
+      <div>
+        <span class="review-title">BL-121 Visual Mock-Up: Plant &amp; Grid Mimic Breakers</span>
+        <span class="badge-note">PHASE 1 REVIEW ONLY • NO C#/XAML MODIFIED</span>
+      </div>
+      <div class="review-meta">External comparison controls (not rendered in-game). Passive wallboard + slim 1-line static legend footer.</div>
+    </div>
+    <div class="controls-grid">
+      <div class="ctrl-group" data-key="theme">
+        <span class="ctrl-lbl">Theme</span>
+        <button class="tog" data-val="dark">Graphite Dark</button>
+        <button class="tog" data-val="light">WinCC Light</button>
+      </div>
+      <div class="ctrl-group" data-key="topo">
+        <span class="ctrl-lbl">Topology</span>
+        <button class="tog" data-val="compact">Onshore Compact</button>
+        <button class="tog" data-val="48t">Onshore 48-Turbine</button>
+        <button class="tog" data-val="offshore">Offshore</button>
+      </div>
+      <div class="ctrl-group" data-key="scenario">
+        <span class="ctrl-lbl">Scenario</span>
+        <button class="tog" data-val="nominal">Nominal Export</button>
+        <button class="tog" data-val="mixed">Mixed Fault/LOTO</button>
+        <button class="tog" data-val="blackout">Blackout &amp; Black-Start</button>
+        <button class="tog" data-val="zeroback">Zero Back-Feed LOTO</button>
+        <button class="tog" data-val="tier0">Tier 0 Unbuilt</button>
+      </div>
+      <div class="ctrl-group" data-key="style">
+        <span class="ctrl-lbl">Breaker Style</span>
+        <button class="tog" data-val="isa">A: ISA-101 Square</button>
+        <button class="tog" data-val="sw">B: Switchyard Parity</button>
+        <button class="tog" data-val="exc">C: Exception-Only</button>
+      </div>
+      <div class="ctrl-group" data-key="turb">
+        <span class="ctrl-lbl">Turbine 52-WTG</span>
+        <button class="tog" data-val="omit">Omit</button>
+        <button class="tog" data-val="exc">Exception-Only</button>
+        <button class="tog" data-val="all">Always-On</button>
+      </div>
+      <div class="ctrl-group" data-key="ats">
+        <span class="ctrl-lbl">Aux Scope</span>
+        <button class="tog" data-val="1">All 7 (incl. ATS-001)</button>
+        <button class="tog" data-val="0">6 Core (no ATS-001)</button>
+      </div>
+      <div class="ctrl-group" data-key="w">
+        <span class="ctrl-lbl">Width</span>
+        <button class="tog" data-val="960">960px</button>
+        <button class="tog" data-val="1160">1160px</button>
+      </div>
+      <div class="ctrl-group" data-key="anim">
+        <span class="ctrl-lbl">Animate</span>
+        <button class="tog" data-val="1">ON</button>
+        <button class="tog" data-val="0">OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- SIMULATED WPF PLANT & GRID MIMIC FRAME -->
+    <div class="wpf-frame" id="wpf-frame">
+      <div class="wpf-header">
+        <div class="wpf-header-left">
+          <span class="wpf-hdr-title">PLANT &amp; GRID ONE-LINE MIMIC</span>
+          <span class="wpf-pill" id="header-map-pill">PLANT • ONSHORE • TIER 2 • 48 / 48 TURBINES</span>
+        </div>
+        <div class="wpf-header-right">
+          <span class="wpf-pill strong" id="header-telem-pill">Day 14 14:20 • 9.4 m/s</span>
+          <span class="wpf-btn-stub">Fullscreen (F11)</span>
+        </div>
+      </div>
+
+      <div class="viewport-shell" id="viewport-shell">
+        <svg id="mimic-svg" class="diagram-svg" xmlns="http://www.w3.org/2000/svg" width="1160" height="392" viewBox="0 0 1160 392" role="img" aria-label="Plant and Grid One-Line Mimic Breaker Mock-Up">
+          <defs id="svg-defs"></defs>
+          <g id="layer-static"></g>
+          <g id="layer-anim"></g>
+          <g id="layer-breakers"></g>
+        </svg>
+      </div>
+
+      <!-- SLIM 1-LINE STATIC LEGEND FOOTER -->
+      <div class="legend-footer" id="legend-footer">
+        <div class="legend-items" id="legend-items"></div>
+        <span class="legend-tag" id="legend-meta">PASSIVE WALLBOARD</span>
+      </div>
+    </div>
+
+    <!-- BELOW-FRAME DESIGN REVIEW REFERENCE SHEET -->
+    <div class="ref-grid">
+      <div class="ref-card">
+        <div class="ref-card-hdr">Breaker Symbol Grammar Matrix (2.5x Enlarged, Active Theme)</div>
+        <div class="ref-card-body">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>State</th>
+                <th>A: ISA-101 Square</th>
+                <th>B: Switchyard Parity</th>
+                <th>C: Exception-Only</th>
+                <th>52-WTG Base Tick</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ref-card">
+        <div class="ref-card-hdr">Standards &amp; Clutter Review Summary</div>
+        <div class="ref-card-body">
+          <ul class="notes-list">
+            <li><strong>ISA-101 Calm Check:</strong> In <code>Nominal Export</code>, Grammar A keeps closed breakers quiet (recessed fill, inline closed bar) while Grammar C removes closed breaker boxes completely so only lines and flow pips show. Compare against Grammar B's higher visual weight on <code>48-Turbine</code>.</li>
+            <li><strong>Full 7-Asset Coverage:</strong> Covers <code>SUB-001</code> (POI CB), <code>FDR-001..008</code>, <code>BES-001</code> (top tie), <code>BES-AUX</code> (vertical isolator at <code>y=268</code>), <code>GEN-001</code> (Diesel-to-ATS), <code>UPS-001</code> (UPS-to-ATS), and toggleable <code>ATS-001</code> (docked on right Aux drop at <code>y=268</code> to align horizontally with <code>BES-AUX</code>).</li>
+            <li><strong>Aux Bus Spacing (Offshore 960px Stress Test):</strong> Internal Aux gaps widen from <code>14px</code> to <code>18px</code> (offshore narrow) / <code>22px</code> (onshore) so <code>10-11px</code> breaker glyphs never overlap tile borders or flow chevrons.</li>
+            <li><strong>Layer Order:</strong> Breakers render inside <code>#layer-breakers</code> strictly above <code>#layer-anim</code> so animated pips pass underneath breaker symbols instead of covering them.</li>
+            <li><strong>48-Turbine Density:</strong> At <code>Omit</code>, towers stay clean. At <code>Exception-Only</code>, a <code>5.5px</code> square appears on the foundation line only for <code>OPEN</code>, <code>FAULT</code>, <code>LOTO</code>, or <code>COMMS</code> units (distinct from closed wind-lull standby).</li>
+            <li><strong>Passive Wallboard Contract:</strong> Zero hover tooltips, zero click-through handlers, zero gradients or glow halos, exact live <code>Graphite Dark</code> and <code>WinCC Light</code> tokens, tabular <code>Consolas</code> numerals, and a single <code>24px</code> static legend footer.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const LOGICAL_H = 392;
+  const MIN_W = 960;
+  const HYBRID_DASH_ON = 2.2;
+  const HYBRID_DASH_OFF = 4.8;
+  const HYBRID_PERIOD = HYBRID_DASH_ON + HYBRID_DASH_OFF;
+
+  // Exact live palettes from src/ui/Rendering/PlantGridDiagramRenderer.cs
+  const PALETTES = {
+    dark: {
+      bg: "#0E1114",
+      card: "#171B20",
+      cardNested: "#1E2329",
+      recessed: "#121519",
+      slotBg: "#0F1317",
+      slotBorder: "#2C343D",
+      slotDot: "#38414B",
+      borderNominal: "#414B56",
+      borderMuted: "#2C343D",
+      inactiveTrack: "#2C343D",
+      auxInactiveTrack: "#242B33",
+      textPrimary: "#D5DCE3",
+      textMuted: "#94A1AE",
+      textDim: "#707E8C",
+      labelFaint: "#526070",
+      towerNominal: "#707E8C",
+      towerFault: "#B4364E",
+      teal: "#4EAD73",
+      tealDim: "#162D20",
+      tealSoft: "rgba(78,173,115,0.35)",
+      tealEdge: "rgba(78,173,115,0.75)",
+      sky: "#58A4D6",
+      skyDim: "#152938",
+      skyEdge: "rgba(88,164,214,0.75)",
+      cyanAuto: "#58A4D6",
+      cyanAutoDim: "#183044",
+      amber: "#E09A2B",
+      amberDim: "#2D2312",
+      amberTint: "rgba(66,48,12,0.35)",
+      orangeFire: "#F97316",
+      red: "#E55960",
+      redDim: "#301619",
+      deadBusBg: "#1F1116",
+      lotoBg: "#282E36",
+      lotoPillBg: "#20262F",
+      lotoBorder: "#A2ADB8",
+      lotoText: "#D1D5DB",
+      hazardYellow: "#E09A2B",
+      hazardPillBg: "#241E12",
+      white: "#FFFFFF",
+      oceanBg: "#0E1C2A",
+      oceanLine: "#1E3C56",
+      buildingWall: "#262E38",
+      buildingRoof: "#36414E",
+      factoryWall: "#1E242C",
+      windowStroke: "#181E26",
+      windowLitBright: "#FDE047",
+      windowLitWarm: "#E09A2B",
+      windowDark: "#11161C",
+      closedQuietStroke: "#5E6B78"
+    },
+    light: {
+      bg: "#F5F7F8",
+      card: "#FFFFFF",
+      cardNested: "#E7EBEF",
+      recessed: "#EDF0F3",
+      slotBg: "#F5F7F8",
+      slotBorder: "#BEC6CF",
+      slotDot: "#A7B2BD",
+      borderNominal: "#85919E",
+      borderMuted: "#BEC6CF",
+      inactiveTrack: "#CBD3DB",
+      auxInactiveTrack: "#D2D8DF",
+      textPrimary: "#151A1F",
+      textMuted: "#47535E",
+      textDim: "#63707C",
+      labelFaint: "#737F8A",
+      towerNominal: "#4F5964",
+      towerFault: "#A61B22",
+      teal: "#1E6B3E",
+      tealDim: "#DFEEE5",
+      tealSoft: "rgba(30,107,62,0.24)",
+      tealEdge: "rgba(30,107,62,0.73)",
+      sky: "#185A87",
+      skyDim: "#D6E7F5",
+      skyEdge: "rgba(24,90,135,0.73)",
+      cyanAuto: "#1A5C8A",
+      cyanAutoDim: "#DCEBF7",
+      amber: "#9C5600",
+      amberDim: "#FAEDD4",
+      amberTint: "rgba(250,237,212,0.45)",
+      orangeFire: "#C2410C",
+      red: "#A61B22",
+      redDim: "#F8DFDF",
+      deadBusBg: "#F8DFDF",
+      lotoBg: "#DFE4E8",
+      lotoPillBg: "#CFD5DB",
+      lotoBorder: "#6E7A86",
+      lotoText: "#2F3740",
+      hazardYellow: "#9C5600",
+      hazardPillBg: "#FAEDD4",
+      white: "#FFFFFF",
+      oceanBg: "#DCEBF7",
+      oceanLine: "#96BCD8",
+      buildingWall: "#CBD5E1",
+      buildingRoof: "#94A3B8",
+      factoryWall: "#D7DFE8",
+      windowStroke: "#85919E",
+      windowLitBright: "#D97706",
+      windowLitWarm: "#B45309",
+      windowDark: "#CBD5E1",
+      closedQuietStroke: "#7A8794"
+    }
+  };
+
+  // Parse URL query params for deterministic screenshots
+  const params = new URLSearchParams(window.location.search);
+  const state = {
+    theme: params.get("theme") === "light" ? "light" : "dark",
+    topo: ["compact", "48t", "offshore"].includes(params.get("topo")) ? params.get("topo") : "48t",
+    scenario: ["nominal", "mixed", "blackout", "zeroback", "tier0"].includes(params.get("scenario")) ? params.get("scenario") : "mixed",
+    style: ["isa", "sw", "exc"].includes(params.get("style")) ? params.get("style") : "isa",
+    turb: ["omit", "exc", "all"].includes(params.get("turb")) ? params.get("turb") : "exc",
+    ats: params.get("ats") === "0" ? "0" : "1",
+    w: params.get("w") === "960" ? 960 : 1160,
+    anim: params.get("anim") === "0" ? false : true
+  };
+
+  // Runtime animation lists
+  let dashFlows = [];
+  let pipFlows = [];
+  let rotors = [];
+  let flowDashPhase = 0;
+  let flowPipDist = 0;
+  let lastTs = performance.now();
+  let rafId = null;
+
+  function el(tag, attrs, parent) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+      }
+    }
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function addRect(parent, x, y, w, h, r, fill, stroke, sw, dash) {
+    const attrs = {
+      x, y, width: Math.max(0, w), height: Math.max(0, h),
+      rx: r, ry: r, fill: fill || "none"
+    };
+    if (stroke && sw > 0) {
+      attrs.stroke = stroke;
+      attrs["stroke-width"] = sw;
+    }
+    if (dash) attrs["stroke-dasharray"] = dash;
+    return el("rect", attrs, parent);
+  }
+
+  function addLine(parent, x1, y1, x2, y2, stroke, sw, dash, cap) {
+    const attrs = { x1, y1, x2, y2, stroke, "stroke-width": sw };
+    if (dash) attrs["stroke-dasharray"] = dash;
+    if (cap) attrs["stroke-linecap"] = cap;
+    return el("line", attrs, parent);
+  }
+
+  function addText(parent, x, y, text, size, fill, bold, anchor) {
+    const t = el("text", {
+      x, y: y + size * 0.88,
+      "font-family": "Consolas, 'Cascadia Mono', monospace",
+      "font-size": size,
+      "font-weight": bold ? "700" : "400",
+      fill,
+      "text-anchor": anchor || "start"
+    }, parent);
+    t.textContent = text;
+    return t;
+  }
+
+  function addCenteredText(parent, cx, y, text, size, fill, bold) {
+    return addText(parent, cx, y, text, size, fill, bold, "middle");
+  }
+
+  function addRightText(parent, rx, y, text, size, fill, bold) {
+    return addText(parent, rx, y, text, size, fill, bold, "end");
+  }
+
+  function makeSlots(count, planned, baseState, overrides) {
+    const slots = [];
+    for (let i = 0; i < count; i++) {
+      const ov = overrides && overrides[i];
+      if (ov) {
+        slots.push(ov);
+      } else {
+        const mw = baseState === "NOMINAL" ? 2.4 : (baseState === "DERATED" ? 1.4 : 0.0);
+        const speed = baseState === "NOMINAL" ? (0.85 + (i % 3) * 0.14) : (baseState === "DERATED" ? 0.45 : 0.0);
+        slots.push({ state: baseState, brk: baseState === "LOTO" ? "LOTO" : (baseState === "FAULT" ? "FAULT" : (baseState === "OPEN" ? "OPEN" : "CLOSED")), mw, speed });
+      }
+    }
+    while (slots.length < planned) {
+      slots.push({ state: "EMPTY", brk: "NONE", mw: 0, speed: 0 });
+    }
+    return slots;
+  }
+
+  function buildScenarioModel() {
+    const isOffshore = state.topo === "offshore";
+    const isCompact = state.topo === "compact";
+    const sc = state.scenario;
+
+    let maxFeeders = isOffshore ? 4 : (isCompact ? 4 : 8);
+    let slotsPerFdr = isOffshore ? 8 : 6;
+    let builtFeeders = isOffshore ? 4 : (isCompact ? 2 : 8);
+    let maxPads = isOffshore ? 32 : (isCompact ? 24 : 48);
+    let builtTurbines = isOffshore ? 32 : (isCompact ? 8 : 48);
+
+    if (sc === "tier0") {
+      return {
+        isOffshore,
+        maxFeeders,
+        maxPads,
+        builtTurbines: 0,
+        headerPill: `${isOffshore ? "ATLANTIC LEASE" : "PRAIRIE RIDGE"} • ${isOffshore ? "OFFSHORE" : "ONSHORE"} • TIER 0 • 0 / ${maxPads} TURBINES`,
+        telemPill: "Day 1 06:15 • 7.8 m/s",
+        totalFeederMw: 0,
+        windToSubMw: 0,
+        poiExportMw: 0,
+        extFeedMw: 0,
+        demandMw: 0,
+        spotPrice: 42.10,
+        blackout: false,
+        bus34Live: false,
+        consumerState: "STEADY",
+        feeders: [],
+        sub: { built: false, tier: 0, poiBrk: "UNBUILT", topOil: 0, cap: 0, banner: null, footer: "", loto: false, comms: false, trip: false, warn: false },
+        bess: { built: false, mode: "UNBUILT", badge: "UNBUILT", detail: "UNBUILT", soc: 0, soh: 100, mwh: 0, topBrk: "UNBUILT", auxBrk: "UNBUILT", gridToBess: 0, bessToSub: 0, windToBess: 0, dieselToBess: 0, bessToAux: 0, loto: false, comms: false, racks: [] },
+        aux: { anyBuilt: false, dead: false, atsBrk: "UNBUILT", upsBrk: "UNBUILT", genBrk: "UNBUILT", atsLabel: "UNBUILT", atsSub: "BUILD ATS", upsPct: 0, upsSub: "UNBUILT", genVal: "UNBUILT", genSub: "BUILD GEN", gridToAts: false, gridStandby: false, dslToAts: false, dslStandby: false, upsToAts: false, upsStandby: false, atsToUps: false, dslRun: false, dslFail: false }
+      };
+    }
+
+    const feeders = [];
+    for (let i = 0; i < builtFeeders; i++) {
+      const fid = `FDR-${String(i + 1).padStart(3, "0")}`;
+      let uCount = isCompact ? (i === 0 ? 4 : 4) : slotsPerFdr;
+      let sw = "FLOW";
+      let badge = `${uCount}/${uCount}`;
+      let loto = false, fault = false, open = false, comms = false;
+      let slots;
+
+      if (sc === "nominal") {
+        slots = makeSlots(uCount, slotsPerFdr, "NOMINAL");
+        sw = "FLOW";
+      } else if (sc === "mixed") {
+        if (i === 0) {
+          slots = makeSlots(uCount, slotsPerFdr, "NOMINAL", {
+            1: { state: "PARKED", brk: "OPEN", mw: 0, speed: 0 },
+            2: { state: "PARKED", brk: "CLOSED", mw: 0, speed: 0 } // wind-lull / parked closed distinction!
+          });
+          badge = `${uCount - 2}/${uCount}`;
+        } else if (i === 1) {
+          if (isCompact) {
+            slots = makeSlots(uCount, slotsPerFdr, "NOMINAL", {
+              0: { state: "LOTO", brk: "LOTO", mw: 0, speed: 0 },
+              2: { state: "FAULT", brk: "FAULT", mw: 0, speed: 0 }
+            });
+            sw = "FLOW";
+            badge = "1 FLT";
+          } else {
+            slots = makeSlots(uCount, slotsPerFdr, "PARKED");
+            sw = "OPEN";
+            open = true;
+            badge = "OPEN";
+          }
+        } else if (i === 2) {
+          slots = makeSlots(uCount, slotsPerFdr, "LOTO");
+          sw = "LOTO";
+          loto = true;
+          badge = "LOTO";
+        } else if (i === 3) {
+          slots = makeSlots(uCount, slotsPerFdr, "FAULT");
+          sw = "FAULT";
+          fault = true;
+          badge = "TRIP";
+        } else if (i === 4) {
+          slots = makeSlots(uCount, slotsPerFdr, "COMMS");
+          sw = "COMMS";
+          comms = true;
+          badge = "COMMS";
+        } else if (i === 5) {
+          slots = makeSlots(uCount, slotsPerFdr, "PARKED");
+          sw = "IDLE_CLOSED";
+          badge = `0/${uCount}`;
+        } else {
+          slots = makeSlots(uCount, slotsPerFdr, "NOMINAL", i === 6 ? { 4: { state: "DERATED", brk: "CLOSED", mw: 1.5, speed: 0.48 } } : null);
+          sw = "FLOW";
+        }
+      } else if (sc === "blackout") {
+        slots = makeSlots(uCount, slotsPerFdr, "PARKED");
+        sw = "OPEN";
+        open = true;
+        badge = "OPEN";
+      } else { // zeroback
+        if (i === 0) {
+          slots = makeSlots(uCount, slotsPerFdr, "NOMINAL");
+          sw = "FLOW";
+        } else if (i === 1) {
+          slots = makeSlots(uCount, slotsPerFdr, "DERATED");
+          sw = "FLOW";
+        } else {
+          slots = makeSlots(uCount, slotsPerFdr, "NOMINAL", i === 3 ? { 2: { state: "LOTO", brk: "LOTO", mw: 0, speed: 0 } } : null);
+          sw = "FLOW";
+          badge = i === 3 ? `${uCount - 1}/${uCount}` : `${uCount}/${uCount}`;
+        }
+      }
+
+      const fMw = (open || loto || fault || comms) ? 0.0 : slots.reduce((s, t) => s + t.mw, 0);
+      feeders.push({
+        id: fid,
+        mw: Math.round(fMw * 10) / 10,
+        sw,
+        badge,
+        loto,
+        fault,
+        open,
+        comms,
+        exporting: !(open || loto || fault || comms) && fMw > 0.05,
+        slots
+      });
+    }
+
+    const totalFeederMw = Math.round(feeders.reduce((s, f) => s + f.mw, 0) * 10) / 10;
+    const mapName = isOffshore ? "ATLANTIC LEASE" : (isCompact ? "CEDAR CREEK" : "PRAIRIE RIDGE");
+    const tier = isCompact ? 1 : (isOffshore ? 3 : 2);
+
+    let sub, bess, aux, blackout = false, poiExportMw = totalFeederMw, extFeedMw = 0, demandMw = 88.0, consumerState = "STEADY", spotPrice = 44.80;
+
+    if (sc === "nominal") {
+      demandMw = Math.max(18.0, Math.round(totalFeederMw * 0.86));
+      sub = { built: true, tier, poiBrk: "FLOW", topOil: 58, cap: isOffshore ? 240 : 160, banner: null, footer: "ENERGIZED • 60.00 Hz", loto: false, comms: false, trip: false, warn: false };
+      bess = { built: true, mode: "IDLE", badge: "IDLE", detail: "IDLE • STANDBY (0.0 MW)", soc: 74, soh: 96.4, mwh: 40, topBrk: "IDLE_CLOSED", auxBrk: "IDLE_CLOSED", gridToBess: 0, bessToSub: 0, windToBess: 0, dieselToBess: 0, bessToAux: 0, loto: false, comms: false, racks: Array(10).fill("HEALTHY") };
+      aux = { anyBuilt: true, dead: false, atsBrk: "FLOW", upsBrk: "FLOW", genBrk: "IDLE_CLOSED", atsLabel: "GRID", atsSub: "NORMAL", upsPct: 100, upsSub: "FLOAT", genVal: "94%", genSub: "STANDBY", gridToAts: true, gridStandby: false, dslToAts: false, dslStandby: false, upsToAts: false, upsStandby: false, atsToUps: true, dslRun: false, dslFail: false };
+    } else if (sc === "mixed") {
+      const disMw = 12.0;
+      poiExportMw = Math.round((totalFeederMw + disMw) * 10) / 10;
+      demandMw = Math.max(24.0, Math.round(poiExportMw + 8.0));
+      extFeedMw = Math.max(0, demandMw - poiExportMw);
+      sub = { built: true, tier, poiBrk: "FLOW", topOil: 79, cap: isOffshore ? 240 : 160, banner: "XFMR TOP-OIL TEMP HIGH", footer: "ENERGIZED • 60.00 Hz", loto: false, comms: false, trip: false, warn: true };
+      bess = { built: true, mode: "DISCHARGE", badge: "DISCHARGING", detail: "DISCHARGING (12.0 MW)", soc: 62, soh: 94.8, mwh: 40, topBrk: "FLOW", auxBrk: "IDLE_CLOSED", gridToBess: 0, bessToSub: disMw, windToBess: 0, dieselToBess: 0, bessToAux: 0, loto: false, comms: false, racks: ["HEALTHY", "HEALTHY", "WARNING", "HEALTHY", "HEALTHY", "FAILED_EOL", "HEALTHY", "COMMS", "HEALTHY", "HEALTHY"] };
+      aux = { anyBuilt: true, dead: false, atsBrk: "FLOW", upsBrk: "OPEN", genBrk: "LOTO", atsLabel: "GRID", atsSub: "NORMAL", upsPct: 88, upsSub: "OPEN", genVal: "LOTO", genSub: "LOCKED OUT", gridToAts: true, gridStandby: false, dslToAts: false, dslStandby: false, upsToAts: false, upsStandby: false, atsToUps: false, dslRun: false, dslFail: false };
+      spotPrice = 68.40;
+    } else if (sc === "blackout") {
+      blackout = true;
+      poiExportMw = 0;
+      demandMw = 72.0;
+      consumerState = "OUTAGE";
+      spotPrice = 112.50;
+      sub = { built: true, tier, poiBrk: "FAULT", topOil: 41, cap: isOffshore ? 240 : 160, banner: "138 kV UTILITY BLACKOUT", footer: "BUS DE-ENERGIZED", loto: false, comms: false, trip: true, warn: false };
+      bess = { built: true, mode: "CHARGE", badge: "CHARGING", detail: "CHARGING FROM DIESEL (1.10 MW)", soc: 24, soh: 95.1, mwh: 40, topBrk: "OPEN", auxBrk: "FLOW", gridToBess: 0, bessToSub: 0, windToBess: 0, dieselToBess: 1.1, bessToAux: 0, loto: false, comms: false, racks: Array(10).fill("HEALTHY") };
+      aux = { anyBuilt: true, dead: false, atsBrk: "OPEN", upsBrk: "FLOW", genBrk: "FLOW", atsLabel: "DIESEL", atsSub: "AUX+BESS", upsPct: 97, upsSub: "FLOAT", genVal: "76%", genSub: "1.45 MW", gridToAts: false, gridStandby: false, dslToAts: true, dslStandby: false, upsToAts: false, upsStandby: false, atsToUps: true, dslRun: true, dslFail: false };
+    } else { // zeroback
+      demandMw = Math.max(20.0, Math.round(totalFeederMw * 0.92));
+      sub = { built: true, tier, poiBrk: "FLOW", topOil: 56, cap: isOffshore ? 240 : 160, banner: null, footer: "ENERGIZED • 60.00 Hz", loto: false, comms: false, trip: false, warn: false };
+      bess = { built: true, mode: "LOTO", badge: "LOTO", detail: "ELECTRICAL LOTO LOCKED", soc: 50, soh: 95.0, mwh: 40, topBrk: "LOTO", auxBrk: "LOTO", gridToBess: 0, bessToSub: 0, windToBess: 0, dieselToBess: 0, bessToAux: 0, loto: true, comms: false, racks: Array(10).fill("HEALTHY") };
+      aux = { anyBuilt: true, dead: false, atsBrk: "OPEN", upsBrk: "FLOW", genBrk: "OPEN", atsLabel: "UPS", atsSub: "BACKUP", upsPct: 64, upsSub: "BRIDGING", genVal: "OPEN", genSub: "ISOLATED", gridToAts: false, gridStandby: false, dslToAts: false, dslStandby: false, upsToAts: true, upsStandby: false, atsToUps: false, dslRun: false, dslFail: false };
+      spotPrice = 51.20;
+    }
+
+    return {
+      isOffshore,
+      maxFeeders,
+      maxPads,
+      builtTurbines,
+      headerPill: `${mapName} • ${isOffshore ? "OFFSHORE" : "ONSHORE"} • TIER ${tier} • ${builtTurbines} / ${maxPads} TURBINES`,
+      telemPill: sc === "blackout" ? "Day 14 21:08 • 14.2 m/s" : "Day 14 14:20 • 9.4 m/s",
+      totalFeederMw,
+      windToSubMw: totalFeederMw,
+      poiExportMw,
+      extFeedMw,
+      demandMw,
+      spotPrice,
+      blackout,
+      bus34Live: sub.built && !blackout && totalFeederMw > 0.05,
+      consumerState,
+      feeders,
+      sub,
+      bess,
+      aux
+    };
+  }
+
+  function isAbnormalBrk(kind) {
+    return kind === "OPEN" || kind === "FAULT" || kind === "LOTO" || kind === "COMMS";
+  }
+
+  function drawBreakerSymbol(parent, cx, cy, kind, size, angleDeg, flowColor, p, styleOverride) {
+    const mode = styleOverride || state.style;
+    if (kind === "UNBUILT" || kind === "NONE") return;
+
+    const half = size * 0.5;
+    const isVert = Math.abs(Math.abs(angleDeg) - 90) < 20;
+
+    if (mode === "exc") {
+      if (kind === "FLOW") {
+        // Hyper-minimal: clean small chevron only on active flow
+        const tri = el("polygon", {
+          points: `${-half * 0.7},${-half * 0.65} ${half * 0.85},0 ${-half * 0.7},${half * 0.65}`,
+          fill: flowColor,
+          stroke: p.bg,
+          "stroke-width": 0.9,
+          transform: `translate(${cx},${cy}) rotate(${angleDeg})`
+        }, parent);
+        return tri;
+      }
+      if (kind === "IDLE_CLOSED") {
+        // Quiet small hollow diamond
+        return el("polygon", {
+          points: `0,${-half * 0.52} ${half * 0.52},0 0,${half * 0.52} ${-half * 0.52},0`,
+          fill: p.recessed,
+          stroke: p.textDim,
+          "stroke-width": 1.2,
+          transform: `translate(${cx},${cy})`
+        }, parent);
+      }
+      // Abnormal states render high-contrast ISA-101 square
+    }
+
+    if (mode === "sw") {
+      // Grammar B: Switchyard One-Line Parity (rounded square + vertical/horizontal closed bar or angled blade)
+      const isClosed = kind === "FLOW" || kind === "IDLE_CLOSED";
+      const stroke = kind === "FAULT" ? p.red
+        : kind === "LOTO" ? p.lotoBorder
+        : kind === "OPEN" || kind === "COMMS" ? p.amber
+        : (kind === "FLOW" ? p.teal : p.closedQuietStroke);
+      const fill = kind === "LOTO" ? p.lotoBg
+        : kind === "FAULT" ? p.redDim
+        : kind === "COMMS" ? p.amberDim
+        : p.recessed;
+      const g = el("g", { transform: `translate(${cx},${cy})` }, parent);
+      addRect(g, -half, -half, size, size, 1.8, fill, stroke, 1.5, kind === "COMMS" ? "2.2,1.6" : null);
+      if (isClosed) {
+        if (isVert) {
+          addLine(g, 0, -half + 2.1, 0, half - 2.1, stroke, 2.0, null, "butt");
+        } else {
+          addLine(g, -half + 2.1, 0, half - 2.1, 0, stroke, 2.0, null, "butt");
+        }
+      } else if (kind === "FAULT") {
+        addLine(g, -half + 2.2, half - 2.2, half - 2.2, -half + 2.2, stroke, 1.6);
+        addLine(g, -half + 2.2, -half + 2.2, half - 2.2, half - 2.2, stroke, 1.6);
+      } else if (kind === "COMMS") {
+        addCenteredText(g, 0, -size * 0.44, "?", Math.max(6.8, size * 0.68), p.amber, true);
+      } else {
+        // Angled open / LOTO blade
+        addLine(g, -half * 0.48, half * 0.48, half * 0.48, -half * 0.48, stroke, 1.8, null, "round");
+      }
+      return g;
+    }
+
+    // Grammar A (Recommended): Compact ISA-101 Square
+    // Calm low-salience closed squares; high-contrast OPEN / FAULT / LOTO / COMMS
+    const g = el("g", { transform: `translate(${cx},${cy})` }, parent);
+    if (kind === "FLOW" || kind === "IDLE_CLOSED") {
+      const sCol = kind === "FLOW" ? flowColor : p.closedQuietStroke;
+      const borderCol = kind === "FLOW" ? p.closedQuietStroke : p.borderNominal;
+      addRect(g, -half, -half, size, size, 1.4, p.recessed, borderCol, 1.1);
+      if (isVert) {
+        addLine(g, 0, -half + 1.8, 0, half - 1.8, sCol, 1.6, null, "butt");
+      } else {
+        addLine(g, -half + 1.8, 0, half - 1.8, 0, sCol, 1.6, null, "butt");
+      }
+    } else if (kind === "OPEN") {
+      addRect(g, -half, -half, size, size, 1.4, p.bg, p.amber, 1.6);
+      // Clean crisp hinged open contact blade with clear gap
+      if (isVert) {
+        addLine(g, 0, -half + 1.6, 0, -half + 2.6, p.amber, 1.5, null, "butt");
+        addLine(g, 0, half - 2.0, Math.min(2.6, half * 0.48), -half + 2.8, p.amber, 1.5, null, "round");
+      } else {
+        addLine(g, -half + 2.0, 0, half - 2.8, -Math.min(2.6, half * 0.48), p.amber, 1.5, null, "round");
+        addLine(g, half - 2.6, 0, half - 1.6, 0, p.amber, 1.5, null, "butt");
+      }
+    } else if (kind === "FAULT") {
+      addRect(g, -half, -half, size, size, 1.4, p.redDim, p.red, 1.6);
+      addLine(g, -half + 2.2, -half + 2.2, half - 2.2, half - 2.2, p.red, 1.5);
+      addLine(g, -half + 2.2, half - 2.2, half - 2.2, -half + 2.2, p.red, 1.5);
+    } else if (kind === "LOTO") {
+      addRect(g, -half, -half, size, size, 1.4, p.lotoBg, p.lotoBorder, 1.6);
+      addCenteredText(g, 0, -size * 0.44, "L", Math.max(6.8, size * 0.68), p.lotoText, true);
+    } else if (kind === "COMMS") {
+      addRect(g, -half, -half, size, size, 1.4, p.amberDim, p.amber, 1.4, "2.2,1.6");
+      addCenteredText(g, 0, -size * 0.44, "?", Math.max(6.8, size * 0.68), p.amber, true);
+    }
+    return g;
+  }
+
+  function drawTurbineMicroBreaker(parent, cx, baseY, brkKind, p) {
+    if (state.turb === "omit") return;
+    if (state.turb === "exc" && !isAbnormalBrk(brkKind)) return;
+
+    const sz = 5.6;
+    const h = sz * 0.5;
+    if (brkKind === "CLOSED") {
+      addRect(parent, cx - h, baseY - h, sz, sz, 0.8, p.recessed, p.closedQuietStroke, 0.8);
+      addLine(parent, cx, baseY - h + 1.0, cx, baseY + h - 1.0, p.teal, 1.0, null, "butt");
+    } else if (brkKind === "OPEN") {
+      addRect(parent, cx - h, baseY - h, sz, sz, 0.8, p.bg, p.amber, 1.2);
+    } else if (brkKind === "FAULT") {
+      addRect(parent, cx - h, baseY - h, sz, sz, 0.8, p.redDim, p.red, 1.2);
+      addLine(parent, cx - h + 1.1, baseY - h + 1.1, cx + h - 1.1, baseY + h - 1.1, p.red, 1.0);
+    } else if (brkKind === "LOTO") {
+      addRect(parent, cx - h, baseY - h, sz, sz, 0.8, p.lotoBg, p.lotoBorder, 1.2);
+    } else if (brkKind === "COMMS") {
+      addRect(parent, cx - h, baseY - h, sz, sz, 0.8, p.amberDim, p.amber, 1.0, "1.6,1.2");
+    }
+  }
+
+  function drawHybridFlow(staticLayer, animLayer, pts, color, active, width, reverse, showChevron, unbuiltDashed, inactiveColor, p) {
+    if (pts.length < 2) return;
+    const d = pts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
+
+    el("path", {
+      d, fill: "none",
+      stroke: active ? color : (inactiveColor || p.inactiveTrack),
+      "stroke-width": active ? width : Math.max(1.5, width - 0.9),
+      opacity: active ? 0.34 : (unbuiltDashed ? 0.42 : 0.72),
+      "stroke-dasharray": (!active && unbuiltDashed) ? "3,4" : null,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    }, staticLayer);
+
+    if (!active) return;
+
+    const animPath = el("path", {
+      d, fill: "none",
+      stroke: color,
+      "stroke-width": Math.max(1.8, width - 0.5),
+      "stroke-dasharray": `${HYBRID_DASH_ON},${HYBRID_DASH_OFF}`,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    }, animLayer);
+    dashFlows.push({ node: animPath, reverse: !!reverse });
+
+    // Compute segments for white-cored energy pips
+    const segs = [];
+    let total = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i + 1].x - pts[i].x;
+      const dy = pts[i + 1].y - pts[i].y;
+      const len = Math.hypot(dx, dy);
+      segs.push({ x1: pts[i].x, y1: pts[i].y, dx, dy, len, start: total });
+      total += len;
+    }
+    const pipCount = Math.max(1, Math.min(5, Math.round(total / 58)));
+    const pips = [];
+    for (let i = 0; i < pipCount; i++) {
+      const pip = el("circle", {
+        cx: 0, cy: 0, r: 2.3,
+        fill: p.white, stroke: color, "stroke-width": 1.3
+      }, animLayer);
+      pips.push(pip);
+    }
+    pipFlows.push({ pips, segs, total, reverse: !!reverse });
+
+    if (showChevron) {
+      const midIdx = Math.floor((pts.length - 1) / 2);
+      const a = pts[midIdx], b = pts[midIdx + 1];
+      const mx = (a.x + b.x) * 0.5;
+      const my = (a.y + b.y) * 0.5;
+      let ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      if (reverse) ang += 180;
+      el("polygon", {
+        points: "-3.6,-2.8 4.0,0 -3.6,2.8",
+        fill: color,
+        transform: `translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})`
+      }, staticLayer);
+    }
+  }
+
+  function drawTransformer(parent, cx, cy, r, energized, abnormal, p) {
+    const c1 = abnormal || (energized ? p.sky : p.textDim);
+    const c2 = abnormal || (energized ? p.teal : p.textDim);
+    el("circle", { cx: cx - r * 0.55, cy, r, fill: "none", stroke: c1, "stroke-width": 2.2 }, parent);
+    el("circle", { cx: cx + r * 0.55, cy, r, fill: "none", stroke: c2, "stroke-width": 2.2 }, parent);
+  }
+
+  function drawTurbineIcon(staticLayer, animLayer, breakerLayer, cx, cy, r, slot, isOffshore, phaseDeg, p) {
+    const st = slot.state;
+    const tileW = (r + 2.8) * 2;
+    const tileH = (r * 2.55) + 3.6;
+    const tileX = cx - tileW * 0.5;
+    const tileY = cy - r - 2;
+
+    if (st === "LOTO") {
+      addRect(staticLayer, tileX, tileY, tileW, tileH, 2.5, p.lotoBg, p.lotoBorder, 1.0);
+    } else if (st === "COMMS") {
+      addRect(staticLayer, tileX, tileY, tileW, tileH, 2.5, p.amberTint, p.amber, 1.0, "3,2");
+    }
+
+    const bladeColor = st === "NOMINAL" ? p.teal
+      : st === "DERATED" ? p.amber
+      : st === "PARKED" ? p.textDim
+      : st === "LOTO" ? p.lotoBorder
+      : st === "COMMS" ? p.amber
+      : p.red;
+    const towerColor = st === "LOTO" ? p.lotoBorder : (st === "FAULT" ? p.towerFault : p.towerNominal);
+
+    const baseY = cy + r * 1.42;
+    addLine(staticLayer, cx, cy, cx, baseY, towerColor, Math.max(1.3, r * 0.16), null, "round");
+    const padHalf = r * (isOffshore ? 0.55 : 0.42);
+    addLine(staticLayer, cx - padHalf, baseY, cx + padHalf, baseY, isOffshore ? p.sky : towerColor, isOffshore ? 1.0 : 1.1);
+
+    // Turbine blades
+    const pathD = [0, 120, 240].map(deg => {
+      const rad = deg * Math.PI / 180;
+      return `M0,0 L${(Math.sin(rad) * r).toFixed(2)},${(-Math.cos(rad) * r).toFixed(2)}`;
+    }).join(" ");
+    const target = slot.speed > 0.01 ? animLayer : staticLayer;
+    const rotorG = el("g", { transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${phaseDeg.toFixed(1)})` }, target);
+    el("path", {
+      d: pathD, fill: "none", stroke: bladeColor,
+      "stroke-width": Math.max(1.35, r * 0.17),
+      "stroke-linecap": "round"
+    }, rotorG);
+
+    if (slot.speed > 0.01) {
+      rotors.push({ node: rotorG, cx, cy, angle: phaseDeg, speed: slot.speed });
+    }
+
+    if (st === "PARKED") {
+      el("circle", { cx, cy, r: Math.max(2.0, r * 0.24), fill: p.recessed, stroke: p.textDim, "stroke-width": 1.1 }, staticLayer);
+    } else if (st === "COMMS") {
+      const hr = Math.max(4.0, r * 0.48);
+      el("circle", { cx, cy, r: hr, fill: p.recessed, stroke: p.amber, "stroke-width": 1.0 }, staticLayer);
+      addCenteredText(staticLayer, cx, cy - hr * 0.96, "?", Math.max(6.8, r * 0.74), p.amber, true);
+    } else {
+      el("circle", { cx, cy, r: Math.max(1.5, r * 0.22), fill: bladeColor, stroke: p.bg, "stroke-width": 0.6 }, target);
+    }
+
+    // Turbine MV Breaker (52-WTG) on foundation line in top breaker layer
+    drawTurbineMicroBreaker(breakerLayer, cx, baseY, slot.brk, p);
+  }
+
+  function drawEmptySlot(parent, cx, cy, cellW, cellH, p) {
+    const sw = Math.max(12, cellW - 5);
+    const sh = Math.max(14, cellH - 5);
+    addRect(parent, cx - sw * 0.5, cy - sh * 0.5, sw, sh, 2.5, p.slotBg, p.slotBorder, 1.0, "3,2.5");
+    el("circle", { cx, cy, r: 1.4, fill: p.slotDot }, parent);
+  }
+
+  function drawAuxTile(parent, x, y, w, h, title, val, sub, active, accent, narrow, p) {
+    addRect(parent, x, y, w, h, 3, p.recessed, active ? accent : p.borderMuted, active ? 1.5 : 1.0);
+    const tSz = narrow ? 7.4 : 8.4;
+    const vSz = narrow ? 9.6 : 11.0;
+    const sSz = narrow ? 6.8 : 7.8;
+    addCenteredText(parent, x + w * 0.5, y + 7, title, tSz, p.textMuted, true);
+    addCenteredText(parent, x + w * 0.5, y + 25, val, vSz, active ? accent : p.textPrimary, true);
+    addCenteredText(parent, x + w * 0.5, y + 45, sub, sSz, active ? accent : p.textDim, active);
+  }
+
+  function drawConsumers(parent, x, y, w, h, cState, p) {
+    const houseRowH = h * 0.46;
+    const facRowY = y + houseRowH + 6;
+    const facRowH = h - houseRowH - 6;
+    const houseW = Math.min(48, (w - 18) / 3);
+    const houseGap = (w - houseW * 3) / 4;
+
+    for (let i = 0; i < 3; i++) {
+      const hx = x + houseGap + i * (houseW + houseGap);
+      const hy = y + 3;
+      const hh = Math.min(42, houseRowH - 6);
+      const roofH = hh * 0.36;
+      el("polygon", {
+        points: `${hx - 2},${hy + roofH} ${hx + houseW * 0.5},${hy} ${hx + houseW + 2},${hy + roofH}`,
+        fill: p.buildingRoof, stroke: p.borderNominal, "stroke-width": 1.0
+      }, parent);
+      addRect(parent, hx, hy + roofH, houseW, hh - roofH, 1, p.buildingWall, p.borderNominal, 1.0);
+      for (let wi = 0; wi < 2; wi++) {
+        const wx = hx + (wi === 0 ? houseW * 0.16 : houseW * 0.58);
+        const wy = hy + roofH + (hh - roofH) * 0.24;
+        const fill = cState === "STEADY" ? ((i * 7 + wi) % 2 === 0 ? p.windowLitBright : p.windowLitWarm) : p.windowDark;
+        addRect(parent, wx, wy, houseW * 0.26, (hh - roofH) * 0.42, 1, fill, p.windowStroke, 0.7);
+      }
+    }
+
+    const facW = Math.min(82, (w - 16) / 2);
+    const facGap = (w - facW * 2) / 3;
+    for (let i = 0; i < 2; i++) {
+      const fx = x + facGap + i * (facW + facGap);
+      const fy = facRowY + 3;
+      const fh = Math.min(46, facRowH - 6);
+      const roofH = fh * 0.28;
+      addRect(parent, fx + facW - 9, fy - 3, 6, roofH + 4, 0, p.buildingRoof, p.borderNominal, 1.0);
+      el("polygon", {
+        points: `${fx},${fy + roofH} ${fx + facW * 0.28},${fy} ${fx + facW * 0.28},${fy + roofH} ${fx + facW * 0.58},${fy} ${fx + facW * 0.58},${fy + roofH} ${fx + facW * 0.85},${fy + 2} ${fx + facW},${fy + roofH}`,
+        fill: p.buildingRoof, stroke: p.borderNominal, "stroke-width": 1.0
+      }, parent);
+      addRect(parent, fx, fy + roofH, facW, fh - roofH, 1, p.factoryWall, p.borderNominal, 1.0);
+      const bw = (facW - 14) / 4;
+      for (let bi = 0; bi < 4; bi++) {
+        const bx = fx + 5 + bi * (bw + 1.3);
+        const by = fy + roofH + (fh - roofH) * 0.25;
+        const fill = cState === "STEADY" ? ((31 + i * 11 + bi) % 2 === 0 ? p.windowLitBright : p.windowLitWarm) : p.windowDark;
+        addRect(parent, bx, by, bw, (fh - roofH) * 0.42, 1, fill, p.windowStroke, 0.7);
+      }
+    }
+  }
+
+  function renderDiagram() {
+    const p = PALETTES[state.theme];
+    const m = buildScenarioModel();
+    const logicalW = state.w;
+
+    document.body.className = state.theme === "light" ? "theme-light" : "theme-dark";
+    document.getElementById("header-map-pill").textContent = m.headerPill;
+    document.getElementById("header-telem-pill").textContent = m.telemPill;
+
+    const svg = document.getElementById("mimic-svg");
+    svg.setAttribute("width", String(logicalW));
+    svg.setAttribute("height", String(LOGICAL_H));
+    svg.setAttribute("viewBox", `0 0 ${logicalW} ${LOGICAL_H}`);
+
+    const shell = document.getElementById("viewport-shell");
+    shell.style.width = `${logicalW}px`;
+    const legendFooter = document.getElementById("legend-footer");
+    legendFooter.style.width = `${logicalW}px`;
+
+    const staticLayer = document.getElementById("layer-static");
+    const animLayer = document.getElementById("layer-anim");
+    const breakerLayer = document.getElementById("layer-breakers");
+    staticLayer.innerHTML = "";
+    animLayer.innerHTML = "";
+    breakerLayer.innerHTML = "";
+    dashFlows = [];
+    pipFlows = [];
+    rotors = [];
+
+    // Diagram backdrop
+    addRect(staticLayer, 0, 0, logicalW, LOGICAL_H, 0, p.bg, null, 0);
+
+    // Fluid column layout matching PlantGridDiagramRenderer.cs exactly
+    const isOffshore = m.isOffshore;
+    const subUnbuilt = !m.sub.built;
+    const bessUnbuilt = !m.bess.built;
+    const extraW = Math.max(0, logicalW - MIN_W);
+    const extraLeft = Math.round(extraW * 0.42);
+    const extraCenter = Math.round(extraW * 0.34);
+
+    const fdrZoneX = 12;
+    const fdrZoneW = (isOffshore ? 242 : 276) + extraLeft;
+    const bus34X = fdrZoneX + fdrZoneW + 24;
+    const ossX = bus34X + 22;
+    const ossW = 64;
+    const shorelineX = ossX + ossW + 26;
+
+    const subX = isOffshore ? (shorelineX + 46) : (bus34X + 54);
+    const subW = (isOffshore ? 216 : 256) + extraCenter;
+    const auxGutterW = 24;
+    const bessW = subW - auxGutterW;
+    const auxGutterX = subX + subW - 10;
+
+    const bus138X = subX + subW + 18;
+    const poiBrkX = bus138X + 30;
+    const rightX = poiBrkX + 32;
+    const rightW = Math.max(186, logicalW - rightX - 12);
+
+    const mainLineY = 86;
+    const subY = 10, subH = 114;
+    const bessY = 144, bessH = 114;
+    const auxY = 278, auxH = 104;
+
+    // Offshore ocean & shoreline
+    if (isOffshore) {
+      addRect(staticLayer, 6, 8, shorelineX - 6, 376, 6, p.oceanBg, p.oceanLine, 1.0);
+      addText(staticLayer, 16, 12, "OFFSHORE LEASE BLOCK (ATLANTIC)", 9.2, p.sky, true);
+      addLine(staticLayer, shorelineX, 10, shorelineX, 382, p.sky, 1.2, "4,4");
+      addRect(staticLayer, shorelineX - 42, 366, 84, 16, 3, p.recessed, p.oceanLine, 1.0);
+      addCenteredText(staticLayer, shorelineX, 368.5, "SHORELINE", 8.6, p.sky, true);
+    }
+
+    // 1. LEFT ZONE: MV COLLECTOR FEEDERS
+    const fdrTop = isOffshore ? 26 : 10;
+    const fdrH = isOffshore ? 336 : 372;
+    addRect(staticLayer, fdrZoneX, fdrTop, fdrZoneW, fdrH, 5, p.card, p.borderNominal, 1.0);
+    addText(staticLayer, fdrZoneX + 10, fdrTop + 6, isOffshore ? "INTER-ARRAY FEEDERS (34.5 kV)" : "MV COLLECTOR FEEDERS (34.5 kV)", 9.4, p.textMuted, true);
+    addRightText(staticLayer, fdrZoneX + fdrZoneW - 10, fdrTop + 6, `${m.totalFeederMw.toFixed(1)} MW`, 10.2, m.totalFeederMw > 0.05 ? p.teal : p.textMuted, true);
+
+    if (m.feeders.length === 0) {
+      addRect(staticLayer, fdrZoneX + 12, fdrTop + 28, fdrZoneW - 24, fdrH - 40, 4, p.recessed, p.slotBorder, 1.2, "5,4");
+      addCenteredText(staticLayer, fdrZoneX + fdrZoneW * 0.5, fdrTop + fdrH * 0.43, "0 TURBINES COMMISSIONED", 11.0, p.textMuted, true);
+      addCenteredText(staticLayer, fdrZoneX + fdrZoneW * 0.5, fdrTop + fdrH * 0.52, "No active collector feeders", 9.5, p.textDim, false);
+    } else {
+      const maxRows = Math.max(m.maxFeeders, m.feeders.length);
+      const padX = 8, topPad = 26, botPad = 8;
+      const gap = maxRows >= 7 ? 3.8 : 6.0;
+      const availH = fdrH - topPad - botPad - gap * Math.max(0, maxRows - 1);
+      const stripH = Math.min(isOffshore ? 72.0 : 41.0, availH / Math.max(1, maxRows));
+      const startY = fdrTop + topPad;
+      const stripW = fdrZoneW - padX * 2;
+      const compact = stripH < 52;
+
+      let unitSeed = 0;
+      m.feeders.forEach((f, fi) => {
+        const sx = fdrZoneX + padX;
+        const sy = startY + fi * (stripH + gap);
+        const fBorder = f.loto ? p.lotoBorder
+          : (f.fault ? p.red : (f.open || f.comms ? p.amber : p.borderNominal));
+        const fThick = fBorder === p.borderNominal ? 1.0 : 1.5;
+        addRect(staticLayer, sx, sy, stripW, stripH, 4, f.loto ? p.lotoBg : p.cardNested, fBorder, fThick, f.comms ? "4,3" : null);
+
+        const badgeFg = f.loto ? p.lotoText : (f.fault ? p.red : (f.open || f.comms ? p.amber : (f.exporting ? p.teal : p.textMuted)));
+        const badgeBg = f.loto ? p.lotoPillBg : (f.fault ? p.redDim : (f.open || f.comms ? p.amberDim : p.recessed));
+        const metaW = compact ? 54 : 62;
+
+        addText(staticLayer, sx + 7, sy + (compact ? 4 : 8), f.id, compact ? 9.0 : 10.2, p.textPrimary, true);
+        addText(staticLayer, sx + 7, sy + (compact ? 18 : 24), `${f.mw.toFixed(1)}MW`, compact ? 8.8 : 10.0, f.mw > 0.05 ? p.teal : p.textMuted, true);
+        if (!compact) {
+          addRect(staticLayer, sx + 7, sy + 42, 44, 14, 2, badgeBg, null, 0);
+          addCenteredText(staticLayer, sx + 29, sy + 43.5, f.badge, 8.2, badgeFg, true);
+        }
+
+        const bayX = sx + metaW;
+        const bayW = stripW - metaW - (compact ? 41 : 8);
+        const slotCount = f.slots.length;
+        const twoRow = slotCount > 6 && stripH >= 58;
+        const uCols = twoRow ? Math.ceil(slotCount / 2) : Math.max(1, slotCount);
+        const uRows = twoRow ? 2 : 1;
+        const cellW = bayW / uCols;
+        const cellH = (stripH - 4) / uRows;
+        const rotorR = Math.min(compact ? 7.2 : (twoRow ? 8.0 : 11.8), Math.min(cellW * 0.34, cellH * 0.27));
+
+        f.slots.forEach((slot, si) => {
+          const uc = si % uCols;
+          const ur = Math.floor(si / uCols);
+          const tcx = bayX + uc * cellW + cellW * 0.5;
+          const cellMidY = sy + 2 + ur * cellH + cellH * 0.5;
+          const tcy = sy + 2 + ur * cellH + cellH * (compact ? 0.36 : 0.35);
+          if (slot.state === "EMPTY") {
+            drawEmptySlot(staticLayer, tcx, cellMidY, cellW, cellH, p);
+          } else {
+            unitSeed++;
+            drawTurbineIcon(staticLayer, animLayer, breakerLayer, tcx, tcy, rotorR, slot, isOffshore, (30 + unitSeed * 29) % 360, p);
+          }
+        });
+
+        if (compact) {
+          addRect(staticLayer, sx + stripW - 39, sy + (stripH - 14) * 0.5, 34, 14, 2, badgeBg, null, 0);
+          addCenteredText(staticLayer, sx + stripW - 22, sy + (stripH - 10.5) * 0.5, f.badge, 7.6, badgeFg, true);
+        }
+
+        const tapY = sy + stripH * 0.5;
+        const lineCol = f.loto ? p.lotoBorder : (f.fault ? p.red : (f.open || f.comms ? p.amber : p.teal));
+        drawHybridFlow(staticLayer, animLayer, [{ x: fdrZoneX + fdrZoneW, y: tapY }, { x: bus34X, y: tapY }], lineCol, f.exporting, compact ? 2.2 : 2.8, false, false, false, null, p);
+        drawBreakerSymbol(breakerLayer, (fdrZoneX + fdrZoneW + bus34X) * 0.5, tapY, f.sw, compact ? 10.5 : 12.0, 0, lineCol, p);
+      });
+    }
+
+    // 2. 34.5 kV BUSBAR + OFFSHORE OSS
+    const bus34Top = fdrTop + 24;
+    const bus34Bot = fdrTop + fdrH - 22;
+    const bus34Col = subUnbuilt ? p.textDim : (m.sub.loto ? p.lotoBorder : (m.bus34Live ? p.sky : p.borderNominal));
+    addLine(staticLayer, bus34X, bus34Top, bus34X, bus34Bot, bus34Col, 4.5, null, "round");
+    addCenteredText(staticLayer, bus34X, bus34Top - 15, "34.5 kV", 8.8, p.sky, true);
+
+    const windToSubActive = !subUnbuilt && !m.blackout && m.windToSubMw > 0.05;
+    const bessMidY = bessY + bessH * 0.5;
+    if (isOffshore) {
+      const ossY = 48, ossH = 76;
+      const onshoreTapX = subX - 22;
+      drawHybridFlow(staticLayer, animLayer, [{ x: bus34X, y: mainLineY }, { x: ossX, y: mainLineY }], p.teal, windToSubActive, 3.0, false, false, subUnbuilt, null, p);
+      addRect(staticLayer, ossX, ossY, ossW, ossH, 4, p.card, p.sky, 1.2);
+      addCenteredText(staticLayer, ossX + ossW * 0.5, ossY + 4, "OSS", 10.0, p.sky, true);
+      drawTransformer(staticLayer, ossX + ossW * 0.5, ossY + 38, 10.5, windToSubActive, null, p);
+      addCenteredText(staticLayer, ossX + ossW * 0.5, ossY + 56, "34.5→138kV", 8.0, p.textMuted, false);
+      drawHybridFlow(staticLayer, animLayer, [{ x: ossX + ossW, y: mainLineY }, { x: onshoreTapX, y: mainLineY }], p.teal, windToSubActive, 3.4, false, true, subUnbuilt, null, p);
+      addCenteredText(staticLayer, shorelineX, mainLineY - 20, "SUBSEA", 8.0, p.sky, true);
+      drawHybridFlow(staticLayer, animLayer, [{ x: onshoreTapX, y: mainLineY }, { x: subX, y: mainLineY }], p.teal, windToSubActive, 3.2, false, false, subUnbuilt, null, p);
+      if (!bessUnbuilt) {
+        drawHybridFlow(staticLayer, animLayer, [{ x: onshoreTapX, y: mainLineY }, { x: onshoreTapX, y: bessMidY }, { x: subX, y: bessMidY }], p.sky, false, 2.6, false, false, false, p.auxInactiveTrack, p);
+      }
+    } else {
+      drawHybridFlow(staticLayer, animLayer, [{ x: bus34X, y: mainLineY }, { x: subX, y: mainLineY }], p.teal, windToSubActive, 3.2, false, true, subUnbuilt, null, p);
+      if (!bessUnbuilt) {
+        drawHybridFlow(staticLayer, animLayer, [{ x: bus34X, y: bessMidY }, { x: subX, y: bessMidY }], p.sky, false, 2.8, false, false, false, p.auxInactiveTrack, p);
+        addCenteredText(staticLayer, (bus34X + subX) * 0.5, bessMidY - 14, "34.5kV", 7.4, p.labelFaint, false);
+      }
+    }
+
+    // 3. MAIN SUBSTATION (SUB-001)
+    const subBorder = subUnbuilt ? p.textDim : (m.sub.trip ? p.red : (m.sub.warn ? p.amber : p.borderNominal));
+    addRect(staticLayer, subX, subY, subW, subH, 5, subUnbuilt ? p.recessed : p.card, subBorder, subBorder === p.borderNominal ? 1.0 : 1.6, subUnbuilt ? "5,4" : null);
+    addText(staticLayer, subX + 10, subY + 6, isOffshore ? "ONSHORE SUB (SUB-001)" : "MAIN SUBSTATION (SUB-001)", 9.2, p.textMuted, true);
+    addRect(staticLayer, subX + subW - 52, subY + 5, 44, 15, 3, p.recessed, p.borderNominal, 1.0);
+    addCenteredText(staticLayer, subX + subW - 30, subY + 7, `TIER ${m.sub.tier}`, 8.6, subUnbuilt ? p.textDim : p.teal, true);
+
+    if (subUnbuilt) {
+      addCenteredText(staticLayer, subX + subW * 0.5, subY + 52, "SUBSTATION NOT BUILT", 10.6, p.textMuted, true);
+      addCenteredText(staticLayer, subX + subW * 0.5, subY + 70, "Tier 0 Site Pad", 9.2, p.textDim, false);
+    } else {
+      addRect(staticLayer, subX + 10, subY + 23, subW - 20, 31, 3, p.recessed, p.borderMuted, 1.0);
+      addText(staticLayer, subX + 15, subY + 26, `Top-Oil: ${m.sub.topOil}°C`, 9.1, m.sub.warn ? p.amber : p.textPrimary, false);
+      addRightText(staticLayer, subX + subW - 15, subY + 26, `Cap: ${m.sub.cap} MW`, 9.1, p.textMuted, false);
+      const line2 = m.sub.banner || "34.5 kV → 138 kV STEP-UP";
+      addText(staticLayer, subX + 15, subY + 39, line2, 8.1, m.sub.trip ? p.red : (m.sub.warn ? p.amber : p.textMuted), !!m.sub.banner);
+
+      const xfCx = subX + subW * 0.48;
+      addLine(staticLayer, subX, mainLineY, xfCx - 20, mainLineY, m.sub.trip ? p.textDim : p.sky, 2.2);
+      drawTransformer(staticLayer, xfCx, mainLineY, 12.5, !m.sub.trip, m.sub.trip ? p.red : (m.sub.warn ? p.amber : null), p);
+      addLine(staticLayer, xfCx + 20, mainLineY, subX + subW, mainLineY, m.sub.trip ? p.textDim : p.teal, 2.2);
+      addCenteredText(staticLayer, xfCx, subY + 99, m.sub.footer, 8.4, m.sub.trip ? p.red : p.teal, true);
+    }
+
+    // 4. RIGHT AUX CONDUIT GUTTER (Grid -> ATS-001)
+    const gridAuxActive = m.aux.gridToAts;
+    const gridAuxCol = gridAuxActive ? p.teal : (m.aux.atsBrk === "OPEN" && m.aux.anyBuilt && !m.blackout ? p.amber : p.auxInactiveTrack);
+    drawHybridFlow(staticLayer, animLayer, [{ x: auxGutterX, y: subY + subH }, { x: auxGutterX, y: auxY }], gridAuxCol, gridAuxActive, 2.4, false, true, false, p.auxInactiveTrack, p);
+    el("circle", { cx: auxGutterX, cy: subY + subH + 10, r: 3.4, fill: p.recessed, stroke: gridAuxActive ? p.teal : p.textDim, "stroke-width": 1.2 }, staticLayer);
+    addText(staticLayer, auxGutterX + 6, bessY + bessH * 0.5 - 4, "AUX", 7.6, gridAuxActive ? p.teal : p.textDim, true);
+
+    // Optional 7th asset: ATS-001 breaker aligned horizontally with BES-AUX at y=268
+    if (state.ats === "1" && m.aux.anyBuilt) {
+      drawBreakerSymbol(breakerLayer, auxGutterX, 268, m.aux.atsBrk, 10.5, 90, gridAuxCol, p);
+      addText(staticLayer, auxGutterX + 8, 264, "ATS", 6.8, m.aux.atsBrk === "OPEN" ? p.amber : p.textDim, true);
+    }
+
+    // 5. BESS & PCS (BES-001) + TOP TIE BREAKER
+    const bessBusX = subX + bessW * 0.5;
+    const bessToSub = m.bess.bessToSub > 0.05;
+    const topCol = m.bess.loto ? p.lotoBorder : (m.bess.topBrk === "OPEN" ? p.amber : p.teal);
+    drawHybridFlow(staticLayer, animLayer, [{ x: bessBusX, y: subY + subH }, { x: bessBusX, y: bessY }], topCol, bessToSub, 3.2, bessToSub, false, bessUnbuilt, null, p);
+    if (!bessUnbuilt) {
+      drawBreakerSymbol(breakerLayer, bessBusX, subY + subH + 10, m.bess.topBrk, 11.0, bessToSub ? -90 : 90, topCol, p);
+      if (bessToSub) addText(staticLayer, bessBusX + 10, subY + subH + 5, `DIS ${m.bess.bessToSub.toFixed(1)} MW`, 8.3, p.teal, true);
+    }
+
+    const bessBorder = bessUnbuilt ? p.textDim : (m.bess.loto ? p.lotoBorder : (m.bess.mode === "DISCHARGE" ? p.teal : (m.bess.mode === "CHARGE" ? p.sky : p.borderNominal)));
+    const bessFill = m.bess.loto ? p.lotoBg : (bessUnbuilt ? p.recessed : p.card);
+    addRect(staticLayer, subX, bessY, bessW, bessH, 5, bessFill, bessBorder, bessBorder === p.borderNominal ? 1.0 : 1.7, bessUnbuilt ? "5,4" : null);
+    const bessTitle = bessW < 210 ? "BESS (BES-001)" : "BESS & PCS (BES-001)";
+    addText(staticLayer, subX + 9, bessY + 6, bessTitle, bessW < 210 ? 8.6 : 9.2, m.bess.loto ? p.lotoText : p.textMuted, true);
+    const pillW = Math.min(78, m.bess.badge.length * 6.0 + 10);
+    const pillBg = m.bess.loto ? p.lotoPillBg : (m.bess.mode === "DISCHARGE" ? p.tealDim : (m.bess.mode === "CHARGE" ? p.skyDim : p.recessed));
+    const pillFg = m.bess.loto ? p.lotoText : (m.bess.mode === "DISCHARGE" ? p.teal : (m.bess.mode === "CHARGE" ? p.sky : p.textMuted));
+    addRect(staticLayer, subX + bessW - pillW - 8, bessY + 5, pillW, 14, 3, pillBg, bessBorder, 0.9);
+    addCenteredText(staticLayer, subX + bessW - pillW * 0.5 - 8, bessY + 6.5, m.bess.badge, 8.0, pillFg, true);
+
+    if (bessUnbuilt) {
+      addCenteredText(staticLayer, subX + bessW * 0.5, bessY + 50, "0 BESS RACKS INSTALLED", 9.8, p.textMuted, true);
+      addCenteredText(staticLayer, subX + bessW * 0.5, bessY + 68, "Uncommissioned Yard", 8.8, p.textDim, false);
+    } else {
+      const bx = subX + 10, by = bessY + 23, bw = bessW - 20, bh = 17;
+      addRect(staticLayer, bx, by, bw, bh, 3, p.recessed, p.borderNominal, 1.0);
+      const socFill = m.bess.loto ? p.textDim : (m.bess.soc < 20 ? p.red : (m.bess.soc < 30 ? p.amber : (m.bess.mode === "CHARGE" ? p.sky : p.teal)));
+      const barW = Math.max(4, (bw - 4) * (m.bess.soc / 100));
+      addRect(staticLayer, bx + 2, by + 2, barW, bh - 4, 2, state.theme === "light" ? pillBg : socFill, state.theme === "light" ? socFill : null, state.theme === "light" ? 0.8 : 0);
+      addCenteredText(staticLayer, bx + bw * 0.5, by + 2.8, `SoC ${m.bess.soc}% • SoH ${m.bess.soh.toFixed(1)}%`, 8.8, state.theme === "light" ? p.textPrimary : p.white, true);
+
+      addRect(staticLayer, bx, by + 21, bw, 19, 3, p.recessed, p.borderMuted, 1.0);
+      addText(staticLayer, bx + 6, by + 24.5, m.bess.detail, isOffshore && logicalW <= 960 ? 7.3 : 8.1, pillFg, true);
+
+      addText(staticLayer, bx, by + 44, `RACKS (${m.bess.racks.length})`, 7.9, m.bess.loto ? p.lotoText : p.textMuted, true);
+      const failCnt = m.bess.racks.filter(r => r === "FAILED_EOL").length;
+      addRightText(staticLayer, bx + bw, by + 44, failCnt > 0 ? `${failCnt} EOL/FAIL` : `${m.bess.mwh} MWh`, 7.9, failCnt > 0 ? p.red : (m.bess.loto ? p.lotoText : p.textMuted), failCnt > 0);
+
+      const rGap = 2.6;
+      const rw = Math.min(18, (bw - (m.bess.racks.length - 1) * rGap) / m.bess.racks.length);
+      m.bess.racks.forEach((rk, ri) => {
+        const rx = bx + ri * (rw + rGap);
+        const ry = by + 56;
+        if (rk === "FAILED_EOL") {
+          addRect(staticLayer, rx, ry, rw, 18, 2, p.redDim, p.red, 1.2);
+          addLine(staticLayer, rx + 2.5, ry + 2.5, rx + rw - 2.5, ry + 15.5, p.red, 1.3);
+          addLine(staticLayer, rx + rw - 2.5, ry + 2.5, rx + 2.5, ry + 15.5, p.red, 1.3);
+        } else if (rk === "WARNING" || rk === "COMMS") {
+          addRect(staticLayer, rx, ry, rw, 18, 2, p.amberDim, p.amber, 1.1, rk === "COMMS" ? "2,2" : null);
+          addCenteredText(staticLayer, rx + rw * 0.5, ry + 3, rk === "COMMS" ? "?" : "!", 8.6, p.amber, true);
+        } else {
+          addRect(staticLayer, rx, ry, rw, 18, 2, pillBg, bessBorder, 0.9);
+        }
+      });
+    }
+
+    // 6. VERTICAL BESS <-> AUX ISOLATOR (BES-AUX) - ALWAYS SHOWN WHEN BUILT
+    const dslChgBess = m.bess.dieselToBess > 0.05;
+    const auxBessCol = m.bess.auxBrk === "LOTO" ? p.lotoBorder : (dslChgBess ? p.sky : p.auxInactiveTrack);
+    drawHybridFlow(staticLayer, animLayer, [{ x: bessBusX, y: bessY + bessH }, { x: bessBusX, y: auxY }], auxBessCol, dslChgBess, 3.0, dslChgBess, false, bessUnbuilt, p.auxInactiveTrack, p);
+    if (!bessUnbuilt && m.aux.anyBuilt) {
+      drawBreakerSymbol(breakerLayer, bessBusX, 268, m.bess.auxBrk, 10.5, dslChgBess ? -90 : 90, auxBessCol, p);
+      if (dslChgBess) {
+        addText(staticLayer, bessBusX + 9, 263, `DSL CHG ${m.bess.dieselToBess.toFixed(2)} MW`, 7.8, p.sky, true);
+      } else if (m.bess.auxBrk === "LOTO") {
+        addText(staticLayer, bessBusX + 9, 263, "BES-AUX • ZERO BACK-FEED", 7.3, p.lotoText, true);
+      } else {
+        addText(staticLayer, bessBusX + 9, 264, "BES-AUX", 6.8, p.textDim, true);
+      }
+    }
+
+    // 7. STATION AUX & BLACK-START BUS (WIDENED GAPS FOR UPS-001 & GEN-001 BREAKERS)
+    const aux = m.aux;
+    const auxUnbuilt = subUnbuilt && !aux.anyBuilt;
+    const auxAbnormal = !auxUnbuilt && (aux.dead || aux.atsLabel !== "GRID" || aux.upsBrk === "OPEN" || aux.genBrk === "LOTO" || aux.genBrk === "OPEN");
+    const auxBorder = auxUnbuilt ? p.borderNominal : (aux.dead ? p.red : (auxAbnormal ? p.amber : p.borderNominal));
+    addRect(staticLayer, subX, auxY, subW, auxH, 5, aux.dead ? p.deadBusBg : p.card, auxBorder, auxAbnormal ? 1.6 : 1.0, auxUnbuilt ? "4,3" : null);
+    addText(staticLayer, subX + 9, auxY + 6, auxUnbuilt ? "STATION AUX & BLACK-START (UNBUILT)" : "STATION AUX & BLACK-START BUS", isOffshore && logicalW <= 960 ? 8.1 : 9.1, p.textMuted, true);
+
+    const narrowAux = subW < 235;
+    const padA = narrowAux ? 6 : 8;
+    const innerGap = narrowAux ? 18 : 22;
+    const bh3 = 66;
+    const bw3 = (subW - padA * 2 - innerGap * 2) / 3;
+    const by3 = auxY + 24;
+    const xUps = subX + padA;
+    const xAts = xUps + bw3 + innerGap;
+    const xDsl = xAts + bw3 + innerGap;
+    const busMidY = by3 + bh3 * 0.5;
+
+    // UPS <-> ATS link & breaker (UPS-001)
+    const upsLinkCol = aux.upsToAts ? p.teal : (aux.atsToUps ? p.sky : (aux.upsBrk === "OPEN" ? p.amber : p.auxInactiveTrack));
+    drawHybridFlow(staticLayer, animLayer, [{ x: xAts, y: busMidY }, { x: xUps + bw3, y: busMidY }], upsLinkCol, aux.upsToAts || aux.atsToUps, 2.4, aux.upsToAts, false, false, p.auxInactiveTrack, p);
+    if (!auxUnbuilt) {
+      drawBreakerSymbol(breakerLayer, xUps + bw3 + innerGap * 0.5, busMidY, aux.upsBrk, narrowAux ? 10.0 : 11.0, aux.upsToAts ? 180 : 0, upsLinkCol, p);
+    }
+
+    // DIESEL -> ATS link & breaker (GEN-001)
+    const dslLinkCol = aux.dslToAts ? p.teal : (aux.genBrk === "LOTO" ? p.lotoBorder : (aux.genBrk === "OPEN" ? p.amber : p.auxInactiveTrack));
+    drawHybridFlow(staticLayer, animLayer, [{ x: xDsl, y: busMidY }, { x: xAts + bw3, y: busMidY }], dslLinkCol, aux.dslToAts, 2.6, false, false, false, p.auxInactiveTrack, p);
+    if (!auxUnbuilt) {
+      drawBreakerSymbol(breakerLayer, xAts + bw3 + innerGap * 0.5, busMidY, aux.genBrk, narrowAux ? 10.0 : 11.0, 180, dslLinkCol, p);
+    }
+
+    drawAuxTile(staticLayer, xUps, by3, bw3, bh3, "125V UPS", auxUnbuilt ? "--" : `${aux.upsPct}%`, aux.upsSub, !auxUnbuilt && (aux.upsToAts || aux.upsBrk === "OPEN"), aux.upsToAts ? p.teal : (aux.upsBrk === "OPEN" ? p.amber : p.textDim), narrowAux, p);
+    drawAuxTile(staticLayer, xAts, by3, bw3, bh3, "ATS BUS", aux.atsLabel, aux.atsSub, !auxUnbuilt && aux.atsLabel !== "GRID", aux.atsLabel === "GRID" ? p.teal : p.amber, narrowAux, p);
+    drawAuxTile(staticLayer, xDsl, by3, bw3, bh3, "DIESEL", aux.genVal, aux.genSub, !auxUnbuilt && (aux.dslRun || aux.genBrk === "LOTO" || aux.genBrk === "OPEN"), aux.genBrk === "LOTO" ? p.lotoBorder : (aux.genBrk === "OPEN" ? p.amber : (aux.dslRun ? p.teal : p.textDim)), narrowAux, p);
+
+    // 8. 138 kV BUS, POI BREAKER (SUB-001), GRID & CONNECTED LOAD
+    const poiActive = !m.blackout && !subUnbuilt && m.poiExportMw > 0.05;
+    const poiCol = m.blackout ? p.red : (subUnbuilt ? p.textDim : p.teal);
+    addLine(staticLayer, subX + subW, mainLineY, bus138X, mainLineY, poiCol, 3.0);
+    addLine(staticLayer, bus138X, 40, bus138X, 122, poiCol, 4.5, null, "round");
+    addCenteredText(staticLayer, bus138X, 25, "138 kV", 8.8, poiCol, true);
+
+    drawHybridFlow(staticLayer, animLayer, [{ x: bus138X, y: mainLineY }, { x: rightX, y: mainLineY }], poiCol, poiActive, 3.4, false, false, subUnbuilt, null, p);
+    drawBreakerSymbol(breakerLayer, poiBrkX, mainLineY, m.sub.poiBrk, 13.0, 0, poiCol, p);
+    addCenteredText(staticLayer, poiBrkX, mainLineY - 22, "POI CB", 8.6, p.textMuted, true);
+    addCenteredText(staticLayer, poiBrkX, mainLineY + 13, `${m.poiExportMw.toFixed(1)}MW`, 9.0, poiCol, true);
+
+    // External 138 kV Grid card
+    const gridBoxY = 10, gridBoxH = 92, consBoxY = 124, consBoxH = 258;
+    addRect(staticLayer, rightX, gridBoxY, rightW, gridBoxH, 5, p.card, m.blackout ? p.red : p.borderNominal, m.blackout ? 1.6 : 1.0);
+    addText(staticLayer, rightX + 10, gridBoxY + 6, "EXTERNAL 138 kV GRID", 9.2, p.textMuted, true);
+    addRect(staticLayer, rightX + 10, gridBoxY + 23, rightW - 20, 20, 3, m.blackout ? p.redDim : p.recessed, m.blackout ? p.red : p.borderMuted, 1.0);
+    addCenteredText(staticLayer, rightX + rightW * 0.5, gridBoxY + 27.5, m.blackout ? "138 kV UTILITY BLACKOUT" : "UTILITY INTERTIE ONLINE", 8.4, m.blackout ? p.red : p.teal, true);
+    addText(staticLayer, rightX + 10, gridBoxY + 51, `Spot: $${m.spotPrice.toFixed(2)}/MWh`, 9.2, p.textPrimary, false);
+    addText(staticLayer, rightX + 10, gridBoxY + 67, m.extFeedMw > 0.05 ? `Ext Feed: +${m.extFeedMw.toFixed(1)} MW` : "No Ext Supplement", 8.6, m.extFeedMw > 0.05 ? p.sky : p.textMuted, false);
+
+    // Twin delivery drops
+    const dropX1 = rightX + rightW * 0.32;
+    const dropX2 = rightX + rightW * 0.68;
+    drawHybridFlow(staticLayer, animLayer, [{ x: dropX1, y: gridBoxY + gridBoxH }, { x: dropX1, y: consBoxY }], p.teal, !m.blackout && m.poiExportMw > 0.05, 3.0, false, true, false, null, p);
+    drawHybridFlow(staticLayer, animLayer, [{ x: dropX2, y: gridBoxY + gridBoxH }, { x: dropX2, y: consBoxY }], p.sky, !m.blackout && m.extFeedMw > 0.05, 2.8, false, true, false, null, p);
+    if (!m.blackout && m.extFeedMw > 0.05) addText(staticLayer, dropX2 + 9, gridBoxY + gridBoxH + 5, `+${m.extFeedMw.toFixed(1)}`, 8.2, p.sky, true);
+
+    // Connected Load card
+    const cBorder = m.consumerState === "OUTAGE" ? p.red : p.borderNominal;
+    const cCol = m.consumerState === "OUTAGE" ? p.red : p.teal;
+    addRect(staticLayer, rightX, consBoxY, rightW, consBoxH, 5, p.card, cBorder, cBorder === p.borderNominal ? 1.0 : 1.6);
+    addText(staticLayer, rightX + 10, consBoxY + 6, "CONNECTED LOAD", 9.2, p.textMuted, true);
+    addRect(staticLayer, rightX + rightW - 64, consBoxY + 5, 54, 14, 3, p.recessed, cCol, 1.0);
+    addCenteredText(staticLayer, rightX + rightW - 37, consBoxY + 6.5, m.consumerState, 8.2, cCol, true);
+
+    const hmX = rightX + 10, hmY = consBoxY + 24, hmW = rightW - 20, hmH = 66;
+    addRect(staticLayer, hmX, hmY, hmW, hmH, 4, p.recessed, p.borderMuted, 1.0);
+    addCenteredText(staticLayer, hmX + hmW * 0.5, hmY + 5, "GRID DEMAND", 8.4, p.textMuted, true);
+    addCenteredText(staticLayer, hmX + hmW * 0.5, hmY + 18, `${m.demandMw.toFixed(1)} MW`, 20.5, m.blackout ? p.red : p.textPrimary, true);
+    addRect(staticLayer, hmX + 10, hmY + 49, hmW - 20, 10.5, 3, p.cardNested, m.blackout ? p.red : null, m.blackout ? 1.0 : 0);
+    if (!m.blackout && m.demandMw > 0.1) {
+      const ratio = Math.min(1, m.poiExportMw / m.demandMw);
+      addRect(staticLayer, hmX + 10, hmY + 49, Math.max(4, (hmW - 20) * ratio), 10.5, 3, p.teal, null, 0).setAttribute("opacity", "0.86");
+    }
+
+    drawConsumers(staticLayer, rightX + 9, hmY + hmH + 8, rightW - 18, consBoxH - (hmH + 38), m.consumerState, p);
+
+    renderLegendFooter(p);
+    renderMatrix(p);
+    applyAnimPositions();
+    syncToolbarActiveButtons();
+  }
+
+  function miniBrkSvg(kind, p, styleOverride, size = 12) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size + 4));
+    svg.setAttribute("height", String(size + 4));
+    svg.setAttribute("viewBox", `0 0 ${size + 4} ${size + 4}`);
+    svg.style.display = "block";
+    drawBreakerSymbol(svg, (size + 4) * 0.5, (size + 4) * 0.5, kind, size, 0, kind === "FLOW" ? p.teal : p.textDim, p, styleOverride);
+    return svg;
+  }
+
+  function renderLegendFooter(p) {
+    const box = document.getElementById("legend-items");
+    box.innerHTML = "";
+    const entries = [
+      { label: "Closed (Flow)", kind: "FLOW" },
+      { label: "Closed (Idle)", kind: "IDLE_CLOSED" },
+      { label: "Open", kind: "OPEN" },
+      { label: "Fault / Trip", kind: "FAULT" },
+      { label: "LOTO", kind: "LOTO" },
+      { label: "Comms Loss", kind: "COMMS" }
+    ];
+    entries.forEach(ent => {
+      const item = document.createElement("span");
+      item.className = "legend-item";
+      item.appendChild(miniBrkSvg(ent.kind, p, state.style, 10));
+      const txt = document.createElement("span");
+      txt.textContent = ent.label;
+      item.appendChild(txt);
+      box.appendChild(item);
+    });
+    if (state.turb !== "omit") {
+      const sep = document.createElement("span");
+      sep.style.color = p.borderMajor;
+      sep.textContent = "|";
+      box.appendChild(sep);
+      const item = document.createElement("span");
+      item.className = "legend-item";
+      const s = document.createElementNS(SVG_NS, "svg");
+      s.setAttribute("width", "12");
+      s.setAttribute("height", "10");
+      s.setAttribute("viewBox", "0 0 12 10");
+      addLine(s, 1, 5, 11, 5, p.towerNominal, 1.0);
+      addRect(s, 3.2, 2.2, 5.6, 5.6, 0.8, p.bg, p.amber, 1.2);
+      item.appendChild(s);
+      const t = document.createElement("span");
+      t.textContent = state.turb === "exc" ? "52-WTG Open/Fault/LOTO" : "52-WTG Unit Breaker";
+      item.appendChild(t);
+      box.appendChild(item);
+    }
+
+    const styleName = state.style === "isa" ? "GRAMMAR A" : (state.style === "sw" ? "GRAMMAR B" : "GRAMMAR C");
+    document.getElementById("legend-meta").textContent = `${styleName} • ${state.ats === "1" ? "7 ASSETS" : "6 ASSETS"} • PASSIVE`;
+  }
+
+  function renderMatrix(p) {
+    const tbody = document.getElementById("matrix-body");
+    tbody.innerHTML = "";
+    const rows = [
+      { name: "Closed (Active Flow)", kind: "FLOW", turbBrk: "CLOSED", note: "Exporting / energized" },
+      { name: "Closed (Idle 0 MW)", kind: "IDLE_CLOSED", turbBrk: "CLOSED", note: "Standby closed" },
+      { name: "Open", kind: "OPEN", turbBrk: "OPEN", note: "Amber open gap" },
+      { name: "Fault / Trip", kind: "FAULT", turbBrk: "FAULT", note: "Red cross" },
+      { name: "LOTO Locked", kind: "LOTO", turbBrk: "LOTO", note: "Slate lockout badge" },
+      { name: "Comms Loss", kind: "COMMS", turbBrk: "COMMS", note: "Dashed amber ?" }
+    ];
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      const tdName = document.createElement("td");
+      tdName.textContent = r.name;
+      tdName.style.fontWeight = "600";
+      tr.appendChild(tdName);
+
+      ["isa", "sw", "exc"].forEach(st => {
+        const td = document.createElement("td");
+        td.appendChild(miniBrkSvg(r.kind, p, st, 18));
+        tr.appendChild(td);
+      });
+
+      const tdTurb = document.createElement("td");
+      const tSvg = document.createElementNS(SVG_NS, "svg");
+      tSvg.setAttribute("width", "44");
+      tSvg.setAttribute("height", "22");
+      tSvg.setAttribute("viewBox", "0 0 44 22");
+      addLine(tSvg, 22, 2, 22, 15, p.towerNominal, 1.8);
+      addLine(tSvg, 10, 15, 34, 15, p.towerNominal, 1.4);
+      const prevTurb = state.turb;
+      state.turb = "all";
+      drawTurbineMicroBreaker(tSvg, 22, 15, r.turbBrk, p);
+      state.turb = prevTurb;
+      tdTurb.appendChild(tSvg);
+      tr.appendChild(tdTurb);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function interpolate(segs, dist) {
+    let seg = segs[segs.length - 1];
+    for (let i = 0; i < segs.length; i++) {
+      if (dist >= segs[i].start && dist <= segs[i].start + segs[i].len) {
+        seg = segs[i];
+        break;
+      }
+    }
+    const local = seg.len > 1e-5 ? Math.max(0, Math.min(1, (dist - seg.start) / seg.len)) : 0;
+    return { x: seg.x1 + seg.dx * local, y: seg.y1 + seg.dy * local };
+  }
+
+  function applyAnimPositions() {
+    dashFlows.forEach(df => {
+      const wrapped = ((flowDashPhase % HYBRID_PERIOD) + HYBRID_PERIOD) % HYBRID_PERIOD;
+      const offset = df.reverse ? wrapped : (HYBRID_PERIOD - wrapped) % HYBRID_PERIOD;
+      df.node.setAttribute("stroke-dashoffset", offset.toFixed(2));
+    });
+    pipFlows.forEach(pf => {
+      if (pf.total <= 1e-3) return;
+      const norm = (flowPipDist % pf.total) / pf.total;
+      const cnt = pf.pips.length;
+      for (let i = 0; i < cnt; i++) {
+        let t = (norm + i / cnt) % 1;
+        if (pf.reverse) t = (1 - t + 1) % 1;
+        const pt = interpolate(pf.segs, t * pf.total);
+        pf.pips[i].setAttribute("cx", pt.x.toFixed(1));
+        pf.pips[i].setAttribute("cy", pt.y.toFixed(1));
+      }
+    });
+    rotors.forEach(rt => {
+      rt.node.setAttribute("transform", `translate(${rt.cx.toFixed(1)},${rt.cy.toFixed(1)}) rotate(${rt.angle.toFixed(1)})`);
+    });
+  }
+
+  function tick(ts) {
+    const dt = Math.min(0.08, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    if (state.anim) {
+      flowDashPhase += dt * 10.5;
+      flowPipDist += dt * 42.0;
+      rotors.forEach(rt => { rt.angle = (rt.angle + dt * 115.0 * rt.speed) % 360; });
+      applyAnimPositions();
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function syncToolbarActiveButtons() {
+    document.querySelectorAll(".ctrl-group").forEach(grp => {
+      const key = grp.dataset.key;
+      const cur = key === "anim" ? (state.anim ? "1" : "0") : String(state[key]);
+      grp.querySelectorAll(".tog").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.val === cur);
+      });
+    });
+  }
+
+  document.querySelectorAll(".ctrl-group").forEach(grp => {
+    const key = grp.dataset.key;
+    grp.querySelectorAll(".tog").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.val;
+        if (key === "anim") state.anim = val === "1";
+        else if (key === "w") state.w = Number(val);
+        else state[key] = val;
+        renderDiagram();
+      });
+    });
+  });
+
+  renderDiagram();
+  if (state.anim) {
+    lastTs = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
