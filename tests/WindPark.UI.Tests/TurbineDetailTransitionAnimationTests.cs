@@ -17,6 +17,7 @@ namespace WindPark.UI.Tests;
 /// transition pulse storyboard across immediate click, multi-tick transitions, mid-transition
 /// reversals, and settled completion.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineDetailTransitionAnimationTests
 {
     private sealed class FakeSessionHost : ISimulationSessionHost

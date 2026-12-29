@@ -20,6 +20,7 @@ namespace WindPark.UI.Tests;
 /// Uses clean scripted ISimulationEngine doubles to preserve WindPark.UI's zero-engine dependency boundary;
 /// real 5-engine event parity is covered in tests/Integration/SessionLoopAndFastForwardTests.cs.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class EmergencyAndAudioTimelineTests
 {
     private sealed record PlayRecord(ScadaAudioPlaybackSlot Slot, string FilePath, double Volume01);

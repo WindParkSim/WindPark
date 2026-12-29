@@ -11,6 +11,7 @@ namespace WindPark.UI.Tests;
 /// BL-150 regression guard ensuring player-facing catalogs, walkthroughs, and dialogs stay free
 /// of internal tick/engine jargon, em-dashes, and raw enum leaks.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class CopyAuditRegressionTests
 {
     private static readonly Regex ForbiddenJargonRegex = new(
