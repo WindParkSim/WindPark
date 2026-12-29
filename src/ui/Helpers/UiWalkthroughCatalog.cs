@@ -33,6 +33,7 @@ public static class UiWalkthroughCatalog
     public const string AlertsManagementSurfaceId = "alerts-management";
     public const string CrewStatusSurfaceId = "crew-status";
     public const string SensorDetailSurfaceId = "sensor-detail";
+    public const string OtControllerDetailSurfaceId = "ot-controller-detail";
 
     public const string ActionSelectWelcomeAlarm = "SELECT_WELCOME_ALARM";
     public const string ActionShowSiteOverviewTab = "SHOW_SITE_OVERVIEW_TAB";
@@ -313,6 +314,26 @@ public static class UiWalkthroughCatalog
                     "WP_SENSDET_RESET_HIST_BTN",
                     "Reset History & Field Dispatch",
                     "Use Reset History to clear the 64-point buffer and recalculate statistics from the next reading. Launch Inspect, Test, or Service work orders directly from the footer buttons.")
+            ]),
+
+        new(
+            SurfaceId: OtControllerDetailSurfaceId,
+            DisplayName: "OT Controller Diagnostics & Controls",
+            TargetXamlFile: "OtControllerDetailWindow.xaml",
+            Steps:
+            [
+                new(
+                    "WP_OTCDET_BREADCRUMB",
+                    "OT Hierarchy Breadcrumb",
+                    "Navigate from this Tier-3 controller back to the OT Controllers overview or its Tier-2 host asset while keeping diagnostics open."),
+                new(
+                    "WP_OTCDET_CTRL_CARD",
+                    "Device-Specific Controls",
+                    "Run Watchdog Reset / Reboot or device-class controls such as PLC Self-Test, RTU Force Poll, IED ANSI 86 Reset, PIDS Zone Bypass, PACS Lockdown, or OT-IDS Segment Isolation."),
+                new(
+                    "WP_OTCDET_INSPECT_BTN",
+                    "Tier-3 Field Work Orders",
+                    "Dispatch visual Inspect, bench Test, or hardware Service work orders targeted directly at this controller module.")
             ])
     ];
 

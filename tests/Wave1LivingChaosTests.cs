@@ -37,8 +37,8 @@ public sealed class Wave1LivingChaosTests
         var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
         Assert.Equal("texas-high-plains", bundle.Map.MapId);
         Assert.Equal(14, bundle.TurbineModels.Count);
-        Assert.Equal(41, bundle.Events.Count);
-        Assert.Equal(34, bundle.Wrenches.Count);
+        Assert.Equal(42, bundle.Events.Count);
+        Assert.Equal(36, bundle.Wrenches.Count);
     }
 
     [Fact]

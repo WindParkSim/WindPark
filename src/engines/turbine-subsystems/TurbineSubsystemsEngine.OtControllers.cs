@@ -299,10 +299,155 @@ public sealed partial class TurbineSubsystemsEngine
                 events.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED, $"{def.ControllerModuleId}: Poll complete; buffer flushed."));
                 return true;
 
+            case CommandType.DEBUG_SET_CONTROLLER_STATE:
+                if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
+                {
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{def.ControllerModuleId}: Debug command requires DEBUG_TOOLS issuer."));
+                    return true;
+                }
+                string dbgAction = cmd.Payload.TryGetValue("action", out var rawDbgAct) ? rawDbgAct.Trim().ToUpperInvariant() : string.Empty;
+                bool isConvPlc = def.ControllerModuleId.EndsWith("-PLC-CONV", StringComparison.OrdinalIgnoreCase);
+                switch (dbgAction)
+                {
+                    case "SOFT_FAULT":
+                        ctrlStates[ci] = (st with { SoftFaultActive = true })
+                            .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-SOFT", "FAULT", $"[DEBUG] Soft fault injected on {def.ControllerModuleId}."));
+                        if (isConvPlc) current = current with { PlcHeartbeatOk = false };
+                        events.Add(CreateControllerChaosAlarm(tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, def.ControllerModuleId, "OT_CONTROLLER_COMMS_LOSS", "SYS-205", $"{def.ControllerModuleId}: Controller communications fault active (child telemetry blind)."));
+                        return true;
+                    case "HARDWARE_FAULT":
+                        ctrlStates[ci] = (st with { HardwareFaultActive = true })
+                            .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-HW", "FAULT", $"[DEBUG] Hardware fault injected on {def.ControllerModuleId}."));
+                        if (isConvPlc) current = current with { PlcHeartbeatOk = false };
+                        events.Add(CreateControllerChaosAlarm(tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, def.ControllerModuleId, "OT_CONTROLLER_HARDWARE_FAULT", "SYS-410", $"{def.ControllerModuleId}: Hardware card failure detected. Field service required."));
+                        return true;
+                    case "BUFFER_STALL":
+                        ctrlStates[ci] = (st with { BufferStalled = true, BufferedFrameCount = 16, PollSuccessPct = 38.0 })
+                            .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-STALL", "RTU_POLL", $"[DEBUG] Telemetry buffer stall injected on {def.ControllerModuleId}."));
+                        events.Add(CreateControllerChaosAlarm(tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, def.ControllerModuleId, "OT_CONTROLLER_BUFFER_STALL", "SYS-214", $"{def.ControllerModuleId}: Telemetry polling buffer stalled."));
+                        return true;
+                    case "HEAL":
+                        ctrlStates[ci] = (st with
+                        {
+                            SoftFaultActive = false,
+                            HardwareFaultActive = false,
+                            BufferStalled = false,
+                            BufferedFrameCount = 0,
+                            PollSuccessPct = 100.0,
+                            RebootTicksRemaining = 0,
+                            RebootInducedSafeStop = false
+                        }).WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-HEAL", "RECOVERY", $"[DEBUG] Controller restored to nominal state on {def.ControllerModuleId}."));
+                        if (isConvPlc) current = current with { PlcHeartbeatOk = true };
+                        return true;
+                    default:
+                        return true;
+                }
+
             default:
                 return false;
         }
     }
+
+    private static void ApplyTurbineControllerWrench(
+        ref TurbineUnitState current,
+        EventEnvelope ev,
+        long tick,
+        List<OtControllerRuntimeState> ctrlStates,
+        List<EventEnvelope> events)
+    {
+        if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
+        {
+            return;
+        }
+
+        ev.Metadata!.TryGetValue("wrenchId", out string? wrenchId);
+        ev.Metadata.TryGetValue("alarmCode", out string? wCode);
+        ev.Metadata.TryGetValue("alarmText", out string? wText);
+        ev.Metadata.TryGetValue("controllerModuleId", out string? metaCtrlId);
+        bool remoteReset = ev.Metadata.TryGetValue("remoteResetClears", out var rr)
+            && string.Equals(rr, "true", StringComparison.OrdinalIgnoreCase);
+
+        if (string.Equals(wrenchId, "controller-hardware-card-failure", StringComparison.OrdinalIgnoreCase) || !remoteReset)
+        {
+            int hwIdx = FindTurbineCtrlIndex(ctrlStates, metaCtrlId);
+            if (hwIdx < 0) hwIdx = FindTurbineCtrlIndex(ctrlStates, $"{current.TurbineId}-IO-DRVT");
+            if (hwIdx < 0) return;
+
+            var st = ctrlStates[hwIdx];
+            ctrlStates[hwIdx] = (st with { HardwareFaultActive = true })
+                .WithAppendedEvent(new OtControllerEventRecord(tick, "HW-FAULT", "FAULT", wText ?? $"Permanent hardware card failure on {st.ControllerModuleId}. Field service required."));
+            events.Add(CreateControllerChaosAlarm(
+                tick,
+                EngineId.TURBINE_SUBSYSTEMS,
+                current.TurbineId,
+                st.ControllerModuleId,
+                "TURBINE_CONTROLLER_WRENCH_FAULT",
+                string.IsNullOrWhiteSpace(wCode) ? "SYS-410" : wCode,
+                $"{st.ControllerModuleId}: {wText ?? "Hardware card failure detected. Dispatch field controller service."}"));
+            return;
+        }
+
+        if (string.Equals(wrenchId, "nacelle-io-module-comms-loss", StringComparison.OrdinalIgnoreCase))
+        {
+            int ioIdx = FindTurbineCtrlIndex(ctrlStates, $"{current.TurbineId}-IO-NENV");
+            if (ioIdx < 0) return;
+
+            var st = ctrlStates[ioIdx];
+            ctrlStates[ioIdx] = (st with { SoftFaultActive = true })
+                .WithAppendedEvent(new OtControllerEventRecord(tick, "COMMS-DROP", "FAULT", wText ?? $"Nacelle environmental I/O comms loss on {st.ControllerModuleId}."));
+            events.Add(CreateControllerChaosAlarm(
+                tick,
+                EngineId.TURBINE_SUBSYSTEMS,
+                current.TurbineId,
+                st.ControllerModuleId,
+                "TURBINE_CONTROLLER_WRENCH_FAULT",
+                string.IsNullOrWhiteSpace(wCode) ? "SYS-205" : wCode,
+                $"{st.ControllerModuleId}: {wText ?? "Nacelle I/O module communications lost; child telemetry blind."}"));
+            return;
+        }
+
+        current = current with { PlcHeartbeatOk = false };
+        int convIdx = FindTurbineCtrlIndex(ctrlStates, $"{current.TurbineId}-PLC-CONV");
+        if (convIdx >= 0)
+        {
+            var st = ctrlStates[convIdx];
+            ctrlStates[convIdx] = (st with { SoftFaultActive = true })
+                .WithAppendedEvent(new OtControllerEventRecord(tick, "WDT-HANG", "FAULT", wText ?? $"Watchdog freeze detected on {st.ControllerModuleId}."));
+        }
+        string convId = $"{current.TurbineId}-PLC-CONV";
+        events.Add(CreateControllerChaosAlarm(
+            tick,
+            EngineId.TURBINE_SUBSYSTEMS,
+            current.TurbineId,
+            convId,
+            "TURBINE_CONTROLLER_WRENCH_FAULT",
+            string.IsNullOrWhiteSpace(wCode) ? "SYS-301" : wCode,
+            $"{current.TurbineId}: {wText ?? "Controller heartbeat timeout detected."}"));
+    }
+
+    private static EventEnvelope CreateControllerChaosAlarm(
+        long tick,
+        EngineId engine,
+        string targetEntityId,
+        string controllerModuleId,
+        string eventType,
+        string alarmCode,
+        string summary) =>
+        new(
+            EventId: $"otc-flt-{controllerModuleId}-{alarmCode}-t{tick}",
+            Tick: tick,
+            SourceEngine: engine,
+            TargetEntityId: targetEntityId,
+            EventType: eventType,
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: alarmCode,
+            Summary: summary,
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = controllerModuleId,
+                ["sensorSource"] = $"OT Controller Supervisor ({controllerModuleId})"
+            });
 
     private static void EmitControllerOfflineRejection(
         List<EventEnvelope> events,

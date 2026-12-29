@@ -5,6 +5,7 @@ using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
@@ -42,6 +43,13 @@ public sealed record DebugSensorOption(
     EngineId OwnerEngine,
     string HostEntityId);
 
+public sealed record DebugControllerOption(
+    string ControllerModuleId,
+    string DisplayLabel,
+    EngineId OwnerEngine,
+    string HostEntityId,
+    ControllerModuleKind Kind);
+
 /// <summary>
 /// ViewModel for the -debug-ui-only 6-tab Debug Controls &amp; Simulation Diagnostics Toolbox.
 /// Supports triggering any Scenario (Event) or Wrench eligible on the loaded map,
@@ -73,6 +81,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
     private DebugTargetOption? _selectedTargetOption;
     private string? _selectedTurbineForCondition;
     private DebugSensorOption? _selectedSensor;
+    private DebugControllerOption? _selectedController;
     private string _lastTurbineSignature = string.Empty;
     private bool _disposed;
 
@@ -86,6 +95,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         TargetOptions = new ObservableCollection<DebugTargetOption>();
         ConditionTurbineIds = new ObservableCollection<string>();
         SensorOptions = new ObservableCollection<DebugSensorOption>();
+        ControllerOptions = new ObservableCollection<DebugControllerOption>();
         ActiveRootCauses = new ObservableCollection<DebugHiddenRootCauseRow>();
         HiddenProperties = new ObservableCollection<DebugHiddenPropertyRow>();
         HiddenSensors = new ObservableCollection<DebugHiddenSensorRow>();
@@ -102,6 +112,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         InjectTurbineConditionCommand = new RelayCommand(DispatchTurbineCondition, _ => !IsBusy && !string.IsNullOrWhiteSpace(SelectedTurbineForCondition));
         ClearTurbineFaultsCommand = new RelayCommand(DispatchClearTurbineFaults, _ => !IsBusy);
         InjectSensorActionCommand = new RelayCommand(InjectSensorAction, _ => !IsBusy && SelectedSensor is not null);
+        InjectControllerActionCommand = new RelayCommand(InjectControllerAction, _ => !IsBusy && SelectedController is not null);
         WorkforceOverrideCommand = new RelayCommand(DispatchWorkforceOverride, _ => !IsBusy);
         SecurityOverrideCommand = new RelayCommand(DispatchSecurityOverride, _ => !IsBusy);
         GridEconomyOverrideCommand = new RelayCommand(DispatchGridEconomyOverride, _ => !IsBusy);
@@ -113,6 +124,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         RebuildCatalogCategories();
         RebuildFilteredCatalogItems();
         RebuildSensorOptions(_session.CurrentSnapshot);
+        RebuildControllerOptions(_session.CurrentSnapshot);
         RefreshHiddenInspector();
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
@@ -130,6 +142,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
     public ObservableCollection<DebugTargetOption> TargetOptions { get; }
     public ObservableCollection<string> ConditionTurbineIds { get; }
     public ObservableCollection<DebugSensorOption> SensorOptions { get; }
+    public ObservableCollection<DebugControllerOption> ControllerOptions { get; }
     public ObservableCollection<DebugHiddenRootCauseRow> ActiveRootCauses { get; }
     public ObservableCollection<DebugHiddenPropertyRow> HiddenProperties { get; }
     public ObservableCollection<DebugHiddenSensorRow> HiddenSensors { get; }
@@ -273,6 +286,18 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         }
     }
 
+    public DebugControllerOption? SelectedController
+    {
+        get => _selectedController;
+        set
+        {
+            if (SetProperty(ref _selectedController, value))
+            {
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+    }
+
     public ICommand SelectCatalogModeCommand { get; }
     public ICommand ClearCatalogSearchCommand { get; }
     public ICommand TriggerSelectedCatalogItemCommand { get; }
@@ -283,6 +308,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
     public ICommand InjectTurbineConditionCommand { get; }
     public ICommand ClearTurbineFaultsCommand { get; }
     public ICommand InjectSensorActionCommand { get; }
+    public ICommand InjectControllerActionCommand { get; }
     public ICommand WorkforceOverrideCommand { get; }
     public ICommand SecurityOverrideCommand { get; }
     public ICommand GridEconomyOverrideCommand { get; }
@@ -301,6 +327,10 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
             if (SensorOptions.Count == 0)
             {
                 RebuildSensorOptions(snapshot);
+            }
+            if (ControllerOptions.Count == 0)
+            {
+                RebuildControllerOptions(snapshot);
             }
             RefreshHiddenInspector();
         }
@@ -497,6 +527,51 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
 
         SelectedSensor = SensorOptions.FirstOrDefault(o => string.Equals(o.SensorId, prevId, StringComparison.OrdinalIgnoreCase))
             ?? SensorOptions.FirstOrDefault();
+    }
+
+    private void RebuildControllerOptions(ScadaSnapshot snapshot)
+    {
+        string? prevId = _selectedController?.ControllerModuleId;
+        var items = new List<DebugControllerOption>();
+        foreach (var mod in ControllerModuleCatalog.WeatherModules)
+        {
+            items.Add(new DebugControllerOption(
+                mod.ControllerModuleId,
+                $"[{mod.Kind}] {mod.HostEntityId}: {mod.DisplayName} ({mod.ControllerModuleId})",
+                mod.OwnerEngine,
+                mod.HostEntityId,
+                mod.Kind));
+        }
+        foreach (var mod in ControllerModuleCatalog.PlantModules)
+        {
+            items.Add(new DebugControllerOption(
+                mod.ControllerModuleId,
+                $"[{mod.Kind}] {mod.HostEntityId}: {mod.DisplayName} ({mod.ControllerModuleId})",
+                mod.OwnerEngine,
+                mod.HostEntityId,
+                mod.Kind));
+        }
+        foreach (var t in snapshot.TurbineFleet.Turbines)
+        {
+            foreach (var mod in ControllerModuleCatalog.CreateTurbineModules(t.TurbineId, t.Archetype))
+            {
+                items.Add(new DebugControllerOption(
+                    mod.ControllerModuleId,
+                    $"[{mod.Kind}] {mod.HostEntityId}: {mod.DisplayName} ({mod.ControllerModuleId})",
+                    mod.OwnerEngine,
+                    mod.HostEntityId,
+                    mod.Kind));
+            }
+        }
+
+        ControllerOptions.Clear();
+        foreach (var item in items.OrderBy(static c => c.ControllerModuleId, StringComparer.OrdinalIgnoreCase))
+        {
+            ControllerOptions.Add(item);
+        }
+
+        SelectedController = ControllerOptions.FirstOrDefault(o => string.Equals(o.ControllerModuleId, prevId, StringComparison.OrdinalIgnoreCase))
+            ?? ControllerOptions.FirstOrDefault();
     }
 
     private void TriggerSelectedCatalogItem()
@@ -703,6 +778,31 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
         StatusMessage = res.IsValid
             ? $"[DEBUG] Applied '{action}' to sensor {SelectedSensor.SensorId}."
             : (res.RejectionReason ?? "Sensor debug override rejected.");
+    }
+
+    private void InjectControllerAction(object? parameter)
+    {
+        if (SelectedController is null || parameter is not string action || string.IsNullOrWhiteSpace(action))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: NextCmdId("dbg-ctrl"),
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.DEBUG_TOOLS,
+            TargetEngine: SelectedController.OwnerEngine,
+            TargetEntityId: SelectedController.ControllerModuleId,
+            CommandType: CommandType.DEBUG_SET_CONTROLLER_STATE,
+            Payload: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = SelectedController.ControllerModuleId,
+                ["action"] = action
+            }));
+
+        StatusMessage = res.IsValid
+            ? $"[DEBUG] Applied '{action}' to controller {SelectedController.ControllerModuleId}."
+            : (res.RejectionReason ?? "Controller debug override rejected.");
     }
 
     private void DispatchWorkforceOverride(object? parameter)

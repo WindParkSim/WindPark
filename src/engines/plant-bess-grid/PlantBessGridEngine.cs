@@ -760,8 +760,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 if (isTargetCommissioned)
                 {
                     ev.Metadata.TryGetValue("category", out var wCat);
+                    ev.Metadata.TryGetValue("wrenchId", out var wId);
                     if (string.Equals(wCat, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(wCat, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase))
+                        || string.Equals(wId, "gps-ptp-time-sync-drift", StringComparison.OrdinalIgnoreCase))
                     {
                         injectPlantSensorGlitch = true;
                     }
@@ -775,6 +776,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
             }
         }
+
+        ApplyPlantControllerChaosEffects(input.Tick, input.IncomingEvents, plantControllerStates, assets, nextBessCapacityMwh, nextSubstationTier, ref bessMode, emitted);
 
         // 2. Process operator PPC posture, BESS PCS mode & electrical isolation/LOTO commands.
         foreach (var cmd in input.Commands)

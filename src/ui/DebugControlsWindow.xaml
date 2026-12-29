@@ -330,7 +330,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border x:Name="WP_DBG_SENSOR_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10"
+                            <Border x:Name="WP_DBG_SENSOR_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10" Margin="0,0,0,10"
                                     debug:DebugTag.Info="[WP-DBG-SENSOR-BOX] Individual SCADA Sensor Timeout, Degradation, Hardware Failure &amp; Heal Injection">
                                 <StackPanel>
                                     <TextBlock Text="INDIVIDUAL SCADA SENSOR CONDITION / HEAL INJECTION" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
@@ -349,6 +349,26 @@
                                                 debug:DebugTag.Info="[WP-DBG-SENS-FAIL] Fail Selected Sensor Hardware (0% Health; Requires Field Replacement)" />
                                         <Button x:Name="WP_DBG_SENS_HEAL" Content="Restore Sensor (100%)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectSensorActionCommand}" CommandParameter="HEAL" Margin="0,0,6,6"
                                                 debug:DebugTag.Info="[WP-DBG-SENS-HEAL] Restore Selected Sensor to 100% Factory Health &amp; Clear Faults" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border x:Name="WP_DBG_CTRL_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10"
+                                    debug:DebugTag.Info="[WP-DBG-CTRL-BOX] Tier-3 OT Controller Soft Fault, Buffer Stall, ANSI 86, Hardware Failure &amp; Heal Injection">
+                                <StackPanel>
+                                    <TextBlock Text="TIER-3 OT CONTROLLER FAULT / HEAL INJECTION" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="WP_DBG_CTRL_COMBO"
+                                              ItemsSource="{Binding ControllerOptions}"
+                                              SelectedItem="{Binding SelectedController}"
+                                              DisplayMemberPath="DisplayLabel"
+                                              Margin="0,0,0,8"
+                                              debug:DebugTag.Info="[WP-DBG-CTRL-COMBO] Select Any Supervised Tier-3 OT Controller" />
+                                    <WrapPanel>
+                                        <Button x:Name="WP_DBG_CTRL_SOFT" Content="Inject Soft Fault (SYS-205/206)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectControllerActionCommand}" CommandParameter="SOFT_FAULT" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_CTRL_STALL" Content="Inject Buffer Stall (SYS-214)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectControllerActionCommand}" CommandParameter="BUFFER_STALL" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_CTRL_ANSI86" Content="Latch Transient ANSI 86 (IED)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectControllerActionCommand}" CommandParameter="ANSI86_TRANSIENT" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_CTRL_HW" Content="Inject Hardware Fault (SYS-410)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding InjectControllerActionCommand}" CommandParameter="HARDWARE_FAULT" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_CTRL_HEAL" Content="Restore Controller" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectControllerActionCommand}" CommandParameter="HEAL" Margin="0,0,6,6" />
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>

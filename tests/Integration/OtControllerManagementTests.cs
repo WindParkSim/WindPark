@@ -20,7 +20,8 @@ public sealed class OtControllerManagementTests
     private static (LoadedMapBundle Bundle, SimulationWorldState World, ISimulationEngine[] Engines) CreateHarness(
         string mapId = "nebraska-great-plains",
         double initialWindMps = 8.5,
-        Func<SimulationWorldState, SimulationWorldState>? worldMutator = null)
+        Func<SimulationWorldState, SimulationWorldState>? worldMutator = null,
+        bool loadCatalog = false)
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
@@ -33,7 +34,11 @@ public sealed class OtControllerManagementTests
         ISimulationEngine[] engines =
         [
             new WeatherSiteEngine(enableDynamicRainFronts: false),
-            new ChaosEngine(events: Array.Empty<EventDefinition>(), wrenches: Array.Empty<WrenchDefinition>(), map: bundle.Map),
+            new ChaosEngine(
+                events: loadCatalog ? bundle.Events.Values : Array.Empty<EventDefinition>(),
+                wrenches: loadCatalog ? bundle.Wrenches.Values : Array.Empty<WrenchDefinition>(),
+                map: bundle.Map,
+                bypassHoldPeriods: loadCatalog),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
             new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
             new PlantBessGridEngine(
@@ -390,5 +395,160 @@ public sealed class OtControllerManagementTests
             a.CommandType == CommandType.RUN_CONTROLLER_DIAGNOSTIC
             && a.TargetEntityId == ctrlId
             && a.ProgressState == ActuatorProgressState.REJECTED);
+    }
+
+    [Fact]
+    public async Task ControllerHardwareCardFailure_SurvivesRebootAndInspectTest_ClearedOnlyByService_AndNeverHitsLotoUnit()
+    {
+        var (_, world, engines) = CreateHarness(worldMutator: w =>
+        {
+            var turList = w.TurbineFleet.Turbines.ToList();
+            turList[0] = turList[0] with { LotoLocked = true, LockoutReasons = TurbineLockoutReason.Loto, OperationalState = TurbineOperationalState.LOTO_MAINTENANCE, BreakerClosed = false };
+            return w with { TurbineFleet = w.TurbineFleet with { Turbines = turList } };
+        }, loadCatalog: true);
+
+        string lotoTid = world.TurbineFleet.Turbines[0].TurbineId;
+        string targetTid = world.TurbineFleet.Turbines[1].TurbineId;
+        string drvtId = $"{targetTid}-IO-DRVT";
+        await using var orchestrator = new SimulationOrchestrator(41UL, 1, world, engines, enforceWallClockWatchdog: false);
+
+        // 1. Hardware card failure wrench MUST NOT inject onto LOTO-locked turbine.
+        var lotoStep = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_TRIGGER_WRENCH, lotoTid, issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["wrenchId"] = "controller-hardware-card-failure", ["immediate"] = "true" }));
+        await orchestrator.StepTickAsync();
+        Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[0].SafeControllerStates, $"{lotoTid}-IO-DRVT")?.HardwareFaultActive ?? false);
+        Assert.DoesNotContain(lotoStep.EmittedEvents, e => e.AlarmCode == "SYS-410");
+
+        // 2. Trigger on non-LOTO turbine -> SYS-410, HardwareFaultActive, child COMMS_LOSS cascade.
+        var sFail = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_TRIGGER_WRENCH, targetTid, issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["wrenchId"] = "controller-hardware-card-failure", ["immediate"] = "true" }));
+        Assert.Contains(sFail.EmittedEvents, e => e.AlarmCode == "SYS-410");
+        Assert.True(OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[1].SafeControllerStates, drvtId)!.HardwareFaultActive);
+        var snapFail = ScadaSnapshotProjector.Project(orchestrator.CurrentState, sFail.EmittedEvents, sFail.SupervisionRecords);
+        var drvtSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapFail).Where(s => s.ControllerModuleId == drvtId).ToList();
+        Assert.NotEmpty(drvtSensors);
+        Assert.All(drvtSensors, s => Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, s.HealthLevel));
+
+        // 3. Remote reboot completes with SYS-211 and hardware fault persists.
+        await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.REBOOT_OT_CONTROLLER, drvtId, payload: new() { ["controllerModuleId"] = drvtId }));
+        await orchestrator.StepTickAsync();
+        var sAfterRb = await orchestrator.StepTickAsync();
+        Assert.Contains(sAfterRb.EmittedEvents, e => e.AlarmCode == "SYS-211");
+        Assert.True(OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[1].SafeControllerStates, drvtId)!.HardwareFaultActive);
+
+        // 4. Inspect & Test work orders do NOT clear HardwareFaultActive; Service work order DOES.
+        await orchestrator.StepTickAsync();
+        var inspectComp = new EventEnvelope($"wo-insp-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+            "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Inspect done",
+            new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-inspect", ["targetControllerModuleId"] = drvtId });
+        var testComp = new EventEnvelope($"wo-test-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+            "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Test done",
+            new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-test", ["targetControllerModuleId"] = drvtId });
+        var turEng = new TurbineSubsystemsEngine();
+        var outNonClear = await turEng.ExecuteTickAsync(new EngineTickInput(
+            orchestrator.CurrentState.Tick, 1, orchestrator.CurrentState, Array.Empty<CommandEnvelope>(),
+            [inspectComp, testComp], new WindPark.Core.Rng.DeterministicRng(5UL, "tur-test", 1)), CancellationToken.None);
+        var afterNonClear = outNonClear.StatePatch!(orchestrator.CurrentState);
+        Assert.True(OtControllerPolicy.FindState(afterNonClear.TurbineFleet.Turbines[1].SafeControllerStates, drvtId)!.HardwareFaultActive);
+
+        var svcComp = new EventEnvelope($"wo-svc-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+            "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Service done",
+            new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-service", ["targetControllerModuleId"] = drvtId });
+        var outSvc = await turEng.ExecuteTickAsync(new EngineTickInput(
+            orchestrator.CurrentState.Tick, 1, afterNonClear,
+            Array.Empty<CommandEnvelope>(), [svcComp], new WindPark.Core.Rng.DeterministicRng(6UL, "tur-svc", 1)), CancellationToken.None);
+        var afterSvc = outSvc.StatePatch!(afterNonClear);
+        Assert.False(OtControllerPolicy.FindState(afterSvc.TurbineFleet.Turbines[1].SafeControllerStates, drvtId)!.HardwareFaultActive);
+    }
+
+    [Fact]
+    public async Task ControllerSoftFaultsBufferStallsAndTransientIedTrips_CloseLoopEndToEnd()
+    {
+        var (_, world, engines) = CreateHarness(loadCatalog: true);
+        string tid = world.TurbineFleet.Turbines[0].TurbineId;
+        await using var orchestrator = new SimulationOrchestrator(53UL, 1, world, engines, enforceWallClockWatchdog: false);
+
+        // 1. MET-001-RTU buffer stall (arrives in WeatherSite next tick) -> cleared by FORCE_POLL_RTU.
+        await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_TRIGGER_WRENCH, "MET-001", issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["wrenchId"] = "met-rtu-telemetry-buffer-stall", ["immediate"] = "true" }));
+        var sMet = await orchestrator.StepTickAsync();
+        Assert.Contains(sMet.EmittedEvents, e => e.AlarmCode == "SYS-214");
+        Assert.True(OtControllerPolicy.FindState(orchestrator.CurrentState.WeatherSite.SafeControllerStates, "MET-001-RTU")!.BufferStalled);
+        await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.FORCE_POLL_RTU, "MET-001-RTU", payload: new() { ["controllerModuleId"] = "MET-001-RTU" }));
+        Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.WeatherSite.SafeControllerStates, "MET-001-RTU")!.BufferStalled);
+
+        // 2. Nacelle I/O comms loss -> child sensors blind, cleared by reboot.
+        var sIo = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_TRIGGER_WRENCH, tid, issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["wrenchId"] = "nacelle-io-module-comms-loss", ["immediate"] = "true" }));
+        Assert.Contains(sIo.EmittedEvents, e => e.AlarmCode == "SYS-205");
+        Assert.True(OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[0].SafeControllerStates, $"{tid}-IO-NENV")!.SoftFaultActive);
+        await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.REBOOT_OT_CONTROLLER, $"{tid}-IO-NENV", payload: new() { ["controllerModuleId"] = $"{tid}-IO-NENV" }));
+        await orchestrator.StepTickAsync();
+        await orchestrator.StepTickAsync();
+        Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[0].SafeControllerStates, $"{tid}-IO-NENV")!.SoftFaultActive);
+
+        // 3. Substation RTU polling timeout & BESS BMS PLC heartbeat jitter & feeder spurious trip & 24V DC brownout.
+        var sSub = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_TRIGGER_WRENCH, "SUB-001", issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["wrenchId"] = "substation-rtu-polling-timeout", ["immediate"] = "true" }));
+        Assert.Contains(sSub.EmittedEvents, e => e.AlarmCode == "SYS-207");
+        Assert.True(OtControllerPolicy.FindState(orchestrator.CurrentState.PlantBessGrid.SafeControllerStates, "SUB-001-RTU-AUX")!.BufferStalled);
+
+        var sBrown = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_TRIGGER_EVENT, "SUB-001", issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["eventId"] = "ot-controller-dc-bus-brownout", ["immediate"] = "true" }));
+        Assert.Contains(sBrown.EmittedEvents, e => e.AlarmCode == "SYS-310");
+
+        var trippedIed = orchestrator.CurrentState.PlantBessGrid.SafeControllerStates.FirstOrDefault(s => s.Ansi86LockoutLatched);
+        Assert.NotNull(trippedIed);
+        Assert.False(trippedIed!.Ansi86PermanentFault);
+        await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.RESET_IED_86_LOCKOUT, trippedIed.ControllerModuleId,
+                payload: new() { ["controllerModuleId"] = trippedIed.ControllerModuleId }));
+        Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.PlantBessGrid.SafeControllerStates, trippedIed.ControllerModuleId)!.Ansi86LockoutLatched);
+    }
+
+    [Fact]
+    public async Task DebugSetControllerState_AuditCommsLossCascade_AndChaosFirewallRemainGreen()
+    {
+        var (_, world, engines) = CreateHarness();
+        string tid = world.TurbineFleet.Turbines[0].TurbineId;
+        await using var orchestrator = new SimulationOrchestrator(61UL, 1, world, engines, enforceWallClockWatchdog: false);
+
+        // Inject soft fault on Weather, hardware fault on Turbine, and transient ANSI 86 on Plant IED via DEBUG_SET_CONTROLLER_STATE.
+        var step = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WEATHER_SITE, CommandType.DEBUG_SET_CONTROLLER_STATE, "MET-001-RTU", issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["controllerModuleId"] = "MET-001-RTU", ["action"] = "SOFT_FAULT" }),
+            MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.DEBUG_SET_CONTROLLER_STATE, $"{tid}-IO-DRVT", issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["controllerModuleId"] = $"{tid}-IO-DRVT", ["action"] = "HARDWARE_FAULT" }),
+            MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.DEBUG_SET_CONTROLLER_STATE, "FDR-001-IED", issuer: CommandIssuer.DEBUG_TOOLS,
+                payload: new() { ["controllerModuleId"] = "FDR-001-IED", ["action"] = "ANSI86_TRANSIENT" }));
+
+        var snap = ScadaSnapshotProjector.Project(orchestrator.CurrentState, step.EmittedEvents, step.SupervisionRecords);
+        Assert.Equal(SupervisionHealthState.COMMS_LOSS, snap.SystemHealth.First(r => r.ModuleId == "MET-001-RTU").HealthState);
+        Assert.Equal(SupervisionHealthState.WATCHDOG_FAULT, snap.SystemHealth.First(r => r.ModuleId == $"{tid}-drivetrain-gearbox").HealthState);
+        Assert.True(OtControllerPolicy.FindState(snap.PlantBessGrid.SafeControllerStates, "FDR-001-IED")!.Ansi86LockoutLatched);
+
+        // OT/SCADA audit: 100% of child sensors on faulted controllers cascade to COMMS_LOSS.
+        var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snap);
+        Assert.All(allSensors.Where(s => s.ControllerModuleId == "MET-001-RTU"), s => Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, s.HealthLevel));
+        Assert.All(allSensors.Where(s => s.ControllerModuleId == $"{tid}-IO-DRVT"), s => Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, s.HealthLevel));
+
+        // Non-sensor SYS-* alarms are never silenciable via OEM sensor alerts.
+        Assert.All(step.EmittedEvents.Where(e => e.AlarmCode?.StartsWith("SYS-", StringComparison.Ordinal) == true),
+            e => Assert.Equal(EventVisibility.PLAYER_SCADA, e.Visibility));
+
+        // Chaos Visibility Firewall remains spotless.
+        string json = System.Text.Json.JsonSerializer.Serialize(snap);
+        Assert.DoesNotContain("chaosInternal", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("trueRootCause", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("wrenchHistory", json, StringComparison.OrdinalIgnoreCase);
     }
 }

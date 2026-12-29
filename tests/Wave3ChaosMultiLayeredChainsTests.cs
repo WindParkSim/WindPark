@@ -32,14 +32,14 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
 
-        Assert.Equal(41, bundle.Events.Count);
-        Assert.Equal(34, bundle.Wrenches.Count);
+        Assert.Equal(42, bundle.Events.Count);
+        Assert.Equal(36, bundle.Wrenches.Count);
 
         int activeEvents = bundle.Events.Values.Count(static e => !string.Equals(e.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase));
         int activeWrenches = bundle.Wrenches.Values.Count(static w => !string.Equals(w.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase));
 
-        Assert.Equal(41, activeEvents);
-        Assert.Equal(34, activeWrenches);
+        Assert.Equal(42, activeEvents);
+        Assert.Equal(36, activeWrenches);
         Assert.DoesNotContain(bundle.Wrenches.Values, static w => string.Equals(w.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase));
     }
 

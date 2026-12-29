@@ -389,10 +389,17 @@ public sealed partial class TurbineSubsystemsEngine
                     $"{scope}:REBOOT_PLC",
                     ActuatorProgressState.COMPLETED,
                     $"{turbine.TurbineId}: Local PLC reboot complete."));
+                var convCtrlId = $"{turbine.TurbineId}-PLC-CONV";
+                var updatedControllers = turbine.SafeControllerStates
+                    .Select(c => string.Equals(c.ControllerModuleId, convCtrlId, StringComparison.OrdinalIgnoreCase) && c.SoftFaultActive
+                        ? c with { SoftFaultActive = false, RebootTicksRemaining = 0, RebootInducedSafeStop = false }
+                        : c)
+                    .ToList();
                 return turbine with
                 {
                     LockoutReasons = TurbineLockoutPolicy.ClearPlcRebootResettableTrips(turbine.LockoutReasons),
                     PlcHeartbeatOk = true,
+                    ControllerStates = updatedControllers.Count > 0 ? updatedControllers : turbine.ControllerStates,
                     TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
                     TransitionTicksRemaining = 1,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,

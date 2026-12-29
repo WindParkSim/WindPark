@@ -1427,6 +1427,69 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             }
         }
 
+        // Apply Tier-3 controller Chaos wrenches & from-scratch brownout fallback owned by WEATHER_SITE (BL-153 Wave 3).
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.Tick == input.Tick - 1
+            && e.Metadata is not null
+            && e.EventType is "INTERNAL_WRENCH_EFFECT" or "INTERNAL_EVENT_EFFECT"))
+        {
+            if (ev.EventType == "INTERNAL_WRENCH_EFFECT"
+                && ev.Metadata!.TryGetValue("wrenchId", out var wxWid)
+                && string.Equals(wxWid, "met-rtu-telemetry-buffer-stall", StringComparison.OrdinalIgnoreCase))
+            {
+                int metIdx = FindWxCtrlIndex("MET-001-RTU");
+                if (metIdx >= 0)
+                {
+                    var mSt = nextControllerStates[metIdx];
+                    nextControllerStates[metIdx] = (mSt with { BufferStalled = true, BufferedFrameCount = 16, PollSuccessPct = 38.0 })
+                        .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "POLL-STALL", "RTU_POLL", "Met Mast RTU telemetry buffer stalled; frames queued."));
+                }
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wx-met-stall-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "OT_CONTROLLER_BUFFER_STALL",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "SYS-214",
+                    Summary: "MET-001-RTU: Met Mast RTU telemetry buffer stalled. Force poll or reboot controller to clear.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "MET-001-RTU",
+                        ["sensorSource"] = "OT Controller Supervisor (MET-001-RTU)"
+                    }));
+            }
+            else if (ev.EventType == "INTERNAL_EVENT_EFFECT"
+                && ev.Metadata!.TryGetValue("eventId", out var wxEid)
+                && string.Equals(wxEid, "ot-controller-dc-bus-brownout", StringComparison.OrdinalIgnoreCase)
+                && input.ReadOnlyWorld.PlantBessGrid.SubstationTier < 1)
+            {
+                int metIdx = FindWxCtrlIndex("MET-001-RTU");
+                if (metIdx >= 0)
+                {
+                    var mSt = nextControllerStates[metIdx];
+                    nextControllerStates[metIdx] = (mSt with { BufferStalled = true, BufferedFrameCount = 20, PollSuccessPct = 32.0 })
+                        .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "DC-SAG", "FAULT", "24V DC control cabinet brownout stalled Met Mast RTU buffer."));
+                }
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wx-dc-brownout-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "OT_CONTROLLER_DC_BUS_BROWNOUT",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "SYS-310",
+                    Summary: "MET-001-RTU: OT control cabinet 24V DC brownout stalled Met Mast RTU telemetry buffer.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "MET-001-RTU",
+                        ["sensorSource"] = "OT Controller Supervisor (MET-001-RTU)"
+                    }));
+            }
+        }
+
         // Handle Tier-3 controller commands owned by WEATHER_SITE (BL-153).
         foreach (var cmd in input.Commands)
         {
@@ -1592,6 +1655,90 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                             : $"{st.ControllerModuleId}: Admin OT segment restored online.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = $"OT-IDS Gateway ({st.ControllerModuleId})" }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, isolated ? $"{st.ControllerModuleId}: Segment isolated." : $"{st.ControllerModuleId}: Segment restored."));
+                    break;
+
+                case CommandType.DEBUG_SET_CONTROLLER_STATE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
+                    {
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Debug command requires DEBUG_TOOLS issuer."));
+                        break;
+                    }
+                    string dbgAction = cmd.Payload.TryGetValue("action", out var rawDbgAct) ? rawDbgAct.Trim().ToUpperInvariant() : string.Empty;
+                    switch (dbgAction)
+                    {
+                        case "SOFT_FAULT":
+                            nextControllerStates[ci] = (st with { SoftFaultActive = true })
+                                .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "DBG-SOFT", "FAULT", $"[DEBUG] Soft fault injected on {st.ControllerModuleId}."));
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"wx-otc-soft-{st.ControllerModuleId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WEATHER_SITE,
+                                TargetEntityId: def.HostEntityId,
+                                EventType: "OT_CONTROLLER_COMMS_LOSS",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "SYS-205",
+                                Summary: $"{st.ControllerModuleId}: Controller communications fault active (child telemetry blind).",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = st.ControllerModuleId,
+                                    ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                                }));
+                            break;
+                        case "HARDWARE_FAULT":
+                            nextControllerStates[ci] = (st with { HardwareFaultActive = true })
+                                .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "DBG-HW", "FAULT", $"[DEBUG] Hardware fault injected on {st.ControllerModuleId}."));
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"wx-otc-hw-{st.ControllerModuleId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WEATHER_SITE,
+                                TargetEntityId: def.HostEntityId,
+                                EventType: "OT_CONTROLLER_HARDWARE_FAULT",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "SYS-410",
+                                Summary: $"{st.ControllerModuleId}: Hardware card failure detected. Field service required.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = st.ControllerModuleId,
+                                    ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                                }));
+                            break;
+                        case "BUFFER_STALL":
+                            nextControllerStates[ci] = (st with { BufferStalled = true, BufferedFrameCount = 16, PollSuccessPct = 38.0 })
+                                .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "DBG-STALL", "RTU_POLL", $"[DEBUG] Telemetry buffer stall injected on {st.ControllerModuleId}."));
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"wx-otc-stall-{st.ControllerModuleId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WEATHER_SITE,
+                                TargetEntityId: def.HostEntityId,
+                                EventType: "OT_CONTROLLER_BUFFER_STALL",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "SYS-214",
+                                Summary: $"{st.ControllerModuleId}: Telemetry polling buffer stalled.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = st.ControllerModuleId,
+                                    ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                                }));
+                            break;
+                        case "HEAL":
+                            nextControllerStates[ci] = (st with
+                            {
+                                SoftFaultActive = false,
+                                HardwareFaultActive = false,
+                                BufferStalled = false,
+                                BufferedFrameCount = 0,
+                                PollSuccessPct = 100.0,
+                                RebootTicksRemaining = 0,
+                                RebootInducedSafeStop = false,
+                                PidsZoneBypassed = false,
+                                PacsAccessLockdown = false,
+                                OtIdsSegmentIsolated = false
+                            }).WithAppendedEvent(new OtControllerEventRecord(input.Tick, "DBG-HEAL", "RECOVERY", $"[DEBUG] Controller restored to nominal state on {st.ControllerModuleId}."));
+                            break;
+                    }
                     break;
             }
         }

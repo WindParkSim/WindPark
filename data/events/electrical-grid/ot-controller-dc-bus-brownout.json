@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "ot-controller-dc-bus-brownout",
+  "displayName": "OT Control Cabinet 24V DC Bus Brownout",
+  "description": "A brief voltage sag on the substation OT control cabinet 24V DC supply rail stalls SUB-001-RTU-AUX telemetry polling and triggers a transient ANSI 27 undervoltage lockout trip on the first live collector feeder protective relay (FDR--IED). Operators must recover the stalled RTU buffer, reset the latched ANSI 86 relay lockout in OtControllerDetailWindow, and reclose the feeder breaker.",
+  "category": "ELECTRICAL_GRID",
+  "structure": "ONE_SHOT",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 3.5,
+  "zoneScope": "substation-main",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 35,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "OT_DC_BUS_BROWNOUT",
+      "baseDailyProbability": 0.012,
+      "mapModifierKey": "legacyAgingWearRisk",
+      "conditionSummary": "Brief 24V DC control-cabinet power supply sag stalls the substation auxiliary RTU and triggers a transient undervoltage protective relay trip."
+    }
+  ],
+  "mapWeightOverrides": {},
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'ot-controller-dc-bus-brownout': OT Control Cabinet 24V DC Bus Brownout."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "SUB-001",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "OT CONTROL CABINET 24V DC BUS BROWNOUT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "SUB-001-RTU-AUX reports DEGRADED; affected FDR--IED logs ANSI-27 in its persistent SOE trip log and flags as abnormal.",
+    "SYS-310 (WARNING, non-silenciable) indicating an OT control cabinet 24V DC brownout.",
+    "Control house 24V DC DIN-rail power supply logged a brief brownout dip; auxiliary RTU queue backed up and feeder relay latched undervoltage protection."
+  ],
+  "inspectionClueTemplates": [
+    "Control house 24V DC DIN-rail power supply logged a brief brownout dip; auxiliary RTU queue backed up and feeder relay latched undervoltage protection."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "SUB-001",
+      "FDR-001"
+    ],
+    "tier3Controllers": [
+      "SUB-001-RTU-AUX",
+      "FDR-001-IED"
+    ],
+    "tier4Sensors": [
+      "SUB-001-DC-BUS-125V",
+      "FDR-001-FAULT"
+    ],
+    "nonSensorOperationalSignals": [
+      "SYS-310 OT Control Cabinet 24V DC Brownout"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-153"
+  ]
+}
