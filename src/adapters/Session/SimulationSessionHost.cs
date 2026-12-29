@@ -73,6 +73,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private IDisposable? _perfGaugeRegistration;
     private volatile int _speedMultiplier = 1;
     private volatile bool _isPaused;
+    private long _pauseEpoch;
     private int _disposed;
     private ScadaSnapshot _currentSnapshot;
 
@@ -1367,6 +1368,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         if (_speedMultiplier == 0)
         {
             _isPaused = true;
+            if (!prevPaused)
+            {
+                Interlocked.Increment(ref _pauseEpoch);
+            }
         }
         else if (_isPaused)
         {
@@ -1385,6 +1390,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     {
         bool changed = _isPaused != paused;
         _isPaused = paused;
+        if (paused && changed)
+        {
+            Interlocked.Increment(ref _pauseEpoch);
+        }
         _actionButtons.SetPaused(paused);
         if (changed)
         {
@@ -1422,11 +1431,20 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _backgroundLoopTask = Task.Run(() => RunLoopAsync(_loopCts.Token));
     }
 
-    public async Task<ScadaSnapshot> StepOnceAsync(CancellationToken cancellationToken = default)
+    public async Task<ScadaSnapshot> StepOnceAsync(CancellationToken cancellationToken = default) =>
+        (await StepOnceCoreAsync(requireRunEpoch: null, cancellationToken).ConfigureAwait(false))!;
+
+    private async Task<ScadaSnapshot?> StepOnceCoreAsync(long? requireRunEpoch, CancellationToken cancellationToken)
     {
         await _stepLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (requireRunEpoch.HasValue
+                && (_isPaused || _speedMultiplier <= 0 || Volatile.Read(ref _pauseEpoch) != requireRunEpoch.Value))
+            {
+                return null;
+            }
+
             var report = await _orchestrator.StepTickAsync(cancellationToken).ConfigureAwait(false);
             _financialLedger.RecordTick(
                 report.WorldState.WeatherSite.DayNumber,
@@ -1987,7 +2005,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
     private async Task RunLoopAsync(CancellationToken cancellationToken)
     {
-        var elapsed = Stopwatch.StartNew();
+        var tickIntervalWatch = new Stopwatch();
+        bool waitingForNextTick = false;
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -1996,34 +2015,48 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 int speed = _speedMultiplier;
                 if (_isPaused || speed <= 0)
                 {
+                    if (tickIntervalWatch.IsRunning)
+                    {
+                        tickIntervalWatch.Stop();
+                    }
                     // Event-driven wait: zero ThreadPool/TimerQueue wakeups while paused,
                     // waking instantaneously when SetPaused(false) or SetSpeedMultiplier(>0) signals.
                     await _pacingSignal.WaitAsync(cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
-                await StepOnceAsync(cancellationToken).ConfigureAwait(false);
-                elapsed.Restart();
-
-                // Sleep for the exact remaining tick delay on the wakeable pacing semaphore
-                // so idle ticks generate zero 50 ms polling wakeups while speed/pause changes wake immediately.
-                while (!cancellationToken.IsCancellationRequested)
+                if (waitingForNextTick)
                 {
-                    int currentSpeed = _speedMultiplier;
-                    if (_isPaused || currentSpeed <= 0)
+                    if (!tickIntervalWatch.IsRunning)
                     {
-                        break;
+                        tickIntervalWatch.Start();
                     }
 
-                    int targetDelayMs = GetTickIntervalMs(currentSpeed);
-                    long remainingMs = targetDelayMs - elapsed.ElapsedMilliseconds;
-                    if (remainingMs <= 0)
+                    int targetDelayMs = GetTickIntervalMs(speed);
+                    long remainingMs = targetDelayMs - tickIntervalWatch.ElapsedMilliseconds;
+                    if (remainingMs > 0)
                     {
-                        break;
+                        int waitMs = (int)Math.Min(int.MaxValue, remainingMs);
+                        await _pacingSignal.WaitAsync(waitMs, cancellationToken).ConfigureAwait(false);
+                        continue;
                     }
+                }
 
-                    int waitMs = (int)Math.Min(int.MaxValue, remainingMs);
-                    await _pacingSignal.WaitAsync(waitMs, cancellationToken).ConfigureAwait(false);
+                long runEpoch = Volatile.Read(ref _pauseEpoch);
+                var stepped = await StepOnceCoreAsync(runEpoch, cancellationToken).ConfigureAwait(false);
+                if (stepped is null)
+                {
+                    continue;
+                }
+
+                waitingForNextTick = true;
+                if (_isPaused || _speedMultiplier <= 0)
+                {
+                    tickIntervalWatch.Reset();
+                }
+                else
+                {
+                    tickIntervalWatch.Restart();
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

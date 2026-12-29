@@ -341,4 +341,82 @@ public sealed class SessionLoopAndFastForwardTests
             Assert.Contains(snap.ActiveAlarms, a => a.AlarmCode == "FIRE-902" && a.TargetEntityId == "TUR-001");
         }
     }
+
+    [Fact]
+    public async Task RunLoopAsync_RepeatedPauseAndResumeAt1x_PreservesRemainingIntervalWithoutSkippingTicks()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 8.0);
+
+        await using var orch = CreateFiveEngineOrchestrator(bundle, world);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        session.SetSpeedMultiplier(1);
+        session.Start();
+
+        var sw = Stopwatch.StartNew();
+        while (session.CurrentSnapshot.Tick < 1 && sw.ElapsedMilliseconds < 4000)
+        {
+            await Task.Delay(15);
+        }
+
+        long tickAfterInitial = session.CurrentSnapshot.Tick;
+        Assert.Equal(1, tickAfterInitial);
+
+        for (int i = 0; i < 5; i++)
+        {
+            session.SetPaused(true);
+            await Task.Delay(30);
+            session.SetPaused(false);
+            await Task.Delay(40);
+        }
+
+        session.SetSpeedMultiplier(0);
+        await Task.Delay(30);
+        session.SetSpeedMultiplier(1);
+        await Task.Delay(40);
+
+        Assert.Equal(tickAfterInitial, session.CurrentSnapshot.Tick);
+
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task RunLoopAsync_SpeedUpAfterPause_StepsPromptlyWithoutStalling()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 8.0);
+
+        await using var orch = CreateFiveEngineOrchestrator(bundle, world);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        session.SetSpeedMultiplier(1);
+        session.Start();
+
+        var sw = Stopwatch.StartNew();
+        while (session.CurrentSnapshot.Tick < 1 && sw.ElapsedMilliseconds < 4000)
+        {
+            await Task.Delay(15);
+        }
+        Assert.True(session.CurrentSnapshot.Tick >= 1);
+
+        session.SetPaused(true);
+        await Task.Delay(150);
+        session.SetSpeedMultiplier(100);
+
+        sw.Restart();
+        while (session.CurrentSnapshot.Tick < 3 && sw.ElapsedMilliseconds < 4000)
+        {
+            await Task.Delay(15);
+        }
+        Assert.True(session.CurrentSnapshot.Tick >= 3, $"Expected RunLoopAsync to advance >= 3 ticks after 100X resume, got {session.CurrentSnapshot.Tick}.");
+
+        session.SetPaused(true);
+        await Task.Delay(150);
+        long tickWhilePaused = session.CurrentSnapshot.Tick;
+        await Task.Delay(250);
+        Assert.Equal(tickWhilePaused, session.CurrentSnapshot.Tick);
+
+        await session.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+    }
 }
