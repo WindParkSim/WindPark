@@ -412,23 +412,39 @@ public sealed class FleetAutomationViewModel : ObservableBase
     private ActionButtonLifecycleState ResolveGroupStateful(string tag, string mutexKey, bool isSelectedOnSnapshot) =>
         _session.ResolveStateful(tag, null, isSelectedOnSnapshot && !IsMutexPending(mutexKey));
 
+    private ActionButtonLifecycleState ResolveActivePowerStateful(
+        string tag,
+        string mutexKey,
+        FleetAutomationProgramId ownerProgram,
+        bool isTargetOnSnapshot)
+    {
+        bool rampActiveHere = _anyRemotePowerRamping && _activeProgram == ownerProgram;
+        if (rampActiveHere && isTargetOnSnapshot)
+        {
+            return _session.IsPaused
+                ? ActionButtonLifecycleState.QUEUED_PAUSED
+                : ActionButtonLifecycleState.EXECUTING;
+        }
+        return _session.ResolveStateful(tag, null, !rampActiveHere && isTargetOnSnapshot && !IsMutexPending(mutexKey));
+    }
+
     // Canonical Rev 7 ACTION_BTN lifecycle states (t = 0 ms tracker + engine-verified completion)
     public ActionButtonLifecycleState WindEnableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_EN", "PLANT:FLEET_AUTO:WIND_EN", _windEnabled);
     public ActionButtonLifecycleState WindDisableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_DIS", "PLANT:FLEET_AUTO:WIND_EN", !_windEnabled);
     public ActionButtonLifecycleState WindSetActionState => _session.ResolveOneShot("ACTION_BTN:FLEET:AUTO_WIND_SET", null);
-    public ActionButtonLifecycleState WindHwrtRideState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT", "PLANT:FLEET_AUTO:WIND_HWRT", _windHwrtAction == FleetWindHwrtAction.RIDE_THROUGH);
+    public ActionButtonLifecycleState WindHwrtRideState => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT", "PLANT:FLEET_AUTO:WIND_HWRT", FleetAutomationProgramId.WIND, _windHwrtAction == FleetWindHwrtAction.RIDE_THROUGH);
     public ActionButtonLifecycleState WindHwrtParkState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT_PARK", "PLANT:FLEET_AUTO:WIND_HWRT", _windHwrtAction == FleetWindHwrtAction.PARK);
-    public ActionButtonLifecycleState WindStd70State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_STD70", "PLANT:FLEET_AUTO:WIND_STD", _windStdAction == FleetWindStdAction.DERATE_70);
-    public ActionButtonLifecycleState WindStd50State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_STD50", "PLANT:FLEET_AUTO:WIND_STD", _windStdAction == FleetWindStdAction.DERATE_50);
+    public ActionButtonLifecycleState WindStd70State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_WIND_STD70", "PLANT:FLEET_AUTO:WIND_STD", FleetAutomationProgramId.WIND, _windStdAction == FleetWindStdAction.DERATE_70);
+    public ActionButtonLifecycleState WindStd50State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_WIND_STD50", "PLANT:FLEET_AUTO:WIND_STD", FleetAutomationProgramId.WIND, _windStdAction == FleetWindStdAction.DERATE_50);
     public ActionButtonLifecycleState WindStdParkState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_STD_PARK", "PLANT:FLEET_AUTO:WIND_STD", _windStdAction == FleetWindStdAction.PARK);
 
     public ActionButtonLifecycleState ScheduleEnableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_EN", "PLANT:FLEET_AUTO:SCHED_EN", _scheduleEnabled);
     public ActionButtonLifecycleState ScheduleDisableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_DIS", "PLANT:FLEET_AUTO:SCHED_EN", !_scheduleEnabled);
     public ActionButtonLifecycleState ScheduleLowNoiseState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_LOW", "PLANT:FLEET_AUTO:SCHED_AC", _scheduleAcoustic == FleetAcousticMode.LOW_NOISE);
     public ActionButtonLifecycleState ScheduleStandardState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_STD", "PLANT:FLEET_AUTO:SCHED_AC", _scheduleAcoustic == FleetAcousticMode.STANDARD);
-    public ActionButtonLifecycleState SchedulePwr100State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_100", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 100);
-    public ActionButtonLifecycleState SchedulePwr85State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_85", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 85);
-    public ActionButtonLifecycleState SchedulePwr70State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_70", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 70);
+    public ActionButtonLifecycleState SchedulePwr100State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_100", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 100);
+    public ActionButtonLifecycleState SchedulePwr85State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_85", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 85);
+    public ActionButtonLifecycleState SchedulePwr70State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_70", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 70);
     public ActionButtonLifecycleState SchedulePwr0State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_PARK", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 0);
     public ActionButtonLifecycleState ScheduleBatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON", "PLANT:FLEET_AUTO:SCHED_BAT", _scheduleBatSmart);
     public ActionButtonLifecycleState ScheduleBatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF", "PLANT:FLEET_AUTO:SCHED_BAT", !_scheduleBatSmart);
@@ -459,11 +475,11 @@ public sealed class FleetAutomationViewModel : ObservableBase
         }
     }
 
-    public ActionButtonLifecycleState DefaultPwr50State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_50", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 50);
-    public ActionButtonLifecycleState DefaultPwr70State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_70", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 70);
-    public ActionButtonLifecycleState DefaultPwr85State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_85", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 85);
-    public ActionButtonLifecycleState DefaultPwr100State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_100", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 100);
-    public ActionButtonLifecycleState DefaultPwr105State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_105", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 105);
+    public ActionButtonLifecycleState DefaultPwr50State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_DEF_50", "PLANT:FLEET_AUTO:DEF_PWR", FleetAutomationProgramId.DEFAULT, _defaultPowerPct == 50);
+    public ActionButtonLifecycleState DefaultPwr70State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_DEF_70", "PLANT:FLEET_AUTO:DEF_PWR", FleetAutomationProgramId.DEFAULT, _defaultPowerPct == 70);
+    public ActionButtonLifecycleState DefaultPwr85State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_DEF_85", "PLANT:FLEET_AUTO:DEF_PWR", FleetAutomationProgramId.DEFAULT, _defaultPowerPct == 85);
+    public ActionButtonLifecycleState DefaultPwr100State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_DEF_100", "PLANT:FLEET_AUTO:DEF_PWR", FleetAutomationProgramId.DEFAULT, _defaultPowerPct == 100);
+    public ActionButtonLifecycleState DefaultPwr105State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_DEF_105", "PLANT:FLEET_AUTO:DEF_PWR", FleetAutomationProgramId.DEFAULT, _defaultPowerPct == 105);
     public ActionButtonLifecycleState DefaultHwrtStdState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_STD", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.STANDARD_CUTOUT);
     public ActionButtonLifecycleState DefaultHwrtOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_ON", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH);
     public ActionButtonLifecycleState DefaultAcStdState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_STD", "PLANT:FLEET_AUTO:DEF_AC", _defaultAcoustic == FleetAcousticMode.STANDARD);

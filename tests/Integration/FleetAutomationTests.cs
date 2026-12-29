@@ -144,9 +144,22 @@ public sealed class FleetAutomationTests
     {
         var (world, bundle, engine) = LoadMapSetup("texas-high-plains", windMps: 22.5, minuteOfDay: 12 * 60);
 
+        // Tick 1: starts physical 15%/tick slew (100% -> 85% targeting 70%) on standard units.
         (world, _) = await StepAsync(engine, world, tick: 1, stepMinutes: 1, windMps: 22.5, minuteOfDay: 12 * 60);
         Assert.Equal(FleetAutomationProgramId.WIND, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
 
+        foreach (var t in world.TurbineFleet.Turbines)
+        {
+            var caps = bundle.TurbineModels[t.ModelId].EffectiveCapabilities.WithInstalledRetrofits(t.InstalledRetrofits);
+            if (!caps.HighWindRideThroughSupported)
+            {
+                Assert.Equal(85.0, t.DerateCapPct);
+                Assert.Equal(70.0, t.TargetDerateCapPct);
+            }
+        }
+
+        // Tick 2: finishes physical slew to 70% (and 2-tick pitch profile actuation).
+        (world, _) = await StepAsync(engine, world, tick: 2, stepMinutes: 1, windMps: 22.5, minuteOfDay: 12 * 60);
         foreach (var t in world.TurbineFleet.Turbines)
         {
             var caps = bundle.TurbineModels[t.ModelId].EffectiveCapabilities.WithInstalledRetrofits(t.InstalledRetrofits);
@@ -159,6 +172,7 @@ public sealed class FleetAutomationTests
             {
                 Assert.Equal(HighWindOperationMode.STANDARD_CUTOUT, t.HighWindOperationMode);
                 Assert.Equal(70.0, t.DerateCapPct);
+                Assert.Null(t.TargetDerateCapPct);
             }
         }
     }
@@ -403,7 +417,7 @@ public sealed class FleetAutomationTests
         Assert.True(auto.BumplessSuppressScheduleUntilClear);
         Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.ParkedByOperator));
 
-        // Pre-stage Default power = 70% while steady-state PARKED -> updates DerateCapPct WITHOUT spinning up or re-entering hold!
+        // Pre-stage Default power = 70% while steady-state PARKED -> ramps DerateCapPct (100 -> 85 -> 70) WITHOUT spinning up or re-entering hold!
         var prestageCmd = new CommandEnvelope(
             "cmd-prestage-70", 3, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
@@ -415,31 +429,113 @@ public sealed class FleetAutomationTests
         Assert.All(world.TurbineFleet.Turbines, t =>
         {
             Assert.True(t.ParkedByOperator);
+            Assert.Equal(85.0, t.DerateCapPct);
+            Assert.Equal(70.0, t.TargetDerateCapPct);
+        });
+        (world, _) = await StepAsync(engine, world, tick: 5, stepMinutes: 1, windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.True(t.ParkedByOperator);
             Assert.Equal(70.0, t.DerateCapPct);
+            Assert.Null(t.TargetDerateCapPct);
         });
 
         // Exiting the Schedule window at 06:00 clears suppression (still parked until operator says Spin-Up / Run)
-        (world, _) = await StepAsync(engine, world, tick: 5, stepMinutes: 1, windMps: 10.0, minuteOfDay: 6 * 60);
+        (world, _) = await StepAsync(engine, world, tick: 6, stepMinutes: 1, windMps: 10.0, minuteOfDay: 6 * 60);
         Assert.False(world.TurbineFleet.SafeFleetAutomation.BumplessSuppressScheduleUntilClear);
         Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
         Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.ParkedByOperator));
 
         // Even when next Schedule window enters at 22:00, manually PARKED posture never auto-spins up!
-        (world, _) = await StepAsync(engine, world, tick: 6, stepMinutes: 1, windMps: 10.0, minuteOfDay: 22 * 60);
+        (world, _) = await StepAsync(engine, world, tick: 7, stepMinutes: 1, windMps: 10.0, minuteOfDay: 22 * 60);
         Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
         Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.ParkedByOperator));
 
         // Explicit Spin-Up / Run restores RUN posture and allows turbines to start
         var runCmd = new CommandEnvelope(
-            "cmd-run", 6, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            "cmd-run", 7, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
             new Dictionary<string, string> { ["program"] = "DEFAULT", ["runPosture"] = "RUN" });
-        (world, _) = await StepAsync(engine, world, tick: 7, commands: [runCmd], windMps: 10.0, minuteOfDay: 12 * 60);
+        (world, _) = await StepAsync(engine, world, tick: 8, commands: [runCmd], windMps: 10.0, minuteOfDay: 12 * 60);
         Assert.Equal(FleetDefaultRunPosture.RUN, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.RunPosture);
         Assert.All(world.TurbineFleet.Turbines, t =>
         {
             Assert.False(t.ParkedByOperator);
             Assert.Equal(70.0, t.DerateCapPct);
+        });
+    }
+
+    [Fact]
+    public async Task FleetPowerAndPitchChanges_RampOverMultiplePhysicalTicks_MatchingUnitControls()
+    {
+        var (world, bundle, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 12 * 60);
+        double ExpectedTarget(TurbineUnitState u) =>
+            Math.Max(50.0, bundle.TurbineModels[u.ModelId].EffectiveCapabilities.WithInstalledRetrofits(u.InstalledRetrofits).FlexibleRatingMinPct);
+
+        // 100% -> 50% power limit (capability-clamped per unit) slews 15%/tick (85 -> 70 -> 55 -> 50)
+        var pwr50 = new CommandEnvelope(
+            "cmd-def-50", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["powerLimitPct"] = "50" });
+
+        (world, _) = await StepAsync(engine, world, tick: 1, commands: [pwr50], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.Equal(85.0, t.DerateCapPct);
+            Assert.Equal(ExpectedTarget(t), t.TargetDerateCapPct);
+        });
+
+        (world, _) = await StepAsync(engine, world, tick: 2, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            double target = ExpectedTarget(t);
+            Assert.Equal(70.0, t.DerateCapPct);
+            if (target >= 70.0) Assert.Null(t.TargetDerateCapPct);
+            else Assert.Equal(target, t.TargetDerateCapPct);
+        });
+
+        (world, _) = await StepAsync(engine, world, tick: 3, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            double target = ExpectedTarget(t);
+            if (target >= 70.0)
+            {
+                Assert.Equal(target, t.DerateCapPct);
+                Assert.Null(t.TargetDerateCapPct);
+            }
+            else
+            {
+                Assert.Equal(55.0, t.DerateCapPct);
+                Assert.Equal(target, t.TargetDerateCapPct);
+            }
+        });
+
+        (world, _) = await StepAsync(engine, world, tick: 4, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.Equal(ExpectedTarget(t), t.DerateCapPct);
+            Assert.Null(t.TargetDerateCapPct);
+        });
+
+        // Pitch profile change actuates over 2 ticks (matching SET_TURBINE_PITCH_ALGORITHM)
+        var pitchCmd = new CommandEnvelope(
+            "cmd-def-pitch", 4, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["pitchAlgorithm"] = nameof(PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED) });
+
+        (world, _) = await StepAsync(engine, world, tick: 5, commands: [pitchCmd], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.Equal(PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED, t.TargetPitchAlgorithm);
+            Assert.Equal(1, t.PitchAlgorithmTransitionTicks);
+        });
+
+        (world, _) = await StepAsync(engine, world, tick: 6, windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.Equal(PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED, t.PitchAlgorithm);
+            Assert.Null(t.TargetPitchAlgorithm);
+            Assert.Equal(0, t.PitchAlgorithmTransitionTicks);
         });
     }
 

@@ -575,6 +575,41 @@ public sealed class FleetAutomationUiTests
                 Assert.Equal(FleetDefaultRunPosture.PARKED, resumedSnap.TurbineFleet.SafeFleetAutomation.DefaultProgram.RunPosture);
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultParkState);
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr70State);
+
+                // 6. Multi-tick physical power ramp keeps target button EXECUTING & locks posture/power until TargetDerateCapPct clears!
+                var rampingSnap = resumedSnap with
+                {
+                    TurbineFleet = resumedSnap.TurbineFleet with
+                    {
+                        FleetAutomation = resumedSnap.TurbineFleet.SafeFleetAutomation with
+                        {
+                            ActiveProgram = FleetAutomationProgramId.DEFAULT,
+                            DefaultProgram = resumedSnap.TurbineFleet.SafeFleetAutomation.DefaultProgram with { PowerLimitPct = 50 }
+                        },
+                        Turbines = resumedSnap.TurbineFleet.Turbines
+                            .Select(t => t.RemoteFleetControl ? t with { DerateCapPct = 85.0, TargetDerateCapPct = 50.0 } : t)
+                            .ToList()
+                    }
+                };
+                vm.ApplySnapshot(rampingSnap);
+                Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.DefaultPwr50State);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultPwr100State);
+                Assert.False(vm.CanCommandDefaultPower);
+                Assert.False(vm.CanCommandDefaultPosture);
+
+                var rampDoneSnap = rampingSnap with
+                {
+                    TurbineFleet = rampingSnap.TurbineFleet with
+                    {
+                        Turbines = rampingSnap.TurbineFleet.Turbines
+                            .Select(t => t.RemoteFleetControl ? t with { DerateCapPct = 50.0, TargetDerateCapPct = null } : t)
+                            .ToList()
+                    }
+                };
+                vm.ApplySnapshot(rampDoneSnap);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr50State);
+                Assert.True(vm.CanCommandDefaultPower);
+                Assert.True(vm.CanCommandDefaultPosture);
             }
             finally
             {

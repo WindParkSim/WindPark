@@ -575,13 +575,12 @@ public sealed partial class TurbineSubsystemsEngine
             };
         }
 
-        if (next.PitchAlgorithm != desiredPitch)
+        if (next.PitchAlgorithm != desiredPitch && next.TargetPitchAlgorithm != desiredPitch)
         {
             next = next with
             {
-                PitchAlgorithm = desiredPitch,
-                TargetPitchAlgorithm = null,
-                PitchAlgorithmTransitionTicks = 0
+                TargetPitchAlgorithm = desiredPitch,
+                PitchAlgorithmTransitionTicks = 2
             };
         }
 
@@ -590,16 +589,17 @@ public sealed partial class TurbineSubsystemsEngine
             next = next with { HighWindOperationMode = desiredHwrt };
         }
 
-        bool allowDerateUpdate = (!desiredPark || fleetAuto.ActiveProgram == FleetAutomationProgramId.DEFAULT)
-            && !next.TargetDerateCapPct.HasValue;
+        bool allowDerateUpdate = !desiredPark || fleetAuto.ActiveProgram == FleetAutomationProgramId.DEFAULT;
         if (allowDerateUpdate)
         {
             bool preserveBoostBackoff = desiredPowerPct > 100.0 && next.BoostAutoBackoffActive;
-            if (!preserveBoostBackoff && Math.Abs(next.DerateCapPct - desiredPowerPct) > 0.25)
+            bool alreadyAtTarget = Math.Abs(next.DerateCapPct - desiredPowerPct) <= 0.25 && !next.TargetDerateCapPct.HasValue;
+            bool alreadyRampingToTarget = next.TargetDerateCapPct.HasValue && Math.Abs(next.TargetDerateCapPct.Value - desiredPowerPct) <= 0.25;
+            if (!preserveBoostBackoff && !alreadyAtTarget && !alreadyRampingToTarget)
             {
                 next = next with
                 {
-                    DerateCapPct = desiredPowerPct,
+                    TargetDerateCapPct = desiredPowerPct,
                     BoostAutoBackoffActive = desiredPowerPct <= 100.0 ? false : next.BoostAutoBackoffActive
                 };
             }
