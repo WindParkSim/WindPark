@@ -227,6 +227,29 @@ public sealed class ScadaAudioTests
             (ScadaAudioSoundId.INFO_ADVISORY, false),
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e13", "MAINT-101", AlarmSeverity.INFO))));
 
+        // Only SYS-9xx supervision faults sound the repeating critical horn; routine SYS-1xx/2xx stay non-repeating.
+        Assert.Equal(
+            (ScadaAudioSoundId.CRITICAL_ALARM, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys901", "SYS-901", AlarmSeverity.CRITICAL))));
+        Assert.Equal(
+            (ScadaAudioSoundId.CRITICAL_ALARM, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys902", "SYS-902", AlarmSeverity.CRITICAL))));
+        Assert.Equal(
+            (ScadaAudioSoundId.INFO_ADVISORY, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys110", "SYS-110", AlarmSeverity.INFO))));
+        Assert.Equal(
+            (ScadaAudioSoundId.INFO_ADVISORY, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys112", "SYS-112", AlarmSeverity.INFO))));
+        Assert.Equal(
+            (ScadaAudioSoundId.INFO_ADVISORY, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys210", "SYS-210", AlarmSeverity.ADVISORY))));
+        Assert.Equal(
+            (ScadaAudioSoundId.INFO_ADVISORY, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys212", "SYS-212", AlarmSeverity.ADVISORY))));
+        Assert.Equal(
+            (ScadaAudioSoundId.WARNING_ALARM, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("sys211", "SYS-211", AlarmSeverity.WARNING))));
+
         static (ScadaAudioSoundId, bool) ToTuple(AlarmAudioClassification c) => (c.SoundId, c.RepeatsWhenActive);
     }
 

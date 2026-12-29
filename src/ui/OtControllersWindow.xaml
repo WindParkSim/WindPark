@@ -178,26 +178,18 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Actions" Width="144">
+                        <DataGridTemplateColumn Header="Actions" Width="96">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="Sensors"
-                                                Style="{StaticResource ScadaButtonStyle}"
-                                                FontSize="10"
-                                                Padding="7,2"
-                                                Margin="0,0,5,0"
-                                                Click="RowSensorsButton_Click"
-                                                debug:DebugTag.PlayerTip="Filter main SCADA Sensors Directory to this controller"
-                                                debug:DebugTag.Info="[WP-OTCTRL-ROW-SENSORS-BTN] Filter Sensors Directory to This Controller" />
-                                        <Button Content="Dispatch..."
-                                                Style="{StaticResource ScadaButtonStyle}"
-                                                FontSize="10"
-                                                Padding="7,2"
-                                                Click="RowDispatchButton_Click"
-                                                debug:DebugTag.PlayerTip="Open Dispatch Console pre-targeted to this controller's host asset"
-                                                debug:DebugTag.Info="[WP-OTCTRL-ROW-DISPATCH-BTN] Open Dispatch Console for Host Asset" />
-                                    </StackPanel>
+                                    <Button Content="Details..."
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            FontSize="10"
+                                            Padding="9,2"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Click="RowDetailsButton_Click"
+                                            debug:DebugTag.PlayerTip="Open Tier-3 OT Controller diagnostics and controls"
+                                            debug:DebugTag.Info="[WP-OTCTRL-ROW-DETAILS-BTN] Open Controller Detail Window" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -205,49 +197,36 @@
                 </DataGrid>
             </Border>
 
-            <!-- ROW 3: PINNED FOOTER -->
-            <Border x:Name="WP_OTCTRL_FOOTER" Grid.Row="3" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,8,0,0" Padding="10,6"
-                    debug:DebugTag.Info="[WP-OTCTRL-FOOTER] OT Controllers Status &amp; Action Footer">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <controls:ScadaStatusBar x:Name="WP_OTCTRL_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="WP_OTCTRL_FILTER_SENSORS_BTN"
-                                Content="Filter Sensors"
-                                Style="{StaticResource ScadaButtonStyle}"
-                                IsEnabled="{Binding HasSelectedRow}"
-                                Padding="12,5"
-                                Margin="0,0,6,0"
-                                Click="FooterFilterSensorsButton_Click" />
-                        <Button x:Name="WP_OTCTRL_OPEN_HOST_BTN"
-                                Content="Open Host Asset..."
-                                Style="{StaticResource ScadaButtonStyle}"
-                                IsEnabled="{Binding CanOpenHostAsset}"
-                                Padding="12,5"
-                                Margin="0,0,6,0"
-                                Click="FooterOpenHostButton_Click" />
-                        <Button x:Name="WP_OTCTRL_DISPATCH_BTN"
-                                Content="Dispatch..."
-                                Style="{StaticResource ScadaButtonStyle}"
-                                IsEnabled="{Binding HasSelectedRow}"
-                                Padding="12,5"
-                                Margin="0,0,10,0"
-                                Click="FooterDispatchButton_Click" />
-                        <Button x:Name="WP_OTCTRL_CLOSE_BTN"
-                                Content="CLOSE"
-                                Style="{StaticResource ScadaButtonStyle}"
-                                FontWeight="SemiBold"
-                                MinWidth="96"
-                                IsCancel="True"
-                                Padding="14,5"
-                                Click="CloseButton_Click" />
-                    </StackPanel>
-                </Grid>
-            </Border>
+            <!-- ROW 3: CLEAN PINNED FOOTER (ZERO STATUS TEXT CLUTTER) -->
+            <StackPanel x:Name="WP_OTCTRL_FOOTER"
+                        Grid.Row="3"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="0,10,0,0"
+                        debug:DebugTag.Info="[WP-OTCTRL-FOOTER] OT Controllers Action Footer">
+                <Button x:Name="WP_OTCTRL_OPEN_HOST_BTN"
+                        Content="Open Host Asset..."
+                        Style="{StaticResource ScadaButtonStyle}"
+                        IsEnabled="{Binding CanOpenHostAsset}"
+                        Padding="12,5"
+                        Margin="0,0,6,0"
+                        Click="FooterOpenHostButton_Click" />
+                <Button x:Name="WP_OTCTRL_FILTER_SENSORS_BTN"
+                        Content="Filter Sensors"
+                        Style="{StaticResource ScadaButtonStyle}"
+                        IsEnabled="{Binding HasSelectedRow}"
+                        Padding="12,5"
+                        Margin="0,0,10,0"
+                        Click="FooterFilterSensorsButton_Click" />
+                <Button x:Name="WP_OTCTRL_CLOSE_BTN"
+                        Content="CLOSE"
+                        Style="{StaticResource ScadaButtonStyle}"
+                        FontWeight="SemiBold"
+                        MinWidth="96"
+                        IsCancel="True"
+                        Padding="14,5"
+                        Click="CloseButton_Click" />
+            </StackPanel>
         </Grid>
     </DockPanel>
 </Window>

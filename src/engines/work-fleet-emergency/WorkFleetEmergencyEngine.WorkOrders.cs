@@ -307,10 +307,15 @@ public sealed partial class WorkFleetEmergencyEngine
                 : WorkSchedulingMode.PLANNED_WINDOW
         };
 
+        cmd.Payload.TryGetValue("targetControllerModuleId", out string? earlyTargetControllerId);
         LotoScope lotoScope = LotoScope.NONE;
         bool requiresLoto = false;
         bool templateRequiresLoto = template?.RequiresLoto ?? true;
-        if (templateRequiresLoto && resourceType != DispatchResourceType.EMERGENCY_SERVICES && workType != WorkOrderType.EMERGENCY_RESCUE_RESPONSE)
+        bool isStandaloneControllerService = string.Equals(templateId, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(earlyTargetControllerId, "SUB-001-IDS-GW", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(earlyTargetControllerId, "ADM-001-IDS-GW", StringComparison.OrdinalIgnoreCase)
+                || (location is not null && location.LotoScope == LotoScope.NONE));
+        if (templateRequiresLoto && !isStandaloneControllerService && resourceType != DispatchResourceType.EMERGENCY_SERVICES && workType != WorkOrderType.EMERGENCY_RESCUE_RESPONSE)
         {
             if (targetTurbine is not null && WorkOrderPolicy.RequiresTurbineLoto(subsystem, workType))
             {
@@ -515,6 +520,11 @@ public sealed partial class WorkFleetEmergencyEngine
                     isRapidSecurity,
                     input.Rng,
                     stagingDelayMultiplier);
+                if (resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
+                    && OtControllerPolicy.FindState(weather.SafeControllerStates, "GAT-001-PACS-PNL")?.PacsAccessLockdown == true)
+                {
+                    travelTicks = Math.Max(1, (int)Math.Round(travelTicks * 1.35));
+                }
                 initialStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
             }
         }
@@ -534,6 +544,11 @@ public sealed partial class WorkFleetEmergencyEngine
                     isRapidSecurity: false,
                     input.Rng,
                     stagingDelayMultiplier);
+                if (resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
+                    && OtControllerPolicy.FindState(weather.SafeControllerStates, "GAT-001-PACS-PNL")?.PacsAccessLockdown == true)
+                {
+                    travelTicks = Math.Max(1, (int)Math.Round(travelTicks * 1.35));
+                }
             }
 
             WorkOrderStatus activeMobStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;

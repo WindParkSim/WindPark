@@ -759,10 +759,13 @@ public sealed record WeatherSiteState(
     bool SynopticFrontFlipped = false,
     int RegimePhaseMinutesRemaining = 0,
     bool DesertLullActive = false,
-    bool SustainedGaleActive = false)
+    bool SustainedGaleActive = false,
+    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null)
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
+    [JsonIgnore]
+    public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
 }
 
 /// <summary>
@@ -1009,8 +1012,11 @@ public sealed record TurbineUnitState(
     bool ConverterCoolantLowFault = false,
     double CoolingBoostDrawMw = 0.0,
     int LastGearboxOilChangeDay = 1,
-    int LastPitchExerciseDay = 1)
+    int LastPitchExerciseDay = 1,
+    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null)
 {
+    [JsonIgnore]
+    public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
     [JsonIgnore]
     public bool EffectiveRotorLockPinEngaged =>
         LotoLocked
@@ -1549,8 +1555,11 @@ public sealed record PlantBessGridState(
     double BessThermalLoopLoadKw = 0.0,
     int UtilityBlackoutTicksRemaining = 0,
     int AgcCurtailmentEventTicksRemaining = 0,
-    bool BessFireDamageActive = false)
+    bool BessFireDamageActive = false,
+    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null)
 {
+    [JsonIgnore]
+    public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
     [JsonIgnore]
     public double SystemAvgTempC
     {

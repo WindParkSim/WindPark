@@ -417,6 +417,16 @@
       "description": "Canonical commissioned plant-wide infrastructure, substation/BESS tech, workforce/O&M bay, site/security/access, and Admin HQ office upgrade IDs (BL-100).",
       "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
       "uniqueItems": true
+    },
+    "controllerStates": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/OtControllerRuntimeState" }
+        },
+        { "type": "null" }
+      ],
+      "description": "Optional persisted runtime state records for plant/BESS/substation/feeder/OT-IDS Tier-3 controllers (BL-153)."
     }
   }
 }

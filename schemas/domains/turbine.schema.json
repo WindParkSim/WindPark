@@ -615,6 +615,16 @@
               "highMechanicalStrain": { "type": "boolean", "description": "Hidden mechanical strain classification; visible only in -debug-ui mode." }
             }
           }
+        },
+        "controllerStates": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/OtControllerRuntimeState" }
+            },
+            { "type": "null" }
+          ],
+          "description": "Optional persisted runtime state records for this turbine's 8 Tier-3 OT controllers (BL-153)."
         }
       }
     }

@@ -1599,6 +1599,10 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     {
                         completedMeta["targetSensorId"] = wo.TargetSensorId;
                     }
+                    if (!string.IsNullOrWhiteSpace(wo.TargetControllerModuleId))
+                    {
+                        completedMeta["targetControllerModuleId"] = wo.TargetControllerModuleId;
+                    }
                     if (wo.UpfrontCostSettled)
                     {
                         completedMeta["upfrontCostSettled"] = "true";

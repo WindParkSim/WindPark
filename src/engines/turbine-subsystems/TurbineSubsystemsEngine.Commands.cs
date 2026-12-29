@@ -20,6 +20,7 @@ public sealed partial class TurbineSubsystemsEngine
         var tel = current.SafeTelemetry;
         int currentDay = Math.Max(1, weather.DayNumber);
         int currentMin = Math.Clamp(weather.MinuteOfDay, 0, 1439);
+        var ctrlStates = InitializeAndAdvanceTurbineControllers(current, input.Tick, events, out var ctrlDefs);
 
         // Apply ChaosEngine INTERNAL_WRENCH_EFFECT & INTERNAL_EVENT_EFFECT targeting this turbine (zero cross-engine imports!).
         foreach (var ev in input.IncomingEvents.Where(e =>
@@ -758,6 +759,11 @@ public sealed partial class TurbineSubsystemsEngine
             else if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
+                if (TryHandleTurbineControllerServiceCompletion(ref current, ev, input.Tick, ctrlStates))
+                {
+                    // Tier-3 controller service never falsely clears mechanical/electrical subsystem faults.
+                    continue;
+                }
                 if (!string.IsNullOrWhiteSpace(completedTemplateId)
                     && (completedTemplateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase)
                         || completedTemplateId.StartsWith("pw-sensor-", StringComparison.OrdinalIgnoreCase)))
@@ -1705,7 +1711,12 @@ public sealed partial class TurbineSubsystemsEngine
 
         // Apply operator unit & global commands.
         bool stationAuxDeEnergized = input.ReadOnlyWorld.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
-        foreach (var cmd in input.Commands.Where(c => c.TargetEntityId is null || c.TargetEntityId == current.TurbineId))
+        foreach (var cmd in input.Commands.Where(c =>
+            c.TargetEntityId is null
+            || c.TargetEntityId == current.TurbineId
+            || (OtControllerPolicy.IsControllerCommand(c.CommandType)
+                && OtControllerPolicy.ResolveCommandControllerModuleId(c) is { } cid
+                && cid.StartsWith($"{current.TurbineId}-", StringComparison.OrdinalIgnoreCase))))
         {
             if (stationAuxDeEnergized && cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
             {
@@ -1740,7 +1751,8 @@ public sealed partial class TurbineSubsystemsEngine
                 || cmd.CommandType == CommandType.RENAME_TURBINE
                 || cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO
                 || cmd.CommandType == CommandType.REMOVE_TURBINE_LOTO
-                || (cmd.CommandType == CommandType.REBOOT_TURBINE_CONTROLLER && current.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING);
+                || (cmd.CommandType == CommandType.REBOOT_TURBINE_CONTROLLER && current.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING)
+                || (cmd.CommandType == CommandType.REBOOT_OT_CONTROLLER && current.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING);
             if (plcOfflineOrRebooting && !allowWhilePlcOffline)
             {
                 string reason = current.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING
@@ -2898,6 +2910,12 @@ public sealed partial class TurbineSubsystemsEngine
                         estimatedTicksRemaining: 2));
                     break;
 
+                case CommandType.REBOOT_OT_CONTROLLER:
+                case CommandType.RUN_CONTROLLER_DIAGNOSTIC:
+                case CommandType.FORCE_POLL_RTU:
+                    TryHandleTurbineControllerCommand(ref current, cmd, input.Tick, ctrlDefs, ctrlStates, events);
+                    break;
+
                 case CommandType.OPEN_ELECTRICAL_BREAKER:
                     if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
                         && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Unit MV breaker", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string openBrkBlockReason, out _))
@@ -3103,6 +3121,7 @@ public sealed partial class TurbineSubsystemsEngine
 
         // BL-024 Dedicated Single-Contact Turbine Security Sensors ({uid}-BASE-DOOR, HATCH-TMPR, LADDER-PIR, NAC-PIR under {uid}-IO-NENV)
         current = ApplyTurbineSecurityEventsAndDebug(current, input, events);
+        current = current with { ControllerStates = ctrlStates };
 
         return current;
     }

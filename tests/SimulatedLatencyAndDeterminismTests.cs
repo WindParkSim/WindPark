@@ -56,8 +56,9 @@ public sealed class SimulatedLatencyAndDeterminismTests
         Assert.Equal(stateA.TurbineFleet.Turbines.Count, stateB.TurbineFleet.Turbines.Count);
         for (int i = 0; i < stateA.TurbineFleet.Turbines.Count; i++)
         {
-            Assert.Equal(stateA.TurbineFleet.Turbines[i] with { Sensors = null }, stateB.TurbineFleet.Turbines[i] with { Sensors = null });
+            Assert.Equal(stateA.TurbineFleet.Turbines[i] with { Sensors = null, ControllerStates = null }, stateB.TurbineFleet.Turbines[i] with { Sensors = null, ControllerStates = null });
             Assert.Equal(stateA.TurbineFleet.Turbines[i].Sensors, stateB.TurbineFleet.Turbines[i].Sensors);
+            Assert.Equal(stateA.TurbineFleet.Turbines[i].ControllerStates, stateB.TurbineFleet.Turbines[i].ControllerStates);
         }
     }
 

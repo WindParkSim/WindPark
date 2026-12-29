@@ -166,7 +166,9 @@ public static partial class ScadaSensorStatusBuilder
                 : descriptor.GetControllerModuleId(entity, context);
             var controllerDef = ControllerModuleCatalog.ResolveByModuleId(resolvedControllerId, turbineArchetype);
             var controllerHealth = ResolveControllerHealth(systemHealthMap, controllerDef, resolvedControllerId);
-            if (controllerHealth is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT)
+            if (controllerHealth is SupervisionHealthState.COMMS_LOSS
+                or SupervisionHealthState.WATCHDOG_FAULT
+                or SupervisionHealthState.ISOLATED_RESTARTING)
             {
                 onSample(sensorId, float.NaN);
                 continue;
@@ -239,7 +241,9 @@ public static partial class ScadaSensorStatusBuilder
         string controllerDisplayName = controllerDef?.DisplayName
             ?? (string.IsNullOrWhiteSpace(resolvedControllerId) ? "SCADA Controller" : resolvedControllerId);
         SupervisionHealthState controllerHealth = ResolveControllerHealth(systemHealthMap, controllerDef, resolvedControllerId);
-        bool controllerDown = controllerHealth is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+        bool controllerDown = controllerHealth is SupervisionHealthState.COMMS_LOSS
+            or SupervisionHealthState.WATCHDOG_FAULT
+            or SupervisionHealthState.ISOLATED_RESTARTING;
 
         // Exact precedence parity with MakeSensor + ApplyLiveControllerMetadata:
         // 1. Rebooting -> 2. Hardware Fault -> 3. Tier-3 Controller COMMS_LOSS/WATCHDOG_FAULT -> 4. Soft Glitch -> 5. Degraded Health

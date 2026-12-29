@@ -113,6 +113,89 @@
           "description": "North-South site coordinate in meters."
         }
       }
+    },
+    "OtControllerEventRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tick", "code", "category", "summary"],
+      "properties": {
+        "tick": { "$ref": "#/$defs/TickIndex" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "detail": {
+          "oneOf": [
+            { "type": "string", "maxLength": 240 },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "OtControllerRuntimeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Persisted Tier-3 OT controller runtime state covering faults, reboot countdown, RTU polling/buffer health, PLC self-test summary, IED ANSI 86 lockout, PIDS/PACS overrides, OT-IDS segment isolation, and bounded event log (BL-153).",
+      "required": [
+        "controllerModuleId",
+        "softFaultActive",
+        "hardwareFaultActive",
+        "rebootTicksRemaining",
+        "rebootInducedSafeStop",
+        "pollSuccessPct",
+        "bufferedFrameCount",
+        "bufferStalled",
+        "lastSelfTestTick",
+        "ansi86LockoutLatched",
+        "ansi86PermanentFault",
+        "pidsZoneBypassed",
+        "pacsAccessLockdown",
+        "otIdsSegmentIsolated",
+        "otIdsBlockedProbeCount"
+      ],
+      "properties": {
+        "controllerModuleId": { "$ref": "#/$defs/EntityId" },
+        "softFaultActive": { "type": "boolean" },
+        "hardwareFaultActive": { "type": "boolean" },
+        "rebootTicksRemaining": { "type": "integer", "minimum": 0 },
+        "rebootInducedSafeStop": { "type": "boolean" },
+        "pollSuccessPct": { "$ref": "#/$defs/Percentage" },
+        "bufferedFrameCount": { "type": "integer", "minimum": 0 },
+        "bufferStalled": { "type": "boolean" },
+        "lastSelfTestTick": { "$ref": "#/$defs/TickIndex" },
+        "lastSelfTestSummary": {
+          "oneOf": [
+            { "type": "string", "maxLength": 240 },
+            { "type": "null" }
+          ]
+        },
+        "ansi86LockoutLatched": { "type": "boolean" },
+        "ansi86PermanentFault": { "type": "boolean" },
+        "ansi86TripCode": {
+          "oneOf": [
+            { "type": "string", "maxLength": 32 },
+            { "type": "null" }
+          ]
+        },
+        "ansi86TripSummary": {
+          "oneOf": [
+            { "type": "string", "maxLength": 240 },
+            { "type": "null" }
+          ]
+        },
+        "pidsZoneBypassed": { "type": "boolean" },
+        "pacsAccessLockdown": { "type": "boolean" },
+        "otIdsSegmentIsolated": { "type": "boolean" },
+        "otIdsBlockedProbeCount": { "type": "integer", "minimum": 0 },
+        "eventLog": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/OtControllerEventRecord" }
+            },
+            { "type": "null" }
+          ]
+        }
+      }
     }
   }
 }

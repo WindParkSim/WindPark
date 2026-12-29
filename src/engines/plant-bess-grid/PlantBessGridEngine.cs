@@ -261,6 +261,20 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         bool nextRampInActive = prev.SequentialRampInActive;
         int nextRampInTicks = prev.SequentialRampInRemainingTicks;
         int nextSubstationTier = prev.SubstationTier;
+        var prevAssetsSnapshot = assets.ToList();
+        var operatorOpenedAssetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var plantControllerStates = InitializeAndAdvancePlantControllers(
+            prev,
+            input,
+            workingRacks,
+            assets,
+            isSubstationBuilt: nextSubstationTier >= 1,
+            isBessBuilt: workingRacks.Count > 0 || prev.BessCapacityMwh > 0.01,
+            isUpsBuilt: nextIsUpsBuilt,
+            isAtsBuilt: nextIsAtsBuilt,
+            isDieselBuilt: nextIsDieselBuilt,
+            emitted,
+            out var activePlantControllers);
         bool nextEconCurtailEnabled = prev.EconomicCurtailmentEnabled;
         double nextEconCurtailFloor = prev.EconomicCurtailmentFloorUsdPerMwh;
         double? nextManualPoiCap = prev.ManualPoiCapMw;
@@ -816,6 +830,54 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     cmd,
                     ActuatorProgressState.REJECTED,
                     "SUB-001: Station auxiliary bus de-energized."));
+                continue;
+            }
+
+            // BL-153: Block remote SCADA switching on SUB-001/BES-001/FDR-* while SUB-001-IDS-GW segment is isolated.
+            bool subIdsIsolatedNow = OtControllerPolicy.FindState(plantControllerStates, "SUB-001-IDS-GW")?.OtIdsSegmentIsolated == true;
+            bool isRemoteSubSwitching = cmd.CommandType is CommandType.OPEN_ELECTRICAL_BREAKER
+                or CommandType.CLOSE_ELECTRICAL_BREAKER
+                or CommandType.ISOLATE_ELECTRICAL_ASSET
+                or CommandType.RESTORE_ELECTRICAL_ASSET
+                or CommandType.SET_BESS_PCS_MODE;
+            bool targetsProtectedSubSegment = cmd.CommandType == CommandType.SET_BESS_PCS_MODE
+                || (!string.IsNullOrWhiteSpace(cmd.TargetEntityId)
+                    && (string.Equals(cmd.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(cmd.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                        || cmd.TargetEntityId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase)));
+            if (subIdsIsolatedNow && isRemoteSubSwitching && targetsProtectedSubSegment && cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
+            {
+                string targetLabel = cmd.TargetEntityId ?? "SUB-001";
+                emitted.Add(new EventEnvelope(
+                    EventId: $"ids-iso-blk-{targetLabel}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: targetLabel,
+                    EventType: "OT_IDS_ISOLATED_COMMAND_BLOCKED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "CYB-216",
+                    Summary: $"{targetLabel}: Remote SCADA command blocked while SUB-001-IDS-GW segment is isolated. Restore segment first.",
+                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "OT-IDS Gateway (SUB-001-IDS-GW)" }));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.REJECTED,
+                    $"{targetLabel}: Blocked while SUB-001-IDS-GW is isolated."));
+                continue;
+            }
+
+            if (TryHandlePlantControllerCommand(
+                cmd,
+                input.Tick,
+                plantControllerStates,
+                activePlantControllers,
+                assets,
+                prev.SensorHealth ?? Array.Empty<SensorHealthRecord>(),
+                ref bessMode,
+                emitted))
+            {
                 continue;
             }
 
@@ -1461,6 +1523,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 or CommandType.REMOVE_ELECTRICAL_LOTO
                 && !string.IsNullOrWhiteSpace(cmd.TargetEntityId))
             {
+                if (cmd.CommandType is CommandType.OPEN_ELECTRICAL_BREAKER or CommandType.ISOLATE_ELECTRICAL_ASSET)
+                {
+                    operatorOpenedAssetIds.Add(cmd.TargetEntityId);
+                }
                 HandleSwitchyardBreakerOrLotoCommand(
                     cmd, prev, input.Tick, assets, emitted,
                     plantEmergencyActive, plantEmergencyPhase, nextUtilityBlackout,
@@ -1472,7 +1538,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     ref auxBusSource, ref bessMode, ref nextDieselSpoolUpTicks,
                     ref nextDieselTestTicks, ref nextDieselAtsAutoStarted,
                     ref nextDieselAtsRetransferTicks, ref nextDieselAtsStartDelayTicks,
-                    ref justEnteredUpsThisTick, ref nextAtsBusV);
+                    ref justEnteredUpsThisTick, ref nextAtsBusV,
+                    plantControllerStates);
             }
             else if (cmd.CommandType == CommandType.DEBUG_GRID_ECONOMY_OVERRIDE
                 && cmd.Payload.TryGetValue("action", out string? dbgGridAction))
@@ -3003,6 +3070,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             BessFireExtinguishedThisTick: bessFireExtinguishedThisTick,
             FaultBessEnclosureSensors: faultBessEnclosureSensors,
             HealAllBessSensors: healAllBessSensors,
+            ControllerStates: plantControllerStates,
             ClearSoftGlitchAssetIds: clearSoftGlitchAssetIds,
             ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors));
         var plantSensors = telResult.PlantSensors;
@@ -3053,6 +3121,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         nextAtsBusV = !IsAtsOnline(nextIsAtsBuilt, assets, nextAtsMode) || auxBusSource == AuxBusSource.DE_ENERGIZED
             ? 0.0
             : (auxBusSource == AuxBusSource.UPS_BATTERY ? 125.0 : 480.0);
+
+        ReconcileIedAnsi86AfterTick(
+            input.Tick,
+            prevAssetsSnapshot,
+            assets,
+            operatorOpenedAssetIds,
+            plantEmergencyActive,
+            plantControllerStates);
 
         var nextPlant = prev with
         {
@@ -3174,7 +3250,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             SystemDischargeCurrentA = sysDischargeA,
             SystemAvgVoltageV = sysAvgVoltV,
             Forecast24h = forecast24h,
-            InstalledPlantUpgrades = nextInstalledUpgrades
+            InstalledPlantUpgrades = nextInstalledUpgrades,
+            ControllerStates = plantControllerStates
         };
 
         var plantControllerRecords = BuildPlantControllerSupervision(
@@ -3187,7 +3264,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             isBessBuilt: nextRacks.Count > 0 || nextBessCapacityMwh > 0.01,
             isUpsBuilt: nextIsUpsBuilt,
             isAtsBuilt: nextIsAtsBuilt,
-            isDieselBuilt: nextIsDieselBuilt);
+            isDieselBuilt: nextIsDieselBuilt,
+            controllerStates: plantControllerStates);
 
         var nextPlantInternal = new PlantBessGridInternalState(
             DieselHealthPct: nextDieselHealthPct,

@@ -34,11 +34,39 @@ internal static class SiteSecurityCoordinator
         IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
         double nextGustMps,
         int nextMinuteOfDay,
-        List<EventEnvelope> emitted)
+        List<EventEnvelope> emitted,
+        IReadOnlyList<OtControllerRuntimeState>? controllerStates = null,
+        IReadOnlySet<string>? relockedPacsHosts = null) =>
+        EvaluateTick(
+            prevWeather,
+            input,
+            sensorHealthById,
+            nextGustMps,
+            nextMinuteOfDay,
+            emitted,
+            out _,
+            controllerStates,
+            relockedPacsHosts);
+
+    public static SiteSecurityState EvaluateTick(
+        WeatherSiteState prevWeather,
+        EngineTickInput input,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
+        double nextGustMps,
+        int nextMinuteOfDay,
+        List<EventEnvelope> emitted,
+        out int admIdsBlockedProbesThisTick,
+        IReadOnlyList<OtControllerRuntimeState>? controllerStates = null,
+        IReadOnlySet<string>? relockedPacsHosts = null)
     {
+        admIdsBlockedProbesThisTick = 0;
         var prevSec = prevWeather.SafeSiteSecurity;
         bool isOffshore = prevWeather.SiteAccessMode == SiteAccessMode.OFFSHORE;
         var rng = input.Rng.DeriveSubstream("site-security");
+        bool fnc1Bypassed = OtControllerPolicy.FindState(controllerStates, "FNC-001-PIDS-PNL")?.PidsZoneBypassed == true;
+        bool fnc2Bypassed = OtControllerPolicy.FindState(controllerStates, "FNC-002-PIDS-PNL")?.PidsZoneBypassed == true;
+        bool gat1Lockdown = OtControllerPolicy.FindState(controllerStates, "GAT-001-PACS-PNL")?.PacsAccessLockdown == true;
+        bool admIdsIsolated = OtControllerPolicy.FindState(controllerStates, "ADM-001-IDS-GW")?.OtIdsSegmentIsolated == true;
 
         var zoneStatuses = new Dictionary<string, SecuritySensorStatus>(StringComparer.OrdinalIgnoreCase);
         foreach (string sid in AllSiteSecuritySensorIds)
@@ -46,6 +74,19 @@ internal static class SiteSecurityCoordinator
             if (isOffshore && IsOnshorePerimeterSensor(sid))
             {
                 zoneStatuses[sid] = SecuritySensorStatus.BYPASSED;
+                continue;
+            }
+
+            if ((fnc1Bypassed && sid.StartsWith("FNC-001-", StringComparison.OrdinalIgnoreCase))
+                || (fnc2Bypassed && sid.StartsWith("FNC-002-", StringComparison.OrdinalIgnoreCase)))
+            {
+                zoneStatuses[sid] = SecuritySensorStatus.BYPASSED;
+                continue;
+            }
+
+            if (admIdsIsolated && string.Equals(sid, "ADM-001-OT-IDS", StringComparison.OrdinalIgnoreCase))
+            {
+                zoneStatuses[sid] = SecuritySensorStatus.COMMS_LOSS;
                 continue;
             }
 
@@ -58,6 +99,14 @@ internal static class SiteSecurityCoordinator
             zoneStatuses[sid] = sid.EndsWith("-OT-IDS", StringComparison.OrdinalIgnoreCase)
                 ? SecuritySensorStatus.SECURE
                 : SecuritySensorStatus.ARMED;
+        }
+
+        if (relockedPacsHosts is not null)
+        {
+            if (relockedPacsHosts.Contains("GAT-001") && zoneStatuses.TryGetValue("GAT-001-PACS", out var gs) && gs == SecuritySensorStatus.DOOR_HELD_OPEN)
+                zoneStatuses["GAT-001-PACS"] = SecuritySensorStatus.ARMED;
+            if (relockedPacsHosts.Contains("ADM-001") && zoneStatuses.TryGetValue("ADM-001-PACS", out var as_) && as_ == SecuritySensorStatus.DOOR_HELD_OPEN)
+                zoneStatuses["ADM-001-PACS"] = SecuritySensorStatus.ARMED;
         }
 
         var incidents = prevSec.ActiveIncidents.ToList();
@@ -116,6 +165,8 @@ internal static class SiteSecurityCoordinator
                     if (!isOffshore)
                     {
                         string sensId = zoneId.Equals("FNC-002", StringComparison.OrdinalIgnoreCase) ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                        bool zoneBypassed = sensId == "FNC-002-PIDS" ? fnc2Bypassed : fnc1Bypassed;
+                        if (zoneBypassed) break;
                         string code = sensId == "FNC-002-PIDS" ? "SEC-202" : "SEC-201";
                         string host = sensId == "FNC-002-PIDS" ? "FNC-002" : "FNC-001";
                         nuisanceTicks = 6;
@@ -135,19 +186,24 @@ internal static class SiteSecurityCoordinator
                             forcedOutcome = parsedOut;
                         }
                         StartIncident(incidents, zoneId, targetId, SecurityIncidentStage.PROBE, input.Tick,
-                            emitted, sensorHealthById, isOffshore, rng, forcedOutcome: forcedOutcome);
+                            emitted, sensorHealthById, isOffshore, rng, forcedOutcome: forcedOutcome,
+                            fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed, admIdsIsolated: admIdsIsolated,
+                            admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
                     }
                     break;
 
                 case "TRIGGER_TUNNELING":
                     StartIncident(incidents, zoneId is "FNC-002" ? "FNC-002" : "FNC-001", targetId,
                         SecurityIncidentStage.PROBE, input.Tick, emitted, sensorHealthById, isOffshore, rng,
-                        tunnelingAttempt: true);
+                        tunnelingAttempt: true, fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed,
+                        admIdsIsolated: admIdsIsolated, admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
                     break;
 
                 case "TRIGGER_CYBER_LATERAL":
                     StartIncident(incidents, "ADM-001", targetId, SecurityIncidentStage.TRESPASS, input.Tick,
-                        emitted, sensorHealthById, isOffshore, rng, cyberLateralAttempt: true);
+                        emitted, sensorHealthById, isOffshore, rng, cyberLateralAttempt: true,
+                        fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed, admIdsIsolated: admIdsIsolated,
+                        admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
                     break;
 
                 case "TRIGGER_PROTEST":
@@ -343,12 +399,16 @@ internal static class SiteSecurityCoordinator
             else if (string.Equals(eventId, "ot-network-lateral-probe", StringComparison.OrdinalIgnoreCase))
             {
                 StartIncident(incidents, "ADM-001", targetId, SecurityIncidentStage.TRESPASS, input.Tick,
-                    emitted, sensorHealthById, isOffshore, rng, cyberLateralAttempt: true);
+                    emitted, sensorHealthById, isOffshore, rng, cyberLateralAttempt: true,
+                    fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed, admIdsIsolated: admIdsIsolated,
+                    admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
             }
             else if (string.Equals(eventId, "copper-theft-collector-raid", StringComparison.OrdinalIgnoreCase))
             {
                 StartIncident(incidents, zoneId, targetId, SecurityIncidentStage.PROBE, input.Tick,
-                    emitted, sensorHealthById, isOffshore, rng, forcedOutcome: SecurityIncidentOutcome.THEFT);
+                    emitted, sensorHealthById, isOffshore, rng, forcedOutcome: SecurityIncidentOutcome.THEFT,
+                    fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed, admIdsIsolated: admIdsIsolated,
+                    admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
             }
             else if (zoneId == "ADM-001")
             {
@@ -359,7 +419,9 @@ internal static class SiteSecurityCoordinator
                 bool tunneling = (zoneId is "FNC-001" or "FNC-002") && rng.NextUnitDouble() < 0.22;
                 bool cyber = rng.NextUnitDouble() < 0.14;
                 StartIncident(incidents, zoneId, targetId, SecurityIncidentStage.PROBE, input.Tick,
-                    emitted, sensorHealthById, isOffshore, rng, tunnelingAttempt: tunneling, cyberLateralAttempt: cyber);
+                    emitted, sensorHealthById, isOffshore, rng, tunnelingAttempt: tunneling, cyberLateralAttempt: cyber,
+                    fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed, admIdsIsolated: admIdsIsolated,
+                    admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
             }
         }
 
@@ -391,7 +453,7 @@ internal static class SiteSecurityCoordinator
             }
             else if (string.Equals(swId, "windblown-debris-radar-clutter", StringComparison.OrdinalIgnoreCase))
             {
-                if (!isOffshore)
+                if (!isOffshore && !fnc2Bypassed)
                 {
                     nuisanceTicks = 25;
                     nuisanceSensorId = "FNC-002-RADAR";
@@ -406,14 +468,18 @@ internal static class SiteSecurityCoordinator
                 string nZone = string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)
                     ? "FNC-001"
                     : (rng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002");
-                string nSensor = nZone == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
-                string nCode = nZone == "FNC-002" ? "SEC-202" : "SEC-201";
-                nuisanceTicks = 25;
-                nuisanceSensorId = nSensor;
-                zoneStatuses[nSensor] = SecuritySensorStatus.MOTION_ALERT;
-                EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, nCode, AlarmSeverity.WARNING,
-                    "PERIMETER_NUISANCE_ALERT",
-                    $"{nZone}: Perimeter fence PIDS vibration detected ({nSensor}).");
+                bool zoneBypassed = nZone == "FNC-002" ? fnc2Bypassed : fnc1Bypassed;
+                if (!zoneBypassed)
+                {
+                    string nSensor = nZone == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                    string nCode = nZone == "FNC-002" ? "SEC-202" : "SEC-201";
+                    nuisanceTicks = 25;
+                    nuisanceSensorId = nSensor;
+                    zoneStatuses[nSensor] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, nCode, AlarmSeverity.WARNING,
+                        "PERIMETER_NUISANCE_ALERT",
+                        $"{nZone}: Perimeter fence PIDS vibration detected ({nSensor}).");
+                }
             }
         }
 
@@ -772,7 +838,8 @@ internal static class SiteSecurityCoordinator
             }
             if (stage == SecurityIncidentStage.PROTEST)
             {
-                if (elapsed == 12)
+                int protestEscalateTick = gat1Lockdown ? 20 : 12;
+                if (elapsed == protestEscalateTick)
                 {
                     EmitOperationalSecurityEvent(emitted, input.Tick, "GAT-001", "OPS-301", AlarmSeverity.WARNING,
                         "PROTEST_GATE_BLOCKADE",
@@ -780,7 +847,9 @@ internal static class SiteSecurityCoordinator
                     if (!isOffshore && !incidents.Any(x => x.Unresolved && x.Stage == SecurityIncidentStage.PROBE))
                     {
                         StartIncident(incidents, "FNC-001", defaultTurbineTarget, SecurityIncidentStage.PROBE, input.Tick,
-                            emitted, sensorHealthById, isOffshore, rng);
+                            emitted, sensorHealthById, isOffshore, rng,
+                            fnc1Bypassed: fnc1Bypassed, fnc2Bypassed: fnc2Bypassed, admIdsIsolated: admIdsIsolated,
+                            admIdsBlockedCounter: ref admIdsBlockedProbesThisTick);
                     }
                 }
                 else if (elapsed == 24)
@@ -834,16 +903,23 @@ internal static class SiteSecurityCoordinator
             if (rng.NextUnitDouble() < perTickProb)
             {
                 bool east = rng.NextUnitDouble() >= 0.5;
-                string sid = east ? "FNC-002-PIDS" : "FNC-001-PIDS";
-                if (IsSensorOnline(sensorHealthById, sid))
+                if ((east && fnc2Bypassed) || (!east && fnc1Bypassed))
                 {
-                    string host = east ? "FNC-002" : "FNC-001";
-                    string code = east ? "SEC-202" : "SEC-201";
-                    nuisanceTicks = 6;
-                    nuisanceSensorId = sid;
-                    EmitSensorSecurityEvent(emitted, input.Tick, host, sid, code, AlarmSeverity.WARNING,
-                        "PERIMETER_PIDS_NUISANCE",
-                        $"{host}: Perimeter fence PIDS vibration detected ({sid}).");
+                    // Bypassed zone suppresses nuisance alarm.
+                }
+                else
+                {
+                    string sid = east ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                    if (IsSensorOnline(sensorHealthById, sid))
+                    {
+                        string host = east ? "FNC-002" : "FNC-001";
+                        string code = east ? "SEC-202" : "SEC-201";
+                        nuisanceTicks = 6;
+                        nuisanceSensorId = sid;
+                        EmitSensorSecurityEvent(emitted, input.Tick, host, sid, code, AlarmSeverity.WARNING,
+                            "PERIMETER_PIDS_NUISANCE",
+                            $"{host}: Perimeter fence PIDS vibration detected ({sid}).");
+                    }
                 }
             }
         }
@@ -893,12 +969,22 @@ internal static class SiteSecurityCoordinator
         IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
         bool isOffshore,
         ISeededRng rng,
+        ref int admIdsBlockedCounter,
         bool tunnelingAttempt = false,
         bool cyberLateralAttempt = false,
-        SecurityIncidentOutcome forcedOutcome = SecurityIncidentOutcome.NONE)
+        SecurityIncidentOutcome forcedOutcome = SecurityIncidentOutcome.NONE,
+        bool fnc1Bypassed = false,
+        bool fnc2Bypassed = false,
+        bool admIdsIsolated = false)
     {
         if (isOffshore && zoneId is "FNC-001" or "FNC-002" or "GAT-001" or "GAT-002")
         {
+            return;
+        }
+
+        if (cyberLateralAttempt && admIdsIsolated)
+        {
+            admIdsBlockedCounter++;
             return;
         }
 
@@ -946,6 +1032,12 @@ internal static class SiteSecurityCoordinator
         // West/East fences are obscured by terrain (~40% PIDS alone, +32% Radar, +24% Seismic = ~96% combined).
         if (zoneId is "FNC-001" or "FNC-002")
         {
+            bool bypassed = (zoneId == "FNC-001" && fnc1Bypassed) || (zoneId == "FNC-002" && fnc2Bypassed);
+            if (bypassed)
+            {
+                // Zone bypassed: intruder crosses perimeter undetected until interior/equipment sensors trigger.
+                return;
+            }
             string prefix = zoneId;
             bool pidsOk = IsSensorOnline(sensorHealthById, $"{prefix}-pids");
             bool radarOk = IsSensorOnline(sensorHealthById, $"{prefix}-radar");

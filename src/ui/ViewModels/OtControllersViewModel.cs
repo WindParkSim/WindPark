@@ -27,13 +27,14 @@ public sealed class OtControllerRowItem : ObservableBase
     public required Brush RowBorderBrush { get; init; }
     public required int TotalChildSensors { get; init; }
     public required int FaultChildSensors { get; init; }
+    public bool HasActiveOverride { get; init; }
     public string ChildSensorsDisplay => FaultChildSensors > 0
         ? $"{TotalChildSensors - FaultChildSensors}/{TotalChildSensors} OK ({FaultChildSensors} ALM)"
         : $"{TotalChildSensors}/{TotalChildSensors} OK";
     public Brush ChildSensorsBrush => FaultChildSensors > 0
         ? ScadaThemeManager.CurrentPalette.AccentWarn
         : ScadaThemeManager.CurrentPalette.TextSecondary;
-    public bool IsAbnormal => HealthState != SupervisionHealthState.ONLINE || FaultChildSensors > 0;
+    public bool IsAbnormal => HealthState != SupervisionHealthState.ONLINE || FaultChildSensors > 0 || HasActiveOverride;
     public bool IsFaultOrOffline => HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
 }
 
@@ -58,7 +59,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
     private int _faultOfflineCount;
     private int _childAlertSensorCount;
     private string _matchCountDisplay = "0 / 0";
-    private string _statusMessage = "Select any controller row to filter its child sensors, open its host asset, or dispatch a field crew.";
 
     public OtControllersViewModel(ISimulationSessionHost session, string? initialSearchFilter = null)
     {
@@ -181,7 +181,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
     public int FaultOfflineCount { get => _faultOfflineCount; private set => SetProperty(ref _faultOfflineCount, value); }
     public int ChildAlertSensorCount { get => _childAlertSensorCount; private set => SetProperty(ref _childAlertSensorCount, value); }
     public string MatchCountDisplay { get => _matchCountDisplay; private set => SetProperty(ref _matchCountDisplay, value); }
-    public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
 
     public void FocusController(string controllerModuleId)
     {
@@ -195,7 +194,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
         if (match is not null)
         {
             SelectedRow = match;
-            StatusMessage = $"Focused controller {match.ControllerModuleId} ({match.StatusDisplay}).";
         }
     }
 
@@ -280,6 +278,23 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
                 info.Sample.OwnerEngine);
         }
 
+        var controllerStatesById = new Dictionary<string, OtControllerRuntimeState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var st in snapshot.WeatherSite.SafeControllerStates)
+        {
+            controllerStatesById[st.ControllerModuleId] = st;
+        }
+        foreach (var st in snapshot.PlantBessGrid.SafeControllerStates)
+        {
+            controllerStatesById[st.ControllerModuleId] = st;
+        }
+        foreach (var t in snapshot.TurbineFleet.Turbines)
+        {
+            foreach (var st in t.SafeControllerStates)
+            {
+                controllerStatesById[st.ControllerModuleId] = st;
+            }
+        }
+
         var pal = ScadaThemeManager.CurrentPalette;
         var rows = new List<OtControllerRowItem>(defsById.Count);
         int online = 0, faultOffline = 0, childAlerts = 0;
@@ -297,6 +312,9 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
                 state = directState;
             }
 
+            controllerStatesById.TryGetValue(def.ControllerModuleId, out var ctrlRuntime);
+            bool hasActiveOverride = ctrlRuntime?.HasActiveOverride == true;
+
             sensorsByCtrl.TryGetValue(def.ControllerModuleId, out var sensorStats);
             childAlerts += sensorStats.Faults;
 
@@ -305,6 +323,7 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
 
             var (statusLabel, statusBrush, borderBrush) = state switch
             {
+                SupervisionHealthState.ONLINE when hasActiveOverride => ("OVERRIDE", pal.AccentWarn, pal.AccentWarn),
                 SupervisionHealthState.ONLINE => ("ONLINE", pal.AccentNominal, pal.BorderMinor),
                 SupervisionHealthState.DEGRADED => ("DEGRADED", pal.AccentWarn, pal.AccentWarn),
                 SupervisionHealthState.ISOLATED_RESTARTING => ("RESTARTING", pal.AccentInfo, pal.AccentInfo),
@@ -327,7 +346,8 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
                 StatusBrush = statusBrush,
                 RowBorderBrush = borderBrush,
                 TotalChildSensors = sensorStats.Total,
-                FaultChildSensors = sensorStats.Faults
+                FaultChildSensors = sensorStats.Faults,
+                HasActiveOverride = hasActiveOverride
             });
         }
 
@@ -359,8 +379,15 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
 
     public DispatchPrepopulateRequest BuildDispatchRequest(OtControllerRowItem row) =>
         new(
-            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
-            LocationId: string.IsNullOrWhiteSpace(row.HostEntityId) ? "SUB-001" : row.HostEntityId);
+            ResourceType: row.Kind == ControllerModuleKind.IED
+                ? DispatchResourceType.EXTERNAL_CONTRACTOR
+                : DispatchResourceType.PLANT_WORKFORCE,
+            TemplateId: row.Kind == ControllerModuleKind.IED
+                ? "ec-hv-ied-relay-service"
+                : "pw-ot-controller-service",
+            LocationId: string.IsNullOrWhiteSpace(row.HostEntityId) ? "SUB-001" : row.HostEntityId,
+            TargetTier: DispatchTargetTier.CONTROLLER_SUBSYSTEM,
+            TargetControllerModuleId: row.ControllerModuleId);
 
     private bool FilterRow(object item)
     {

@@ -71,7 +71,8 @@ public sealed partial class PlantBessGridEngine
         bool FaultBessEnclosureSensors = false,
         bool HealAllBessSensors = false,
         IReadOnlySet<string>? ClearSoftGlitchAssetIds = null,
-        bool ZeroBessOffGas = false);
+        bool ZeroBessOffGas = false,
+        List<OtControllerRuntimeState>? ControllerStates = null);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -898,8 +899,26 @@ public sealed partial class PlantBessGridEngine
             string kind = ev.Metadata is not null && ev.Metadata.TryGetValue("impactKind", out var k) ? k : string.Empty;
             string tgt = ev.TargetEntityId ?? string.Empty;
 
+            bool subIdsIsolated = p.ControllerStates is not null
+                && OtControllerPolicy.FindState(p.ControllerStates, "SUB-001-IDS-GW")?.OtIdsSegmentIsolated == true;
+            if (subIdsIsolated)
+            {
+                nextSubIds = SecuritySensorStatus.COMMS_LOSS;
+                nextBessIds = SecuritySensorStatus.COMMS_LOSS;
+            }
             if (string.Equals(kind, "CYBER_LATERAL_SCAN", StringComparison.OrdinalIgnoreCase))
             {
+                if (subIdsIsolated)
+                {
+                    int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, "SUB-001-IDS-GW");
+                    if (gwIdx >= 0)
+                    {
+                        var gw = p.ControllerStates![gwIdx];
+                        p.ControllerStates[gwIdx] = (gw with { OtIdsBlockedProbeCount = gw.OtIdsBlockedProbeCount + 1 })
+                            .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "CYB-BLOCK", "CYBER_ISOLATION", "Blocked lateral Modbus/IEC-61850 scan at isolated segment."));
+                    }
+                    continue;
+                }
                 nextSubIds = SecuritySensorStatus.MOTION_ALERT;
                 nextBessIds = SecuritySensorStatus.MOTION_ALERT;
                 if (IsPlantSensorOnline("SUB-001-OT-IDS"))
@@ -939,20 +958,33 @@ public sealed partial class PlantBessGridEngine
                 nextSubCamSec = SecuritySensorStatus.TAMPER;
                 if (string.Equals(kind, "SABOTAGE_SUBTERFUGE", StringComparison.OrdinalIgnoreCase))
                 {
-                    nextSubIds = SecuritySensorStatus.TAMPER;
-                    if (IsPlantSensorOnline("SUB-001-OT-IDS"))
+                    if (subIdsIsolated)
                     {
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"cyb-402-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "SUB-001",
-                            EventType: "SUBSTATION_OT_CYBER_INTRUSION",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "CYB-402",
-                            Summary: "SUB-001: OT-IDS blocked unauthorized lateral breaker/relay injection targeting 138 kV substation.",
-                            Metadata: new Dictionary<string, string> { ["sensorSource"] = "Substation & Collector Ring OT-IDS TAP (SUB-001-IDS-GW)", ["sensorId"] = "SUB-001-OT-IDS" }));
+                        int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, "SUB-001-IDS-GW");
+                        if (gwIdx >= 0)
+                        {
+                            var gw = p.ControllerStates![gwIdx];
+                            p.ControllerStates[gwIdx] = (gw with { OtIdsBlockedProbeCount = gw.OtIdsBlockedProbeCount + 1 })
+                                .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "CYB-BLOCK", "CYBER_ISOLATION", "Blocked unauthorized relay/breaker injection at isolated segment."));
+                        }
+                    }
+                    else
+                    {
+                        nextSubIds = SecuritySensorStatus.TAMPER;
+                        if (IsPlantSensorOnline("SUB-001-OT-IDS"))
+                        {
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"cyb-402-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.PLANT_BESS_GRID,
+                                TargetEntityId: "SUB-001",
+                                EventType: "SUBSTATION_OT_CYBER_INTRUSION",
+                                Severity: AlarmSeverity.CRITICAL,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "CYB-402",
+                                Summary: "SUB-001: OT-IDS blocked unauthorized lateral breaker/relay injection targeting 138 kV substation.",
+                                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Substation & Collector Ring OT-IDS TAP (SUB-001-IDS-GW)", ["sensorId"] = "SUB-001-OT-IDS" }));
+                        }
                     }
                 }
                 if (IsPlantSensorOnline("SUB-001-MOT-CAM"))
@@ -993,20 +1025,33 @@ public sealed partial class PlantBessGridEngine
                 nextBessCamSec = SecuritySensorStatus.TAMPER;
                 if (string.Equals(kind, "SABOTAGE_SUBTERFUGE", StringComparison.OrdinalIgnoreCase))
                 {
-                    nextBessIds = SecuritySensorStatus.TAMPER;
-                    if (IsPlantSensorOnline("BES-001-OT-IDS"))
+                    if (subIdsIsolated)
                     {
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"cyb-403-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "BES-001",
-                            EventType: "BESS_OT_CYBER_INTRUSION",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "CYB-403",
-                            Summary: "BES-001: OT-IDS detected unauthorized lateral PCS/BMS command injection on BESS VLAN.",
-                            Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS PCS/BMS VLAN OT-IDS TAP (SUB-001-IDS-GW)", ["sensorId"] = "BES-001-OT-IDS" }));
+                        int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, "SUB-001-IDS-GW");
+                        if (gwIdx >= 0)
+                        {
+                            var gw = p.ControllerStates![gwIdx];
+                            p.ControllerStates[gwIdx] = (gw with { OtIdsBlockedProbeCount = gw.OtIdsBlockedProbeCount + 1 })
+                                .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "CYB-BLOCK", "CYBER_ISOLATION", "Blocked unauthorized PCS/BMS command injection at isolated segment."));
+                        }
+                    }
+                    else
+                    {
+                        nextBessIds = SecuritySensorStatus.TAMPER;
+                        if (IsPlantSensorOnline("BES-001-OT-IDS"))
+                        {
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"cyb-403-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.PLANT_BESS_GRID,
+                                TargetEntityId: "BES-001",
+                                EventType: "BESS_OT_CYBER_INTRUSION",
+                                Severity: AlarmSeverity.CRITICAL,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "CYB-403",
+                                Summary: "BES-001: OT-IDS detected unauthorized lateral PCS/BMS command injection on BESS VLAN.",
+                                Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS PCS/BMS VLAN OT-IDS TAP (SUB-001-IDS-GW)", ["sensorId"] = "BES-001-OT-IDS" }));
+                        }
                     }
                 }
                 if (IsPlantSensorOnline("BES-001-MOT-CAM"))
@@ -1108,7 +1153,8 @@ public sealed partial class PlantBessGridEngine
         bool isBessBuilt = true,
         bool isUpsBuilt = true,
         bool isAtsBuilt = true,
-        bool isDieselBuilt = true)
+        bool isDieselBuilt = true,
+        IReadOnlyList<OtControllerRuntimeState>? controllerStates = null)
     {
         var activeFeederIds = assets
             .Where(static a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
@@ -1151,6 +1197,8 @@ public sealed partial class PlantBessGridEngine
                     ? SupervisionHealthState.WATCHDOG_FAULT
                     : (anySensorFault ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE);
             }
+            var ctrlState = OtControllerPolicy.FindState(controllerStates, mod.ControllerModuleId);
+            modState = OtControllerPolicy.ResolveSupervisionOverride(ctrlState, modState);
             plantControllerRecords.Add(new SubsystemSupervisionRecord(
                 ModuleId: mod.SupervisionModuleId,
                 OwnerEngine: EngineId.PLANT_BESS_GRID,
