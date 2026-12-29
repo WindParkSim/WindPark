@@ -1009,6 +1009,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <Grid x:Name="WP_PLANT_DIAG_HEADER" Grid.Row="0" Margin="0,0,0,6"
                                       debug:DebugTag.Info="[WP-PLANT-DIAG-HEADER] Plant &amp; Grid One-Line Mimic Single-Row Header">
@@ -1064,6 +1065,9 @@
                                     <Canvas x:Name="PlantDiagramCanvas" SizeChanged="PlantDiagramCanvas_SizeChanged" Background="Transparent" IsHitTestVisible="False"
                                             debug:DebugTag.Info="[WP-PLANT-DIAGRAM-CANVAS] Passive Plant &amp; Grid One-Line Mimic Wallboard Canvas" />
                                 </Border>
+                                <controls:PlantMimicLegendBar x:Name="WP_PLANT_DIAG_LEGEND"
+                                                              Grid.Row="2"
+                                                              debug:DebugTag.Info="[WP-PLANT-DIAG-LEGEND] Slim Static Plant Mimic Breaker Legend Footer" />
                             </Grid>
                         </TabItem>
 

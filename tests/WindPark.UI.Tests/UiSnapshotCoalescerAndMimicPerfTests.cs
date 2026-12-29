@@ -233,14 +233,17 @@ public sealed class UiSnapshotCoalescerAndMimicPerfTests
             renderer.Render(hostCanvas, snap1, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
 
             var logicalRoot = Assert.IsType<Canvas>(Assert.Single(hostCanvas.Children));
-            Assert.Equal(2, logicalRoot.Children.Count);
+            Assert.Equal(3, logicalRoot.Children.Count);
 
             var staticLayer = Assert.IsType<Canvas>(logicalRoot.Children[0]);
             var animLayer = Assert.IsType<Canvas>(logicalRoot.Children[1]);
+            var breakerLayer = Assert.IsType<Canvas>(logicalRoot.Children[2]);
             Assert.IsType<BitmapCache>(staticLayer.CacheMode);
             Assert.Null(animLayer.CacheMode);
+            Assert.Null(breakerLayer.CacheMode);
             Assert.NotEmpty(staticLayer.Children);
             Assert.NotEmpty(animLayer.Children);
+            Assert.NotEmpty(breakerLayer.Children);
 
             // Moving pips must animate via TranslateTransform without mutating Canvas.Left/Canvas.Top
             var pip = animLayer.Children.OfType<Ellipse>().First(static e => Math.Abs(e.Width - 4.8) < 0.05);

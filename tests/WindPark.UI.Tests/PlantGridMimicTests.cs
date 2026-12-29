@@ -1389,4 +1389,267 @@ public sealed class PlantGridMimicTests
         Assert.Equal(SensorThresholdSeverity.WARNING, PlantGridDiagramRenderer.ClassifyUpsChargeSeverity(15.1));
         Assert.Equal(SensorThresholdSeverity.CRITICAL, PlantGridDiagramRenderer.ClassifyUpsChargeSeverity(15.0));
     }
+
+    [Fact]
+    public void MimicModel_AllSevenPlantBreakers_ProjectEverySwitchKindAccurately()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 4);
+
+        // 1. Nominal Export: SUB-001/FDR-*/ATS-001/UPS-001 = FLOW, BES-001/BES-AUX/GEN-001 = IDLE_CLOSED.
+        var nominal = PlantGridMimicModelBuilder.Build(baseSnap);
+        Assert.Equal(MimicSwitchKind.FLOW, nominal.Substation.PoiSwitchKind);
+        Assert.All(nominal.VisibleFeeders, f => Assert.Equal(MimicSwitchKind.FLOW, f.SwitchKind));
+        Assert.Equal(MimicSwitchKind.IDLE_CLOSED, nominal.Bess.TopSwitchKind);
+        Assert.Equal(MimicSwitchKind.IDLE_CLOSED, nominal.Bess.AuxSwitchKind);
+        Assert.Equal(MimicSwitchKind.FLOW, nominal.AuxBus.AtsSwitchKind);
+        Assert.Equal(MimicSwitchKind.FLOW, nominal.AuxBus.UpsSwitchKind);
+        Assert.Equal(MimicSwitchKind.IDLE_CLOSED, nominal.AuxBus.DieselSwitchKind);
+
+        // 2. Mixed OPEN, LOTO, FAULT across AUX/BESS/FDR assets.
+        var mixedAssets = baseSnap.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId switch
+            {
+                "FDR-001" => a with { BreakerClosed = false },
+                "FDR-002" => a with { BreakerClosed = false, LotoLocked = true },
+                "BES-001" => a with { BreakerClosed = false, LotoLocked = true },
+                "BES-AUX" => a with { BreakerClosed = false, LotoLocked = true },
+                "ATS-001" => a with { BreakerClosed = false },
+                "UPS-001" => a with { Faulted = true },
+                "GEN-001" => a with { BreakerClosed = false, LotoLocked = true },
+                _ => a
+            })
+            .ToList();
+        var mixed = PlantGridMimicModelBuilder.Build(baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with { ElectricalAssets = mixedAssets }
+        });
+        Assert.Equal(MimicSwitchKind.OPEN, mixed.VisibleFeeders[0].SwitchKind);
+        Assert.Equal(MimicSwitchKind.LOTO, mixed.VisibleFeeders[1].SwitchKind);
+        Assert.Equal(MimicSwitchKind.LOTO, mixed.Bess.TopSwitchKind);
+        Assert.Equal(MimicSwitchKind.LOTO, mixed.Bess.AuxSwitchKind);
+        Assert.Equal(MimicSwitchKind.OPEN, mixed.AuxBus.AtsSwitchKind);
+        Assert.Equal(MimicSwitchKind.FAULT, mixed.AuxBus.UpsSwitchKind);
+        Assert.Equal(MimicSwitchKind.LOTO, mixed.AuxBus.DieselSwitchKind);
+
+        var upsOpenAssets = baseSnap.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId == "UPS-001" ? a with { BreakerClosed = false, LotoLocked = false } : a)
+            .ToList();
+        var upsOpen = PlantGridMimicModelBuilder.Build(baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with { ElectricalAssets = upsOpenAssets }
+        });
+        Assert.Equal(MimicSwitchKind.OPEN, upsOpen.AuxBus.UpsSwitchKind);
+        Assert.False(upsOpen.AuxBus.UpsBreakerClosed);
+        Assert.False(upsOpen.AuxBus.UpsLotoLocked);
+
+        // 3. COMMS_LOSS overrides every supervising controller's breaker symbol using canonical PlantControllerIds.
+        var commsSnap = baseSnap with
+        {
+            SystemHealth =
+            [
+                new PlayerSystemHealthRecord(PlantControllerIds.SubIedPoi, EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout"),
+                new PlayerSystemHealthRecord(PlantControllerIds.FeederIed("FDR-001"), EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout"),
+                new PlayerSystemHealthRecord(PlantControllerIds.BesPlcPcs, EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout"),
+                new PlayerSystemHealthRecord(PlantControllerIds.AtsPlc, EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout"),
+                new PlayerSystemHealthRecord(PlantControllerIds.UpsPlc, EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout"),
+                new PlayerSystemHealthRecord(PlantControllerIds.GenRtuAux, EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout")
+            ]
+        };
+        var comms = PlantGridMimicModelBuilder.Build(commsSnap);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.Substation.PoiSwitchKind);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.VisibleFeeders[0].SwitchKind);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.Bess.TopSwitchKind);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.Bess.AuxSwitchKind);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.AuxBus.AtsSwitchKind);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.AuxBus.UpsSwitchKind);
+        Assert.Equal(MimicSwitchKind.COMMS_LOSS, comms.AuxBus.DieselSwitchKind);
+
+        // 4. Tier 0 Greenfield Unbuilt -> all switch kinds strictly UNBUILT (zero phantom breakers).
+        string dataRoot = ResolveDataRoot();
+        var nvBundle = MapPresetLoader.LoadMap(dataRoot, "nevada-mojave-desert");
+        var nv0World = MapPresetLoader.CreateInitialWorld(nvBundle);
+        var nv0 = PlantGridMimicModelBuilder.Build(ToSnapshot(nv0World), nvBundle.Map);
+        Assert.Equal(MimicSwitchKind.UNBUILT, nv0.Substation.PoiSwitchKind);
+        Assert.Equal(MimicSwitchKind.UNBUILT, nv0.Bess.TopSwitchKind);
+        Assert.Equal(MimicSwitchKind.UNBUILT, nv0.Bess.AuxSwitchKind);
+        Assert.Equal(MimicSwitchKind.UNBUILT, nv0.AuxBus.AtsSwitchKind);
+        Assert.Equal(MimicSwitchKind.UNBUILT, nv0.AuxBus.UpsSwitchKind);
+        Assert.Equal(MimicSwitchKind.UNBUILT, nv0.AuxBus.DieselSwitchKind);
+    }
+
+    [Fact]
+    public void PlantGridDiagramRenderer_UsesThreePassiveLayers_RebuildsOnAuxBreakerChange_AndPassesVisualCaptures()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_BL121_DIR");
+            var previousTheme = WindPark.UI.Theme.ScadaThemeManager.CurrentMode;
+            try
+            {
+                WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(WindPark.UI.Audio.UiThemeMode.GraphiteDark);
+
+                string dataRoot = ResolveDataRoot();
+                var txBundle = MapPresetLoader.LoadMap(dataRoot, "texas-high-plains");
+                var vaBundle = MapPresetLoader.LoadMap(dataRoot, "virginia-atlantic-offshore");
+
+                var tx48Base = ToSnapshot(ScenarioBuildoutHelper.CreateScaledWorld(
+                    txBundle, new ScenarioBuildoutOptions(ScenarioBuildoutPreset.FULL_48_SCALE)));
+                var va32Base = ToSnapshot(ScenarioBuildoutHelper.CreateScaledWorld(
+                    vaBundle, new ScenarioBuildoutOptions(ScenarioBuildoutPreset.FULL_48_SCALE)));
+
+                // Verify 3-layer stack (_staticLayer [0], _animLayer [1], _breakerLayer [2]) and immediate rebuild on aux breaker state change.
+                var renderer = new PlantGridDiagramRenderer();
+                var host = new Canvas { Width = 1160, Height = 392 };
+                host.Measure(new Size(1160, 392));
+                host.Arrange(new Rect(0, 0, 1160, 392));
+                renderer.Render(host, tx48Base, txBundle.Map, "Texas High Plains", minNumericRebuildIntervalMs: 5000);
+
+                var root = Assert.IsType<Canvas>(Assert.Single(host.Children));
+                Assert.Equal(3, root.Children.Count);
+                var staticLayer = Assert.IsType<Canvas>(root.Children[0]);
+                var animLayer = Assert.IsType<Canvas>(root.Children[1]);
+                var breakerLayer = Assert.IsType<Canvas>(root.Children[2]);
+                Assert.False(staticLayer.IsHitTestVisible);
+                Assert.False(animLayer.IsHitTestVisible);
+                Assert.False(breakerLayer.IsHitTestVisible);
+                Assert.True(breakerLayer.Children.Count >= 13, $"Expected all 7 plant breaker groups in top layer, got {breakerLayer.Children.Count} shapes.");
+
+                foreach (string targetId in new[] { "BES-AUX", "ATS-001", "UPS-001", "GEN-001" })
+                {
+                    var changedAssets = tx48Base.PlantBessGrid.ElectricalAssets!
+                        .Select(a => string.Equals(a.AssetId, targetId, StringComparison.OrdinalIgnoreCase)
+                            ? a with { BreakerClosed = false, LotoLocked = true }
+                            : a)
+                        .ToList();
+                    var changedSnap = tx48Base with
+                    {
+                        PlantBessGrid = tx48Base.PlantBessGrid with { ElectricalAssets = changedAssets }
+                    };
+                    renderer.Render(host, changedSnap, txBundle.Map, "Texas High Plains", minNumericRebuildIntervalMs: 5000);
+                    var nextRoot = Assert.IsType<Canvas>(Assert.Single(host.Children));
+                    Assert.NotSame(root, nextRoot);
+                    root = nextRoot;
+                }
+
+                // Helper capturing real PlantMimicWindow (with PlantMimicLegendBar footer) across topologies & themes.
+                void CaptureScenario(string fileName, ScadaSnapshot snap, WindPark.UI.Audio.UiThemeMode theme, double winW, double winH, bool assertDark)
+                {
+                    WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(theme);
+                    var session = new FakeMimicSessionHost(snap);
+                    var win = new PlantMimicWindow(session)
+                    {
+                        Width = winW,
+                        Height = winH
+                    };
+                    try
+                    {
+                        string? outPath = string.IsNullOrWhiteSpace(captureDir)
+                            ? null
+                            : Path.Combine(captureDir, fileName);
+                        var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, outPath);
+                        var legend = Assert.IsType<WindPark.UI.Controls.PlantMimicLegendBar>(win.FindName("WP_MIMIC_POPOUT_LEGEND"));
+                        Assert.False(legend.IsHitTestVisible);
+                        Assert.Equal(24.0, legend.ActualHeight, precision: 1);
+                        if (assertDark)
+                        {
+                            WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, fileName);
+                        }
+                    }
+                    finally
+                    {
+                        win.Close();
+                    }
+                }
+
+                // 1. Dark 48T Nominal Export
+                CaptureScenario("wpf_bl121_dark_48t_nominal.png", tx48Base, WindPark.UI.Audio.UiThemeMode.GraphiteDark, 1280, 560, assertDark: true);
+
+                // 2. Dark 48T Mixed Fault/LOTO/Comms
+                var mixedAssets48 = tx48Base.PlantBessGrid.ElectricalAssets!
+                    .Select(a => a.AssetId switch
+                    {
+                        "FDR-002" => a with { BreakerClosed = false },
+                        "FDR-003" => a with { BreakerClosed = false, LotoLocked = true },
+                        "FDR-004" => a with { Faulted = true },
+                        "UPS-001" => a with { BreakerClosed = false },
+                        "GEN-001" => a with { BreakerClosed = false, LotoLocked = true },
+                        _ => a
+                    })
+                    .ToList();
+                var tx48Mixed = tx48Base with
+                {
+                    PlantBessGrid = tx48Base.PlantBessGrid with
+                    {
+                        ElectricalAssets = mixedAssets48,
+                        BessPcsMode = BessPcsMode.DISCHARGE_FIRM,
+                        SystemAvgVoltageV = 1320.0,
+                        SystemDischargeCurrentA = 2000.0
+                    },
+                    SystemHealth =
+                    [
+                        new PlayerSystemHealthRecord(PlantControllerIds.FeederIed("FDR-005"), EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 0, 10, 3, "Timeout")
+                    ]
+                };
+                CaptureScenario("wpf_bl121_dark_48t_mixed.png", tx48Mixed, WindPark.UI.Audio.UiThemeMode.GraphiteDark, 1280, 560, assertDark: true);
+
+                // 3. Dark Compact Blackout & Diesel Black-Start
+                var compactSnap = CreateBaseSnapshot(turbineCount: 4);
+                var blkAssets = compactSnap.PlantBessGrid.ElectricalAssets!
+                    .Select(a => a.AssetId switch
+                    {
+                        "FDR-001" or "FDR-002" or "BES-001" or "ATS-001" => a with { BreakerClosed = false },
+                        _ => a
+                    })
+                    .ToList();
+                var compactBlackout = compactSnap with
+                {
+                    PlantBessGrid = compactSnap.PlantBessGrid with
+                    {
+                        UtilityBlackoutActive = true,
+                        AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                        BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                        BessSocPct = 24.0,
+                        SystemAvgVoltageV = 1320.0,
+                        SystemChargeCurrentA = 833.0,
+                        PoiExportMw = 0.0,
+                        ElectricalAssets = blkAssets,
+                        BessSubstationTelemetry = compactSnap.PlantBessGrid.SafeSubstationTelemetry with
+                        {
+                            DieselRunState = 1,
+                            DieselActivePowerKw = 1450.0
+                        }
+                    }
+                };
+                CaptureScenario("wpf_bl121_dark_compact_blackout.png", compactBlackout, WindPark.UI.Audio.UiThemeMode.GraphiteDark, 1040, 500, assertDark: true);
+
+                // 4. WinCC Light Offshore Mixed Fault/LOTO/Comms (narrow 980px stress test)
+                var vaAssets = va32Base.PlantBessGrid.ElectricalAssets!
+                    .Select(a => a.AssetId switch
+                    {
+                        "FDR-002" => a with { BreakerClosed = false },
+                        "FDR-003" => a with { BreakerClosed = false, LotoLocked = true },
+                        "FDR-004" => a with { Faulted = true },
+                        "UPS-001" => a with { BreakerClosed = false },
+                        "GEN-001" => a with { BreakerClosed = false, LotoLocked = true },
+                        _ => a
+                    })
+                    .ToList();
+                var va32Mixed = va32Base with
+                {
+                    PlantBessGrid = va32Base.PlantBessGrid with
+                    {
+                        ElectricalAssets = vaAssets,
+                        BessPcsMode = BessPcsMode.DISCHARGE_FIRM,
+                        SystemAvgVoltageV = 1320.0,
+                        SystemDischargeCurrentA = 2000.0
+                    }
+                };
+                CaptureScenario("wpf_bl121_light_offshore_narrow.png", va32Mixed, WindPark.UI.Audio.UiThemeMode.WinCcLight, 980, 480, assertDark: false);
+            }
+            finally
+            {
+                WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(previousTheme);
+            }
+        });
+    }
 }

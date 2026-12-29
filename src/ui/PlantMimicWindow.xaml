@@ -22,6 +22,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- SINGLE-ROW STANDALONE WALLBOARD HEADER -->
@@ -114,6 +115,9 @@
                     IsHitTestVisible="False"
                     debug:DebugTag.Info="[WP-MIMIC-POPOUT-CANVAS] Passive Pop-Out Plant &amp; Grid One-Line Mimic Canvas" />
         </Border>
+        <controls:PlantMimicLegendBar x:Name="WP_MIMIC_POPOUT_LEGEND"
+                                      Grid.Row="2"
+                                      debug:DebugTag.Info="[WP-MIMIC-POPOUT-LEGEND] Slim Static Pop-Out Plant Mimic Breaker Legend Footer" />
     </Grid>
     </DockPanel>
 </Window>
