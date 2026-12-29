@@ -1,4 +1,9 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -33,6 +38,7 @@ public sealed class FleetAutomationUiTests
         public Task<EngineTickOutput> ExecuteTickAsync(EngineTickInput input, CancellationToken cancellationToken)
         {
             var cmds = input.Commands.ToList();
+            var emitted = new List<EventEnvelope>();
             return Task.FromResult(new EngineTickOutput(
                 ModuleId: ModuleId,
                 OwnerEngine: EngineId,
@@ -54,7 +60,9 @@ public sealed class FleetAutomationUiTests
                                     s = s with { StartMinuteOfDay = sMin };
                                 if (cmd.Payload.TryGetValue("endMinuteOfDay", out var em) && int.TryParse(em, out int eMin))
                                     s = s with { EndMinuteOfDay = eMin };
-                                auto = auto with { Schedule = s };
+                                if (cmd.Payload.TryGetValue("acousticMode", out var sam) && Enum.TryParse<FleetAcousticMode>(sam, true, out var sAc))
+                                    s = s with { AcousticMode = sAc };
+                                auto = auto with { Schedule = s, BumplessSuppressScheduleUntilClear = false };
                             }
                             else if (string.Equals(prog, "DEFAULT", StringComparison.OrdinalIgnoreCase))
                             {
@@ -63,21 +71,60 @@ public sealed class FleetAutomationUiTests
                                     auto = auto with
                                     {
                                         ManualOverrideHold = false,
-                                        DefaultProgram = auto.DefaultProgram with { RunPosture = FleetDefaultRunPosture.RUN }
+                                        ActiveProgram = FleetAutomationProgramId.DEFAULT
                                     };
                                 }
-                                else if (cmd.Payload.TryGetValue("runPosture", out var rp)
-                                    && Enum.TryParse<FleetDefaultRunPosture>(rp, true, out var posture))
+                                else
                                 {
-                                    bool hold = posture == FleetDefaultRunPosture.PARKED;
+                                    var d = auto.DefaultProgram;
+                                    var orig = d;
+                                    if (cmd.Payload.TryGetValue("runPosture", out var rp)
+                                        && Enum.TryParse<FleetDefaultRunPosture>(rp, true, out var posture))
+                                    {
+                                        d = d with { RunPosture = posture };
+                                    }
+                                    if (cmd.Payload.TryGetValue("powerLimitPct", out var pp) && int.TryParse(pp, out int pPct))
+                                    {
+                                        d = d with { PowerLimitPct = pPct };
+                                        for (int i = 0; i < turbines.Count; i++)
+                                        {
+                                            if (turbines[i].RemoteFleetControl)
+                                            {
+                                                turbines[i] = turbines[i] with { DerateCapPct = pPct };
+                                            }
+                                        }
+                                    }
+                                    if (cmd.Payload.TryGetValue("acousticMode", out var am)
+                                        && Enum.TryParse<FleetAcousticMode>(am, true, out var acMode))
+                                    {
+                                        d = d with { AcousticMode = acMode };
+                                        bool quiet = acMode == FleetAcousticMode.LOW_NOISE;
+                                        for (int i = 0; i < turbines.Count; i++)
+                                        {
+                                            if (turbines[i].RemoteFleetControl)
+                                            {
+                                                turbines[i] = turbines[i] with
+                                                {
+                                                    EnvironmentalOverrides = turbines[i].SafeEnvironmentalOverrides with
+                                                    {
+                                                        InheritFleet = false,
+                                                        NightLowNoiseEnabled = quiet
+                                                    }
+                                                };
+                                            }
+                                        }
+                                    }
+                                    bool hold = (d.RunPosture == FleetDefaultRunPosture.PARKED && orig.RunPosture != FleetDefaultRunPosture.PARKED)
+                                        || auto.ActiveProgram != FleetAutomationProgramId.DEFAULT;
                                     auto = auto with
                                     {
                                         ManualOverrideHold = hold || auto.ManualOverrideHold,
                                         ActiveProgram = hold ? FleetAutomationProgramId.DEFAULT : auto.ActiveProgram,
-                                        DefaultProgram = auto.DefaultProgram with { RunPosture = posture }
+                                        DefaultProgram = d
                                     };
                                 }
                             }
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED));
                         }
                         else if (cmd.CommandType == CommandType.SET_TURBINE_REMOTE_CONTROL)
                         {
@@ -99,11 +146,12 @@ public sealed class FleetAutomationUiTests
                                 int idx = turbines.FindIndex(t => string.Equals(t.TurbineId, cmd.TargetEntityId, StringComparison.OrdinalIgnoreCase));
                                 if (idx >= 0) turbines[idx] = turbines[idx] with { RemoteFleetControl = enabled };
                             }
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED));
                         }
                     }
                     return world with { TurbineFleet = world.TurbineFleet with { Turbines = turbines, FleetAutomation = auto } };
                 },
-                EmittedEvents: []));
+                EmittedEvents: emitted));
         }
     }
 
@@ -287,7 +335,7 @@ public sealed class FleetAutomationUiTests
                 Assert.False(vm.CanRunProgram);
                 Assert.False(vm.CanReturnAllEligible);
 
-                // Advance 1 tick -> engine applies OVERRIDE / HOLD (steady-state parked); posture & RUN PROGRAM unlock, Power stays locked while parked!
+                // Advance 1 tick -> engine applies OVERRIDE / HOLD (steady-state parked); posture, RUN PROGRAM, and parked Power pre-staging unlock!
                 session.SetPaused(false);
                 var heldSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
                 vm.ApplySnapshot(heldSnap);
@@ -302,7 +350,8 @@ public sealed class FleetAutomationUiTests
                 Assert.Equal("Running Program: Override / Hold", detailVm.RunningProgramButtonText);
                 Assert.True(vm.CanCommandDefaultPosture);
                 Assert.True(vm.CanRunProgram);
-                Assert.False(vm.CanCommandDefaultPower);
+                Assert.True(vm.CanCommandDefaultPower);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr100State);
 
                 // Confirm RUN PROGRAM while paused -> locks all fleet controls immediately!
                 session.SetPaused(true);
@@ -352,6 +401,184 @@ public sealed class FleetAutomationUiTests
             {
                 vm.Cleanup();
                 detailVm.Cleanup();
+            }
+        });
+    }
+
+    private static Button? FindButtonByActionTag(DependencyObject root, string actionTag)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Button btn && string.Equals(ActionButton.GetTag(btn), actionTag, StringComparison.OrdinalIgnoreCase))
+            {
+                return btn;
+            }
+            var nested = FindButtonByActionTag(child, actionTag);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
+    private static void ClickButton(Button btn)
+    {
+        var peer = new ButtonAutomationPeer(btn);
+        var invoker = (IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!;
+        invoker.Invoke();
+        // IInvokeProvider.Invoke() dispatches the click asynchronously at DispatcherPriority.Input.
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        btn.Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.Background,
+            new Action(() => frame.Continue = false));
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+    }
+
+    [Fact]
+    public async Task FleetAutomationWindow_WpfButtons_ImmediateLockouts_BidirectionalAcoustic_ParkedPreStaging_AndBumplessRunProgram()
+    {
+        await using var session = CreateTexasSession(out var orch);
+        await using var _ = orch;
+        session.SetPaused(true);
+
+        int confirms = 0;
+        WpfTestStaRunner.Run(() =>
+        {
+            var win = new FleetAutomationWindow(session) { Width = 1160, Height = 720 };
+            try
+            {
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(win);
+                var vmField = typeof(FleetAutomationWindow).GetField("_viewModel", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var vm = (FleetAutomationViewModel)vmField!.GetValue(win)!;
+                vm.ConfirmFleetAction = _ =>
+                {
+                    confirms++;
+                    return true;
+                };
+
+                var acStdBtn = FindButtonByActionTag(win, "ACTION_BTN:FLEET:AUTO_DEF_AC_STD");
+                var acLowBtn = FindButtonByActionTag(win, "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW");
+                var defPwr70Btn = FindButtonByActionTag(win, "ACTION_BTN:FLEET:AUTO_DEF_70");
+                Assert.NotNull(acStdBtn);
+                Assert.NotNull(acLowBtn);
+                Assert.NotNull(defPwr70Btn);
+
+                // Initial Default Acoustic is STANDARD
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultAcStdState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcLowState);
+
+                // 1. Click Default Acoustic: STANDARD -> LOW_NOISE (real WPF Button click)
+                ClickButton(acLowBtn!);
+                Assert.Equal(1, confirms);
+                // Immediate t = 0 ms feedback: clicked button pulses, sibling drops to IDLE, ALL fleet controls locked!
+                Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.DefaultAcLowState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcStdState);
+                Assert.False(vm.CanCommandDefaultAcoustic);
+                Assert.False(vm.CanCommandDefaultPower);
+                Assert.False(vm.CanCommandDefaultPosture);
+                Assert.False(vm.CanToggleWindEnabled);
+                Assert.False(vm.CanToggleScheduleEnabled);
+
+                session.SetPaused(false);
+                var snapLow = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                vm.ApplySnapshot(snapLow);
+                Assert.Equal(FleetAcousticMode.LOW_NOISE, snapLow.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+                Assert.All(snapLow.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultAcLowState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcStdState);
+                Assert.True(vm.CanCommandDefaultAcoustic);
+
+                // 2. Click Default Acoustic back: LOW_NOISE -> STANDARD (real WPF Button click)
+                session.SetPaused(true);
+                ClickButton(acStdBtn!);
+                Assert.Equal(2, confirms);
+                Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.DefaultAcStdState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcLowState);
+                Assert.False(vm.CanCommandDefaultAcoustic);
+                Assert.False(vm.CanCommandDefaultPower);
+
+                session.SetPaused(false);
+                var snapStd = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                vm.ApplySnapshot(snapStd);
+                Assert.Equal(FleetAcousticMode.STANDARD, snapStd.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+                Assert.All(snapStd.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultAcStdState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcLowState);
+                Assert.True(vm.CanCommandDefaultAcoustic);
+
+                // 3. Active SPINNING_DOWN_PITCH transition locks out Default Power; steady-state PARKED allows pre-staging!
+                var spinningSnap = snapStd with
+                {
+                    TurbineFleet = snapStd.TurbineFleet with
+                    {
+                        FleetAutomation = snapStd.TurbineFleet.SafeFleetAutomation with
+                        {
+                            ManualOverrideHold = true,
+                            DefaultProgram = snapStd.TurbineFleet.SafeFleetAutomation.DefaultProgram with { RunPosture = FleetDefaultRunPosture.PARKED }
+                        },
+                        Turbines = snapStd.TurbineFleet.Turbines
+                            .Select(t => t with { TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH, TransitionTicksRemaining = 3, TransitionTotalTicks = 3 })
+                            .ToList()
+                    }
+                };
+                vm.ApplySnapshot(spinningSnap);
+                Assert.False(vm.CanCommandDefaultPower);
+                Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.DefaultParkState);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultRunState);
+
+                // Commit PARKED posture in the session engine, then apply steady-state PARKED snapshot
+                vm.ApplySnapshot(snapStd);
+                session.SetPaused(true);
+                vm.SetDefaultPostureCommand.Execute("PARKED");
+                session.SetPaused(false);
+                var engineParkedSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                var parkedSnap = engineParkedSnap with
+                {
+                    TurbineFleet = engineParkedSnap.TurbineFleet with
+                    {
+                        Turbines = engineParkedSnap.TurbineFleet.Turbines
+                            .Select(t => t with { ParkedByOperator = true, BreakerClosed = false, TransitionPhase = TurbineTransitionPhase.NONE, TransitionTicksRemaining = 0, TransitionTotalTicks = 0 })
+                            .ToList()
+                    }
+                };
+                vm.ApplySnapshot(parkedSnap);
+                Assert.True(vm.CanCommandDefaultPower);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultParkState);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr100State);
+
+                // 4. Pre-stage 70% while steady-state PARKED via real button click -> does NOT spin up!
+                session.SetPaused(true);
+                ClickButton(defPwr70Btn!);
+                Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.DefaultPwr70State);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultPwr100State);
+                Assert.False(vm.CanCommandDefaultPosture);
+
+                session.SetPaused(false);
+                var stagedSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                vm.ApplySnapshot(stagedSnap);
+                Assert.Equal(FleetDefaultRunPosture.PARKED, stagedSnap.TurbineFleet.SafeFleetAutomation.DefaultProgram.RunPosture);
+                Assert.Equal(70, stagedSnap.TurbineFleet.SafeFleetAutomation.DefaultProgram.PowerLimitPct);
+                Assert.All(stagedSnap.TurbineFleet.Turbines, t => Assert.Equal(70.0, t.DerateCapPct));
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultParkState);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr70State);
+
+                // 5. Bumpless RUN PROGRAM while Parked -> clears OVERRIDE / HOLD, keeps PARKED!
+                session.SetPaused(true);
+                vm.RunProgramCommand.Execute(null);
+                Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.RunProgramActionState);
+                Assert.False(vm.CanCommandDefaultPosture);
+
+                session.SetPaused(false);
+                var resumedSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
+                vm.ApplySnapshot(resumedSnap);
+                Assert.False(resumedSnap.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
+                Assert.Equal(FleetDefaultRunPosture.PARKED, resumedSnap.TurbineFleet.SafeFleetAutomation.DefaultProgram.RunPosture);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultParkState);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultPwr70State);
+            }
+            finally
+            {
+                win.Close();
             }
         });
     }

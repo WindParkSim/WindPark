@@ -200,15 +200,26 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
             dc.DrawLine(spanPen, new Point(sp, spanTop + spanH), new Point(w - 1, spanTop + spanH));
         }
 
-        // Amber live plant clock marker
-        double nowX = (ToAxisMin(nowMin) / 1440.0) * w;
-        dc.DrawLine(new Pen(warnBrush, 2.0), new Point(nowX, TrackTop - 1), new Point(nowX, TrackTop + TrackHeight + 1));
-
-        // Start & End draggable edge handles
+        // Start & End draggable edge handles (drawn before live clock pip so the pip always sits on top)
         DrawHandle(dc, sp, steelBrush, wellBrush);
         DrawHandle(dc, ep, steelBrush, wellBrush);
 
         dc.Pop();
+
+        // Amber live plant clock marker (always full opacity & highest Z-order above handles)
+        double nowX = (ToAxisMin(nowMin) / 1440.0) * w;
+        dc.DrawLine(new Pen(wellBrush, 4.0), new Point(nowX, TrackTop - 2.0), new Point(nowX, TrackTop + TrackHeight + 2.0));
+        dc.DrawLine(new Pen(warnBrush, 2.0), new Point(nowX, TrackTop - 2.0), new Point(nowX, TrackTop + TrackHeight + 2.0));
+
+        var pipGeo = new StreamGeometry();
+        using (var ctx = pipGeo.Open())
+        {
+            ctx.BeginFigure(new Point(nowX - 4.0, TrackTop - 6.0), isFilled: true, isClosed: true);
+            ctx.LineTo(new Point(nowX + 4.0, TrackTop - 6.0), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(nowX, TrackTop - 1.0), isStroked: true, isSmoothJoin: false);
+        }
+        pipGeo.Freeze();
+        dc.DrawGeometry(warnBrush, new Pen(wellBrush, 0.8), pipGeo);
 
         // Axis ticks (12:00 -> 00:00 -> 12:00)
         double tickY = TrackTop + TrackHeight + 3.0;

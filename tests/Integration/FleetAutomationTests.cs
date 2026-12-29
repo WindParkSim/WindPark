@@ -251,6 +251,8 @@ public sealed class FleetAutomationTests
         {
             ActiveProgram = FleetAutomationProgramId.WIND,
             ManualOverrideHold = true,
+            BumplessSuppressWindUntilClear = true,
+            BumplessSuppressScheduleUntilClear = true,
             WindProgramLatched = true,
             WindDwellRemainingMin = 7,
             Wind = world.TurbineFleet.SafeFleetAutomation.Wind with { ThresholdMps = 21.5 }
@@ -282,6 +284,8 @@ public sealed class FleetAutomationTests
         var rAuto = restored.State.TurbineFleet.SafeFleetAutomation;
         Assert.Equal(FleetAutomationProgramId.WIND, rAuto.ActiveProgram);
         Assert.True(rAuto.ManualOverrideHold);
+        Assert.True(rAuto.BumplessSuppressWindUntilClear);
+        Assert.True(rAuto.BumplessSuppressScheduleUntilClear);
         Assert.True(rAuto.WindProgramLatched);
         Assert.Equal(7, rAuto.WindDwellRemainingMin);
         Assert.Equal(21.5, rAuto.Wind.ThresholdMps);
@@ -328,7 +332,8 @@ public sealed class FleetAutomationTests
         Assert.True(world.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
         Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
 
-        // Operator presses RUN PROGRAM -> clears hold, resets posture to RUN, resumes Wind preemption immediately!
+        // Operator presses RUN PROGRAM -> bumpless re-arm: clears hold, preserves PARKED posture,
+        // suppresses already-satisfied Wind & Schedule until their next clear/transition edge!
         var runProgCmd = new CommandEnvelope(
             CommandId: "cmd-run-prog",
             IssuedAtTick: 3,
@@ -345,8 +350,144 @@ public sealed class FleetAutomationTests
 
         var resumed = world.TurbineFleet.SafeFleetAutomation;
         Assert.False(resumed.ManualOverrideHold);
-        Assert.Equal(FleetDefaultRunPosture.RUN, resumed.DefaultProgram.RunPosture);
-        Assert.Equal(FleetAutomationProgramId.WIND, resumed.ActiveProgram);
+        Assert.Equal(FleetDefaultRunPosture.PARKED, resumed.DefaultProgram.RunPosture);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, resumed.ActiveProgram);
+        Assert.True(resumed.BumplessSuppressWindUntilClear);
+        Assert.True(resumed.BumplessSuppressScheduleUntilClear);
         Assert.Contains(resumed.History, h => h.EventLabel == "Program Resumed");
+    }
+
+    [Fact]
+    public async Task BumplessRunProgram_PreservesParkedPosture_AllowsParkedPreStaging_AndWaitsForNextTriggerEdge()
+    {
+        var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 23 * 60);
+
+        // Engage Schedule (23:00 overnight window, 85%, Low-Noise)
+        (world, _) = await StepAsync(engine, world, tick: 1, stepMinutes: 1, windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+
+        // Override via Default -> Spin-Down / Park
+        var parkCmd = new CommandEnvelope(
+            "cmd-park", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["runPosture"] = "PARKED" });
+        (world, _) = await StepAsync(engine, world, tick: 2, commands: [parkCmd], windMps: 10.0, minuteOfDay: 23 * 60);
+        // Mark turbines steady-state parked to test post-park bumpless transfer & pre-staging.
+        world = world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = world.TurbineFleet.Turbines
+                    .Select(t => t with
+                    {
+                        ParkedByOperator = true,
+                        BreakerClosed = false,
+                        TransitionPhase = TurbineTransitionPhase.NONE,
+                        TransitionTicksRemaining = 0,
+                        TransitionTotalTicks = 0
+                    })
+                    .ToList()
+            }
+        };
+
+        // RUN PROGRAM at 23:00 (still inside Schedule window) -> bumpless: clears hold, stays PARKED, suppresses Schedule!
+        var runProgCmd = new CommandEnvelope(
+            "cmd-resume", 2, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["action"] = "RUN_PROGRAM" });
+        (world, _) = await StepAsync(engine, world, tick: 3, commands: [runProgCmd], windMps: 10.0, minuteOfDay: 23 * 60);
+        var auto = world.TurbineFleet.SafeFleetAutomation;
+        Assert.False(auto.ManualOverrideHold);
+        Assert.Equal(FleetDefaultRunPosture.PARKED, auto.DefaultProgram.RunPosture);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, auto.ActiveProgram);
+        Assert.True(auto.BumplessSuppressScheduleUntilClear);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.ParkedByOperator));
+
+        // Pre-stage Default power = 70% while steady-state PARKED -> updates DerateCapPct WITHOUT spinning up or re-entering hold!
+        var prestageCmd = new CommandEnvelope(
+            "cmd-prestage-70", 3, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["powerLimitPct"] = "70" });
+        (world, _) = await StepAsync(engine, world, tick: 4, commands: [prestageCmd], windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.False(world.TurbineFleet.SafeFleetAutomation.ManualOverrideHold);
+        Assert.Equal(FleetDefaultRunPosture.PARKED, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.RunPosture);
+        Assert.Equal(70, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.PowerLimitPct);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.True(t.ParkedByOperator);
+            Assert.Equal(70.0, t.DerateCapPct);
+        });
+
+        // Exiting the Schedule window at 06:00 clears suppression (still parked until operator says Spin-Up / Run)
+        (world, _) = await StepAsync(engine, world, tick: 5, stepMinutes: 1, windMps: 10.0, minuteOfDay: 6 * 60);
+        Assert.False(world.TurbineFleet.SafeFleetAutomation.BumplessSuppressScheduleUntilClear);
+        Assert.Equal(FleetAutomationProgramId.DEFAULT, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.ParkedByOperator));
+
+        // Even when next Schedule window enters at 22:00, manually PARKED posture never auto-spins up!
+        (world, _) = await StepAsync(engine, world, tick: 6, stepMinutes: 1, windMps: 10.0, minuteOfDay: 22 * 60);
+        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.ParkedByOperator));
+
+        // Explicit Spin-Up / Run restores RUN posture and allows turbines to start
+        var runCmd = new CommandEnvelope(
+            "cmd-run", 6, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["runPosture"] = "RUN" });
+        (world, _) = await StepAsync(engine, world, tick: 7, commands: [runCmd], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetDefaultRunPosture.RUN, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.RunPosture);
+        Assert.All(world.TurbineFleet.Turbines, t =>
+        {
+            Assert.False(t.ParkedByOperator);
+            Assert.Equal(70.0, t.DerateCapPct);
+        });
+    }
+
+    [Fact]
+    public async Task AcousticToggle_RoundTripsStandardToLowNoiseAndBack_OnDefaultAndSchedule()
+    {
+        var (world, _, engine) = LoadMapSetup("texas-high-plains", windMps: 10.0, minuteOfDay: 12 * 60);
+
+        // Default: STANDARD -> LOW_NOISE
+        var defLow = new CommandEnvelope(
+            "def-ac-low", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["acousticMode"] = "LOW_NOISE" });
+        (world, var evLow) = await StepAsync(engine, world, tick: 1, commands: [defLow], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evLow, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_LOW"
+            && e.Metadata["progressState"] == "COMPLETED");
+
+        // Default: LOW_NOISE -> STANDARD
+        var defStd = new CommandEnvelope(
+            "def-ac-std", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "DEFAULT", ["acousticMode"] = "STANDARD" });
+        (world, var evStd) = await StepAsync(engine, world, tick: 2, commands: [defStd], windMps: 10.0, minuteOfDay: 12 * 60);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+        Assert.Contains(evStd, e => e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
+            && e.Metadata is not null && e.Metadata["actionBtnTag"] == "ACTION_BTN:FLEET:AUTO_DEF_AC_STD"
+            && e.Metadata["progressState"] == "COMPLETED");
+
+        // Schedule (overnight 23:00): LOW_NOISE -> STANDARD -> LOW_NOISE
+        var schedStd = new CommandEnvelope(
+            "sch-ac-std", 2, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "SCHEDULE", ["acousticMode"] = "STANDARD" });
+        (world, _) = await StepAsync(engine, world, tick: 3, commands: [schedStd], windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAutomationProgramId.SCHEDULE, world.TurbineFleet.SafeFleetAutomation.ActiveProgram);
+        Assert.Equal(FleetAcousticMode.STANDARD, world.TurbineFleet.SafeFleetAutomation.Schedule.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+
+        var schedLow = new CommandEnvelope(
+            "sch-ac-low", 3, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
+            new Dictionary<string, string> { ["program"] = "SCHEDULE", ["acousticMode"] = "LOW_NOISE" });
+        (world, _) = await StepAsync(engine, world, tick: 4, commands: [schedLow], windMps: 10.0, minuteOfDay: 23 * 60);
+        Assert.Equal(FleetAcousticMode.LOW_NOISE, world.TurbineFleet.SafeFleetAutomation.Schedule.AcousticMode);
+        Assert.All(world.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
     }
 }

@@ -185,11 +185,20 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 if (rec.ProgressState == ActuatorProgressState.REJECTED)
                 {
                     _byMutexGroup.TryGetValue(rec.MutexGroupKey, out var existing);
-                    if (_byMutexGroup.Remove(rec.MutexGroupKey))
+                    if (existing is not null && IsStaleReceiptForPending(existing, rec))
+                    {
+                        continue;
+                    }
+                    if (existing is not null && _byMutexGroup.Remove(rec.MutexGroupKey))
                     {
                         changed = true;
                     }
                     string btnKey = BuildButtonKey(rec.ActionBtnTag, rec.TargetEntityId);
+                    long receiptTick = rec.CompletedTick ?? rec.StartedTick;
+                    if (_rejectedButtons.TryGetValue(btnKey, out var prevRej) && prevRej.IssuedAtTick == receiptTick)
+                    {
+                        continue;
+                    }
                     if (_completedOneShots.Remove(btnKey))
                     {
                         changed = true;
@@ -202,7 +211,7 @@ public sealed class ScadaActionButtonTracker : IDisposable
                         TargetEntityId: rec.TargetEntityId,
                         MutexGroupKey: rec.MutexGroupKey,
                         State: ActionButtonLifecycleState.REJECTED,
-                        IssuedAtTick: existing?.IssuedAtTick ?? rec.StartedTick,
+                        IssuedAtTick: receiptTick,
                         SequenceId: seq,
                         RejectedAtUtc: DateTimeOffset.UtcNow,
                         StatusMessage: rec.StatusMessage);
@@ -212,7 +221,11 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 else if (rec.ProgressState == ActuatorProgressState.COMPLETED)
                 {
                     _byMutexGroup.TryGetValue(rec.MutexGroupKey, out var existing);
-                    if (_byMutexGroup.Remove(rec.MutexGroupKey))
+                    if (existing is not null && IsStaleReceiptForPending(existing, rec))
+                    {
+                        continue;
+                    }
+                    if (existing is not null && _byMutexGroup.Remove(rec.MutexGroupKey))
                     {
                         changed = true;
                     }
@@ -225,6 +238,11 @@ public sealed class ScadaActionButtonTracker : IDisposable
 
                     if (rec.Kind == ActionButtonKind.ONE_SHOT)
                     {
+                        long receiptTick = rec.CompletedTick ?? rec.StartedTick;
+                        if (_completedOneShots.TryGetValue(btnKey, out var prevDone) && prevDone.IssuedAtTick == receiptTick)
+                        {
+                            continue;
+                        }
                         long seq = Interlocked.Increment(ref _sequence);
                         _completedOneShots[btnKey] = new TrackedActionButtonEntry(
                             ActionBtnTag: rec.ActionBtnTag,
@@ -233,7 +251,7 @@ public sealed class ScadaActionButtonTracker : IDisposable
                             TargetEntityId: rec.TargetEntityId,
                             MutexGroupKey: rec.MutexGroupKey,
                             State: ActionButtonLifecycleState.CONFIRMED_COMPLETE,
-                            IssuedAtTick: existing?.IssuedAtTick ?? rec.StartedTick,
+                            IssuedAtTick: receiptTick,
                             SequenceId: seq,
                             OneShotCompletedAtUtc: DateTimeOffset.UtcNow,
                             StatusMessage: rec.StatusMessage);
@@ -532,6 +550,17 @@ public sealed class ScadaActionButtonTracker : IDisposable
                 _pendingResetTimers.Add(timer);
             }
         }
+    }
+
+    private static bool IsStaleReceiptForPending(TrackedActionButtonEntry existing, ActiveActuatorRecord rec)
+    {
+        long receiptTick = rec.CompletedTick ?? rec.StartedTick;
+        if (existing.IssuedAtTick > receiptTick)
+        {
+            return true;
+        }
+        return !string.Equals(existing.ActionBtnTag, rec.ActionBtnTag, StringComparison.OrdinalIgnoreCase)
+            || !ScopeMatches(existing.TargetEntityId, rec.TargetEntityId);
     }
 
     private static string BuildButtonKey(string actionBtnTag, string? targetEntityId)

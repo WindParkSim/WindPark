@@ -270,10 +270,7 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 $"{scope}:WAKE_STEER"),
 
-            CommandType.SET_TURBINE_ENV_OVERRIDES => new(
-                "ACTION_BTN:TURBINE:ENV_OVERRIDE",
-                ActionButtonKind.STATEFUL,
-                $"{scope}:ENV_OVERRIDE"),
+            CommandType.SET_TURBINE_ENV_OVERRIDES => ResolveEnvOverrideAction(scope, payload),
 
             CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => ResolveFleetAutomationAction(payload),
 
@@ -556,6 +553,51 @@ public static class ActionButtonCatalog
         }
 
         return resolved;
+    }
+
+    private static ActionButtonDescriptor ResolveEnvOverrideAction(string scope, IReadOnlyDictionary<string, string>? payload)
+    {
+        string? Get(string key) => payload is not null && payload.TryGetValue(key, out var val) ? val : null;
+        if (Get("inheritFleet") is { } inh)
+        {
+            return new(
+                string.Equals(inh, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT"
+                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ENV_INHERIT");
+        }
+        if (Get("nightLowNoiseEnabled") is { } quiet)
+        {
+            return new(
+                string.Equals(quiet, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON"
+                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ENV_NIGHT");
+        }
+        if (Get("shadowFlickerOverride") is { } shadow)
+        {
+            return new(
+                string.Equals(shadow, "FORCE_ON", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON"
+                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ENV_SHADOW");
+        }
+        if (Get("batCurtailmentOverride") is { } bat)
+        {
+            return new(
+                string.Equals(bat, "FORCE_ON", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON"
+                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ENV_BAT");
+        }
+        return new(
+            "ACTION_BTN:TURBINE:ENV_OVERRIDE",
+            ActionButtonKind.STATEFUL,
+            $"{scope}:ENV_OVERRIDE");
     }
 
     private static ActionButtonDescriptor ResolveFleetAutomationAction(IReadOnlyDictionary<string, string>? payload)

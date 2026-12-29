@@ -364,7 +364,9 @@ public enum PitchFeatherAlgorithm
         FleetScheduleProgramConfig Schedule,
         FleetDefaultProgramConfig DefaultProgram,
         IReadOnlyList<FleetAutomationHistoryEntry> History,
-        bool ManualOverrideHold = false)
+        bool ManualOverrideHold = false,
+        bool BumplessSuppressWindUntilClear = false,
+        bool BumplessSuppressScheduleUntilClear = false)
     {
         public const int MaxHistoryEntries = 80;
         public const double WindReleaseDeadbandMps = 2.0;

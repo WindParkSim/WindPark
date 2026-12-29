@@ -63,6 +63,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
 {
     private readonly ISimulationSessionHost _session;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
+    private readonly HashSet<string> _pendingImmediateTransitionMutexes = new(StringComparer.OrdinalIgnoreCase);
     private long _commandSeq;
     private ScadaSnapshot? _lastSnapshot;
     private bool _suppressPitchDispatch;
@@ -102,6 +103,8 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
     private FleetAutomationProgramId _activeProgram = FleetAutomationProgramId.DEFAULT;
     private bool _manualOverrideHold;
+    private bool _bumplessSuppressWind;
+    private bool _bumplessSuppressSchedule;
     private bool _stationBlackout;
     private bool _plantEmergencyActive;
     private bool _anyRemoteSpinningDown;
@@ -207,6 +210,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
             {
                 disp.BeginInvoke(() =>
                 {
+                    PrunePendingImmediateTransitions();
                     RaiseActionButtonStates();
                     RaiseLockoutProperties();
                     RebuildStatusRows();
@@ -214,6 +218,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
             }
             return;
         }
+        PrunePendingImmediateTransitions();
         RaiseActionButtonStates();
         RaiseLockoutProperties();
         RebuildStatusRows();
@@ -251,7 +256,8 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 return;
             }
             var previous = _selectedWindPitch;
-            if (_windEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.WIND && _remoteApplyingCount > 0)
+            bool causesImmediate = _windEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.WIND && _remoteApplyingCount > 0;
+            if (causesImmediate)
             {
                 if (!RequestConfirmation(
                     "CONFIRM FLEET WIND PITCH CHANGE",
@@ -263,7 +269,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 }
             }
             SetProperty(ref _selectedWindPitch, value);
-            SendProgramUpdate("WIND", new() { ["pitchAlgorithm"] = value.Algorithm.ToString() });
+            SendProgramUpdate("WIND", new() { ["pitchAlgorithm"] = value.Algorithm.ToString() }, causesImmediate);
         }
     }
 
@@ -295,20 +301,24 @@ public sealed class FleetAutomationViewModel : ObservableBase
             }
             var previous = _selectedDefaultPitch;
             bool triggersHold = !_manualOverrideHold && _activeProgram != FleetAutomationProgramId.DEFAULT;
-            if (_remoteApplyingCount > 0 && (_manualOverrideHold || _activeProgram == FleetAutomationProgramId.DEFAULT || triggersHold))
+            bool causesImmediate = _remoteApplyingCount > 0 && (_manualOverrideHold || _activeProgram == FleetAutomationProgramId.DEFAULT || triggersHold);
+            if (causesImmediate)
             {
                 string holdNote = triggersHold ? " Sets OVERRIDE / HOLD until RUN PROGRAM is pressed." : string.Empty;
+                string detail = _defaultPosture == FleetDefaultRunPosture.PARKED
+                    ? $"Pre-stages {value.DisplayName} across {_remoteApplyingCount} parked Remote / Fleet turbine{Plural(_remoteApplyingCount)}.{holdNote}"
+                    : $"Immediately applies {value.DisplayName} to {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}.{holdNote}";
                 if (!RequestConfirmation(
                     "CONFIRM FLEET DEFAULT PITCH CHANGE",
                     $"DEFAULT PROGRAM PITCH  ->  {value.DisplayName.ToUpperInvariant()}",
-                    $"Immediately applies {value.DisplayName} to {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}.{holdNote}"))
+                    detail))
                 {
                     RevertDefaultPitch(previous);
                     return;
                 }
             }
             SetProperty(ref _selectedDefaultPitch, value);
-            SendProgramUpdate("DEFAULT", new() { ["pitchAlgorithm"] = value.Algorithm.ToString() });
+            SendProgramUpdate("DEFAULT", new() { ["pitchAlgorithm"] = value.Algorithm.ToString() }, causesImmediate);
         }
     }
 
@@ -334,9 +344,20 @@ public sealed class FleetAutomationViewModel : ObservableBase
     private bool IsMutexPending(string mutexKey) =>
         _session.ActionButtons.TryGetPendingByMutex(mutexKey, out _);
 
+    private void PrunePendingImmediateTransitions() =>
+        _pendingImmediateTransitionMutexes.RemoveWhere(k => !IsMutexPending(k));
+
+    private bool IsImmediateTransitionCommandPending =>
+        _pendingImmediateTransitionMutexes.Any(IsMutexPending);
+
     private bool IsRunProgramPending => IsMutexPending("PLANT:FLEET_AUTO:RUN_PROGRAM");
     private bool IsPostureCommandPending => IsMutexPending("PLANT:FLEET_AUTO:DEF_POSTURE");
-    private bool IsFleetPostureTransitioning => _anyRemoteSpinningDown || _anyRemoteStarting || IsPostureCommandPending || IsRunProgramPending;
+    private bool IsFleetPostureTransitioning =>
+        _anyRemoteSpinningDown
+        || _anyRemoteStarting
+        || IsPostureCommandPending
+        || IsRunProgramPending
+        || IsImmediateTransitionCommandPending;
     private bool IsFleetPowerRamping => _anyRemotePowerRamping
         || IsMutexPending("PLANT:FLEET_AUTO:DEF_PWR")
         || IsMutexPending("PLANT:FLEET_AUTO:SCHED_PWR")
@@ -357,7 +378,9 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public bool CanEditScheduleBat => _scheduleEnabled && CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:SCHED_BAT");
 
     public bool CanCommandDefaultPosture => CanCommandFleet && !IsFleetPowerRamping;
-    public bool CanCommandDefaultPower => CanCommandFleet && _defaultPosture != FleetDefaultRunPosture.PARKED && !IsFleetPowerRamping;
+    // Matches TurbineDetailWindow: allow pre-staging Default power limit while steady-state PARKED;
+    // lock during active spin-down, spin-up, ramp, pending transition, blackout, or E-Stop.
+    public bool CanCommandDefaultPower => CanCommandFleet && !IsFleetPowerRamping;
     public bool CanCommandDefaultPitch => CanCommandFleet && !_anyRemotePitchActuating && !IsMutexPending("PLANT:FLEET_AUTO:DEF_PITCH");
     public bool CanCommandDefaultHighWind => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:DEF_HW");
     public bool CanCommandDefaultAcoustic => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:DEF_AC");
@@ -368,61 +391,85 @@ public sealed class FleetAutomationViewModel : ObservableBase
         _stationBlackout ? "Locked: station auxiliary bus de-energized (Station Blackout)."
         : (_plantEmergencyActive ? "Locked: plant emergency stop active."
         : (IsRunProgramPending ? "Locked: RUN PROGRAM transition in progress."
+        : (IsImmediateTransitionCommandPending ? "Locked: fleet program transition in progress."
         : (IsFleetPostureTransitioning ? "Locked: fleet spin-down / spin-up transition in progress."
-        : (IsFleetPowerRamping ? "Locked: fleet power limit ramp in progress." : string.Empty))));
+        : (IsFleetPowerRamping ? "Locked: fleet power limit ramp in progress." : string.Empty)))));
 
     public string DefaultPowerToolTip =>
         !CanCommandFleet ? FleetLockoutReasonToolTip
-        : (_defaultPosture == FleetDefaultRunPosture.PARKED ? "Locked while Default posture is Parked. Select Spin-Up / Run or RUN PROGRAM."
-        : (IsFleetPowerRamping ? "Locked: fleet power limit ramp in progress." : string.Empty));
+        : (IsFleetPowerRamping ? "Locked: fleet power limit ramp in progress."
+        : (_defaultPosture == FleetDefaultRunPosture.PARKED ? "Pre-stage Default power limit while Parked (applied on next Spin-Up / Run)." : string.Empty));
 
     public string RunProgramToolTip =>
         !CanCommandFleet ? FleetLockoutReasonToolTip
         : (IsFleetPowerRamping ? "Locked: wait for active power ramp to finish before resuming automated programs."
-        : "Clear Manual Override / Hold and resume automated program priority (Wind, Schedule, Default).");
+        : "Clear Override / Hold (bumpless transfer: preserves current posture and waits for next Wind or Schedule transition).");
 
     public string PitchControlToolTip =>
         !CanCommandFleet ? FleetLockoutReasonToolTip
         : (_anyRemotePitchActuating ? "Locked: blade pitch profile actuation in progress." : string.Empty);
 
+    private ActionButtonLifecycleState ResolveGroupStateful(string tag, string mutexKey, bool isSelectedOnSnapshot) =>
+        _session.ResolveStateful(tag, null, isSelectedOnSnapshot && !IsMutexPending(mutexKey));
+
     // Canonical Rev 7 ACTION_BTN lifecycle states (t = 0 ms tracker + engine-verified completion)
-    public ActionButtonLifecycleState WindEnableState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_EN", null, _windEnabled);
-    public ActionButtonLifecycleState WindDisableState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_DIS", null, !_windEnabled);
+    public ActionButtonLifecycleState WindEnableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_EN", "PLANT:FLEET_AUTO:WIND_EN", _windEnabled);
+    public ActionButtonLifecycleState WindDisableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_DIS", "PLANT:FLEET_AUTO:WIND_EN", !_windEnabled);
     public ActionButtonLifecycleState WindSetActionState => _session.ResolveOneShot("ACTION_BTN:FLEET:AUTO_WIND_SET", null);
-    public ActionButtonLifecycleState WindHwrtRideState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT", null, _windHwrtAction == FleetWindHwrtAction.RIDE_THROUGH);
-    public ActionButtonLifecycleState WindHwrtParkState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT_PARK", null, _windHwrtAction == FleetWindHwrtAction.PARK);
-    public ActionButtonLifecycleState WindStd70State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_STD70", null, _windStdAction == FleetWindStdAction.DERATE_70);
-    public ActionButtonLifecycleState WindStd50State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_STD50", null, _windStdAction == FleetWindStdAction.DERATE_50);
-    public ActionButtonLifecycleState WindStdParkState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_WIND_STD_PARK", null, _windStdAction == FleetWindStdAction.PARK);
+    public ActionButtonLifecycleState WindHwrtRideState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT", "PLANT:FLEET_AUTO:WIND_HWRT", _windHwrtAction == FleetWindHwrtAction.RIDE_THROUGH);
+    public ActionButtonLifecycleState WindHwrtParkState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_HWRT_PARK", "PLANT:FLEET_AUTO:WIND_HWRT", _windHwrtAction == FleetWindHwrtAction.PARK);
+    public ActionButtonLifecycleState WindStd70State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_STD70", "PLANT:FLEET_AUTO:WIND_STD", _windStdAction == FleetWindStdAction.DERATE_70);
+    public ActionButtonLifecycleState WindStd50State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_STD50", "PLANT:FLEET_AUTO:WIND_STD", _windStdAction == FleetWindStdAction.DERATE_50);
+    public ActionButtonLifecycleState WindStdParkState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_WIND_STD_PARK", "PLANT:FLEET_AUTO:WIND_STD", _windStdAction == FleetWindStdAction.PARK);
 
-    public ActionButtonLifecycleState ScheduleEnableState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_EN", null, _scheduleEnabled);
-    public ActionButtonLifecycleState ScheduleDisableState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_DIS", null, !_scheduleEnabled);
-    public ActionButtonLifecycleState ScheduleLowNoiseState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_LOW", null, _scheduleAcoustic == FleetAcousticMode.LOW_NOISE);
-    public ActionButtonLifecycleState ScheduleStandardState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_STD", null, _scheduleAcoustic == FleetAcousticMode.STANDARD);
-    public ActionButtonLifecycleState SchedulePwr100State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_100", null, _schedulePowerPct == 100);
-    public ActionButtonLifecycleState SchedulePwr85State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_85", null, _schedulePowerPct == 85);
-    public ActionButtonLifecycleState SchedulePwr70State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_70", null, _schedulePowerPct == 70);
-    public ActionButtonLifecycleState SchedulePwr0State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_PARK", null, _schedulePowerPct == 0);
-    public ActionButtonLifecycleState ScheduleBatOnState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON", null, _scheduleBatSmart);
-    public ActionButtonLifecycleState ScheduleBatOffState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF", null, !_scheduleBatSmart);
+    public ActionButtonLifecycleState ScheduleEnableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_EN", "PLANT:FLEET_AUTO:SCHED_EN", _scheduleEnabled);
+    public ActionButtonLifecycleState ScheduleDisableState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_DIS", "PLANT:FLEET_AUTO:SCHED_EN", !_scheduleEnabled);
+    public ActionButtonLifecycleState ScheduleLowNoiseState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_LOW", "PLANT:FLEET_AUTO:SCHED_AC", _scheduleAcoustic == FleetAcousticMode.LOW_NOISE);
+    public ActionButtonLifecycleState ScheduleStandardState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_STD", "PLANT:FLEET_AUTO:SCHED_AC", _scheduleAcoustic == FleetAcousticMode.STANDARD);
+    public ActionButtonLifecycleState SchedulePwr100State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_100", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 100);
+    public ActionButtonLifecycleState SchedulePwr85State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_85", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 85);
+    public ActionButtonLifecycleState SchedulePwr70State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_70", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 70);
+    public ActionButtonLifecycleState SchedulePwr0State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_PARK", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 0);
+    public ActionButtonLifecycleState ScheduleBatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON", "PLANT:FLEET_AUTO:SCHED_BAT", _scheduleBatSmart);
+    public ActionButtonLifecycleState ScheduleBatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF", "PLANT:FLEET_AUTO:SCHED_BAT", !_scheduleBatSmart);
 
-    public ActionButtonLifecycleState DefaultRunState => _anyRemoteStarting
-        ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
-        : _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_RUN", null, _defaultPosture == FleetDefaultRunPosture.RUN);
-    public ActionButtonLifecycleState DefaultParkState => _anyRemoteSpinningDown
-        ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
-        : _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_PARK", null, _defaultPosture == FleetDefaultRunPosture.PARKED);
-    public ActionButtonLifecycleState DefaultPwr50State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_50", null, _defaultPosture == FleetDefaultRunPosture.RUN && _defaultPowerPct == 50);
-    public ActionButtonLifecycleState DefaultPwr70State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_70", null, _defaultPosture == FleetDefaultRunPosture.RUN && _defaultPowerPct == 70);
-    public ActionButtonLifecycleState DefaultPwr85State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_85", null, _defaultPosture == FleetDefaultRunPosture.RUN && _defaultPowerPct == 85);
-    public ActionButtonLifecycleState DefaultPwr100State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_100", null, _defaultPosture == FleetDefaultRunPosture.RUN && _defaultPowerPct == 100);
-    public ActionButtonLifecycleState DefaultPwr105State => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_105", null, _defaultPosture == FleetDefaultRunPosture.RUN && _defaultPowerPct == 105);
-    public ActionButtonLifecycleState DefaultHwrtStdState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_STD", null, _defaultHighWindMode == HighWindOperationMode.STANDARD_CUTOUT);
-    public ActionButtonLifecycleState DefaultHwrtOnState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_ON", null, _defaultHighWindMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH);
-    public ActionButtonLifecycleState DefaultAcStdState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_STD", null, _defaultAcoustic == FleetAcousticMode.STANDARD);
-    public ActionButtonLifecycleState DefaultAcLowState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_LOW", null, _defaultAcoustic == FleetAcousticMode.LOW_NOISE);
-    public ActionButtonLifecycleState DefaultBatOffState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF", null, !_defaultBatSmart);
-    public ActionButtonLifecycleState DefaultBatOnState => _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_ON", null, _defaultBatSmart);
+    public ActionButtonLifecycleState DefaultRunState
+    {
+        get
+        {
+            if (_anyRemoteStarting)
+            {
+                return _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
+            }
+            bool postureBusy = _anyRemoteSpinningDown || IsPostureCommandPending;
+            return _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_RUN", null, !postureBusy && _defaultPosture == FleetDefaultRunPosture.RUN);
+        }
+    }
+
+    public ActionButtonLifecycleState DefaultParkState
+    {
+        get
+        {
+            if (_anyRemoteSpinningDown)
+            {
+                return _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
+            }
+            bool postureBusy = _anyRemoteStarting || IsPostureCommandPending;
+            return _session.ResolveStateful("ACTION_BTN:FLEET:AUTO_DEF_PARK", null, !postureBusy && _defaultPosture == FleetDefaultRunPosture.PARKED);
+        }
+    }
+
+    public ActionButtonLifecycleState DefaultPwr50State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_50", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 50);
+    public ActionButtonLifecycleState DefaultPwr70State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_70", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 70);
+    public ActionButtonLifecycleState DefaultPwr85State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_85", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 85);
+    public ActionButtonLifecycleState DefaultPwr100State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_100", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 100);
+    public ActionButtonLifecycleState DefaultPwr105State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_105", "PLANT:FLEET_AUTO:DEF_PWR", _defaultPowerPct == 105);
+    public ActionButtonLifecycleState DefaultHwrtStdState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_STD", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.STANDARD_CUTOUT);
+    public ActionButtonLifecycleState DefaultHwrtOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_ON", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH);
+    public ActionButtonLifecycleState DefaultAcStdState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_STD", "PLANT:FLEET_AUTO:DEF_AC", _defaultAcoustic == FleetAcousticMode.STANDARD);
+    public ActionButtonLifecycleState DefaultAcLowState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_LOW", "PLANT:FLEET_AUTO:DEF_AC", _defaultAcoustic == FleetAcousticMode.LOW_NOISE);
+    public ActionButtonLifecycleState DefaultBatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF", "PLANT:FLEET_AUTO:DEF_BAT", !_defaultBatSmart);
+    public ActionButtonLifecycleState DefaultBatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_ON", "PLANT:FLEET_AUTO:DEF_BAT", _defaultBatSmart);
     public ActionButtonLifecycleState RunProgramActionState => IsRunProgramPending
         ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
         : _session.ResolveOneShot("ACTION_BTN:FLEET:AUTO_RUN_PROGRAM", null);
@@ -472,15 +519,21 @@ public sealed class FleetAutomationViewModel : ObservableBase
         return ConfirmFleetAction(new FleetAutomationConfirmRequest(title, targetLine, impactSummary, IsHighRisk: true));
     }
 
-    private bool ConfirmIfActiveDefaultChange(string title, string targetLine, string effectDescription)
+    private bool ConfirmIfActiveDefaultChange(string title, string targetLine, string effectDescription, out bool causesImmediateTransition)
     {
-        if (_remoteApplyingCount == 0) return true;
+        if (_remoteApplyingCount == 0)
+        {
+            causesImmediateTransition = false;
+            return true;
+        }
         bool triggersHold = !_manualOverrideHold && _activeProgram != FleetAutomationProgramId.DEFAULT;
         if (_manualOverrideHold || _activeProgram == FleetAutomationProgramId.DEFAULT || triggersHold)
         {
+            causesImmediateTransition = true;
             string holdNote = triggersHold ? " Sets OVERRIDE / HOLD until RUN PROGRAM is pressed." : string.Empty;
             return RequestConfirmation(title, targetLine, $"{effectDescription}{holdNote}");
         }
+        causesImmediateTransition = false;
         return true;
     }
 
@@ -488,10 +541,12 @@ public sealed class FleetAutomationViewModel : ObservableBase
     {
         if (enabled == _windEnabled) return;
         double liveWind = _lastSnapshot?.WeatherSite.FreeStreamWindSpeedMps ?? 0.0;
+        bool causesImmediate = false;
         if (_remoteApplyingCount > 0 && !_manualOverrideHold)
         {
             if (enabled && liveWind >= _windThresholdMps)
             {
+                causesImmediate = true;
                 if (!RequestConfirmation(
                     "CONFIRM FLEET WIND PROGRAM ACTIVATION",
                     $"ENABLE WIND PROGRAM (>= {_windThresholdMps:F1} m/s)",
@@ -502,6 +557,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
             }
             else if (!enabled && _activeProgram == FleetAutomationProgramId.WIND)
             {
+                causesImmediate = true;
                 if (!RequestConfirmation(
                     "CONFIRM FLEET WIND PROGRAM DISABLE",
                     "DISABLE ACTIVE WIND PROGRAM",
@@ -511,7 +567,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 }
             }
         }
-        SendProgramUpdate("WIND", new() { ["enabled"] = enabled ? "true" : "false" });
+        SendProgramUpdate("WIND", new() { ["enabled"] = enabled ? "true" : "false" }, causesImmediate);
     }
 
     private void ApplyWindThreshold()
@@ -526,7 +582,8 @@ public sealed class FleetAutomationViewModel : ObservableBase
         double liveWind = _lastSnapshot?.WeatherSite.FreeStreamWindSpeedMps ?? 0.0;
         if (Math.Abs(clamped - _windThresholdMps) < 0.05) return;
 
-        if (_windEnabled && !_manualOverrideHold && _remoteApplyingCount > 0 && _activeProgram != FleetAutomationProgramId.WIND && liveWind >= clamped)
+        bool causesImmediate = _windEnabled && !_manualOverrideHold && _remoteApplyingCount > 0 && _activeProgram != FleetAutomationProgramId.WIND && liveWind >= clamped;
+        if (causesImmediate)
         {
             if (!RequestConfirmation(
                 "CONFIRM FLEET WIND THRESHOLD",
@@ -541,13 +598,14 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
         _windThresholdText = clamped.ToString("F1", CultureInfo.InvariantCulture);
         OnPropertyChanged(nameof(WindThresholdText));
-        SendProgramUpdate("WIND", new() { ["thresholdMps"] = clamped.ToString("F1", CultureInfo.InvariantCulture) });
+        SendProgramUpdate("WIND", new() { ["thresholdMps"] = clamped.ToString("F1", CultureInfo.InvariantCulture) }, causesImmediate);
     }
 
     private void ExecuteSetWindHwrtAction(string raw)
     {
         if (!Enum.TryParse<FleetWindHwrtAction>(raw, true, out var nextAct) || nextAct == _windHwrtAction) return;
-        if (_windEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.WIND && _hwrtEligibleCount > 0)
+        bool causesImmediate = _windEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.WIND && _hwrtEligibleCount > 0;
+        if (causesImmediate)
         {
             string label = nextAct == FleetWindHwrtAction.PARK ? "Spin-Down / Park" : "Ride-Through";
             if (!RequestConfirmation(
@@ -558,13 +616,14 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 return;
             }
         }
-        SendProgramUpdate("WIND", new() { ["hwrtAction"] = nextAct.ToString() });
+        SendProgramUpdate("WIND", new() { ["hwrtAction"] = nextAct.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetWindStdAction(string raw)
     {
         if (!Enum.TryParse<FleetWindStdAction>(raw, true, out var nextAct) || nextAct == _windStdAction) return;
-        if (_windEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.WIND && _stdEligibleCount > 0)
+        bool causesImmediate = _windEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.WIND && _stdEligibleCount > 0;
+        if (causesImmediate)
         {
             string label = nextAct switch
             {
@@ -580,17 +639,19 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 return;
             }
         }
-        SendProgramUpdate("WIND", new() { ["stdAction"] = nextAct.ToString() });
+        SendProgramUpdate("WIND", new() { ["stdAction"] = nextAct.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetScheduleEnabled(bool enabled)
     {
         if (enabled == _scheduleEnabled) return;
         bool inWindowNow = FleetAutomationState.IsMinuteInWindow(_currentMinuteOfDay, _scheduleStartMin, _scheduleEndMin);
+        bool causesImmediate = false;
         if (_remoteApplyingCount > 0 && !_manualOverrideHold)
         {
             if (enabled && inWindowNow && _activeProgram != FleetAutomationProgramId.WIND)
             {
+                causesImmediate = true;
                 if (!RequestConfirmation(
                     "CONFIRM FLEET SCHEDULE ACTIVATION",
                     $"ENABLE SCHEDULE ({FleetAutomationState.FormatMinuteOfDay(_scheduleStartMin)} to {FleetAutomationState.FormatMinuteOfDay(_scheduleEndMin)})",
@@ -601,6 +662,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
             }
             else if (!enabled && _activeProgram == FleetAutomationProgramId.SCHEDULE)
             {
+                causesImmediate = true;
                 if (!RequestConfirmation(
                     "CONFIRM FLEET SCHEDULE DISABLE",
                     "DISABLE ACTIVE SCHEDULE PROGRAM",
@@ -610,13 +672,14 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 }
             }
         }
-        SendProgramUpdate("SCHEDULE", new() { ["enabled"] = enabled ? "true" : "false" });
+        SendProgramUpdate("SCHEDULE", new() { ["enabled"] = enabled ? "true" : "false" }, causesImmediate);
     }
 
     private void ExecuteSetScheduleAcoustic(string raw)
     {
         if (!Enum.TryParse<FleetAcousticMode>(raw, true, out var mode) || mode == _scheduleAcoustic) return;
-        if (_scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0)
+        bool causesImmediate = _scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0;
+        if (causesImmediate)
         {
             string label = mode == FleetAcousticMode.LOW_NOISE ? "Low-Noise" : "Standard";
             if (!RequestConfirmation(
@@ -627,13 +690,14 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 return;
             }
         }
-        SendProgramUpdate("SCHEDULE", new() { ["acousticMode"] = mode.ToString() });
+        SendProgramUpdate("SCHEDULE", new() { ["acousticMode"] = mode.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetSchedulePower(string raw)
     {
         if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int pct) || pct == _schedulePowerPct) return;
-        if (_scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0)
+        bool causesImmediate = _scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0;
+        if (causesImmediate)
         {
             string label = pct <= 0 ? "Parked" : $"{pct}%";
             if (!RequestConfirmation(
@@ -646,13 +710,14 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 return;
             }
         }
-        SendProgramUpdate("SCHEDULE", new() { ["powerLimitPct"] = pct.ToString(CultureInfo.InvariantCulture) });
+        SendProgramUpdate("SCHEDULE", new() { ["powerLimitPct"] = pct.ToString(CultureInfo.InvariantCulture) }, causesImmediate);
     }
 
     private void ExecuteSetScheduleBat(bool enabled)
     {
         if (enabled == _scheduleBatSmart) return;
-        if (_scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0)
+        bool causesImmediate = _scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0;
+        if (causesImmediate)
         {
             string label = enabled ? "Auto Smart" : "Off";
             if (!RequestConfirmation(
@@ -663,17 +728,23 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 return;
             }
         }
-        SendProgramUpdate("SCHEDULE", new() { ["batSmartCurtailment"] = enabled ? "true" : "false" });
+        SendProgramUpdate("SCHEDULE", new() { ["batSmartCurtailment"] = enabled ? "true" : "false" }, causesImmediate);
     }
 
     private void ExecuteSetDefaultPosture(string raw)
     {
         if (!Enum.TryParse<FleetDefaultRunPosture>(raw, true, out var posture)) return;
-        if (posture == _defaultPosture && (posture == FleetDefaultRunPosture.RUN || _manualOverrideHold)) return;
+        if (posture == _defaultPosture
+            && !(_defaultPosture == FleetDefaultRunPosture.RUN && _activeProgram != FleetAutomationProgramId.DEFAULT && !_manualOverrideHold))
+        {
+            return;
+        }
 
+        bool causesImmediate = false;
         if (posture == FleetDefaultRunPosture.PARKED)
         {
-            if (_remoteApplyingCount > 0 && !RequestConfirmation(
+            causesImmediate = _remoteApplyingCount > 0;
+            if (causesImmediate && !RequestConfirmation(
                 "CONFIRM FLEET SPIN-DOWN / PARK",
                 $"FLEET SPIN-DOWN / PARK  ->  {_remoteApplyingCount} REMOTE UNIT{Plural(_remoteApplyingCount).ToUpperInvariant()}",
                 $"Immediately initiates staged pitch-to-feather spin-down and park across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}. Sets mode to OVERRIDE / HOLD until RUN PROGRAM is pressed."))
@@ -683,6 +754,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
         }
         else if (_remoteApplyingCount > 0 && (_defaultPosture == FleetDefaultRunPosture.PARKED || _activeProgram != FleetAutomationProgramId.DEFAULT))
         {
+            causesImmediate = true;
             string holdNote = (!_manualOverrideHold && _activeProgram != FleetAutomationProgramId.DEFAULT)
                 ? " Sets OVERRIDE / HOLD until RUN PROGRAM is pressed."
                 : string.Empty;
@@ -695,26 +767,27 @@ public sealed class FleetAutomationViewModel : ObservableBase
             }
         }
 
-        SendProgramUpdate("DEFAULT", new() { ["runPosture"] = posture.ToString() });
+        SendProgramUpdate("DEFAULT", new() { ["runPosture"] = posture.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetDefaultPower(string raw)
     {
         if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int pct)) return;
-        if (_defaultPosture == FleetDefaultRunPosture.RUN && pct == _defaultPowerPct) return;
+        if (pct == _defaultPowerPct && (_activeProgram == FleetAutomationProgramId.DEFAULT || _manualOverrideHold)) return;
 
         string action = _defaultPosture == FleetDefaultRunPosture.PARKED
-            ? $"Commands Spin-Up / Run at {pct}% across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}."
+            ? $"Pre-stages Default power limit to {pct}% across {_remoteApplyingCount} parked Remote / Fleet turbine{Plural(_remoteApplyingCount)} (applied on next Spin-Up / Run)."
             : $"Immediately sets active power limit to {pct}% across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}.";
 
         if (!ConfirmIfActiveDefaultChange(
             "CONFIRM FLEET POWER LIMIT CHANGE",
             $"DEFAULT POWER LIMIT  ->  {pct}%",
-            action))
+            action,
+            out bool causesImmediate))
         {
             return;
         }
-        SendProgramUpdate("DEFAULT", new() { ["runPosture"] = "RUN", ["powerLimitPct"] = pct.ToString(CultureInfo.InvariantCulture) });
+        SendProgramUpdate("DEFAULT", new() { ["powerLimitPct"] = pct.ToString(CultureInfo.InvariantCulture) }, causesImmediate);
     }
 
     private void ExecuteSetDefaultHighWind(string raw)
@@ -724,11 +797,12 @@ public sealed class FleetAutomationViewModel : ObservableBase
         if (!ConfirmIfActiveDefaultChange(
             "CONFIRM FLEET HIGH-WIND MODE",
             $"DEFAULT HIGH-WIND MODE  ->  {label.ToUpperInvariant()}",
-            $"Immediately updates high-wind mode to {label} on capable Remote / Fleet units ({_remoteApplyingCount} applying)."))
+            $"Immediately updates high-wind mode to {label} on capable Remote / Fleet units ({_remoteApplyingCount} applying).",
+            out bool causesImmediate))
         {
             return;
         }
-        SendProgramUpdate("DEFAULT", new() { ["highWindMode"] = mode.ToString() });
+        SendProgramUpdate("DEFAULT", new() { ["highWindMode"] = mode.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetDefaultAcoustic(string raw)
@@ -738,11 +812,12 @@ public sealed class FleetAutomationViewModel : ObservableBase
         if (!ConfirmIfActiveDefaultChange(
             "CONFIRM FLEET ACOUSTIC MODE",
             $"DEFAULT ACOUSTIC MODE  ->  {label.ToUpperInvariant()}",
-            $"Immediately applies {label} acoustic mode across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}."))
+            $"Immediately applies {label} acoustic mode across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}.",
+            out bool causesImmediate))
         {
             return;
         }
-        SendProgramUpdate("DEFAULT", new() { ["acousticMode"] = mode.ToString() });
+        SendProgramUpdate("DEFAULT", new() { ["acousticMode"] = mode.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetDefaultBat(bool enabled)
@@ -752,24 +827,32 @@ public sealed class FleetAutomationViewModel : ObservableBase
         if (!ConfirmIfActiveDefaultChange(
             "CONFIRM FLEET BAT CURTAILMENT",
             $"DEFAULT BAT CURTAILMENT  ->  {label.ToUpperInvariant()}",
-            $"Immediately sets Bat Smart Curtailment to {label} across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}."))
+            $"Immediately sets Bat Smart Curtailment to {label} across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}.",
+            out bool causesImmediate))
         {
             return;
         }
-        SendProgramUpdate("DEFAULT", new() { ["batSmartCurtailment"] = enabled ? "true" : "false" });
+        SendProgramUpdate("DEFAULT", new() { ["batSmartCurtailment"] = enabled ? "true" : "false" }, causesImmediate);
     }
 
     private void ExecuteRunProgram()
     {
         if (!_manualOverrideHold) return;
-        if (_remoteApplyingCount > 0 && !RequestConfirmation(
-            "CONFIRM RESUME FLEET AUTOMATION",
-            "RUN PROGRAM (CLEAR OVERRIDE / HOLD)",
-            $"Clears Manual Override / Hold and resumes automated priority (1. Wind, 2. Schedule, 3. Default) across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}."))
+        bool causesImmediate = _remoteApplyingCount > 0;
+        if (causesImmediate)
         {
-            return;
+            string summary = _defaultPosture == FleetDefaultRunPosture.PARKED
+                ? "Clears Override / Hold bumplessly. Fleet remains Parked until Spin-Up / Run is commanded. Wind and Schedule will resume on their next trigger transition."
+                : "Clears Override / Hold bumplessly without changing current fleet setpoints. Wind and Schedule will resume on their next trigger transition.";
+            if (!RequestConfirmation(
+                "CONFIRM RESUME FLEET AUTOMATION",
+                "RUN PROGRAM (BUMPLESS RE-ARM)",
+                summary))
+            {
+                return;
+            }
         }
-        SendProgramUpdate("DEFAULT", new() { ["action"] = "RUN_PROGRAM" });
+        SendProgramUpdate("DEFAULT", new() { ["action"] = "RUN_PROGRAM" }, causesImmediate);
     }
 
     public bool CommitScheduleWindow(int startMinuteOfDay, int endMinuteOfDay)
@@ -782,7 +865,8 @@ public sealed class FleetAutomationViewModel : ObservableBase
         }
         bool wasInWindow = FleetAutomationState.IsMinuteInWindow(_currentMinuteOfDay, _scheduleStartMin, _scheduleEndMin);
         bool willBeInWindow = FleetAutomationState.IsMinuteInWindow(_currentMinuteOfDay, startMinuteOfDay, endMinuteOfDay);
-        if (_scheduleEnabled && !_manualOverrideHold && _activeProgram != FleetAutomationProgramId.WIND && wasInWindow != willBeInWindow && _remoteApplyingCount > 0)
+        bool causesImmediate = _scheduleEnabled && !_manualOverrideHold && _activeProgram != FleetAutomationProgramId.WIND && wasInWindow != willBeInWindow && _remoteApplyingCount > 0;
+        if (causesImmediate)
         {
             string transition = willBeInWindow ? "immediately activates" : "immediately exits";
             if (!RequestConfirmation(
@@ -800,7 +884,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
         {
             ["startMinuteOfDay"] = startMinuteOfDay.ToString(CultureInfo.InvariantCulture),
             ["endMinuteOfDay"] = endMinuteOfDay.ToString(CultureInfo.InvariantCulture)
-        });
+        }, causesImmediate);
         return true;
     }
 
@@ -832,6 +916,9 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
         _activeProgram = auto.ActiveProgram;
         _manualOverrideHold = auto.ManualOverrideHold;
+        _bumplessSuppressWind = auto.BumplessSuppressWindUntilClear;
+        _bumplessSuppressSchedule = auto.BumplessSuppressScheduleUntilClear;
+        PrunePendingImmediateTransitions();
         _stationBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         _plantEmergencyActive = snapshot.PlantBessGrid.PlantEmergencyActive;
         _totalUnitCount = turbines.Count;
@@ -930,9 +1017,29 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
         string timeStr = FleetAutomationState.FormatMinuteOfDay(wx.MinuteOfDay);
         Subtitle = $"{_totalUnitCount} Turbines  |  {_remoteApplyingCount} Applying Remote  |  {_exceptionCount} Exceptions  |  {_localCount} Local  |  Wind {wx.FreeStreamWindSpeedMps:F1} m/s  |  Ambient {wx.AmbientTempC:F1} °C  |  {timeStr}";
+        string secondLineNote;
+        if (_manualOverrideHold)
+        {
+            secondLineNote = "Wind & Schedule suspended until RUN PROGRAM";
+        }
+        else if (_bumplessSuppressWind || _bumplessSuppressSchedule)
+        {
+            string waited = (_bumplessSuppressWind && _bumplessSuppressSchedule)
+                ? "Wind & Schedule"
+                : (_bumplessSuppressWind ? "Wind" : "Schedule");
+            secondLineNote = $"Bumpless re-arm: {waited} waiting for next transition";
+        }
+        else if (_defaultPosture == FleetDefaultRunPosture.PARKED && _activeProgram == FleetAutomationProgramId.DEFAULT)
+        {
+            secondLineNote = "Default Parked (select Spin-Up / Run to restart)";
+        }
+        else
+        {
+            secondLineNote = $"{_hwrtEligibleCount} HWRT-capable, {_stdEligibleCount} standard cut-out";
+        }
         StatusMessageText = _manualOverrideHold
-            ? $"OVERRIDE / HOLD active on Default ({(_defaultPosture == FleetDefaultRunPosture.PARKED ? "Parked" : $"{_defaultPowerPct}%")}; {_remoteApplyingCount} applying, {_exceptionCount} exceptions, {_localCount} Local).\nWind & Schedule suspended until RUN PROGRAM  |  Wind {wx.FreeStreamWindSpeedMps:F1} m/s  |  Plant Time {timeStr}"
-            : $"Running Program: {activeName} ({_remoteApplyingCount} applying, {_exceptionCount} exceptions, {_localCount} Local).\n{_hwrtEligibleCount} HWRT-capable, {_stdEligibleCount} standard cut-out  |  Wind {wx.FreeStreamWindSpeedMps:F1} m/s  |  Plant Time {timeStr}";
+            ? $"OVERRIDE / HOLD active on Default ({(_defaultPosture == FleetDefaultRunPosture.PARKED ? "Parked" : $"{_defaultPowerPct}%")}; {_remoteApplyingCount} applying, {_exceptionCount} exceptions, {_localCount} Local).\n{secondLineNote}  |  Wind {wx.FreeStreamWindSpeedMps:F1} m/s  |  Plant Time {timeStr}"
+            : $"Running Program: {activeName} ({_remoteApplyingCount} applying, {_exceptionCount} exceptions, {_localCount} Local).\n{secondLineNote}  |  Wind {wx.FreeStreamWindSpeedMps:F1} m/s  |  Plant Time {timeStr}";
 
         OnPropertyChanged(nameof(ManualOverrideHold));
         OnPropertyChanged(nameof(RunProgramButtonVisibility));
@@ -1127,18 +1234,23 @@ public sealed class FleetAutomationViewModel : ObservableBase
         }
     }
 
-    private void SendProgramUpdate(string program, Dictionary<string, string> fields)
+    private void SendProgramUpdate(string program, Dictionary<string, string> fields, bool causesImmediateTransition = false)
     {
         fields["program"] = program;
         var snap = _session.CurrentSnapshot;
-        _session.SubmitAction(new CommandEnvelope(
+        var cmd = new CommandEnvelope(
             CommandId: $"fauto-upd-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: null,
             CommandType: CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS,
-            Payload: fields));
+            Payload: fields);
+        if (causesImmediateTransition)
+        {
+            _pendingImmediateTransitionMutexes.Add(ActionButtonCatalog.Resolve(cmd).MutexGroupKey);
+        }
+        _session.SubmitAction(cmd);
         RaiseActionButtonStates();
         RaiseLockoutProperties();
     }
@@ -1170,15 +1282,18 @@ public sealed class FleetAutomationViewModel : ObservableBase
         }
 
         var snap = _session.CurrentSnapshot;
-        _session.SubmitAction(new CommandEnvelope(
+        var cmd = new CommandEnvelope(
             CommandId: $"fauto-ret-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: null,
             CommandType: CommandType.SET_TURBINE_REMOTE_CONTROL,
-            Payload: new Dictionary<string, string> { ["returnAllEligible"] = "true" }));
+            Payload: new Dictionary<string, string> { ["returnAllEligible"] = "true" });
+        _pendingImmediateTransitionMutexes.Add(ActionButtonCatalog.Resolve(cmd).MutexGroupKey);
+        _session.SubmitAction(cmd);
         RaiseActionButtonStates();
+        RaiseLockoutProperties();
     }
 
     private static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string mapId)

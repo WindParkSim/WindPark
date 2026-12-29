@@ -34,7 +34,7 @@ public sealed partial class TurbineSubsystemsEngine
             var cmd = commands[ci];
             if (cmd.CommandType == CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS)
             {
-                nextAuto = ApplyUpdateFleetAutomationPrograms(nextAuto, cmd, day, min, tick, events);
+                nextAuto = ApplyUpdateFleetAutomationPrograms(nextAuto, cmd, weather, day, min, tick, events);
             }
             else if (cmd.CommandType == CommandType.SET_TURBINE_REMOTE_CONTROL)
             {
@@ -48,6 +48,7 @@ public sealed partial class TurbineSubsystemsEngine
     private static FleetAutomationState ApplyUpdateFleetAutomationPrograms(
         FleetAutomationState state,
         CommandEnvelope cmd,
+        WeatherSiteState weather,
         int day,
         int min,
         long tick,
@@ -86,7 +87,7 @@ public sealed partial class TurbineSubsystemsEngine
 
                 if (w != orig)
                 {
-                    next = next with { Wind = w };
+                    next = next with { Wind = w, BumplessSuppressWindUntilClear = false };
                     if (w.Enabled != orig.Enabled)
                     {
                         next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.EDITS,
@@ -139,7 +140,7 @@ public sealed partial class TurbineSubsystemsEngine
 
                 if (s != orig)
                 {
-                    next = next with { Schedule = s };
+                    next = next with { Schedule = s, BumplessSuppressScheduleUntilClear = false };
                     if (s.Enabled != orig.Enabled)
                     {
                         next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.EDITS,
@@ -166,18 +167,30 @@ public sealed partial class TurbineSubsystemsEngine
                 if (cmd.Payload.TryGetValue("action", out var act)
                     && string.Equals(act, "RUN_PROGRAM", StringComparison.OrdinalIgnoreCase))
                 {
+                    bool suppressWind = next.Wind.Enabled && weather.FreeStreamWindSpeedMps >= next.Wind.ThresholdMps;
+                    bool suppressSchedule = next.Schedule.Enabled
+                        && FleetAutomationState.IsMinuteInWindow(min, next.Schedule.StartMinuteOfDay, next.Schedule.EndMinuteOfDay);
                     next = next with
                     {
                         ManualOverrideHold = false,
-                        DefaultProgram = next.DefaultProgram with { RunPosture = FleetDefaultRunPosture.RUN }
+                        ActiveProgram = FleetAutomationProgramId.DEFAULT,
+                        WindProgramLatched = false,
+                        WindDwellRemainingMin = 0,
+                        BumplessSuppressWindUntilClear = suppressWind,
+                        BumplessSuppressScheduleUntilClear = suppressSchedule
                     };
+                    string resumeDetail = next.DefaultProgram.RunPosture == FleetDefaultRunPosture.PARKED
+                        ? "Override / Hold cleared (bumpless: fleet remains Parked until Spin-Up / Run)."
+                        : ((suppressWind || suppressSchedule)
+                            ? "Override / Hold cleared (bumpless: holding current settings until next Wind or Schedule transition)."
+                            : "Override / Hold cleared (bumpless). Automated program priority active.");
                     next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.TRIGGERS,
                         "Program Resumed",
                         "Fleet",
-                        "Manual Override / Hold cleared. Automated program priority resumed.");
+                        resumeDetail);
                     events.Add(ActionButtonCatalog.CreateReceiptEvent(
                         tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED,
-                        "Manual Override / Hold cleared. Automated program priority resumed."));
+                        resumeDetail));
                     return next;
                 }
 
@@ -209,7 +222,7 @@ public sealed partial class TurbineSubsystemsEngine
                     d = d with { BatSmartCurtailment = batSmart };
                 }
 
-                bool triggerHold = d.RunPosture == FleetDefaultRunPosture.PARKED
+                bool triggerHold = (d.RunPosture == FleetDefaultRunPosture.PARKED && orig.RunPosture != FleetDefaultRunPosture.PARKED)
                     || next.ActiveProgram != FleetAutomationProgramId.DEFAULT;
                 if (d != orig || (triggerHold && !next.ManualOverrideHold))
                 {
@@ -220,13 +233,17 @@ public sealed partial class TurbineSubsystemsEngine
                         ManualOverrideHold = nextHold,
                         ActiveProgram = nextHold ? FleetAutomationProgramId.DEFAULT : next.ActiveProgram,
                         WindProgramLatched = nextHold ? false : next.WindProgramLatched,
-                        WindDwellRemainingMin = nextHold ? 0 : next.WindDwellRemainingMin
+                        WindDwellRemainingMin = nextHold ? 0 : next.WindDwellRemainingMin,
+                        BumplessSuppressWindUntilClear = nextHold ? false : next.BumplessSuppressWindUntilClear,
+                        BumplessSuppressScheduleUntilClear = nextHold ? false : next.BumplessSuppressScheduleUntilClear
                     };
-                    string summary = d.RunPosture == FleetDefaultRunPosture.PARKED
+                    string summary = d.RunPosture == FleetDefaultRunPosture.PARKED && orig.RunPosture != FleetDefaultRunPosture.PARKED
                         ? "Default set to Spin-Down / Park (holding until RUN PROGRAM)."
-                        : (nextHold
-                            ? $"Default override active: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode} (holding until RUN PROGRAM)."
-                            : $"Default: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}");
+                        : (d.RunPosture == FleetDefaultRunPosture.PARKED
+                            ? $"Default pre-staged while Parked: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}"
+                            : (nextHold
+                                ? $"Default override active: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode} (holding until RUN PROGRAM)."
+                                : $"Default: {d.PowerLimitPct}% | {d.PitchAlgorithm} | {d.HighWindMode}"));
                     next = next.AppendHistory(day, min,
                         nextHold ? FleetAutomationHistoryCategory.TRIGGERS : FleetAutomationHistoryCategory.EDITS,
                         nextHold ? "Override / Hold" : "Settings Changed",
@@ -356,15 +373,30 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 ActiveProgram = FleetAutomationProgramId.DEFAULT,
                 WindProgramLatched = false,
-                WindDwellRemainingMin = 0
+                WindDwellRemainingMin = 0,
+                BumplessSuppressWindUntilClear = false,
+                BumplessSuppressScheduleUntilClear = false
             };
         }
 
         bool windLatched = next.WindProgramLatched;
         int dwellRem = next.WindDwellRemainingMin;
+        bool suppressWind = next.BumplessSuppressWindUntilClear;
+        bool suppressSchedule = next.BumplessSuppressScheduleUntilClear;
 
         if (!next.Wind.Enabled)
         {
+            windLatched = false;
+            dwellRem = 0;
+            suppressWind = false;
+        }
+        else if (suppressWind)
+        {
+            double releaseThreshold = next.Wind.ThresholdMps - FleetAutomationState.WindReleaseDeadbandMps;
+            if (weather.FreeStreamWindSpeedMps <= releaseThreshold)
+            {
+                suppressWind = false;
+            }
             windLatched = false;
             dwellRem = 0;
         }
@@ -390,8 +422,13 @@ public sealed partial class TurbineSubsystemsEngine
             }
         }
 
-        bool scheduleActive = next.Schedule.Enabled
+        bool inScheduleWindow = next.Schedule.Enabled
             && FleetAutomationState.IsMinuteInWindow(min, next.Schedule.StartMinuteOfDay, next.Schedule.EndMinuteOfDay);
+        if (!inScheduleWindow)
+        {
+            suppressSchedule = false;
+        }
+        bool scheduleActive = inScheduleWindow && !suppressSchedule;
 
         var nextProgram = windLatched
             ? FleetAutomationProgramId.WIND
@@ -419,7 +456,9 @@ public sealed partial class TurbineSubsystemsEngine
         {
             ActiveProgram = nextProgram,
             WindProgramLatched = windLatched,
-            WindDwellRemainingMin = dwellRem
+            WindDwellRemainingMin = dwellRem,
+            BumplessSuppressWindUntilClear = suppressWind,
+            BumplessSuppressScheduleUntilClear = suppressSchedule
         };
     }
 
@@ -512,9 +551,7 @@ public sealed partial class TurbineSubsystemsEngine
                     ? fleetAuto.DefaultProgram.HighWindMode
                     : HighWindOperationMode.STANDARD_CUTOUT;
                 desiredPark = fleetAuto.DefaultProgram.RunPosture == FleetDefaultRunPosture.PARKED;
-                desiredPowerPct = desiredPark
-                    ? unit.DerateCapPct
-                    : Math.Clamp(fleetAuto.DefaultProgram.PowerLimitPct, flexMin, flexMax);
+                desiredPowerPct = Math.Clamp(fleetAuto.DefaultProgram.PowerLimitPct, flexMin, flexMax);
                 desiredNightNoise = fleetAuto.DefaultProgram.AcousticMode == FleetAcousticMode.LOW_NOISE;
                 desiredBat = fleetAuto.DefaultProgram.BatSmartCurtailment;
                 break;
@@ -553,7 +590,9 @@ public sealed partial class TurbineSubsystemsEngine
             next = next with { HighWindOperationMode = desiredHwrt };
         }
 
-        if (!desiredPark && !next.TargetDerateCapPct.HasValue)
+        bool allowDerateUpdate = (!desiredPark || fleetAuto.ActiveProgram == FleetAutomationProgramId.DEFAULT)
+            && !next.TargetDerateCapPct.HasValue;
+        if (allowDerateUpdate)
         {
             bool preserveBoostBackoff = desiredPowerPct > 100.0 && next.BoostAutoBackoffActive;
             if (!preserveBoostBackoff && Math.Abs(next.DerateCapPct - desiredPowerPct) > 0.25)
@@ -583,6 +622,7 @@ public sealed partial class TurbineSubsystemsEngine
         }
         else if (!desiredPark
             && next.ParkedByOperator
+            && fleetAuto.DefaultProgram.RunPosture != FleetDefaultRunPosture.PARKED
             && !next.ManualFeatherOverride
             && !next.EffectiveRotorLockPinEngaged
             && !next.HighWindCutOutLatched

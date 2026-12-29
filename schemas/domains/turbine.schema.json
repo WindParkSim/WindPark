@@ -107,6 +107,14 @@
           "type": "boolean",
           "description": "When true, an operator override in Default (such as Spin-Down / Park or overriding while Wind/Schedule was active) holds Default active and suspends Wind/Schedule preemption until RUN PROGRAM clears the hold."
         },
+        "bumplessSuppressWindUntilClear": {
+          "type": "boolean",
+          "description": "When true, RUN PROGRAM cleared Override / Hold while Wind conditions were already met; Wind waits until wind drops below the release deadband before re-arming (bumpless transfer)."
+        },
+        "bumplessSuppressScheduleUntilClear": {
+          "type": "boolean",
+          "description": "When true, RUN PROGRAM cleared Override / Hold while inside the Schedule window; Schedule waits until plant time exits the current window before re-arming (bumpless transfer)."
+        },
         "windProgramLatched": { "type": "boolean" },
         "windDwellRemainingMin": { "type": "integer", "minimum": 0 },
         "wind": { "$ref": "#/$defs/FleetWindProgramConfig" },
