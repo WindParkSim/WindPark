@@ -27,6 +27,41 @@ public static class TurbineStatusFormatter
     private static Brush LotoSurfaceBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentLotoBg;
     private static Brush LotoBorderBrush => Theme.ScadaThemeManager.CurrentPalette.AccentLotoBar;
 
+    public static bool IsThermalAlertDerate(TurbineUnitState unit) =>
+        unit.ThermalDerateActive
+        && unit.BreakerClosed
+        && !unit.ParkedByOperator
+        && !unit.LotoLocked
+        && unit.OperationalState is not (
+            TurbineOperationalState.LOTO_MAINTENANCE
+            or TurbineOperationalState.FAULT_TRIP
+            or TurbineOperationalState.HIGH_WIND_WARN);
+
+    public static string GetUnitStateLabel(TurbineUnitState unit)
+    {
+        if (unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
+        {
+            return "LOTO";
+        }
+        if (unit.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN)
+        {
+            return unit.OperationalState.ToString();
+        }
+        if (IsThermalAlertDerate(unit))
+        {
+            return "THERMAL ALERT";
+        }
+        if (unit.OperationalState == TurbineOperationalState.CURTAILMENT)
+        {
+            return "CURTAILED";
+        }
+        if (unit.OperationalState == TurbineOperationalState.DERATED)
+        {
+            return "DERATED";
+        }
+        return unit.OperationalState.ToString();
+    }
+
     public static TurbineStatusBannerState Evaluate(
         TurbineUnitState unit,
         double localWindMps,
@@ -203,22 +238,48 @@ public static class TurbineStatusFormatter
                 CriticalBgBrush);
         }
 
+        if (unit.ThermalDerateActive)
+        {
+            string causeMsg;
+            if (tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempDerateC)
+            {
+                causeMsg = $"Stator RTD high ({tel.StatorWindingTempC:F1} °C >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C, THERM-202). Protective output derate active ({unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW).{pendingSuffix}";
+            }
+            else if (tel.ConverterTempC >= TurbineSensorDescriptors.ConverterTempDerateC)
+            {
+                causeMsg = $"Converter IGBT RTD high ({tel.ConverterTempC:F1} °C >= {TurbineSensorDescriptors.ConverterTempDerateC:F1} °C, CONV-203). Protective output derate active ({unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW).{pendingSuffix}";
+            }
+            else if (unit.AmbientThermalDeratePct >= 1.0)
+            {
+                causeMsg = $"Ambient temperature above OEM limit (-{unit.AmbientThermalDeratePct:F0}%, THERM-203). Protective output derate active ({unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW).{pendingSuffix}";
+            }
+            else
+            {
+                causeMsg = $"Thermal protection limit active. Generating {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW.{pendingSuffix}";
+            }
+            return new(
+                "THERMAL ALERT",
+                causeMsg,
+                WarningBrush,
+                WarningBgBrush);
+        }
+
         if (unit.OperationalState == TurbineOperationalState.CURTAILMENT)
         {
             return new(
                 "CURTAILED",
                 $"Grid curtailment hold active. Output capped at {unit.ActivePowerMw:F2} MW.{pendingSuffix}",
-                WarningBrush,
-                WarningBgBrush);
+                NominalBrush,
+                NominalBgBrush);
         }
 
         if (unit.OperationalState == TurbineOperationalState.DERATED)
         {
             return new(
-                $"DERATED {unit.DerateCapPct:F0}%",
-                $"Operator output cap active ({unit.DerateCapPct:F0}%). Generating {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW.{pendingSuffix}",
-                WarningBrush,
-                WarningBgBrush);
+                "DERATED",
+                $"Output cap active ({unit.DerateCapPct:F0}%). Generating {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW.{pendingSuffix}",
+                NominalBrush,
+                NominalBgBrush);
         }
 
         if (unit.OperationalState == TurbineOperationalState.STANDBY)

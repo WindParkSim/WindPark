@@ -185,7 +185,7 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
                     LegendItems.Add(new("--", $"POI Cap / Curtailed", WarningBrush));
                 }
 
-                KpiCards.Add(new("Live Generation", $"{kpis.TotalOutputMw:F1} MW", balance.IsBlackout ? CriticalBrush : (balance.IsCurtailed ? WarningBrush : NominalBrush)));
+                KpiCards.Add(new("Live Generation", $"{kpis.TotalOutputMw:F1} MW", balance.IsBlackout ? CriticalBrush : NominalBrush));
                 KpiCards.Add(new("Installed Rated Capacity", $"{ratedMw:F1} MW", LightTextBrush));
                 KpiCards.Add(new("Fleet Availability", $"{kpis.PlantAvailabilityPct:F0}% ({online}/{turbines.Count} online)", kpis.PlantAvailabilityPct < 90.0 ? WarningBrush : NominalBrush));
                 KpiCards.Add(new("Capacity Factor", $"{kpis.CapacityFactorPct:F1}%", LightTextBrush));

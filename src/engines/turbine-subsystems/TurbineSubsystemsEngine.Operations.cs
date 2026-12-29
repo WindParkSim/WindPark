@@ -1670,11 +1670,58 @@ public sealed partial class TurbineSubsystemsEngine
             }
             EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "therm-401");
         }
-        else if (nextStatorTempC >= 102.0 || nextConvTempC >= 88.0)
+        else if (nextStatorTempC >= TurbineSensorDescriptors.StatorTempDerateC || nextConvTempC >= TurbineSensorDescriptors.ConverterTempDerateC)
         {
             nextThermalDerate = true;
             finalPowerMw = Math.Round(finalPowerMw * 0.70, 3);
             loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.0);
+            if (tel.StatorWindingTempC < TurbineSensorDescriptors.StatorTempDerateC && nextStatorTempC >= TurbineSensorDescriptors.StatorTempDerateC)
+            {
+                string statRtdId = TurbineSensorIds.For(turbine.TurbineId).StatRtd;
+                events.Add(new EventEnvelope(
+                    EventId: $"therm-202-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_STATOR_THERMAL_DERATE",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "THERM-202",
+                    Summary: $"Generator stator winding RTD ({statRtdId}) at {nextStatorTempC:F1} °C (derate threshold >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C). Protective output derate active.",
+                    Metadata: OtMetadata.ForSensor(statRtdId, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} °C (derate >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C)")));
+            }
+            if (tel.ConverterTempC < TurbineSensorDescriptors.ConverterTempDerateC && nextConvTempC >= TurbineSensorDescriptors.ConverterTempDerateC)
+            {
+                string convTmpId = TurbineSensorIds.For(turbine.TurbineId).ConvTmp;
+                events.Add(new EventEnvelope(
+                    EventId: $"conv-203-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_CONVERTER_THERMAL_DERATE",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "CONV-203",
+                    Summary: $"Converter IGBT RTD ({convTmpId}) at {nextConvTempC:F1} °C (derate threshold >= {TurbineSensorDescriptors.ConverterTempDerateC:F1} °C). Protective output derate active.",
+                    Metadata: OtMetadata.ForSensor(convTmpId, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} °C (derate >= {TurbineSensorDescriptors.ConverterTempDerateC:F1} °C)")));
+            }
+        }
+
+        if (!thermalTripOccurred && turbine.AmbientThermalDeratePct < 1.0 && ambientThermalDeratePct >= 1.0)
+        {
+            double derateStartC = modelCaps.AmbientDerateStartC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 5.0 : 0.0);
+            string nacEnvId = TurbineSensorIds.For(turbine.TurbineId).NacEnv;
+            events.Add(new EventEnvelope(
+                EventId: $"therm-203-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_AMBIENT_THERMAL_DERATE",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "THERM-203",
+                Summary: $"Ambient temperature probe ({nacEnvId}) at {weather.AmbientTempC:F1} °C (OEM derate threshold > {derateStartC:F1} °C). Protective output derate active (-{ambientThermalDeratePct:F0}%).",
+                Metadata: OtMetadata.ForSensor(nacEnvId, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: $"{weather.AmbientTempC:F1} °C (derate > {derateStartC:F1} °C)")));
         }
 
         TurbineOperationalState opState;

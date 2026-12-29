@@ -204,6 +204,10 @@ public sealed class SensorAlertHistoryStore
             {
                 result.Add(TurbineSensorIds.For(target).GearSpd);
             }
+            else if (code.Equals("THERM-203", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add(TurbineSensorIds.For(target).NacEnv);
+            }
             else if (code.StartsWith("THERM-", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add(TurbineSensorIds.For(target).StatRtd);

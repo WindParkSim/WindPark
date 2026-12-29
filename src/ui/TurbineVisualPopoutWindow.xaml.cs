@@ -159,8 +159,8 @@ public partial class TurbineVisualPopoutWindow : Window
         WP_TURBINE_POPOUT_CURVE_TAG_PREFIX.Text = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // ";
         WP_TURBINE_POPOUT_CURVE_TAG_NAME.Text = unitDisplaySuffix;
         WP_TURBINE_POPOUT_UNIT_TAG.Visibility = _kind == TurbinePopoutKind.PowerCurve ? Visibility.Collapsed : Visibility.Visible;
-        WP_TURBINE_POPOUT_STATE_PILL.Text = unit.LotoLocked ? "LOTO" : unit.OperationalState.ToString();
-        WP_TURBINE_POPOUT_STATE_PILL.Foreground = ScadaMainViewModel.GetStateBrush(unit.OperationalState);
+        WP_TURBINE_POPOUT_STATE_PILL.Text = TurbineStatusFormatter.GetUnitStateLabel(unit);
+        WP_TURBINE_POPOUT_STATE_PILL.Foreground = ScadaMainViewModel.GetUnitStateBrush(unit);
         WP_TURBINE_POPOUT_TELEMETRY.Text =
             $"Day {_latestSnapshot.WeatherSite.DayNumber} {mins / 60:D2}:{mins % 60:D2} • {localWind:F1} m/s • {unit.ActivePowerMw:F2} MW";
 
@@ -179,7 +179,7 @@ public partial class TurbineVisualPopoutWindow : Window
             WP_TURBINE_POPOUT_CURVE_CONTROL.ThermalDerateActive = unit.ThermalDerateActive;
             WP_TURBINE_POPOUT_CURVE_CONTROL.HwrtRampStartMps = hwrtActive ? modelCaps.HwrtRampStartMps : null;
             WP_TURBINE_POPOUT_CURVE_CONTROL.HwrtFinalCutOutMps = hwrtActive ? modelCaps.HwrtFinalCutOutMps : null;
-            WP_TURBINE_POPOUT_CURVE_CONTROL.OperatingDotBrush = ScadaMainViewModel.GetStateBrush(unit.OperationalState);
+            WP_TURBINE_POPOUT_CURVE_CONTROL.OperatingDotBrush = ScadaMainViewModel.GetUnitStateBrush(unit);
             WP_TURBINE_POPOUT_CURVE_CONTROL.InvalidateVisual();
 
             WP_TURBINE_POPOUT_CURVE_HEADER.Text =

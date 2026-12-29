@@ -623,9 +623,13 @@ public static class PlantGridMimicModelBuilder
         // High-wind cut-out, curtailment, or wind-lull aerodynamic coast-down when live telemetry reports residual RPM.
         if (!t.ParkedByOperator && t.Telemetry is not null && t.Telemetry.RotorRpm > 0.05)
         {
-            if (t.OperationalState is TurbineOperationalState.HIGH_WIND_WARN or TurbineOperationalState.CURTAILMENT)
+            if (t.OperationalState == TurbineOperationalState.HIGH_WIND_WARN || t.ThermalDerateActive)
             {
                 return (MimicTurbineVisualState.DERATED_CURTAILED, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
+            }
+            if (t.OperationalState == TurbineOperationalState.CURTAILMENT)
+            {
+                return (MimicTurbineVisualState.NOMINAL, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
             }
             if (t.OperationalState == TurbineOperationalState.STANDBY)
             {
@@ -646,26 +650,23 @@ public static class PlantGridMimicModelBuilder
             return (MimicTurbineVisualState.DERATED_CURTAILED, 0.0);
         }
 
-        bool isDeratedOrCurtailed = t.OperationalState is TurbineOperationalState.DERATED
-                or TurbineOperationalState.CURTAILMENT
-                or TurbineOperationalState.HIGH_WIND_WARN
-            || t.DerateCapPct < 99.5
+        bool isThermalOrHighWindAlert = t.OperationalState == TurbineOperationalState.HIGH_WIND_WARN
             || t.ThermalDerateActive
-            || t.AmbientThermalDeratePct > 0.5;
+            || t.AmbientThermalDeratePct >= 1.0;
 
         if (t.ActivePowerMw <= FlowActiveThresholdMw)
         {
-            return (isDeratedOrCurtailed ? MimicTurbineVisualState.DERATED_CURTAILED : MimicTurbineVisualState.PARKED_OFFLINE, 0.0);
+            return (isThermalOrHighWindAlert ? MimicTurbineVisualState.DERATED_CURTAILED : MimicTurbineVisualState.PARKED_OFFLINE, 0.0);
         }
 
         double loadFrac = Math.Clamp(t.ActivePowerMw / Math.Max(0.5, t.RatedPowerMw), 0.25, 1.25);
-        if (isDeratedOrCurtailed)
+        if (isThermalOrHighWindAlert)
         {
             return (MimicTurbineVisualState.DERATED_CURTAILED, Math.Clamp(0.45 * loadFrac, 0.28, 0.65));
         }
 
         double nominalSpeed = t.OperationalState == TurbineOperationalState.POWER_MAX ? 1.20 : 1.00;
-        return (MimicTurbineVisualState.NOMINAL, Math.Clamp(nominalSpeed * (0.65 + (0.45 * loadFrac)), 0.65, 1.30));
+        return (MimicTurbineVisualState.NOMINAL, Math.Clamp(nominalSpeed * (0.65 + (0.45 * loadFrac)), 0.35, 1.30));
     }
 
     private static double ComputeRpmSpeedMultiplier(TurbineUnitState t, double rotorRpm)

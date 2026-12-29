@@ -542,7 +542,7 @@ public sealed partial class ScadaMainViewModel
                     ? pendingAction.BadgeText
                     : (unit.IsYawUntwistSequenceActive
                         ? "YAW UNTWIST"
-                        : unit.OperationalState.ToString())
+                        : TurbineStatusFormatter.GetUnitStateLabel(unit))
             });
         SelectedStateBrush = isLoto
             ? LotoBrush
@@ -550,7 +550,7 @@ public sealed partial class ScadaMainViewModel
                 ? InfoAccentBrush
                 : (pendingAction is not null
                     ? (pendingAction.IsEmergencyStop ? CriticalBrush : InfoAccentBrush)
-                    : GetStateBrush(unit.OperationalState)));
+                    : GetUnitStateBrush(unit)));
         SelectedPowerHealthDisplay = $"{unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW";
 
         (SelectedExposureDisplay, SelectedExposureBrush) = unit.WindExposureTier switch
