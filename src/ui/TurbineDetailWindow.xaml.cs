@@ -76,9 +76,10 @@ public partial class TurbineDetailWindow : Window
             ScadaWindowMenuBar.CreateActionItem("Dynamics", () => SelectTab(2), "ScadaIconChart", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(3), "ScadaIconWake", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("ECS", () => SelectTab(4), "ScadaIconSettings", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(5), "ScadaIconController", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(6), "ScadaIconWorkOrder", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(7), "ScadaIconAlertsMgmt", "Ctrl+8", ScadaMenuSelectionKind.RadioDot)
+            ScadaWindowMenuBar.CreateActionItem("Drivetrain & Bearings", () => SelectTab(5), "ScadaIconTurbine", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(6), "ScadaIconController", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(7), "ScadaIconWorkOrder", "Ctrl+8", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(8), "ScadaIconAlertsMgmt", "Ctrl+9", ScadaMenuSelectionKind.RadioDot)
         ];
         foreach (var item in _viewTabItems)
         {
@@ -643,7 +644,7 @@ public partial class TurbineDetailWindow : Window
             CopyUnitTelemetrySummary();
             e.Handled = true;
         }
-        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D8)
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D9)
         {
             SelectTab(e.Key - Key.D1);
             e.Handled = true;

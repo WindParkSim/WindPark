@@ -270,6 +270,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType == CommandType.ORDER_TURBINE_BEARING_REPLACEMENT)
+            {
+                HandleOrderTurbineBearingReplacement(cmd, input, world, weather, turbines, cranes, orders, emitted, ref activeConstruction);
+                continue;
+            }
+
             if (cmd.CommandType == CommandType.ORDER_NEW_BESS_RACK)
             {
                 HandleOrderNewBessRack(cmd, input, world, electricalAssets, orders, emitted, ref activeBessConstruction);
@@ -695,6 +701,22 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             if (wo.IsCapitalExpansion || wo.IsMasterWorkOrder)
             {
                 continue;
+            }
+            // BL-114: Sequential multi-day bearing shift child tickets wait for prior shift completion (allowing crew rotation).
+            if (wo.PhaseIndex is int seqIdx && seqIdx > 1 && !string.IsNullOrWhiteSpace(wo.ParentWorkOrderId))
+            {
+                bool priorDone = orders.Any(o =>
+                    string.Equals(o.ParentWorkOrderId, wo.ParentWorkOrderId, StringComparison.OrdinalIgnoreCase)
+                    && o.PhaseIndex == seqIdx - 1
+                    && o.Status == WorkOrderStatus.COMPLETED);
+                if (!priorDone)
+                {
+                    if (wo.Status is not WorkOrderStatus.QUEUED)
+                    {
+                        orders[i] = wo with { Status = WorkOrderStatus.QUEUED, GateBlockedReason = $"Waiting for Shift {seqIdx - 1}/{wo.PhaseTotalCount ?? seqIdx} completion." };
+                    }
+                    continue;
+                }
             }
             bool isEmergencySafetyInspection = IsPlantEmergencySafetyInspection(wo);
             bool allowDuringPlantEmergency = wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES
@@ -1563,6 +1585,14 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     if (wo.UpfrontCostSettled)
                     {
                         completedMeta["upfrontCostSettled"] = "true";
+                    }
+                    if (wo.PhaseIndex.HasValue)
+                    {
+                        completedMeta["phaseIndex"] = wo.PhaseIndex.Value.ToString(CultureInfo.InvariantCulture);
+                    }
+                    if (wo.PhaseTotalCount.HasValue)
+                    {
+                        completedMeta["phaseTotalCount"] = wo.PhaseTotalCount.Value.ToString(CultureInfo.InvariantCulture);
                     }
 
                     if (IsSecurityDispatchTemplate(wo.TemplateId))

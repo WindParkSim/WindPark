@@ -541,9 +541,24 @@ public static class MapPresetLoader
             WrenchHistory: Array.Empty<WrenchHistoryRecord>());
 
         var initialTurbinesInternal = new Dictionary<string, TurbineInternalState>(turbines.Count, StringComparer.OrdinalIgnoreCase);
-        foreach (var t in turbines)
+        for (int ti = 0; ti < turbines.Count; ti++)
         {
-            initialTurbinesInternal[t.TurbineId] = TurbineInternalState.Default;
+            var t = turbines[ti];
+            if (isAgedLegacy)
+            {
+                bool isDD = t.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+                double offset = ((ti * 7) % 19);
+                initialTurbinesInternal[t.TurbineId] = new TurbineInternalState(
+                    MainBearingWearPct: Math.Round(22.0 + offset, 1),
+                    GearboxBearingWearPct: isDD ? 0.0 : Math.Round(26.0 + offset, 1),
+                    GeneratorBearingWearPct: Math.Round(20.0 + (offset * 0.85), 1),
+                    PitchBearingWearPct: Math.Round(18.0 + (offset * 0.75), 1),
+                    YawBearingWearPct: Math.Round(14.0 + (offset * 0.6), 1));
+            }
+            else
+            {
+                initialTurbinesInternal[t.TurbineId] = TurbineInternalState.Default;
+            }
         }
 
         var domainInternal = new DomainInternalState(

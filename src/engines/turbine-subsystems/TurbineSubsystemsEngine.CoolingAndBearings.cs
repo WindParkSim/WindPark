@@ -325,4 +325,195 @@ public sealed partial class TurbineSubsystemsEngine
             BoostDrawMw: Math.Round(boostDrawMw, 4),
             ConverterCoolantLowFault: nextConvLowFault);
     }
+
+    // ---- BL-114: 5 Hidden Bearing Assemblies, Observable Sensor Clues & 3-Stage Escalation ----
+
+    private readonly record struct BearingStepResult(
+        double MainBearingTempExtraC,
+        double GenBearingTempExtraC,
+        double VibrationExtraMmS,
+        double YawMotorTempExtraC,
+        bool Stage2TripTriggered,
+        BearingAssemblyKind TrippedAssembly,
+        string TripSummary);
+
+    private static BearingStepResult EvaluateBearingWearAndEscalationStep(
+        TurbineUnitState turbine,
+        ref TurbineInternalState internalState,
+        TurbineModelCapabilities modelCaps,
+        double loadRatio,
+        double localTurbulenceRatio,
+        double oilTempC,
+        double oilLevelPct,
+        double statorTempC,
+        double nextIcePct,
+        int currentDay,
+        int stepMinutes,
+        ISeededRng rng,
+        long tick,
+        List<EventEnvelope> events)
+    {
+        bool isDirectDrive = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+        double jitter = 0.85 + (rng.NextUnitDouble() * 0.30);
+
+        // ~3-4x real-world accelerated career pacing (heavy-crane swaps remain rare across healthy fleets)
+        double mainRate = (0.000045 + (localTurbulenceRatio * 0.00018) + (nextIcePct * 0.000003)) * (0.5 + 0.5 * loadRatio) * jitter;
+
+        int oilChangeLimitDays = (modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS")) ? 540 : 360;
+        bool oilChangeOverdue = !isDirectDrive && (currentDay - Math.Max(1, turbine.LastGearboxOilChangeDay)) > oilChangeLimitDays;
+        double gbxRate = isDirectDrive
+            ? 0.0
+            : ((0.000095 * (0.6 + 0.4 * loadRatio))
+               + (oilTempC >= 70.0 ? 0.00024 : 0.0)
+               + (oilLevelPct <= 35.0 ? 0.00038 : 0.0)
+               + (oilChangeOverdue ? 0.00022 : 0.0)) * jitter;
+
+        bool complianceOverdue = currentDay > turbine.NextComplianceDueDay + 7;
+        double genRate = (0.000062 + (statorTempC >= 90.0 ? 0.00016 : 0.0) + (complianceOverdue ? 0.00014 : 0.0)) * (0.55 + 0.45 * loadRatio) * jitter;
+
+        bool pitchExerciseOverdue = (currentDay - Math.Max(1, turbine.LastPitchExerciseDay)) > 30;
+        double pitchRate = (0.000035 + (pitchExerciseOverdue ? 0.00018 : 0.0) + (localTurbulenceRatio < 0.08 ? 0.00004 : 0.0)) * jitter;
+
+        double dragMult = Math.Max(1.0, internalState.YawBrakeDragMultiplier);
+        double yawRate = (0.000018 * dragMult + (turbine.YawBrakeDragActive ? 0.00009 : 0.0)) * jitter;
+
+        double nextMain = Math.Round(Math.Clamp(internalState.MainBearingWearPct + (mainRate * stepMinutes), 0.0, 100.0), 4);
+        double nextGbx = isDirectDrive
+            ? 0.0
+            : Math.Round(Math.Clamp(Math.Max(internalState.GearboxBearingWearPct + (gbxRate * stepMinutes), internalState.BearingMicroPittingStage * 0.65), 0.0, 100.0), 4);
+        double nextGen = Math.Round(Math.Clamp(internalState.GeneratorBearingWearPct + (genRate * stepMinutes), 0.0, 100.0), 4);
+        double nextPitch = Math.Round(Math.Clamp(internalState.PitchBearingWearPct + (pitchRate * stepMinutes), 0.0, 100.0), 4);
+        double nextYaw = Math.Round(Math.Clamp(internalState.YawBearingWearPct + (yawRate * stepMinutes), 0.0, 100.0), 4);
+
+        internalState = internalState with
+        {
+            MainBearingWearPct = nextMain,
+            GearboxBearingWearPct = nextGbx,
+            GeneratorBearingWearPct = nextGen,
+            PitchBearingWearPct = nextPitch,
+            YawBearingWearPct = nextYaw
+        };
+
+        // Observable continuous sensor clues (zero hidden wear % exposure)
+        double mainExtraC = Math.Round(nextMain * 0.24, 1);
+        double genExtraC = Math.Round(nextGen * 0.30, 1);
+        double vibExtraMmS = Math.Round(Math.Max(nextMain, Math.Max(nextGbx, nextGen)) * 0.032, 2);
+        double yawMotorExtraC = Math.Round(nextYaw * 0.18, 1);
+
+        // Stage-2 protective trip (>= 80% hidden wear on any assembly while running online)
+        const double Stage2TripThreshold = 80.0;
+        BearingAssemblyKind tripped = BearingAssemblyKind.NONE;
+        if (nextMain >= Stage2TripThreshold) tripped = BearingAssemblyKind.MAIN_SHAFT;
+        else if (!isDirectDrive && nextGbx >= Stage2TripThreshold) tripped = BearingAssemblyKind.GEARBOX;
+        else if (nextGen >= Stage2TripThreshold) tripped = BearingAssemblyKind.GENERATOR;
+        else if (nextPitch >= Stage2TripThreshold) tripped = BearingAssemblyKind.PITCH;
+        else if (nextYaw >= Stage2TripThreshold) tripped = BearingAssemblyKind.YAW;
+
+        if (tripped != BearingAssemblyKind.NONE && !turbine.BearingOverridableTripActive)
+        {
+            internalState = internalState with { TrippedBearingAssembly = tripped };
+            string summary = tripped switch
+            {
+                BearingAssemblyKind.MAIN_SHAFT => $"{turbine.TurbineId}: Main shaft bearing protective trip triggered (elevated MBRG-RTD / CMS-VIB). Heavy-crane replacement required.",
+                BearingAssemblyKind.GEARBOX => $"{turbine.TurbineId}: Gearbox bearing protective trip triggered (OIL-DEBRIS / CMS-VIB). Up-tower bearing overhaul required.",
+                BearingAssemblyKind.GENERATOR => $"{turbine.TurbineId}: Generator bearing protective trip triggered (GBRG-RTD / CMS-VIB). DE/NDE bearing swap required.",
+                BearingAssemblyKind.PITCH => $"{turbine.TurbineId}: Pitch bearing protective trip triggered (binding detected). Heavy-crane slewing ring replacement required.",
+                _ => $"{turbine.TurbineId}: Yaw bearing protective trip triggered (excessive slewing drag). Heavy-crane yaw ring replacement required."
+            };
+            events.Add(new EventEnvelope(
+                EventId: $"brg-401-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "BEARING_PROTECTIVE_TRIP",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BRG-401",
+                Summary: summary,
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = tripped == BearingAssemblyKind.GENERATOR
+                        ? $"{turbine.TurbineId}-IO-GENR"
+                        : (tripped == BearingAssemblyKind.YAW ? $"{turbine.TurbineId}-PLC-YAWN" : $"{turbine.TurbineId}-IO-DRVT"),
+                    ["sensorId"] = tripped == BearingAssemblyKind.GENERATOR
+                        ? $"{turbine.TurbineId}-GBRG-RTD"
+                        : (tripped == BearingAssemblyKind.MAIN_SHAFT ? $"{turbine.TurbineId}-MBRG-RTD" : $"{turbine.TurbineId}-CMS-VIB"),
+                    ["sensorSource"] = "Bearing Condition Monitoring Protection"
+                }));
+
+            return new BearingStepResult(mainExtraC, genExtraC, vibExtraMmS, yawMotorExtraC, true, tripped, summary);
+        }
+
+        return new BearingStepResult(mainExtraC, genExtraC, vibExtraMmS, yawMotorExtraC, false, BearingAssemblyKind.NONE, string.Empty);
+    }
+
+    private static string BuildBearingDiagnosticFinding(TurbineUnitState turbine, TurbineInternalState internalState)
+    {
+        var findings = new List<string>(5);
+        if (internalState.MainBearingWearPct >= 35.0) findings.Add("Main shaft bearing shows early spalling / grease discoloration");
+        if (turbine.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS && internalState.GearboxBearingWearPct >= 35.0) findings.Add("Gearbox bearing raceways show elevated micropitting debris");
+        if (internalState.GeneratorBearingWearPct >= 35.0) findings.Add("Generator DE/NDE bearing shows electrical fluting / shaft-brush wear");
+        if (internalState.PitchBearingWearPct >= 35.0) findings.Add("Pitch bearing root seal seepage / false-brinelling indicators observed");
+        if (internalState.YawBearingWearPct >= 35.0) findings.Add("Yaw bearing deck shows uneven grease distribution / slewing wear");
+        return findings.Count == 0 ? string.Empty : $" Bearing findings: {string.Join("; ", findings)}.";
+    }
+
+    private static void ApplyBearingReplacementReset(
+        ref TurbineUnitState current,
+        ref TurbineInternalState internalState,
+        BearingAssemblyKind assembly,
+        WeatherSiteState weather,
+        int currentDay)
+    {
+        var tel = current.SafeTelemetry;
+        switch (assembly)
+        {
+            case BearingAssemblyKind.MAIN_SHAFT:
+                internalState = internalState with { MainBearingWearPct = 0.0 };
+                tel = tel with { MainBearingTempC = Math.Min(tel.MainBearingTempC, Math.Max(42.0, weather.AmbientTempC + 20.0)) };
+                break;
+            case BearingAssemblyKind.GEARBOX:
+                internalState = internalState with { GearboxBearingWearPct = 0.0, BearingMicroPittingStage = 0.0 };
+                tel = tel with
+                {
+                    OilDebrisPpm = 8.0,
+                    LubeFilterDeltaPBar = 0.35,
+                    GearboxVibrationMmS = Math.Min(tel.GearboxVibrationMmS, 1.2),
+                    GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 28.0)),
+                    GearboxLastServiceDay = currentDay
+                };
+                break;
+            case BearingAssemblyKind.GENERATOR:
+                internalState = internalState with { GeneratorBearingWearPct = 0.0 };
+                tel = tel with
+                {
+                    GenBearingDeTempC = Math.Min(tel.GenBearingDeTempC, Math.Max(42.0, weather.AmbientTempC + 22.0)),
+                    GenBearingNdeTempC = Math.Min(tel.GenBearingNdeTempC, Math.Max(38.0, weather.AmbientTempC + 18.0)),
+                    GeneratorLastServiceDay = currentDay
+                };
+                break;
+            case BearingAssemblyKind.PITCH:
+                internalState = internalState with { PitchBearingWearPct = 0.0 };
+                current = current with { LastPitchExerciseDay = currentDay };
+                break;
+            case BearingAssemblyKind.YAW:
+                internalState = internalState with { YawBearingWearPct = 0.0, YawBrakeDragMultiplier = 1.0 };
+                tel = tel with { YawMotorTempC = Math.Min(tel.YawMotorTempC, Math.Max(28.0, weather.AmbientTempC + 8.0)) };
+                break;
+        }
+
+        if (internalState.TrippedBearingAssembly == assembly || assembly != BearingAssemblyKind.NONE)
+        {
+            internalState = internalState with { BearingTripOverrideCount = 0, TrippedBearingAssembly = BearingAssemblyKind.NONE };
+        }
+
+        current = current with
+        {
+            BearingOverridableTripActive = false,
+            CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
+            OverallHealthPct = Math.Min(100.0, Math.Max(current.OverallHealthPct, 90.0)),
+            LastServiceDay = currentDay,
+            Telemetry = tel
+        };
+    }
 }

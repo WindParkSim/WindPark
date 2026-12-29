@@ -71,6 +71,7 @@ public static class InspectionTrackerCatalog
             ["pw-hvac-damper-test"] = "pw-fleet-hvac-damper-test",
             ["pw-yaw-battery-test"] = "pw-fleet-yaw-battery-test",
             ["pw-yaw-brake-service"] = "pw-fleet-yaw-brake-service",
+            ["pw-gearbox-full-oil-change"] = "pw-fleet-gearbox-oil-change",
             ["pw-cms-sensor-calibration"] = "pw-fleet-faa-beacon-audit",
             ["ec-blade-drone-inspect"] = "ec-fleet-drone-blade-survey"
         };
@@ -247,6 +248,51 @@ public static class InspectionTrackerCatalog
                 templateId: "pw-yaw-brake-service",
                 controllerModuleId: $"{unit.TurbineId}-PLC-YAWN",
                 notes: $"Scheduled 180-day yaw brake caliper pad and clearance service for {unit.TurbineId}.",
+                equipmentDetailTargetId: unit.TurbineId,
+                templatesById: templatesById,
+                openOrders: openOrders));
+
+            // 1f. BL-114: Gearbox Full Oil Change (geared models only; 360d auto-extended to 540d with CMS oil debris filtration)
+            if (unit.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+            {
+                bool hasOilCms = caps.HasOilDebrisMonitor || unit.HasRetrofit("OIL_DEBRIS_CMS");
+                int oilCycleDays = hasOilCms ? 540 : 360;
+                individualRows.Add(BuildCalendarRow(
+                    rowKey: $"builtin:{unit.TurbineId}:gearbox-full-oil-change",
+                    locationId: unit.TurbineId,
+                    description: "Gearbox Full Oil Change",
+                    type: InspectionTrackerType.MAINTENANCE,
+                    cycleDays: oilCycleDays,
+                    cycleWindowDisplay: hasOilCms ? "18-Month Cycle (CMS Extended)" : "12-Month Service Cycle",
+                    lastCompletedDay: Math.Max(1, unit.LastGearboxOilChangeDay),
+                    daysUntilDueOverride: null,
+                    currentDay: currentDay,
+                    isCustom: false,
+                    customTracker: null,
+                    templateId: "pw-gearbox-full-oil-change",
+                    controllerModuleId: $"{unit.TurbineId}-IO-DRVT",
+                    notes: $"Full synthetic gearbox oil change for {unit.TurbineId} ({(hasOilCms ? "540-day CMS-extended" : "360-day")} interval).",
+                    equipmentDetailTargetId: unit.TurbineId,
+                    templatesById: templatesById,
+                    openOrders: openOrders));
+            }
+
+            // 1g. BL-114: Pitch Bearing Full-Stroke Exercise Cycle (remote SCADA Pitch Exercise resets timer)
+            individualRows.Add(BuildCalendarRow(
+                rowKey: $"builtin:{unit.TurbineId}:pitch-bearing-exercise",
+                locationId: unit.TurbineId,
+                description: "Pitch Bearing Full-Stroke Exercise Cycle",
+                type: InspectionTrackerType.MAINTENANCE,
+                cycleDays: 30,
+                cycleWindowDisplay: "30-Day Exercise Cycle (Remote SCADA)",
+                lastCompletedDay: Math.Max(1, unit.LastPitchExerciseDay),
+                daysUntilDueOverride: null,
+                currentDay: currentDay,
+                isCustom: false,
+                customTracker: null,
+                templateId: "pw-routine-compliance",
+                controllerModuleId: $"{unit.TurbineId}-PLC-PTCH",
+                notes: $"Trigger remote SCADA Pitch Exercise on {unit.TurbineId} (Drivetrain & Bearings tab) to redistribute grease and reset timer.",
                 equipmentDetailTargetId: unit.TurbineId,
                 templatesById: templatesById,
                 openOrders: openOrders));

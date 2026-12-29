@@ -2070,6 +2070,36 @@ public static class TurbineSensorDescriptors
             [
                 new("COOL-204", AlarmSeverity.WARNING, "<= 5.0 °C ΔT", "External CoolerTop radiator heat rejection degraded; fin fouling suspected")
             ]
+        },
+
+        // --- BL-114: GENERATOR BEARING RTD ---
+        new()
+        {
+            Key = "GBRG-RTD",
+            Category = "Mechanical",
+            ComponentKey = "generator",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 260,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(78.0, 94.0),
+            StrainDescription = "Generator DE/NDE Bearing Outer-Race Platinum RTD (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            DefaultSampleIntervalTicks = 15,
+            BaseLatencyMs = 144,
+            JitterLatencyMs = 22,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-GBRG-RTD",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.IoGenr,
+            ResolveDisplayName = static (_, _) => "Generator Bearing Temperature RTD",
+            ReadValue = static (_, ctx) => Math.Max(ctx.Telemetry.GenBearingDeTempC, ctx.Telemetry.GenBearingNdeTempC),
+            OemAlerts =
+            [
+                new("GEN-205", AlarmSeverity.WARNING, ">= 78.0 °C", "Generator bearing temperature elevated"),
+                new("GEN-405", AlarmSeverity.CRITICAL, ">= 94.0 °C", "Generator bearing temperature critical; protective shutdown risk")
+            ]
         }
     ];
 

@@ -115,6 +115,45 @@ public sealed partial class TurbineDetailViewModel
     public ActionButtonLifecycleState ConvPriPumpActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState ConvStbyPumpActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
 
+    // ---- BL-114: Restored 9th Drivetrain & Bearings Tab (Zero Arcade HP Bars) ----
+    private bool _drivetrainIsGeared = true;
+    private string _drivetrainMainBrgRtdDisplay = "52.0 °C";
+    private string _drivetrainGenBrgRtdDisplay = "54.0 °C";
+    private string _bearingMainIndicatorText = "MBRG-RTD 52.0 °C • CMS 1.40 mm/s";
+    private string _bearingGbxIndicatorText = "OIL-DEBRIS 14.0 ppm • OIL-TEMP 58.0 °C";
+    private string _bearingGenIndicatorText = "GBRG-RTD 54.0 °C • CMS 1.40 mm/s";
+    private string _bearingPitchIndicatorText = "Last Exercise: Day 1 (30d cycle)";
+    private string _bearingYawIndicatorText = "YAW-MOT-TMP 28.0 °C • Inspection";
+    private string _bearingMainStatusText = "NOMINAL";
+    private string _bearingGbxStatusText = "NOMINAL";
+    private string _bearingGenStatusText = "NOMINAL";
+    private string _bearingPitchStatusText = "CURRENT";
+    private string _bearingYawStatusText = "NOMINAL";
+    private Brush _bearingMainStatusBrush = NominalBrush;
+    private Brush _bearingGbxStatusBrush = NominalBrush;
+    private Brush _bearingGenStatusBrush = NominalBrush;
+    private Brush _bearingPitchStatusBrush = NominalBrush;
+    private Brush _bearingYawStatusBrush = NominalBrush;
+
+    public Visibility DrivetrainGearboxVisibility => _drivetrainIsGeared ? Visibility.Visible : Visibility.Collapsed;
+    public string DrivetrainMainBrgRtdDisplay { get => _drivetrainMainBrgRtdDisplay; private set => SetProperty(ref _drivetrainMainBrgRtdDisplay, value); }
+    public string DrivetrainGenBrgRtdDisplay { get => _drivetrainGenBrgRtdDisplay; private set => SetProperty(ref _drivetrainGenBrgRtdDisplay, value); }
+    public string BearingMainIndicatorText { get => _bearingMainIndicatorText; private set => SetProperty(ref _bearingMainIndicatorText, value); }
+    public string BearingGbxIndicatorText { get => _bearingGbxIndicatorText; private set => SetProperty(ref _bearingGbxIndicatorText, value); }
+    public string BearingGenIndicatorText { get => _bearingGenIndicatorText; private set => SetProperty(ref _bearingGenIndicatorText, value); }
+    public string BearingPitchIndicatorText { get => _bearingPitchIndicatorText; private set => SetProperty(ref _bearingPitchIndicatorText, value); }
+    public string BearingYawIndicatorText { get => _bearingYawIndicatorText; private set => SetProperty(ref _bearingYawIndicatorText, value); }
+    public string BearingMainStatusText { get => _bearingMainStatusText; private set => SetProperty(ref _bearingMainStatusText, value); }
+    public string BearingGbxStatusText { get => _bearingGbxStatusText; private set => SetProperty(ref _bearingGbxStatusText, value); }
+    public string BearingGenStatusText { get => _bearingGenStatusText; private set => SetProperty(ref _bearingGenStatusText, value); }
+    public string BearingPitchStatusText { get => _bearingPitchStatusText; private set => SetProperty(ref _bearingPitchStatusText, value); }
+    public string BearingYawStatusText { get => _bearingYawStatusText; private set => SetProperty(ref _bearingYawStatusText, value); }
+    public Brush BearingMainStatusBrush { get => _bearingMainStatusBrush; private set => SetProperty(ref _bearingMainStatusBrush, value); }
+    public Brush BearingGbxStatusBrush { get => _bearingGbxStatusBrush; private set => SetProperty(ref _bearingGbxStatusBrush, value); }
+    public Brush BearingGenStatusBrush { get => _bearingGenStatusBrush; private set => SetProperty(ref _bearingGenStatusBrush, value); }
+    public Brush BearingPitchStatusBrush { get => _bearingPitchStatusBrush; private set => SetProperty(ref _bearingPitchStatusBrush, value); }
+    public Brush BearingYawStatusBrush { get => _bearingYawStatusBrush; private set => SetProperty(ref _bearingYawStatusBrush, value); }
+
     private void InitializePhase4Commands()
     {
         SetCoolingLoopModeCommand = new RelayCommand(p =>
@@ -365,5 +404,57 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(ConvBoostActionState));
         OnPropertyChanged(nameof(ConvPriPumpActionState));
         OnPropertyChanged(nameof(ConvStbyPumpActionState));
+    }
+
+    private void ApplyPhase4BearingsSnapshot(TurbineUnitState unit, bool isDirectDrive, int currentDay)
+    {
+        var tel = unit.SafeTelemetry;
+        bool commsLost = !unit.PlcHeartbeatOk;
+
+        _drivetrainIsGeared = !isDirectDrive;
+        OnPropertyChanged(nameof(DrivetrainGearboxVisibility));
+
+        double genMaxC = Math.Max(tel.GenBearingDeTempC, tel.GenBearingNdeTempC);
+        DrivetrainMainBrgRtdDisplay = commsLost ? "---" : $"{tel.MainBearingTempC:F1} °C";
+        DrivetrainGenBrgRtdDisplay = commsLost ? "---" : $"{genMaxC:F1} °C";
+
+        if (commsLost)
+        {
+            BearingMainIndicatorText = "COMMS LOSS";
+            BearingGbxIndicatorText = "COMMS LOSS";
+            BearingGenIndicatorText = "COMMS LOSS";
+            BearingPitchIndicatorText = $"Last Exercise: Day {Math.Max(1, unit.LastPitchExerciseDay)}";
+            BearingYawIndicatorText = "COMMS LOSS";
+            BearingMainStatusText = BearingGbxStatusText = BearingGenStatusText = BearingYawStatusText = "NO DATA";
+            BearingMainStatusBrush = BearingGbxStatusBrush = BearingGenStatusBrush = BearingYawStatusBrush = MutedBrush;
+            return;
+        }
+
+        BearingMainIndicatorText = $"MBRG-RTD {tel.MainBearingTempC:F1} °C • CMS {tel.GearboxVibrationMmS:F2} mm/s";
+        if (unit.BearingOverridableTripActive) { BearingMainStatusText = "CHECK TRIP"; BearingMainStatusBrush = WarningBrush; }
+        else if (tel.MainBearingTempC >= 88.0) { BearingMainStatusText = "CRITICAL"; BearingMainStatusBrush = CriticalBrush; }
+        else if (tel.MainBearingTempC >= 72.0) { BearingMainStatusText = "ELEVATED"; BearingMainStatusBrush = WarningBrush; }
+        else { BearingMainStatusText = "NOMINAL"; BearingMainStatusBrush = NominalBrush; }
+
+        BearingGbxIndicatorText = $"OIL-DEBRIS {tel.OilDebrisPpm:F1} ppm • OIL-TEMP {tel.GearboxOilTempC:F1} °C";
+        if (tel.OilDebrisPpm >= 120.0 || tel.GearboxOilTempC >= 88.0) { BearingGbxStatusText = "CRITICAL"; BearingGbxStatusBrush = CriticalBrush; }
+        else if (tel.OilDebrisPpm >= 65.0 || tel.GearboxOilTempC >= 72.0) { BearingGbxStatusText = "ELEVATED"; BearingGbxStatusBrush = WarningBrush; }
+        else { BearingGbxStatusText = "NOMINAL"; BearingGbxStatusBrush = NominalBrush; }
+
+        BearingGenIndicatorText = $"GBRG-RTD {genMaxC:F1} °C • CMS {tel.GearboxVibrationMmS:F2} mm/s";
+        if (genMaxC >= 94.0) { BearingGenStatusText = "CRITICAL"; BearingGenStatusBrush = CriticalBrush; }
+        else if (genMaxC >= 78.0) { BearingGenStatusText = "ELEVATED"; BearingGenStatusBrush = WarningBrush; }
+        else { BearingGenStatusText = "NOMINAL"; BearingGenStatusBrush = NominalBrush; }
+
+        int exAgeDays = Math.Max(0, currentDay - Math.Max(1, unit.LastPitchExerciseDay));
+        BearingPitchIndicatorText = $"Last Exercise: Day {Math.Max(1, unit.LastPitchExerciseDay)} ({exAgeDays}d ago • 30d cycle)";
+        if (exAgeDays > 45) { BearingPitchStatusText = "OVERDUE"; BearingPitchStatusBrush = WarningBrush; }
+        else if (exAgeDays > 30) { BearingPitchStatusText = "DUE"; BearingPitchStatusBrush = WarningBrush; }
+        else { BearingPitchStatusText = "CURRENT"; BearingPitchStatusBrush = NominalBrush; }
+
+        BearingYawIndicatorText = $"YAW-MOT-TMP {tel.YawMotorTempC:F1} °C • Yaw Deck Inspection";
+        if (tel.YawMotorTempC >= 105.0) { BearingYawStatusText = "CRITICAL"; BearingYawStatusBrush = CriticalBrush; }
+        else if (tel.YawMotorTempC >= 85.0) { BearingYawStatusText = "ELEVATED"; BearingYawStatusBrush = WarningBrush; }
+        else { BearingYawStatusText = "NOMINAL"; BearingYawStatusBrush = NominalBrush; }
     }
 }

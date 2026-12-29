@@ -584,9 +584,14 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         if (proj is not null)
         {
             ActiveProjectVisibility = Visibility.Visible;
-            ActiveProjectHeader = proj.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING
-                ? $"ACTIVE TURBINE REPOWERING: {proj.TurbineId} ({proj.PreviousModelId ?? "legacy"} -> {proj.ModelId}) • {proj.FeederId} (Salvage Credit: ${proj.SalvageCreditUsd:N0})"
-                : $"ACTIVE TURBINE CONSTRUCTION: {proj.TurbineId} ({proj.ModelId}) on Pad #{proj.PadIndex} • {proj.FeederId}";
+            ActiveProjectHeader = proj.ProjectKind switch
+            {
+                ConstructionProjectKind.REPOWER_EXISTING => $"ACTIVE TURBINE REPOWERING: {proj.TurbineId} ({proj.PreviousModelId ?? "legacy"} -> {proj.ModelId}) • {proj.FeederId} (Salvage Credit: ${proj.SalvageCreditUsd:N0})",
+                ConstructionProjectKind.REPLACE_MAIN_BEARING => $"ACTIVE MAIN SHAFT BEARING REPLACEMENT: {proj.TurbineId} • Crane/Jack-Up Lift",
+                ConstructionProjectKind.REPLACE_PITCH_BEARING => $"ACTIVE PITCH BEARING REPLACEMENT: {proj.TurbineId} • Crane/Jack-Up Lift",
+                ConstructionProjectKind.REPLACE_YAW_BEARING => $"ACTIVE YAW BEARING REPLACEMENT: {proj.TurbineId} • Heavy Crane/Jack-Up Lift",
+                _ => $"ACTIVE TURBINE CONSTRUCTION: {proj.TurbineId} ({proj.ModelId}) on Pad #{proj.PadIndex} • {proj.FeederId}"
+            };
             ActiveProjectStageDisplay = $"Stage: {FormatStage(proj.Stage)}  •  Estimated Stage Remaining: {proj.StageTicksRemaining} min";
             if (!string.IsNullOrWhiteSpace(proj.GateBlockedReason))
             {

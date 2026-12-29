@@ -738,6 +738,23 @@ public sealed partial class TurbineSubsystemsEngine
                         }));
                 }
             }
+            else if (ev.EventType == "TURBINE_BEARING_REPLACED" && ev.Metadata is not null)
+            {
+                if (ev.Metadata.TryGetValue("bearingKind", out var rawBk))
+                {
+                    var kind = rawBk.ToUpperInvariant() switch
+                    {
+                        "REPLACE_MAIN_BEARING" or "MAIN_SHAFT" => BearingAssemblyKind.MAIN_SHAFT,
+                        "REPLACE_PITCH_BEARING" or "PITCH" => BearingAssemblyKind.PITCH,
+                        "REPLACE_YAW_BEARING" or "YAW" => BearingAssemblyKind.YAW,
+                        _ => BearingAssemblyKind.NONE
+                    };
+                    if (kind != BearingAssemblyKind.NONE)
+                    {
+                        ApplyBearingReplacementReset(ref current, ref internalState, kind, weather, currentDay);
+                    }
+                }
+            }
             else if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
@@ -777,16 +794,17 @@ public sealed partial class TurbineSubsystemsEngine
                         Telemetry = tel
                     };
                     var (yawBrakeNote, yawMotorNote, yawFinding) = BuildYawBrakeAndMotorInspectionNotes(current, tel);
+                    string bearingFindingNote = BuildBearingDiagnosticFinding(current, internalState);
                     events.Add(new EventEnvelope(
                         EventId: $"maint-passed-{current.TurbineId}-t{input.Tick}",
                         Tick: input.Tick,
                         SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                         TargetEntityId: current.TurbineId,
                         EventType: "ROUTINE_COMPLIANCE_PASSED",
-                        Severity: yawFinding ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                        Severity: (yawFinding || bearingFindingNote.Length > 0) ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAINT-104",
-                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.{yawBrakeNote}{yawMotorNote}",
+                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.{yawBrakeNote}{yawMotorNote}{bearingFindingNote}",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "On-Site Compliance & Safety Inspector",
@@ -907,7 +925,63 @@ public sealed partial class TurbineSubsystemsEngine
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase))
                 {
                     ev.Metadata.TryGetValue("templateId", out string? gearTpl);
-                    if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(gearTpl, "pw-gearbox-full-oil-change", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tel = tel with
+                        {
+                            GearboxOilLevelPct = 100.0,
+                            OilDebrisPpm = 8.0,
+                            LubeFilterDeltaPBar = 0.35,
+                            GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 28.0)),
+                            GearboxOilPressureBar = 3.3,
+                            GearboxLastServiceDay = currentDay
+                        };
+                        internalState = internalState with { BearingMicroPittingStage = Math.Max(0.0, internalState.BearingMicroPittingStage - 25.0) };
+                        current = current with
+                        {
+                            LastGearboxOilChangeDay = currentDay,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 14.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"gear-full-oil-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "GEARBOX_FULL_OIL_CHANGE_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GEAR-107",
+                            Summary: $"{current.TurbineId}: Gearbox full oil change complete (Day {currentDay}). Oil-change cycle reset.",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Oil Change")));
+                    }
+                    else if (string.Equals(gearTpl, "pw-gearbox-bearing-overhaul", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(gearTpl, "ec-gearbox-bearing-overhaul", StringComparison.OrdinalIgnoreCase))
+                    {
+                        bool isFinalShift = !ev.Metadata.TryGetValue("phaseIndex", out var rawPi)
+                            || !ev.Metadata.TryGetValue("phaseTotalCount", out var rawPt)
+                            || !int.TryParse(rawPi, out int pi)
+                            || !int.TryParse(rawPt, out int pt)
+                            || pi >= pt;
+                        if (isFinalShift)
+                        {
+                            ApplyBearingReplacementReset(ref current, ref internalState, BearingAssemblyKind.GEARBOX, weather, currentDay);
+                            events.Add(new EventEnvelope(
+                                EventId: $"brg-gbx-ok-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "GEARBOX_BEARING_OVERHAUL_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "BRG-105",
+                                Summary: $"{current.TurbineId}: Multi-day gearbox bearing overhaul complete. Bearing wear and trip interlock cleared.",
+                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Bearing Overhaul Team")));
+                        }
+                    }
+                    else if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
                     {
                         tel = tel with
                         {
@@ -1159,6 +1233,30 @@ public sealed partial class TurbineSubsystemsEngine
                                     Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
                                         extraKey: "hvacServiceHours", extraValue: $"{nextSvc:F1}")));
                             }
+                        }
+                    }
+                    else if (string.Equals(genTpl, "pw-generator-bearing-swap", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(genTpl, "ec-generator-bearing-swap", StringComparison.OrdinalIgnoreCase))
+                    {
+                        bool isFinalShift = !ev.Metadata.TryGetValue("phaseIndex", out var rawPi)
+                            || !ev.Metadata.TryGetValue("phaseTotalCount", out var rawPt)
+                            || !int.TryParse(rawPi, out int pi)
+                            || !int.TryParse(rawPt, out int pt)
+                            || pi >= pt;
+                        if (isFinalShift)
+                        {
+                            ApplyBearingReplacementReset(ref current, ref internalState, BearingAssemblyKind.GENERATOR, weather, currentDay);
+                            events.Add(new EventEnvelope(
+                                EventId: $"brg-gen-ok-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "GENERATOR_BEARING_SWAP_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "BRG-106",
+                                Summary: $"{current.TurbineId}: Multi-day generator DE/NDE bearing swap complete. Bearing wear and trip interlock cleared.",
+                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Generator Bearing Team")));
                         }
                     }
                     else if (string.Equals(genTpl, "pw-cooling-pump-overhaul", StringComparison.OrdinalIgnoreCase))
@@ -2886,6 +2984,58 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before Spin-Up / Run."));
                         break;
+                    }
+                    // BL-114: Stage-2 BearingOverridableTrip -> Stage-3 Catastrophic Seizure ONLY on repeated operator restart override!
+                    if (current.BearingOverridableTripActive)
+                    {
+                        int nextOverrideCount = internalState.BearingTripOverrideCount + 1;
+                        internalState = internalState with { BearingTripOverrideCount = nextOverrideCount };
+                        if (nextOverrideCount >= 2)
+                        {
+                            current = current with
+                            {
+                                BearingOverridableTripActive = false,
+                                CatastrophicFailure = true,
+                                BreakerClosed = false,
+                                OperationalState = TurbineOperationalState.FAULT_TRIP,
+                                ActivePowerMw = 0.0,
+                                OverallHealthPct = Math.Min(current.OverallHealthPct, 12.0),
+                                Telemetry = current.SafeTelemetry with { HoldingBrakeEngaged = true, RotorRpm = 0.0, GeneratorRpm = 0.0 }
+                            };
+                            events.Add(new EventEnvelope(
+                                EventId: $"brg-501-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "BEARING_CATASTROPHIC_SEIZURE",
+                                Severity: AlarmSeverity.EMERGENCY,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "BRG-501",
+                                Summary: $"{current.TurbineId}: Catastrophic bearing seizure following repeated restart overrides. Secondary shaft/drivetrain damage occurred.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = $"{current.TurbineId}-IO-DRVT",
+                                    ["sensorId"] = $"{current.TurbineId}-CMS-VIB",
+                                    ["sensorSource"] = "Bearing Protection System"
+                                }));
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: BRG-501 catastrophic bearing seizure."));
+                            break;
+                        }
+                        current = current with { BearingOverridableTripActive = false };
+                        events.Add(new EventEnvelope(
+                            EventId: $"brg-202-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "BEARING_TRIP_OVERRIDDEN",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "BRG-202",
+                            Summary: $"{current.TurbineId}: Bearing protective trip overridden (override #{nextOverrideCount}). Repeated override risks catastrophic seizure.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Bearing Protection System"
+                            }));
                     }
                     if (current.ParkedByOperator || !current.BreakerClosed)
                     {

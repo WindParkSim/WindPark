@@ -457,6 +457,11 @@ public static class ActionButtonCatalog
                 ActionButtonKind.ONE_SHOT,
                 $"{scope}:REPOWER"),
 
+            CommandType.ORDER_TURBINE_BEARING_REPLACEMENT => new(
+                $"ACTION_BTN:EXPANSION:BEARING_{SanitizeToken(GetParam("bearingKind"), "MAIN")}",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:BEARING_REPLACEMENT"),
+
             CommandType.ORDER_SUBSTATION_UPGRADE => new(
                 "ACTION_BTN:EXPANSION:UPGRADE_SUBSTATION",
                 ActionButtonKind.ONE_SHOT,

@@ -564,9 +564,9 @@
             "gateBlockedReason": { "type": ["string", "null"] },
             "projectKind": {
               "type": "string",
-              "enum": ["NEW_PAD", "REPOWER_EXISTING"],
+              "enum": ["NEW_PAD", "REPOWER_EXISTING", "REPLACE_MAIN_BEARING", "REPLACE_PITCH_BEARING", "REPLACE_YAW_BEARING"],
               "default": "NEW_PAD",
-              "description": "Whether this 4-stage turbine project builds a new engineered pad or repowers an existing commissioned turbine (BL-060)."
+              "description": "Whether this crane/jack-up project builds a new pad, repowers a turbine (BL-060), or replaces a major bearing assembly (BL-114)."
             },
             "salvageCreditUsd": {
               "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",

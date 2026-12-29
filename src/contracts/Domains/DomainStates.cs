@@ -554,7 +554,20 @@ public enum ConstructionStage
 public enum ConstructionProjectKind
 {
     NEW_PAD,
-    REPOWER_EXISTING
+    REPOWER_EXISTING,
+    REPLACE_MAIN_BEARING,
+    REPLACE_PITCH_BEARING,
+    REPLACE_YAW_BEARING
+}
+
+public enum BearingAssemblyKind
+{
+    NONE,
+    MAIN_SHAFT,
+    GEARBOX,
+    GENERATOR,
+    PITCH,
+    YAW
 }
 
 public sealed record ConstructionProjectRecord(
@@ -994,7 +1007,9 @@ public sealed record TurbineUnitState(
     CoolingPumpSelection ConverterActivePump = CoolingPumpSelection.PRIMARY,
     bool ConverterPrimaryPumpFaulted = false,
     bool ConverterCoolantLowFault = false,
-    double CoolingBoostDrawMw = 0.0)
+    double CoolingBoostDrawMw = 0.0,
+    int LastGearboxOilChangeDay = 1,
+    int LastPitchExerciseDay = 1)
 {
     [JsonIgnore]
     public bool EffectiveRotorLockPinEngaged =>
@@ -1126,6 +1141,13 @@ public sealed record TurbineUnitState(
     {
         get => (LockoutReasons & TurbineLockoutReason.HighWindCutOut) != 0;
         init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.HighWindCutOut) : (LockoutReasons & ~TurbineLockoutReason.HighWindCutOut);
+    }
+
+    [JsonIgnore]
+    public bool BearingOverridableTripActive
+    {
+        get => (LockoutReasons & TurbineLockoutReason.BearingOverridableTrip) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.BearingOverridableTrip) : (LockoutReasons & ~TurbineLockoutReason.BearingOverridableTrip);
     }
 
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
@@ -1804,7 +1826,14 @@ public sealed record TurbineInternalState(
     double CoolingFanWearPct = 0.0,
     double ConverterPumpWearPct = 0.0,
     double ConverterCoolantSeepageRate = 0.0,
-    double CoolerTopFoulingPct = 0.0)
+    double CoolerTopFoulingPct = 0.0,
+    double MainBearingWearPct = 0.0,
+    double GearboxBearingWearPct = 0.0,
+    double GeneratorBearingWearPct = 0.0,
+    double PitchBearingWearPct = 0.0,
+    double YawBearingWearPct = 0.0,
+    int BearingTripOverrideCount = 0,
+    BearingAssemblyKind TrippedBearingAssembly = BearingAssemblyKind.NONE)
 {
     public static readonly TurbineInternalState Default = new();
 }

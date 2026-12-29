@@ -957,6 +957,7 @@ public sealed partial class TurbineDetailViewModel
             isDirectDrive,
             snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED,
             eval.IsUnderConstruction);
+        ApplyPhase4BearingsSnapshot(unit, isDirectDrive, currentDay);
 
         if (_pendingYawOffsetDeg.HasValue && ((Math.Abs(unit.WakeSteeringOffsetDeg - _pendingYawOffsetDeg.Value) < 0.2 && !unit.TargetWakeSteeringOffsetDeg.HasValue) || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:WAKE_STEER", out _)))
         {

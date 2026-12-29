@@ -271,6 +271,36 @@
         "coolerTopFoulingPct": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
           "description": "INTERNAL_ONLY external CoolerTop/radiator fin fouling percentage from dust, smoke, salt spray, or icing (0..100%; BL-137)."
+        },
+        "mainBearingWearPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY main shaft bearing fatigue/spalling wear (0..100%; BL-114)."
+        },
+        "gearboxBearingWearPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY gearbox bearing assembly fatigue/micropitting wear (0..100%; strictly 0 on direct-drive; BL-114)."
+        },
+        "generatorBearingWearPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY generator DE/NDE bearing wear and electrical fluting (0..100%; BL-114)."
+        },
+        "pitchBearingWearPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY blade root pitch slewing bearing false-brinelling wear (0..100%; BL-114)."
+        },
+        "yawBearingWearPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY nacelle-to-tower yaw bearing wear (0..100%; BL-114)."
+        },
+        "bearingTripOverrideCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY count of operator restart overrides after Stage-2 bearing protective trip; >= 2 triggers Stage-3 catastrophic seizure (BL-114)."
+        },
+        "trippedBearingAssembly": {
+          "type": "string",
+          "enum": ["NONE", "MAIN_SHAFT", "GEARBOX", "GENERATOR", "PITCH", "YAW"],
+          "description": "INTERNAL_ONLY bearing assembly currently holding Stage-2 protective trip (BL-114)."
         }
       }
     }

@@ -30,6 +30,7 @@ public enum UpgradeScopeKind
     BESS_RACK,
     NEW_PAD,
     REPOWER,
+    BEARING_REPLACEMENT,
     HIRE_CREW,
     TURBINE_RETROFIT,
     PLANT_UPGRADE

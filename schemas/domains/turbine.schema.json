@@ -265,6 +265,8 @@
         "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },
         "lastServiceDay": { "type": "integer", "minimum": 0 },
         "lastServiceMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "lastGearboxOilChangeDay": { "type": "integer", "minimum": 0, "description": "Last simulation day of full gearbox oil change (BL-114; geared models only)." },
+        "lastPitchExerciseDay": { "type": "integer", "minimum": 0, "description": "Last simulation day of remote full-stroke pitch bearing exercise cycle (BL-114)." },
         "lastComplianceInspectionDay": { "type": "integer", "minimum": 0 },
         "nextComplianceDueDay": { "type": "integer", "minimum": 1 },
         "complianceRequestRaisedDay": {

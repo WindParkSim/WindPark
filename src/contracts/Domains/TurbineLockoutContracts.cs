@@ -84,6 +84,7 @@ public static class TurbineLockoutPolicy
         | HardwareFaultMask
         | TurbineLockoutReason.YawTwistHang
         | TurbineLockoutReason.GroundFaultTrip
+        | TurbineLockoutReason.BearingOverridableTrip
         | TurbineLockoutReason.OperatorParked;
 
     public const TurbineLockoutReason AllKnownMask =

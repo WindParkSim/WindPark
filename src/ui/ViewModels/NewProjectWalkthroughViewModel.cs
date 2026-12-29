@@ -282,10 +282,10 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     public Visibility Step2Visibility => IsStep2 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step3Visibility => IsStep3 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step2NewPadVisibility => IsStep2 && SelectedRow?.Item.ScopeKind == UpgradeScopeKind.NEW_PAD ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility Step2RepowerVisibility => IsStep2 && SelectedRow?.Item.ScopeKind == UpgradeScopeKind.REPOWER ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility Step2RepowerVisibility => IsStep2 && SelectedRow?.Item.ScopeKind is UpgradeScopeKind.REPOWER or UpgradeScopeKind.BEARING_REPLACEMENT ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step2RetrofitVisibility => IsStep2 && SelectedRow?.Item.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step2PlantSpecVisibility => IsStep2 && SelectedRow is not null
-        && SelectedRow.Item.ScopeKind is not (UpgradeScopeKind.NEW_PAD or UpgradeScopeKind.REPOWER or UpgradeScopeKind.TURBINE_RETROFIT)
+        && SelectedRow.Item.ScopeKind is not (UpgradeScopeKind.NEW_PAD or UpgradeScopeKind.REPOWER or UpgradeScopeKind.BEARING_REPLACEMENT or UpgradeScopeKind.TURBINE_RETROFIT)
         ? Visibility.Visible
         : Visibility.Collapsed;
 
@@ -474,6 +474,29 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             _selectedModelId = defModel?.Model.ModelId;
             if (defModel is not null) defModel.IsSelected = true;
         }
+        else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
+        {
+            foreach (var t in turbines)
+            {
+                _bundle.TurbineModels.TryGetValue(t.ModelId, out var curModel);
+                RepowerUnits.Add(new WalkthroughUnitChoiceViewModel
+                {
+                    TurbineId = t.TurbineId,
+                    ModelName = curModel?.DisplayName ?? t.ModelId,
+                    Subline = $"Project Cost: ${item.CapexUsd:N0} • Requires LOTO + Lift Window",
+                    TagText = t.LotoLocked ? "LOTO OK" : "PARK + LOTO",
+                    TagFg = TealBrush,
+                    TagBg = TealBg,
+                    IsEligible = true,
+                    SalvageCreditUsd = 0.0
+                });
+            }
+            var selUnit = (!string.IsNullOrWhiteSpace(preselectedUnitId)
+                ? RepowerUnits.FirstOrDefault(u => string.Equals(u.TurbineId, preselectedUnitId, StringComparison.OrdinalIgnoreCase))
+                : null) ?? RepowerUnits.FirstOrDefault();
+            _selectedRepowerUnitId = selUnit?.TurbineId;
+            if (selUnit is not null) selUnit.IsSelected = true;
+        }
         else if (item.ScopeKind == UpgradeScopeKind.REPOWER)
         {
             foreach (var t in turbines)
@@ -598,6 +621,13 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             else if (selMod.GrossCapexUsd > _snap.PlantBessGrid.CashBalanceUsd) block = $"Insufficient cash (${selMod.GrossCapexUsd:N0} required).";
             else requiredCapex = selMod.GrossCapexUsd;
         }
+        else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
+        {
+            var selUnit = RepowerUnits.FirstOrDefault(static u => u.IsSelected);
+            if (selUnit is null) block = "Select a commissioned turbine for major bearing replacement.";
+            else if (item.CapexUsd > _snap.PlantBessGrid.CashBalanceUsd) block = $"Insufficient cash (${item.CapexUsd:N0} required).";
+            else requiredCapex = item.CapexUsd;
+        }
         else if (item.ScopeKind == UpgradeScopeKind.REPOWER)
         {
             var selUnit = RepowerUnits.FirstOrDefault(static u => u.IsSelected);
@@ -667,6 +697,15 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                     "Auto-advances when prior phase completes", item.LotoSummary, item.Team, "Capital Construction Contractor",
                     "SAFETY GATE", item.LotoSummary, true, [("PARENT", $"CONSTR-{tid}", masterName.TrimStart(' ', '-'))]));
             }
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
+        {
+            var u = RepowerUnits.FirstOrDefault(static x => x.IsSelected);
+            string tid = u?.TurbineId ?? "TUR-001";
+            drafts.Add(new("MASTER", $"CONSTR-BRG-{tid}", "CONSTR", tid, $"[{item.Code}]", $" - {displayName} ({tid})", item.CapexUsd,
+                "Fixed crane/jack-up bearing replacement CapEx", item.DurationLabel,
+                "Requires Park + LOTO + clear wind/wave window", item.Effect, item.Team, "Capital Crane Specialist",
+                "UNIT LOTO + LIFT", item.LotoSummary, true, []));
         }
         else if (item.ScopeKind == UpgradeScopeKind.REPOWER)
         {
@@ -809,6 +848,20 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                 $"exp-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "SITE", CommandType.ORDER_NEW_TURBINE,
                 new Dictionary<string, string> { ["modelId"] = _selectedModelId });
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
+        {
+            if (string.IsNullOrWhiteSpace(_selectedRepowerUnitId)) return false;
+            string bearingKind = item.Id.ToUpperInvariant() switch
+            {
+                "TURB-BRG-PITCH" => nameof(ConstructionProjectKind.REPLACE_PITCH_BEARING),
+                "TURB-BRG-YAW" => nameof(ConstructionProjectKind.REPLACE_YAW_BEARING),
+                _ => nameof(ConstructionProjectKind.REPLACE_MAIN_BEARING)
+            };
+            cmd = new CommandEnvelope(
+                $"brg-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                EngineId.WORK_FLEET_EMERGENCY, _selectedRepowerUnitId, CommandType.ORDER_TURBINE_BEARING_REPLACEMENT,
+                new Dictionary<string, string> { ["bearingKind"] = bearingKind });
         }
         else if (item.ScopeKind == UpgradeScopeKind.REPOWER)
         {
