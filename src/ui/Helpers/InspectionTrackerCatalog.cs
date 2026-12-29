@@ -290,7 +290,7 @@ public static class InspectionTrackerCatalog
                 currentDay: currentDay,
                 isCustom: false,
                 customTracker: null,
-                templateId: "pw-routine-compliance",
+                templateId: null,
                 controllerModuleId: $"{unit.TurbineId}-PLC-PTCH",
                 notes: $"Trigger remote SCADA Pitch Exercise on {unit.TurbineId} (Drivetrain & Bearings tab) to redistribute grease and reset timer.",
                 equipmentDetailTargetId: unit.TurbineId,

@@ -437,8 +437,8 @@ public sealed partial class TurbineDetailViewModel
         else { BearingMainStatusText = "NOMINAL"; BearingMainStatusBrush = NominalBrush; }
 
         BearingGbxIndicatorText = $"OIL-DEBRIS {tel.OilDebrisPpm:F1} ppm • OIL-TEMP {tel.GearboxOilTempC:F1} °C";
-        if (tel.OilDebrisPpm >= 120.0 || tel.GearboxOilTempC >= 88.0) { BearingGbxStatusText = "CRITICAL"; BearingGbxStatusBrush = CriticalBrush; }
-        else if (tel.OilDebrisPpm >= 65.0 || tel.GearboxOilTempC >= 72.0) { BearingGbxStatusText = "ELEVATED"; BearingGbxStatusBrush = WarningBrush; }
+        if (tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisCriticalPpm || tel.GearboxOilTempC >= TurbineSensorDescriptors.OilTempCriticalC) { BearingGbxStatusText = "CRITICAL"; BearingGbxStatusBrush = CriticalBrush; }
+        else if (tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisWarningPpm || tel.GearboxOilTempC >= TurbineSensorDescriptors.OilTempWarningC) { BearingGbxStatusText = "ELEVATED"; BearingGbxStatusBrush = WarningBrush; }
         else { BearingGbxStatusText = "NOMINAL"; BearingGbxStatusBrush = NominalBrush; }
 
         BearingGenIndicatorText = $"GBRG-RTD {genMaxC:F1} °C • CMS {tel.GearboxVibrationMmS:F2} mm/s";
@@ -453,8 +453,8 @@ public sealed partial class TurbineDetailViewModel
         else { BearingPitchStatusText = "CURRENT"; BearingPitchStatusBrush = NominalBrush; }
 
         BearingYawIndicatorText = $"YAW-MOT-TMP {tel.YawMotorTempC:F1} °C • Yaw Deck Inspection";
-        if (tel.YawMotorTempC >= 105.0) { BearingYawStatusText = "CRITICAL"; BearingYawStatusBrush = CriticalBrush; }
-        else if (tel.YawMotorTempC >= 85.0) { BearingYawStatusText = "ELEVATED"; BearingYawStatusBrush = WarningBrush; }
+        if (tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempCriticalC) { BearingYawStatusText = "CRITICAL"; BearingYawStatusBrush = CriticalBrush; }
+        else if (tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC) { BearingYawStatusText = "ELEVATED"; BearingYawStatusBrush = WarningBrush; }
         else { BearingYawStatusText = "NOMINAL"; BearingYawStatusBrush = NominalBrush; }
     }
 }

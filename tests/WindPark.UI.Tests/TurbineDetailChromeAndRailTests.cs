@@ -84,8 +84,9 @@ public sealed class TurbineDetailChromeAndRailTests
                     var tabSwitchItems = viewMenu.Items.OfType<MenuItem>()
                         .Where(m => ScadaMenu.GetSelectionKind(m) == ScadaMenuSelectionKind.RadioDot && m.InputGestureText.StartsWith("Ctrl+", StringComparison.Ordinal))
                         .ToList();
-                    Assert.Equal(8, tabSwitchItems.Count);
+                    Assert.Equal(9, tabSwitchItems.Count);
                     Assert.Equal("ECS", (string)tabSwitchItems[4].Header);
+                    Assert.Equal("Drivetrain & Bearings", (string)tabSwitchItems[5].Header);
                     win.SelectTab(3);
                     Assert.True(tabSwitchItems[3].IsChecked);
                     Assert.False(tabSwitchItems[0].IsChecked);

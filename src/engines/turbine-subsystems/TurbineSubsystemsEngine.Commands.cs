@@ -925,61 +925,9 @@ public sealed partial class TurbineSubsystemsEngine
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase))
                 {
                     ev.Metadata.TryGetValue("templateId", out string? gearTpl);
-                    if (string.Equals(gearTpl, "pw-gearbox-full-oil-change", StringComparison.OrdinalIgnoreCase))
+                    if (TryHandlePhase4WorkOrderTemplate(gearTpl, ref current, ref internalState, ref tel, weather, ev, input.Tick, currentDay, currentMin, events))
                     {
-                        tel = tel with
-                        {
-                            GearboxOilLevelPct = 100.0,
-                            OilDebrisPpm = 8.0,
-                            LubeFilterDeltaPBar = 0.35,
-                            GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 28.0)),
-                            GearboxOilPressureBar = 3.3,
-                            GearboxLastServiceDay = currentDay
-                        };
-                        internalState = internalState with { BearingMicroPittingStage = Math.Max(0.0, internalState.BearingMicroPittingStage - 25.0) };
-                        current = current with
-                        {
-                            LastGearboxOilChangeDay = currentDay,
-                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 14.0),
-                            LastServiceDay = currentDay,
-                            LastServiceMinuteOfDay = currentMin,
-                            Telemetry = tel
-                        };
-                        events.Add(new EventEnvelope(
-                            EventId: $"gear-full-oil-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "GEARBOX_FULL_OIL_CHANGE_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "GEAR-107",
-                            Summary: $"{current.TurbineId}: Gearbox full oil change complete (Day {currentDay}). Oil-change cycle reset.",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Oil Change")));
-                    }
-                    else if (string.Equals(gearTpl, "pw-gearbox-bearing-overhaul", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(gearTpl, "ec-gearbox-bearing-overhaul", StringComparison.OrdinalIgnoreCase))
-                    {
-                        bool isFinalShift = !ev.Metadata.TryGetValue("phaseIndex", out var rawPi)
-                            || !ev.Metadata.TryGetValue("phaseTotalCount", out var rawPt)
-                            || !int.TryParse(rawPi, out int pi)
-                            || !int.TryParse(rawPt, out int pt)
-                            || pi >= pt;
-                        if (isFinalShift)
-                        {
-                            ApplyBearingReplacementReset(ref current, ref internalState, BearingAssemblyKind.GEARBOX, weather, currentDay);
-                            events.Add(new EventEnvelope(
-                                EventId: $"brg-gbx-ok-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "GEARBOX_BEARING_OVERHAUL_COMPLETED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "BRG-105",
-                                Summary: $"{current.TurbineId}: Multi-day gearbox bearing overhaul complete. Bearing wear and trip interlock cleared.",
-                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Bearing Overhaul Team")));
-                        }
+                        // Handled in CoolingAndBearings partial.
                     }
                     else if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
                     {
@@ -1235,97 +1183,9 @@ public sealed partial class TurbineSubsystemsEngine
                             }
                         }
                     }
-                    else if (string.Equals(genTpl, "pw-generator-bearing-swap", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(genTpl, "ec-generator-bearing-swap", StringComparison.OrdinalIgnoreCase))
+                    else if (TryHandlePhase4WorkOrderTemplate(genTpl, ref current, ref internalState, ref tel, weather, ev, input.Tick, currentDay, currentMin, events))
                     {
-                        bool isFinalShift = !ev.Metadata.TryGetValue("phaseIndex", out var rawPi)
-                            || !ev.Metadata.TryGetValue("phaseTotalCount", out var rawPt)
-                            || !int.TryParse(rawPi, out int pi)
-                            || !int.TryParse(rawPt, out int pt)
-                            || pi >= pt;
-                        if (isFinalShift)
-                        {
-                            ApplyBearingReplacementReset(ref current, ref internalState, BearingAssemblyKind.GENERATOR, weather, currentDay);
-                            events.Add(new EventEnvelope(
-                                EventId: $"brg-gen-ok-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "GENERATOR_BEARING_SWAP_COMPLETED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "BRG-106",
-                                Summary: $"{current.TurbineId}: Multi-day generator DE/NDE bearing swap complete. Bearing wear and trip interlock cleared.",
-                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Generator Bearing Team")));
-                        }
-                    }
-                    else if (string.Equals(genTpl, "pw-cooling-pump-overhaul", StringComparison.OrdinalIgnoreCase))
-                    {
-                        internalState = internalState with
-                        {
-                            GearboxPumpWearPct = 0.0,
-                            ConverterPumpWearPct = 0.0
-                        };
-                        tel = tel with
-                        {
-                            GearboxOilCoolerFlowPct = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 0.0 : 96.0,
-                            GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 30.0)),
-                            ConverterPumpRunning = true,
-                            ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 22.0, 52.0))
-                        };
-                        current = current with
-                        {
-                            GearboxPrimaryPumpFaulted = false,
-                            GearboxActivePump = CoolingPumpSelection.PRIMARY,
-                            ConverterPrimaryPumpFaulted = false,
-                            ConverterActivePump = CoolingPumpSelection.PRIMARY,
-                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 8.0),
-                            LastServiceDay = currentDay,
-                            LastServiceMinuteOfDay = currentMin,
-                            Telemetry = tel
-                        };
-                        events.Add(new EventEnvelope(
-                            EventId: $"cool-pump-ok-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "COOLING_PUMP_OVERHAUL_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "COOL-105",
-                            Summary: $"{current.TurbineId}: Cooling circulation pump overhaul complete. Primary pumps restored to service.",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Pump Overhaul")));
-                    }
-                    else if (string.Equals(genTpl, "pw-cooling-fan-contactor-service", StringComparison.OrdinalIgnoreCase))
-                    {
-                        internalState = internalState with { CoolingFanWearPct = 0.0 };
-                        tel = tel with
-                        {
-                            CoolingFlowPct = 100.0,
-                            GearboxCoolerFanRunning = current.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS,
-                            StatorWindingTempC = Math.Min(tel.StatorWindingTempC, Math.Max(weather.AmbientTempC + 25.0, 58.0)),
-                            GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 30.0))
-                        };
-                        current = current with
-                        {
-                            GeneratorFanFaulted = false,
-                            GearboxFanFaulted = false,
-                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 6.0),
-                            LastServiceDay = currentDay,
-                            LastServiceMinuteOfDay = currentMin,
-                            Telemetry = tel
-                        };
-                        events.Add(new EventEnvelope(
-                            EventId: $"cool-fan-ok-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "COOLING_FAN_SERVICE_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "COOL-106",
-                            Summary: $"{current.TurbineId}: Cooling fan motor and contactor replacement complete. Fan staging restored.",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Fan Service")));
+                        // Handled in CoolingAndBearings partial.
                     }
                     else if (string.Equals(genTpl, "pw-cooling-filter-service", StringComparison.OrdinalIgnoreCase))
                     {
@@ -2080,70 +1940,11 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_COOLING_LOOP_MODE:
-                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
-                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Cooling loop mode", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string loopBlockReason, out _))
-                    {
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, loopBlockReason));
-                        break;
-                    }
-                    if (cmd.Payload.TryGetValue("loop", out string? rawLoop)
-                        && Enum.TryParse<CoolingLoopKind>(rawLoop, true, out var parsedLoop)
-                        && cmd.Payload.TryGetValue("mode", out string? rawLoopMode)
-                        && Enum.TryParse<CoolingLoopMode>(rawLoopMode, true, out var parsedLoopMode))
-                    {
-                        if (parsedLoop == CoolingLoopKind.GEARBOX_OIL && current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
-                        {
-                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Direct-drive unit has no gearbox oil cooling loop."));
-                            break;
-                        }
-                        current = parsedLoop switch
-                        {
-                            CoolingLoopKind.GEARBOX_OIL => current with { GearboxCoolingMode = parsedLoopMode },
-                            CoolingLoopKind.GENERATOR => current with { GeneratorCoolingMode = parsedLoopMode },
-                            CoolingLoopKind.CONVERTER_GLYCOL => current with { ConverterCoolingMode = parsedLoopMode },
-                            _ => current
-                        };
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
-                            input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED,
-                            $"{current.TurbineId}: {parsedLoop} cooling set to {parsedLoopMode}."));
-                    }
+                    HandleSetCoolingLoopModeCommand(cmd, ref current, input.Tick, events);
                     break;
 
                 case CommandType.SWITCH_COOLING_STANDBY_PUMP:
-                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
-                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Cooling pump switchover", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string pumpBlockReason, out _))
-                    {
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, pumpBlockReason));
-                        break;
-                    }
-                    if (cmd.Payload.TryGetValue("loop", out string? rawPumpLoop)
-                        && Enum.TryParse<CoolingLoopKind>(rawPumpLoop, true, out var parsedPumpLoop)
-                        && cmd.Payload.TryGetValue("pump", out string? rawPumpSel)
-                        && Enum.TryParse<CoolingPumpSelection>(rawPumpSel, true, out var parsedPumpSel))
-                    {
-                        var coolArch = (capabilities ?? TurbineModelCapabilities.DefaultFor(current.Archetype)).EffectiveCoolingArchitecture(current.Archetype);
-                        if (parsedPumpSel == CoolingPumpSelection.STANDBY && !coolArch.HasDualRedundantPumps)
-                        {
-                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Model lacks dual redundant cooling pumps."));
-                            break;
-                        }
-                        if (parsedPumpLoop == CoolingLoopKind.GEARBOX_OIL)
-                        {
-                            if (current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
-                            {
-                                events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Direct-drive unit has no gearbox oil pump."));
-                                break;
-                            }
-                            current = current with { GearboxActivePump = parsedPumpSel };
-                        }
-                        else if (parsedPumpLoop == CoolingLoopKind.CONVERTER_GLYCOL)
-                        {
-                            current = current with { ConverterActivePump = parsedPumpSel };
-                        }
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
-                            input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED,
-                            $"{current.TurbineId}: {parsedPumpLoop} switched to {parsedPumpSel} pump."));
-                    }
+                    HandleSwitchCoolingStandbyPumpCommand(cmd, ref current, capabilities, input.Tick, events);
                     break;
 
                 case CommandType.SET_TURBINE_HIGH_WIND_MODE:
@@ -2985,57 +2786,9 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before Spin-Up / Run."));
                         break;
                     }
-                    // BL-114: Stage-2 BearingOverridableTrip -> Stage-3 Catastrophic Seizure ONLY on repeated operator restart override!
-                    if (current.BearingOverridableTripActive)
+                    if (TryHandleBearingTripRestartOverride(cmd, ref current, ref internalState, input.Tick, events))
                     {
-                        int nextOverrideCount = internalState.BearingTripOverrideCount + 1;
-                        internalState = internalState with { BearingTripOverrideCount = nextOverrideCount };
-                        if (nextOverrideCount >= 2)
-                        {
-                            current = current with
-                            {
-                                BearingOverridableTripActive = false,
-                                CatastrophicFailure = true,
-                                BreakerClosed = false,
-                                OperationalState = TurbineOperationalState.FAULT_TRIP,
-                                ActivePowerMw = 0.0,
-                                OverallHealthPct = Math.Min(current.OverallHealthPct, 12.0),
-                                Telemetry = current.SafeTelemetry with { HoldingBrakeEngaged = true, RotorRpm = 0.0, GeneratorRpm = 0.0 }
-                            };
-                            events.Add(new EventEnvelope(
-                                EventId: $"brg-501-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "BEARING_CATASTROPHIC_SEIZURE",
-                                Severity: AlarmSeverity.EMERGENCY,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "BRG-501",
-                                Summary: $"{current.TurbineId}: Catastrophic bearing seizure following repeated restart overrides. Secondary shaft/drivetrain damage occurred.",
-                                Metadata: new Dictionary<string, string>
-                                {
-                                    ["controllerModuleId"] = $"{current.TurbineId}-IO-DRVT",
-                                    ["sensorId"] = $"{current.TurbineId}-CMS-VIB",
-                                    ["sensorSource"] = "Bearing Protection System"
-                                }));
-                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: BRG-501 catastrophic bearing seizure."));
-                            break;
-                        }
-                        current = current with { BearingOverridableTripActive = false };
-                        events.Add(new EventEnvelope(
-                            EventId: $"brg-202-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "BEARING_TRIP_OVERRIDDEN",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "BRG-202",
-                            Summary: $"{current.TurbineId}: Bearing protective trip overridden (override #{nextOverrideCount}). Repeated override risks catastrophic seizure.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "Bearing Protection System"
-                            }));
+                        break;
                     }
                     if (current.ParkedByOperator || !current.BreakerClosed)
                     {
