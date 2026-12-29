@@ -375,7 +375,7 @@
                             AutomationProperties.Name="Pause"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:0"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
-                            theme:ScadaControlState.VisualState="{Binding SpeedPauseVisualState}"
+                            theme:ActionButton.State="{Binding SpeedPauseActionState}"
                             debug:DebugTag.PlayerTip="Pause plant clock (Space)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-PAUSE] Pause (0x)">
                         <Grid Width="8" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -399,25 +399,25 @@
                     <Button x:Name="WP_TOP_SPEED_1X" Content="1X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="1" Margin="0,0,3,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:1"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
-                            theme:ScadaControlState.VisualState="{Binding Speed1xVisualState}"
+                            theme:ActionButton.State="{Binding Speed1xActionState}"
                             debug:DebugTag.PlayerTip="1X speed (1 plant hour = 10 real minutes)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-1X] Set Speed to 1X" />
                     <Button x:Name="WP_TOP_SPEED_10X" Content="10X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="10" Margin="0,0,3,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:10"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
-                            theme:ScadaControlState.VisualState="{Binding Speed10xVisualState}"
+                            theme:ActionButton.State="{Binding Speed10xActionState}"
                             debug:DebugTag.PlayerTip="10X speed (auto-resets to 1X on WARNING+ alert)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-10X] Set Speed to 10X" />
                     <Button x:Name="WP_TOP_SPEED_50X" Content="50X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="50" Margin="0,0,3,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:50"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
-                            theme:ScadaControlState.VisualState="{Binding Speed50xVisualState}"
+                            theme:ActionButton.State="{Binding Speed50xActionState}"
                             debug:DebugTag.PlayerTip="50X speed (auto-resets to 1X on WARNING+ alert)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-50X] Set Speed to 50X" />
                     <Button x:Name="WP_TOP_SPEED_100X" Content="100X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="100" Margin="0,0,10,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:100"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
-                            theme:ScadaControlState.VisualState="{Binding Speed100xVisualState}"
+                            theme:ActionButton.State="{Binding Speed100xActionState}"
                             debug:DebugTag.PlayerTip="100X fast-forward (auto-resets to 1X on WARNING+ alert)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-100X] Set Speed to 100X" />
                 </StackPanel>
@@ -690,31 +690,9 @@
                             ClipToBounds="True"
                             debug:DebugTag.Info="[WP-ALARM-DETAIL-CARD] Compact Docked Alarm Details Inspector Above Footer">
                         <Border.Resources>
-                            <Style x:Key="InfoEntityLinkButtonStyle" TargetType="Button">
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="0" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Cursor" Value="Hand" />
-                                <Setter Property="Focusable" Value="False" />
+                            <Style x:Key="InfoEntityLinkButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaEntityLinkButtonStyle}">
                                 <Setter Property="HorizontalAlignment" Value="Left" />
-                                <Setter Property="VerticalAlignment" Value="Center" />
-                                <Setter Property="FontFamily" Value="Consolas" />
                                 <Setter Property="FontSize" Value="10" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="UnderlineBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,1" Padding="0,0,0,0.5">
-                                                <ContentPresenter VerticalAlignment="Center" />
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="UnderlineBorder" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
                             </Style>
                         </Border.Resources>
                         <Grid>
@@ -2262,25 +2240,17 @@
                                                 <ColumnDefinition Width="6" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Border x:Name="WP_ACT_FARM_EXPANSION_FRAME"
+                                            <Button x:Name="WP_ACT_FARM_EXPANSION"
                                                     Grid.Column="0"
-                                                    Background="{DynamicResource ScadaConstructionZebraBrush}"
-                                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                                                    BorderThickness="1"
-                                                    Padding="2.5"
-                                                    CornerRadius="0"
-                                                    debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION-FRAME] Construction Zebra Accent Frame">
-                                                <Button x:Name="WP_ACT_FARM_EXPANSION"
-                                                        Content="Construction..."
-                                                        Style="{StaticResource ScadaButtonStyle}"
-                                                        MinHeight="28"
-                                                        FontSize="13.5"
-                                                        FontWeight="Bold"
-                                                        Click="OpenFarmExpansionButton_Click"
-                                                        HorizontalAlignment="Stretch"
-                                                        debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
-                                                        debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console" />
-                                            </Border>
+                                                    Content="Construction..."
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    MinHeight="28"
+                                                    FontSize="12.5"
+                                                    FontWeight="Bold"
+                                                    Click="OpenFarmExpansionButton_Click"
+                                                    HorizontalAlignment="Stretch"
+                                                    debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
+                                                    debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console" />
                                             <Button x:Name="WP_ACT_PLANT_EMERGENCY"
                                                     Grid.Column="2"
                                                     Content="{Binding PlantEmergencyButtonLabel}"
@@ -2289,7 +2259,7 @@
                                                     ToolTipService.ShowOnDisabled="True"
                                                     MinHeight="28"
                                                     FontSize="12"
-                                                    Padding="6,4"
+                                                    Padding="13,4,8,4"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:EMERGENCY_STOP"
                                                     theme:ActionButton.Kind="EMERGENCY_RED"
                                                     theme:ActionButton.State="{Binding PlantEmergencyActionState}"
@@ -2299,9 +2269,12 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource ScadaDangerButtonStyle}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsPlantEmergencyResetReady}" Value="True">
-                                                                <Setter Property="Background" Value="#5C1622" />
-                                                                <Setter Property="BorderBrush" Value="#F43F5E" />
-                                                                <Setter Property="Foreground" Value="#FFE4E6" />
+                                                                <Setter Property="theme:ActionButton.Role" Value="SysArm" />
+                                                                <Setter Property="theme:ActionButton.Kind" Value="SYS_ARM_RED" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsPlantEmergencyArming}" Value="True">
+                                                                <Setter Property="theme:ActionButton.Role" Value="SysArm" />
+                                                                <Setter Property="theme:ActionButton.Kind" Value="SYS_ARM_RED" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>

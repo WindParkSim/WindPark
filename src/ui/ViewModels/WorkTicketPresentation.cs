@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.UI.Theme;
 
@@ -183,9 +184,9 @@ public interface IWorkTicketContext
     bool CanSelectPlantCrew { get; }
     bool CanSelectContractor { get; }
     bool CanSelectEmergency { get; }
-    ScadaButtonVisualState PlantResourceVisualState { get; }
-    ScadaButtonVisualState ContractorResourceVisualState { get; }
-    ScadaButtonVisualState EmergencyResourceVisualState { get; }
+    ActionButtonLifecycleState PlantResourceActionState { get; }
+    ActionButtonLifecycleState ContractorResourceActionState { get; }
+    ActionButtonLifecycleState EmergencyResourceActionState { get; }
     RelayCommand SelectResponderGroupCommand { get; }
 
     // Assignee row
@@ -202,9 +203,9 @@ public interface IWorkTicketContext
     Brush PriorityReadOnlyBrush { get; }
     Brush PriorityReadOnlyBg { get; }
     bool CanSelectNonEmergencyPriority { get; }
-    ScadaButtonVisualState SchedulePriorityVisualState { get; }
-    ScadaButtonVisualState NormalPriorityVisualState { get; }
-    ScadaButtonVisualState EmergencyPriorityVisualState { get; }
+    ActionButtonLifecycleState SchedulePriorityActionState { get; }
+    ActionButtonLifecycleState NormalPriorityActionState { get; }
+    ActionButtonLifecycleState EmergencyPriorityActionState { get; }
     RelayCommand SelectPriorityCommand { get; }
 
     // Safety row

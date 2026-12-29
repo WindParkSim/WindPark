@@ -553,9 +553,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             OnPropertyChanged(nameof(SelectedPriority));
         }
         OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
-        OnPropertyChanged(nameof(SchedulePriorityVisualState));
-        OnPropertyChanged(nameof(NormalPriorityVisualState));
-        OnPropertyChanged(nameof(EmergencyPriorityVisualState));
+        OnPropertyChanged(nameof(SchedulePriorityActionState));
+        OnPropertyChanged(nameof(NormalPriorityActionState));
+        OnPropertyChanged(nameof(EmergencyPriorityActionState));
         OnPropertyChanged(nameof(SchedulePriorityBorder));
         OnPropertyChanged(nameof(NormalPriorityBorder));
         OnPropertyChanged(nameof(EmergencyPriorityBorder));
@@ -667,10 +667,10 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public Brush TierControllerBorder => SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM ? TealBrush : DefaultBorderBrush;
     public Brush TierSensorBorder => SelectedTargetTier == DispatchTargetTier.SENSOR ? TealBrush : DefaultBorderBrush;
 
-    public ScadaButtonVisualState TierPlantVisualState => SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState TierAssetVisualState => SelectedTargetTier == DispatchTargetTier.ASSET_LOCATION ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState TierControllerVisualState => SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState TierSensorVisualState => SelectedTargetTier == DispatchTargetTier.SENSOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState TierPlantActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedTargetTier == DispatchTargetTier.PLANT_WIDE);
+    public ActionButtonLifecycleState TierAssetActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedTargetTier == DispatchTargetTier.ASSET_LOCATION);
+    public ActionButtonLifecycleState TierControllerActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM);
+    public ActionButtonLifecycleState TierSensorActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedTargetTier == DispatchTargetTier.SENSOR);
 
     // Responder enablement & states
     public bool CanSelectPlantCrew => IsResponderGroupEligible(DispatchResponderGroup.PLANT_WORKFORCE);
@@ -681,9 +681,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public Brush ContractorResourceBorder => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? TealBrush : DefaultBorderBrush;
     public Brush EmergencyResourceBorder => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? RedBrush : DefaultBorderBrush;
 
-    public ScadaButtonVisualState PlantResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ContractorResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EmergencyResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? ScadaButtonVisualState.EmergencySelected : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState PlantResourceActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE);
+    public ActionButtonLifecycleState ContractorResourceActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR);
+    public ActionButtonLifecycleState EmergencyResourceActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES, isEmergencyChoice: true);
 
     private bool IsImmediatePriorityLocked =>
         SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES
@@ -706,11 +706,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public Brush NormalPriorityBorder => SelectedPriority == DispatchPriority.NORMAL ? TealBrush : DefaultBorderBrush;
     public Brush EmergencyPriorityBorder => SelectedPriority == DispatchPriority.EMERGENCY ? RedBrush : DefaultBorderBrush;
 
-    public ScadaButtonVisualState SchedulePriorityVisualState => SelectedPriority == DispatchPriority.SCHEDULE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState NormalPriorityVisualState => SelectedPriority == DispatchPriority.NORMAL ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EmergencyPriorityVisualState => SelectedPriority == DispatchPriority.EMERGENCY
-        ? ScadaButtonVisualState.Selected
-        : ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState SchedulePriorityActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedPriority == DispatchPriority.SCHEDULE);
+    public ActionButtonLifecycleState NormalPriorityActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedPriority == DispatchPriority.NORMAL);
+    public ActionButtonLifecycleState EmergencyPriorityActionState => ActionButtonDispatch.ResolveInstantToggle(SelectedPriority == DispatchPriority.EMERGENCY);
 
     // Exception-only outer card border
     public Brush PreviewCardBorderBrush => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES
@@ -1590,19 +1588,19 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         OnPropertyChanged(nameof(TierAssetBorder));
         OnPropertyChanged(nameof(TierControllerBorder));
         OnPropertyChanged(nameof(TierSensorBorder));
-        OnPropertyChanged(nameof(TierPlantVisualState));
-        OnPropertyChanged(nameof(TierAssetVisualState));
-        OnPropertyChanged(nameof(TierControllerVisualState));
-        OnPropertyChanged(nameof(TierSensorVisualState));
+        OnPropertyChanged(nameof(TierPlantActionState));
+        OnPropertyChanged(nameof(TierAssetActionState));
+        OnPropertyChanged(nameof(TierControllerActionState));
+        OnPropertyChanged(nameof(TierSensorActionState));
         OnPropertyChanged(nameof(CanSelectPlantCrew));
         OnPropertyChanged(nameof(CanSelectContractor));
         OnPropertyChanged(nameof(CanSelectEmergency));
         OnPropertyChanged(nameof(PlantResourceBorder));
         OnPropertyChanged(nameof(ContractorResourceBorder));
         OnPropertyChanged(nameof(EmergencyResourceBorder));
-        OnPropertyChanged(nameof(PlantResourceVisualState));
-        OnPropertyChanged(nameof(ContractorResourceVisualState));
-        OnPropertyChanged(nameof(EmergencyResourceVisualState));
+        OnPropertyChanged(nameof(PlantResourceActionState));
+        OnPropertyChanged(nameof(ContractorResourceActionState));
+        OnPropertyChanged(nameof(EmergencyResourceActionState));
         OnPropertyChanged(nameof(AssigneePickerVisibility));
         OnPropertyChanged(nameof(AssigneeReadOnlyVisibility));
         OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
@@ -1613,9 +1611,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         OnPropertyChanged(nameof(SchedulePriorityBorder));
         OnPropertyChanged(nameof(NormalPriorityBorder));
         OnPropertyChanged(nameof(EmergencyPriorityBorder));
-        OnPropertyChanged(nameof(SchedulePriorityVisualState));
-        OnPropertyChanged(nameof(NormalPriorityVisualState));
-        OnPropertyChanged(nameof(EmergencyPriorityVisualState));
+        OnPropertyChanged(nameof(SchedulePriorityActionState));
+        OnPropertyChanged(nameof(NormalPriorityActionState));
+        OnPropertyChanged(nameof(EmergencyPriorityActionState));
         OnPropertyChanged(nameof(PreviewCardBorderBrush));
         OnPropertyChanged(nameof(TicketCardBorderBrush));
         OnPropertyChanged(nameof(CanDispatch));

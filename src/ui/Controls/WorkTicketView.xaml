@@ -150,37 +150,20 @@
             <Setter Property="Height" Value="28" />
         </Style>
 
-        <!-- Compact segmented button style for 3-way Team / Priority bars -->
-        <Style x:Key="ScadaSegButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+        <Style x:Key="ScadaSegButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
             <Setter Property="Padding" Value="5,4" />
             <Setter Property="MinHeight" Value="26" />
         </Style>
 
-        <!-- Transparent clickable row link button (zero white Aero disabled fill!) -->
-        <Style x:Key="ScadaLinkRowButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
+        <!-- Transparent clickable row link button (uses shared ScadaFlatCardButtonStyle) -->
+        <Style x:Key="ScadaLinkRowButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaFlatCardButtonStyle}">
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- Compact xs button style for chips, -1d/+1d, pager arrows, Done -->
-        <Style x:Key="ScadaXsButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+        <Style x:Key="ScadaXsButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
             <Setter Property="FontSize" Value="10.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Padding" Value="7,3" />
             <Setter Property="MinHeight" Value="22" />
         </Style>
@@ -855,7 +838,7 @@
                                                     Style="{StaticResource ScadaSegButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:PLANT"
                                                     theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                                    theme:ScadaControlState.VisualState="{Binding PlantResourceVisualState}"
+                                                    theme:ActionButton.State="{Binding PlantResourceActionState}"
                                                     Command="{Binding SelectResponderGroupCommand}"
                                                     CommandParameter="PLANT_WORKFORCE"
                                                     Margin="0,0,3,0" />
@@ -865,7 +848,7 @@
                                                     Style="{StaticResource ScadaSegButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:CONTRACTOR"
                                                     theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                                    theme:ScadaControlState.VisualState="{Binding ContractorResourceVisualState}"
+                                                    theme:ActionButton.State="{Binding ContractorResourceActionState}"
                                                     Command="{Binding SelectResponderGroupCommand}"
                                                     CommandParameter="EXTERNAL_CONTRACTOR"
                                                     Margin="2,0,2,0" />
@@ -875,7 +858,7 @@
                                                     Style="{StaticResource ScadaSegButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:EMERGENCY"
                                                     theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                                    theme:ScadaControlState.VisualState="{Binding EmergencyResourceVisualState}"
+                                                    theme:ActionButton.State="{Binding EmergencyResourceActionState}"
                                                     Command="{Binding SelectResponderGroupCommand}"
                                                     CommandParameter="EMERGENCY_SERVICES"
                                                     Foreground="{DynamicResource ScadaSoftDangerTextBrush}"
@@ -941,7 +924,7 @@
                                                     Style="{StaticResource ScadaSegButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:SCHEDULE"
                                                     theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                                    theme:ScadaControlState.VisualState="{Binding SchedulePriorityVisualState}"
+                                                    theme:ActionButton.State="{Binding SchedulePriorityActionState}"
                                                     Command="{Binding SelectPriorityCommand}"
                                                     CommandParameter="SCHEDULE"
                                                     Margin="0,0,3,0" />
@@ -951,7 +934,7 @@
                                                     Style="{StaticResource ScadaSegButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:NORMAL"
                                                     theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                                    theme:ScadaControlState.VisualState="{Binding NormalPriorityVisualState}"
+                                                    theme:ActionButton.State="{Binding NormalPriorityActionState}"
                                                     Command="{Binding SelectPriorityCommand}"
                                                     CommandParameter="NORMAL"
                                                     Margin="2,0,2,0" />
@@ -960,7 +943,7 @@
                                                     Style="{StaticResource ScadaSegButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:EMERGENCY"
                                                     theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                                    theme:ScadaControlState.VisualState="{Binding EmergencyPriorityVisualState}"
+                                                    theme:ActionButton.State="{Binding EmergencyPriorityActionState}"
                                                     Command="{Binding SelectPriorityCommand}"
                                                     CommandParameter="EMERGENCY"
                                                     FontWeight="Bold"

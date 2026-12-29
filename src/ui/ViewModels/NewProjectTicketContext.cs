@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.UI.Theme;
 
@@ -237,9 +238,9 @@ public sealed class NewProjectTicketContext : ObservableBase, IWorkTicketContext
     public bool CanSelectPlantCrew => false;
     public bool CanSelectContractor => false;
     public bool CanSelectEmergency => false;
-    public ScadaButtonVisualState PlantResourceVisualState => ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ContractorResourceVisualState => ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState EmergencyResourceVisualState => ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState PlantResourceActionState => ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ContractorResourceActionState => ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState EmergencyResourceActionState => ActionButtonLifecycleState.IDLE;
     public RelayCommand SelectResponderGroupCommand { get; }
 
     public Visibility AssigneePickerVisibility => Visibility.Collapsed;
@@ -254,9 +255,9 @@ public sealed class NewProjectTicketContext : ObservableBase, IWorkTicketContext
     public Brush PriorityReadOnlyBrush => TealBrush;
     public Brush PriorityReadOnlyBg => TealBg;
     public bool CanSelectNonEmergencyPriority => false;
-    public ScadaButtonVisualState SchedulePriorityVisualState => ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState NormalPriorityVisualState => ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState EmergencyPriorityVisualState => ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState SchedulePriorityActionState => ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState NormalPriorityActionState => ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState EmergencyPriorityActionState => ActionButtonLifecycleState.IDLE;
     public RelayCommand SelectPriorityCommand { get; }
 
     public string SafetyBadge => Current.SafetyBadge;

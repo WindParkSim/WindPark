@@ -15,44 +15,15 @@
         Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-CREWDET-WINDOW] Crew &amp; Resource Detail, Rename, Financial Spend &amp; 50-Job History Dialog">
     <Window.Resources>
-        <Style x:Key="ScadaDetailWoTagStyle" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="6,1" />
+        <Style x:Key="ScadaDetailWoTagStyle" TargetType="Button" BasedOn="{StaticResource ScadaChipLinkButtonStyle}">
             <Setter Property="Margin" Value="0,0,7,0" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="10.5" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="TagBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaBorderMajorBrush}" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
-                            </Trigger>
-                            <DataTrigger Binding="{Binding IsEmergencyWorkOrder}" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaSoftDangerBgBrush}" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaCriticalBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaSoftDangerTextBrush}" />
-                            </DataTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEmergencyWorkOrder}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ScadaSoftDangerBgBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaCriticalBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource ScadaSoftDangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <DataTemplate x:Key="DetailSevenDayBarTemplate">
@@ -256,7 +227,7 @@
                                         IsEnabled="{Binding CanOrderCrewRest}"
                                         theme:ActionButton.Tag="ACTION_BTN:CREW:ORDER_REST"
                                         theme:ActionButton.Kind="ONE_SHOT"
-                                        theme:ScadaControlState.VisualState="{Binding OrderRestVisualState}"
+                                        theme:ActionButton.State="{Binding OrderRestActionState}"
                                         Style="{StaticResource ScadaButtonStyle}"
                                         FontWeight="SemiBold"
                                         Padding="10,5"

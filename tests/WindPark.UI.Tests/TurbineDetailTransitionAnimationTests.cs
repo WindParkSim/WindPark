@@ -150,32 +150,32 @@ public sealed class TurbineDetailTransitionAnimationTests
                 var parkBtn = (Button)win.FindName("WP_TDET_ACT_PARK");
                 var restartBtn = (Button)win.FindName("WP_TDET_ACT_RESTART");
                 var statusBar = (WindPark.UI.Controls.ScadaStatusBar)win.FindName("WP_TDET_STATUS_BAR");
-                var parkSubtleTeal = (Border)parkBtn.Template.FindName("SubtleTealOverlay", parkBtn);
-                var restartSubtleTeal = (Border)restartBtn.Template.FindName("SubtleTealOverlay", restartBtn);
+                var parkAccent = (Border)parkBtn.Template.FindName("AccentPulseOverlay", parkBtn);
+                var restartAccent = (Border)restartBtn.Template.FindName("AccentPulseOverlay", restartBtn);
 
-                // Locked Rev 6 anti-jitter + button-only motion invariants:
+                // Locked Rev 7 anti-jitter + button-only motion invariants:
                 // - Status banner MUST have fixed Height="48" and ZERO pulse overlay.
-                // - ScadaButtonStyle MUST NOT contain removed ExecutingLockInBar.
+                // - ScadaUnifiedButtonTemplate MUST NOT contain removed ExecutingLockInBar or SubtleTealOverlay.
                 Assert.Equal(48.0, statusBar.Height, 1);
                 Assert.Null(win.FindName("WP_TDET_STATUS_PULSE_OVERLAY"));
                 Assert.Null(parkBtn.Template.FindName("ExecutingLockInBar", parkBtn));
+                Assert.Null(parkBtn.Template.FindName("SubtleTealOverlay", parkBtn));
 
                 Assert.False(vm.IsTransitionExecuting);
-                Assert.False(parkSubtleTeal.HasAnimatedProperties);
-                Assert.False(restartSubtleTeal.HasAnimatedProperties);
-                Assert.Equal(0.0, parkSubtleTeal.Opacity, 3);
-                Assert.Equal(0.16, restartSubtleTeal.Opacity, 2); // Online unit starts with Restart CONFIRMED_SELECTED
+                Assert.False(parkAccent.HasAnimatedProperties);
+                Assert.False(restartAccent.HasAnimatedProperties);
+                Assert.Equal(0.0, parkAccent.Opacity, 3);
+                Assert.Equal(0.16, restartAccent.Opacity, 2); // Online unit starts with Restart CONFIRMED_SELECTED
 
-                // 1. Click Spin-Down / Park -> ZERO-LATENCY Subtle Teal peak-first ignition at t=0 (button-only motion!).
+                // 1. Click Spin-Down / Park -> ZERO-LATENCY Steel Blue peak-first ignition at t=0 (button-only motion!).
                 vm.ParkCommand.Execute(null);
                 win.UpdateLayout();
 
                 Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.ParkActionState);
                 Assert.Equal(ActionButtonLifecycleState.EXECUTING, ActionButton.GetState(parkBtn));
-                Assert.Equal(ScadaButtonVisualState.Executing, vm.ParkVisualState);
                 Assert.Equal(1.0, parkBtn.Opacity, 2);
-                Assert.True(parkSubtleTeal.HasAnimatedProperties);
-                Assert.True(parkSubtleTeal.Opacity >= 0.30, $"Expected instant peak-first Subtle Teal pulse opacity >= 0.30 at t=0, got {parkSubtleTeal.Opacity:F3}");
+                Assert.True(parkAccent.HasAnimatedProperties);
+                Assert.True(parkAccent.Opacity >= 0.30, $"Expected instant peak-first Steel Blue pulse opacity >= 0.30 at t=0, got {parkAccent.Opacity:F3}");
                 Assert.True(vm.IsTransitionExecuting);
 
                 // 2. Engine advances through SPINNING_DOWN_PITCH -> BREAKER -> BRAKE -> pulse remains active on button only.
@@ -198,7 +198,7 @@ public sealed class TurbineDetailTransitionAnimationTests
                     win.UpdateLayout();
 
                     Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.ParkActionState);
-                    Assert.True(parkSubtleTeal.HasAnimatedProperties);
+                    Assert.True(parkAccent.HasAnimatedProperties);
                     Assert.True(vm.IsTransitionExecuting);
                 }
 
@@ -218,21 +218,19 @@ public sealed class TurbineDetailTransitionAnimationTests
                 Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
 
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.ParkActionState);
-                Assert.Equal(ScadaButtonVisualState.Selected, vm.ParkVisualState);
                 Assert.False(vm.IsTransitionExecuting);
-                Assert.False(parkSubtleTeal.HasAnimatedProperties);
-                Assert.Equal(0.16, parkSubtleTeal.Opacity, 2);
+                Assert.False(parkAccent.HasAnimatedProperties);
+                Assert.Equal(0.16, parkAccent.Opacity, 2);
 
-                // 4. Click Spin-Up / Run -> ZERO-LATENCY Subtle Teal peak-first ignition at t=0 on Restart button.
+                // 4. Click Spin-Up / Run -> ZERO-LATENCY Steel Blue peak-first ignition at t=0 on Restart button.
                 vm.RestartCommand.Execute(null);
                 win.UpdateLayout();
 
                 Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.RestartActionState);
                 Assert.Equal(ActionButtonLifecycleState.EXECUTING, ActionButton.GetState(restartBtn));
-                Assert.Equal(ScadaButtonVisualState.Executing, vm.RestartVisualState);
                 Assert.Equal(1.0, restartBtn.Opacity, 2);
-                Assert.True(restartSubtleTeal.HasAnimatedProperties);
-                Assert.True(restartSubtleTeal.Opacity >= 0.30, $"Expected instant peak-first restart Subtle Teal opacity >= 0.30 at t=0, got {restartSubtleTeal.Opacity:F3}");
+                Assert.True(restartAccent.HasAnimatedProperties);
+                Assert.True(restartAccent.Opacity >= 0.30, $"Expected instant peak-first restart Steel Blue opacity >= 0.30 at t=0, got {restartAccent.Opacity:F3}");
                 Assert.True(vm.IsTransitionExecuting);
 
                 // 5. Engine advances through STARTING_BRAKE_RELEASE -> STARTING_GRID_SYNC -> pulse remains active.
@@ -255,7 +253,7 @@ public sealed class TurbineDetailTransitionAnimationTests
                     win.UpdateLayout();
 
                     Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.RestartActionState);
-                    Assert.True(restartSubtleTeal.HasAnimatedProperties);
+                    Assert.True(restartAccent.HasAnimatedProperties);
                     Assert.True(vm.IsTransitionExecuting);
                 }
 
@@ -267,10 +265,9 @@ public sealed class TurbineDetailTransitionAnimationTests
                 Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
 
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.RestartActionState);
-                Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
                 Assert.False(vm.IsTransitionExecuting);
-                Assert.False(restartSubtleTeal.HasAnimatedProperties);
-                Assert.Equal(0.16, restartSubtleTeal.Opacity, 2);
+                Assert.False(restartAccent.HasAnimatedProperties);
+                Assert.Equal(0.16, restartAccent.Opacity, 2);
             }
             finally
             {
@@ -293,14 +290,14 @@ public sealed class TurbineDetailTransitionAnimationTests
         var session = new FakeSessionHost(CreateSnapshot(20, spinningDown));
         var vm = new TurbineDetailViewModel(session, "TUR-001");
 
-        // Currently spinning down -> Park is Executing, and opposite Spin-Up / Run control is locked out.
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.ParkVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
+        // Currently spinning down -> Park is EXECUTING, and opposite Spin-Up / Run control is locked out.
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.ParkActionState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, vm.RestartActionState);
         Assert.False(vm.ParkCommand.CanExecute(null));
         Assert.False(vm.RestartCommand.CanExecute(null));
         Assert.True(vm.IsTransitionExecuting);
 
-        // Once unit transitions into STARTING_GRID_SYNC -> Restart is Executing, and opposite Spin-Down / Park control is locked out.
+        // Once unit transitions into STARTING_GRID_SYNC -> Restart is EXECUTING, and opposite Spin-Down / Park control is locked out.
         var startingSnap = CreateSnapshot(21, baseUnit with
         {
             OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
@@ -311,8 +308,8 @@ public sealed class TurbineDetailTransitionAnimationTests
         session.CurrentSnapshot = startingSnap;
         vm.ApplySnapshot(startingSnap);
 
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.RestartVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.RestartActionState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, vm.ParkActionState);
         Assert.Equal("GRID SYNC", vm.ActiveCommandBadge);
         Assert.False(vm.RestartCommand.CanExecute(null));
         Assert.False(vm.ParkCommand.CanExecute(null));

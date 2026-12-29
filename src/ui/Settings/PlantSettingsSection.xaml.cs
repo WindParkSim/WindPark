@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.Settings;
@@ -41,8 +42,8 @@ public partial class PlantSettingsSection : UserControl
     private void SyncThemeButtons()
     {
         bool isLight = ScadaThemeManager.CurrentMode == UiThemeMode.WinCcLight;
-        ScadaControlState.SetVisualState(WP_SETTINGS_THEME_DARK_BTN, isLight ? ScadaButtonVisualState.Normal : ScadaButtonVisualState.Selected);
-        ScadaControlState.SetVisualState(WP_SETTINGS_THEME_LIGHT_BTN, isLight ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        ActionButton.SetState(WP_SETTINGS_THEME_DARK_BTN, ActionButtonDispatch.ResolveInstantToggle(!isLight));
+        ActionButton.SetState(WP_SETTINGS_THEME_LIGHT_BTN, ActionButtonDispatch.ResolveInstantToggle(isLight));
     }
 
     private void ThemeDarkButton_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.GraphiteDark);

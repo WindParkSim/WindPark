@@ -125,10 +125,9 @@ public sealed class VisualPopoutWindowTests
                     var bessBtn = Assert.IsType<Button>(main.FindName("WP_SYS_BESS_CONSOLE_BTN"));
                     Assert.Same(bessBtn.Style, unitDetailsBtn.Style);
 
-                    var zebraFrame = Assert.IsType<Border>(main.FindName("WP_ACT_FARM_EXPANSION_FRAME"));
-                    Assert.IsType<DrawingBrush>(zebraFrame.Background);
+                    Assert.Null(main.FindName("WP_ACT_FARM_EXPANSION_FRAME"));
                     var constructBtn = Assert.IsType<Button>(main.FindName("WP_ACT_FARM_EXPANSION"));
-                    Assert.True(constructBtn.FontSize >= 13.5);
+                    Assert.Same(main.FindResource("ScadaButtonStyle"), constructBtn.Style);
 
                     var mapPopoutBtn = Assert.IsType<Button>(main.FindName("WP_MAP_POPOUT_BTN"));
                     var mimicPopoutBtn = Assert.IsType<Button>(main.FindName("WP_PLANT_DIAG_POPOUT_BTN"));

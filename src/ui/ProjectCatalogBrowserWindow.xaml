@@ -11,18 +11,15 @@
         Background="{DynamicResource ScadaBgBrush}"
         Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-CATALOG-WINDOW] Full 52-Item Project &amp; Upgrade Catalog Browser"
+        xmlns:theme="clr-namespace:WindPark.UI.Theme"
         xmlns:controls="clr-namespace:WindPark.UI.Controls">
 
     <Window.Resources>
-        <Style x:Key="CatalogChipStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
-            <Setter Property="Padding" Value="8,3" />
-            <Setter Property="FontSize" Value="11" />
+        <Style x:Key="CatalogChipStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
             <Setter Property="Margin" Value="0,0,5,0" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
-                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+                    <Setter Property="theme:ActionButton.State" Value="CONFIRMED_SELECTED" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>

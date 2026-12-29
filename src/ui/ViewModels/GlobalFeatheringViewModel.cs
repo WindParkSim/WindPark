@@ -673,13 +673,13 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
     public string FleetRestartToolTip { get => _fleetRestartToolTip; private set => SetProperty(ref _fleetRestartToolTip, value); }
     public string FleetRebootPlcToolTip { get => _fleetRebootPlcToolTip; private set => SetProperty(ref _fleetRebootPlcToolTip, value); }
 
-    public ScadaButtonVisualState FleetDerate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetFull100VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetParkVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetEngageLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetRemoveLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetRestartVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetRebootPlcVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState FleetDerate70ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetFull100ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetParkActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetEngageLotoActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetRemoveLotoActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetRestartActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetRebootPlcActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
 
     public FleetSupervisoryPlan GetFleetPlan(FleetSupervisoryAction action) =>
         _fleetPlans.TryGetValue(action, out var plan)
@@ -721,19 +721,19 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
     public string ShadowFlickerSummary { get => _shadowFlickerSummary; private set => SetProperty(ref _shadowFlickerSummary, value); }
     public string ShadowFlickerButtonLabel { get => _shadowFlickerButtonLabel; private set => SetProperty(ref _shadowFlickerButtonLabel, value); }
     public Brush ShadowFlickerBrush { get => _shadowFlickerBrush; private set => SetProperty(ref _shadowFlickerBrush, value); }
-    public ScadaButtonVisualState FleetHeaterAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState FleetHeaterOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetHeaterOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState IceExclusionEnableVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState IceExclusionDisableVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState FleetHvacFreshVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState FleetHvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState FleetHvacCoolAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState FleetHvacCoolEcoOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState WildlifeManualVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState WildlifeAutoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ShadowFlickerEnableVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ShadowFlickerDisableVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ActionButtonLifecycleState FleetHeaterAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState FleetHeaterOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetHeaterOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState IceExclusionEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState IceExclusionDisableActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState FleetHvacFreshActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState FleetHvacRecircActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState FleetHvacCoolAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState FleetHvacCoolEcoOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState WildlifeManualActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState WildlifeAutoActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ShadowFlickerEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ShadowFlickerDisableActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
 
     public bool ShadowFlickerToggleEnabled
     {
@@ -928,54 +928,54 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
             ShadowFlickerBrush = wx.ShadowFlickerWindowActive || effFlicker ? PolicyWarningBrush : PolicyNominalBrush;
         }
         bool iceExec = _pendingIceExclusion.HasValue && _pendingIceExclusion.Value != _iceExclusionActive;
-        IceExclusionEnableVisualState = effExcl ? (iceExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        IceExclusionDisableVisualState = !effExcl ? (iceExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        IceExclusionEnableActionState = effExcl ? (iceExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        IceExclusionDisableActionState = !effExcl ? (iceExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
 
         bool heaterExec = _pendingFleetHeaterMode.HasValue;
         BladeHeaterMode? uniformHeater = turbines.Count > 0 && turbines.Select(static t => t.BladeHeaterMode).Distinct().Count() == 1
             ? turbines[0].BladeHeaterMode
             : null;
         BladeHeaterMode? shownHeater = _pendingFleetHeaterMode ?? uniformHeater;
-        FleetHeaterAutoVisualState = shownHeater == BladeHeaterMode.AUTO ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        FleetHeaterOnVisualState = shownHeater == BladeHeaterMode.MANUAL_ON ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        FleetHeaterOffVisualState = shownHeater == BladeHeaterMode.OFF ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        FleetHeaterAutoActionState = shownHeater == BladeHeaterMode.AUTO ? (heaterExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        FleetHeaterOnActionState = shownHeater == BladeHeaterMode.MANUAL_ON ? (heaterExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        FleetHeaterOffActionState = shownHeater == BladeHeaterMode.OFF ? (heaterExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
 
         bool hvacExec = _pendingFleetHvacMode.HasValue;
         HvacRecirculationMode? uniformHvac = turbines.Count > 0 && turbines.Select(static t => t.HvacRecirculationMode).Distinct().Count() == 1
             ? turbines[0].HvacRecirculationMode
             : null;
         HvacRecirculationMode? shownHvac = _pendingFleetHvacMode ?? uniformHvac;
-        FleetHvacFreshVisualState = shownHvac == HvacRecirculationMode.FRESH_AIR ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        FleetHvacRecircVisualState = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        FleetHvacFreshActionState = shownHvac == HvacRecirculationMode.FRESH_AIR ? (hvacExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        FleetHvacRecircActionState = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? (hvacExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
 
         bool wildExec = _pendingWildlifePolicy.HasValue && _pendingWildlifePolicy.Value != wx.WildlifeCurtailmentPolicy;
-        WildlifeManualVisualState = shownWild == WildlifeCurtailmentPolicy.MANUAL ? (wildExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        WildlifeAutoVisualState = shownWild == WildlifeCurtailmentPolicy.AUTO_SMART ? (wildExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        WildlifeManualActionState = shownWild == WildlifeCurtailmentPolicy.MANUAL ? (wildExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        WildlifeAutoActionState = shownWild == WildlifeCurtailmentPolicy.AUTO_SMART ? (wildExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
 
         bool flickExec = _pendingShadowFlicker.HasValue && _pendingShadowFlicker.Value != _shadowFlickerEnabled;
-        ShadowFlickerEnableVisualState = !isOffshore && effFlicker ? (flickExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        ShadowFlickerDisableVisualState = !isOffshore && !effFlicker ? (flickExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        ShadowFlickerEnableActionState = !isOffshore && effFlicker ? (flickExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        ShadowFlickerDisableActionState = !isOffshore && !effFlicker ? (flickExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
 
-        OnPropertyChanged(nameof(FleetHeaterAutoVisualState));
-        OnPropertyChanged(nameof(FleetHeaterOnVisualState));
-        OnPropertyChanged(nameof(FleetHeaterOffVisualState));
-        OnPropertyChanged(nameof(IceExclusionEnableVisualState));
-        OnPropertyChanged(nameof(IceExclusionDisableVisualState));
+        OnPropertyChanged(nameof(FleetHeaterAutoActionState));
+        OnPropertyChanged(nameof(FleetHeaterOnActionState));
+        OnPropertyChanged(nameof(FleetHeaterOffActionState));
+        OnPropertyChanged(nameof(IceExclusionEnableActionState));
+        OnPropertyChanged(nameof(IceExclusionDisableActionState));
         bool hvacCoolExec = _pendingFleetHvacCoolingMode.HasValue;
         HvacCoolingMode? uniformCool = turbines.Count > 0 && turbines.Select(static t => t.HvacCoolingMode).Distinct().Count() == 1
             ? turbines[0].HvacCoolingMode
             : null;
         HvacCoolingMode? shownCool = _pendingFleetHvacCoolingMode ?? uniformCool;
-        FleetHvacCoolAutoVisualState = shownCool == HvacCoolingMode.AUTO ? (hvacCoolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        FleetHvacCoolEcoOffVisualState = shownCool == HvacCoolingMode.ECO_OFF ? (hvacCoolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        OnPropertyChanged(nameof(FleetHvacFreshVisualState));
-        OnPropertyChanged(nameof(FleetHvacRecircVisualState));
-        OnPropertyChanged(nameof(FleetHvacCoolAutoVisualState));
-        OnPropertyChanged(nameof(FleetHvacCoolEcoOffVisualState));
-        OnPropertyChanged(nameof(WildlifeManualVisualState));
-        OnPropertyChanged(nameof(WildlifeAutoVisualState));
-        OnPropertyChanged(nameof(ShadowFlickerEnableVisualState));
-        OnPropertyChanged(nameof(ShadowFlickerDisableVisualState));
+        FleetHvacCoolAutoActionState = shownCool == HvacCoolingMode.AUTO ? (hvacCoolExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        FleetHvacCoolEcoOffActionState = shownCool == HvacCoolingMode.ECO_OFF ? (hvacCoolExec ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        OnPropertyChanged(nameof(FleetHvacFreshActionState));
+        OnPropertyChanged(nameof(FleetHvacRecircActionState));
+        OnPropertyChanged(nameof(FleetHvacCoolAutoActionState));
+        OnPropertyChanged(nameof(FleetHvacCoolEcoOffActionState));
+        OnPropertyChanged(nameof(WildlifeManualActionState));
+        OnPropertyChanged(nameof(WildlifeAutoActionState));
+        OnPropertyChanged(nameof(ShadowFlickerEnableActionState));
+        OnPropertyChanged(nameof(ShadowFlickerDisableActionState));
 
         RefreshFleetSupervisoryState(snapshot);
         RefreshCurtailmentFromSnapshot(snapshot);
@@ -1774,35 +1774,35 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
             FleetSupervisoryCardBorderBrush = SupervisoryDefaultBorderBrush;
         }
 
-        FleetDerate70VisualState = fleetDerate70Exec
-            ? ScadaButtonVisualState.Executing
-            : (uniformAt70 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetFull100VisualState = fleetFull100Exec
-            ? ScadaButtonVisualState.Executing
-            : (uniformAt100 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetParkVisualState = fleetParkExec
-            ? ScadaButtonVisualState.Executing
-            : (uniformParked ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetEngageLotoVisualState = fleetLotoOnExec
-            ? ScadaButtonVisualState.Executing
-            : (uniformLotoOn ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetRemoveLotoVisualState = fleetLotoOffExec
-            ? ScadaButtonVisualState.Executing
-            : (uniformLotoOff ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetRestartVisualState = fleetRunExec
-            ? ScadaButtonVisualState.Executing
-            : (uniformRunning ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetRebootPlcVisualState = fleetRebootExec
-            ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
+        FleetDerate70ActionState = fleetDerate70Exec
+            ? ActionButtonLifecycleState.EXECUTING
+            : (uniformAt70 ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE);
+        FleetFull100ActionState = fleetFull100Exec
+            ? ActionButtonLifecycleState.EXECUTING
+            : (uniformAt100 ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE);
+        FleetParkActionState = fleetParkExec
+            ? ActionButtonLifecycleState.EXECUTING
+            : (uniformParked ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE);
+        FleetEngageLotoActionState = fleetLotoOnExec
+            ? ActionButtonLifecycleState.EXECUTING
+            : (uniformLotoOn ? ActionButtonLifecycleState.LOTO_SELECTED : ActionButtonLifecycleState.IDLE);
+        FleetRemoveLotoActionState = fleetLotoOffExec
+            ? ActionButtonLifecycleState.EXECUTING
+            : (uniformLotoOff ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE);
+        FleetRestartActionState = fleetRunExec
+            ? ActionButtonLifecycleState.EXECUTING
+            : (uniformRunning ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE);
+        FleetRebootPlcActionState = fleetRebootExec
+            ? ActionButtonLifecycleState.EXECUTING
+            : ActionButtonLifecycleState.IDLE;
 
-        OnPropertyChanged(nameof(FleetDerate70VisualState));
-        OnPropertyChanged(nameof(FleetFull100VisualState));
-        OnPropertyChanged(nameof(FleetParkVisualState));
-        OnPropertyChanged(nameof(FleetEngageLotoVisualState));
-        OnPropertyChanged(nameof(FleetRemoveLotoVisualState));
-        OnPropertyChanged(nameof(FleetRestartVisualState));
-        OnPropertyChanged(nameof(FleetRebootPlcVisualState));
+        OnPropertyChanged(nameof(FleetDerate70ActionState));
+        OnPropertyChanged(nameof(FleetFull100ActionState));
+        OnPropertyChanged(nameof(FleetParkActionState));
+        OnPropertyChanged(nameof(FleetEngageLotoActionState));
+        OnPropertyChanged(nameof(FleetRemoveLotoActionState));
+        OnPropertyChanged(nameof(FleetRestartActionState));
+        OnPropertyChanged(nameof(FleetRebootPlcActionState));
 
         FleetDerate70Command.RaiseCanExecuteChanged();
         FleetFull100Command.RaiseCanExecuteChanged();

@@ -317,25 +317,25 @@ public partial class InspectionTrackerDialog : Window
 
     private void UpdateTypeVisualStates()
     {
-        ScadaControlState.SetVisualState(
+        ActionButton.SetState(
             WP_INSPDLG_TYPE_SAFETY,
-            _selectedType == InspectionTrackerType.SAFETY ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        ScadaControlState.SetVisualState(
+            ActionButtonDispatch.ResolveInstantToggle(_selectedType == InspectionTrackerType.SAFETY));
+        ActionButton.SetState(
             WP_INSPDLG_TYPE_MAINT,
-            _selectedType == InspectionTrackerType.MAINTENANCE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        ScadaControlState.SetVisualState(
+            ActionButtonDispatch.ResolveInstantToggle(_selectedType == InspectionTrackerType.MAINTENANCE));
+        ActionButton.SetState(
             WP_INSPDLG_TYPE_OTHER,
-            _selectedType == InspectionTrackerType.OTHER ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+            ActionButtonDispatch.ResolveInstantToggle(_selectedType == InspectionTrackerType.OTHER));
     }
 
     private void UpdateBaselineVisualStates()
     {
-        ScadaControlState.SetVisualState(
+        ActionButton.SetState(
             WP_INSPDLG_BASE_TODAY,
-            _startClockToday ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        ScadaControlState.SetVisualState(
+            ActionButtonDispatch.ResolveInstantToggle(_startClockToday));
+        ActionButton.SetState(
             WP_INSPDLG_BASE_NEVER,
-            !_startClockToday ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+            ActionButtonDispatch.ResolveInstantToggle(!_startClockToday));
     }
 
     private void LogCompletedTodayButton_Click(object sender, RoutedEventArgs e)

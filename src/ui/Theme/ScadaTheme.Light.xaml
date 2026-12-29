@@ -99,29 +99,58 @@
     <SolidColorBrush x:Key="ScadaDisabledBorderBrush" Color="#C5CDD5" />
     <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#7D8894" />
 
-    <!-- Subtle industrial black & yellow construction zebra border (V4 Chunky Hazard, 50/50) -->
-    <DrawingBrush x:Key="ScadaConstructionZebraBrush"
-                  TileMode="Tile"
-                  Viewport="0,0,32,32"
-                  ViewportUnits="Absolute"
-                  Viewbox="0,0,32,32"
-                  ViewboxUnits="Absolute">
-        <DrawingBrush.Drawing>
-            <DrawingGroup>
-                <GeometryDrawing Brush="#2B3138">
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,32,32" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing Brush="#D4A11E">
-                    <GeometryDrawing.Geometry>
-                        <GeometryGroup>
-                            <PathGeometry Figures="M 0,0 L 16,0 L 0,16 Z" />
-                            <PathGeometry Figures="M 32,0 L 32,16 L 16,32 L 0,32 Z" />
-                        </GeometryGroup>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingGroup>
-        </DrawingBrush.Drawing>
-    </DrawingBrush>
+    <!-- Rev 7 Unified ACTION_BTN Dual-Theme Semantic Tokens (WinCC Light) -->
+    <SolidColorBrush x:Key="ScadaProceedHoverBorderBrush" Color="#9333EA" />
+
+    <!-- LOTO ON Selected (Style 3 Inverted Physical Lockout Tag) -->
+    <SolidColorBrush x:Key="ScadaLotoSelectedBgBrush" Color="#525D6A" />
+    <SolidColorBrush x:Key="ScadaLotoSelectedBorderBrush" Color="#2E353E" />
+    <SolidColorBrush x:Key="ScadaLotoSelectedTextBrush" Color="#FFFFFF" />
+
+    <!-- Quiet 1.0s Dim-Amber Rejection Hold (IEC 60073 non-critical caution) -->
+    <SolidColorBrush x:Key="ScadaRejectedBorderBrush" Color="#B06B00" />
+
+    <!-- ISA-101 Tier-1 Danger (Muted Keyline at Rest -> Deep Solid Crimson Hover -> Pulsing Red -> Dimmed Red Locked) -->
+    <SolidColorBrush x:Key="ScadaDangerRestBgBrush" Color="#E1E6EB" />
+    <SolidColorBrush x:Key="ScadaDangerRestBorderBrush" Color="#B86B70" />
+    <SolidColorBrush x:Key="ScadaDangerRestKeylineBrush" Color="#B91C22" />
+    <SolidColorBrush x:Key="ScadaDangerRestTextBrush" Color="#5C191F" />
+    <SolidColorBrush x:Key="ScadaDangerHoverBgBrush" Color="#9E1C22" />
+    <SolidColorBrush x:Key="ScadaDangerHoverBorderBrush" Color="#691015" />
+    <SolidColorBrush x:Key="ScadaDangerHoverTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaDangerExecBaseBgBrush" Color="#6E1419" />
+    <SolidColorBrush x:Key="ScadaDangerExecBorderBrush" Color="#691015" />
+    <SolidColorBrush x:Key="ScadaDangerExecTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaDangerPausedBaseBgBrush" Color="#5B1A1E" />
+    <SolidColorBrush x:Key="ScadaDangerPausedBorderBrush" Color="#7A1E24" />
+    <SolidColorBrush x:Key="ScadaDangerPausedTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaDangerPulseOverlayBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="ScadaDangerLockedBgBrush" Color="#F1D2D5" />
+    <SolidColorBrush x:Key="ScadaDangerLockedBorderBrush" Color="#B4535E" />
+    <SolidColorBrush x:Key="ScadaDangerLockedTextBrush" Color="#7A1E28" />
+
+    <!-- Locked Amber-Keyline SYS ARM Ready (Abnormal Until Armed; Pulses Steel Blue When Arming) -->
+    <SolidColorBrush x:Key="ScadaSysArmRestBorderBrush" Color="#B87B1E" />
+    <SolidColorBrush x:Key="ScadaSysArmKeylineBrush" Color="#D68100" />
+    <SolidColorBrush x:Key="ScadaSysArmRestTextBrush" Color="#6B3C00" />
+    <SolidColorBrush x:Key="ScadaSysArmHoverBgBrush" Color="#FAEDD4" />
+    <SolidColorBrush x:Key="ScadaSysArmHoverBorderBrush" Color="#B06B00" />
+    <SolidColorBrush x:Key="ScadaSysArmHoverTextBrush" Color="#593100" />
+
+    <!-- ISA-101 Tier-2 Soft Danger (Muted 2px Red Keyline at Rest -> Soft Red Hover / EMERGENCY_SELECTED) -->
+    <SolidColorBrush x:Key="ScadaSoftDangerRestBgBrush" Color="#E1E6EB" />
+    <SolidColorBrush x:Key="ScadaSoftDangerRestBorderBrush" Color="#B87B80" />
+    <SolidColorBrush x:Key="ScadaSoftDangerKeylineBrush" Color="#B91C22" />
+    <SolidColorBrush x:Key="ScadaSoftDangerRestTextBrush" Color="#7A2229" />
+    <SolidColorBrush x:Key="ScadaSoftDangerHoverBgBrush" Color="#F8DFDF" />
+    <SolidColorBrush x:Key="ScadaSoftDangerHoverBorderBrush" Color="#C9242D" />
+    <SolidColorBrush x:Key="ScadaSoftDangerHoverTextBrush" Color="#A61B22" />
+
+    <!-- Unified Chip Link Button (ScadaChipLinkButtonStyle) -->
+    <SolidColorBrush x:Key="ScadaChipLinkBgBrush" Color="#DFE4E9" />
+    <SolidColorBrush x:Key="ScadaChipLinkBorderBrush" Color="#97A4B2" />
+    <SolidColorBrush x:Key="ScadaChipLinkTextBrush" Color="#185A87" />
+    <SolidColorBrush x:Key="ScadaChipLinkHoverBgBrush" Color="#C5DCF0" />
+    <SolidColorBrush x:Key="ScadaChipLinkHoverBorderBrush" Color="#185A87" />
+    <SolidColorBrush x:Key="ScadaChipLinkHoverTextBrush" Color="#0E2436" />
 </ResourceDictionary>

@@ -59,8 +59,7 @@ public sealed partial class GlobalFeatheringViewModel
     public ActionButtonLifecycleState SetPoiCapActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState ClearPoiCapActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
 
-    public ScadaButtonVisualState EconCurtailEnableVisualState => ActionButtonDispatch.ToLegacy(EconCurtailEnableActionState);
-    public ScadaButtonVisualState EconCurtailDisableVisualState => ActionButtonDispatch.ToLegacy(EconCurtailDisableActionState);
+
 
     private void InitializeCurtailmentControls(ISimulationSessionHost session)
     {
@@ -108,8 +107,7 @@ public sealed partial class GlobalFeatheringViewModel
         OnPropertyChanged(nameof(ApplyEconFloorActionState));
         OnPropertyChanged(nameof(SetPoiCapActionState));
         OnPropertyChanged(nameof(ClearPoiCapActionState));
-        OnPropertyChanged(nameof(EconCurtailEnableVisualState));
-        OnPropertyChanged(nameof(EconCurtailDisableVisualState));
+
     }
 
     private void SetEconomicCurtailmentEnabled(bool enabled)

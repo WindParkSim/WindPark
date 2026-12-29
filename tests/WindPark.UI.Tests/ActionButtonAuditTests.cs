@@ -7,14 +7,24 @@ using Xunit;
 namespace WindPark.UI.Tests;
 
 /// <summary>
-/// Structural XAML and theme parity audit for the locked ACTION_BTN master reference
+/// Structural XAML and theme parity audit for the locked Rev 7 ACTION_BTN master reference
 /// (docs/ui/action-btn-reference.html). Enforces canonical ACTION_BTN tag syntax,
+/// single unified button template (zero legacy ScadaControlState/ScadaButtonVisualState,
+/// zero hardcoded hex on button definitions, max 5 bespoke structural templates),
 /// button-only motion (zero pulsing storyboards outside ScadaTheme.xaml), fixed-height
-/// anti-jitter status banners, Subtle Teal / One-Shot / Red Emergency / SYS ARM theme
-/// tokens, and absence of retired lock-in bar or red-error-flash templates.
+/// anti-jitter status banners, and Rev 7 dual-theme semantic tokens.
 /// </summary>
 public sealed class ActionButtonAuditTests
 {
+    private static readonly HashSet<string> ApprovedBespokeButtonTemplates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "StickyMemoToggleButtonStyle",       // AlarmStickyNoteWindow.xaml — sticky-note pin/memo toggle
+        "SystemTabButtonStyle",              // FarmExpansionWindow.xaml — matrix category tab strip
+        "MatrixPinButtonStyle",              // FarmExpansionWindow.xaml — matrix pin header button
+        "MatrixHeaderButtonStyle",           // FarmExpansionWindow.xaml — matrix column header button
+        "ScadaAlarmCounterFilterButtonStyle" // MainWindow.xaml — flat ISA-18.2 severity counter pill
+    };
+
     private static string LocateRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -30,14 +40,22 @@ public sealed class ActionButtonAuditTests
     }
 
     [Fact]
-    public void MasterReferenceMockup_ExistsOnDisk()
+    public void MasterReferenceMockup_ExistsOnDisk_AndIsLockedRev7()
     {
         string root = LocateRepoRoot();
         string mockupPath = Path.Combine(root, "docs", "ui", "action-btn-reference.html");
+        string draftPath = Path.Combine(root, "docs", "ui", "action-btn-reference-draft.html");
         Assert.True(File.Exists(mockupPath), $"Frozen master reference missing at {mockupPath}");
+        Assert.False(File.Exists(draftPath), $"Temporary draft mockup should be removed after promotion: {draftPath}");
+
         string html = File.ReadAllText(mockupPath);
+        Assert.Contains("REV 7", html, StringComparison.Ordinal);
         Assert.Contains("SYS ARM", html, StringComparison.Ordinal);
+        Assert.Contains("LOTO_SELECTED", html, StringComparison.Ordinal);
+        Assert.Contains("ScadaUnifiedButtonTemplate", html, StringComparison.Ordinal);
+        Assert.Contains("ScadaSysArmButtonStyle", html, StringComparison.Ordinal);
         Assert.DoesNotContain("SYS RESET", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("#2DD4BF", html, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -165,25 +183,169 @@ public sealed class ActionButtonAuditTests
     }
 
     [Fact]
-    public void ScadaThemeXaml_ContainsLockedRev6ActionButtonTemplates_AndRemovesRetiredTemplates()
+    public void ScadaThemeXaml_ContainsLockedRev7UnifiedTemplate_AndRemovesRetiredTemplates()
     {
         string root = LocateRepoRoot();
         string themePath = Path.Combine(root, "src", "ui", "Theme", "ScadaTheme.xaml");
         string xaml = File.ReadAllText(themePath);
 
-        // Must NOT contain retired pre-refactor overlays
+        // Must NOT contain retired pre-Rev-7 overlays or blink storyboards
         Assert.DoesNotContain("ExecutingLockInBar", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("ErrorFlashOverlay", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("SubtleTealOverlay", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("OneShotOutlineOverlay", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("RepeatBehavior=\"3x\"", xaml, StringComparison.Ordinal);
 
-        // Must contain locked Rev 6 overlays, states, and SYS ARM emergency style
-        Assert.Contains("SubtleTealOverlay", xaml, StringComparison.Ordinal);
-        Assert.Contains("OneShotOutlineOverlay", xaml, StringComparison.Ordinal);
+        // Must contain locked Rev 7 unified template, overlays, states, and semantic styles
+        Assert.Contains("ScadaUnifiedButtonTemplate", xaml, StringComparison.Ordinal);
+        Assert.Contains("LeftKeylineBar", xaml, StringComparison.Ordinal);
+        Assert.Contains("AccentPulseOverlay", xaml, StringComparison.Ordinal);
         Assert.Contains("RedPulseOverlay", xaml, StringComparison.Ordinal);
         Assert.Contains("QUEUED_PAUSED", xaml, StringComparison.Ordinal);
         Assert.Contains("CONFIRMED_SELECTED", xaml, StringComparison.Ordinal);
+        Assert.Contains("LOTO_SELECTED", xaml, StringComparison.Ordinal);
         Assert.Contains("CONFIRMED_COMPLETE", xaml, StringComparison.Ordinal);
+        Assert.Contains("REJECTED", xaml, StringComparison.Ordinal);
         Assert.Contains("LOCKED_RED", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaCompactButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaDispatchButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaProceedButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaSoftDangerButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaDangerButtonStyle", xaml, StringComparison.Ordinal);
         Assert.Contains("ScadaSysArmButtonStyle", xaml, StringComparison.Ordinal);
-        Assert.Contains("RepeatBehavior=\"3x\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaChipLinkButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaEntityLinkButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaPopOutIconButtonStyle", xaml, StringComparison.Ordinal);
+        Assert.Contains("ScadaFlatCardButtonStyle", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UiCodebase_HasZeroLegacyButtonStateEnums_ZeroHardcodedButtonHex_AndOnlyApprovedBespokeTemplates()
+    {
+        string root = LocateRepoRoot();
+        string uiDir = Path.Combine(root, "src", "ui");
+        var sourceFiles = Directory.GetFiles(uiDir, "*.*", SearchOption.AllDirectories)
+            .Where(static f =>
+                (f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var legacyViolations = new List<string>();
+        var hexViolations = new List<string>();
+        var templateViolations = new List<string>();
+        var hexRegex = new Regex(@"#[0-9A-Fa-f]{6,8}\b", RegexOptions.Compiled);
+        var buttonTagRegex = new Regex(@"<Button\b[^>]*>", RegexOptions.Compiled | RegexOptions.Singleline);
+
+        foreach (string file in sourceFiles)
+        {
+            string rel = Path.GetRelativePath(uiDir, file).Replace('\\', '/');
+            string text = File.ReadAllText(file);
+
+            if (text.Contains("ScadaControlState", StringComparison.Ordinal)
+                || text.Contains("ScadaButtonVisualState", StringComparison.Ordinal)
+                || text.Contains("WP_ACT_FARM_EXPANSION_FRAME", StringComparison.Ordinal))
+            {
+                legacyViolations.Add(rel);
+            }
+
+            if (!file.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            bool isTheme = rel.StartsWith("Theme/", StringComparison.OrdinalIgnoreCase);
+            if (isTheme)
+            {
+                continue;
+            }
+
+            foreach (Match m in buttonTagRegex.Matches(text))
+            {
+                if (hexRegex.IsMatch(m.Value))
+                {
+                    hexViolations.Add($"{rel}: {m.Value.ReplaceLineEndings(" ")}");
+                }
+            }
+
+            var doc = XDocument.Parse(text);
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            foreach (var style in doc.Descendants().Where(static e => e.Name.LocalName == "Style"))
+            {
+                string? targetType = style.Attribute("TargetType")?.Value;
+                if (!string.Equals(targetType, "Button", StringComparison.Ordinal)
+                    && !string.Equals(targetType, "{x:Type Button}", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                bool hasControlTemplate = style.Descendants().Any(static e => e.Name.LocalName == "ControlTemplate");
+                if (!hasControlTemplate)
+                {
+                    continue;
+                }
+
+                string key = style.Attribute(x + "Key")?.Value ?? "<implicit>";
+                if (!ApprovedBespokeButtonTemplates.Contains(key))
+                {
+                    templateViolations.Add($"{rel}: {key}");
+                }
+            }
+        }
+
+        Assert.Empty(legacyViolations);
+        Assert.Empty(hexViolations);
+        Assert.Empty(templateViolations);
+    }
+
+    [Fact]
+    public void ScadaThemeXaml_ButtonTemplateAndStyles_ContainZeroHardcodedHex()
+    {
+        string root = LocateRepoRoot();
+        string themePath = Path.Combine(root, "src", "ui", "Theme", "ScadaTheme.xaml");
+        string xaml = File.ReadAllText(themePath);
+        int start = xaml.IndexOf("x:Key=\"ScadaUnifiedButtonTemplate\"", StringComparison.Ordinal);
+        int end = xaml.IndexOf("x:Key=\"ScadaFlatCardButtonStyle\"", StringComparison.Ordinal);
+        Assert.True(start > 0 && end > start, "Could not locate ScadaUnifiedButtonTemplate..ScadaFlatCardButtonStyle block.");
+
+        int styleEnd = xaml.IndexOf("</Style>", end, StringComparison.Ordinal);
+        string block = xaml[start..styleEnd];
+        var hexMatches = Regex.Matches(block, @"#[0-9A-Fa-f]{6,8}\b");
+        Assert.Empty(hexMatches);
+    }
+
+    [Fact]
+    public void ScadaActionButtonTracker_EnforcesRev7HoldDurations_AndLotoSelected()
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(1400), WindPark.Adapters.Session.ScadaActionButtonTracker.OneShotConfirmHoldDuration);
+        Assert.Equal(TimeSpan.FromMilliseconds(1000), WindPark.Adapters.Session.ScadaActionButtonTracker.RejectionHoldDuration);
+
+        using var tracker = new WindPark.Adapters.Session.ScadaActionButtonTracker();
+        var lotoState = tracker.ResolveState(
+            "ACTION_BTN:SWITCHYARD:LOTO:ON",
+            "FDR-001",
+            isConfirmedOnSnapshot: true,
+            isLockedRed: false,
+            isLotoSelectedStyle: true);
+        Assert.Equal(ActionButtonLifecycleState.LOTO_SELECTED, lotoState);
+
+        var rejCmd = new CommandEnvelope(
+            CommandId: "cmd-rej-test",
+            IssuedAtTick: 10,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: "WTG-001",
+            CommandType: CommandType.SET_TURBINE_DERATE_CAP,
+            ActionBtnTag: "ACTION_BTN:TURBINE:DERATE:70",
+            Payload: new Dictionary<string, string> { ["derateCapPct"] = "70" });
+        tracker.RecordImmediateRejection(rejCmd, "Test rejection");
+
+        var rejState = tracker.ResolveState(
+            "ACTION_BTN:TURBINE:DERATE:70",
+            "WTG-001",
+            isConfirmedOnSnapshot: false,
+            isLockedRed: false);
+        Assert.Equal(ActionButtonLifecycleState.REJECTED, rejState);
     }
 }

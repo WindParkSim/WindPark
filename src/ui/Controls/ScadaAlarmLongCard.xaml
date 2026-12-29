@@ -7,33 +7,7 @@
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
     <UserControl.Resources>
-        <!-- Zero-Aero2 flat subtle entity link button (Option P1: quiet hover-underline + white lift, zero button chrome) -->
-        <Style x:Key="ScadaEntityLinkButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="UnderlineBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,1" Padding="0,0,0,0.5">
-                            <ContentPresenter x:Name="ContentHost" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="UnderlineBorder" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
-                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- Uses centralized ScadaEntityLinkButtonStyle from Theme/ScadaTheme.xaml -->
     </UserControl.Resources>
 
     <!-- LOCKED LONG (L2 + H1): 4px solid severity left stripe on #1A2430 card + compact 4-field header + wrapped summary -->

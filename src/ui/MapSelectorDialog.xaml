@@ -42,7 +42,7 @@
                                 Style="{StaticResource ScadaButtonStyle}"
                                 Command="{Binding SetAccessFilterCommand}"
                                 CommandParameter="ALL"
-                                theme:ScadaControlState.VisualState="{Binding FilterAllVisualState}"
+                                theme:ActionButton.State="{Binding FilterAllActionState}"
                                 FontSize="10.5"
                                 Padding="9,4"
                                 Margin="0,0,4,0" />
@@ -51,7 +51,7 @@
                                 Style="{StaticResource ScadaButtonStyle}"
                                 Command="{Binding SetAccessFilterCommand}"
                                 CommandParameter="ONSHORE"
-                                theme:ScadaControlState.VisualState="{Binding FilterOnshoreVisualState}"
+                                theme:ActionButton.State="{Binding FilterOnshoreActionState}"
                                 FontSize="10.5"
                                 Padding="9,4"
                                 Margin="0,0,4,0" />
@@ -60,7 +60,7 @@
                                 Style="{StaticResource ScadaButtonStyle}"
                                 Command="{Binding SetAccessFilterCommand}"
                                 CommandParameter="OFFSHORE"
-                                theme:ScadaControlState.VisualState="{Binding FilterOffshoreVisualState}"
+                                theme:ActionButton.State="{Binding FilterOffshoreActionState}"
                                 FontSize="10.5"
                                 Padding="9,4"
                                 Margin="0,0,10,0" />

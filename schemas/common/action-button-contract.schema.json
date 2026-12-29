@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://windpark.local/schemas/common/action-button-contract.schema.json",
   "title": "WindPark Canonical Action Button (ACTION_BTN) Contract",
-  "description": "Unifies interactive SCADA action button identity, archetype classification, lifecycle states, and engine-projected actuator records across schemas, engines, adapters, and WPF UI (locked to docs/ui/action-btn-reference.html).",
+  "description": "Unifies interactive SCADA action button identity, archetype classification, semantic roles, lifecycle states, and engine-projected actuator records across schemas, engines, adapters, and WPF UI (locked to docs/ui/action-btn-reference.html Rev 7).",
   "type": "object",
   "additionalProperties": false,
   "$defs": {
@@ -22,6 +22,23 @@
       ],
       "description": "Visual and lifecycle archetype governing click feedback, pulsing behavior, and completion styling."
     },
+    "ActionButtonRole": {
+      "type": "string",
+      "enum": [
+        "STANDARD",
+        "COMPACT",
+        "PRIMARY_LAUNCHER",
+        "PROCEED",
+        "SOFT_DANGER",
+        "DANGER",
+        "SYS_ARM",
+        "CHIP_LINK",
+        "ENTITY_LINK",
+        "ICON_POPOUT",
+        "FLAT_CARD"
+      ],
+      "description": "Canonical visual button role mapped to ScadaUnifiedButtonTemplate / ScadaTheme.xaml semantic styles (Graphite Dark & WinCC Light dual-theme parity, ISA-101 resting red restraint, Amber-Keyline SYS ARM recovery)."
+    },
     "ActionButtonLifecycleState": {
       "type": "string",
       "enum": [
@@ -29,12 +46,13 @@
         "QUEUED_PAUSED",
         "EXECUTING",
         "CONFIRMED_SELECTED",
+        "LOTO_SELECTED",
         "CONFIRMED_COMPLETE",
         "REJECTED",
         "LOCKED_RED",
         "EMERGENCY_SELECTED"
       ],
-      "description": "Canonical player-facing visual lifecycle state of an interactive SCADA button."
+      "description": "Canonical player-facing visual lifecycle state of an interactive SCADA button (Rev 7: quiet 1.4s solid Steel Blue CONFIRMED_COMPLETE hold with frozen label, quiet 1.0s dim-amber REJECTED outline hold, inverted physical lockout tag LOTO_SELECTED, Option A proactive offline disabling, Type 2 completed-receipt-only status bar, zero tooltip reliance)."
     },
     "ActuatorProgressState": {
       "type": "string",

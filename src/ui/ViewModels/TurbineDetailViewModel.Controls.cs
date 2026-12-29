@@ -412,14 +412,7 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(ShadowOffActionState));
         OnPropertyChanged(nameof(BatOnActionState));
         OnPropertyChanged(nameof(BatOffActionState));
-        OnPropertyChanged(nameof(EnvInheritVisualState));
-        OnPropertyChanged(nameof(EnvCustomVisualState));
-        OnPropertyChanged(nameof(NightNoiseOnVisualState));
-        OnPropertyChanged(nameof(NightNoiseOffVisualState));
-        OnPropertyChanged(nameof(ShadowOnVisualState));
-        OnPropertyChanged(nameof(ShadowOffVisualState));
-        OnPropertyChanged(nameof(BatOnVisualState));
-        OnPropertyChanged(nameof(BatOffVisualState));
+
 
         bool isNight = snapshot.WeatherSite.MinuteOfDay < 360 || snapshot.WeatherSite.MinuteOfDay >= 1320;
         bool onshoreLoud = isNight && snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.ONSHORE && unit.ActivePowerMw > 0.1 && tel.AcousticNoiseDba > 100.0;
