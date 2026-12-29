@@ -12,6 +12,7 @@ namespace WindPark.UI.Tests;
 /// text inputs stay editable, Escape only triggers boot skip on MainWindow, and non-modal child
 /// consoles receive full control-room shortcut parity.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class MainWindowKeyboardShortcutsTests
 {
     private sealed class ShortcutRecorder

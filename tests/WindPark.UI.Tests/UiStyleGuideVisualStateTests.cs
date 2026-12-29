@@ -18,6 +18,7 @@ namespace WindPark.UI.Tests;
 /// 3) Two-button ENABLE/DISABLE controls for delayed operational toggles,
 /// 4) Exception-only outer card borders (neutral dark slate when nominal).
 /// </summary>
+[Collection("WpfUi")]
 public sealed class UiStyleGuideVisualStateTests
 {
     private static SimulationSessionHost CreateSession(string mapId, ulong seed)

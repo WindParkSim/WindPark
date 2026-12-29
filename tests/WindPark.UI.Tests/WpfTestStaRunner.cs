@@ -15,6 +15,18 @@ internal static class WpfTestStaRunner
     private static readonly object RunLock = new();
     private static Dispatcher? _dispatcher;
 
+    /// <summary>
+    /// Serializes off-STA tests that mutate global WPF state (such as ScadaThemeManager.ApplyTheme)
+    /// against every WpfTestStaRunner.Run invocation sharing the persistent test Application.
+    /// </summary>
+    public static void RunWithLock(Action action)
+    {
+        lock (RunLock)
+        {
+            action();
+        }
+    }
+
     public static void Run(Action action)
     {
         // Serialize STA execution across parallel xUnit test classes so nested Dispatcher pumps

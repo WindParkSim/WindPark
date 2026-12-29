@@ -346,7 +346,14 @@ public sealed class WpfThreadingAuditTests
         string testsDir = Path.Combine(LocateRepoRoot(), "tests", "WindPark.UI.Tests");
         string[] mutators =
         [
-            "ScadaThemeManager.ApplyTheme",
+            "ScadaThemeManager.",
+            "WpfTestStaRunner.",
+            "new PlantGridDiagramRenderer",
+            "new TurbineMimicRenderer",
+            "new SwitchyardOneLineRenderer",
+            "ScadaAlarmPalette.",
+            "Color.FromRgb",
+            "RelativeLuminance",
             "DialogSizeMemory",
             "PopoutWindowRegistry.",
             "DebugTag.SetEnabled",
@@ -357,7 +364,7 @@ public sealed class WpfThreadingAuditTests
         foreach (var file in Directory.EnumerateFiles(testsDir, "*.cs").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
         {
             string fileName = Path.GetFileName(file);
-            if (fileName is "WpfTestStaRunner.cs" or "WpfThreadingAuditTests.cs")
+            if (fileName is "WpfTestStaRunner.cs" or "WpfVisualCaptureHelper.cs" or "WpfThreadingAuditTests.cs")
             {
                 continue;
             }
@@ -372,7 +379,7 @@ public sealed class WpfThreadingAuditTests
 
         Assert.True(
             violations.Count == 0,
-            "UI test classes mutating global WPF state must declare [Collection(\"WpfUi\")]:\n"
+            "UI test classes mutating or reading global WPF/theme state must declare [Collection(\"WpfUi\")]:\n"
             + string.Join('\n', violations));
     }
 
@@ -532,92 +539,100 @@ public sealed class WpfThreadingAuditTests
     [Fact]
     public void ScadaMainViewModel_CrossThreadThemeAudioAndNameEvents_NeverThrowAndZeroLeak()
     {
-        var priorTheme = ScadaThemeManager.CurrentMode;
-        var exceptions = new ConcurrentQueue<Exception>();
-        int postDisposeChanges = 0;
-
-        var owner = new Thread(() =>
+        WpfTestStaRunner.RunWithLock(() =>
         {
-            SimulationSessionHost? session = null;
-            ScadaMainViewModel? vm = null;
+            var priorTheme = ScadaThemeManager.CurrentMode;
+            var exceptions = new ConcurrentQueue<Exception>();
+            int postDisposeChanges = 0;
+
             try
             {
-                Assert.Null(Dispatcher.FromThread(Thread.CurrentThread));
-                session = CreateSession(seed: 73011UL);
-                vm = new ScadaMainViewModel(session, debugModeEnabled: false);
-
-                Assert.NotNull(Dispatcher.FromThread(Thread.CurrentThread));
-                Assert.True(ScadaThemeManager.ThemeChangedSubscriberCount >= 1);
-
-                var tasks = new[]
+                var owner = new Thread(() =>
                 {
-                    Task.Run(() =>
+                    SimulationSessionHost? session = null;
+                    ScadaMainViewModel? vm = null;
+                    try
                     {
-                        try
-                        {
-                            for (int i = 0; i < 12; i++)
-                            {
-                                ScadaThemeManager.ApplyTheme(i % 2 == 0 ? UiThemeMode.WinCcLight : UiThemeMode.GraphiteDark, forceBroadcast: true);
-                            }
-                        }
-                        catch (Exception ex) { exceptions.Enqueue(ex); }
-                    }),
-                    Task.Run(() =>
-                    {
-                        try
-                        {
-                            for (int i = 0; i < 15; i++)
-                            {
-                                session.SetCustomPlantName($"Stress Plant {i}");
-                                vm.ApplySnapshot(session.CurrentSnapshot);
-                            }
-                        }
-                        catch (Exception ex) { exceptions.Enqueue(ex); }
-                    }),
-                    Task.Run(() =>
-                    {
-                        try
-                        {
-                            for (int i = 0; i < 15; i++)
-                            {
-                                vm.SensorsFilterText = i % 2 == 0 ? "TEMP" : string.Empty;
-                                vm.WorkOrdersFilterText = i % 2 == 0 ? "WO" : string.Empty;
-                                vm.InspectionsFilterText = i % 2 == 0 ? "OIL" : string.Empty;
-                            }
-                        }
-                        catch (Exception ex) { exceptions.Enqueue(ex); }
-                    })
-                };
-                Task.WaitAll(tasks);
+                        Assert.Null(Dispatcher.FromThread(Thread.CurrentThread));
+                        session = CreateSession(seed: 73011UL);
+                        vm = new ScadaMainViewModel(session, debugModeEnabled: false);
 
-                // Verify Dispose unsubscribes cleanly from static ThemeChanged and session events.
-                vm.Dispose();
-                vm.PropertyChanged += (_, _) => Interlocked.Increment(ref postDisposeChanges);
-                ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
-                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
-                session.SetCustomPlantName("After Dispose Plant");
-            }
-            catch (Exception ex)
-            {
-                exceptions.Enqueue(ex);
+                        Assert.NotNull(Dispatcher.FromThread(Thread.CurrentThread));
+                        Assert.True(ScadaThemeManager.ThemeChangedSubscriberCount >= 1);
+
+                        var tasks = new[]
+                        {
+                            Task.Run(() =>
+                            {
+                                try
+                                {
+                                    for (int i = 0; i < 12; i++)
+                                    {
+                                        ScadaThemeManager.ApplyTheme(i % 2 == 0 ? UiThemeMode.WinCcLight : UiThemeMode.GraphiteDark, forceBroadcast: true);
+                                    }
+                                }
+                                catch (Exception ex) { exceptions.Enqueue(ex); }
+                            }),
+                            Task.Run(() =>
+                            {
+                                try
+                                {
+                                    for (int i = 0; i < 15; i++)
+                                    {
+                                        session.SetCustomPlantName($"Stress Plant {i}");
+                                        vm.ApplySnapshot(session.CurrentSnapshot);
+                                    }
+                                }
+                                catch (Exception ex) { exceptions.Enqueue(ex); }
+                            }),
+                            Task.Run(() =>
+                            {
+                                try
+                                {
+                                    for (int i = 0; i < 15; i++)
+                                    {
+                                        vm.SensorsFilterText = i % 2 == 0 ? "TEMP" : string.Empty;
+                                        vm.WorkOrdersFilterText = i % 2 == 0 ? "WO" : string.Empty;
+                                        vm.InspectionsFilterText = i % 2 == 0 ? "OIL" : string.Empty;
+                                    }
+                                }
+                                catch (Exception ex) { exceptions.Enqueue(ex); }
+                            })
+                        };
+                        Task.WaitAll(tasks);
+
+                        // Verify Dispose unsubscribes cleanly from static ThemeChanged and session events.
+                        vm.Dispose();
+                        vm.PropertyChanged += (_, _) => Interlocked.Increment(ref postDisposeChanges);
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                        session.SetCustomPlantName("After Dispose Plant");
+                    }
+                    catch (Exception ex)
+                    {
+                        exceptions.Enqueue(ex);
+                    }
+                    finally
+                    {
+                        vm?.Dispose();
+                        if (session is not null)
+                        {
+                            session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        }
+                        Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+                    }
+                });
+                owner.Start();
+                owner.Join();
             }
             finally
             {
-                vm?.Dispose();
-                if (session is not null)
-                {
-                    session.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                }
-                Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+                ScadaThemeManager.ApplyTheme(priorTheme);
             }
+
+            Assert.Empty(exceptions);
+            Assert.Equal(0, postDisposeChanges);
         });
-        owner.Start();
-        owner.Join();
-
-        ScadaThemeManager.ApplyTheme(priorTheme);
-
-        Assert.Empty(exceptions);
-        Assert.Equal(0, postDisposeChanges);
     }
 
     [Fact]

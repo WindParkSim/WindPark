@@ -18,6 +18,7 @@ namespace WindPark.UI.Tests;
 /// rapid unpause cycle protection for EMERG-400 & EMERG-401, and queued-while-paused cross-window
 /// lockout synchronization across Main, TurbineDetail, and GlobalFeathering ViewModels.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class PauseStateMatrixTests
 {
     private sealed record PlayRecord(ScadaAudioPlaybackSlot Slot, string FilePath, double Volume01);

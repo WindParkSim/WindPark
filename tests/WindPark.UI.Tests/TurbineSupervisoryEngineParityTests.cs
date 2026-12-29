@@ -17,6 +17,7 @@ namespace WindPark.UI.Tests;
 /// Exhaustive TurbineSupervisoryEligibility + TurbineDetailViewModel + SimulationSessionHost
 /// lockout truth-table and ACTION_BTN parity tests across all turbine lockout flags and transition phases.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineSupervisoryEngineParityTests
 {
     private static SimulationSessionHost CreateSession(

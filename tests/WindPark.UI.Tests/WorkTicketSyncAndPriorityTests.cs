@@ -19,6 +19,7 @@ namespace WindPark.UI.Tests;
 /// Scheduled/Normal/Immediate priority terminology, consistent Sky Blue Estimated Cost,
 /// zero stamina-drain coaching copy, multi-ticket paging, and Parent/Child link candidate filtering.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class WorkTicketSyncAndPriorityTests
 {
     private static SimulationSessionHost CreateSession(string mapId = "nebraska-great-plains", ulong seed = 960501UL)

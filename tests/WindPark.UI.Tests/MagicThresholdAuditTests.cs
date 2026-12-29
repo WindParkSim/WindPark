@@ -18,6 +18,7 @@ namespace WindPark.UI.Tests;
 /// hardcoded magic thresholds, share a single Aux/Switchyard flow evaluator, mask Tier-3 COMMS_LOSS,
 /// and reuse cached static layers in SwitchyardOneLineRenderer.
 /// </summary>
+[Collection("WpfUi")]
 public sealed partial class MagicThresholdAuditTests
 {
     [GeneratedRegex(
