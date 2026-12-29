@@ -1639,6 +1639,7 @@ public sealed partial class TurbineSubsystemsEngine
 
             bool plcOfflineOrRebooting = current.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING || !current.PlcHeartbeatOk;
             bool allowWhilePlcOffline = cmd.Issuer == CommandIssuer.DEBUG_TOOLS
+                || cmd.CommandType is CommandType.DEBUG_CLEAR_TURBINE_FAULTS or CommandType.DEBUG_INJECT_TURBINE_FAULT
                 || cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE
                 || cmd.CommandType == CommandType.RENAME_TURBINE
                 || cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO

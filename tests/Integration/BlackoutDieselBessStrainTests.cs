@@ -140,11 +140,12 @@ public sealed class BlackoutDieselBessStrainTests
         Assert.InRange(upgServiceHrs / baseServiceHrs, 2.75, 2.85);
         Assert.InRange(upgLifespanDrop / baseLifespanDrop, 3.95, 4.05);
 
-        // 4. Smooth partial-load scaling (0.575 MW = 50% of 1.15 MW surplus -> 2.0x fuel burn, 2.5x service wear, 3.5x lifespan wear)
+        // 4. Smooth partial-load scaling (50% of live dynamic diesel surplus -> 2.0x fuel burn, 2.5x service wear, 3.5x lifespan wear)
+        double dynamicSurplusMw = (DispatchPricingPolicy.DieselRatedPowerKw - idleState.StationAuxLoadKw) / 1000.0;
         var (halfLoadState, halfLoadInt) = await RunDieselScenarioAsync(
             BessPcsMode.CHARGE_ARBITRAGE,
             hours,
-            bessRatedPowerMw: DispatchPricingPolicy.DieselBessChargeMaxMw * 0.5);
+            bessRatedPowerMw: dynamicSurplusMw * 0.5);
         double halfFuelBurnPct = 100.0 - halfLoadState.DieselFuelReservePct;
         double halfServiceHrs = halfLoadState.DieselHoursSinceLastService;
         double halfLifespanDrop = 100.0 - halfLoadInt.DieselLifespanPct;
