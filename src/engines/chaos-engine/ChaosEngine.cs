@@ -1630,6 +1630,33 @@ public sealed class ChaosEngine : ISimulationEngine
             ["humidityPct"] = humidityPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
             ["cloudCoverPct"] = cloudCoverPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
         };
+        var (windStyle, transitionProfile) = sourceId.Trim().ToLowerInvariant() switch
+        {
+            "localized-gust-front" or "derecho-squall-line" or "passing-convective-thunderstorm" or "canyon-microburst-shear" =>
+                ("SQUALL_GUST_FRONT", "SHARP_FRONT"),
+            "sudden-wind-direction-veer" =>
+                ("SYNOPTIC_FRONT", "VEER_ROTATION"),
+            "dry-santa-ana-wind-event" =>
+                ("DOWNSLOPE_FOEHN", "SHARP_FRONT"),
+            "atlantic-noreaster-cyclone" =>
+                ("MARINE_GALE", "VEER_ROTATION"),
+            "marine-fog-swell-spike" =>
+                ("COASTAL_SEA_BREEZE", "VEER_ROTATION"),
+            "overnight-radiation-fog-condensation" =>
+                ("THERMAL_LULL", "S_CURVE"),
+            _ => kind switch
+            {
+                NwsWeatherHazardKind.SEVERE_THUNDERSTORM or NwsWeatherHazardKind.TORNADO => ("SQUALL_GUST_FRONT", "SHARP_FRONT"),
+                NwsWeatherHazardKind.HURRICANE_NOR_EASTER => ("MARINE_GALE", "VEER_ROTATION"),
+                NwsWeatherHazardKind.HIGH_WIND_GALE or NwsWeatherHazardKind.HABOOB_DUST_STORM => ("PRE_FRONTAL_GUSTY", "SHARP_FRONT"),
+                NwsWeatherHazardKind.RAIN_FRONT or NwsWeatherHazardKind.WINTER_BLIZZARD_ICE => ("SYNOPTIC_FRONT", "VEER_ROTATION"),
+                NwsWeatherHazardKind.EXCESSIVE_HEAT_WAVE => ("THERMAL_LULL", "S_CURVE"),
+                NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG => ("DOWNSLOPE_FOEHN", "SHARP_FRONT"),
+                _ => ("SMOOTH_PREVAILING", "S_CURVE")
+            }
+        };
+        meta["windStyle"] = windStyle;
+        meta["transitionProfile"] = transitionProfile;
         if (replaceExisting)
         {
             meta["replaceExisting"] = "true";

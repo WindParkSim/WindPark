@@ -29,6 +29,54 @@
     }
   },
   "$defs": {
+    "WindStyleKind": {
+      "type": "string",
+      "enum": [
+        "SMOOTH_PREVAILING",
+        "THERMAL_LULL",
+        "COASTAL_SEA_BREEZE",
+        "SYNOPTIC_FRONT",
+        "PRE_FRONTAL_GUSTY",
+        "SQUALL_GUST_FRONT",
+        "MARINE_GALE",
+        "DOWNSLOPE_FOEHN"
+      ]
+    },
+    "WindTransitionProfile": {
+      "type": "string",
+      "enum": [
+        "S_CURVE",
+        "SHARP_FRONT",
+        "VEER_ROTATION"
+      ]
+    },
+    "WindDynamicsInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currentStyle",
+        "targetStyle",
+        "transitionProfile",
+        "transitionElapsedTicks",
+        "transitionDurationTicks",
+        "startDirectionOffsetDeg",
+        "targetDirectionOffsetDeg",
+        "startSpeedScale",
+        "targetSpeedScale"
+      ],
+      "properties": {
+        "currentStyle": { "$ref": "#/$defs/WindStyleKind" },
+        "targetStyle": { "$ref": "#/$defs/WindStyleKind" },
+        "transitionProfile": { "$ref": "#/$defs/WindTransitionProfile" },
+        "transitionElapsedTicks": { "type": "integer", "minimum": 0 },
+        "transitionDurationTicks": { "type": "integer", "minimum": 0 },
+        "startDirectionOffsetDeg": { "type": "number", "minimum": -180, "maximum": 180 },
+        "targetDirectionOffsetDeg": { "type": "number", "minimum": -180, "maximum": 180 },
+        "startSpeedScale": { "type": "number", "minimum": 0.1, "maximum": 3.5 },
+        "targetSpeedScale": { "type": "number", "minimum": 0.1, "maximum": 3.5 },
+        "activeStyleHoldTicksRemaining": { "type": "integer", "minimum": 0 }
+      }
+    },
     "WeatherEventMode": {
       "type": "string",
       "enum": [
@@ -131,7 +179,11 @@
           "maximum": 5.0,
           "description": "INTERNAL_ONLY daily diurnal wind-cycle amplitude scale persisted across save/load."
         },
-        "cycleModifiersInitialized": { "type": "boolean" }
+        "cycleModifiersInitialized": { "type": "boolean" },
+        "windDynamics": {
+          "$ref": "#/$defs/WindDynamicsInternalState",
+          "description": "INTERNAL_ONLY wind-style state machine and boundary-transition parameters persisted for zero-drift save/load parity (BL-136)."
+        }
       }
     },
     "PlantBessGridInternalState": {

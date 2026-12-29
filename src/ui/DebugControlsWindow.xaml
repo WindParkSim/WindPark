@@ -271,6 +271,23 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
+
+                            <Border x:Name="WP_DBG_WIND_STYLE_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10" Margin="0,0,0,10"
+                                    debug:DebugTag.Info="[WP-DBG-WIND-STYLE-BOX] Trigger Natural Wind-Style Boundary Transitions (Debug Only)">
+                                <StackPanel>
+                                    <TextBlock Text="WIND STYLE BOUNDARY TRANSITIONS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,8" />
+                                    <WrapPanel>
+                                        <Button x:Name="WP_DBG_WS_PREVAILING" Content="Smooth Prevailing" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="SMOOTH_PREVAILING" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_LULL" Content="Thermal Lull (S-Curve)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="THERMAL_LULL" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_SEABREEZE" Content="Sea-Breeze Reversal" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="COASTAL_SEA_BREEZE" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_FRONT" Content="Synoptic Front (Veer)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="SYNOPTIC_FRONT" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_PREFRONT" Content="Pre-Frontal Gusty" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="PRE_FRONTAL_GUSTY" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_SQUALL" Content="Squall Gust Front" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="SQUALL_GUST_FRONT" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_GALE" Content="Marine Gale" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="MARINE_GALE" Margin="0,0,6,6" />
+                                        <Button x:Name="WP_DBG_WS_FOEHN" Content="Downslope Foehn" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetWindStyleCommand}" CommandParameter="DOWNSLOPE_FOEHN" Margin="0,0,6,6" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
