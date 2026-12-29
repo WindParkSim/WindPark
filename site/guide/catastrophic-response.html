@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Catastrophic Response &amp; ESD | WindPark Guide</title>
-  <meta name="description" content="Exact EMERG-400 Plant-Wide Emergency Shutdown sequence, EMERG-102/101/103 isolation order, mandatory 30-minute hold, SYS ARM reset, and Unit E-STOP recovery.">
+  <meta name="description" content="New-operator guide to Unit E-STOP vs. EMERG-400 Plant-Wide ESD, exact EMERG-102/101/103 isolation order, 30-min hold, SYS ARM reset, and recovery.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/catastrophic-response.html">
   <meta property="og:title" content="Catastrophic Response &amp; ESD | WindPark Guide">
-  <meta property="og:description" content="Exact EMERG-400 Plant-Wide Emergency Shutdown sequence, EMERG-102/101/103 isolation order, mandatory 30-minute hold, SYS ARM reset, and Unit E-STOP recovery.">
+  <meta property="og:description" content="New-operator guide to Unit E-STOP vs. EMERG-400 Plant-Wide ESD, exact EMERG-102/101/103 isolation order, 30-min hold, SYS ARM reset, and recovery.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Catastrophic Response &amp; ESD | WindPark Guide">
-  <meta name="twitter:description" content="Exact EMERG-400 Plant-Wide Emergency Shutdown sequence, EMERG-102/101/103 isolation order, mandatory 30-minute hold, SYS ARM reset, and Unit E-STOP recovery.">
+  <meta name="twitter:description" content="New-operator guide to Unit E-STOP vs. EMERG-400 Plant-Wide ESD, exact EMERG-102/101/103 isolation order, 30-min hold, SYS ARM reset, and recovery.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 15 of 15</span></div>
         <h1>Catastrophic Response: Plant-Wide and Unit Emergencies</h1>
-        <p class="page-lead">When a localized fault threatens to cascade across the substation, or an immediate hazard requires clearing the entire site, WindPark provides two distinct emergency stop mechanisms with strict hold and reset rules.</p>
+        <p class="page-lead">Knowing when to stop one turbine versus shutting down the entire power plant defines calm command presence. Learn how both emergency stops work, why EMERG-400 preserves auxiliary control power and enforces a 30-minute safety hold, and how to bring the plant back safely.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part IV: Emergency Response</span>
         </div>
@@ -164,36 +164,52 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="unit-vs-plant">Unit E-STOP vs. Plant-Wide ESD (EMERG-400)</h2>
+<h2 id="unit-vs-plant">Containment vs. Full-Plant Shutdown</h2>
+<p>Every emergency requires matching the shutdown scope to the threat. Using a plant-wide shutdown for one faulty turbine throws away 30 minutes of healthy fleet revenue unnecessarily. Conversely, trying to nurse individual turbines along while an uncontained fire or fault tears through the main substation risks destroying the heart of your plant.</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Mechanism</th><th>Scope</th><th>Operational Effect &amp; Reset</th></tr></thead>
+    <thead><tr><th>Mechanism</th><th>Scope &amp; Effect</th><th>When to Use It &amp; Reset Path</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">Unit E-STOP</td><td>Single turbine (<code>TUR-XXX</code>)</td><td>Immediate high-stress mechanical arrest and rapid pitch feather. Latches unit lockout; does <strong>not</strong> trip neighboring turbines or substation feeders. Clear hazard before releasing lockout.</td></tr>
-      <tr><td class="mono-cell">Plant ESD (EMERG-400)</td><td>Entire wind power plant</td><td>Executes a sequenced plant-wide shutdown, opens export breakers, preserves station aux power (<code>GEN-001</code>, <code>UPS-001</code>, <code>ATS-001</code>), and enforces a <strong>mandatory 30-minute safety hold</strong> prior to <code>SYS ARM</code> reset.</td></tr>
+      <tr><td class="mono-cell">Unit E-STOP</td><td>Single turbine (<code>TUR-XXX</code>) only. Executes rapid blade feathering and aggressive mechanical braking; neighboring turbines keep exporting normally.</td><td>Use for localized overspeed, nacelle fire, severe vibration imbalance, or immediate single-tower life-safety threat. Latches unit lockout until inspected and cleared.</td></tr>
+      <tr><td class="mono-cell">Plant ESD (EMERG-400)</td><td>Entire wind power plant. Automates BESS idle, fleet park, and switchyard isolation while intentionally keeping <code>GEN-001</code>, <code>UPS-001</code>, and <code>ATS-001</code> energized.</td><td>Reserve for uncontained substation/switchyard emergencies, cascading wildfire threats, or plant-wide evacuation orders. Enforces a <strong>mandatory 30-minute safety hold</strong> before <code>SYS ARM</code> reset.</td></tr>
     </tbody>
   </table>
 </div>
 
-<h2 id="emerg-400-sequence">Automated EMERG-400 Shutdown Sequence</h2>
-<p>Triggering <strong>Plant Emergency Stop</strong> (via the right-rail button or <code>Plant</code> menu) executes a two-step confirmation followed by an automated four-phase state machine. Step through the exact live transition sequence below:</p>
+<h2 id="emerg-400-sequence">Walking Through the EMERG-400 Sequence</h2>
+<p>Pressing <strong>Plant Emergency Stop</strong> (on the right rail or inside the <code>Plant</code> menu) never drops the grid on one accidental click. It starts a protected two-step confirmation followed by an automated sequence that shuts equipment down in the safest possible electrical order. Step through it right here to build familiarity before you ever need it live:</p>
 
 <div class="scada-widget" data-widget="emerg-esd-hold"></div>
 
 <ol>
-  <li><strong>Confirmation Gate:</strong> Prevents accidental mouse-slip shutdowns. Confirm with <code>[PROCEED]</code> or abort with <code>[CANCEL]</code>.</li>
-  <li><strong><code>EMERG-102</code> (BESS Idle):</strong> Immediately transitions <code>BES-001</code> to <code>IDLE</code> and cancels any active ramp-in sequence.</li>
-  <li><strong><code>EMERG-101</code> (Fleet Spin-Down):</strong> Broadcasts Spin-Down / Park across every running turbine not already locked out, faulted, or in fire arrest.</li>
-  <li><strong><code>EMERG-103</code> (Switchyard Isolation):</strong> Once all rotors reach stop (<code>&le; 0.5 RPM</code>), opens all main/feeder breakers <strong>except</strong> <code>GEN-001</code>, <code>UPS-001</code>, and <code>ATS-001</code> so SCADA telemetry, alarms, and lighting remain energized.</li>
-  <li><strong><code>EMERG-400</code> (30-Minute Safety Hold):</strong> Locks the plant out of restart for 30 mandatory minutes while emergency clearance and safety checks occur.</li>
-  <li><strong>Amber-Keyline <code>SYS ARM</code> Reset:</strong> Once the hold expires and safety inspection passes, the reset button shifts to amber-keyline ready state to re-arm normal supervisory control.</li>
+  <li><strong>Two-Step Confirmation Gate:</strong> Verify intent with <code>[PROCEED]</code> or back out cleanly with <code>[CANCEL]</code>.</li>
+  <li><strong><code>EMERG-102</code> (BESS Set to Idle):</strong> Halts battery power transfer immediately and cancels any running ramp-in sequence so energy storage stops pushing current into a faulted bus.</li>
+  <li><strong><code>EMERG-101</code> (Fleet Spin-Down / Park):</strong> Broadcasts Spin-Down / Park across every running turbine not already in LOTO, catastrophic failure, fire arrest, or E-STOP lockout.</li>
+  <li><strong><code>EMERG-103</code> (Switchyard Breaker Isolation):</strong> Waits until every rotor slows to a verified stop (<code>&le; 0.5 RPM</code>), then opens all main and collector feeder breakers <strong>except</strong> <code>GEN-001</code>, <code>UPS-001</code>, and <code>ATS-001</code>. Keeping those three auxiliary assets alive ensures SCADA telemetry, alarms, lighting, and breaker control power survive the shutdown.</li>
+  <li><strong><code>EMERG-400</code> (Mandatory 30-Minute Safety Hold):</strong> Locks the plant out of restart for 30 mandatory minutes while emergency crews respond and initial safety checks occur.</li>
+  <li><strong>Amber-Keyline <code>SYS ARM</code> Reset:</strong> Once the hold timer hits zero and required safety checks pass, the button transitions into an amber-keyline ready state allowing you to re-arm normal plant control.</li>
 </ol>
 
-<h2 id="post-esd-recovery">Post-Incident Recovery &amp; Sequential Ramp-In</h2>
-<p>After clicking <code>SYS ARM</code>, the plant does not automatically dump every turbine back onto the transmission grid simultaneously. Verify every active alarm and LOTO tag, restore the <code>SUB-001</code> POI path and healthy MV collector feeders in Switchyard &amp; Aux Power, confirm BESS mode (<code>AUTO_PLANT_BALANCE</code> or <code>IDLE</code>), and restart healthy turbines in controlled groups while watching grid ramp-rate limits and station auxiliary load.</p>
+<h2 id="post-esd-recovery">Post-ESD Recovery &amp; Sequential Ramp-In</h2>
+<p>Clicking <code>SYS ARM</code> re-arms supervisory control; it does <em>not</em> slam every turbine back online simultaneously. Bring your plant back cleanly like a veteran operator:</p>
+<ol>
+  <li><strong>Clear Every Active Hazard &amp; Verify LOTO:</strong> Confirm no active fires, downed lines, ongoing rescue climbs, or forgotten LOTO locks remain on target equipment.</li>
+  <li><strong>Confirm 480 V Aux &amp; Reserves:</strong> Check <code>UPS-001</code> charge, <code>GEN-001</code> fuel level, and <code>ATS-001</code> transfer mode inside Switchyard &amp; Aux Power.</li>
+  <li><strong>Restore Substation &amp; Healthy Feeders Sequentially:</strong> Close <code>SUB-001</code> once the utility grid is stable, then energize healthy MV collector feeders one branch at a time, watching for fresh relay trips.</li>
+  <li><strong>Restore BESS &amp; Stagger Turbine Starts:</strong> Return <code>BES-001</code> to <code>AUTO_PLANT_BALANCE</code> (or <code>IDLE</code> if still inspecting racks), and restart healthy turbines in small staggered groups so inrush current, auxiliary loads, and grid ramp-rate limits stay smooth.</li>
+</ol>
 
-<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-top-control-bar.webp" data-lightbox-title="Permanent Plant Status Bar" data-lightbox-caption="Monitor permanent plant-wide posture, wind conditions, and automatic 1X speed drop during emergencies."><img src="../assets/images/ui-top-control-bar.webp" alt="Top control and status bar where console speed drops to 1X during Warning and Critical emergencies." loading="lazy"></button><figcaption><strong>Permanent Plant Status Bar (Click to Zoom):</strong> Monitor permanent plant-wide posture, wind conditions, and automatic <code>1X</code> speed drop during emergencies.</figcaption></figure>
-<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="Plant-Wide Crisis Escalation" data-lightbox-caption="Multi-unit thermal, wildfire, or electrical cascades illustrate when transitioning from unit triage to EMERG-400 protects the plant."><img src="../assets/images/crisis-california-alarms.webp" alt="Severe multi-alarm California crisis scenario requiring calm triage and emergency shutdown readiness." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Escalation Trigger:</strong> Reserve <code>EMERG-400</code> for plant-wide safety, fire, or uncontained substation threats.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-top-control-bar.webp" data-lightbox-title="Permanent Plant Status Bar" data-lightbox-caption="Monitor permanent plant-wide posture, wind conditions, and automatic 1X speed drop during emergencies."><img src="../assets/images/ui-top-control-bar.webp" alt="Top control and status bar where console speed drops to 1X during Warning and Critical emergencies." loading="lazy"></button><figcaption><strong>Permanent Plant Status Bar (Click to Zoom):</strong> Expect automatic <code>1X</code> speed lock on Critical alarms so emergency shutdown phases stay clearly observable.</figcaption></figure>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="Plant-Wide Crisis Escalation" data-lightbox-caption="Multi-unit thermal, wildfire, or electrical cascades illustrate when transitioning from unit triage to EMERG-400 protects the plant."><img src="../assets/images/crisis-california-alarms.webp" alt="Severe multi-alarm California crisis scenario requiring calm triage and emergency shutdown readiness." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Escalation Trigger:</strong> Reserve <code>EMERG-400</code> for uncontained plant-wide safety, wildfire, or substation hazards that localized Unit E-STOPs cannot contain.</figcaption></figure>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Active unit lockouts after E-STOP:</strong> An E-STOPped turbine stays out of service until its underlying hazard clears and lockout resets cleanly. Do not assume clearing alarms automatically restarts it.</li>
+  <li><strong>30-minute hold timer &amp; safety clearance:</strong> While waiting through an <code>EMERG-400</code> hold, use the pause wisely to review <code>Alarms History</code>, verify 911/USCG status, and plan which feeders stay isolated during recovery.</li>
+  <li><strong>Preserved auxiliary reserves:</strong> Verify <code>GEN-001</code> fuel and <code>UPS-001</code> battery health throughout long shutdown holds so breaker control power stays ready for restart.</li>
+  <li><strong>Post-reset ramp-rate discipline:</strong> Bring healthy capacity back smoothly in waves rather than all at once, confirming MW flow and temperatures settle normally before stepping console speed back up.</li>
+</ul>
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated live capture showing the active <code>EMERG-400</code> 30-minute hold banner alongside the amber-keyline <code>SYS ARM</code> ready button is tracked in our future app-capture queue.</p></div>
 

@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Overview, Mimic &amp; Forecast | WindPark Guide</title>
-  <meta name="description" content="How to interpret WindPark's three center viewport tabs: Site Overview wake cones, Plant &amp; Grid Mimic flow conservation, and 24-hour Market Forecast.">
+  <meta name="description" content="New-operator guide to WindPark's three center viewport lenses: Site Overview wakes, Plant &amp; Grid Mimic MW flow, and 24-hour Market Forecast planning.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/overview-mimic-forecast.html">
   <meta property="og:title" content="Overview, Mimic &amp; Forecast | WindPark Guide">
-  <meta property="og:description" content="How to interpret WindPark's three center viewport tabs: Site Overview wake cones, Plant &amp; Grid Mimic flow conservation, and 24-hour Market Forecast.">
+  <meta property="og:description" content="New-operator guide to WindPark's three center viewport lenses: Site Overview wakes, Plant &amp; Grid Mimic MW flow, and 24-hour Market Forecast planning.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Overview, Mimic &amp; Forecast | WindPark Guide">
-  <meta name="twitter:description" content="How to interpret WindPark's three center viewport tabs: Site Overview wake cones, Plant &amp; Grid Mimic flow conservation, and 24-hour Market Forecast.">
+  <meta name="twitter:description" content="New-operator guide to WindPark's three center viewport lenses: Site Overview wakes, Plant &amp; Grid Mimic MW flow, and 24-hour Market Forecast planning.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 04 of 15</span></div>
         <h1>Understanding the Overview, Mimic, and Market Forecast</h1>
-        <p class="page-lead">The center viewport switches between spatial aerodynamics (Site Overview), electrical flow truth (Plant & Grid Mimic), and forward economics (Grid Market & Forecast).</p>
+        <p class="page-lead">The center viewport gives you three distinct lenses on the exact same live plant: physical wind flow across the terrain, electrical flow through breakers and feeders, and the 24-hour economic forecast ahead of you.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part I: Orientation &amp; Architecture</span>
         </div>
@@ -164,36 +164,56 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="site-overview">Site Overview &amp; Wake Cones</h2>
-<p><code>Site Overview</code> plots commissioned turbines, unbuilt expansion pads, roads/substation assets, and live directional wake cones driven by current wind vector and blade posture. Toggle cone rendering under <code>View &rarr; Wake Cones</code>:</p>
+<h2 id="three-lenses">Three Complementary Lenses on One Plant</h2>
+<p>Switching between <code>Site Overview</code>, <code>Plant &amp; Grid Mimic</code>, and <code>Grid Market &amp; Forecast</code> does not show unrelated dashboards. Together they answer the three questions every operator must answer continuously: <em>Where is the wind hitting my fleet?</em> <em>Is electricity actually flowing safely to the grid?</em> and <em>What is coming over the next day that should change my plan?</em></p>
+
+<h2 id="site-overview">Site Overview &amp; Wake Cone Aerodynamics</h2>
+<p><code>Site Overview</code> maps every commissioned turbine, unbuilt expansion pad, access corridor, and substation structure across real regional geography. Whenever the wind blows, operating rotors extract kinetic energy and cast slower, swirl-filled air trails called <strong>wake cones</strong> directly downwind.</p>
+<p>This creates a direct interaction between layout, production, and maintenance wear. Leading-edge turbines standing in clean incoming wind produce higher megawatts, yet they also endure stronger steady thrust and higher mechanical/oil consumption over time. Downwind turbines sitting inside a neighbor's wake produce less power (often 5% to 20%+ lower depending on spacing and wind angle) while taking choppy turbulence fatigue.</p>
+<p>Toggle cone visibility under <code>View &rarr; Wake Cones</code> depending on the job you are doing:</p>
 <ul>
-  <li><strong>All Turbines:</strong> Best for spotting downwind array shielding when wind direction shifts onto a tight row alignment.</li>
-  <li><strong>Selected Turbine Only:</strong> Reduces clutter during multi-unit triage while inspecting one unit's exact wake shadow.</li>
-  <li><strong>Off:</strong> Maximizes visual clarity during rapid pad selection or outage inspection.</li>
-</ul>
-<p>Upstream leading-edge units receive undisturbed airflow (higher MW, higher cyclic wear and oil degradation), whereas wake-shielded downwind units produce less output with elevated turbulence fatigue. Offshore maps (such as Virginia) preserve identical wake logic and asset IDs with maritime spacing and platform labels.</p>
-
-<h2 id="plant-mimic">Plant &amp; Grid Mimic</h2>
-<p><code>Plant &amp; Grid Mimic</code> is a pure projection of live electrical topology: wind turbine output converges on medium-voltage collector feeders, flows through the main step-up substation transformer and <code>SUB-001</code> POI breaker, integrates bidirectional BESS power, and feeds consumer grid demand.</p>
-<p>Power flow arrows conserve megawatts across energized buses. When a feeder or breaker opens, downstream segments de-energize visually so you can verify isolation boundaries before locking out equipment or dispatching crews. Detach the diagram onto a secondary display via <code>View &rarr; Pop-Outs &rarr; Plant &amp; Grid Mimic Wallboard...</code>.</p>
-
-<div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Grid Mimic" data-lightbox-caption="Live electrical topology reflecting real-time breaker positions, bus energization, MW flow conservation, and consumer grid demand."><img src="../assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Grid Mimic showing live collector feeders, BESS tie-in, substation transformer, and consumer demand bus." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Plant &amp; Grid Mimic:</strong> Verify energized versus isolated paths before switching or applying LOTO.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-plant-mimic-wallboard.webp" data-lightbox-title="Plant & Grid Mimic Wallboard Pop-Out" data-lightbox-caption="Move the live mimic onto a dedicated control-room monitor while keeping diagnostic tabs active on the main console."><img src="../assets/images/dialog-plant-mimic-wallboard.webp" alt="Detached Plant and Grid Mimic Wallboard pop-out window designed for secondary monitors." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Wallboard Pop-Out:</strong> Stays synchronized live with the main console.</figcaption></figure>
-</div>
-
-<h2 id="market-forecast">Grid Market &amp; 24-Hour Forecast</h2>
-<p><code>Grid Market &amp; Forecast</code> projects upcoming wind speed, consumer demand load, and wholesale Locational Marginal Pricing (LMP) over a rolling 24-hour window. Read this view before committing multi-hour maintenance outages or changing BESS mode:</p>
-<ul>
-  <li><strong>Wind Lulls:</strong> Ideal windows for crane lifts and planned turbine LOTO repairs with minimal lost MWh.</li>
-  <li><strong>Sub-Zero LMP Windows:</strong> Overnight surplus periods where uncontracted spot generation loses money. Pre-position BESS below 100% SoC to absorb cheap/negative energy rather than exporting at a loss.</li>
-  <li><strong>Peak Demand Ramps:</strong> Late-afternoon/evening surges where delaying non-critical repairs and discharging stored BESS energy maximizes revenue.</li>
+  <li><strong>All Turbines:</strong> Ideal during routine patrol or right after a major wind-direction shift so you can immediately see whether entire rows lined up into each other's wakes.</li>
+  <li><strong>Selected Turbine Only:</strong> Cuts visual clutter while checking whether one specific upwind unit (for example, an Over-Boosted turbine) is shadowing a neighbor.</li>
+  <li><strong>Off:</strong> Gives maximum clarity when locating expansion pads, checking road/haul corridors, or monitoring multi-alarm outage icons across a dense plant.</li>
 </ul>
 
+<h2 id="plant-mimic">Plant &amp; Grid Mimic: Your Electrical Source of Truth</h2>
+<p>While the geographic map shows where equipment sits physically, <code>Plant &amp; Grid Mimic</code> shows how electricity is wired logically. Turbine generation converges onto medium-voltage collector feeders (<code>FDR-001</code>..<code>FDR-008</code>), combines with bidirectional Battery Energy Storage System (BESS) flow, steps up through the main substation transformer, passes the <code>SUB-001</code> Point of Interconnection (POI) breaker, and meets live consumer grid demand.</p>
+<p>Every arrow and label obeys strict <strong>megawatt flow conservation</strong>. When you open a feeder breaker or trip a unit, downstream buses visually de-energize on the spot. Always cross-check the mimic after switching operations before applying LOTO locks or dispatching crews into electrical bays. If you run two monitors, detach this view via <code>View &rarr; Pop-Outs &rarr; Plant &amp; Grid Mimic Wallboard...</code> so electrical continuity stays visible at all times.</p>
+
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/market-24h-forecast.webp" data-lightbox-title="24-Hour Grid Market & Forecast" data-lightbox-caption="Forward wind, demand, and wholesale LMP curves used to schedule maintenance windows and BESS arbitrage cycles."><img src="../assets/images/market-24h-forecast.webp" alt="WindPark 24-hour Grid Market and Forecast chart displaying upcoming load demand, wind output, and negative LMP dip." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Market Forecast:</strong> Check ahead for negative spot dips before leaving turbines uncurtailed overnight.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/offshore-virginia-array.webp" data-lightbox-title="Offshore Array Overview" data-lightbox-caption="Offshore maps share identical 4-tier OT/SCADA topology with maritime array layout and substation platform."><img src="../assets/images/offshore-virginia-array.webp" alt="Virginia Atlantic Offshore Wind Array displayed inside WindPark Site Overview." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Offshore Parity:</strong> Same mimic and wake rules apply across onshore and offshore plants.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Grid Mimic" data-lightbox-caption="Live electrical topology reflecting real-time breaker positions, bus energization, MW flow conservation, and consumer grid demand."><img src="../assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Grid Mimic showing live collector feeders, BESS tie-in, substation transformer, and consumer demand bus." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Plant &amp; Grid Mimic:</strong> Verify energized versus isolated paths before switching or applying LOTO locks.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-plant-mimic-wallboard.webp" data-lightbox-title="Plant & Grid Mimic Wallboard Pop-Out" data-lightbox-caption="Move the live mimic onto a dedicated control-room monitor while keeping diagnostic tabs active on the main console."><img src="../assets/images/dialog-plant-mimic-wallboard.webp" alt="Detached Plant and Grid Mimic Wallboard pop-out window designed for secondary monitors." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Wallboard Pop-Out:</strong> Stays synchronized live with every breaker change on the main console.</figcaption></figure>
 </div>
+
+<h2 id="market-forecast">Grid Market &amp; 24-Hour Forecast: Thinking Ahead</h2>
+<p>Reactive operators only discover bad weather or negative electricity prices after alarms ring. Proactive operators read <code>Grid Market &amp; Forecast</code> every shift to see upcoming wind speed, consumer demand load, and wholesale Locational Marginal Pricing (LMP) across the next 24 hours. Use it to coordinate maintenance, BESS, and fleet policy before conditions arrive:</p>
+<ul>
+  <li><strong>Upcoming Wind Lulls:</strong> Low-wind troughs are gold for planned maintenance and heavy crane lifts. Taking a turbine into LOTO when wind is near cut-in costs far fewer Lost-MWh than shutting it down during peak breeze.</li>
+  <li><strong>Overnight Negative-LMP Dips:</strong> When forecasted demand falls overnight while wind surges, wholesale spot prices can drop below $0/MWh. Discharge or leave BESS headroom available ahead of time so your batteries can soak up cheap or negative power instead of exporting uncontracted megawatts at a loss.</li>
+  <li><strong>High-Price Evening Ramps:</strong> Afternoon and evening demand peaks drive top LMP margins. Avoid scheduling non-urgent offline repairs across these windows, and aim to enter evening peak with high BESS State of Charge (SoC).</li>
+  <li><strong>Incoming High-Wind Storms:</strong> When forecast gusts approach cut-out (~20 to 25 m/s), confirm crews are not scheduled for tower climbs or crane lifts, review crew stamina reserves, and prepare conservative or storm-safe fleet postures ahead of time.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/market-24h-forecast.webp" data-lightbox-title="24-Hour Grid Market & Forecast" data-lightbox-caption="Forward wind, demand, and wholesale LMP curves used to schedule maintenance windows and BESS arbitrage cycles."><img src="../assets/images/market-24h-forecast.webp" alt="WindPark 24-hour Grid Market and Forecast chart displaying upcoming load demand, wind output, and negative LMP dip." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Market Forecast:</strong> Plan BESS charging headroom and economic curtailment before negative spot dips hit.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/offshore-virginia-array.webp" data-lightbox-title="Offshore Array Overview" data-lightbox-caption="Offshore maps share identical 4-tier OT/SCADA topology with maritime array layout and substation platform."><img src="../assets/images/offshore-virginia-array.webp" alt="Virginia Atlantic Offshore Wind Array displayed inside WindPark Site Overview." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Offshore Parity:</strong> Identical wake cones, feeder logic, and forecast rules apply across onshore and offshore plants.</figcaption></figure>
+</div>
+
+<h2 id="shift-check">What Operators Need to Do Every Shift Cycle</h2>
+<ol>
+  <li>Open <code>Site Overview</code> and note prevailing wind direction, any heavy wake corridors, and turbines displaying parked, fault, or LOTO badges.</li>
+  <li>Switch to <code>Plant &amp; Grid Mimic</code> and confirm every healthy collector feeder, the main substation transformer, and the POI breaker carry expected MW flow with no unintended open segments.</li>
+  <li>Review <code>Grid Market &amp; Forecast</code> for the next 12 to 24 hours: mark wind lulls for scheduled CMMS repairs, identify negative-LMP windows requiring BESS headroom or feathering, and note storm peaks that restrict outdoor crew work.</li>
+</ol>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Unusual zero-MW branches on the mimic:</strong> If an entire row of healthy turbines shows zero output while wind is strong, glance straight at the mimic to check whether one shared MV collector feeder breaker tripped open.</li>
+  <li><strong>Wind shifts aligning turbine rows:</strong> Changing wind direction can suddenly stack wake shadows down a tight column, dropping plant output even when average wind speed looks steady.</li>
+  <li><strong>BESS sitting at 100% SoC heading into a negative-LMP night:</strong> A full battery cannot absorb surplus overnight wind, forcing unnecessary economic curtailment or losses.</li>
+  <li><strong>Maintenance windows colliding with peak prices:</strong> Check the 24-hour price curve before approving discretionary offline work orders so you do not trade peak evening revenue for a routine job that could have waited six hours.</li>
+</ul>
 
             </article>
             <div class="guide-pager" data-guide-pager></div>

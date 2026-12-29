@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Turbine Management | WindPark Guide</title>
-  <meta name="description" content="Operating WindPark's TurbineDetailWindow mimic, 9 diagnostic tabs, yaw slew and cable untwist, manual feathering, LOTO, and Global Feathering fleet policies.">
+  <meta name="description" content="New-operator guide to TurbineDetailWindow, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/turbines.html">
   <meta property="og:title" content="Turbine Management | WindPark Guide">
-  <meta property="og:description" content="Operating WindPark's TurbineDetailWindow mimic, 9 diagnostic tabs, yaw slew and cable untwist, manual feathering, LOTO, and Global Feathering fleet policies.">
+  <meta property="og:description" content="New-operator guide to TurbineDetailWindow, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Turbine Management | WindPark Guide">
-  <meta name="twitter:description" content="Operating WindPark's TurbineDetailWindow mimic, 9 diagnostic tabs, yaw slew and cable untwist, manual feathering, LOTO, and Global Feathering fleet policies.">
+  <meta name="twitter:description" content="New-operator guide to TurbineDetailWindow, yaw slew and cable untwist, feathering vs. parking vs. E-STOP, cooling, bearings, and Global Fleet Policies.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 08 of 15</span></div>
         <h1>Turbine Management</h1>
-        <p class="page-lead">Unit-level command lives in TurbineDetailWindow; fleet-wide aerodynamic, winter, and environmental policies live in Fleet Policies & Blade Pitch.</p>
+        <p class="page-lead">Each wind turbine is a coordinated mechanical, aerodynamic, and electrical machine balancing maximum output against structural life. Learn how unit controls work, when to stop gently versus urgently, and how fleet-wide policies ripple into wakes, noise, and auxiliary power.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part III: Core Plant Operations</span>
         </div>
@@ -164,13 +164,13 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="unit-console">Turbine Detail Console &amp; Controls</h2>
-<p>Open any turbine by double-clicking it in <code>Turbine Matrix</code>, clicking its map marker, or pressing <strong>View Details</strong> on the selected turbine summary card. The console pairs a static 2D orthographic engineering mimic and live position gauges (yaw compass with cable-twist turns, blade pitch dial, rotor RPM, MW output) with a 9-tab diagnostic panel (including cooling, drivetrain/bearings, controllers, retrofits, and unit logs).</p>
+<h2 id="unit-console">Inside the Turbine Detail Console</h2>
+<p>Open any turbine by double-clicking its row in <code>Turbine Matrix</code>, clicking its map marker, or pressing <strong>View Details</strong> on the right-rail summary card. Inside <code>TurbineDetailWindow</code>, the left side displays a static 2D orthographic engineering mimic paired with live status gauges and position dials showing blade pitch angle, yaw heading, down-tower cable-twist turns, rotor RPM, and active megawatts. The right side organizes deep diagnostics across 9 dedicated tabs covering drivetrain and bearings, cooling loops, controllers, retrofits, electrical status, and unit event logs.</p>
+<p>Think of a turbine as juggling three tightly linked systems at once: <strong>aerodynamics</strong> (capturing lift from wind while keeping blade loading safe), <strong>steering</strong> (keeping the nacelle pointed squarely into the wind without twisting internal cables too far), and <strong>thermal/mechanical health</strong> (moving heat out of the gearbox, generator stator, and converter while keeping bearing wear manageable).</p>
 
 <div class="guide-svg-frame">
   <svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Wind turbine operating envelope from cut-in to high-wind cut-out and feathering">
     <rect width="860" height="190" fill="#0e1114"/>
-    <!-- Zones -->
     <rect x="40" y="40" width="130" height="90" fill="#171b20" stroke="#2c343d"/>
     <text x="105" y="70" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="11" font-weight="700">PARKED / IDLE</text>
     <text x="105" y="90" text-anchor="middle" fill="#d5dce3" font-family="Consolas, monospace" font-size="11">Pitch ~88°</text>
@@ -191,12 +191,10 @@
     <text x="730" y="90" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="11">Pitch 85° to 90°</text>
     <text x="730" y="108" text-anchor="middle" fill="#ffb3b7" font-family="Segoe UI, sans-serif" font-size="10.5">&gt; ~20 to 25 m/s or fault</text>
 
-    <!-- Arrows -->
     <path d="M170 85 L190 85" stroke="#58a4d6" stroke-width="2"/>
     <path d="M390 85 L410 85" stroke="#4ead73" stroke-width="2"/>
     <path d="M620 85 L640 85" stroke="#e55960" stroke-width="2"/>
 
-    <!-- Bottom bar -->
     <line x1="40" y1="154" x2="820" y2="154" stroke="#414b56" stroke-width="1.5"/>
     <text x="40" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10.5">0 m/s</text>
     <text x="190" y="172" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10.5">Cut-In (~3 m/s)</text>
@@ -206,39 +204,49 @@
   <div class="guide-svg-caption"><strong>Turbine Aerodynamic Control Envelope:</strong> Blade pitch transitions smoothly from fine pitch (~0°) to active regulation to full feather (85° to 90°).</div>
 </div>
 
-<h2 id="core-commands">Unit States &amp; Control Interlocks</h2>
+<h2 id="core-commands">Choosing the Right Stop or Override Command</h2>
+<p>New operators often treat every stop button as interchangeable. Using the right command saves mechanical wear, preserves electrical readiness, and keeps maintenance crews safe:</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Control</th><th>Mechanical / Electrical Effect</th><th>Key Interlock / Caveat</th></tr></thead>
+    <thead><tr><th>Control</th><th>How It Acts</th><th>When to Use It &amp; Interlocks</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">Start / Auto Pitch</td><td>Aligns nacelle into wind envelope, releases holding brake, pitches blades to fine angle, ramps RPM.</td><td>Blocked if LOTO active, E-STOP latched, unit breaker isolated, or severe fault/fire present.</td></tr>
-      <tr><td class="mono-cell">Spin-Down / Park</td><td>Feathers blades aerodynamically to shed lift before applying the mechanical holding brake at near-zero RPM.</td><td>Normal stop for planned maintenance, haul-corridor clearing, or storm prep. Low wear.</td></tr>
-      <tr><td class="mono-cell">Manual Feather (88°)</td><td>Holds blades edge-on at 88° override while keeping unit logic energized.</td><td>Use to shed output temporarily during negative LMP or high gusts without full mechanical shutdown.</td></tr>
-      <tr><td class="mono-cell">Derate / Cap</td><td>Limits peak output below nameplate to manage thermal loads, noise, or minor wear.</td><td>Does not isolate electrical energy; insufficient for hands-on maintenance safety.</td></tr>
-      <tr><td class="mono-cell">Unit LOTO Lock</td><td>Engages physical/logical lockout boundary preventing remote re-start or energization.</td><td>Requires parked rotor (0 RPM) and open electrical isolator first. Never unlock while crew checked in.</td></tr>
-      <tr><td class="mono-cell">Unit E-STOP</td><td>Immediate emergency arrest with aggressive pitch feather and holding brake engagement.</td><td>High mechanical stress; latches lockout requiring clearance before restart.</td></tr>
+      <tr><td class="mono-cell">Start / Auto Pitch</td><td>Aligns nacelle into wind envelope, releases holding brake, pitches blades toward fine angle, and ramps RPM into generation.</td><td>Use after storms, inspections, or LOTO removal. Blocked while LOTO is locked, E-STOP is latched, breaker is isolated, or an active fire/trip blocks start.</td></tr>
+      <tr><td class="mono-cell">Spin-Down / Park</td><td>Feathers blades aerodynamically to shed lift smoothly first, then engages the mechanical holding brake once rotor speed drops near zero.</td><td>Your default gentle stop for planned maintenance, haul-corridor construction gates, icing holds, or incoming storms. Minimal mechanical wear.</td></tr>
+      <tr><td class="mono-cell">Manual Feather (88°)</td><td>Holds blades edge-on at 88° override while keeping control logic energized and ready.</td><td>Best for shedding output temporarily during brief negative-LMP windows or severe gust passes without going through a full park cycle.</td></tr>
+      <tr><td class="mono-cell">Derate / Cap</td><td>Limits peak output below nameplate rating while staying synchronized to the grid.</td><td>Use for thermal relief during heat waves, minor bearing/oil degradation while awaiting scheduled parts, or local acoustic noise caps. Never substitutes for LOTO.</td></tr>
+      <tr><td class="mono-cell">Unit LOTO Lock</td><td>Applies physical and logical safety isolation preventing any remote restart or re-energization.</td><td>Mandatory before technicians enter hazard zones. Rejected unless rotor is parked (0 RPM) and electrical path is isolated first.</td></tr>
+      <tr><td class="mono-cell">Unit E-STOP</td><td>Immediate emergency arrest triggering aggressive pitch feathering and rapid mechanical braking.</td><td>Reserve for urgent single-unit emergencies (overspeed, fire, severe imbalance, imminent injury). Causes high mechanical stress and latches a lockout requiring clearance.</td></tr>
     </tbody>
   </table>
 </div>
 
 <h2 id="yaw-cooling">Yaw Untwist, Multi-Loop Cooling &amp; Bearings</h2>
 <ul>
-  <li><strong>Yaw Slew &amp; Active Cable Untwist:</strong> Because power and fiber cables run down inside the tower, continuous rotation in one wind direction accumulates cable twist turns. Track live twist on the yaw compass gauge; the yaw controller automatically performs untwist realignment cycles when twist thresholds are approached (temporarily pausing generation).</li>
-  <li><strong>Multi-Loop Cooling &amp; Bearings:</strong> Turbines track distinct bearing components (main shaft, gearbox, generator, pitch, yaw) and thermal cooling loops. Rising temperatures with healthy ambient wind point toward degraded cooling loops, oil condition, or bearing wear rather than grid faults.</li>
-  <li><strong>Yaw Brakes &amp; Motors:</strong> Holding yaw brakes clamp the slewing ring between direction adjustments. Overdue 6-month yaw inspections increase yaw motor/brake drag and mechanical fault risk.</li>
+  <li><strong>Yaw Slew &amp; Automatic Cable Untwist:</strong> High-voltage power cables and fiber lines hang inside the tower from the spinning nacelle down to the base transformer. As winds rotate over hours, those cables twist. Watch the live twist turn counter on the yaw compass gauge: once twist climbs toward its limit, the yaw controller pauses generation automatically and rotates the nacelle back to unwind the cable bundle safely. Seeing a turbine stop briefly on a sunny windy day with no fault alarm is often a routine untwist cycle, not a breakdown.</li>
+  <li><strong>Multi-Loop Cooling &amp; Component Bearings:</strong> WindPark models separate bearing assemblies (main shaft, gearbox, generator, pitch, and yaw) and distinct cooling loops across each unit. When a turbine runs hot during healthy wind, check ambient air temperature and cooling loop status before assuming the generator itself is failing.</li>
+  <li><strong>Yaw Brakes &amp; Slewing Motors:</strong> Between direction updates, hydraulic/electric yaw brakes clamp the nacelle steady against turbulent gusts. Keeping 6-month mechanical and yaw inspections current prevents dragging calipers, overheating yaw motors, and tracking lag.</li>
 </ul>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-turbine-detail.webp" data-lightbox-title="Turbine Detail Window" data-lightbox-caption="Displays orthographic turbine mimic, pitch/yaw gauges, output curve, isolation/LOTO controls, and 9 subsystem tabs."><img src="../assets/images/dialog-turbine-detail.webp" alt="WindPark Turbine Detail Window showing 2D orthographic mimic, live status gauges, yaw/pitch dials, and 9-tab console." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Turbine Detail:</strong> Position dials reveal live blade pitch, yaw alignment, and down-tower cable twist turns.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-fleet-feathering.webp" data-lightbox-title="Fleet Policies & Blade Pitch" data-lightbox-caption="Configure fleet-wide operating profiles (Over-Boost, Conservative, Load Shed), blade heaters, and wildlife/shadow controls."><img src="../assets/images/dialog-fleet-feathering.webp" alt="Global Fleet Policies and Blade Pitch console displaying feathering profiles and environmental overrides." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Fleet Policies:</strong> Apply seasonal modes plant-wide; per-unit overrides remain available in Turbine Detail.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-turbine-detail.webp" data-lightbox-title="Turbine Detail Window" data-lightbox-caption="Displays orthographic turbine mimic, pitch/yaw gauges, output curve, isolation/LOTO controls, and 9 subsystem tabs."><img src="../assets/images/dialog-turbine-detail.webp" alt="WindPark Turbine Detail Window showing 2D orthographic mimic, live status gauges, yaw/pitch dials, and 9-tab console." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Turbine Detail:</strong> Use the live yaw/pitch gauges and 9 subsystem tabs to verify whether an offline unit is untwisting, parked, curtailed, or faulted.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-fleet-feathering.webp" data-lightbox-title="Fleet Policies & Blade Pitch" data-lightbox-caption="Configure fleet-wide operating profiles (Over-Boost, Conservative, Load Shed), blade heaters, and wildlife/shadow controls."><img src="../assets/images/dialog-fleet-feathering.webp" alt="Global Fleet Policies and Blade Pitch console displaying feathering profiles and environmental overrides." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Fleet Policies:</strong> Set plant-wide operating posture here; use Turbine Detail whenever one unit needs an individual exception.</figcaption></figure>
 </div>
 
-<h2 id="fleet-policies">Fleet Policies &amp; Environmental Overrides</h2>
-<p>Open <code>Turbines &rarr; Fleet Policies &amp; Blade Pitch...</code> to govern fleet trade-offs centrally instead of editing turbines one by one:</p>
+<h2 id="fleet-policies">Fleet Policies &amp; Cross-System Trade-Offs</h2>
+<p>Editing thirty turbines one by one during a sudden weather shift wastes critical time. Open <code>Turbines &rarr; Fleet Policies &amp; Blade Pitch...</code> to set fleet-wide posture centrally while keeping per-unit overrides available whenever a single tower needs special treatment:</p>
 <ul>
-  <li><strong>Over-Boost:</strong> Maximizes MW output at the cost of accelerated mechanical wear, acoustic noise, and deeper downwind wake deficit.</li>
-  <li><strong>Conservative / Low-Demand / High-Wind Load Shed:</strong> Reduces structural fatigue and noise without flagging a derated fault posture.</li>
-  <li><strong>Seasonal &amp; Environmental Switches:</strong> Toggle winter blade anti-icing/de-icing heaters (increases station aux load), ice-throw exclusion rules, smoke/dust intake recirculation, nocturnal bat/wildlife smart curtailment, and shadow-flicker pauses.</li>
+  <li><strong>Over-Boost:</strong> Pushes turbines slightly harder for peak megawatts during lucrative price spikes, at the trade-off of higher component wear, louder acoustic noise, and deeper wake turbulence hitting downwind towers.</li>
+  <li><strong>Conservative / Low-Demand / High-Wind Load Shed:</strong> Smooths peak structural fatigue and lowers noise during stressful winds or mild market hours without flagging turbines as faulted or derated.</li>
+  <li><strong>Winter Blade Heaters &amp; Aux Load Interaction:</strong> Activating blade anti-icing/de-icing keeps rotors productive in freezing rain, yet it pulls substantial extra power from your <strong>480 V Station Auxiliary Bus</strong>. Pair heater use with careful aux-bus monitoring, especially if grid voltage looks shaky.</li>
+  <li><strong>Smoke Recirculation, Wildlife &amp; Shadow Flicker:</strong> Toggle intake recirculation during regional wildfires, enforce ice-throw exclusion rules during freezing events, activate nocturnal bat smart curtailment, and schedule shadow-flicker pauses to stay compliant with environmental permits and community trust.</li>
+</ul>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Cable twist approaching automatic untwist:</strong> High twist counts mean a unit may briefly drop offline for unwinding; avoid mistaking a healthy untwist pause for a mechanical failure.</li>
+  <li><strong>Thermal drift relative to ambient wind:</strong> A gearbox or stator rising steadily faster than neighboring towers under the same load signals cooling-loop degradation or bearing wear early.</li>
+  <li><strong>Overdue 6-month yaw inspections:</strong> Let them lapse and yaw drag climbs quietly, costing megawatts from misaligned wind tracking and inviting motor/brake faults.</li>
+  <li><strong>Forgotten Manual Feather (88°) overrides:</strong> After an overnight negative-LMP dip clears, check <code>Turbine Matrix</code> or Fleet Policies to ensure units you feathered manually return to Auto Pitch so you do not miss morning peak revenue.</li>
 </ul>
 
             </article>

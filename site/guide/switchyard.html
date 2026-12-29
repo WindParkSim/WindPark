@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>The Switchyard | WindPark Guide</title>
-  <meta name="description" content="WindPark electrical switching architecture: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start restoration.">
+  <meta name="description" content="New-operator guide to WindPark's switchyard: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start recovery.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/switchyard.html">
   <meta property="og:title" content="The Switchyard | WindPark Guide">
-  <meta property="og:description" content="WindPark electrical switching architecture: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start restoration.">
+  <meta property="og:description" content="New-operator guide to WindPark's switchyard: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start recovery.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Switchyard | WindPark Guide">
-  <meta name="twitter:description" content="WindPark electrical switching architecture: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start restoration.">
+  <meta name="twitter:description" content="New-operator guide to WindPark's switchyard: MV collector feeders, 138 kV POI breaker, 480 V Station Aux Bus, breaker control power, and black-start recovery.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 12 of 15</span></div>
         <h1>The Switchyard</h1>
-        <p class="page-lead">Power moves from turbine converters through medium-voltage collector feeders to the main 138 kV substation. Switching those breakers safely also depends on keeping your 480 V auxiliary control bus alive.</p>
+        <p class="page-lead">Your switchyard is the electrical heart of the plant. It gathers power from every turbine row, delivers exports onto the 138 kV transmission grid, and protects the 480 V auxiliary bus that keeps breakers controllable when the outside grid goes dark.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part III: Core Plant Operations</span>
         </div>
@@ -164,34 +164,43 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="voltage-path">Feeder &amp; Substation Topology</h2>
-<p>Open <code>Systems &rarr; Switchyard &amp; Auxiliary Power...</code> (or click the right-rail launcher) to inspect and operate every electrical boundary:</p>
+<h2 id="voltage-path">From Nacelle to Transmission Grid</h2>
+<p>Open <code>Systems &rarr; Switchyard &amp; Auxiliary Power...</code> (or click the right-rail button) to command every medium- and high-voltage switching boundary in the plant. Power steps upward through two distinct layers:</p>
 <ul>
-  <li><strong>MV Collector Feeders (<code>FDR-001</code>..<code>FDR-008</code>):</strong> Underground medium-voltage circuits (typically 34.5 kV) grouping rows of turbines. Opening one feeder breaker isolates only that branch for repair while remaining feeders continue exporting power.</li>
-  <li><strong>Main Step-Up Substation &amp; POI Breaker (<code>SUB-001</code>):</strong> Boosts collector voltage to transmission level (e.g., 138 kV) at the Point of Interconnection. Opening the POI breaker disconnects <strong>all</strong> plant exports immediately.</li>
-  <li><strong>Electrical Asset LOTO:</strong> To lock out a feeder, transformer, BESS yard, or substation bay, open the target breaker first, verify isolated status, then engage its LOTO lock.</li>
+  <li><strong>MV Collector Feeders (<code>FDR-001</code>..<code>FDR-008</code>):</strong> Underground medium-voltage circuits (commonly 34.5 kV) grouping rows of wind turbines back to substation switchgear. Opening one feeder breaker cleanly isolates that single branch for repair or fault containment while every other healthy feeder continues generating and earning revenue.</li>
+  <li><strong>Main Substation &amp; 138 kV POI Breaker (<code>SUB-001</code>):</strong> Steps collector power up to regional transmission voltage at the Point of Interconnection. Opening the POI breaker disconnects <strong>all</strong> plant exports instantaneously. Reserve POI trips for severe substation faults, mandatory utility safety shutoffs, or plant-wide emergencies.</li>
+  <li><strong>Electrical Asset LOTO:</strong> To isolate a collector feeder, transformer, BESS yard, or substation bay for maintenance, open its breaker first, verify visually on the Switchyard diagram and <code>Plant &amp; Grid Mimic</code> that downstream buses de-energized, then engage its LOTO lock.</li>
 </ul>
 
-<h2 id="aux-control-power">480 V Station Auxiliary Bus &amp; Breaker Control Power</h2>
-<p>High-voltage circuit breakers require reliable low-voltage control power to open and close remotely. That power comes from the <strong>480 V Station Auxiliary Bus</strong>, fed by three switchable backup paths coordinated through <strong>ATS-001</strong> (Automatic Transfer Switch): utility grid auxiliary feed, <strong>GEN-001</strong> (backup diesel generator), and <strong>UPS-001</strong> (station battery), plus optional <strong>BES-001 Islanded Black-Start</strong>.</p>
-<p>Auxiliary load aggregates dynamically across active site HVAC, winter blade/sump heaters, cooling loops, and UPS float charge. Test how grid loss and ATS transfer modes interact below:</p>
+<h2 id="aux-control-power">The 480 V Station Aux Bus &amp; Breaker Control Power</h2>
+<p>One of the most important non-obvious rules in WindPark (and in real-world utility substations) is that <strong>high-voltage circuit breakers cannot open or close remotely without low-voltage control power</strong>. That lifeline flows from your <strong>480 V Station Auxiliary Bus</strong>, which aggregates dynamic real-time loads from HVAC, cooling pumps, winter blade and sump heaters, lighting, and UPS float charging.</p>
+<p>An Automatic Transfer Switch (<strong>ATS-001</strong>) coordinates three backup paths to keep that bus alive when the 138 kV utility feed drops out: the grid aux transformer, <strong>GEN-001</strong> (on-site backup diesel generator), and <strong>UPS-001</strong> (station battery bank), alongside optional <strong>BES-001 Islanded Black-Start</strong>. Test how grid loss, ATS manual modes, and BESS black-start interact below:</p>
 
 <div class="scada-widget" data-widget="aux-switchyard"></div>
 
-<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Why Breakers Refuse Remote Commands</div><p>If the 480 V Station Auxiliary Bus loses all live sources (grid blackout with diesel off/out of fuel and UPS depleted), breaker control power drops out. Remote SCADA switching is locked out until auxiliary power returns via <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> Islanded Black-Start.</p></div>
+<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Why Breakers Refuse Remote Switching</div><p>If a grid blackout coincides with an empty or offline diesel generator and a depleted station UPS, breaker control power drops out entirely. Remote SCADA switching locks out until auxiliary power returns via <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> Islanded Black-Start. Never leave all backup aux systems unmaintained.</p></div>
 
-<h2 id="black-start-order">Black-Start Restoration Sequence</h2>
+<h2 id="black-start-order">Step-by-Step Black-Start Restoration Sequence</h2>
+<p>When a regional transmission outage drops the entire plant dark, resist the impulse to slam every breaker shut the second the utility grid flickers back on. Execute a calm, disciplined restoration order:</p>
 <ol>
-  <li><strong>Confirm Fault Clearance:</strong> Verify no active fire, ground fault, or personnel LOTO remains on the target bus.</li>
-  <li><strong>Energize Station Aux (480 V):</strong> Confirm <code>ATS-001</code> is supplying relays, SCADA comms, and breaker control power via <code>GEN-001</code> or <code>BES-001</code> (<code>ISLANDED_BLACK_START</code>).</li>
-  <li><strong>Restore Substation &amp; Feeders:</strong> Close the main <code>SUB-001</code> path once the utility grid stabilizes, then close healthy MV collector feeders one branch at a time.</li>
-  <li><strong>Staggered Turbine Return:</strong> Bring turbines back online gradually rather than all at once to avoid inrush spikes, tripping aux buses, or breaching grid ramp-rate limits.</li>
+  <li><strong>Confirm Fault Clearance First:</strong> Verify zero active substation fires, unresolved ground faults, or personnel LOTO tags sit on any bus you plan to energize.</li>
+  <li><strong>Verify 480 V Station Aux Power:</strong> Confirm <code>ATS-001</code> is feeding relays, SCADA comms, lighting, and breaker control power through <code>GEN-001</code>, <code>UPS-001</code>, or <code>BES-001</code> (<code>ISLANDED_BLACK_START</code>).</li>
+  <li><strong>Re-Close Substation &amp; Healthy Feeders One Branch at a Time:</strong> Once the 138 kV grid stabilizes, restore <code>SUB-001</code>, then close healthy MV collector feeders sequentially while watching for unexpected trip indications.</li>
+  <li><strong>Staggered Turbine Return:</strong> Return turbines online in small groups instead of all at once to avoid inrush spikes, tripping aux buses, or violating grid ramp-rate limits.</li>
 </ol>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Operate MV feeder breakers, 138 kV POI breaker, ATS-001 transfer modes, backup diesel GEN-001, and station UPS-001."><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console with ATS-001 mode buttons, diesel/UPS status, and breaker controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Switchyard Console:</strong> Note the three ATS modes: <code>AUTO</code>, <code>Manual: Diesel</code>, and <code>Manual: UPS</code>.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Grid Mimic" data-lightbox-caption="Cross-check breaker changes live on the mimic wallboard to verify downstream de-energization before applying LOTO."><img src="../assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Grid Mimic illustrating collector feeders connected through the substation to the consumer grid." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Visual Verification:</strong> Energized vs. isolated buses update live on the Plant &amp; Grid Mimic.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Operate MV feeder breakers, 138 kV POI breaker, ATS-001 transfer modes, backup diesel GEN-001, and station UPS-001."><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console with ATS-001 mode buttons, diesel/UPS status, and breaker controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Switchyard Console:</strong> Check the active <code>ATS-001</code> mode (<code>AUTO</code>, <code>Manual: Diesel</code>, or <code>Manual: UPS</code>) during every grid disturbance.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/overview-plant-mimic.webp" data-lightbox-title="Plant & Grid Mimic" data-lightbox-caption="Cross-check breaker changes live on the mimic wallboard to verify downstream de-energization before applying LOTO."><img src="../assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Grid Mimic illustrating collector feeders connected through the substation to the consumer grid." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Cross-Check Habit:</strong> Always verify breaker status visually on the live mimic before applying electrical LOTO locks.</figcaption></figure>
 </div>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong><code>GEN-001</code> fuel burn during prolonged blackouts:</strong> An extended grid outage running backup diesel depletes fuel reserves steadily. Switch to <code>BES-001</code> Islanded Black-Start when battery SoC allows, or schedule fuel replenishment early.</li>
+  <li><strong><code>UPS-001</code> discharge rate:</strong> Running <code>ATS-001</code> on <code>Manual: UPS</code> buys instant clean power, yet it is a finite bridge, not a long-term generator. Return to <code>AUTO</code> or utility feed once stable.</li>
+  <li><strong>Winter auxiliary load spikes:</strong> Turning on fleet-wide blade heaters across dozens of turbines in sub-freezing weather raises 480 V aux demand significantly. Watch aux bus health carefully during ice storms.</li>
+  <li><strong>Unintended feeder trips stranding healthy output:</strong> If several turbines go dark together with zero unit faults, inspect their shared <code>FDR-00X</code> breaker inside Switchyard before digging into individual nacelles.</li>
+</ul>
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated close-up screenshot of the detached <code>SwitchyardOneLinePopoutWindow</code> is tracked in our future app-capture queue.</p></div>
 

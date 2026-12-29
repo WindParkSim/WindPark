@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Watchlists &amp; User Alarms | WindPark Guide</title>
-  <meta name="description" content="How to pin critical sensors to Watchlist, audit root-cause timelines in Alarms History, and manage custom USR-* threshold rules in Alerts Management.">
+  <meta name="description" content="How new operators move from reactive triage to proactive monitoring using Watchlist pins, Alarms History timestamp forensics, and custom USR-* rules.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/alerts.html">
   <meta property="og:title" content="Watchlists &amp; User Alarms | WindPark Guide">
-  <meta property="og:description" content="How to pin critical sensors to Watchlist, audit root-cause timelines in Alarms History, and manage custom USR-* threshold rules in Alerts Management.">
+  <meta property="og:description" content="How new operators move from reactive triage to proactive monitoring using Watchlist pins, Alarms History timestamp forensics, and custom USR-* rules.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Watchlists &amp; User Alarms | WindPark Guide">
-  <meta name="twitter:description" content="How to pin critical sensors to Watchlist, audit root-cause timelines in Alarms History, and manage custom USR-* threshold rules in Alerts Management.">
+  <meta name="twitter:description" content="How new operators move from reactive triage to proactive monitoring using Watchlist pins, Alarms History timestamp forensics, and custom USR-* rules.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 07 of 15</span></div>
         <h1>Alerts: Watchlists, Alarms History, and User Alarms</h1>
-        <p class="page-lead">Beyond factory OEM limits, operators can pin early-warning sensors side by side, audit past event timelines, and define custom USR-* threshold rules across individual or sibling assets.</p>
+        <p class="page-lead">Factory OEM alarms are safety nets designed to catch equipment right before it trips. By combining Watchlist pins, timestamp forensics in Alarms History, and custom early-warning USR-* rules, you give yourself time to intervene calmly before peak-hour outages happen.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part II: Monitoring &amp; Alerts</span>
         </div>
@@ -164,26 +164,41 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="watchlist">Operator Watchlist</h2>
-<p>Pin any Tier-4 sensor from the <code>Sensors</code> tab or <code>SensorDetailWindow</code> to place it in the <code>Watchlist</code> bottom tab. Use the Watchlist to track trending equipment during active weather events, after major repairs (for example, watching newly replaced bearing temperatures during break-in), or while testing post-blackout ramp-ins. Double-click any pinned row to jump directly to its detail chart.</p>
+<h2 id="watchlist">Building a Focused Operator Watchlist</h2>
+<p>Think of the <code>Watchlist</code> bottom tab as a custom scratchpad of the sensors you care about most right now. Instead of re-filtering the entire <code>Sensors</code> directory every minute, pin key probes from <code>Sensors</code> or <code>SensorDetailWindow</code> so they stay lined up side by side. Practical moments to populate your Watchlist include:</p>
+<ul>
+  <li><strong>Post-Repair Break-In:</strong> Pin newly serviced gearbox oil or bearing temperature probes for several hours after returning a turbine to service to confirm temperatures settle smoothly.</li>
+  <li><strong>Seasonal Weather Extremes:</strong> During a blistering summer heat wave, pin generator stator temperatures across leading-edge turbines alongside <code>BES-001</code> rack temperatures so you can derate early instead of absorbing forced trips.</li>
+  <li><strong>Black-Start &amp; Recovery Monitoring:</strong> Pin <code>UPS-001</code> battery reserve, <code>GEN-001</code> fuel level, and critical feeder readings until the grid stabilizes.</li>
+</ul>
+<p>Double-click any pinned sensor row to jump straight to its 64-point trend sparkline. Unpin items once normal operations return so the Watchlist stays crisp and scannable.</p>
 
-<h2 id="alarms-history">Alarms History</h2>
-<p>Once an alarm clears and leaves the live annunciator rail, it remains permanently searchable in the <code>Alarms History</code> tab. During post-incident troubleshooting, sort chronologically to identify which event fired <em>first</em>: a voltage dip that triggered ten converter trips should not be diagnosed as ten unrelated converter failures.</p>
+<h2 id="alarms-history">Alarms History: Timestamp Forensics</h2>
+<p>Live alarms disappear from the annunciator rail once they clear, but every event stays permanently searchable inside <code>Alarms History</code>. Whenever you finish stabilizing a confusing incident, spend thirty seconds reviewing the chronological sequence here. Ask one critical question: <strong>Which alarm fired first?</strong></p>
+<p>A brief voltage sag at 02:14:03 followed by converter warnings across six turbines at 02:14:04 is not six unrelated turbine failures; it is one grid disturbance with six downstream reactions. Similarly, recurring intermittent warnings on the same gearbox over three consecutive nights tell you to stop rebooting or ignoring it and schedule a proper inspection before it fails completely.</p>
 
-<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-bottom-alarms-history.webp" data-lightbox-title="Alarms History Tab" data-lightbox-caption="Permanent chronological ledger of past trips, warnings, recoveries, and acknowledged notices for root-cause review."><img src="../assets/images/ui-bottom-alarms-history.webp" alt="WindPark bottom Alarms History tab displaying timestamped resolved alarms and severity badges." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Alarms History:</strong> Compare timestamps down to the second to separate triggering causes from secondary cascades.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-bottom-alarms-history.webp" data-lightbox-title="Alarms History Tab" data-lightbox-caption="Permanent chronological ledger of past trips, warnings, recoveries, and acknowledged notices for root-cause review."><img src="../assets/images/ui-bottom-alarms-history.webp" alt="WindPark bottom Alarms History tab displaying timestamped resolved alarms and severity badges." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Alarms History:</strong> Sort by timestamp down to the second to separate the initiating trigger from secondary ripple alarms.</figcaption></figure>
 
-<h2 id="user-alarms">Custom User Threshold Rules (USR-*)</h2>
-<p>Factory OEM alarms fire close to equipment trip limits. Create early-warning custom rules (<code>USR-1</code>, <code>USR-2</code>, etc.) inside any <code>SensorDetailWindow</code> to receive alerts earlier with custom severity and labels:</p>
+<h2 id="user-alarms">Designing Custom User Threshold Rules (USR-*)</h2>
+<p>Factory OEM alarms fire close to equipment protection limits. Custom rules (<code>USR-1</code>, <code>USR-2</code>, and beyond) let you place an earlier soft warning line right where you want it, giving you breathing room to adjust cooling, apply a mild derate, or book a lower-cost <code>Schedule</code> work order before an automatic shutdown hits during peak pricing.</p>
 <ol>
-  <li>Open the target sensor in <code>SensorDetailWindow</code>.</li>
-  <li>Inside the User Alert card, choose a comparison operator (<code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>), numeric threshold, severity (<code>INFO</code>, <code>ADV</code>, <code>WARN</code>, <code>CRIT</code>), and optional short label.</li>
-  <li>Save the rule. To apply the same early-warning margin across identical sibling turbines, use the <strong>Copy Rule</strong> preview action inside <code>SensorDetailWindow</code> to review affected sensors before applying.</li>
+  <li>Open any target Tier-4 sensor in <code>SensorDetailWindow</code>.</li>
+  <li>In the User Alert card below the OEM monitor card, select a comparison operator (<code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>), a numeric threshold, a severity (<code>INFO</code>, <code>ADV</code>, <code>WARN</code>, <code>CRIT</code>), and a crisp label describing what the margin means.</li>
+  <li>Save the rule. To deploy that same early-warning margin consistently across identical sibling turbines, click the <strong>Copy Rule</strong> preview action inside <code>SensorDetailWindow</code> to inspect every target sensor before applying.</li>
 </ol>
-<p>Manage every custom rule plant-wide from <strong>Alerts Management...</strong> (accessible from the alarms rail). Select any row to edit its operator, threshold, severity, or label, toggle <code>Silenced</code> temporarily during planned testing, delete obsolete rules, or double-click to inspect the target sensor.</p>
+<p>Once rules accumulate, manage them centrally through <strong>Alerts Management...</strong> (launched right from the alarms rail). Select any row to tweak its operator, threshold, severity, or label, toggle <code>Silenced</code> temporarily during planned testing, delete rules that are no longer useful, or double-click a row to jump directly to its sensor trend.</p>
 
-<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-alerts-management.webp" data-lightbox-title="Alerts Management Console (USR-*)" data-lightbox-caption="Centralized table to edit, silence/unsilence, or delete custom user-defined SCADA threshold rules across the entire plant."><img src="../assets/images/dialog-alerts-management.webp" alt="WindPark Alerts Management console displaying plant-wide custom USR-* threshold rules table and inline editor." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Alerts Management:</strong> Double-click any <code>USR-*</code> row to jump straight to its owning sensor trend.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-alerts-management.webp" data-lightbox-title="Alerts Management Console (USR-*)" data-lightbox-caption="Centralized table to edit, silence/unsilence, or delete custom user-defined SCADA threshold rules across the entire plant."><img src="../assets/images/dialog-alerts-management.webp" alt="WindPark Alerts Management console displaying plant-wide custom USR-* threshold rules table and inline editor." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Alerts Management:</strong> Keep plant-wide <code>USR-*</code> margins tidy so every active alert earns real operator attention.</figcaption></figure>
 
-<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Shift Workflow: Pre-Trip Margining</div><p>Set a <code>WARN</code>-level <code>USR-*</code> rule 5 to 8 °C below factory gearbox or stator trip limits on aging units. That gives maintenance crews time to inspect cooling fans or schedule a calm-wind derate before an automatic protective trip hits during peak LMP hours.</p></div>
+<div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Shift Workflow: Setting Clean Pre-Trip Margins</div><p>On aging units, place a <code>WARN</code>-level <code>USR-*</code> rule roughly <strong>5 to 8 &deg;C below</strong> the factory gearbox or stator trip limit. Avoid placing rules so tight that normal peak-wind operation trips them constantly, or you will train yourself to ignore real warnings (classic alarm fatigue).</p></div>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Noisy <code>USR-*</code> thresholds:</strong> If the same custom rule chatters on and off every afternoon, widen the margin slightly or move it to <code>ADV</code> so your <code>WARN</code> and <code>CRIT</code> counters remain trustworthy.</li>
+  <li><strong>Stale silenced rules:</strong> Check <code>Alerts Management...</code> periodically after maintenance outages to re-enable rules silenced temporarily during testing and delete one-off rules tied to completed break-ins.</li>
+  <li><strong>Repeating clusters in <code>Alarms History</code>:</strong> Three warnings on the same bearing, controller, or feeder within a week point toward a deeper physical defect waiting to become a forced outage.</li>
+  <li><strong>Overstuffed Watchlist:</strong> Pin 5 to 10 high-priority signals at a time; pinning forty sensors turns your Watchlist back into a miniature Sensors directory.</li>
+</ul>
 
             </article>
             <div class="guide-pager" data-guide-pager></div>

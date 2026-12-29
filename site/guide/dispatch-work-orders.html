@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Dispatching &amp; Work Orders | WindPark Guide</title>
-  <meta name="description" content="CMMS dispatch workflow in WindPark: 4-tier targeting, Schedule/Normal/Emergency tiers, interactive LOTO isolation gate, crew stamina, and heavy crane logistics.">
+  <meta name="description" content="New-operator guide to CMMS dispatch tiers, LOTO safety interlocks, crew stamina and mandatory rest, work-order linking, and heavy crane/vessel logistics.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/dispatch-work-orders.html">
   <meta property="og:title" content="Dispatching &amp; Work Orders | WindPark Guide">
-  <meta property="og:description" content="CMMS dispatch workflow in WindPark: 4-tier targeting, Schedule/Normal/Emergency tiers, interactive LOTO isolation gate, crew stamina, and heavy crane logistics.">
+  <meta property="og:description" content="New-operator guide to CMMS dispatch tiers, LOTO safety interlocks, crew stamina and mandatory rest, work-order linking, and heavy crane/vessel logistics.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Dispatching &amp; Work Orders | WindPark Guide">
-  <meta name="twitter:description" content="CMMS dispatch workflow in WindPark: 4-tier targeting, Schedule/Normal/Emergency tiers, interactive LOTO isolation gate, crew stamina, and heavy crane logistics.">
+  <meta name="twitter:description" content="New-operator guide to CMMS dispatch tiers, LOTO safety interlocks, crew stamina and mandatory rest, work-order linking, and heavy crane/vessel logistics.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 09 of 15</span></div>
         <h1>Dispatching &amp; Work Orders</h1>
-        <p class="page-lead">Maintenance is governed by strict safety interlocks, crew stamina limits, and mobilization economics. Sending a crew before locking out equipment parks them at the gate.</p>
+        <p class="page-lead">Your CMMS dispatch console connects the control room to real people in the field. Every work order trades off speed, cash cost, crew stamina, safety isolation, and weather windows. Learn how to plan smartly and protect every crew entering your gates.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part III: Core Plant Operations</span>
         </div>
@@ -164,45 +164,60 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="four-tier-dispatch">4-Tier CMMS Targeting</h2>
-<p>Press <code>Ctrl+D</code> (or click <strong>DISPATCH &amp; TICKETING...</strong>) to open the CMMS console. Targets align directly with the 4-tier OT hierarchy: <strong>Plant-Wide</strong>, <strong>Asset / Unit</strong>, <strong>Tracked OT Controller</strong>, or <strong>Physical Sensor</strong>. Pick a qualified responder team, standardized job action, and response tier, then verify ETA, cost, and crew availability in the preview card before submitting.</p>
+<h2 id="four-tier-dispatch">How 4-Tier Targeting Saves Money and Time</h2>
+<p>Press <code>Ctrl+D</code> (or click <strong>DISPATCH &amp; TICKETING...</strong> on the right rail) to launch the CMMS console. Targets mirror the exact 4-tier OT hierarchy you learned in Chapter 3: <strong>Plant-Wide</strong>, <strong>Asset / Unit</strong>, <strong>Tracked OT Controller</strong>, or <strong>Physical Sensor</strong>. Selecting the narrowest accurate target ensures the right specialist arrives with the right parts.</p>
+<p>Before clicking submit, always inspect the preview card. Confirm crew specialty eligibility, estimated arrival window, total cost, and active stamina impact. Remember that dispatching a repair never magically isolates equipment: if the job requires Lock-Out / Tag-Out, it is your responsibility as control-room operator to finish isolation before the crew walks up to the asset.</p>
 
-<h2 id="response-tiers">Response Tiers &amp; Cancellation Economics</h2>
+<h2 id="response-tiers">Choosing Between Schedule, Normal, and Emergency</h2>
+<p>Smart budgeting across a multi-year plant career comes down to resisting the urge to click <code>Emergency</code> for every yellow icon:</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Tier</th><th>Lead Window</th><th>Cost &amp; Cancellation Rule</th><th>Stamina Impact</th></tr></thead>
+    <thead><tr><th>Tier</th><th>Arrival Window</th><th>Economics &amp; Cancellation Rules</th><th>Best Real-World Use</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">Schedule</td><td>3 to 10 days out</td><td>Lowest rate with sliding lead-time discounts. Free cancellation before mobilization.</td><td>Low (planned shift work).</td></tr>
-      <tr><td class="mono-cell">Normal</td><td>4 to 48 hours</td><td>Balanced speed and cost. <strong>10% mobilization fee</strong> if canceled during staging.</td><td>Moderate.</td></tr>
-      <tr><td class="mono-cell">Emergency</td><td>Immediate</td><td>Premium rate. Can <strong>preempt</strong> an active plant crew (incurs abort penalty).</td><td>High rapid drain.</td></tr>
+      <tr><td class="mono-cell">Schedule</td><td>3 to 10 days out</td><td>Lowest hourly rate with sliding lead-time discounts. Free cancellation anytime before mobilization begins.</td><td>Recurring 6-month inspections, non-urgent sensor calibration, planned bearing/oil swaps timed inside forecasted wind lulls.</td></tr>
+      <tr><td class="mono-cell">Normal</td><td>4 to 48 hours</td><td>Balanced cost and speed. Carries a <strong>10% mobilization fee</strong> if canceled once staging starts.</td><td>Single-turbine outages, failed cooling fans/pumps, persistent PLC faults that cannot reboot remotely.</td></tr>
+      <tr><td class="mono-cell">Emergency</td><td>Immediate</td><td>Premium rate. Can <strong>preempt</strong> an active plant crew working a lower-priority ticket (triggering an abort penalty). Burns stamina rapidly.</td><td>Fire/thermal damage, multi-feeder outages, severe security repairs, or peak-price revenue losses that clearly exceed the emergency premium.</td></tr>
     </tbody>
   </table>
 </div>
 
 <h2 id="loto-gate">Lock-Out / Tag-Out (LOTO) Isolation Gate</h2>
-<p>High-voltage and mechanical work orders require verified zero-energy isolation before crews enter the hazard zone. Arriving crews hold at the gate (<code>Waiting: LOTO Clearance</code>) if the required lock is missing. Conversely, removing LOTO while a crew is checked in causes severe injury, fire, equipment damage, and OSHA regulatory penalties.</p>
-<p>Practice the mandatory 4-step sequence on <code>TUR-004</code> below, including out-of-order attempts to see the exact SCADA interlock rejections:</p>
+<p>Electrical and heavy mechanical repairs expose technicians to rotating shafts, hydraulic accumulators, and lethal voltage. WindPark enforces strict LOTO interlocks between the control room and the field:</p>
+<ul>
+  <li><strong>Before Crew Arrival:</strong> If a crew arrives at an energized or unparked asset requiring LOTO, they refuse to enter and hold at the gate showing <code>Waiting: LOTO Clearance</code>. Your money and outage clock keep running while they wait.</li>
+  <li><strong>During Active Work:</strong> Never attempt to pull a LOTO lock or close a breaker while technicians are inside. Energizing live equipment with people on site risks catastrophic injury, arc-flash fire, destroyed hardware, and severe OSHA compliance fines.</li>
+  <li><strong>After Sign-Off:</strong> Wait until the ticket or <code>Operational Log</code> explicitly confirms <code>Zero personnel in LOTO zone</code> and sign-off completion before removing locks, re-closing electrical isolators, and restarting the asset.</li>
+</ul>
+<p>Walk through the four mandatory isolation steps on <code>TUR-004</code> below, and intentionally test out-of-order clicks (like locking while spinning or unlocking while <code>PW-02</code> is checked in) to see the exact interlock protections firsthand:</p>
 
 <div class="scada-widget" data-widget="loto-sequencer"></div>
 
-<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Safety Interlock: Demobilization Rule</div><p>Do <strong>not</strong> remove LOTO the instant a repair looks quiet. Confirm in the Work Order ticket or Operational Log that crew status reports <code>Zero personnel in LOTO zone</code> and the crew has signed off before unlocking and re-energizing.</p></div>
+<div class="guide-callout guide-callout--interlock"><div class="guide-callout-title">Safety Interlock: Never Guess Demobilization Status</div><p>Seeing quiet sensors does not mean technicians have climbed down from the tower. Always double-check <code>WorkOrderDetailWindow</code> or the <code>Operational Log</code> to verify crew exit and sign-off before releasing any LOTO lock.</p></div>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="CMMS Dispatch & Ticketing Console" data-lightbox-caption="Select 4-tier target, qualified crew, job template, and priority tier while verifying ETA and cost before dispatch."><img src="../assets/images/dialog-dispatch-cmms.webp" alt="WindPark CMMS Dispatch and Ticketing console showing target asset, job action, priority tier, and preview card." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Dispatch Console (<code>Ctrl+D</code>):</strong> Preview card shows exact total cost and lead window before committing.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-work-order-detail.webp" data-lightbox-title="Work Order Detail Ticket" data-lightbox-caption="Inspect live ticket status, linked prerequisite work orders, crew occupancy, and completion logs."><img src="../assets/images/dialog-work-order-detail.webp" alt="Work Order Detail ticket showing lifecycle status, assigned crew, linked jobs, and safety clearance state." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Work Order Ticket:</strong> Link related corrective or follow-up tickets directly to keep outage tracking clean.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="CMMS Dispatch & Ticketing Console" data-lightbox-caption="Select 4-tier target, qualified crew, job template, and priority tier while verifying ETA and cost before dispatch."><img src="../assets/images/dialog-dispatch-cmms.webp" alt="WindPark CMMS Dispatch and Ticketing console showing target asset, job action, priority tier, and preview card." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Dispatch Console (<code>Ctrl+D</code>):</strong> Review the live preview card for specialty fit, cost, and ETA before committing cash.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-work-order-detail.webp" data-lightbox-title="Work Order Detail Ticket" data-lightbox-caption="Inspect live ticket status, linked prerequisite work orders, crew occupancy, and completion logs."><img src="../assets/images/dialog-work-order-detail.webp" alt="Work Order Detail ticket showing lifecycle status, assigned crew, linked jobs, and safety clearance state." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Work Order Ticket:</strong> Track live crew occupancy, prerequisite links, and exact LOTO clearance state.</figcaption></figure>
 </div>
 
-<h2 id="stamina-logistics">Crew Stamina, Rest &amp; Heavy Logistics</h2>
+<h2 id="stamina-logistics">Crew Stamina, Rest &amp; Heavy Crane Logistics</h2>
 <ul>
-  <li><strong>Stamina Thresholds:</strong> Open <strong>Crew Status Report...</strong> on the right rail. Working crews below <strong>20% stamina</strong> elevates the risk of service mistakes and secondary equipment damage. Trigger a proactive <strong>24-hour Mandatory Crew Rest</strong> for faster recovery; crews automatically enter rest below <strong>10% stamina</strong>.</li>
-  <li><strong>Work-Order Linking:</strong> Multi-step repairs or dependent electrical checks can be linked inside <code>WorkOrderDetailWindow</code> so downstream crews track blocking tickets cleanly.</li>
-  <li><strong>Heavy Cranes &amp; Offshore Vessels:</strong> Gearbox, blade, and yaw-bearing replacements require heavy all-terrain cranes (or offshore jack-up vessels) governed by strict mobilization lead times and wind-speed lift limits. Monitor active bookings in <code>Operations &rarr; Logistics &amp; Heavy Cranes...</code>.</li>
+  <li><strong>Managing Fatigue &amp; Human Error:</strong> Open <strong>Crew Status Report...</strong> on the right rail regularly. Teams pushed below <strong>20% stamina</strong> carry elevated risk of installation errors and accidental component damage during repairs. Issue a proactive <strong>24-hour Mandatory Crew Rest</strong> during calm shifts to recover faster; if you push a crew below <strong>10% stamina</strong>, they enter automatic forced rest immediately regardless of active outages.</li>
+  <li><strong>Linking Related Work Orders:</strong> Complex repairs often involve multiple dependent jobs (for example, electrical inspection followed by mechanical swap). Link tickets cleanly inside <code>WorkOrderDetailWindow</code> so prerequisite holds stay transparent.</li>
+  <li><strong>Heavy Cranes &amp; Offshore Vessels:</strong> Minor generator bearing swaps can use an internal tower hoist, yet major gearbox, blade, and yaw-bearing replacements demand heavy all-terrain cranes (or offshore jack-up vessels) with long mobilization lead times. High wind suspends lift safety automatically even after the crane reaches your site. Monitor active arrivals and wind gates inside <code>Operations &rarr; Logistics &amp; Heavy Cranes...</code>.</li>
 </ul>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-status.webp" data-lightbox-title="Crew Status Report" data-lightbox-caption="Track live crew workload, stamina percentages, specialty qualifications, and proactive 24-hour rest."><img src="../assets/images/dialog-crew-status.webp" alt="Crew Resource Status Report showing live crew assignments, stamina bars, and mandatory rest triggers." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Crew Status:</strong> Keep key specialists above 20% stamina before major storm windows.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-detail.webp" data-lightbox-title="Crew Detail View" data-lightbox-caption="Inspect an individual team's active ticket, shift fatigue recovery rate, and availability."><img src="../assets/images/dialog-crew-detail.webp" alt="Crew Detail window displaying individual responder specialty, assignment history, and recovery status." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Crew Detail:</strong> Verify crew specialty match before emergency preemption.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-status.webp" data-lightbox-title="Crew Status Report" data-lightbox-caption="Track live crew workload, stamina percentages, specialty qualifications, and proactive 24-hour rest."><img src="../assets/images/dialog-crew-status.webp" alt="Crew Resource Status Report showing live crew assignments, stamina bars, and mandatory rest triggers." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Crew Status:</strong> Rotate fatigued specialists into proactive 24-hour rest ahead of forecasted storms.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-detail.webp" data-lightbox-title="Crew Detail View" data-lightbox-caption="Inspect an individual team's active ticket, shift fatigue recovery rate, and availability."><img src="../assets/images/dialog-crew-detail.webp" alt="Crew Detail window displaying individual responder specialty, assignment history, and recovery status." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Crew Detail:</strong> Check exact specialty credentials before pulling a team off routine work via Emergency preemption.</figcaption></figure>
 </div>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Tickets sitting at <code>Waiting: LOTO Clearance</code>:</strong> Check the <code>Work Orders</code> bottom tab promptly after dispatching so an unisolated turbine never wastes paid crew arrival time at the gate.</li>
+  <li><strong>Crews sliding under 25% stamina:</strong> Rest teams before they cross 20% so tired technicians do not create expensive secondary damage on high-voltage or drivetrain jobs.</li>
+  <li><strong>Wind forecasts blocking booked cranes:</strong> A storm rolling in during a crane window pauses lifts while mobilization costs remain active. Always align heavy component jobs with calmer forecast bands.</li>
+  <li><strong>Hidden abort penalties:</strong> Frequent <code>Emergency</code> preemptions cancel in-progress work, incur abort fees, and stack fatigue rapidly. Reserve them for genuine high-stakes faults.</li>
+</ul>
 
             </article>
             <div class="guide-pager" data-guide-pager></div>

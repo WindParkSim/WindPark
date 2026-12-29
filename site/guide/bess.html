@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Leveraging the BESS | WindPark Guide</title>
-  <meta name="description" content="How to operate WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, curtailment capture, SoH wear trade-offs, and H2 thermal safety.">
+  <meta name="description" content="New-operator guide to WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, arbitrage timing, SoH wear, and H2 off-gas safety.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/bess.html">
   <meta property="og:title" content="Leveraging the BESS | WindPark Guide">
-  <meta property="og:description" content="How to operate WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, curtailment capture, SoH wear trade-offs, and H2 thermal safety.">
+  <meta property="og:description" content="New-operator guide to WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, arbitrage timing, SoH wear, and H2 off-gas safety.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Leveraging the BESS | WindPark Guide">
-  <meta name="twitter:description" content="How to operate WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, curtailment capture, SoH wear trade-offs, and H2 thermal safety.">
+  <meta name="twitter:description" content="New-operator guide to WindPark's co-located Battery Energy Storage System (BES-001): all 5 PCS modes, arbitrage timing, SoH wear, and H2 off-gas safety.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 11 of 15</span></div>
         <h1>Leveraging the BESS</h1>
-        <p class="page-lead">A co-located Battery Energy Storage System (BES-001) converts variable wind into dispatchable energy, absorbing curtailed or negative-LMP power and delivering it back during peak demand or black-start recovery.</p>
+        <p class="page-lead">A co-located Battery Energy Storage System (BES-001) acts as your plant's flexible shock absorber. Used well, it captures curtailed wind, turns negative prices into evening profit, and keeps critical substation controls alive during blackouts.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part III: Core Plant Operations</span>
         </div>
@@ -164,36 +164,36 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="pcs-modes">The 5 PCS Operating Modes</h2>
-<p>Change BESS behavior from <code>BESS Controls...</code> on the right rail or directly from <code>Systems &rarr; BESS PCS Mode</code> in the top menu bar:</p>
+<h2 id="bess-role">Why Battery Storage Changes Everything</h2>
+<p>Without storage, wind energy has a strict "use it right now or lose it" constraint. When an overnight transmission bottleneck caps exports or spot prices turn negative, a wind-only plant has no choice except to spill clean energy by feathering blades. Co-located <code>BES-001</code> solves that problem by pairing modular lithium-iron-phosphate (LFP) battery racks with HVAC/liquid cooling, fire suppression, a Battery Management System (<code>BMS</code>), and a bidirectional Power Conversion System (<code>PCS</code>).</p>
+<p>Remember how <code>BES-001</code> connects to the rest of your plant: electrically, its output joins your station inside the Switchyard (meaning isolation and LOTO locks live in <code>Switchyard &amp; Aux Power</code>); economically, its flow adds to or subtracts from your <code>Live Power Balance</code>; and operationally, aggressive cycling pushes heat into the racks and accelerates battery wear.</p>
+
+<h2 id="pcs-modes">Operating Playbook for All 5 PCS Modes</h2>
+<p>Switch PCS modes inside <code>BESS Controls...</code> on the right rail or straight from <code>Systems &rarr; BESS PCS Mode</code> in the top menu bar:</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Mode Label</th><th>Internal Mode ID</th><th>Behavior &amp; Best Use</th></tr></thead>
+    <thead><tr><th>Mode Label</th><th>Internal ID</th><th>How It Works &amp; When Operators Override Into It</th></tr></thead>
     <tbody>
-      <tr><td><strong>Auto</strong></td><td class="mono-cell">AUTO_PLANT_BALANCE</td><td>Automatic Energy Management System (EMS) balancing across plant surplus/deficit and grid demand. Default routine posture.</td></tr>
-      <tr><td><strong>Standby Idle</strong></td><td class="mono-cell">IDLE</td><td>0 MW charge/discharge while keeping BMS/HVAC active. Used during inspections, low-spread periods, or emergency shutdowns (<code>EMERG-102</code>).</td></tr>
-      <tr><td><strong>Manual Charge</strong></td><td class="mono-cell">CHARGE_ARBITRAGE</td><td>Actively draws surplus wind or grid power to raise State of Charge (SoC). Best during negative LMP dips or AGC curtailment caps.</td></tr>
-      <tr><td><strong>Manual Discharge</strong></td><td class="mono-cell">DISCHARGE_FIRM</td><td>Actively exports stored energy to meet evening demand peaks or high spot price spikes.</td></tr>
-      <tr><td><strong>Islanded Black-Start</strong></td><td class="mono-cell">ISLANDED_BLACK_START</td><td>Grid-forming mode energizing the plant's 480 V Station Auxiliary Bus without external 138 kV utility power during blackouts.</td></tr>
+      <tr><td><strong>Auto</strong></td><td class="mono-cell">AUTO_PLANT_BALANCE</td><td>Automated Energy Management System (EMS) balancing across live surplus, deficit, and grid demand. Keep this active during routine calm shifts.</td></tr>
+      <tr><td><strong>Standby Idle</strong></td><td class="mono-cell">IDLE</td><td>Holds 0 MW charge/discharge while keeping BMS monitoring and HVAC cooling active. Use during flat price spreads, thermal cool-downs, planned inspections, or automatically during <code>EMERG-102</code>.</td></tr>
+      <tr><td><strong>Manual Charge</strong></td><td class="mono-cell">CHARGE_ARBITRAGE</td><td>Actively pulls surplus wind or low-cost grid power into the racks to raise State of Charge (SoC). Override into this mode ahead of expected peaks or during negative-LMP and AGC curtailment windows.</td></tr>
+      <tr><td><strong>Manual Discharge</strong></td><td class="mono-cell">DISCHARGE_FIRM</td><td>Actively exports stored DC-to-AC energy to cover demand deficits or capture high evening LMP spikes. Also useful to deliberately free up headroom before a forecasted overnight wind surge.</td></tr>
+      <tr><td><strong>Islanded Black-Start</strong></td><td class="mono-cell">ISLANDED_BLACK_START</td><td>Grid-forming mode energizing the <strong>480 V Station Auxiliary Bus</strong> independently when the 138 kV utility grid goes black, keeping relays, SCADA comms, and breaker control power alive without diesel burn.</td></tr>
     </tbody>
   </table>
 </div>
 
-<h2 id="arbitrage-cycle">Time-Shifting Cycle &amp; Wear Trade-Off</h2>
+<h2 id="arbitrage-cycle">Time-Shifting Arbitrage vs. Battery Wear (SoH)</h2>
 <div class="guide-svg-frame">
   <svg viewBox="0 0 860 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="24-hour BESS charge during negative overnight LMP and discharge during evening peak">
     <rect width="860" height="190" fill="#0e1114"/>
-    <!-- Zero line -->
     <line x1="60" y1="115" x2="820" y2="115" stroke="#414b56" stroke-dasharray="4 3" stroke-width="1"/>
     <text x="52" y="119" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">$0</text>
-    <!-- Charge zone -->
     <rect x="90" y="115" width="190" height="38" fill="rgba(88,164,214,0.22)" stroke="#58a4d6" stroke-width="1"/>
     <text x="185" y="138" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10.5" font-weight="700">CHARGE (00:00-05:00)</text>
-    <!-- Discharge zone -->
     <rect x="540" y="34" width="190" height="81" fill="rgba(78,173,115,0.22)" stroke="#4ead73" stroke-width="1"/>
     <text x="635" y="64" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10.5" font-weight="700">DISCHARGE (16:00-21:00)</text>
     <text x="635" y="81" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">High evening LMP peak</text>
-    <!-- LMP curve -->
     <polyline points="60,122 120,138 180,146 240,130 300,104 380,86 460,78 540,56 620,40 700,48 760,82 820,106" fill="none" stroke="#e09a2b" stroke-width="2.5"/>
     <text x="60" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">00:00</text>
     <text x="250" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">06:00</text>
@@ -202,24 +202,32 @@
     <text x="805" y="172" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">24:00</text>
     <text x="70" y="24" fill="#edf2f7" font-family="Consolas, monospace" font-size="11" font-weight="700">ARBITRAGE PATTERN: STORE SURPLUS / SELL PEAK</text>
   </svg>
-  <div class="guide-svg-caption"><strong>Daily BESS Arbitrage:</strong> Reserve battery headroom before overnight wind surges so energy that would otherwise be curtailed or sold negative can shift to evening peak demand.</div>
+  <div class="guide-svg-caption"><strong>Daily BESS Arbitrage:</strong> Enter overnight wind surpluses with open storage headroom so curtailed or negative-LMP energy shifts into high-value evening peaks.</div>
 </div>
-<p>Deep cycling, high charge/discharge rates, and elevated rack temperatures accelerate battery degradation (State of Health, SoH). Running aggressive charge/discharge loops for tiny price spreads adds wear with poor return; reserve heavy cycling for large price spreads, curtailment capture, or grid stability.</p>
+<p>Treat your battery like a smartphone battery scaled up to a warehouse: every deep cycle from 100% down to near 0%, every high charge/discharge rate, and every hour spent hot gradually reduces long-term <strong>State of Health (SoH)</strong>. Do not thrash <code>BES-001</code> back and forth to chase tiny $2/MWh spreads. Reserve deep cycles for meaningful price spreads, AGC curtailment capture, negative-price avoidance, or blackout protection.</p>
 
-<h2 id="thermal-safety">Thermal Loops, H2 Off-Gas &amp; Fire Lockouts</h2>
-<p>Inside <code>BessControlsWindow</code>, three tabs separate dispatch from hardware safety:</p>
+<h2 id="thermal-safety">Thermal Loops, Controllers &amp; H2 Off-Gas Safety</h2>
+<p>Inside <code>BessControlsWindow</code>, three focused tabs separate market dispatch from equipment survival:</p>
 <ul>
-  <li><strong>Charge Control:</strong> Switch PCS operating modes and inspect live SoC, power flow (MW), and rack status.</li>
-  <li><strong>Thermal:</strong> Supervise HVAC/liquid cooling loops and rack temperatures. Elevated ambient heat reduces usable margin unless cooling ramps cleanly.</li>
-  <li><strong>Controllers:</strong> Displays <code>BES-001-PLC-BMS</code>, <code>BES-1XX-IO-CELL</code>, <code>BES-001-PLC-PCS</code>, and <code>BES-001-RTU-SAFE</code> with direct filtered navigation to Tier-4 sensors.</li>
+  <li><strong>Charge Control:</strong> Select PCS mode and watch live SoC, MW flow, and rack availability.</li>
+  <li><strong>Thermal:</strong> Supervise HVAC and liquid cooling loops alongside rack temperatures. During blistering summer afternoons, pushing heavy discharge on top of high ambient heat can push racks into thermal warnings unless cooling keeps pace.</li>
+  <li><strong>Controllers:</strong> Lists the four Tier-3 OT devices supervising the yard (<code>BES-001-PLC-BMS</code>, <code>BES-1XX-IO-CELL</code>, <code>BES-001-PLC-PCS</code>, and <code>BES-001-RTU-SAFE</code>) with direct filtered jump buttons straight into their Tier-4 sensors.</li>
 </ul>
 
-<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Thermal Runaway &amp; H2 Off-Gas Interlock</div><p>If electrolyte hydrogen off-gas (<code>BES-001-OFFGAS-H2</code>) exceeds its alarm threshold, automated rack isolation and HVAC exhaust purge initiate immediately. Fire-damaged or fault-locked BESS containers cannot be cleared back to normal service until firefighting, inspection, and safety reset work orders complete.</p></div>
+<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Thermal Runaway &amp; H2 Off-Gas Interlock</div><p>If electrolyte hydrogen off-gas (<code>BES-001-OFFGAS-H2</code>) exceeds its alarm threshold, automated rack isolation and HVAC exhaust purge start immediately. Never attempt to force a fire-damaged or fault-locked BESS back online; dispatch Fire immediately for active fires, then complete inspection and restoration work orders before clearing lockouts.</p></div>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-controls.webp" data-lightbox-title="BESS Controls Window" data-lightbox-caption="Manage PCS modes (Auto, Idle, Charge, Discharge, Islanded Black-Start), thermal cooling loops, and BMS controllers."><img src="../assets/images/dialog-bess-controls.webp" alt="WindPark BESS Controls window showing Charge Control PCS modes, Thermal tab, and Controllers tab." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>BESS Controls:</strong> Verify <code>Thermal</code> loops alongside <code>Charge Control</code> during summer heat waves.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Coordinates BESS breaker isolation, 138 kV POI switching, and auxiliary black-start buses."><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console displaying breakers, ATS-001, UPS-001, and backup diesel controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>BESS Tie-In:</strong> Electrical isolation and LOTO locks for <code>BES-001</code> are executed inside Switchyard &amp; Aux Power.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-controls.webp" data-lightbox-title="BESS Controls Window" data-lightbox-caption="Manage PCS modes (Auto, Idle, Charge, Discharge, Islanded Black-Start), thermal cooling loops, and BMS controllers."><img src="../assets/images/dialog-bess-controls.webp" alt="WindPark BESS Controls window showing Charge Control PCS modes, Thermal tab, and Controllers tab." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>BESS Controls:</strong> Monitor <code>Thermal</code> loops closely whenever ambient heat spikes or heavy cycling runs back-to-back.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Coordinates BESS breaker isolation, 138 kV POI switching, and auxiliary black-start buses."><img src="../assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power console displaying breakers, ATS-001, UPS-001, and backup diesel controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Cross-Console Tie-In:</strong> Perform electrical breaker isolation and LOTO locks for <code>BES-001</code> inside Switchyard &amp; Aux Power.</figcaption></figure>
 </div>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>SoC hitting 100% before negative prices begin:</strong> A full battery leaves nowhere for cheap or curtailed overnight wind to go. Watch the 24-hour forecast and discharge during earlier positive hours to preserve headroom.</li>
+  <li><strong>SoC dropping below 20% during storm risks:</strong> Leaving a small reserve keeps <code>ISLANDED_BLACK_START</code> viable if a lightning storm or regional fault knocks out the 138 kV utility line.</li>
+  <li><strong>Rising rack temperatures in <code>Thermal</code>:</strong> If cooling loops cannot drop temperatures under sustained charge/discharge, move PCS to <code>IDLE</code> temporarily and inspect cooling faults before H2 off-gas trips occur.</li>
+  <li><strong>Forgotten manual mode overrides:</strong> After overriding into <code>Manual Charge</code> or <code>Manual Discharge</code> for a specific market window, switch back to <code>AUTO_PLANT_BALANCE</code> once the window passes so the battery does not sit empty or pegged at 100%.</li>
+</ul>
 
             </article>
             <div class="guide-pager" data-guide-pager></div>

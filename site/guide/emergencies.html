@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Police, Fire, EMS &amp; SAR | WindPark Guide</title>
-  <meta name="description" content="How to dispatch 911 and USCG emergency responders in WindPark: agency qualification matrix, specific-location rule, life-safety overrides, and false-dispatch fines.">
+  <meta name="description" content="New-operator guide to 911 and USCG emergency dispatch in WindPark: agency qualifications, exact-location targeting, life safety, and false-dispatch fines.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/emergencies.html">
   <meta property="og:title" content="Police, Fire, EMS &amp; SAR | WindPark Guide">
-  <meta property="og:description" content="How to dispatch 911 and USCG emergency responders in WindPark: agency qualification matrix, specific-location rule, life-safety overrides, and false-dispatch fines.">
+  <meta property="og:description" content="New-operator guide to 911 and USCG emergency dispatch in WindPark: agency qualifications, exact-location targeting, life safety, and false-dispatch fines.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Police, Fire, EMS &amp; SAR | WindPark Guide">
-  <meta name="twitter:description" content="How to dispatch 911 and USCG emergency responders in WindPark: agency qualification matrix, specific-location rule, life-safety overrides, and false-dispatch fines.">
+  <meta name="twitter:description" content="New-operator guide to 911 and USCG emergency dispatch in WindPark: agency qualifications, exact-location targeting, life safety, and false-dispatch fines.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 14 of 15</span></div>
         <h1>Handling Emergencies: Police, Fire, EMS, and SAR</h1>
-        <p class="page-lead">Emergency services carry zero dispatch fee for genuine incidents, including fires, high-angle rescues, medical injuries, perimeter threats, and maritime hazards. Repeated false alarms trigger municipal fines.</p>
+        <p class="page-lead">When a fire breaks out in a nacelle, a technician is injured 100 meters up a tower, or an intruder breaches a substation fence, routine maintenance stops immediately. Learn how to summon the right public responders quickly, protect lives, and avoid repeated false alarms.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part IV: Emergency Response</span>
         </div>
@@ -164,33 +164,42 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="dispatch-911">Dispatching 911 &amp; USCG Marine Support</h2>
-<p>Click <strong>EMERGENCY SERVICES (911)</strong> on the right rail (or <code>Operations &rarr; Emergency Services (911)...</code>) to dispatch public responders. Always target the <strong>exact asset or physical location</strong> of the incident (for example, <code>TUR-004</code>, <code>BES-001</code>, <code>SUB-001</code>, or <code>FNC-001</code>) rather than a generic plant-wide dispatch so responders stage directly at the affected zone.</p>
+<h2 id="dispatch-911">The Golden Rule: Exact Asset Targeting</h2>
+<p>Click <strong>EMERGENCY SERVICES (911)</strong> on the right rail (or <code>Operations &rarr; Emergency Services (911)...</code>) whenever a real hazard threatens people, structures, or site security. Always select the <strong>specific asset or physical location</strong> of the incident (for example, <code>TUR-004</code>, <code>BES-001</code>, <code>SUB-001</code>, or <code>FNC-001</code>) rather than a broad plant-wide call. On sprawling rural acreage or offshore lease areas, accurate location targeting routes fire engines, ambulances, patrol units, or rescue boats straight to the exact pad or gate where seconds count.</p>
 
-<h2 id="agency-matrix">Agency Qualification Matrix</h2>
+<h2 id="agency-matrix">Agency Qualification Matrix &amp; Operator Pairing</h2>
+<p>External responders do not run your control room for you: while they race to the site, pair every 911/USCG dispatch with smart immediate control-room actions inside WindPark:</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Agency</th><th>Qualifying Incidents</th><th>Key Operational Notes</th></tr></thead>
+    <thead><tr><th>Agency</th><th>Qualifying Incidents</th><th>Recommended Control-Room Action While En Route</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">FIRE</td><td>Nacelle fire, BESS thermal/electrical fire, substation fire, or active wildland brush fire threatening the site.</td><td>Coordinate breaker isolation and downwind defensible space; verify safe approach before clearing fire lockouts.</td></tr>
-      <tr><td class="mono-cell">EMS</td><td>Injured technicians, medical emergencies, smoke inhalation, electrical contact, or severe fire/rescue support.</td><td>Often paired with Fire or SAR when personnel are inside a tower or affected by hazardous smoke.</td></tr>
-      <tr><td class="mono-cell">SAR / USCG</td><td>High-angle rope extraction inside/atop turbines, remote rescue, or offshore maritime hazards (USCG).</td><td>Standard plant repair crews cannot substitute for specialized high-angle or marine rescue teams.</td></tr>
-      <tr><td class="mono-cell">POLICE</td><td>Perimeter fence breach, trespassing, unauthorized vehicle, armed intruder, theft, or scene control at active fire/rescue.</td><td>During armed intruder events, obey immediate shelter-in-place life-safety directives and keep non-essential staff locked down.</td></tr>
+      <tr><td class="mono-cell">FIRE</td><td>Nacelle fire, BESS thermal/electrical fire, substation transformer fire, or active wildland brush fire near the perimeter.</td><td>Park threatened sectors, isolate electrical paths feeding burning assets, switch control/O&amp;M HVAC to smoke recirculation during wildfire smoke, and halt non-essential site travel.</td></tr>
+      <tr><td class="mono-cell">EMS</td><td>Injured technicians, medical emergencies, smoke inhalation, electrical contact, or support during active fire/rescue.</td><td>Pair with Fire or SAR whenever an injured worker sits inside a nacelle, tower base, or hazardous electrical bay. Keep access gates clear.</td></tr>
+      <tr><td class="mono-cell">SAR / USCG</td><td>High-angle rope extraction inside or atop turbines, remote terrain rescue, or offshore maritime hazards (USCG).</td><td>Confirm the target turbine is parked (0 RPM) and locked out under LOTO so rescue climbers can ascend safely without moving rotor risk.</td></tr>
+      <tr><td class="mono-cell">POLICE</td><td>Perimeter fence breach, trespassing, unauthorized vehicle, copper theft, armed intruder, or scene control during major fires.</td><td>Verify <code>FNC-*</code> and <code>GAT-*</code> PIDS/PACS contacts. During armed intruder incidents, obey immediate shelter-in-place life-safety directives and lock down access doors.</td></tr>
     </tbody>
   </table>
 </div>
 
-<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Life-Safety Priority &amp; False-Dispatch Rules</div><p><strong>Genuine Emergencies Are Free:</strong> Do not hesitate to call Police, Fire, EMS, SAR, or USCG during real active hazards. Standing down an en-route unit is also free.</p><p><strong>Rolling 30-Day False-Dispatch Rule:</strong> Repeated needless dispatches with no qualifying emergency within a rolling 30-day window result in escalating municipal authority fines logged in your Financial Ledger.</p></div>
+<div class="guide-callout guide-callout--danger"><div class="guide-callout-title">Life-Safety First &amp; False-Dispatch Fine Policy</div><p><strong>Genuine Emergencies Cost $0:</strong> Never hesitate to call Police, Fire, EMS, SAR, or USCG during real active hazards. Standing down an en-route emergency unit when conditions resolve is also free.</p><p><strong>Rolling 30-Day Municipal Fines:</strong> Repeated needless dispatches with no qualifying emergency within a rolling 30-day window trigger escalating municipal authority fines recorded in your Financial Ledger. Confirm the alarm type before hitting dispatch (for example, do not send Police for a mechanical sensor fault).</p></div>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-wildfire.webp" data-lightbox-title="Fire & Wildland Response" data-lightbox-caption="External fire units coordinate with plant operators to protect towers, substations, and perimeter lines."><img src="../assets/images/photo-incident-wildfire.webp" alt="Wildland fire engines responding to a brush fire near a California wind power plant ridge." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Fire Response:</strong> Park threatened sectors and set control-room HVAC to smoke recirculation.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-police.webp" data-lightbox-title="Police & Perimeter Security" data-lightbox-caption="Dispatched for PIDS fence breaches, trespassing, copper theft, or armed intruder incidents."><img src="../assets/images/photo-incident-police.webp" alt="Law enforcement patrol response at a wind power plant substation perimeter gate." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Police Response:</strong> Cross-check <code>FNC-*</code> and <code>GAT-*</code> PIDS/PACS panels before dispatching.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-wildfire.webp" data-lightbox-title="Fire & Wildland Response" data-lightbox-caption="External fire units coordinate with plant operators to protect towers, substations, and perimeter lines."><img src="../assets/images/photo-incident-wildfire.webp" alt="Wildland fire engines responding to a brush fire near a California wind power plant ridge." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Fire Response:</strong> Combine Fire dispatch with sector parking, feeder isolation, and smoke recirculation.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-police.webp" data-lightbox-title="Police & Perimeter Security" data-lightbox-caption="Dispatched for PIDS fence breaches, trespassing, copper theft, or armed intruder incidents."><img src="../assets/images/photo-incident-police.webp" alt="Law enforcement patrol response at a wind power plant substation perimeter gate." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Police Response:</strong> Corroborate <code>FNC-*</code> and <code>GAT-*</code> PIDS/PACS panels before calling.</figcaption></figure>
 </div>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-high-angle-rescue.webp" data-lightbox-title="High-Angle SAR Extraction" data-lightbox-caption="Specialized rescue units handle injured personnel inside towers or nacelles (USCG supports offshore arrays)."><img src="../assets/images/photo-incident-high-angle-rescue.webp" alt="High-angle search and rescue technicians conducting rope extraction on a wind turbine." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>SAR / USCG:</strong> Ensure turbine rotor is parked and locked out before rescue ascent begins.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="Location-Specific Dispatch" data-lightbox-caption="Always verify the exact target asset ID (TUR-*, BES-*, SUB-*, FNC-*) before dispatching responders."><img src="../assets/images/dialog-dispatch-cmms.webp" alt="WindPark Dispatch console where operators verify target location and responder assignment." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Exact Targeting:</strong> Specific asset IDs prevent misdirected staging during multi-alarm events.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-high-angle-rescue.webp" data-lightbox-title="High-Angle SAR Extraction" data-lightbox-caption="Specialized rescue units handle injured personnel inside towers or nacelles (USCG supports offshore arrays)."><img src="../assets/images/photo-incident-high-angle-rescue.webp" alt="High-angle search and rescue technicians conducting rope extraction on a wind turbine." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>SAR / USCG:</strong> Ensure the rotor is stopped and LOTO-locked before rescue crews ascend.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-dispatch-cmms.webp" data-lightbox-title="Location-Specific Dispatch" data-lightbox-caption="Always verify the exact target asset ID (TUR-*, BES-*, SUB-*, FNC-*) before dispatching responders."><img src="../assets/images/dialog-dispatch-cmms.webp" alt="WindPark Dispatch console where operators verify target location and responder assignment." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Exact Targeting:</strong> Specific asset IDs prevent misdirected staging across large rural or offshore sites.</figcaption></figure>
 </div>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Active crew locations during hazards:</strong> If a wildfire, lightning storm, or intruder strikes while technicians are on site, check <code>Crew Status Report...</code> immediately to know which pads hold people.</li>
+  <li><strong>Corroborate security alarms calmly:</strong> Check whether a perimeter contact matches a scheduled crew arrival in the <code>Operational Log</code> or an authorized gate access before calling Police, preventing needless false dispatches.</li>
+  <li><strong>Fire-damaged lockouts remain latched:</strong> After Fire clears an active nacelle or BESS fire, damaged equipment stays locked out until specialized inspection and restoration work orders complete.</li>
+  <li><strong>Offshore response lead times:</strong> On Virginia Atlantic Array maps, maritime USCG and vessel extraction take longer than land dispatch, making early preventive intervention even more valuable.</li>
+</ul>
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Queued Screenshot Capture</div><p>A dedicated capture of the <code>Emergency Services (911)</code> agency selector mode is tracked in our future app-capture queue.</p></div>
 

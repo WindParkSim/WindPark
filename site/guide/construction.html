@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Construction | WindPark Guide</title>
-  <meta name="description" content="Capital expansion in WindPark: greenfield turbine buildout, repowering after salvage, BESS expansion, substation tiers, buildable aux assets, and retrofits.">
+  <meta name="description" content="New-operator guide to expanding WindPark: greenfield pads, repowering, BESS expansion, substation tiers, aux builds, retrofits, and haul gates.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/guide/construction.html">
   <meta property="og:title" content="Construction | WindPark Guide">
-  <meta property="og:description" content="Capital expansion in WindPark: greenfield turbine buildout, repowering after salvage, BESS expansion, substation tiers, buildable aux assets, and retrofits.">
+  <meta property="og:description" content="New-operator guide to expanding WindPark: greenfield pads, repowering, BESS expansion, substation tiers, aux builds, retrofits, and haul gates.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Construction | WindPark Guide">
-  <meta name="twitter:description" content="Capital expansion in WindPark: greenfield turbine buildout, repowering after salvage, BESS expansion, substation tiers, buildable aux assets, and retrofits.">
+  <meta name="twitter:description" content="New-operator guide to expanding WindPark: greenfield pads, repowering, BESS expansion, substation tiers, aux builds, retrofits, and haul gates.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -146,7 +146,7 @@
         </nav>
         <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Operations Handbook &bull; Chapter 13 of 15</span></div>
         <h1>Construction</h1>
-        <p class="page-lead">Reinvest station cash into greenfield capacity, turbine repowering, modular battery storage, auxiliary resilience, and precision sensor retrofits through the Construction console.</p>
+        <p class="page-lead">Once your plant runs reliably and generates steady reserves, Construction lets you expand capacity, modernize aging turbines, harden blackout resilience, and equip the fleet for harsher climates. Good expansion timing protects cash reserves and avoids strangling active production.</p>
         <div class="guide-meta-row">
           <span class="guide-part-pill">Part III: Core Plant Operations</span>
         </div>
@@ -164,35 +164,51 @@
             <nav class="guide-onpage" data-guide-onpage aria-label="On this page"></nav>
             <article class="guide-article">
 
-<h2 id="project-types">Capital Project Categories</h2>
-<p>Open <code>Plant &rarr; Construction &amp; Expansion...</code> (or click <strong>Construction...</strong> on the right rail) to browse eligible upgrades in <code>FarmExpansionWindow</code> and <code>ProjectCatalogBrowserWindow</code>:</p>
+<h2 id="project-types">Six Ways to Grow &amp; Harden Your Plant</h2>
+<p>Open <code>Plant &rarr; Construction &amp; Expansion...</code> (or click <strong>Construction...</strong> on the right rail) to browse eligible projects inside <code>FarmExpansionWindow</code> and <code>ProjectCatalogBrowserWindow</code>. Every category solves a distinct operational bottleneck:</p>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Category</th><th>What It Changes</th><th>Strategic Impact</th></tr></thead>
+    <thead><tr><th>Category</th><th>What It Builds / Upgrades</th><th>Why &amp; When to Build It</th></tr></thead>
     <tbody>
-      <tr><td><strong>Greenfield Turbines</strong></td><td>Commissions new turbines on empty pre-mapped pads along collector feeders.</td><td>Raises total nameplate MW; requires matching POI headroom to export.</td></tr>
-      <tr><td><strong>Turbine Repowering</strong></td><td>Replaces an existing turbine with a newer OEM model on the same pad.</td><td>Charges net CapEx after salvage value credit; refreshes aging drivetrain wear.</td></tr>
-      <tr><td><strong>Modular BESS Expansion</strong></td><td>Adds battery storage capacity/power to <code>BES-001</code>.</td><td>Expands curtailment capture and evening peak arbitrage revenue.</td></tr>
-      <tr><td><strong>Substation Tier Upgrades</strong></td><td>Expands <code>SUB-001</code> export capacity and site infrastructure.</td><td>Raises POI MW export ceiling and increases maximum on-site crew limit.</td></tr>
-      <tr><td><strong>Auxiliary Power Builds</strong></td><td>Greenfield construction of <code>UPS-001</code>, <code>ATS-001</code>, and <code>GEN-001</code>.</td><td>Establishes sensor-verified breaker control power and blackout ride-through.</td></tr>
-      <tr><td><strong>Turbine Retrofits</strong></td><td>Installs specialized hardware packs such as <strong>Spinner LiDAR</strong> (inflow preview), <strong>Heated Ultrasonic Anemometers</strong> (icing sensor resilience), and blade heaters.</td><td>Improves aerodynamic preview, cold-weather data quality, and hazard survival.</td></tr>
+      <tr><td><strong>Greenfield Turbines</strong></td><td>Commissions brand-new turbines onto empty pre-mapped pads along collector feeders.</td><td>Increases total nameplate MW. Always check <code>SUB-001</code> POI export headroom first, or new turbines will simply curtail during strong wind.</td></tr>
+      <tr><td><strong>Turbine Repowering</strong></td><td>Replaces an aging turbine in place on its existing pad with a modern OEM model.</td><td>Applies salvage credit toward net CapEx, resets worn component health, and boosts MW yield without needing new land or feeder trenches.</td></tr>
+      <tr><td><strong>Modular BESS Expansion</strong></td><td>Adds extra battery storage capacity and PCS power to <code>BES-001</code>.</td><td>Essential on maps experiencing frequent AGC curtailment caps or deep overnight negative-LMP dips.</td></tr>
+      <tr><td><strong>Substation Tier Upgrades</strong></td><td>Expands <code>SUB-001</code> transformer/interconnection tier and site support infrastructure.</td><td>Raises your POI megawatt export ceiling <em>and</em> increases your maximum on-site crew limit, unlocking faster parallel maintenance on larger fleets.</td></tr>
+      <tr><td><strong>Auxiliary Power Builds</strong></td><td>Greenfield construction of <code>UPS-001</code>, <code>ATS-001</code>, and <code>GEN-001</code>.</td><td>Establishes sensor-verified breaker control power and autonomous blackout ride-through so storms never strand you unable to switch breakers.</td></tr>
+      <tr><td><strong>Turbine Retrofits</strong></td><td>Installs precision hardware packs such as <strong>Spinner LiDAR</strong> (inflow preview), <strong>Heated Ultrasonic Anemometers</strong> (icing sensor resilience), and blade heaters.</td><td>Sharpen wind measurement accuracy, prevent iced-anemometer blind spots, and harden turbines against extreme weather.</td></tr>
     </tbody>
   </table>
 </div>
 
-<h2 id="haul-gates">Haul-Corridor Gates &amp; Heavy Logistics</h2>
-<p>Major turbine builds and repowering projects run as multi-stage capital tickets inside the <code>Work Orders</code> tab. Before heavy haul trucks and cranes move into a pad corridor, affected neighboring turbines along the haul corridor must be parked and safe (check the work ticket status line to identify which haul-corridor units are still not parked).</p>
-<p>Monitor crane deliveries, major spare parts, and offshore jack-up vessel mobilization inside <code>Operations &rarr; Logistics &amp; Heavy Cranes...</code>.</p>
+<h2 id="planning-interactions">Planning Order &amp; System Interactions</h2>
+<p>New operators often spend every spare dollar on new turbines only to discover their plant runs worse afterward. Follow this disciplined expansion order instead:</p>
+<ol>
+  <li><strong>Build Auxiliary Resilience Early:</strong> If a region lacks complete <code>UPS-001</code>, <code>ATS-001</code>, or <code>GEN-001</code> assets, prioritize completing them so breaker control power stays reliable during your first big blackout.</li>
+  <li><strong>Check Substation POI &amp; Crew Limits Before Adding Towers:</strong> Expanding a turbine fleet past substation export headroom wastes capital on curtailed MW, and outgrowing your on-site crew cap creates repair backlogs.</li>
+  <li><strong>Keep a Working Cash Buffer:</strong> Remember the amber <strong>$250,000</strong> cash warning threshold from Chapter 10. Never drain your balance to zero on CapEx; an unlucky gearbox fault or storm outage right after commissioning demands cash on hand.</li>
+</ol>
+
+<h2 id="haul-gates">Haul-Corridor Parking Gates &amp; Crane Windows</h2>
+<p>Major construction and repowering projects run as multi-stage capital tickets inside the <code>Work Orders</code> tab. Because blades stretch 50 to 80+ meters and multi-hundred-ton cranes must drive safely past operating towers, construction enforces strict <strong>haul-corridor parking gates</strong>: neighboring turbines bordering the heavy-haul path must be parked before cranes mobilize into the pad.</p>
+<p>Watch each project ticket's status line closely. It tells you when haul-corridor units are still spinning (<code>Haul-corridor units not parked: ...</code>) so you can issue Spin-Down / Park commands on those exact units and let the stage advance cleanly. Track crane deliveries, major spare components, and offshore jack-up vessel lead times in <code>Operations &rarr; Logistics &amp; Heavy Cranes...</code>.</p>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-expansion-buildout.webp" data-lightbox-title="Construction & Expansion Console" data-lightbox-caption="Commission new turbine pads, expand BESS storage, upgrade substations, and build auxiliary power infrastructure."><img src="../assets/images/dialog-expansion-buildout.webp" alt="WindPark Farm Expansion and Construction window showing pads, buildable assets, and project controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Construction Console:</strong> Check POI headroom and cash reserves before stacking concurrent multi-phase builds.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-project-catalog.webp" data-lightbox-title="Project Catalog Browser" data-lightbox-caption="Browse all buildable upgrades, turbine retrofits, substation tiers, and operational prerequisites."><img src="../assets/images/dialog-project-catalog.webp" alt="WindPark Project Catalog Browser displaying available infrastructure upgrades, retrofits, and prerequisites." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Project Catalog:</strong> Compare CapEx costs and asset requirements across every category.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-expansion-buildout.webp" data-lightbox-title="Construction & Expansion Console" data-lightbox-caption="Commission new turbine pads, expand BESS storage, upgrade substations, and build auxiliary power infrastructure."><img src="../assets/images/dialog-expansion-buildout.webp" alt="WindPark Farm Expansion and Construction window showing pads, buildable assets, and project controls." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Construction Console:</strong> Verify POI headroom and reserve cash before stacking concurrent multi-phase builds.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-project-catalog.webp" data-lightbox-title="Project Catalog Browser" data-lightbox-caption="Browse all buildable upgrades, turbine retrofits, substation tiers, and operational prerequisites."><img src="../assets/images/dialog-project-catalog.webp" alt="WindPark Project Catalog Browser displaying available infrastructure upgrades, retrofits, and prerequisites." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Project Catalog:</strong> Compare CapEx costs, prerequisites, and retrofit benefits across your fleet.</figcaption></figure>
 </div>
 
 <div class="guide-figure-grid">
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-turbine-repowering.webp" data-lightbox-title="Turbine Repowering Workflow" data-lightbox-caption="Replace aging turbines in place on existing pads with net CapEx automatically credited for salvage value."><img src="../assets/images/dialog-turbine-repowering.webp" alt="WindPark turbine repowering view showing replacement OEM turbine models and net CapEx after salvage." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Repowering:</strong> Upgrades MW class and resets component wear without needing a new pad.</figcaption></figure>
-  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-logistics-status.webp" data-lightbox-title="Logistics & Heavy Cranes Status" data-lightbox-caption="Track heavy crane mobilization, major spare deliveries, and offshore vessel schedules."><img src="../assets/images/dialog-logistics-status.webp" alt="WindPark Logistics and Heavy Cranes status window displaying active deliveries, cranes, and lead times." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Logistics Status:</strong> High winds suspend crane lift windows even after equipment arrives on site.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-turbine-repowering.webp" data-lightbox-title="Turbine Repowering Workflow" data-lightbox-caption="Replace aging turbines in place on existing pads with net CapEx automatically credited for salvage value."><img src="../assets/images/dialog-turbine-repowering.webp" alt="WindPark turbine repowering view showing replacement OEM turbine models and net CapEx after salvage." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Repowering:</strong> Salvage credit reduces net cost while resetting drivetrain fatigue on high-value pads.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-logistics-status.webp" data-lightbox-title="Logistics & Heavy Cranes Status" data-lightbox-caption="Track heavy crane mobilization, major spare deliveries, and offshore vessel schedules."><img src="../assets/images/dialog-logistics-status.webp" alt="WindPark Logistics and Heavy Cranes status window displaying active deliveries, cranes, and lead times." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Logistics Status:</strong> High winds suspend crane lift stages automatically even after equipment arrives.</figcaption></figure>
 </div>
+
+<h2 id="watchpoints">What to Keep an Eye On</h2>
+<ul>
+  <li><strong>Cash cushion after CapEx commitments:</strong> Leaving under $250,000 in the bank makes the plant vulnerable to unexpected repairs while multi-week projects tie up cash.</li>
+  <li><strong>Stalled multi-stage build tickets:</strong> Check the <code>Work Orders</code> status line for unparked haul-corridor units or weather-paused crane lifts so builds do not sit idle silently.</li>
+  <li><strong>New turbines getting curtailed immediately:</strong> If every healthy wind day hits a flat MW ceiling at <code>SUB-001</code>, upgrade the substation tier or expand <code>BES-001</code> before adding more towers.</li>
+  <li><strong>Restarting haul-corridor units safely:</strong> Once construction clears the corridor and signs off, remember to unpark those neighboring turbines so they return to revenue generation.</li>
+</ul>
 
             </article>
             <div class="guide-pager" data-guide-pager></div>
