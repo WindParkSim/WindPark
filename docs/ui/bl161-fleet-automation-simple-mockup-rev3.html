@@ -1410,6 +1410,9 @@
     if (state.view === 1 && state.tab === 'programs') bindScheduleDrag();
   }
 
+  window.state = state;
+  window.render = render;
+  window.triggerPulse = triggerPulse;
   window.setTheme = function(t) { state.theme = t; render(); };
   window.setView = function(v) { state.view = v; render(); window.scrollTo(0, 0); };
   window.setScenario = function(s) {
