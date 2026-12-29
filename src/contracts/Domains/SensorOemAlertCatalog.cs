@@ -7,6 +7,7 @@ public sealed record SensorOemAlertDefinition(
     string SensorId,
     string AlarmCode,
     AlarmSeverity Severity,
+    string AlertName,
     string ConditionDisplay,
     string Description);
 

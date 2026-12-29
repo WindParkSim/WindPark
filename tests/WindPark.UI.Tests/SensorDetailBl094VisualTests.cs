@@ -317,6 +317,9 @@ public sealed class SensorDetailBl094VisualTests
                 Assert.Equal(255, sampleBrushLight.Color.A);
                 Assert.Equal(255, cursorBrushLight.Color.A);
                 WpfVisualCaptureHelper.CaptureRenderedWindow(lightWin, Out("09-sensor-telemetry-tooltip-hover-light.png"));
+
+                lightWin.SelectTab(1);
+                WpfVisualCaptureHelper.CaptureRenderedWindow(lightWin, Out("12-sensor-monitors-light.png"));
             }
             finally
             {
@@ -378,6 +381,47 @@ public sealed class SensorDetailBl094VisualTests
             finally
             {
                 onePtWin.Close();
+            }
+
+            // 8. Discrete & analog multi-alert sensor Monitors & Thresholds tab (Dark & Light themes)
+            var discreteWin = new SensorDetailWindow(session, "FNC-001-PIDS");
+            try
+            {
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(discreteWin);
+                discreteWin.SelectTab(1);
+                var rtbD = WpfVisualCaptureHelper.CaptureRenderedWindow(discreteWin, Out("13-sensor-monitors-discrete-dark.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbD, "SensorDetailWindow Discrete Monitors Dark");
+            }
+            finally
+            {
+                discreteWin.Close();
+            }
+
+            var analogDarkWin = new SensorDetailWindow(session, $"{baseSnap.TurbineFleet.Turbines[0].TurbineId}-CMS-VIB");
+            try
+            {
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(analogDarkWin);
+                analogDarkWin.SelectTab(1);
+                var rtbAd = WpfVisualCaptureHelper.CaptureRenderedWindow(analogDarkWin, Out("14-sensor-monitors-analog-dark.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbAd, "SensorDetailWindow Analog Monitors Dark");
+            }
+            finally
+            {
+                analogDarkWin.Close();
+            }
+
+            ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight);
+            var analogLightWin = new SensorDetailWindow(session, "SUB-001-POI-KV");
+            try
+            {
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(analogLightWin);
+                analogLightWin.SelectTab(1);
+                WpfVisualCaptureHelper.CaptureRenderedWindow(analogLightWin, Out("15-sensor-monitors-analog-light.png"));
+            }
+            finally
+            {
+                analogLightWin.Close();
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark);
             }
         });
     }

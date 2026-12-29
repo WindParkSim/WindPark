@@ -25,6 +25,7 @@ public sealed record SensorAlertRowItem(
 public sealed record OemSensorAlertRowItem(
     string MonitorKey,
     string AlarmCode,
+    string AlertName,
     AlarmSeverity Severity,
     string SeverityDisplay,
     Brush SeverityBrush,
@@ -452,6 +453,7 @@ public sealed class SensorDetailViewModel : ObservableBase
             rows.Add(new OemSensorAlertRowItem(
                 MonitorKey: def.MonitorKey,
                 AlarmCode: def.AlarmCode,
+                AlertName: def.AlertName,
                 Severity: def.Severity,
                 SeverityDisplay: def.Severity.ToString(),
                 SeverityBrush: silenced ? MutedBrush : sevBrush,
