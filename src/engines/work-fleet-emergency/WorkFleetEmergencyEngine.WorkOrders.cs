@@ -103,7 +103,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     ResourceType: template.ResourceType,
                     Priority: masterPriority,
                     TemplateId: template.TemplateId,
-                    DisplayTitle: $"{template.DisplayName} — Shift {shift}/{multiDayShifts}",
+                    DisplayTitle: $"{template.DisplayName} (Shift {shift}/{multiDayShifts})",
                     TargetTier: DispatchTargetTier.ASSET_LOCATION,
                     ResponderGroup: template.EffectiveResponderGroup,
                     JobActionType: template.EffectiveJobActionType,

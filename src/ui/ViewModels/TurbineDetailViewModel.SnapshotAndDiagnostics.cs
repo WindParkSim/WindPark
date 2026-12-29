@@ -475,7 +475,7 @@ public sealed partial class TurbineDetailViewModel
 
         double projectedCapMw = unit.RatedPowerMw * (unit.DerateCapPct / 100.0);
         string boostNote = unit.DerateCapPct > 100.1
-            ? $"  •  POWER BOOST ACTIVE (+{unit.DerateCapPct - 100.0:F0}% — elevated thermal & bearing wear)"
+            ? $"  •  POWER BOOST ACTIVE (+{unit.DerateCapPct - 100.0:F0}%: elevated thermal & bearing wear)"
             : (unit.BoostAutoBackoffActive ? "  •  AUTO-BACKED OFF TO 100% (Protection Interlock)" : string.Empty);
         PowerRatingSummaryText = $"Active Rating: {unit.DerateCapPct:F0}% ({projectedCapMw:F2} MW)  •  Model Envelope: {modelCaps.FlexibleRatingMinPct:F0}%..{modelCaps.FlexibleRatingMaxBoostPct:F0}%{boostNote}";
         CanPark = (!isParkPending && !isRestartPending && eval.CanPark) || isParkedSelected;
@@ -869,7 +869,7 @@ public sealed partial class TurbineDetailViewModel
         CmsVibrationBrush = tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibCriticalMmS ? CriticalBrush : (tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibWarningMmS ? WarningBrush : NominalBrush);
         if (tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibCriticalMmS || (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisCriticalPpm))
         {
-            CmsPredictiveStatusText = "SPALLING CRITICAL — SERVICE DRIVETRAIN";
+            CmsPredictiveStatusText = "SPALLING CRITICAL: SERVICE DRIVETRAIN";
             CmsPredictiveStatusBrush = CriticalBrush;
         }
         else if (tel.GearboxVibrationMmS >= TurbineSensorDescriptors.DrivetrainVibWarningMmS)
@@ -879,7 +879,7 @@ public sealed partial class TurbineDetailViewModel
         }
         else if (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= TurbineSensorDescriptors.OilDebrisWarningPpm)
         {
-            CmsPredictiveStatusText = "EARLY DEBRIS (GEAR-205) — OIL FLUSH WINDOW";
+            CmsPredictiveStatusText = "EARLY DEBRIS (GEAR-205): OIL FLUSH WINDOW";
             CmsPredictiveStatusBrush = WarningBrush;
         }
         else
@@ -896,7 +896,7 @@ public sealed partial class TurbineDetailViewModel
         string heaterStateTxt = _pendingHeaterMode.HasValue
             ? $"SWITCHING → {_pendingHeaterMode.Value}..."
             : (unit.BladeHeaterFaulted
-                ? $"FAULTED (HTR-401, 0 kW — Service Required)"
+                ? $"FAULTED (HTR-401, 0 kW - Service Required)"
                 : $"{unit.BladeHeaterMode} ({(tel.HeatersActive ? $"ON, {unit.BladeHeaterDrawMw * 1000.0:F0} kW" : "OFF, 0 kW")})");
         string heaterRunSuffix = HasBladeHeaterHardware
             ? $"  •  Runtime: {unit.BladeHeaterRuntimeHours:F1} hr  •  Last Check: {FormatServiceDay(unit.BladeHeaterLastCheckedDay, currentDay)}"
@@ -1000,7 +1000,7 @@ public sealed partial class TurbineDetailViewModel
 
         if (unit.StormBroadsideDamageActive)
         {
-            YawBackupBatteryStatusText = "STORM BROADSIDE LOCKOUT (YAW-405) — Nacelle damaged during high-wind blackout; dispatch Yaw & Nacelle service.";
+            YawBackupBatteryStatusText = "STORM BROADSIDE LOCKOUT (YAW-405): Nacelle yaw drivetrain damaged during high-wind blackout.";
             YawBackupBatteryStatusBrush = CriticalBrush;
         }
         else if (modelCaps.HasYawBackupBattery)

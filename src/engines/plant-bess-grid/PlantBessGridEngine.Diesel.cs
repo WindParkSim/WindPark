@@ -492,7 +492,7 @@ public sealed partial class PlantBessGridEngine
                 AlarmCode: wasBlackout ? "AUX-102" : "AUX-101",
                 Summary: wasBlackout
                     ? "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus re-energized."
-                    : "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus transferred to BACKUP_DIESEL_GENERATOR.",
+                    : "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus transferred to Backup Diesel Generator.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "SUB-001-RTU-AUX",

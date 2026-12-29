@@ -1625,7 +1625,7 @@ public partial class MainWindow : Window
         string version = DiagnosticExportHelper.ResolveAppVersion();
         var dialog = new ScadaMessageDialog(
             title: "ABOUT WINDPARK SCADA",
-            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nExperimental Branch: exp/ui-flat-hmi (Flat Clinical Dual-Theme HMI with Graphite Dark and WinCC Light palettes).\n\n100% offline, zero telemetry. WindParkSim Contributors.",
+            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nFlat clinical dual-theme HMI with Graphite Dark and WinCC Light palettes.\n\n100% offline, zero telemetry. WindParkSim Contributors.",
             eyebrow: "OFFLINE HMI",
             dismissButtonLabel: "CLOSE")
         {

@@ -49,7 +49,7 @@ public partial class ScadaMessageDialog : Window
         InitializeComponent();
         _messageBody = messageBody;
 
-        Title = string.IsNullOrWhiteSpace(windowTitle) ? $"WindPark — {title}" : windowTitle;
+        Title = string.IsNullOrWhiteSpace(windowTitle) ? $"WindPark - {title}" : windowTitle;
         WP_MSG_TITLE.Text = title;
         PopulateFormattedBody(messageBody);
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
@@ -100,7 +100,7 @@ public partial class ScadaMessageDialog : Window
             eyebrow: "WINDPARK // CONTROL ROOM WELCOME",
             signature: WelcomeMessageSignature,
             dismissButtonLabel: "CONTINUE",
-            windowTitle: "WindPark — Welcome",
+            windowTitle: "WindPark - Welcome",
             footerHint: "Press Enter or click CONTINUE to take command",
             postscript: WelcomeMessagePostscript);
 

@@ -464,7 +464,7 @@ public sealed partial class TurbineDetailViewModel
             ? "Toggle manual feather (88°) override vs. automatic blade pitch control."
             : eval.ManualFeatherDisabledReason;
         PitchExerciseToolTip = eval.CanRunPitchExercise
-            ? "Run parked 3-tick full-stroke blade pitch exercise (88° → 0° → 88°)."
+            ? "Run parked full-stroke blade pitch exercise (88° → 0° → 88°)."
             : eval.PitchExerciseDisabledReason;
 
         RotorPinEngageActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ROTOR_PIN:ENGAGE", _turbineId, unit.EffectiveRotorLockPinEngaged);

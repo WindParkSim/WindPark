@@ -131,7 +131,7 @@ public partial class TurbineVisualPopoutWindow : Window
 
         if (_session.IsStandbyMode)
         {
-            ShowEmpty("Simulation in standby.");
+            ShowEmpty("Standby.");
             return;
         }
 

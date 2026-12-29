@@ -85,7 +85,7 @@
                     debug:DebugTag.Info="[WP-SETTINGS-STARTUP-CARD] SCADA Startup Link-Up Hydration Sequence Preference Card">
                 <StackPanel>
                     <TextBlock Text="STARTUP &amp; CONTROL ROOM LINK-UP" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
-                    <TextBlock Text="When loading or starting a career, WindPark progressively brings SCADA layers online (Master &amp; Met Mast, 138 kV Substation, MV Feeders &amp; BESS, and Fleet Sensors) while holding the simulation paused. Click anywhere or press Esc to skip at any time."
+                    <TextBlock Text="When loading or starting a career, WindPark progressively brings SCADA layers online (Master &amp; Met Mast, 138 kV Substation, MV Feeders &amp; BESS, and Fleet Sensors) while holding the plant clock paused. Click anywhere or press Esc to skip at any time."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
                     <CheckBox x:Name="WP_SETTINGS_STARTUP_ONLINE_SEQ"
@@ -101,7 +101,7 @@
                     debug:DebugTag.Info="[WP-SETTINGS-WALKTHROUGH-CARD] Interactive Spotlight UI Walkthrough &amp; First-Time Orientation Preferences">
                 <StackPanel>
                     <TextBlock Text="INTERACTIVE UI WALKTHROUGHS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
-                    <TextBlock Text="Highlight major SCADA console controls and sub-panels on first visit with step-by-step orientation callouts. The simulation automatically pauses while a walkthrough is active."
+                    <TextBlock Text="Highlight major SCADA console controls and sub-panels on first visit with step-by-step orientation callouts. The plant clock automatically pauses while a walkthrough is active."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
                     <CheckBox x:Name="WP_SETTINGS_WALKTHROUGH_ENABLED"
