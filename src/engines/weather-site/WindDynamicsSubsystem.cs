@@ -119,6 +119,7 @@ internal static class WindDynamicsSubsystem
         double cloudCoverPct,
         int stepMinutes,
         bool isManualDebugStyleActive,
+        bool allowAmbientStyleShifts,
         ISeededRng rng)
     {
         int dt = Math.Max(1, stepMinutes);
@@ -142,7 +143,9 @@ internal static class WindDynamicsSubsystem
                 state = BeginTransition(state, WindStyleKind.SMOOTH_PREVAILING);
             }
         }
-        else if (state.TargetStyle == WindStyleKind.SMOOTH_PREVAILING && rng.NextUnitDouble() < 0.00018 * dt)
+        else if (allowAmbientStyleShifts
+            && state.TargetStyle == WindStyleKind.SMOOTH_PREVAILING
+            && rng.NextUnitDouble() < 0.00018 * dt)
         {
             // Rare subtle ambient wind-style variation between prevailing corridor and gentle lull / breeze.
             double roll = rng.NextUnitDouble();
@@ -153,7 +156,9 @@ internal static class WindDynamicsSubsystem
         }
 
         var eval = EvaluateInterpolation(state);
-        double nocturnalJetBoostMps = ComputeNocturnalLowLevelJetBoostMps(hourOfDay, cloudCoverPct);
+        double nocturnalJetBoostMps = allowAmbientStyleShifts
+            ? ComputeNocturnalLowLevelJetBoostMps(hourOfDay, cloudCoverPct)
+            : 0.0;
 
         return new WindDynamicsStepOutput(
             NextState: state,
@@ -200,7 +205,7 @@ internal static class WindDynamicsSubsystem
 
         double clearSkyFactor = Math.Clamp((55.0 - cloudCoverPct) / 55.0, 0.0, 1.0);
         double timeEnvelope = Math.Cos((distHours / 4.0) * (Math.PI * 0.5));
-        return Math.Round(1.05 * clearSkyFactor * timeEnvelope, 3);
+        return Math.Round(0.45 * clearSkyFactor * timeEnvelope, 3);
     }
 
     private static (double SpeedScale, double GustSpreadMultiplier, double DirectionOffsetDeg) EvaluateInterpolation(

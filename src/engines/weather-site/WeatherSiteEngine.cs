@@ -675,6 +675,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             nextCloudCoverPct,
             stepMinutes,
             manualWindStyleOverride,
+            _enableDynamicRainFronts,
             windDynRng);
         windDynamics = windDynOut.NextState;
 
