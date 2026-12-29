@@ -306,12 +306,15 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:PIDS_BYPASS"),
 
-            CommandType.SET_PACS_ACCESS_CONTROL => new(
-                $"ACTION_BTN:OT_CTRL:PACS:{SanitizeToken(GetParam("action"), "UPDATE")}",
-                string.Equals(GetParam("action"), "RELOCK", StringComparison.OrdinalIgnoreCase)
-                    ? ActionButtonKind.ONE_SHOT
-                    : ActionButtonKind.STATEFUL,
-                $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:PACS:{SanitizeToken(GetParam("action"), "UPDATE")}"),
+            CommandType.SET_PACS_ACCESS_CONTROL => string.Equals(GetParam("action"), "RELOCK", StringComparison.OrdinalIgnoreCase)
+                ? new(
+                    "ACTION_BTN:OT_CTRL:PACS:RELOCK",
+                    ActionButtonKind.ONE_SHOT,
+                    $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:PACS:RELOCK")
+                : new(
+                    $"ACTION_BTN:OT_CTRL:PACS_LOCKDOWN:{SanitizeToken(GetParam("locked"), "TOGGLE")}",
+                    ActionButtonKind.STATEFUL,
+                    $"OT_CTRL:{SanitizeToken(GetParam("controllerModuleId"), scope)}:PACS_LOCKDOWN"),
 
             CommandType.SET_OT_IDS_ISOLATION => new(
                 $"ACTION_BTN:OT_CTRL:IDS_ISOLATE:{SanitizeToken(GetParam("isolated"), "TOGGLE")}",

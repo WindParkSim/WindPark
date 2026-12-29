@@ -245,7 +245,6 @@
                                             Style="{StaticResource ScadaButtonStyle}"
                                             theme:ActionButton.Kind="ONE_SHOT"
                                             theme:ActionButton.State="{Binding RebootButtonState}"
-                                            IsEnabled="{Binding CanIssueLiveCommand}"
                                             HorizontalAlignment="Left"
                                             MinWidth="210"
                                             Padding="12,6"
@@ -260,7 +259,6 @@
                                                 Style="{StaticResource ScadaButtonStyle}"
                                                 theme:ActionButton.Kind="ONE_SHOT"
                                                 theme:ActionButton.State="{Binding SelfTestButtonState}"
-                                                IsEnabled="{Binding CanIssueLiveCommand}"
                                                 HorizontalAlignment="Left"
                                                 MinWidth="210"
                                                 Padding="12,6"
@@ -275,7 +273,6 @@
                                                 Style="{StaticResource ScadaButtonStyle}"
                                                 theme:ActionButton.Kind="ONE_SHOT"
                                                 theme:ActionButton.State="{Binding ForcePollButtonState}"
-                                                IsEnabled="{Binding CanIssueLiveCommand}"
                                                 HorizontalAlignment="Left"
                                                 MinWidth="210"
                                                 Padding="12,6"
@@ -380,14 +377,30 @@
                                     </StackPanel>
 
                                     <Separator Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,4,0,10" />
-                                    <TextBlock Text="FIELD SERVICE" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
-                                    <Button x:Name="WP_OTCDET_DISPATCH_INLINE_BTN"
-                                            Content="Dispatch Controller Service..."
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            HorizontalAlignment="Left"
-                                            MinWidth="210"
-                                            Padding="12,6"
-                                            Click="DispatchButton_Click" />
+                                    <TextBlock Text="FIELD WORK ORDERS" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,6" />
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button x:Name="WP_OTCDET_INSPECT_BTN"
+                                                Content="Inspect Controller..."
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Padding="11,6"
+                                                Margin="0,0,6,6"
+                                                Click="InspectControllerButton_Click"
+                                                debug:DebugTag.Info="[WP-OTCDET-INSPECT-BTN] Open Dispatch Console For Visual &amp; Cabinet Inspection (pw-ot-controller-inspect)" />
+                                        <Button x:Name="WP_OTCDET_TEST_BTN"
+                                                Content="Test Controller..."
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Padding="11,6"
+                                                Margin="0,0,6,6"
+                                                Click="TestControllerButton_Click"
+                                                debug:DebugTag.Info="[WP-OTCDET-TEST-BTN] Open Dispatch Console For Bench &amp; Loop Test (pw-ot-controller-test)" />
+                                        <Button x:Name="WP_OTCDET_SERVICE_BTN"
+                                                Content="Service Controller..."
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Padding="11,6"
+                                                Margin="0,0,0,6"
+                                                Click="ServiceControllerButton_Click"
+                                                debug:DebugTag.Info="[WP-OTCDET-SERVICE-BTN] Open Dispatch Console For Controller Service / Replacement" />
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -490,14 +503,8 @@
                                 Content="Filter Sensors"
                                 Style="{StaticResource ScadaButtonStyle}"
                                 Padding="12,5"
-                                Margin="0,0,6,0"
-                                Click="FilterSensorsButton_Click" />
-                        <Button x:Name="WP_OTCDET_DISPATCH_BTN"
-                                Content="Dispatch Service..."
-                                Style="{StaticResource ScadaButtonStyle}"
-                                Padding="12,5"
                                 Margin="0,0,10,0"
-                                Click="DispatchButton_Click" />
+                                Click="FilterSensorsButton_Click" />
                         <Button x:Name="WP_OTCDET_CLOSE_BTN"
                                 Content="CLOSE"
                                 Style="{StaticResource ScadaButtonStyle}"

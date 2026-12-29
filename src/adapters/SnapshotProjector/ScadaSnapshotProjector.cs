@@ -235,6 +235,8 @@ public static class ScadaSnapshotProjector
                     }
                 }
             }
+
+            AppendRebootingControllers(t.SafeControllerStates, tick, list);
         }
 
         // 2. Live ongoing plant / BESS / switchyard / emergency actuators
@@ -349,6 +351,9 @@ public static class ScadaSnapshotProjector
             }
         }
 
+        AppendRebootingControllers(plant.SafeControllerStates, tick, list);
+        AppendRebootingControllers(world.WeatherSite.SafeControllerStates, tick, list);
+
         // 3. Explicit engine ACTUATOR_RECEIPT events emitted on this tick (COMPLETED / REJECTED / EXECUTING)
         if (rawTickEvents is not null)
         {
@@ -371,5 +376,27 @@ public static class ScadaSnapshotProjector
         }
 
         return list;
+    }
+
+    private static void AppendRebootingControllers(
+        IReadOnlyList<OtControllerRuntimeState> states,
+        long tick,
+        List<ActiveActuatorRecord> list)
+    {
+        for (int i = 0; i < states.Count; i++)
+        {
+            var st = states[i];
+            if (st.RebootTicksRemaining <= 0) continue;
+            string token = st.ControllerModuleId.ToUpperInvariant();
+            list.Add(new ActiveActuatorRecord(
+                $"ACTION_BTN:OT_CTRL:REBOOT:{token}",
+                CommandType.REBOOT_OT_CONTROLLER,
+                ActionButtonKind.ONE_SHOT,
+                st.ControllerModuleId,
+                $"OT_CTRL:{token}:REBOOT",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: st.RebootTicksRemaining));
+        }
     }
 }

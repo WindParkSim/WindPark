@@ -112,7 +112,6 @@ public partial class OtControllersWindow : Window
     private void NavigateSensors(OtControllerRowItem row)
     {
         _openSensors?.Invoke(_viewModel.BuildSensorFilterRequest(row), this);
-        _viewModel.StatusMessage = $"Filtered main SCADA Sensors Directory to controller {row.ControllerModuleId}.";
     }
 
     private void NavigateHost(OtControllerRowItem row)
@@ -129,10 +128,7 @@ public partial class OtControllersWindow : Window
         var dialog = new DispatchOrderWindow(_session, req) { Owner = this };
         if (dialog.ShowDialog() == true && dialog.BuiltCommand is not null)
         {
-            var res = _session.SubmitCommand(dialog.BuiltCommand);
-            _viewModel.StatusMessage = res.IsValid
-                ? $"Dispatched crew to {req.LocationId} (host of {row.ControllerModuleId})."
-                : $"Dispatch rejected: {res.RejectionReason}";
+            _ = _session.SubmitCommand(dialog.BuiltCommand);
         }
     }
 
@@ -144,33 +140,12 @@ public partial class OtControllersWindow : Window
         }
     }
 
-    private void RowSensorsButton_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is OtControllerRowItem row)
-        {
-            NavigateSensors(row);
-        }
-    }
-
-    private void RowDispatchButton_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is OtControllerRowItem row)
-        {
-            OpenDispatch(row);
-        }
-    }
-
     private void ControllersGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (_viewModel.SelectedRow is { } row)
         {
             OpenDetails(row);
         }
-    }
-
-    private void FooterDetailsButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_viewModel.SelectedRow is { } row) OpenDetails(row);
     }
 
     private void FooterFilterSensorsButton_Click(object sender, RoutedEventArgs e)
@@ -181,11 +156,6 @@ public partial class OtControllersWindow : Window
     private void FooterOpenHostButton_Click(object sender, RoutedEventArgs e)
     {
         if (_viewModel.SelectedRow is { } row) NavigateHost(row);
-    }
-
-    private void FooterDispatchButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_viewModel.SelectedRow is { } row) OpenDispatch(row);
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

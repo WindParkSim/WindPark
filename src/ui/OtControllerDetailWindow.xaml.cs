@@ -62,7 +62,10 @@ public partial class OtControllerDetailWindow : Window
         actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Open OT Controllers Console...", OpenControllersConsole, "ScadaIconDashboard"));
         actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Open Host Asset...", OpenHostAsset, "ScadaIconTurbine"));
         actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Filter Child Sensors", FilterSensors, "ScadaIconSensor"));
-        actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Dispatch Field Service...", OpenDispatch, "ScadaIconDispatch"));
+        actionsMenu.Items.Add(new Separator());
+        actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Inspect Controller...", () => OpenDispatch(_viewModel.BuildInspectDispatchRequest(), "inspection"), "ScadaIconDispatch"));
+        actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Test Controller...", () => OpenDispatch(_viewModel.BuildTestDispatchRequest(), "bench & loop test"), "ScadaIconDispatch"));
+        actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Service Controller...", () => OpenDispatch(_viewModel.BuildServiceDispatchRequest(), "service"), "ScadaIconDispatch"));
         WP_OTCDET_MENUBAR.AddMiddleMenu(actionsMenu);
 
         PreviewKeyDown += (_, e) =>
@@ -155,15 +158,14 @@ public partial class OtControllerDetailWindow : Window
         _viewModel.StatusMessage = $"Filtered main SCADA Sensors Directory to {_viewModel.ControllerModuleId}.";
     }
 
-    private void OpenDispatch()
+    private void OpenDispatch(DispatchPrepopulateRequest req, string jobLabel)
     {
-        var req = _viewModel.BuildDispatchRequest();
         var dialog = new DispatchOrderWindow(_session, req) { Owner = this };
         if (dialog.ShowDialog() == true && dialog.BuiltCommand is not null)
         {
             var res = _session.SubmitCommand(dialog.BuiltCommand);
             _viewModel.StatusMessage = res.IsValid
-                ? $"Dispatched Tier-3 service for {_viewModel.ControllerModuleId}."
+                ? $"Dispatched Tier-3 {jobLabel} for {_viewModel.ControllerModuleId}."
                 : $"Dispatch rejected: {res.RejectionReason}";
         }
     }
@@ -176,6 +178,7 @@ public partial class OtControllerDetailWindow : Window
 
     private void RebootButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_viewModel.IsRebooting) return;
         if (_viewModel.RequiresLiveSafeStopConfirmation
             && !ConfirmHighImpact(
                 "CONFIRM CONTROL-CRITICAL REBOOT",
@@ -232,6 +235,8 @@ public partial class OtControllerDetailWindow : Window
     private void ConsoleBreadcrumb_Click(object sender, RoutedEventArgs e) => OpenControllersConsole();
     private void HostBreadcrumb_Click(object sender, RoutedEventArgs e) => OpenHostAsset();
     private void FilterSensorsButton_Click(object sender, RoutedEventArgs e) => FilterSensors();
-    private void DispatchButton_Click(object sender, RoutedEventArgs e) => OpenDispatch();
+    private void InspectControllerButton_Click(object sender, RoutedEventArgs e) => OpenDispatch(_viewModel.BuildInspectDispatchRequest(), "inspection");
+    private void TestControllerButton_Click(object sender, RoutedEventArgs e) => OpenDispatch(_viewModel.BuildTestDispatchRequest(), "bench & loop test");
+    private void ServiceControllerButton_Click(object sender, RoutedEventArgs e) => OpenDispatch(_viewModel.BuildServiceDispatchRequest(), "service");
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

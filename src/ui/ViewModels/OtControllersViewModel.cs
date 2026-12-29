@@ -59,7 +59,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
     private int _faultOfflineCount;
     private int _childAlertSensorCount;
     private string _matchCountDisplay = "0 / 0";
-    private string _statusMessage = "Select any controller row to filter its child sensors, open its host asset, or dispatch a field crew.";
 
     public OtControllersViewModel(ISimulationSessionHost session, string? initialSearchFilter = null)
     {
@@ -182,7 +181,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
     public int FaultOfflineCount { get => _faultOfflineCount; private set => SetProperty(ref _faultOfflineCount, value); }
     public int ChildAlertSensorCount { get => _childAlertSensorCount; private set => SetProperty(ref _childAlertSensorCount, value); }
     public string MatchCountDisplay { get => _matchCountDisplay; private set => SetProperty(ref _matchCountDisplay, value); }
-    public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
 
     public void FocusController(string controllerModuleId)
     {
@@ -196,7 +194,6 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
         if (match is not null)
         {
             SelectedRow = match;
-            StatusMessage = $"Focused controller {match.ControllerModuleId} ({match.StatusDisplay}).";
         }
     }
 

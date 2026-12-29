@@ -72,6 +72,22 @@ public sealed partial class PlantBessGridEngine
                         ? $"{st.ControllerModuleId}: Remote reboot completed, but hardware fault persists. Dispatch field controller service."
                         : $"{st.ControllerModuleId}: Remote reboot completed. Controller online.",
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
+                var doneCmd = new CommandEnvelope(
+                    $"rbdone-{st.ControllerModuleId}-t{input.Tick}",
+                    input.Tick,
+                    CommandIssuer.PLAYER_OPERATOR,
+                    EngineId.PLANT_BESS_GRID,
+                    st.ControllerModuleId,
+                    CommandType.REBOOT_OT_CONTROLLER,
+                    new Dictionary<string, string> { ["controllerModuleId"] = st.ControllerModuleId });
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick,
+                    EngineId.PLANT_BESS_GRID,
+                    doneCmd,
+                    hwPersists ? ActuatorProgressState.REJECTED : ActuatorProgressState.COMPLETED,
+                    hwPersists
+                        ? $"{st.ControllerModuleId}: Hardware fault persists."
+                        : $"{st.ControllerModuleId}: Reboot complete."));
             }
             else
             {
@@ -80,26 +96,59 @@ public sealed partial class PlantBessGridEngine
             states[i] = st;
         }
 
-        // Handle completed Tier-3 controller repairs targeting plant/BESS/substation/feeder/OT-IDS modules.
+        // Handle completed Tier-3 controller inspect, test & service work orders targeting plant/BESS/substation/feeder/OT-IDS modules.
         foreach (var ev in input.IncomingEvents.Where(e =>
             e.EventType == "WORK_ORDER_COMPLETED"
             && (e.Tick == input.Tick || e.Tick == input.Tick - 1)
             && e.Metadata is not null
             && e.Metadata.TryGetValue("templateId", out var tpl)
-            && (string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)
+            && (string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(tpl, "ec-hv-ied-relay-service", StringComparison.OrdinalIgnoreCase))
             && e.Metadata.TryGetValue("targetControllerModuleId", out var tgtCtrl)
             && !string.IsNullOrWhiteSpace(tgtCtrl)))
         {
-            bool isIedService = string.Equals(ev.Metadata!["templateId"], "ec-hv-ied-relay-service", StringComparison.OrdinalIgnoreCase);
+            string tpl = ev.Metadata!["templateId"];
+            bool isInspect = string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase);
+            bool isTest = string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase);
+            bool isIedService = string.Equals(tpl, "ec-hv-ied-relay-service", StringComparison.OrdinalIgnoreCase);
             string targetCtrlId = ev.Metadata["targetControllerModuleId"];
             int idx = FindPlantCtrlIndex(states, targetCtrlId);
             if (idx < 0) continue;
 
             var def = activePlantControllers[idx];
+            var st = states[idx];
+            if (isInspect)
+            {
+                string status = st.HardwareFaultActive ? "hardware fault present"
+                    : (st.SoftFaultActive ? "soft fault active"
+                    : (st.Ansi86LockoutLatched ? $"ANSI 86 lockout latched ({st.Ansi86TripCode ?? "86"})"
+                    : (st.BufferStalled ? "buffer stall active" : "enclosure & LEDs nominal")));
+                states[idx] = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, "INSP-OK", "MAINTENANCE", $"Visual & cabinet inspection complete on {st.ControllerModuleId}: {status}."));
+                continue;
+            }
+            if (isTest)
+            {
+                bool hwPersists = st.HardwareFaultActive;
+                states[idx] = (st with
+                {
+                    SoftFaultActive = false,
+                    BufferStalled = false,
+                    BufferedFrameCount = 0,
+                    PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
+                }).WithAppendedEvent(new OtControllerEventRecord(
+                    input.Tick,
+                    "TEST-OK",
+                    "MAINTENANCE",
+                    hwPersists
+                        ? $"Bench & loop test complete on {st.ControllerModuleId}. Hardware fault persists; service replacement required."
+                        : $"Bench & loop test passed on {st.ControllerModuleId}. Soft faults and buffer stalls cleared."));
+                continue;
+            }
+
             if (isIedService != (def.Kind == ControllerModuleKind.IED)) continue;
 
-            var st = states[idx];
             var next = st with
             {
                 HardwareFaultActive = false,

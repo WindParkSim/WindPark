@@ -93,7 +93,7 @@ public static class ScadaAlarmAudioClassifier
         // 7. [P7] General Critical Equipment, Drivetrain, Thermal, Sensor & System Faults
         bool isCriticalTier = ev.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY
             || code.StartsWith("ELEC-4", StringComparison.Ordinal)
-            || code.StartsWith("SYS-", StringComparison.Ordinal)
+            || code.StartsWith("SYS-9", StringComparison.Ordinal)
             || code.StartsWith("GEAR-4", StringComparison.Ordinal)
             || code.StartsWith("GEAR-5", StringComparison.Ordinal)
             || code.StartsWith("THRM-4", StringComparison.Ordinal)

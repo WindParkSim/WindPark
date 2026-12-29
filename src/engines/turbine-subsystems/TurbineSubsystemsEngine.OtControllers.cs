@@ -52,6 +52,22 @@ public sealed partial class TurbineSubsystemsEngine
                         ? $"{st.ControllerModuleId}: Remote reboot completed, but hardware fault persists. Dispatch field controller service."
                         : $"{st.ControllerModuleId}: Remote reboot completed. Controller online.",
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
+                var doneCmd = new CommandEnvelope(
+                    $"rbdone-{st.ControllerModuleId}-t{tick}",
+                    tick,
+                    CommandIssuer.PLAYER_OPERATOR,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    st.ControllerModuleId,
+                    CommandType.REBOOT_OT_CONTROLLER,
+                    new Dictionary<string, string> { ["controllerModuleId"] = st.ControllerModuleId });
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    doneCmd,
+                    hwPersists ? ActuatorProgressState.REJECTED : ActuatorProgressState.COMPLETED,
+                    hwPersists
+                        ? $"{st.ControllerModuleId}: Hardware fault persists."
+                        : $"{st.ControllerModuleId}: Reboot complete."));
             }
             else
             {
@@ -71,7 +87,9 @@ public sealed partial class TurbineSubsystemsEngine
     {
         if (ev.Metadata is null
             || !ev.Metadata.TryGetValue("templateId", out string? tpl)
-            || !string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase))
+            || !(string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
@@ -82,19 +100,46 @@ public sealed partial class TurbineSubsystemsEngine
             if (ci >= 0)
             {
                 var st = ctrlStates[ci];
-                ctrlStates[ci] = (st with
+                if (string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase))
                 {
-                    HardwareFaultActive = false,
-                    SoftFaultActive = false,
-                    BufferStalled = false,
-                    RebootTicksRemaining = 0,
-                    RebootInducedSafeStop = false,
-                    BufferedFrameCount = 0,
-                    PollSuccessPct = 100.0
-                }).WithAppendedEvent(new OtControllerEventRecord(tick, "SVC-OK", "MAINTENANCE", $"Field service completed on {st.ControllerModuleId}."));
-                if (st.ControllerModuleId.EndsWith("-PLC-CONV", StringComparison.OrdinalIgnoreCase))
+                    string status = st.HardwareFaultActive ? "hardware fault present"
+                        : (st.SoftFaultActive ? "soft fault active"
+                        : (st.BufferStalled ? "buffer stall active" : "enclosure & LEDs nominal"));
+                    ctrlStates[ci] = st.WithAppendedEvent(new OtControllerEventRecord(tick, "INSP-OK", "MAINTENANCE", $"Visual & cabinet inspection complete on {st.ControllerModuleId}: {status}."));
+                }
+                else if (string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase))
                 {
-                    current = current with { PlcHeartbeatOk = true };
+                    bool hwPersists = st.HardwareFaultActive;
+                    ctrlStates[ci] = (st with
+                    {
+                        SoftFaultActive = false,
+                        BufferStalled = false,
+                        BufferedFrameCount = 0,
+                        PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
+                    }).WithAppendedEvent(new OtControllerEventRecord(
+                        tick,
+                        "TEST-OK",
+                        "MAINTENANCE",
+                        hwPersists
+                            ? $"Bench & loop test complete on {st.ControllerModuleId}. Hardware fault persists; service replacement required."
+                            : $"Bench & loop test passed on {st.ControllerModuleId}. Soft faults and buffer stalls cleared."));
+                }
+                else
+                {
+                    ctrlStates[ci] = (st with
+                    {
+                        HardwareFaultActive = false,
+                        SoftFaultActive = false,
+                        BufferStalled = false,
+                        RebootTicksRemaining = 0,
+                        RebootInducedSafeStop = false,
+                        BufferedFrameCount = 0,
+                        PollSuccessPct = 100.0
+                    }).WithAppendedEvent(new OtControllerEventRecord(tick, "SVC-OK", "MAINTENANCE", $"Field service completed on {st.ControllerModuleId}."));
+                    if (st.ControllerModuleId.EndsWith("-PLC-CONV", StringComparison.OrdinalIgnoreCase))
+                    {
+                        current = current with { PlcHeartbeatOk = true };
+                    }
                 }
             }
         }

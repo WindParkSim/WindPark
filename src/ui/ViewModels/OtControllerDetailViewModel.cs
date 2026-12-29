@@ -359,17 +359,20 @@ public sealed class OtControllerDetailViewModel : ObservableBase
         PidsArmButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:PIDS_BYPASS:FALSE", ControllerModuleId, !PidsBypassed);
         PidsBypassButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:PIDS_BYPASS:TRUE", ControllerModuleId, PidsBypassed);
         PacsRelockButtonState = _session.ResolveOneShot("ACTION_BTN:OT_CTRL:PACS:RELOCK", ControllerModuleId);
-        PacsNormalButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:PACS:SET_LOCKDOWN", ControllerModuleId, !PacsLockdownActive);
-        PacsLockdownButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:PACS:SET_LOCKDOWN", ControllerModuleId, PacsLockdownActive);
+        PacsNormalButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:PACS_LOCKDOWN:FALSE", ControllerModuleId, !PacsLockdownActive);
+        PacsLockdownButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:PACS_LOCKDOWN:TRUE", ControllerModuleId, PacsLockdownActive);
         IdsMonitorButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:IDS_ISOLATE:FALSE", ControllerModuleId, !OtIdsIsolated);
         IdsIsolateButtonState = _session.ResolveStateful("ACTION_BTN:OT_CTRL:IDS_ISOLATE:TRUE", ControllerModuleId, OtIdsIsolated);
     }
 
-    public void SubmitReboot() =>
+    public void SubmitReboot()
+    {
+        if (IsRebooting) return;
         SubmitControllerCommand(CommandType.REBOOT_OT_CONTROLLER, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId
         }, $"Watchdog reset issued for {ControllerModuleId}.");
+    }
 
     public void SubmitSelfTest() =>
         SubmitControllerCommand(CommandType.RUN_CONTROLLER_DIAGNOSTIC, new Dictionary<string, string>
@@ -424,7 +427,23 @@ public sealed class OtControllerDetailViewModel : ObservableBase
             ComponentKey: ComponentKey,
             ControllerModuleId: ControllerModuleId);
 
-    public DispatchPrepopulateRequest BuildDispatchRequest() =>
+    public DispatchPrepopulateRequest BuildInspectDispatchRequest() =>
+        new(
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            TemplateId: "pw-ot-controller-inspect",
+            LocationId: string.IsNullOrWhiteSpace(HostEntityId) ? "SUB-001" : HostEntityId,
+            TargetTier: DispatchTargetTier.CONTROLLER_SUBSYSTEM,
+            TargetControllerModuleId: ControllerModuleId);
+
+    public DispatchPrepopulateRequest BuildTestDispatchRequest() =>
+        new(
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            TemplateId: "pw-ot-controller-test",
+            LocationId: string.IsNullOrWhiteSpace(HostEntityId) ? "SUB-001" : HostEntityId,
+            TargetTier: DispatchTargetTier.CONTROLLER_SUBSYSTEM,
+            TargetControllerModuleId: ControllerModuleId);
+
+    public DispatchPrepopulateRequest BuildServiceDispatchRequest() =>
         new(
             ResourceType: Kind == ControllerModuleKind.IED
                 ? DispatchResourceType.EXTERNAL_CONTRACTOR
@@ -436,17 +455,16 @@ public sealed class OtControllerDetailViewModel : ObservableBase
             TargetTier: DispatchTargetTier.CONTROLLER_SUBSYSTEM,
             TargetControllerModuleId: ControllerModuleId);
 
+    public DispatchPrepopulateRequest BuildDispatchRequest() => BuildServiceDispatchRequest();
+
     private void SubmitControllerCommand(CommandType type, Dictionary<string, string> payload, string successMsg)
     {
-        string targetEntity = OwnerEngine == EngineId.TURBINE_SUBSYSTEMS
-            ? HostEntityId
-            : (string.IsNullOrWhiteSpace(HostEntityId) ? ControllerModuleId : HostEntityId);
         var cmd = new CommandEnvelope(
             CommandId: $"cmd-otc-{Guid.NewGuid():N}"[..20],
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: OwnerEngine,
-            TargetEntityId: targetEntity,
+            TargetEntityId: ControllerModuleId,
             CommandType: type,
             Payload: payload);
         var res = _session.SubmitAction(cmd);

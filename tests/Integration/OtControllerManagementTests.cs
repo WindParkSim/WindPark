@@ -136,15 +136,24 @@ public sealed class OtControllerManagementTests
         Assert.Equal(SupervisionHealthState.ISOLATED_RESTARTING, step1.SupervisionRecords.First(r => r.ModuleId == $"{tid}-cms-ancillary").HealthState);
 
         var snap1 = ScadaSnapshotProjector.Project(orchestrator.CurrentState, step1.EmittedEvents, step1.SupervisionRecords);
+        Assert.Contains(snap1.ActiveActuators!, a =>
+            a.CommandType == CommandType.REBOOT_OT_CONTROLLER
+            && a.TargetEntityId == $"{tid}-RTU-CMS"
+            && a.ProgressState == ActuatorProgressState.EXECUTING);
         var cmsSensors = ScadaSensorStatusBuilder.BuildAllSensors(snap1).Where(s => s.ControllerModuleId == $"{tid}-RTU-CMS").ToList();
         Assert.NotEmpty(cmsSensors);
         Assert.All(cmsSensors, s => Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, s.HealthLevel));
 
-        // 2. After 2-tick reboot finishes, SoftFaultActive clears.
+        // 2. After 2-tick reboot finishes, SoftFaultActive clears and COMPLETED receipt is emitted.
         await orchestrator.StepTickAsync();
         Assert.Equal(1, OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[0].SafeControllerStates, $"{tid}-RTU-CMS")!.RebootTicksRemaining);
-        await orchestrator.StepTickAsync();
+        var step3 = await orchestrator.StepTickAsync();
         Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.TurbineFleet.Turbines[0].SafeControllerStates, $"{tid}-RTU-CMS")!.SoftFaultActive);
+        var snap3 = ScadaSnapshotProjector.Project(orchestrator.CurrentState, step3.EmittedEvents, step3.SupervisionRecords, rawTickEvents: step3.EmittedEvents);
+        Assert.Contains(snap3.ActiveActuators!, a =>
+            a.CommandType == CommandType.REBOOT_OT_CONTROLLER
+            && a.TargetEntityId == $"{tid}-RTU-CMS"
+            && a.ProgressState == ActuatorProgressState.COMPLETED);
 
         // 3. Hardware fault survives 2-tick reboot.
         await StepWithAsync(orchestrator,
@@ -322,5 +331,28 @@ public sealed class OtControllerManagementTests
         Assert.Equal(LotoScope.NONE, metWo.LotoScope);
         Assert.True(iedWo.RequiresLoto);
         Assert.Equal(LotoScope.ELECTRICAL_ASSET, iedWo.LotoScope);
+
+        // Verify Inspect and Test templates require zero LOTO on any controller (including control-critical PLCs).
+        await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.WORK_FLEET_EMERGENCY, CommandType.CREATE_WORK_ORDER, tid, payload: new()
+            {
+                ["templateId"] = "pw-ot-controller-inspect",
+                ["targetTier"] = nameof(DispatchTargetTier.CONTROLLER_SUBSYSTEM),
+                ["targetControllerModuleId"] = $"{tid}-PLC-PTCH",
+                ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
+            }),
+            MakeCmd(EngineId.WORK_FLEET_EMERGENCY, CommandType.CREATE_WORK_ORDER, "SUB-001", payload: new()
+            {
+                ["templateId"] = "pw-ot-controller-test",
+                ["targetTier"] = nameof(DispatchTargetTier.CONTROLLER_SUBSYSTEM),
+                ["targetControllerModuleId"] = "SUB-001-IED-POI",
+                ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
+            }));
+        var inspWo = orchestrator.CurrentState.WorkEmergency.WorkOrders!.First(o => o.TemplateId == "pw-ot-controller-inspect");
+        var testWo = orchestrator.CurrentState.WorkEmergency.WorkOrders!.First(o => o.TemplateId == "pw-ot-controller-test");
+        Assert.False(inspWo.RequiresLoto);
+        Assert.Equal(LotoScope.NONE, inspWo.LotoScope);
+        Assert.False(testWo.RequiresLoto);
+        Assert.Equal(LotoScope.NONE, testWo.LotoScope);
     }
 }

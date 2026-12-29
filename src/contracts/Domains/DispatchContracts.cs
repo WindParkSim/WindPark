@@ -419,6 +419,8 @@ public sealed record DispatchOrderTemplate(
                 "pw-nacelle-seal-repair" => "SEAL",
                 "pw-converter-electrical-repair" => "CONV",
                 "pw-grounds-facility-check" => "FCLY",
+                "pw-ot-controller-inspect" => "INSP",
+                "pw-ot-controller-test" => "TEST",
                 "pw-ot-controller-service" => "CTRL",
                 "ec-hv-ied-relay-service" => "IEDR",
                 "ec-major-drivetrain-overhaul" => "DRVT",

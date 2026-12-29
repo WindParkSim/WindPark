@@ -1402,6 +1402,22 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                             ? $"{st.ControllerModuleId}: Remote reboot completed, but hardware fault persists. Dispatch field controller service."
                             : $"{st.ControllerModuleId}: Remote reboot completed. Controller online.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
+                    var doneCmd = new CommandEnvelope(
+                        $"rbdone-{st.ControllerModuleId}-t{input.Tick}",
+                        input.Tick,
+                        CommandIssuer.PLAYER_OPERATOR,
+                        EngineId.WEATHER_SITE,
+                        st.ControllerModuleId,
+                        CommandType.REBOOT_OT_CONTROLLER,
+                        new Dictionary<string, string> { ["controllerModuleId"] = st.ControllerModuleId });
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick,
+                        EngineId.WEATHER_SITE,
+                        doneCmd,
+                        hwPersists ? ActuatorProgressState.REJECTED : ActuatorProgressState.COMPLETED,
+                        hwPersists
+                            ? $"{st.ControllerModuleId}: Hardware fault persists."
+                            : $"{st.ControllerModuleId}: Reboot complete."));
                 }
                 else
                 {
@@ -1565,29 +1581,57 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             }
         }
 
-        // Handle completed Tier-3 controller repairs targeting WEATHER_SITE modules (BL-153).
+        // Handle completed Tier-3 controller inspect, test & service work orders targeting WEATHER_SITE modules (BL-153).
         foreach (var ev in input.IncomingEvents.Where(e =>
             e.EventType == "WORK_ORDER_COMPLETED"
             && e.Tick == input.Tick - 1
             && e.Metadata is not null
             && e.Metadata.TryGetValue("templateId", out var tpl)
-            && string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)
+            && tpl is "pw-ot-controller-inspect" or "pw-ot-controller-test" or "pw-ot-controller-service"
             && e.Metadata.TryGetValue("targetControllerModuleId", out var tgtCtrl)
             && !string.IsNullOrWhiteSpace(tgtCtrl)))
         {
-            int ci = FindWxCtrlIndex(ev.Metadata!["targetControllerModuleId"]);
+            string tpl = ev.Metadata!["templateId"];
+            int ci = FindWxCtrlIndex(ev.Metadata["targetControllerModuleId"]);
             if (ci >= 0)
             {
                 var st = nextControllerStates[ci];
-                nextControllerStates[ci] = (st with
+                if (string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase))
                 {
-                    HardwareFaultActive = false,
-                    SoftFaultActive = false,
-                    BufferStalled = false,
-                    RebootTicksRemaining = 0,
-                    BufferedFrameCount = 0,
-                    PollSuccessPct = 100.0
-                }).WithAppendedEvent(new OtControllerEventRecord(input.Tick, "SVC-OK", "MAINTENANCE", $"Field service completed on {st.ControllerModuleId}."));
+                    string status = st.HardwareFaultActive ? "hardware fault present"
+                        : (st.SoftFaultActive ? "soft fault active"
+                        : (st.BufferStalled ? "buffer stall active" : "enclosure & LEDs nominal"));
+                    nextControllerStates[ci] = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, "INSP-OK", "MAINTENANCE", $"Visual & cabinet inspection complete on {st.ControllerModuleId}: {status}."));
+                }
+                else if (string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool hwPersists = st.HardwareFaultActive;
+                    nextControllerStates[ci] = (st with
+                    {
+                        SoftFaultActive = false,
+                        BufferStalled = false,
+                        BufferedFrameCount = 0,
+                        PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
+                    }).WithAppendedEvent(new OtControllerEventRecord(
+                        input.Tick,
+                        "TEST-OK",
+                        "MAINTENANCE",
+                        hwPersists
+                            ? $"Bench & loop test complete on {st.ControllerModuleId}. Hardware fault persists; service replacement required."
+                            : $"Bench & loop test passed on {st.ControllerModuleId}. Soft faults and buffer stalls cleared."));
+                }
+                else
+                {
+                    nextControllerStates[ci] = (st with
+                    {
+                        HardwareFaultActive = false,
+                        SoftFaultActive = false,
+                        BufferStalled = false,
+                        RebootTicksRemaining = 0,
+                        BufferedFrameCount = 0,
+                        PollSuccessPct = 100.0
+                    }).WithAppendedEvent(new OtControllerEventRecord(input.Tick, "SVC-OK", "MAINTENANCE", $"Field service completed on {st.ControllerModuleId}."));
+                }
             }
         }
 
