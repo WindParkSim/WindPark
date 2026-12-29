@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     private ControlRoomHelpWindow? _helpWindow;
     private SensorDetailWindow? _stressSensorDetailWindow;
     private readonly Dictionary<string, SensorDetailWindow> _openSensorDetailWindows = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, OtControllerDetailWindow> _openOtControllerDetailWindows = new(StringComparer.OrdinalIgnoreCase);
     private DispatchOrderWindow? _stressDispatchWindow;
     private readonly Dictionary<string, AlarmStickyNoteWindow> _alarmStickyNotes = new(StringComparer.OrdinalIgnoreCase);
     private int _stickyNoteCascadeIndex;
@@ -409,6 +410,11 @@ public partial class MainWindow : Window
             sensWin.Close();
         }
         _openSensorDetailWindows.Clear();
+        foreach (var ctrlWin in _openOtControllerDetailWindows.Values.ToList())
+        {
+            ctrlWin.Close();
+        }
+        _openOtControllerDetailWindows.Clear();
         _stressDispatchWindow?.Close();
         foreach (var note in _alarmStickyNotes.Values.ToList())
         {
@@ -1107,7 +1113,7 @@ public partial class MainWindow : Window
                 OpenFilteredSensors(new SensorFilterNavigationRequest(
                     HostEntityId: string.Empty,
                     ControllerModuleId: id));
-                OpenOtControllersWindow(initialControllerFilter: id);
+                OpenOtControllerDetailWindow(id);
                 break;
 
             case AlarmEntityLinkKind.SENSOR:
@@ -1563,7 +1569,8 @@ public partial class MainWindow : Window
             _session,
             openSensors: OpenFilteredSensors,
             openHostAsset: hostId => HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.ASSET, hostId, hostId)),
-            initialControllerFilter: initialControllerFilter)
+            initialControllerFilter: initialControllerFilter,
+            openControllerDetail: id => OpenOtControllerDetailWindow(id))
         {
             Owner = this
         };
@@ -1571,6 +1578,32 @@ public partial class MainWindow : Window
         _otControllersWindow.Closed += (_, _) => _otControllersWindow = null;
         _otControllersWindow.Show();
         return _otControllersWindow;
+    }
+
+    public OtControllerDetailWindow OpenOtControllerDetailWindow(string controllerModuleId)
+    {
+        string canonical = controllerModuleId.Trim();
+        if (_openOtControllerDetailWindows.TryGetValue(canonical, out var existing) && existing.IsLoaded)
+        {
+            existing.Activate();
+            return existing;
+        }
+
+        var win = new OtControllerDetailWindow(
+            _session,
+            canonical,
+            openSensors: OpenFilteredSensors,
+            openHostAsset: hostId => HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.ASSET, hostId, hostId)),
+            openControllersConsole: id => OpenOtControllersWindow(id),
+            openSensor: OpenSensorDetailDialog)
+        {
+            Owner = this
+        };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(win, CreateControlRoomShortcutActions(includeBootSkip: false));
+        _openOtControllerDetailWindows[canonical] = win;
+        win.Closed += (_, _) => _openOtControllerDetailWindows.Remove(canonical);
+        win.Show();
+        return win;
     }
 
     private void ReplayMainWalkthroughMenuItem_Click(object sender, RoutedEventArgs e)

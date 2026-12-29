@@ -101,7 +101,7 @@
                                     Padding="6,1"
                                     Cursor="Hand"
                                     Click="Tier3Breadcrumb_Click"
-                                    debug:DebugTag.PlayerTip="Open and focus OT Controllers console on this PLC/RTU/IED"
+                                    debug:DebugTag.PlayerTip="Open Tier-3 OT Controller diagnostics and controls"
                                     debug:DebugTag.Info="[WP-SENSDET-CRUMB-TIER3] Navigate To Parent Tier-3 OT Controller" />
                             <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="WP_SENSDET_CRUMB_LEAF"

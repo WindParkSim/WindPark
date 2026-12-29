@@ -178,10 +178,18 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Actions" Width="144">
+                        <DataGridTemplateColumn Header="Actions" Width="212">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Details..."
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                FontSize="10"
+                                                Padding="7,2"
+                                                Margin="0,0,5,0"
+                                                Click="RowDetailsButton_Click"
+                                                debug:DebugTag.PlayerTip="Open Tier-3 OT Controller diagnostics and controls"
+                                                debug:DebugTag.Info="[WP-OTCTRL-ROW-DETAILS-BTN] Open Controller Detail Window" />
                                         <Button Content="Sensors"
                                                 Style="{StaticResource ScadaButtonStyle}"
                                                 FontSize="10"
@@ -216,6 +224,13 @@
                     </Grid.ColumnDefinitions>
                     <controls:ScadaStatusBar x:Name="WP_OTCTRL_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="WP_OTCTRL_DETAILS_BTN"
+                                Content="Details..."
+                                Style="{StaticResource ScadaButtonStyle}"
+                                IsEnabled="{Binding HasSelectedRow}"
+                                Padding="12,5"
+                                Margin="0,0,6,0"
+                                Click="FooterDetailsButton_Click" />
                         <Button x:Name="WP_OTCTRL_FILTER_SENSORS_BTN"
                                 Content="Filter Sensors"
                                 Style="{StaticResource ScadaButtonStyle}"

@@ -22,13 +22,15 @@ public partial class OtControllersWindow : Window
     private readonly OtControllersViewModel _viewModel;
     private readonly Action<SensorFilterNavigationRequest, Window>? _openSensors;
     private readonly Action<string>? _openHostAsset;
+    private readonly Action<string>? _openControllerDetail;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public OtControllersWindow(
         ISimulationSessionHost session,
         Action<SensorFilterNavigationRequest, Window>? openSensors = null,
         Action<string>? openHostAsset = null,
-        string? initialControllerFilter = null)
+        string? initialControllerFilter = null,
+        Action<string>? openControllerDetail = null)
     {
         InitializeComponent();
         DialogSizeMemory.Attach(this, "OtControllersWindow");
@@ -36,11 +38,16 @@ public partial class OtControllersWindow : Window
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _openSensors = openSensors;
         _openHostAsset = openHostAsset;
+        _openControllerDetail = openControllerDetail;
 
         _viewModel = new OtControllersViewModel(session, initialControllerFilter);
         DataContext = _viewModel;
 
         var actionsMenu = new MenuItem { Header = "_Actions" };
+        actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Open Controller Details...", () =>
+        {
+            if (_viewModel.SelectedRow is { } row) OpenDetails(row);
+        }, "ScadaIconSettings"));
         actionsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Filter Child Sensors", () =>
         {
             if (_viewModel.SelectedRow is { } row) NavigateSensors(row);
@@ -82,6 +89,26 @@ public partial class OtControllersWindow : Window
     private void OnThemeChanged(UiThemeMode _) =>
         UiDispatcher.Marshal(Dispatcher, () => _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot), () => _isClosed);
 
+    private void OpenDetails(OtControllerRowItem row)
+    {
+        if (_openControllerDetail is not null)
+        {
+            _openControllerDetail(row.ControllerModuleId);
+            return;
+        }
+
+        var win = new OtControllerDetailWindow(
+            _session,
+            row.ControllerModuleId,
+            openSensors: _openSensors,
+            openHostAsset: _openHostAsset,
+            openControllersConsole: FocusController)
+        {
+            Owner = this
+        };
+        win.Show();
+    }
+
     private void NavigateSensors(OtControllerRowItem row)
     {
         _openSensors?.Invoke(_viewModel.BuildSensorFilterRequest(row), this);
@@ -109,6 +136,14 @@ public partial class OtControllersWindow : Window
         }
     }
 
+    private void RowDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is OtControllerRowItem row)
+        {
+            OpenDetails(row);
+        }
+    }
+
     private void RowSensorsButton_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is OtControllerRowItem row)
@@ -129,8 +164,13 @@ public partial class OtControllersWindow : Window
     {
         if (_viewModel.SelectedRow is { } row)
         {
-            NavigateSensors(row);
+            OpenDetails(row);
         }
+    }
+
+    private void FooterDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.SelectedRow is { } row) OpenDetails(row);
     }
 
     private void FooterFilterSensorsButton_Click(object sender, RoutedEventArgs e)

@@ -1,0 +1,514 @@
+<Window x:Class="WindPark.UI.OtControllerDetailWindow"
+        x:Name="WP_OTCDET_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        xmlns:theme="clr-namespace:WindPark.UI.Theme"
+        Title="WindPark SCADA - Tier-3 OT Controller Details"
+        Width="1020"
+        Height="680"
+        MinWidth="900"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-OTCDET-WINDOW] Dedicated Tier-3 OT Controller Diagnostics &amp; Controls Window (BL-153)">
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar x:Name="WP_OTCDET_MENUBAR" DockPanel.Dock="Top" />
+
+        <Grid Margin="14,10,14,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ROW 0: COMPACT HEADER WITH STATUS BOX, CLICKABLE BREADCRUMB & SUMMARY WELL -->
+            <Border x:Name="WP_OTCDET_HEADER"
+                    Grid.Row="0"
+                    Style="{StaticResource ScadaCardBorderStyle}"
+                    Padding="11,8"
+                    Margin="0,0,0,8"
+                    debug:DebugTag.Info="[WP-OTCDET-HEADER] Tier-3 Controller Status Badge, Name, Breadcrumb &amp; Role Readout">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="116" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="WP_OTCDET_STATUS_BOX"
+                            Grid.Column="0"
+                            Background="{Binding StatusBg}"
+                            BorderBrush="{Binding StatusBrush}"
+                            BorderThickness="1.5"
+                            Padding="6,7"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusLabel}"
+                                   FontFamily="Consolas"
+                                   FontSize="11.5"
+                                   FontWeight="Bold"
+                                   Foreground="{Binding StatusBrush}"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_OTCDET_NAME"
+                                   Text="{Binding DisplayName}"
+                                   FontSize="15"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ScadaTextBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <WrapPanel x:Name="WP_OTCDET_BREADCRUMB"
+                                   Orientation="Horizontal"
+                                   Margin="0,4,0,0"
+                                   VerticalAlignment="Center">
+                            <Button x:Name="WP_OTCDET_CRUMB_CONSOLE"
+                                    Style="{StaticResource ScadaButtonStyle}"
+                                    Content="OT Controllers"
+                                    FontFamily="Consolas"
+                                    FontSize="10.5"
+                                    Padding="6,1"
+                                    Cursor="Hand"
+                                    Click="ConsoleBreadcrumb_Click"
+                                    debug:DebugTag.PlayerTip="Open Tier-3 OT Controllers directory focused on this controller" />
+                            <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                            <Button x:Name="WP_OTCDET_CRUMB_HOST"
+                                    Style="{StaticResource ScadaButtonStyle}"
+                                    Content="{Binding HostEntityId}"
+                                    IsEnabled="{Binding CanOpenHostAsset}"
+                                    FontFamily="Consolas"
+                                    FontSize="10.5"
+                                    Padding="6,1"
+                                    Cursor="Hand"
+                                    Click="HostBreadcrumb_Click"
+                                    debug:DebugTag.PlayerTip="Open parent Tier-2 asset view" />
+                            <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Padding="4,1">
+                                <Run Text="{Binding ControllerModuleId, Mode=OneWay}" />
+                                <Run Text=" • " />
+                                <Run Text="{Binding KindDisplay, Mode=OneWay}" />
+                            </TextBlock>
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <Border Grid.Column="4"
+                            Background="{DynamicResource ScadaWellBrush}"
+                            BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                            BorderThickness="1"
+                            Padding="10,5"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock Text="CLASS" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                <TextBlock Text="{Binding KindDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,14,0">
+                                <TextBlock Text="ROLE" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                <TextBlock Text="{Binding RoleDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="SENSORS" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                <TextBlock Text="{Binding ChildSensorsSummary}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ROW 1: TABBED DIAGNOSTICS, CONTROLS, CHILD SENSORS & EVENT/SOE LOG -->
+            <TabControl x:Name="WP_OTCDET_TABS"
+                        Grid.Row="1"
+                        SelectionChanged="Tabs_SelectionChanged"
+                        Background="Transparent"
+                        BorderThickness="0">
+                <!-- TAB 0: OVERVIEW & CONTROLS -->
+                <TabItem x:Name="WP_OTCDET_TAB_OVERVIEW" Header="Overview &amp; Controls">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- LEFT CARD: DEVICE DIAGNOSTICS -->
+                            <Border x:Name="WP_OTCDET_DIAG_CARD"
+                                    Grid.Column="0"
+                                    Style="{StaticResource ScadaCardBorderStyle}"
+                                    Padding="12"
+                                    debug:DebugTag.Info="[WP-OTCDET-DIAG-CARD] Tier-3 Controller Diagnostics Readout">
+                                <StackPanel>
+                                    <TextBlock Text="DEVICE DIAGNOSTICS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,10" />
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="140" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Domain" Foreground="{DynamicResource ScadaSecondaryTextBrush}" FontSize="11" Margin="0,0,0,6" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DomainDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,6" />
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Supervision State" Foreground="{DynamicResource ScadaSecondaryTextBrush}" FontSize="11" Margin="0,0,0,6" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SupervisionStateDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,6" />
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Fault Status" Foreground="{DynamicResource ScadaSecondaryTextBrush}" FontSize="11" Margin="0,0,0,6" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FaultStateDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Reboot State" Foreground="{DynamicResource ScadaSecondaryTextBrush}" FontSize="11" Margin="0,0,0,6" />
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RebootStateDisplay}" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,6" />
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Wired Sensors" Foreground="{DynamicResource ScadaSecondaryTextBrush}" FontSize="11" />
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ChildSensorsSummary}" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    </Grid>
+
+                                    <Separator Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,4,0,10" />
+
+                                    <!-- PLC SECTION -->
+                                    <StackPanel Visibility="{Binding PlcVisibility}">
+                                        <TextBlock Text="PLC STATUS &amp; INTERLOCKS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding PlcOperatingModeDisplay, StringFormat=Operating Mode: {0}}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding PlcInterlocksSummary, StringFormat=Safety Interlocks: {0}}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding PlcLastSelfTestDisplay, StringFormat=Last Self-Test: {0}}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!-- RTU SECTION -->
+                                    <StackPanel Visibility="{Binding RtuVisibility}">
+                                        <TextBlock Text="RTU POLLING &amp; BUFFER" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding RtuPollSuccessDisplay, StringFormat=Poll Success: {0}}" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding RtuBufferedFramesDisplay, StringFormat=Queued Buffer: {0}}" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding RtuBufferStatusDisplay, StringFormat=Buffer Health: {0}}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    </StackPanel>
+
+                                    <!-- IED SECTION -->
+                                    <StackPanel Visibility="{Binding IedVisibility}">
+                                        <TextBlock Text="IED PROTECTION &amp; ANSI 86" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding IedTargetAssetDisplay, StringFormat=Protected Asset: {0}}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding IedAnsi86StatusDisplay, StringFormat=ANSI 86 Lockout: {0}}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding IedTripDetailDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!-- IO MODULE SECTION -->
+                                    <StackPanel Visibility="{Binding IoVisibility}">
+                                        <TextBlock Text="I/O MODULE CHANNELS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding IoRoleDisplay, StringFormat=Module Role: {0}}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding IoChannelSummaryDisplay, StringFormat=Wired Channels: {0}}" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    </StackPanel>
+
+                                    <!-- PIDS PANEL SECTION -->
+                                    <StackPanel Visibility="{Binding PidsVisibility}">
+                                        <TextBlock Text="PERIMETER PIDS ZONE" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding PidsZoneStateDisplay, StringFormat=Zone State: {0}}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    </StackPanel>
+
+                                    <!-- PACS PANEL SECTION -->
+                                    <StackPanel Visibility="{Binding PacsVisibility}">
+                                        <TextBlock Text="PACS ACCESS CONTROL" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding PacsDoorStateDisplay, StringFormat=Door / Gate Status: {0}}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding PacsLockdownStateDisplay, StringFormat=Access Mode: {0}}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    </StackPanel>
+
+                                    <!-- OT-IDS GATEWAY SECTION -->
+                                    <StackPanel Visibility="{Binding OtIdsVisibility}">
+                                        <TextBlock Text="OT-IDS GATEWAY TAP" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding OtIdsSegmentStateDisplay, StringFormat=Segment State: {0}}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,0,4" />
+                                        <TextBlock Text="{Binding OtIdsBlockedProbesDisplay, StringFormat=Probes Blocked: {0}}" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- RIGHT CARD: OPERATIONAL CONTROLS -->
+                            <Border x:Name="WP_OTCDET_CTRL_CARD"
+                                    Grid.Column="2"
+                                    Style="{StaticResource ScadaCardBorderStyle}"
+                                    Padding="12"
+                                    debug:DebugTag.Info="[WP-OTCDET-CTRL-CARD] Tier-3 Controller Operational Controls">
+                                <StackPanel>
+                                    <TextBlock Text="OPERATIONAL CONTROLS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,10" />
+
+                                    <!-- COMMON WATCHDOG RESET / REBOOT -->
+                                    <TextBlock Text="WATCHDOG RESET / REBOOT" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                    <Button x:Name="WP_OTCDET_REBOOT_BTN"
+                                            Content="Watchdog Reset / Reboot"
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            theme:ActionButton.Kind="ONE_SHOT"
+                                            theme:ActionButton.State="{Binding RebootButtonState}"
+                                            IsEnabled="{Binding CanIssueLiveCommand}"
+                                            HorizontalAlignment="Left"
+                                            MinWidth="210"
+                                            Padding="12,6"
+                                            Margin="0,0,0,12"
+                                            Click="RebootButton_Click" />
+
+                                    <!-- PLC SELF-TEST -->
+                                    <StackPanel Visibility="{Binding PlcVisibility}" Margin="0,0,0,12">
+                                        <TextBlock Text="PLC LOGIC DIAGNOSTICS" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                        <Button x:Name="WP_OTCDET_SELFTEST_BTN"
+                                                Content="Run Logic &amp; Calibration Self-Test"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                theme:ActionButton.Kind="ONE_SHOT"
+                                                theme:ActionButton.State="{Binding SelfTestButtonState}"
+                                                IsEnabled="{Binding CanIssueLiveCommand}"
+                                                HorizontalAlignment="Left"
+                                                MinWidth="210"
+                                                Padding="12,6"
+                                                Click="SelfTestButton_Click" />
+                                    </StackPanel>
+
+                                    <!-- RTU FORCE POLL -->
+                                    <StackPanel Visibility="{Binding RtuVisibility}" Margin="0,0,0,12">
+                                        <TextBlock Text="RTU TELEMETRY BUFFER" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                        <Button x:Name="WP_OTCDET_FORCEPOLL_BTN"
+                                                Content="Force Poll / Flush Buffer"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                theme:ActionButton.Kind="ONE_SHOT"
+                                                theme:ActionButton.State="{Binding ForcePollButtonState}"
+                                                IsEnabled="{Binding CanIssueLiveCommand}"
+                                                HorizontalAlignment="Left"
+                                                MinWidth="210"
+                                                Padding="12,6"
+                                                Click="ForcePollButton_Click" />
+                                    </StackPanel>
+
+                                    <!-- IED ANSI 86 RESET -->
+                                    <StackPanel Visibility="{Binding IedVisibility}" Margin="0,0,0,12">
+                                        <TextBlock Text="PROTECTIVE RELAY LOCKOUT" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                        <Button x:Name="WP_OTCDET_RESET86_BTN"
+                                                Content="Reset ANSI 86 Lockout"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                theme:ActionButton.Kind="ONE_SHOT"
+                                                theme:ActionButton.State="{Binding Reset86ButtonState}"
+                                                IsEnabled="{Binding CanResetAnsi86}"
+                                                HorizontalAlignment="Left"
+                                                MinWidth="210"
+                                                Padding="12,6"
+                                                Click="Reset86Button_Click" />
+                                    </StackPanel>
+
+                                    <!-- PIDS ZONE BYPASS -->
+                                    <StackPanel Visibility="{Binding PidsVisibility}" Margin="0,0,0,12">
+                                        <TextBlock Text="PERIMETER ZONE SHUNT" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="WP_OTCDET_PIDS_ARM_BTN"
+                                                    Content="Arm Zone"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding PidsArmButtonState}"
+                                                    MinWidth="104"
+                                                    Padding="12,6"
+                                                    Margin="0,0,8,0"
+                                                    Click="PidsArmButton_Click" />
+                                            <Button x:Name="WP_OTCDET_PIDS_BYPASS_BTN"
+                                                    Content="Bypass Zone"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding PidsBypassButtonState}"
+                                                    MinWidth="104"
+                                                    Padding="12,6"
+                                                    Click="PidsBypassButton_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- PACS ACCESS CONTROL -->
+                                    <StackPanel Visibility="{Binding PacsVisibility}" Margin="0,0,0,12">
+                                        <TextBlock Text="ACCESS DOOR &amp; LOCKDOWN" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                        <Button x:Name="WP_OTCDET_PACS_RELOCK_BTN"
+                                                Content="Remote Door / Gate Relock"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                theme:ActionButton.Kind="ONE_SHOT"
+                                                theme:ActionButton.State="{Binding PacsRelockButtonState}"
+                                                HorizontalAlignment="Left"
+                                                MinWidth="210"
+                                                Padding="12,6"
+                                                Margin="0,0,0,8"
+                                                Click="PacsRelockButton_Click" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="WP_OTCDET_PACS_NORMAL_BTN"
+                                                    Content="Standard Access"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding PacsNormalButtonState}"
+                                                    MinWidth="118"
+                                                    Padding="12,6"
+                                                    Margin="0,0,8,0"
+                                                    Click="PacsStandardButton_Click" />
+                                            <Button x:Name="WP_OTCDET_PACS_LOCKDOWN_BTN"
+                                                    Content="Access Lockdown"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding PacsLockdownButtonState}"
+                                                    MinWidth="118"
+                                                    Padding="12,6"
+                                                    Click="PacsLockdownButton_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- OT-IDS SEGMENT ISOLATION -->
+                                    <StackPanel Visibility="{Binding OtIdsVisibility}" Margin="0,0,0,12">
+                                        <TextBlock Text="SEGMENT ISOLATION" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="WP_OTCDET_IDS_RESTORE_BTN"
+                                                    Content="Restore Segment"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding IdsMonitorButtonState}"
+                                                    MinWidth="118"
+                                                    Padding="12,6"
+                                                    Margin="0,0,8,0"
+                                                    Click="IdsRestoreButton_Click" />
+                                            <Button x:Name="WP_OTCDET_IDS_ISOLATE_BTN"
+                                                    Content="Isolate Segment"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding IdsIsolateButtonState}"
+                                                    MinWidth="118"
+                                                    Padding="12,6"
+                                                    Click="IdsIsolateButton_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Separator Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,4,0,10" />
+                                    <TextBlock Text="FIELD SERVICE" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,4" />
+                                    <Button x:Name="WP_OTCDET_DISPATCH_INLINE_BTN"
+                                            Content="Dispatch Controller Service..."
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            HorizontalAlignment="Left"
+                                            MinWidth="210"
+                                            Padding="12,6"
+                                            Click="DispatchButton_Click" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- TAB 1: CHILD SENSORS -->
+                <TabItem x:Name="WP_OTCDET_TAB_SENSORS" Header="Child Sensors">
+                    <Border BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Background="{DynamicResource ScadaCanvasBrush}" Margin="0,8,0,0">
+                        <DataGrid x:Name="WP_OTCDET_SENSORS_GRID"
+                                  ItemsSource="{Binding ChildSensors}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  EnableRowVirtualization="True"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                  CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                  RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                  BorderThickness="0"
+                                  MouseDoubleClick="ChildSensorsGrid_MouseDoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Slot" Binding="{Binding ChannelSlot}" Width="56" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Sensor ID" Binding="{Binding SensorId}" Width="168">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ScadaDataGridTextElementStyle}">
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Sensor Name" Binding="{Binding DisplayName}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Live Reading" Binding="{Binding ValueDisplay}" Width="168" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTemplateColumn Header="Status" Width="116">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding StatusLabel}" Foreground="{Binding StatusBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </TabItem>
+
+                <!-- TAB 2: EVENT & SOE LOG -->
+                <TabItem x:Name="WP_OTCDET_TAB_LOG" Header="Event &amp; SOE Log">
+                    <Border BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Background="{DynamicResource ScadaCanvasBrush}" Margin="0,8,0,0">
+                        <DataGrid x:Name="WP_OTCDET_LOG_GRID"
+                                  ItemsSource="{Binding EventLogEntries}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  EnableRowVirtualization="True"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                  CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                  RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                  BorderThickness="0">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Tick" Binding="{Binding TickDisplay}" Width="82" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="128">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ScadaDataGridTextElementStyle}">
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="138" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Summary" Binding="{Binding Summary}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </TabItem>
+            </TabControl>
+
+            <!-- ROW 2: PINNED FOOTER WITH SINGLE CANONICAL STATUS BAR -->
+            <Border x:Name="WP_OTCDET_FOOTER"
+                    Grid.Row="2"
+                    Style="{StaticResource ScadaCardBorderStyle}"
+                    Margin="0,8,0,0"
+                    Padding="10,6"
+                    debug:DebugTag.Info="[WP-OTCDET-FOOTER] Controller Detail Status &amp; Action Footer">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <controls:ScadaStatusBar x:Name="WP_OTCDET_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="WP_OTCDET_FILTER_SENSORS_BTN"
+                                Content="Filter Sensors"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                Padding="12,5"
+                                Margin="0,0,6,0"
+                                Click="FilterSensorsButton_Click" />
+                        <Button x:Name="WP_OTCDET_DISPATCH_BTN"
+                                Content="Dispatch Service..."
+                                Style="{StaticResource ScadaButtonStyle}"
+                                Padding="12,5"
+                                Margin="0,0,10,0"
+                                Click="DispatchButton_Click" />
+                        <Button x:Name="WP_OTCDET_CLOSE_BTN"
+                                Content="CLOSE"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                FontWeight="SemiBold"
+                                MinWidth="96"
+                                IsCancel="True"
+                                Padding="14,5"
+                                Click="CloseButton_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>
