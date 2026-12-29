@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,9 +149,9 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>SCADA, PPC &amp; OT Layers</span>
           </nav>
-          <span class="docs-kicker">Phase 3: Control, Safety &amp; Lifecycle • Concept 08 of 12</span>
+          <span class="docs-kicker">Part 3: Control, Safety &amp; Lifecycle • Concept 08 of 12</span>
           <h1>SCADA, Power Plant Controllers &amp; OT Layers</h1>
-          <p class="docs-lead">No single computer loop tries to run an entire wind power plant. Industrial Operational Technology (OT) splits safety reflexes, cruise control, dashboards, and planning across distinct speeds.</p>
+          <p class="docs-lead">No single computer loop tries to run an entire wind power plant. Industrial Operational Technology (OT) splits hardware safety reflexes, closed-loop regulation, operator screens, and economic planning across dedicated timescales.</p>
         </header>
         <article class="guide-article">
 
@@ -159,20 +159,22 @@
 <div class="guide-svg-frame"><svg viewBox="0 0 480 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="OT control speed ladder from millisecond relays to hours-ahead EMS"><rect width="480" height="220" fill="#0e1114"/>
     <rect x="28" y="28" width="424" height="36" fill="#301619" stroke="#e55960"/>
     <text x="42" y="51" fill="#ff8c91" font-family="Consolas, monospace" font-size="11" font-weight="700">1. RELAYS / IEDs</text>
-    <text x="438" y="51" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Milliseconds (Spinal Reflex)</text>
+    <text x="438" y="51" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Milliseconds (Fault Reflex)</text>
     <rect x="28" y="72" width="424" height="36" fill="#2d2312" stroke="#e09a2b"/>
     <text x="42" y="95" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">2. PLC / BMS</text>
     <text x="438" y="95" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Sub-Second (Local Control)</text>
     <rect x="28" y="116" width="424" height="36" fill="#152938" stroke="#58a4d6"/>
     <text x="42" y="139" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">3. PPC &amp; SCADA</text>
-    <text x="438" y="139" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">~1 Second (Cruise Control &amp; HMI)</text>
+    <text x="438" y="139" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">~1 Second (Setpoint &amp; HMI)</text>
     <rect x="28" y="160" width="424" height="36" fill="#162d20" stroke="#4ead73"/>
     <text x="42" y="183" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">4. EMS &amp; FORECAST</text>
-    <text x="438" y="183" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Minutes to Hours (Trip Planner)</text></svg><div class="guide-svg-caption">Hardware safety reflexes sit closest to live voltage so faults trip safely even if supervisory links drop.</div></div>
+    <text x="438" y="183" text-anchor="end" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5">Minutes to Hours (Scheduling)</text></svg><div class="guide-svg-caption">Hardware safety reflexes sit closest to live voltage so faults trip safely even if supervisory links drop.</div></div>
 
-<p>Industrial devices speak rugged protocols such as <code>IEC 61850</code>, <code>DNP3</code>, and <code>Modbus</code>, synchronized by GPS/NTP/PTP clocks so every relay and turbine stamps events to the exact same millisecond during fault investigations.</p>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-tech-plc-multimeter.webp" data-lightbox-title="Field PLC Cabinet Diagnostics" data-lightbox-caption="Field PLCs, RTUs, and protection IEDs communicate over rugged industrial protocols such as IEC 61850, DNP3, and Modbus, isolated from corporate IT."><img src="../assets/images/photo-tech-plc-multimeter.webp" alt="Wind turbine controls technician diagnosing a Tier-3 PLC cabinet using a handheld digital multimeter" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Field PLCs, RTUs, and protection IEDs communicate over rugged industrial protocols such as IEC 61850, DNP3, and Modbus, isolated from corporate IT.</figcaption></figure>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Spinal Reflex vs. Brain:</strong> Protection relays pull your hand off a hot stove in milliseconds before you consciously notice. The PPC acts like cruise control, SCADA is your dashboard, and EMS is the road-trip planner.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>With thousands of sensors streaming into SCADA every second, human operators need smart visual screens so real warnings stand out cleanly.</div></div>
+<p>Industrial devices speak rugged protocols such as <code>IEC 61850</code>, <code>DNP3</code>, and <code>Modbus</code>, synchronized by GPS/NTP/PTP clocks so every relay and turbine stamps events to the exact same millisecond during fault reconstruction.</p>
+
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Reflex vs. Strategy:</strong> Protection relays interrupt short-circuits in milliseconds before software loops ever notice. The PPC enforces steady grid limits, SCADA gives human operators visibility and supervisory control, and EMS optimizes dispatch hours ahead.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>With hundreds of field sensors streaming into SCADA continuously, disciplined control-room screen design keeps genuine anomalies unmistakable.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -204,6 +206,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

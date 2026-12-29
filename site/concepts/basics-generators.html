@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>How Generators Make Electricity | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="A 5th-grade explanation of how magnets and copper wire inside a wind turbine generator turn spinning motion into steady electricity.">
+  <meta name="description" content="See how spinning magnetic fields inside copper stator windings generate electricity, and test an interactive generator switch and glowing load lamp.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/basics-generators.html">
   <meta property="og:title" content="How Generators Make Electricity | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="A 5th-grade explanation of how magnets and copper wire inside a wind turbine generator turn spinning motion into steady electricity.">
+  <meta property="og:description" content="See how spinning magnetic fields inside copper stator windings generate electricity, and test an interactive generator switch and glowing load lamp.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="How Generators Make Electricity | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="A 5th-grade explanation of how magnets and copper wire inside a wind turbine generator turn spinning motion into steady electricity.">
+  <meta name="twitter:description" content="See how spinning magnetic fields inside copper stator windings generate electricity, and test an interactive generator switch and glowing load lamp.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,38 +149,29 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>How Generators Make Electricity</span>
           </nav>
-          <span class="docs-kicker docs-kicker--basics">The Basics (5th-Grade Primer) • B2 of 8</span>
+          <span class="docs-kicker docs-kicker--basics">The Basics • B2 of 8</span>
           <h1>How Generators Make Electricity</h1>
-          <p class="docs-lead">Once the wind spins the blades, how does spinning turn into power for a lamp or TV? The secret is a simple friendship between magnets and copper wire.</p>
+          <p class="docs-lead">Inside the nacelle, mechanical rotation turns into electric current with zero combustion. Strong magnetic fields sweeping past copper stator coils push electrons down the wire, while a power converter smooths the output for the grid.</p>
         </header>
         <article class="guide-article">
 
-<h2 id="magnets-and-wire">Magnets + Copper Wire + Spinning</h2>
-<p>Deep inside the nacelle sits a chunky machine called a <strong>generator</strong>. It does not burn coal, gas, or wood, and it has no flame inside. Instead, it uses two everyday ingredients: strong <strong>magnets</strong> and tight loops of <strong>copper wire</strong>.</p>
-<p>Whenever a magnet moves right past a coil of copper wire, something amazing happens in nature: the moving magnetic force nudges tiny invisible electric charges along the wire. That moving stream of charges is <strong>electricity</strong>! The faster the magnets spin past the coils, the stronger the flow of electricity becomes.</p>
+<h2 id="interactive-generator">Try It: Switch the Generator ON</h2>
+<p>Click <strong>Turn Generator ON</strong> below to spin the magnetic rotor inside the copper stator windings. Raise or lower shaft speed to see how raw generator frequency fluctuates with wind speed, how the <strong>AC-DC-AC converter</strong> locks output to steady 60.0 Hz, and how brightness responds across the load lamp.</p>
 
-<div class="guide-svg-frame"><svg viewBox="0 0 520 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Spinning magnet inside copper coils making electricity smoothed by a converter to light a bulb"><rect width="520" height="190" fill="#0e1114"/>
-    <circle cx="150" cy="95" r="56" fill="#171b20" stroke="#e09a2b" stroke-width="6" stroke-dasharray="10 5"/>
-    <rect x="115" y="76" width="35" height="38" fill="#e55960"/>
-    <rect x="150" y="76" width="35" height="38" fill="#58a4d6"/>
-    <text x="132" y="100" text-anchor="middle" fill="#ffffff" font-family="Consolas, monospace" font-size="14" font-weight="700">N</text>
-    <text x="167" y="100" text-anchor="middle" fill="#ffffff" font-family="Consolas, monospace" font-size="14" font-weight="700">S</text>
-    <text x="150" y="172" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="10.5" font-weight="700">SPINNING MAGNET + COILS</text>
-    <path d="M220,95 L290,95" stroke="#4ead73" stroke-width="3"/>
-    <polygon points="290,89 302,95 290,101" fill="#4ead73"/>
-    <rect x="308" y="62" width="106" height="66" fill="#152938" stroke="#58a4d6" stroke-width="2"/>
-    <text x="361" y="90" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">CONVERTER</text>
-    <text x="361" y="108" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Smooths the flow</text>
-    <path d="M414,95 L464,95" stroke="#4ead73" stroke-width="3"/>
-    <circle cx="482" cy="95" r="16" fill="#2d2312" stroke="#f0ae43" stroke-width="2"/>
-    <text x="482" y="100" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="13" font-weight="700">ON</text></svg><div class="guide-svg-caption">A spinning magnet pushes electricity through copper coils; the converter makes the power smooth and steady.</div></div>
+<div class="scada-widget concept-widget" data-concept-widget="generator"></div>
 
-<div class="basics-analogy-box"><div class="basics-analogy-label">Think of It Like...</div><p>A wind turbine generator works just like a <strong>bicycle headlight powered by your spinning tire</strong>. When you pedal faster, a tiny magnet spins inside the bike light's copper coil and the bulb glows brighter. Stop pedaling, and the spinning stops!</p></div>
+<h2 id="magnets-and-wire">Electromagnetic Induction in Practice</h2>
+<p>A wind turbine <strong>generator</strong> converts mechanical shaft motion into alternating current (AC) electricity using electromagnetic induction. Built inside a rigid steel housing, the stationary outer ring (the <strong>stator</strong>) holds laminated silicon-steel slots packed with tightly wound varnished copper coils. Inside that ring, a magnetic rotor assembly spins across a tiny precision air gap.</p>
+<p>As each magnetic pole sweeps past the copper windings, it pushes electric charges along the wire to produce current. Heavy electrical current generates substantial heat, which is why utility generators rely on active air-to-air or air-to-liquid cooling loops to protect the copper winding insulation from thermal aging.</p>
 
-<h2 id="making-it-smooth">Why We Need a Helper Box Called a Converter</h2>
-<p>Real wind never blows at the exact same speed for long. One second it is gentle, the next second a gust rolls through. That makes raw electricity from the generator wobble up and down like a bumpy road. Inside the turbine sits a smart electronics box called a <strong>power converter</strong>. It catches that wobbly electricity and turns it into super-smooth, steady electricity that matches the exact rhythm your house expects.</p>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-generator-stator.webp" data-lightbox-title="Open-Casing Utility Generator &amp; Copper Stator" data-lightbox-caption="Inside a utility-scale generator: tightly laced varnished copper stator windings surround the spinning rotor across a narrow air gap, paired with overhead cooling ducts."><img src="../assets/images/photo-concept-generator-stator.webp" alt="Open-casing utility-scale wind turbine generator showing laminated steel stator core and copper coil windings inside a steel nacelle" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Inside a utility-scale generator: tightly laced varnished copper stator windings surround the spinning rotor across a narrow air gap, paired with overhead cooling ducts.</figcaption></figure>
 
-<div class="basics-summary-box"><div class="basics-summary-label">What to Remember</div><ul><li>Generators need no fuel or fire: just spinning magnets and loops of copper wire.</li><li>Moving magnets gently push electric charges through the wire to create power.</li><li>A power converter smooths out gusty wind so electricity flows evenly.</li></ul></div>
+<div class="basics-analogy-box"><div class="basics-analogy-label">Engineering Analogy</div><p>Think of the generator as an <strong>electromagnetic transducer</strong> paired with a <strong>power-electronics translator</strong>. The generator turns mechanical spin into raw alternating current, just like a bicycle hub dynamo drives a headlamp, while the converter turns ragged, gust-driven frequency into steady, grid-synchronized 60 Hz electricity.</p></div>
+
+<h2 id="making-it-smooth">Why Gusty Wind Needs a Power Converter</h2>
+<p>Utility electric grids expect frequency to remain locked tightly around 60 cycles per second (60 Hz) in North America. Because real wind surges and lulls every few seconds, a raw variable-speed generator produces fluctuating voltage and frequency. An industrial <strong>AC-DC-AC converter</strong> rectifies that variable AC into direct current (DC), then inverts it back into clean, filtered 60 Hz AC that merges smoothly into the plant collector network.</p>
+
+<div class="basics-summary-box"><div class="basics-summary-label">Key Takeaways</div><ul><li>Generators convert shaft motion directly into AC electricity via spinning magnetic fields and copper stator coils.</li><li>Active cooling loops protect stator winding insulation from heat generated by heavy current.</li><li>An AC-DC-AC power converter decouples variable wind speed from the fixed 60 Hz utility grid.</li></ul></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -212,7 +203,23 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/concepts-widgets.js" defer></script>
 </body>
 </html>

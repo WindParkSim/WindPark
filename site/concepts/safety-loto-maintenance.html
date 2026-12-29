@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,21 +149,26 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Safety, LOTO &amp; Maintenance</span>
           </nav>
-          <span class="docs-kicker">Phase 3: Control, Safety &amp; Lifecycle • Concept 10 of 12</span>
+          <span class="docs-kicker">Part 3: Control, Safety &amp; Lifecycle • Concept 10 of 12</span>
           <h1>Safety, Lock-Out / Tag-Out (LOTO) &amp; Heavy Maintenance</h1>
-          <p class="docs-lead">Wind technicians work high off the ground around confined nacelles, rotating steel, and lethal high voltage. Clicking Stop on a screen is never enough to keep a crew safe.</p>
+          <p class="docs-lead">Wind technicians work at height inside confined nacelles near rotating steel and lethal medium voltage. Safe maintenance depends on verified physical isolation, predictive diagnostics, and weather-gated logistics.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="loto-and-cms">Energy Isolation &amp; Predictive Care</h2>
 <ul>
-  <li><strong>Lock-Out / Tag-Out (LOTO):</strong> Physically isolating electrical breakers, pinning rotors, and locking controls out of service before hands-on work begins under OSHA standards.</li>
-  <li><strong>Condition Monitoring Systems (CMS):</strong> Vibration accelerometers and quarterly oil debris analysis catch microscopic bearing spalling or gear-tooth wear <strong>3 to 6 months</strong> before catastrophic failure.</li>
-  <li><strong>Repair Difficulty Ladder:</strong> Small up-tower jobs (such as generator bearings using internal hoists) take 1 to 3 days. Replacing a cracked yaw bearing or gearbox requires giant all-terrain cranes during strict low-wind lift windows.</li>
-  <li><strong>Reliability Metrics:</strong> <em>Availability</em> tracks percent of time ready to run; <em>MTBF</em> measures average time between failures; <em>MTTR</em> measures average time required to restore service.</li>
+  <li><strong>Lock-Out / Tag-Out (LOTO):</strong> Physically isolating electrical breakers, parking and pinning rotors, and locking energy sources out of service under OSHA regulations before hands-on work starts.</li>
+  <li><strong>Condition Monitoring Systems (CMS):</strong> Vibration accelerometers and quarterly oil-debris sampling detect microscopic bearing spalling or gear-tooth micropitting <strong>3 to 6 months</strong> before catastrophic failure.</li>
+  <li><strong>Repair Difficulty Ladder:</strong> Up-tower tasks using internal service hoists often take 1 to 3 days. Replacing a cracked yaw bearing or gearbox requires giant all-terrain cranes waiting for strict low-wind lift windows.</li>
+  <li><strong>Reliability Metrics:</strong> <em>Availability</em> tracks percent of time ready to run; <em>MTBF</em> measures average interval between failures; <em>MTTR</em> measures average time required to restore service.</li>
 </ul>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>LOTO &amp; Gearbox Oil:</strong> Think of LOTO as putting your own padlock on the breaker box and keeping the only key in your pocket. Meanwhile, one turbine gearbox holds <strong>200 to 800 liters</strong> of oil changed every 12 to 36 months and often needs refurbishment around years 7 to 15.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Beyond safety inside the turbine, modern wind power plants operate outdoors alongside wildlife, homes, and extreme weather every season.</div></div>
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-loto-switchgear.webp" data-lightbox-title="Verified Zero-Energy LOTO Hasp" data-lightbox-caption="Every crew member locks out the disconnect personally and keeps the sole key until exiting the hazard zone."><img src="../assets/images/photo-concept-loto-switchgear.webp" alt="Heavy steel multi-lock LOTO scissor hasp with three personal padlocks securing an open switchgear disconnect" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Every crew member locks out the disconnect personally and keeps the sole key until exiting the hazard zone.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-hero-operations-bay.webp" data-lightbox-title="Plant Operations &amp; Maintenance Staging Bay" data-lightbox-caption="Coordinating spares, crews, cranes, and calm-wind windows turns major repairs from emergencies into planned outages."><img src="../assets/images/photo-hero-operations-bay.webp" alt="Wind power plant maintenance bay with staged parts, service trucks, and field technicians" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Coordinating spares, crews, cranes, and calm-wind windows turns major repairs from emergencies into planned outages.</figcaption></figure>
+</div>
+
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Gearbox Care by the Numbers:</strong> A single utility gearbox holds <strong>200 to 800 liters</strong> of synthetic oil changed every 12 to 36 months and commonly requires major refurbishment around years 7 to 15.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Beyond tower safety, utility wind power plants share open landscapes, airspace, and power corridors responsibly across all four seasons.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -195,6 +200,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

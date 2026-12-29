@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,21 +149,23 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Wind Resource, Terrain &amp; Wakes</span>
           </nav>
-          <span class="docs-kicker">Phase 1: Machines &amp; Gentle Physics • Concept 02 of 12</span>
+          <span class="docs-kicker">Part 1: Turbines &amp; Aerodynamics • Concept 02 of 12</span>
           <h1>Wind Resource, Terrain &amp; Wake Effects</h1>
-          <p class="docs-lead">Wind never arrives perfectly flat and even. Hills, trees, height above the ground, and neighboring turbines all bend and swirl the air before it ever touches a blade.</p>
+          <p class="docs-lead">Wind is a turbulent fluid, never a single flat number across a site. Elevation, ridges, trees, and upstream turbines all bend, slow, and churn airflow before it arrives at a downwind rotor.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="terrain-effects">Wind Shear, Orography &amp; Roughness</h2>
 <ul>
-  <li><strong>Wind Shear:</strong> Friction near the ground slows air down, so wind blows faster at the top of a blade's sweep than near the bottom. That height difference creates uneven rhythmic pushes on every spin.</li>
-  <li><strong>Orography (Ridges &amp; Hills):</strong> Gentle crests speed wind up cleanly, while steep leeward drop-offs break air loose into choppy, stressful turbulence.</li>
-  <li><strong>Surface Roughness:</strong> Forests, orchards, and buildings stir up messy eddies, whereas open plains and flat ocean water let clean wind travel smoothly.</li>
+  <li><strong>Wind Shear:</strong> Surface friction slows lower air, so wind blows faster across the top arc of a blade sweep than near the bottom. That vertical gradient drives cyclic bending loads on every revolution.</li>
+  <li><strong>Orography (Ridges &amp; Hills):</strong> Smooth ridge crests accelerate wind cleanly, whereas steep leeward slopes separate flow into choppy, fatiguing turbulence.</li>
+  <li><strong>Surface Roughness:</strong> Forests, shelterbelts, and buildings introduce eddies and shear, while flat plains and open ocean water carry cleaner laminar flow.</li>
 </ul>
 
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-region-colorado.webp" data-lightbox-title="Terrain &amp; Array Spacing in Complex Foothills" data-lightbox-caption="Siting teams balance ridge acceleration against turbulence and wake recovery using met masts, LiDAR surveys, and wide inter-turbine spacing."><img src="../assets/images/photo-region-colorado.webp" alt="Utility wind turbines spaced along high Front Range foothills terrain in Colorado" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Siting teams balance ridge acceleration against turbulence and wake recovery using met masts, LiDAR surveys, and wide inter-turbine spacing.</figcaption></figure>
+
 <h2 id="wake-cones">Wake Cones &amp; Array Spacing</h2>
-<p>When an upstream turbine pulls energy from moving air, it leaves behind a slower, swirling cone called a <strong>wake</strong>. A downwind turbine stuck directly inside that shadow can lose <strong>5% to 20%+</strong> of its output while taking extra vibration fatigue. Plants measure wind with meteorological masts (<strong>met masts</strong>) and laser <strong>LiDAR</strong>, then space rows widely to let clean air mix back in.</p>
+<p>Every operating turbine extracts momentum from the air, leaving behind a slower, swirling trail called a <strong>wake</strong>. A downwind turbine positioned directly inside that wake deficit can lose <strong>5% to 20%+</strong> of its available output while experiencing elevated cyclic fatigue. Plants instrument sites with meteorological masts (<strong>met masts</strong>) and forward-looking <strong>LiDAR</strong>, then space rows generously so clean ambient air mixes back in.</p>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Downstream turbine wake cone and 7D to 12D array spacing"><rect width="480" height="220" fill="#0e1114"/>
     <path d="M18,70 L68,70 M18,110 L68,110 M18,150 L68,150" stroke="#7cb9e2" stroke-width="2"/>
@@ -183,9 +185,9 @@
     <line x1="94" y1="195" x2="395" y2="195" stroke="#58a4d6" stroke-width="1.5"/>
     <text x="245" y="210" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10">Typical Spacing: 7D to 12D Downwind (3D to 5D Crosswind)</text></svg><div class="guide-svg-caption">Wide 7D to 12D downwind spacing gives turbulent wake air distance to recover before hitting the next turbine row.</div></div>
 
-<p>Some modern plants also use <strong>wake steering</strong>: intentionally yawing an upstream turbine a few degrees off-axis deflects its wake trail sideways away from a downwind neighbor so the combined pair produces more total power.</p>
+<p>Modern fleets also deploy <strong>wake steering</strong>: intentionally yawing an upstream unit slightly off-axis deflects its turbulent wake laterally away from a downwind neighbor so combined plant output rises.</p>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Reverse Drafting:</strong> Bike racers draft right behind a leader to save effort in slower air. Wind turbines need the exact opposite: undisturbed, high-speed airflow.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Knowing that wind speed varies wildly across heights, terrain, and rows sets up the next question: how much power does a turbine actually make at each wind speed?</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>The Opposite of Drafting:</strong> Road cyclists draft behind a leader to reduce aerodynamic drag in slower air. Utility wind turbines require the reverse: clean, energetic, undisturbed inflow.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Because site wind speeds shift constantly across heights and rows, the next module maps incoming wind speed directly to electrical power output.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -217,6 +219,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

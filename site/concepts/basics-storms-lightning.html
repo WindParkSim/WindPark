@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Storms &amp; Lightning Safety | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="A 5th-grade look at how giant wind turbines survive fierce storms, howling wind gusts, and direct lightning strikes safely.">
+  <meta name="description" content="How utility wind turbines survive gale-force winds with aerodynamic blade feathering, holding brakes, and embedded lightning down-conductors.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/basics-storms-lightning.html">
   <meta property="og:title" content="Storms &amp; Lightning Safety | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="A 5th-grade look at how giant wind turbines survive fierce storms, howling wind gusts, and direct lightning strikes safely.">
+  <meta property="og:description" content="How utility wind turbines survive gale-force winds with aerodynamic blade feathering, holding brakes, and embedded lightning down-conductors.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Storms &amp; Lightning Safety | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="A 5th-grade look at how giant wind turbines survive fierce storms, howling wind gusts, and direct lightning strikes safely.">
+  <meta name="twitter:description" content="How utility wind turbines survive gale-force winds with aerodynamic blade feathering, holding brakes, and embedded lightning down-conductors.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,31 +149,34 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Storms &amp; Lightning Safety</span>
           </nav>
-          <span class="docs-kicker docs-kicker--basics">The Basics (5th-Grade Primer) • B6 of 8</span>
+          <span class="docs-kicker docs-kicker--basics">The Basics • B6 of 8</span>
           <h1>Staying Safe in Storms and Lightning</h1>
-          <p class="docs-lead">A wind turbine stands taller than a 30-story building right out in the open! How does it stay safe when violent storms and lightning bolts roll past?</p>
+          <p class="docs-lead">Standing over 120 meters tall across exposed plains or offshore waters puts wind turbines squarely in the path of severe thunderstorms, howling gusts, and direct lightning strikes.</p>
         </header>
         <article class="guide-article">
 
-<h2 id="feathering">Turning Blades Sideways in Giant Gusts</h2>
-<p>You might guess a hurricane would just blow a turbine over. Clever engineers prevent that with a built-in trick called <strong>feathering</strong>. Every blade can actually twist lengthwise right at the hub. When wind speeds climb too high (around 45 to 55 miles per hour, or 20 to 25 meters per second), the blades rotate sideways so the wind slips smoothly past them instead of grabbing them. Once the rotor slows gently to a stop, a strong parking brake holds it still until the storm leaves.</p>
+<h2 id="feathering">Aerodynamic Feathering vs. Holding Brakes</h2>
+<p>When sustained winds climb past a turbine's <strong>cut-out</strong> limit (commonly 20 to 25 m/s, roughly 45 to 55 mph), automated protection or operators engage Storm Safe Mode. Each blade rotates lengthwise to roughly 85&deg; to 90&deg; (<strong>pitch-to-feather</strong>), presenting its narrow edge directly into the wind so air slips past without generating lift.</p>
+<p>Importantly, the turbine's mechanical disc brake does <em>not</em> slam down to stop a spinning rotor from full speed like a car brake. Aerodynamic feathering and generator torque do almost all the slowing; the spring-applied mechanical <strong>holding brake</strong> engages mainly to park a nearly stationary rotor safely (or as an emergency fail-safe stop).</p>
 
-<div class="basics-analogy-box"><div class="basics-analogy-label">Think of It Like...</div><p>Turning turbine blades edge-on is like <strong>turning your hand sideways out a car window</strong>. Flat palm facing forward catches tons of air and pushes hard! Sideways edge slices cleanly through the breeze. And the built-in lightning wires work just like a <strong>metal rainwater gutter</strong> guiding lightning straight down to the ground safely!</p></div>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-lightning-blade-storm.webp" data-lightbox-title="Utility Wind Turbines Facing Approaching Storm" data-lightbox-caption="Above cut-out wind speeds, pitch actuators rotate every blade edge-on (feathering) to shed aerodynamic lift and reduce structural bending forces."><img src="../assets/images/photo-concept-lightning-blade-storm.webp" alt="Four utility-scale three-blade wind turbines on open plains with white tapered composite blades against approaching dark thunderstorm clouds" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Above cut-out wind speeds, pitch actuators rotate every blade edge-on (feathering) to shed aerodynamic lift and reduce structural bending forces.</figcaption></figure>
 
-<h2 id="lightning-path">What Happens When Lightning Hits?</h2>
-<p>Tall spinning towers definitely get struck by lightning! Inside the tip of every blade sits a small metal button called a <strong>lightning receptor</strong>. When lightning strikes, it hits the metal receptor instead of damaging the fiberglass wing. Hidden heavy copper cables carry that giant electric zap safely down inside the blade, through the tower steel, and deep underground where it spreads out harmlessly.</p>
+<div class="basics-analogy-box"><div class="basics-analogy-label">Engineering Analogy</div><p>Feathering a blade is identical to <strong>turning an airplane wing or oar blade edge-on into oncoming flow</strong> to drop lifting force nearly to zero. Meanwhile, a turbine's Lightning Protection System (LPS) acts as a <strong>dedicated conductive superhighway</strong> embedded straight through non-conductive fiberglass blades.</p></div>
 
-<div class="guide-svg-frame"><svg viewBox="0 0 520 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lightning striking a turbine blade tip receptor and traveling safely down into the ground"><rect width="520" height="190" fill="#0e1114"/>
-    <polyline points="120,16 146,44 130,52 162,86" fill="none" stroke="#f0ae43" stroke-width="4" stroke-linejoin="round"/>
-    <circle cx="164" cy="88" r="7" fill="#f0ae43"/>
-    <path d="M164,88 L210,126 L210,168" fill="none" stroke="#e09a2b" stroke-width="3" stroke-dasharray="6 3"/>
+<h2 id="lightning-path">Directing Lightning Safely Into Earth</h2>
+<p>Direct lightning strikes carry millions of volts. To prevent strikes from boiling internal moisture and splitting composite blades apart, engineers install metallic <strong>lightning receptors</strong> flush along blade tips and surfaces. Internal heavy copper down-conductors route the current down the hollow blade, across sliding contacts or spark gaps spanning the rotating hub and yaw bearings, down the steel tower, and out through buried foundation grounding rings.</p>
+
+<div class="guide-svg-frame"><svg viewBox="0 0 520 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lightning protection path from blade tip metal receptor through internal copper down-conductor into buried foundation ground grid"><rect width="520" height="190" fill="#0e1114"/>
+    <polyline points="116,14 144,44 128,54 162,88" fill="none" stroke="#f0ae43" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="164" cy="90" r="7" fill="#f0ae43"/>
+    <path d="M164,90 L210,126 L210,168" fill="none" stroke="#e09a2b" stroke-width="3" stroke-dasharray="6 3"/>
     <rect x="200" y="96" width="20" height="72" fill="#2c343d" stroke="#85919e"/>
-    <line x1="160" y1="168" x2="260" y2="168" stroke="#4ead73" stroke-width="4"/>
-    <text x="275" y="64" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">1. LIGHTNING TIP CATCHES ZAP</text>
-    <text x="275" y="108" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="11">2. Hidden copper wire guides it down</text>
-    <text x="275" y="152" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">3. SAFELY INTO THE EARTH</text></svg><div class="guide-svg-caption">Metal blade tips catch lightning and guide it away from fragile parts straight into the earth.</div></div>
+    <line x1="156" y1="168" x2="264" y2="168" stroke="#4ead73" stroke-width="4"/>
+    <text x="275" y="60" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">1. BLADE-TIP METAL RECEPTOR</text>
+    <text x="275" y="102" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="11">2. Internal down-conductor &amp; bearing transfer</text>
+    <text x="275" y="146" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">3. TOWER &amp; FOUNDATION GROUND GRID</text></svg><div class="guide-svg-caption">A continuous conductive path protects fiberglass shells, pitch electronics, and bearings during direct lightning strikes.</div></div>
 
-<div class="basics-summary-box"><div class="basics-summary-label">What to Remember</div><ul><li>In huge winds, blades twist sideways (feather) so air slips cleanly past them.</li><li>The mechanical brake holds a stopped turbine still like a car's parking brake.</li><li>Metal lightning tips and hidden wires steer lightning bolts safely underground.</li></ul></div>
+<div class="basics-summary-box"><div class="basics-summary-label">Key Takeaways</div><ul><li>Aerodynamic pitch-to-feather slows the rotor in high winds; the mechanical disc brake serves as a low/zero-speed holding brake.</li><li>Storm Safe Mode parks rotors, suspends climbs and crane lifts, and readies backup auxiliary power.</li><li>Internal LPS receptors, down-conductors, and grounding grids steer lightning safely into earth.</li></ul></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -205,7 +208,22 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>

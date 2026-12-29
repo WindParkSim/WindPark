@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Grid Markets &amp; Negative Prices | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="Why wholesale electricity prices can drop below $0/MWh overnight, how transmission congestion and PPAs work, and why plants use AGC curtailment.">
+  <meta name="description" content="Interactive wholesale LMP and curtailment calculator explaining why electricity prices drop below $0/MWh overnight, transmission congestion, PPAs, and AGC.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/grid-markets-curtailment.html">
   <meta property="og:title" content="Grid Markets &amp; Negative Prices | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="Why wholesale electricity prices can drop below $0/MWh overnight, how transmission congestion and PPAs work, and why plants use AGC curtailment.">
+  <meta property="og:description" content="Interactive wholesale LMP and curtailment calculator explaining why electricity prices drop below $0/MWh overnight, transmission congestion, PPAs, and AGC.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Grid Markets &amp; Negative Prices | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="Why wholesale electricity prices can drop below $0/MWh overnight, how transmission congestion and PPAs work, and why plants use AGC curtailment.">
+  <meta name="twitter:description" content="Interactive wholesale LMP and curtailment calculator explaining why electricity prices drop below $0/MWh overnight, transmission congestion, PPAs, and AGC.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,14 +149,19 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Grid Markets &amp; Negative Prices</span>
           </nav>
-          <span class="docs-kicker">Phase 2: Grid, Markets &amp; Storage • Concept 06 of 12</span>
+          <span class="docs-kicker">Part 2: Grid, Markets &amp; Storage • Concept 06 of 12</span>
           <h1>Grid Balancing, Wholesale Markets &amp; Negative Pricing</h1>
-          <p class="docs-lead">An electric grid balances supply and demand every single second with zero built-in wire storage. When breezy nights outpace sleeping cities, electricity prices can flip negative.</p>
+          <p class="docs-lead">An electric grid matches supply and demand every single second with virtually no wire storage. When strong overnight wind outpaces demand behind congested lines, wholesale prices can drop below zero.</p>
         </header>
         <article class="guide-article">
 
+<h2 id="interactive-lmp">Try It: Negative LMP Settlement &amp; Dispatch</h2>
+<p>Test how a 60 MW wind power plant settles across negative, low, and peak wholesale <strong>Locational Marginal Prices (LMP)</strong>. Toggle a 50% fixed-price <strong>PPA</strong> hedge or compare exporting directly against charging battery storage or feathering surplus units.</p>
+
+<div class="scada-widget concept-widget" data-concept-widget="lmp-dispatch"></div>
+
 <h2 id="supply-demand">Why Prices Flip Below Zero</h2>
-<p>Wind often blows hardest overnight (00:00 to 05:00) while human demand peaks late afternoon and evening (16:00 to 21:00). When local transmission lines hit capacity (<strong>transmission congestion</strong>), wholesale <strong>Locational Marginal Prices (LMP)</strong> fall below $0/MWh to encourage generators to throttle back instead of overloading the grid.</p>
+<p>Wind frequently peaks overnight (00:00 to 05:00) while regional electricity consumption peaks late afternoon and evening (16:00 to 21:00). Whenever local transmission lines saturate (<strong>transmission congestion</strong>), wholesale LMP falls below $0/MWh, signaling generators to throttle back or store energy rather than overload constrained lines.</p>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diurnal demand curve versus overnight negative LMP dip and evening peak"><rect width="480" height="220" fill="#0e1114"/>
     <line x1="48" y1="145" x2="452" y2="145" stroke="#414b56" stroke-dasharray="4 3"/>
@@ -176,12 +181,12 @@
 
 <h2 id="contracts-rules">PPAs, Curtailment &amp; Grid-Code Compliance</h2>
 <ul>
-  <li><strong>Power Purchase Agreement (PPA):</strong> Fixed-price contract covering a share of output, shielding cashflow when spot prices crash.</li>
-  <li><strong>AGC Curtailment &amp; Ramp-Rate Limits:</strong> Grid operators issue Automatic Generation Control caps (and MW/min ramp limits) to protect line stability.</li>
-  <li><strong>LVRT / HVRT:</strong> Grid codes requiring turbines to ride through brief voltage dips or surges instead of disconnecting all at once.</li>
+  <li><strong>Power Purchase Agreement (PPA):</strong> Long-term fixed-price contract covering a defined share of generation, stabilizing cashflow against spot volatility.</li>
+  <li><strong>AGC Curtailment &amp; Ramp-Rate Limits:</strong> Utility dispatch signals capping export MW (and MW/min change rates) to protect transmission thermal and stability margins.</li>
+  <li><strong>LVRT / HVRT:</strong> Grid codes requiring turbines and converters to ride through brief voltage dips or surges rather than tripping offline simultaneously.</li>
 </ul>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Two-Lane Bridge Bottleneck:</strong> Transmission congestion is like a narrow bridge out of town. Even when a distant city wants power, the local wire fills up first.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Seeing clean energy spilled during negative-LMP hours immediately raises a smart question: how do we save that extra power for later?</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Two-Lane Bridge Bottleneck:</strong> Transmission congestion behaves like a narrow bridge exiting town. Even when a distant city wants more electricity, local line capacity caps export first.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Capturing clean megawatts instead of spilling them during negative-LMP windows leads straight to co-located utility battery storage.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -213,8 +218,23 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/concepts-widgets.js" defer></script>
 </body>
 </html>

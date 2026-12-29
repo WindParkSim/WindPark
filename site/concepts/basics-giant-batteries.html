@@ -10,18 +10,18 @@
   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
-  <title>Giant Batteries | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="A 5th-grade introduction to giant wind-plant battery systems (BESS) that store extra nighttime electricity for busy dinner hours and blackouts.">
+  <title>Utility Battery Storage (BESS) | Wind Energy Core Concepts | WindPark</title>
+  <meta name="description" content="How co-located utility BESS containers capture curtailed wind, smooth grid ramps, supply black-start auxiliary power, and manage battery State of Health.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/basics-giant-batteries.html">
-  <meta property="og:title" content="Giant Batteries | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="A 5th-grade introduction to giant wind-plant battery systems (BESS) that store extra nighttime electricity for busy dinner hours and blackouts.">
+  <meta property="og:title" content="Utility Battery Storage (BESS) | Wind Energy Core Concepts | WindPark">
+  <meta property="og:description" content="How co-located utility BESS containers capture curtailed wind, smooth grid ramps, supply black-start auxiliary power, and manage battery State of Health.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Giant Batteries | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="A 5th-grade introduction to giant wind-plant battery systems (BESS) that store extra nighttime electricity for busy dinner hours and blackouts.">
+  <meta name="twitter:title" content="Utility Battery Storage (BESS) | Wind Energy Core Concepts | WindPark">
+  <meta name="twitter:description" content="How co-located utility BESS containers capture curtailed wind, smooth grid ramps, supply black-start auxiliary power, and manage battery State of Health.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -51,7 +51,7 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "Giant Batteries",
+      "name": "Utility Battery Storage (BESS)",
       "item": "https://windparksim.com/concepts/basics-giant-batteries.html"
     }
   ]
@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -147,40 +147,30 @@
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
         <header class="docs-header">
           <nav class="docs-crumb" aria-label="Breadcrumb">
-            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Giant Batteries</span>
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Utility Battery Storage (BESS)</span>
           </nav>
-          <span class="docs-kicker docs-kicker--basics">The Basics (5th-Grade Primer) • B7 of 8</span>
-          <h1>Giant Batteries: Saving Wind Power for Later</h1>
-          <p class="docs-lead">Wind loves blowing hard at 2:00 AM while everyone is asleep! Giant battery yards let a wind power plant catch that extra breeze and save it for dinnertime.</p>
+          <span class="docs-kicker docs-kicker--basics">The Basics • B7 of 8</span>
+          <h1>Utility Battery Storage (BESS): Shifting Wind Power in Time</h1>
+          <p class="docs-lead">Wind frequently peaks overnight when electricity demand is lowest. Co-located utility battery yards turn variable wind generation into a flexible resource that absorbs surplus power, smooths grid ramps, and supports blackout recovery.</p>
         </header>
         <article class="guide-article">
 
-<h2 id="why-save-wind">Saving Energy When Nobody Needs It Yet</h2>
-<p>Electricity used to be strictly "make it and use it right now." If a windy night made more electricity than sleeping towns needed, operators had to turn blades sideways and let that clean breeze blow right past unused. Today, many wind power plants park rows of giant shipping-container batteries right next to the substation, called a <strong>Battery Energy Storage System (BESS)</strong>.</p>
+<h2 id="interactive-bess">Try It: 24-Hour BESS Operating Modes</h2>
+<p>Step through four everyday operating conditions below to see how a co-located <strong>Battery Energy Storage System (BESS)</strong> shifts energy between wind surplus, evening demand peaks, and storm grid outages.</p>
 
-<div class="basics-analogy-box"><div class="basics-analogy-label">Think of It Like...</div><p>A giant wind-plant battery is like <strong>a huge piggy bank for electricity</strong>! When extra wind power shows up while everyone is sleeping, you drop it into the piggy bank. When the wind gets quiet at dinnertime and everyone turns on ovens, TVs, and air conditioners, you take that saved power right back out!</p></div>
+<div class="scada-widget concept-widget" data-concept-widget="bess-storage"></div>
 
-<div class="guide-svg-frame"><svg viewBox="0 0 520 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Giant battery storing extra wind at 2 AM and releasing it during busy evening hours"><rect width="520" height="190" fill="#0e1114"/>
-    <rect x="28" y="48" width="128" height="92" fill="#152938" stroke="#58a4d6" stroke-width="2"/>
-    <text x="92" y="80" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">2:00 AM WIND</text>
-    <text x="92" y="100" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">Extra power saved</text>
-    <text x="92" y="118" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10">CHARGING &rarr;</text>
+<h2 id="why-save-wind">Shock Absorber, Time-Shifter &amp; Black-Start Asset</h2>
+<p>Without storage, electricity generated at any second must be consumed somewhere on the grid at that exact second. When transmission lines congest overnight, surplus wind has to be curtailed unless captured locally. Containerized <strong>LFP</strong> (Lithium Iron Phosphate) battery racks sit right beside the substation behind climate-controlled HVAC loops, fire detection, a <strong>Battery Management System (BMS)</strong>, and a bidirectional <strong>Power Conversion System (PCS)</strong> that shifts power between AC and DC.</p>
 
-    <rect x="196" y="38" width="128" height="112" fill="#162d20" stroke="#4ead73" stroke-width="2.5"/>
-    <rect x="218" y="64" width="84" height="62" fill="#0e1114" stroke="#4ead73"/>
-    <rect x="224" y="70" width="72" height="50" fill="rgba(78,173,115,0.45)"/>
-    <text x="260" y="99" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="13" font-weight="700">BESS</text>
-    <text x="260" y="168" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10">GIANT BATTERY</text>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-region-nevada.webp" data-lightbox-title="Co-Located Substation &amp; Utility BESS Yard" data-lightbox-caption="Modular BESS enclosures pair directly with the plant substation, capturing surplus output during grid constraints and discharging back during high-value peak windows."><img src="../assets/images/photo-region-nevada.webp" alt="Desert wind power plant substation yard alongside rows of white containerized utility battery energy storage units" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Modular BESS enclosures pair directly with the plant substation, capturing surplus output during grid constraints and discharging back during high-value peak windows.</figcaption></figure>
 
-    <rect x="364" y="48" width="128" height="92" fill="#2d2312" stroke="#e09a2b" stroke-width="2"/>
-    <text x="428" y="80" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">6:00 PM PEAK</text>
-    <text x="428" y="100" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">Busy homes &amp; dinner</text>
-    <text x="428" y="118" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="10">&rarr; DISCHARGING</text></svg><div class="guide-svg-caption">Batteries catch surplus wind overnight and send it right back out when families need it most.</div></div>
+<div class="basics-analogy-box"><div class="basics-analogy-label">Engineering Analogy</div><p>Utility storage acts as both a <strong>shock absorber and a time-shifter</strong> on the electrical network. It absorbs sudden wind ramps and curtailed overnight megawatts, releases them during tight evening peaks, and can even act as a <strong>black-start</strong> power source energizing substation relays, SCADA, and pitch pumps when external transmission drops out.</p></div>
 
-<h2 id="bonus-blackout">A Helper During Big Blackouts</h2>
-<p>Giant batteries do one more cool trick: if a big storm knocks out the outside utility power lines, the battery yard can wake up the wind plant's own computers, lights, and switches all by itself! Engineers call that a <strong>black-start</strong>, and it helps get the whole power plant running again safely.</p>
+<h2 id="wear-tradeoff">The Physical Trade-Off: Aging &amp; Auxiliary Load</h2>
+<p>Grid batteries are not lossless buckets. Cooling pumps, HVAC chillers, and conversion losses consume a share of stored energy, while deep charge/discharge cycles, high charge rates, and extreme heat gradually accelerate permanent <strong>State of Health (SoH)</strong> degradation. Operators constantly weigh near-term revenue and curtailment capture against long-term battery lifespan.</p>
 
-<div class="basics-summary-box"><div class="basics-summary-label">What to Remember</div><ul><li>Giant batteries save extra wind power instead of letting it go to waste.</li><li>They release saved power later when wind slows down or towns need extra electricity.</li><li>During a blackout, batteries can help wake up the power plant's own control room.</li></ul></div>
+<div class="basics-summary-box"><div class="basics-summary-label">Key Takeaways</div><ul><li>BESS pairs LFP battery racks, cooling/fire safety, BMS supervision, and a bidirectional AC-DC PCS.</li><li>It captures curtailed wind, smooths fast output ramps, and supplies black-start auxiliary power.</li><li>Every charge cycle trades useful grid flexibility against gradual State of Health (SoH) aging and cooling draw.</li></ul></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -212,7 +202,23 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/concepts-widgets.js" defer></script>
 </body>
 </html>

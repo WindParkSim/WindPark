@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Power Curves &amp; Aerodynamics | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="Intuition-first guide to wind turbine power curves (cut-in to cut-out), then gently unpacking the v^3 cube rule and 59% Betz Limit.">
+  <meta name="description" content="Interactive utility wind turbine power curve explorer covering cut-in to cut-out operating regions, the v^3 cubic speed relationship, and the Betz Limit.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/power-curves-physics.html">
   <meta property="og:title" content="Power Curves &amp; Aerodynamics | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="Intuition-first guide to wind turbine power curves (cut-in to cut-out), then gently unpacking the v^3 cube rule and 59% Betz Limit.">
+  <meta property="og:description" content="Interactive utility wind turbine power curve explorer covering cut-in to cut-out operating regions, the v^3 cubic speed relationship, and the Betz Limit.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Power Curves &amp; Aerodynamics | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="Intuition-first guide to wind turbine power curves (cut-in to cut-out), then gently unpacking the v^3 cube rule and 59% Betz Limit.">
+  <meta name="twitter:description" content="Interactive utility wind turbine power curve explorer covering cut-in to cut-out operating regions, the v^3 cubic speed relationship, and the Betz Limit.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,53 +149,41 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Power Curves &amp; Aerodynamics</span>
           </nav>
-          <span class="docs-kicker">Phase 1: Machines &amp; Gentle Physics • Concept 03 of 12</span>
-          <h1>Power Curves, Operating States &amp; Gentle Aerodynamics</h1>
-          <p class="docs-lead">Start with the visual picture first: how output rises from a light breeze to rated power and shuts down in a storm. Only after that curve clicks do we peek at the simple formula behind it.</p>
+          <span class="docs-kicker">Part 1: Turbines &amp; Aerodynamics • Concept 03 of 12</span>
+          <h1>Power Curves, Operating States &amp; Aerodynamics</h1>
+          <p class="docs-lead">A manufacturer power curve connects incoming wind speed directly to megawatt output. Explore the live 3.6 MW curve first, then see why the cubic wind speed equation shapes every steep ramp on the chart.</p>
         </header>
         <article class="guide-article">
 
-<h2 id="visual-curve">Step 1: Read the Power Curve First</h2>
-<p>Every wind turbine manufacturer publishes a <strong>power curve</strong> showing how many megawatts the machine generates at each wind speed. Read it left to right across four practical states:</p>
+<h2 id="interactive-curve">Explore the 3.6 MW Power Curve</h2>
+<p>Drag the wind speed slider or select a preset to trace the four operating regions from cut-in through high-wind cut-out. Compare <strong>5 m/s</strong> and <strong>10 m/s</strong> to see the dramatic cubic jump in raw wind energy.</p>
+
+<div class="scada-widget concept-widget" data-concept-widget="power-curve"></div>
+
+<h2 id="operating-regions">Four Practical Operating Regions</h2>
 <ul>
-  <li><strong>Cut-In (~3 m/s):</strong> Just enough lift to overcome friction and start exporting electricity.</li>
-  <li><strong>Ramp / MPPT (3 to 12 m/s):</strong> Blades hold a fine angle (~0&deg;) while rotor speed adjusts to squeeze maximum power out of growing breezes.</li>
-  <li><strong>Rated Power (~12 to 25 m/s):</strong> The curve goes flat on purpose! Blades pitch slightly toward the wind to spill extra lift so the generator runs safely at 100% nameplate rating.</li>
-  <li><strong>High-Wind Cut-Out (~20 to 25 m/s):</strong> Blades turn fully edge-on (85&deg; to 90&deg; feather) and park safely so storm gusts cannot overload the tower.</li>
+  <li><strong>Cut-In (~3 m/s):</strong> Minimum speed where aerodynamic lift overcomes drivetrain friction and net power export begins.</li>
+  <li><strong>Ramp / MPPT (3 to 12 m/s):</strong> Blades hold fine pitch (~0&deg;) while variable rotor speed tracks peak efficiency as breezes build.</li>
+  <li><strong>Rated Power (~12 to 25 m/s):</strong> Output flattens intentionally at 100% nameplate capacity. Pitch control turns blades slightly edge-on to spill excess lift and protect structural and electrical limits.</li>
+  <li><strong>High-Wind Cut-Out (~20 to 25 m/s):</strong> Blades pitch to full feather (85&deg; to 90&deg;) and park safely to avoid extreme storm loads.</li>
 </ul>
 
-<div class="guide-svg-frame"><svg viewBox="0 0 480 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Utility wind turbine power curve showing cut-in, MPPT ramp, rated cap, and cut-out"><rect width="480" height="260" fill="#0e1114"/>
-    <line x1="56" y1="36" x2="56" y2="206" stroke="#414b56" stroke-width="1.5"/>
-    <line x1="56" y1="206" x2="450" y2="206" stroke="#414b56" stroke-width="1.5"/>
-    <line x1="56" y1="70" x2="450" y2="70" stroke="#2c343d" stroke-dasharray="4 3"/>
-    <rect x="104" y="36" width="132" height="170" fill="rgba(88,164,214,0.08)"/>
-    <rect x="236" y="36" width="142" height="170" fill="rgba(78,173,115,0.09)"/>
-    <rect x="378" y="36" width="72" height="170" fill="rgba(229,89,96,0.10)"/>
-    <path d="M56,206 L104,206 C144,200 190,115 236,70 L378,70 L378,206 L445,206" fill="none" stroke="#58a4d6" stroke-width="3"/>
-    <text x="50" y="74" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">100%</text>
-    <text x="50" y="210" text-anchor="end" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">0%</text>
-    <text x="170" y="54" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10" font-weight="700">MPPT RAMP</text>
-    <text x="307" y="54" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10" font-weight="700">RATED CAP</text>
-    <text x="414" y="54" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="10" font-weight="700">CUT-OUT</text>
-    <text x="104" y="224" text-anchor="middle" fill="#d5dce3" font-family="Consolas, monospace" font-size="10">3 m/s</text>
-    <text x="236" y="224" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10">12 m/s</text>
-    <text x="378" y="224" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="10">25 m/s</text>
-    <text x="255" y="246" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="11">Wind Speed (m/s)</text></svg><div class="guide-svg-caption">Notice the steep curved ramp between 3 and 12 m/s: wind speed drives power far faster than a straight line!</div></div>
-
-<h2 id="gentle-math">Step 2: Why the Ramp Curves So Steeply</h2>
-<p>Only now does the equation feel completely logical. The power available in moving wind grows according to:</p>
+<h2 id="wind-equation">Why Power Ramps So Steeply (The Cubic Relationship)</h2>
+<p>The physical power available in an airstream sweeping across a turbine rotor follows:</p>
 <div class="concept-formula">P = &frac12; &times; &rho; &times; A &times; v&sup3; &times; C<sub>p</sub></div>
 <ul>
-  <li><strong>Air Density (<code>&rho;</code>):</strong> Cold winter air packs more mass per cubic meter than hot desert air, giving a slight extra power boost.</li>
-  <li><strong>Swept Area (<code>A = &pi;R&sup2;</code>):</strong> Making blades longer multiplies the circular air window dramatically.</li>
-  <li><strong>Wind Speed Cubed (<code>v&sup3;</code>):</strong> This explains the steep curve! Doubling wind speed multiplies available power by 2&sup3; = <strong>8 times</strong>.</li>
-  <li><strong>Power Coefficient (<code>C<sub>p</sub></code>):</strong> Efficiency fraction capped by the <strong>Betz Limit (~59%)</strong>. If a turbine stopped 100% of the air behind it, dead air would pile up and block new wind from flowing through!</li>
+  <li><strong>Air Density (<code>&rho;</code>):</strong> Dense cold winter air carries more kinetic mass per cubic meter than hot high-altitude summer air.</li>
+  <li><strong>Swept Area (<code>A = &pi;R&sup2;</code>):</strong> Lengthening blades dramatically expands the circular capture area.</li>
+  <li><strong>Wind Speed Cubed (<code>v&sup3;</code>):</strong> Doubling wind speed multiplies available wind energy by 2&sup3; = <strong>8 times</strong>.</li>
+  <li><strong>Power Coefficient (<code>C<sub>p</sub></code>):</strong> Real extraction efficiency capped theoretically by the <strong>Betz Limit (~59.3%)</strong>. Stopping air completely behind the rotor would block new wind from flowing through.</li>
 </ul>
 
-<h2 id="capacity-factor">Capacity Factor in Plain English</h2>
-<p>Because wind changes all year, no turbine sits at 100% rated power forever. <strong>Capacity factor</strong> divides actual energy produced over a period by what the plant would have produced running nonstop at maximum nameplate rating. Typical modern US wind power plants achieve roughly 30% to 50% depending on site winds.</p>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-region-nebraska.webp" data-lightbox-title="Open Plains Wind Corridor (Nebraska)" data-lightbox-caption="Consistent, low-turbulence plains winds keep utility fleets inside the high-output portion of the power curve more hours per year, boosting capacity factor."><img src="../assets/images/photo-region-nebraska.webp" alt="Wide Great Plains wind power plant turbines turning steadily across open agricultural plains" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Consistent, low-turbulence plains winds keep utility fleets inside the high-output portion of the power curve more hours per year, boosting capacity factor.</figcaption></figure>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>The 8x Speed Jump:</strong> Going from 5 m/s to 10 m/s does not double power; it multiplies the available breeze energy by 8!</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Now that you know how blades capture smooth, variable torque, let us open the nacelle to see how drivetrains and electronics turn it into steady grid electricity.</div></div>
+<h2 id="capacity-factor">Capacity Factor in Practice</h2>
+<p>Because ambient wind fluctuates continuously, plants do not run at 100% rated output nonstop. <strong>Capacity factor</strong> compares actual megawatt-hours generated over a period against theoretical continuous operation at nameplate capacity. Modern US onshore plants commonly reach 30% to 50% depending on wind regime and curtailment.</p>
+
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>The 8x Speed Multiplier:</strong> Increasing wind from 5 m/s to 10 m/s does not double available wind energy; cubing speed multiplies raw energy by 8.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Next, step inside the nacelle to see how geared drivetrains, direct-drive rings, and AC-DC-AC converters convert variable shaft motion into locked 60 Hz grid power.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -227,8 +215,23 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/concepts-widgets.js" defer></script>
 </body>
 </html>

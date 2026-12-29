@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,14 +149,16 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>BESS &amp; Black-Start</span>
           </nav>
-          <span class="docs-kicker">Phase 2: Grid, Markets &amp; Storage • Concept 07 of 12</span>
+          <span class="docs-kicker">Part 2: Grid, Markets &amp; Storage • Concept 07 of 12</span>
           <h1>Battery Energy Storage Systems (BESS) &amp; Black-Start</h1>
-          <p class="docs-lead">Co-located battery storage turns variable wind into flexible, dispatchable electricity by capturing surplus energy overnight, smoothing ramps, and supporting blackout restarts.</p>
+          <p class="docs-lead">Co-located battery storage turns intermittent wind into flexible, dispatchable capacity by capturing surplus energy overnight, smoothing ramps, and re-energizing critical station gear after blackouts.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="bess-anatomy">Inside a Utility Battery Yard</h2>
-<p>Modern utility storage commonly pairs containerized Lithium Iron Phosphate (<strong>LFP</strong>) battery racks with HVAC/liquid cooling, fire suppression, and two control brains: a bidirectional <strong>Power Conversion System (PCS)</strong> converting AC &harr; DC, and a <strong>Battery Management System (BMS)</strong> supervising cell voltages, temperatures, <strong>State of Charge (SoC)</strong>, and <strong>State of Health (SoH)</strong>.</p>
+<p>Utility storage commonly pairs containerized Lithium Iron Phosphate (<strong>LFP</strong>) battery racks with HVAC/liquid cooling, fire suppression, and two control layers: a bidirectional <strong>Power Conversion System (PCS)</strong> converting AC &harr; DC, and a <strong>Battery Management System (BMS)</strong> supervising cell voltages, temperatures, <strong>State of Charge (SoC)</strong>, and <strong>State of Health (SoH)</strong>.</p>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-region-nevada.webp" data-lightbox-title="Co-Located BESS Yard &amp; Substation (Nevada)" data-lightbox-caption="Extreme desert heat highlights why HVAC cooling loops, cell thermal monitoring, and conservative C-rates protect long-term battery State of Health."><img src="../assets/images/photo-region-nevada.webp" alt="Mojave desert substation yard and white containerized battery energy storage system next to wind turbines" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Extreme desert heat highlights why HVAC cooling loops, cell thermal monitoring, and conservative C-rates protect long-term battery State of Health.</figcaption></figure>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BESS architecture connecting LFP racks through bidirectional PCS to grid and black-start aux"><rect width="480" height="205" fill="#0e1114"/>
     <rect x="28" y="64" width="114" height="84" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
@@ -176,7 +178,7 @@
     <text x="240" y="34" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="10.5" font-weight="700">BMS SUPERVISES CELLS, TEMP &amp; FIRE INTERLOCKS</text>
     <text x="240" y="178" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="10.5">Charges during surplus/curtailment &bull; Discharges at peak or blackout</text></svg><div class="guide-svg-caption">Grid-following inverters track live grids; grid-forming inverters establish voltage independently for black-start.</div></div>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Smartphone Battery Wear:</strong> Just like draining a phone to 0% and fast-charging hot ages its battery health faster, deep cycling, high C-rates, and heat reduce BESS <strong>SoH</strong> over time.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Coordinating turbines, substation breakers, and storage simultaneously requires a layered control network so safety and scheduling never collide.</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Cycle Life vs. Near-Term Revenue:</strong> Just like fast-charging a lithium-ion electric vehicle in summer heat degrades pack capacity faster, deep cycling, high C-rates, and thermal load accelerate BESS <strong>SoH</strong> loss over time.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Coordinating turbines, substation breakers, and storage simultaneously depends on a layered OT control network separating speed-critical safety from planning.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -208,6 +210,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

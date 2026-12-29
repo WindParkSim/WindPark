@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,49 +149,47 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Collection &amp; Voltage Ladder</span>
           </nav>
-          <span class="docs-kicker">Phase 2: Grid, Markets &amp; Storage • Concept 05 of 12</span>
+          <span class="docs-kicker">Part 2: Grid, Markets &amp; Storage • Concept 05 of 12</span>
           <h1>Electricity Collection &amp; the Voltage Ladder</h1>
-          <p class="docs-lead">A single wind turbine makes power at low voltage, yet utility transmission lines span dozens or hundreds of miles. Raising voltage twice cuts wire heat losses dramatically.</p>
+          <p class="docs-lead">Individual turbines generate power at relatively low voltage, whereas transmission lines span tens or hundreds of miles. Raising voltage across two transformer stages slashes line heat losses across the entire network.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="voltage-ladder">Stepping Up Twice: Tower to Transmission</h2>
-<p>Everything besides the turbines themselves belongs to <strong>Balance of Plant (BoP)</strong>:</p>
+<p>All supporting electrical and civil infrastructure outside the turbines themselves is called <strong>Balance of Plant (BoP)</strong>:</p>
 <ul>
-  <li><strong>Pad-Mount Step-Up Transformer:</strong> Sits at or near each tower base, raising converter output (~690 V to 1 kV) up to medium voltage (~20 to 34.5 kV).</li>
-  <li><strong>MV Collector Feeders &amp; Switchgear:</strong> Underground cables bundle rows of turbines into radial or loop circuits routed to feeder circuit breakers. Isolating one faulted feeder keeps every healthy row online.</li>
+  <li><strong>Pad-Mount Step-Up Transformer:</strong> Located at or near each tower base, raising converter output (~690 V to 1 kV) up to medium voltage (~20 to 34.5 kV).</li>
+  <li><strong>MV Collector Feeders &amp; Switchgear:</strong> Underground cables bundle rows of turbines into radial or loop circuits terminating at protective circuit breakers. Isolating one faulted feeder keeps every healthy row exporting.</li>
   <li><strong>Main Step-Up Substation:</strong> Raises medium voltage to high transmission voltage (115 to 230+ kV) behind HV breakers, surge arresters, reactive support (capacitor banks or STATCOM), and revenue meters at the <strong>Point of Interconnection (POI)</strong>.</li>
-  <li><strong>Station Auxiliary Power:</strong> 480 V service buses backed by UPS batteries and diesel generators keep relays, heaters, lights, and breaker control coils alive during outages.</li>
+  <li><strong>Station Auxiliary Power:</strong> 480 V service buses backed by UPS batteries and backup diesel generators keep relays, heaters, lighting, and breaker trip coils energized during grid disturbances.</li>
 </ul>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-substation-transformer.webp" data-lightbox-title="Main Step-Up Substation &amp; Collector Termination" data-lightbox-caption="The substation aggregates buried MV collector feeders, monitors faults via protective relays, and steps voltage up to transmission level at the POI boundary."><img src="../assets/images/photo-concept-substation-transformer.webp" alt="US wind power plant main step-up substation yard with power transformer, radiator fins, porcelain bushings, and distant wind turbines" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>The substation aggregates buried MV collector feeders, monitors faults via protective relays, and steps voltage up to transmission level at the POI boundary.</figcaption></figure>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Voltage step-up ladder from 690 V to 34.5 kV feeders to 115-230 kV utility grid"><rect width="480" height="220" fill="#0e1114"/>
     <rect x="24" y="138" width="94" height="58" fill="#171b20" stroke="#4ead73" stroke-width="1.5"/>
     <text x="71" y="160" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="11" font-weight="700">690V-1kV</text>
     <text x="71" y="177" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Turbine</text>
     <text x="71" y="190" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Converter</text>
-
     <rect x="142" y="108" width="114" height="88" fill="#171b20" stroke="#58a4d6" stroke-width="1.5"/>
     <text x="199" y="134" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="11" font-weight="700">20-34.5 kV</text>
     <text x="199" y="153" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">MV Collector</text>
     <text x="199" y="168" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Feeders &amp;</text>
     <text x="199" y="180" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Switchgear</text>
-
     <rect x="280" y="72" width="106" height="124" fill="#171b20" stroke="#e09a2b" stroke-width="1.5"/>
     <text x="333" y="102" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="11" font-weight="700">115-230kV</text>
     <text x="333" y="122" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Main Step-Up</text>
     <text x="333" y="137" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10">Substation</text>
     <text x="333" y="157" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">HV Breakers &amp;</text>
     <text x="333" y="170" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">POI Meter</text>
-
     <rect x="406" y="42" width="52" height="154" fill="#152938" stroke="#7cb9e2" stroke-width="1.5"/>
     <text x="432" y="114" text-anchor="middle" fill="#edf2f7" font-family="Consolas, monospace" font-size="10" font-weight="700" transform="rotate(-90 432 114)">UTILITY GRID</text>
-
     <path d="M118,165 L142,165" stroke="#4ead73" stroke-width="2"/>
     <path d="M256,150 L280,150" stroke="#58a4d6" stroke-width="2"/>
     <path d="M386,120 L406,120" stroke="#e09a2b" stroke-width="2"/>
     <text x="26" y="32" fill="#94a1ae" font-family="Consolas, monospace" font-size="10">HIGHER VOLTAGE = LOWER LINE LOSS OVER DISTANCE</text></svg><div class="guide-svg-caption">Two transformer stages gather electricity cleanly and prepare it for regional transmission lines.</div></div>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Neighborhood Streets to the Highway:</strong> Medium-voltage collector feeders act like side streets feeding a highway interchange (the main substation). Tripping one street breaker leaves the rest of the plant exporting smoothly.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Now that power physically reaches the POI boundary, the next step explains the grid rules and wholesale market prices governing every megawatt crossing that meter.</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Stepped Highway System:</strong> Medium-voltage collector feeders act like local streets feeding a highway interchange (the main substation). Tripping one feeder breaker leaves the rest of the plant exporting cleanly.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Once megawatts cross the POI meter, wholesale market pricing and grid dispatch codes determine their real value and export limits.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -223,6 +221,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

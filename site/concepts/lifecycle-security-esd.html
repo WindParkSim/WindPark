@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,14 +149,14 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Lifecycle, Security &amp; ESD</span>
           </nav>
-          <span class="docs-kicker">Phase 3: Control, Safety &amp; Lifecycle • Concept 12 of 12</span>
+          <span class="docs-kicker">Part 3: Control, Safety &amp; Lifecycle • Concept 12 of 12</span>
           <h1>Plant Lifecycle, Repowering, Security &amp; Fail-Safe Shutdowns</h1>
-          <p class="docs-lead">Our final step brings the entire plant full circle: how sites grow and renew across 25 years, how remote assets stay secure, and how emergency shutdowns remove danger without blinding operators.</p>
+          <p class="docs-lead">This closing module brings the entire plant together: how sites expand and renew across 25 years, how remote unmanned substations stay secure, and how fail-safe shutdowns stop energy flow without blinding operators.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="lifecycle">25-Year Lifecycle, Haul Corridors &amp; Repowering</h2>
-<p>Utility wind power plants run for roughly 20 to 25 years. Mid-life retrofits (Spinner LiDAR, heated ultrasonic anemometers, winter blade heaters) extend performance around years 8 to 12. Near years 15 to 25, <strong>repowering</strong> installs newer, higher-capacity hardware on already-permitted pads while crediting salvage value and reusing roads and substation tie-ins. Whenever 50 to 80+ meter blades and heavy cranes travel past operating towers, neighboring turbines along the <em>haul corridor</em> park temporarily for safety.</p>
+<p>Utility wind power plants run roughly 20 to 25 years. Mid-life retrofits (Spinner LiDAR, heated ultrasonic anemometers, winter blade heaters) extend output around years 8 to 12. Near years 15 to 25, <strong>repowering</strong> installs newer, higher-capacity hardware onto already-permitted pads while crediting salvage value and reusing roads and substation tie-ins. Whenever 50 to 80+ meter blades and heavy cranes travel past operating towers, neighboring units along the <em>haul corridor</em> park temporarily for safety.</p>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 186" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="25-year plant lifecycle from greenfield build to retrofit to repowering"><rect width="480" height="186" fill="#0e1114"/>
     <line x1="36" y1="96" x2="444" y2="96" stroke="#414b56" stroke-width="3"/>
@@ -177,8 +177,13 @@
     <text x="400" y="139" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">salvage credit</text>
     <text x="240" y="170" text-anchor="middle" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">REUSING EXISTING PADS, ROADS &amp; GRID INTERCONNECTION</text></svg><div class="guide-svg-caption">Repowering renews aging capacity while recycling permitted pads, roads, and grid tie-ins.</div></div>
 
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-region-virginia.webp" data-lightbox-title="Offshore Asset Logistics &amp; USCG Coordination" data-lightbox-caption="Offshore arrays depend on specialized marine vessels, strict wave/wind weather windows, and United States Coast Guard (USCG) maritime rescue coordination."><img src="../assets/images/photo-region-virginia.webp" alt="Offshore wind array and service vessel operating off the Virginia Atlantic coast" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Offshore arrays depend on specialized marine vessels, strict wave/wind weather windows, and United States Coast Guard (USCG) maritime rescue coordination.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-incident-high-angle-rescue.webp" data-lightbox-title="High-Angle Search &amp; Rescue (SAR)" data-lightbox-caption="Remote tower emergencies require specialized high-angle rescue teams capable of safe nacelle evacuation and trauma stabilization."><img src="../assets/images/photo-incident-high-angle-rescue.webp" alt="High-angle technical search and rescue team performing rope extraction on a wind turbine" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Remote tower emergencies require specialized high-angle rescue teams capable of safe nacelle evacuation and trauma stabilization.</figcaption></figure>
+</div>
+
 <h2 id="security-esd">Remote Security, Rescue &amp; Fail-Safe Shutdowns</h2>
-<p>Because substations sit unmanned across miles of open land or ocean, plants rely on fence vibration detectors (<strong>PIDS</strong>), badge/door contacts (<strong>PACS</strong>), and specialized high-angle <strong>SAR</strong> or <strong>USCG</strong> rescue teams. During plant-wide <strong>Emergency Shutdown (ESD)</strong>, high-voltage generation and export breakers isolate strictly in sequence while <strong>480 V auxiliary control power stays alive</strong> on backup diesel, UPS, and ATS.</p>
+<p>Because substations sit unmanned across miles of open terrain or ocean, plants rely on fence vibration detectors (<strong>PIDS</strong>), badge/door contacts (<strong>PACS</strong>), and specialized high-angle <strong>SAR</strong> or <strong>USCG</strong> rescue teams. During plant-wide <strong>Emergency Shutdown (ESD)</strong>, high-voltage generation and export breakers isolate strictly in sequence while <strong>480 V auxiliary control power stays alive</strong> on backup diesel, UPS, and ATS.</p>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 196" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fail-safe emergency shutdown isolating HV gear while preserving 480 V auxiliary power"><rect width="480" height="196" fill="#0e1114"/>
     <rect x="20" y="34" width="210" height="128" fill="#301619" stroke="#e55960" stroke-width="1.5"/>
@@ -193,9 +198,9 @@
     <text x="355" y="105" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">UPS-001 Station Battery</text>
     <text x="355" y="127" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">ATS-001 Transfer Switch</text>
     <text x="355" y="149" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="9">ALARMS &amp; CONTROLS ON</text>
-    <text x="240" y="182" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">SAFETY FIRST: STOP ENERGY FLOW WITHOUT BLINDING OPERATORS</text></svg><div class="guide-svg-caption">Like battery-backed exit signs during a school power cut, preserved aux power keeps operators informed and in control.</div></div>
+    <text x="240" y="182" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">SAFETY FIRST: STOP ENERGY FLOW WITHOUT BLINDING OPERATORS</text></svg><div class="guide-svg-caption">Preserved auxiliary power keeps SCADA alarms, radios, and protection relays online during emergency shutdown.</div></div>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Renovating + Exit Signs:</strong> Repowering upgrades a home on a strong foundation, while fail-safe aux buses act like battery-backed exit signs keeping lights and alarms working when main power cuts off.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>You have completed all 12 Core Concepts! Jump into the <a href='../guide/index.html'>15-chapter WindPark Guide</a> to apply everything live inside the control room.</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Fail-Safe Design Principle:</strong> Like battery-backed emergency lighting in an industrial facility during a main outage, preserved 480 V auxiliary buses stop dangerous export energy while keeping alarms, relays, and controls alive.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>You have completed all 12 Core Concepts modules. Continue into the <a href='../guide/index.html'>15-chapter WindPark Guide</a> to apply these principles inside the live control room.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -227,6 +232,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

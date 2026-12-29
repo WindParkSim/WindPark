@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Gears: Spinning With a Gentle Breeze | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="A 5th-grade guide explaining why slow-spinning wind turbine blades need a gearbox like a bicycle, plus the fun direct-drive bonus fact.">
+  <meta name="description" content="Why slow utility wind turbine rotors pair with multi-stage step-up gearboxes, how direct-drive designs eliminate gears, and an interactive gear ratio model.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/basics-gears.html">
   <meta property="og:title" content="Gears: Spinning With a Gentle Breeze | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="A 5th-grade guide explaining why slow-spinning wind turbine blades need a gearbox like a bicycle, plus the fun direct-drive bonus fact.">
+  <meta property="og:description" content="Why slow utility wind turbine rotors pair with multi-stage step-up gearboxes, how direct-drive designs eliminate gears, and an interactive gear ratio model.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Gears: Spinning With a Gentle Breeze | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="A 5th-grade guide explaining why slow-spinning wind turbine blades need a gearbox like a bicycle, plus the fun direct-drive bonus fact.">
+  <meta name="twitter:description" content="Why slow utility wind turbine rotors pair with multi-stage step-up gearboxes, how direct-drive designs eliminate gears, and an interactive gear ratio model.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,32 +149,29 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Gears: Spinning With a Gentle Breeze</span>
           </nav>
-          <span class="docs-kicker docs-kicker--basics">The Basics (5th-Grade Primer) • B3 of 8</span>
+          <span class="docs-kicker docs-kicker--basics">The Basics • B3 of 8</span>
           <h1>Gears: The Key to Spinning Generators with a Gentle Breeze</h1>
-          <p class="docs-lead">Giant wind turbine blades look calm and slow in the sky. How can something spinning so lazily create enough electricity for hundreds of homes?</p>
+          <p class="docs-lead">Watch a utility wind turbine turn and it appears almost unhurried: roughly 8 to 20 rotations per minute. A step-up gearbox transforms that massive, slow torque into the rapid spin a compact generator needs.</p>
         </header>
         <article class="guide-article">
 
-<h2 id="slow-vs-fast">Giant Blades Spin Slowly on Purpose</h2>
-<p>Next time you pass a big wind turbine, count how many times one blade swings past the tower in a whole minute. Usually it only turns around <strong>8 to 15 times per minute</strong>! That is slower than a ceiling fan on low speed. Yet most standard generators love spinning much, much faster to make strong electricity.</p>
-<p>The clever machine that solves this mismatch is the <strong>gearbox</strong>. Inside, big sturdy metal gears with interlocking teeth connect directly to a smaller gear. Every single slow turn of the giant blades makes the smaller generator shaft whip around dozens of times!</p>
+<h2 id="interactive-gearbox">Try It: Compare Gear Ratios &amp; Direct-Drive</h2>
+<p>Switch between a direct 1:1 shaft, a single-stage gear, a <strong>1:100 multi-stage utility gearbox</strong>, and a gearless <strong>direct-drive</strong> ring. Adjust incoming blade speed to see how gear ratio multiplies RPM while trading down torque proportionally.</p>
 
-<div class="guide-svg-frame"><svg viewBox="0 0 520 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Big slow gear driving a small fast gear inside a wind turbine gearbox"><rect width="520" height="200" fill="#0e1114"/>
-    <circle cx="165" cy="100" r="64" fill="#171b20" stroke="#7cb9e2" stroke-width="5" stroke-dasharray="10 6"/>
-    <circle cx="165" cy="100" r="14" fill="#58a4d6"/>
-    <text x="165" y="184" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10.5" font-weight="700">BIG GEAR: 10 RPM (BLADES)</text>
-    <circle cx="255" cy="100" r="26" fill="#171b20" stroke="#4ead73" stroke-width="5" stroke-dasharray="7 5"/>
-    <circle cx="255" cy="100" r="7" fill="#4ead73"/>
-    <text x="368" y="88" fill="#8adba8" font-family="Consolas, monospace" font-size="11.5" font-weight="700">SMALL GEAR SPINS FAST!</text>
-    <text x="368" y="106" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">Turns slow breeze energy</text>
-    <text x="368" y="122" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="10.5">into fast generator spin</text></svg><div class="guide-svg-caption">One slow turn from the huge blades drives many rapid turns on the generator side.</div></div>
+<div class="scada-widget concept-widget" data-concept-widget="gearbox"></div>
 
-<div class="basics-analogy-box"><div class="basics-analogy-label">Think of It Like...</div><p>A wind turbine gearbox works just like <strong>the gears on a multi-speed bicycle</strong>! Your legs pedal nice and slowly (like the big turbine blades), while the bike chain and tiny back gear turn that slow push into fast spinning at the rear wheel (like the generator).</p></div>
+<h2 id="slow-vs-fast">Why Large Rotors Turn Slowly</h2>
+<p>Enormous turbine blades carry tremendous inertia and sweep huge circles of air. Their tips already slice past 150 mph (70 m/s) even when the hub rotates only <strong>8 to 15 times per minute (RPM)</strong>. Spinning much faster would create excessive noise, leading-edge rain erosion, and structural fatigue.</p>
+<p>Conventional high-speed generators work far more compactly near 1,200 to 1,800 RPM. A multi-stage <strong>gearbox</strong> bridges the gap by combining planetary (epicyclic) and helical gear stages bathed in continuously filtered, cooled lubricating oil (often 200 to 800 liters per turbine).</p>
 
-<h2 id="direct-drive-bonus">Bonus Fact: Some Giant Turbines Skip Gears!</h2>
-<p>Believe it or not, some newer turbines (especially huge ones out in the ocean) skip the gearbox completely! They are called <strong>direct-drive</strong> turbines. Instead of using gears to speed up, engineers pack an extra-wide, ring-shaped generator stuffed with extra magnets right behind the blades so it makes tons of electricity even while turning slowly.</p>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-gearbox-drivetrain.webp" data-lightbox-title="Utility Planetary &amp; Helical Gearbox Cutaway" data-lightbox-caption="Low-speed main rotor torque enters through the heavy main bearing on the left, steps up across planetary and helical hardened-steel gears, and exits to the compact generator shaft on the right."><img src="../assets/images/photo-concept-gearbox-drivetrain.webp" alt="Inspection cutaway of a utility-scale wind turbine planetary and helical step-up gearbox showing machined steel gears, main bearing, bedplate, and oil filtration manifold" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Low-speed main rotor torque enters through the heavy main bearing on the left, steps up across planetary and helical hardened-steel gears, and exits to the compact generator shaft on the right.</figcaption></figure>
 
-<div class="basics-summary-box"><div class="basics-summary-label">What to Remember</div><ul><li>Huge wind blades usually spin only 8 to 15 times each minute.</li><li>A gearbox speeds up that slow spin so a standard generator can make strong electricity.</li><li>Direct-drive turbines skip the gearbox by using an extra-wide generator built for slow turning.</li></ul></div>
+<div class="basics-analogy-box"><div class="basics-analogy-label">Engineering Analogy</div><p>A wind turbine gearbox acts like an <strong>automotive transmission working in reverse</strong>. A car gearbox takes a fast-spinning engine and slows it down to give the wheels high twisting force (torque) for climbing hills. A wind turbine takes massive, slow torque from the blades and multiplies it upward into high-speed rotation for the generator.</p></div>
+
+<h2 id="direct-drive-bonus">Direct-Drive: Eliminating the Gearbox</h2>
+<p>Not every utility turbine relies on a gearbox. Many modern onshore and large offshore platforms use a <strong>direct-drive</strong> architecture that bolts the rotor straight onto an extra-wide, multi-pole synchronous generator. Eliminating high-speed gear teeth removes oil-change and gear-wear maintenance, trading it for a wider, heavier generator housing paired with a full-scale power converter.</p>
+
+<div class="basics-summary-box"><div class="basics-summary-label">Key Takeaways</div><ul><li>Utility blades rotate slowly (roughly 8 to 20 RPM) to control tip speed, noise, and structural loads.</li><li>Geared drivetrains step low-speed torque up to high generator RPM using planetary and helical gear stages in cooled oil.</li><li>Direct-drive turbines skip the gearbox using a wide multi-pole generator built specifically for slow shaft speeds.</li></ul></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -206,7 +203,23 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+  <script src="../assets/concepts-widgets.js" defer></script>
 </body>
 </html>

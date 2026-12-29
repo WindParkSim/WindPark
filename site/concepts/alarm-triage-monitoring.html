@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,19 +149,21 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Alarm Triage &amp; Ergonomics</span>
           </nav>
-          <span class="docs-kicker">Phase 3: Control, Safety &amp; Lifecycle • Concept 09 of 12</span>
+          <span class="docs-kicker">Part 3: Control, Safety &amp; Lifecycle • Concept 09 of 12</span>
           <h1>Control-Room Ergonomics, Alarm Triage &amp; Condition Monitoring</h1>
-          <p class="docs-lead">Flashy neon screens look exciting in movies, yet real control rooms keep healthy equipment calm neutral gray so genuine red and amber alerts catch your eye instantly.</p>
+          <p class="docs-lead">Real industrial control rooms intentionally keep healthy equipment calm, neutral gray so genuine red and amber warnings stand out instantaneously during heavy operating days.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="isa-101">High-Performance HMI Design</h2>
-<p>Modern control rooms follow standards like <code>ISA-101</code>: mute normal states into calm grays and slates, reserve bright color strictly for abnormal conditions, and separate quick-glance trend curves from raw spreadsheet clutter.</p>
+<p>Modern control rooms follow standards like <code>ISA-101</code>: mute normal states into calm grays and slates, reserve bright color strictly for abnormal conditions, and pair clear trend plots with prioritized alarm rails.</p>
 <ul>
-  <li><strong>Alarm Flood vs. Alarm Fatigue:</strong> Storms can dump twenty alerts onto a rail simultaneously (an <em>alarm flood</em>). Conversely, daily harmless chatter desensitizes humans (<em>alarm fatigue</em>), causing real trips to slip past unnoticed.</li>
-  <li><strong>Acknowledge Is Not Repair:</strong> Clicking Acknowledge simply records awareness and stops flashing. The physical overheating or loose connection remains active until resolved.</li>
-  <li><strong>Early-Warning Trend Lines:</strong> Setting gentle custom margins slightly below factory OEM trip limits gives calm reaction time while temperatures are still climbing.</li>
+  <li><strong>Alarm Flood vs. Alarm Fatigue:</strong> Storms can dump dozens of alerts onto a rail simultaneously (an <em>alarm flood</em>). Conversely, persistent nuisance alerts desensitize operators (<em>alarm fatigue</em>), raising the risk of missing real trips.</li>
+  <li><strong>Acknowledge Is Not Repair:</strong> Clicking Acknowledge simply logs operator awareness and stops flashing. The physical overheating or loose termination stays active until corrected.</li>
+  <li><strong>Early-Warning Trend Margins:</strong> Placing custom warning limits slightly below factory OEM trip thresholds gives operators calm lead time while readings are still climbing.</li>
 </ul>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-hero-control-room.webp" data-lightbox-title="Calm-Background Control Room Ergonomics" data-lightbox-caption="Low-glare industrial palettes reduce shift fatigue across 12-hour rotations while ensuring urgent equipment alarms stand out immediately."><img src="../assets/images/photo-hero-control-room.webp" alt="Wind power plant control room console displaying calm neutral SCADA graphics and wide operational monitors" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Low-glare industrial palettes reduce shift fatigue across 12-hour rotations while ensuring urgent equipment alarms stand out immediately.</figcaption></figure>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calm neutral HMI panel beside rising thermal trend crossing early user margin"><rect width="480" height="220" fill="#0e1114"/>
     <rect x="20" y="34" width="154" height="152" fill="#171b20" stroke="#414b56"/>
@@ -184,7 +186,7 @@
     <circle cx="386" cy="108" r="4" fill="#e09a2b"/>
     <text x="327" y="176" text-anchor="middle" fill="#7cb9e2" font-family="Segoe UI, sans-serif" font-size="9.5">Time to act BEFORE the trip</text></svg><div class="guide-svg-caption">Neutral screens make real trips unmistakable; early user margins create calm response room.</div></div>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Car Dashboard vs. Temperature Needle:</strong> Normal driving keeps the dashboard dark and quiet. Watching a coolant needle climb gives time to pull over calmly before the red overheat lamp flashes.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Once an alarm or rising trend confirms a real mechanical issue, technicians must intervene physically, putting human safety center stage.</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Aircraft Cockpit vs. Temperature Gauge:</strong> Normal flight keeps warning panels dark and quiet. Watching a coolant gauge trend upward gives time to intervene calmly before a master caution lamp illuminates.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Once an alarm or rising trend confirms real physical wear, field technicians intervene under strict energy-isolation procedures.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -216,6 +218,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>

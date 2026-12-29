@@ -67,7 +67,7 @@
           ]
         },
         {
-          part: "The Basics (5th-Grade Primers)",
+          part: "The Basics",
           isBasics: true,
           items: [
             { slug: "basics-power-of-wind", path: "concepts/basics-power-of-wind.html", title: "The Power of the Wind", badge: "B1" },
@@ -76,12 +76,12 @@
             { slug: "basics-electricity-journey", path: "concepts/basics-electricity-journey.html", title: "Electricity: There to Here", badge: "B4" },
             { slug: "basics-operators", path: "concepts/basics-operators.html", title: "Power Plant Operators", badge: "B5" },
             { slug: "basics-storms-lightning", path: "concepts/basics-storms-lightning.html", title: "Storms & Lightning Safety", badge: "B6" },
-            { slug: "basics-giant-batteries", path: "concepts/basics-giant-batteries.html", title: "Giant Batteries", badge: "B7" },
+            { slug: "basics-giant-batteries", path: "concepts/basics-giant-batteries.html", title: "Utility Battery Storage (BESS)", badge: "B7" },
             { slug: "basics-safety-locks", path: "concepts/basics-safety-locks.html", title: "Safety Locks (LOTO)", badge: "B8" }
           ]
         },
         {
-          part: "Phase 1: Machines & Gentle Physics",
+          part: "Part 1: Turbines & Aerodynamics",
           items: [
             { slug: "turbine-anatomy", path: "concepts/turbine-anatomy.html", title: "Turbine Anatomy & Motions", badge: "01" },
             { slug: "wakes-and-siting", path: "concepts/wakes-and-siting.html", title: "Wind Resource, Terrain & Wakes", badge: "02" },
@@ -90,7 +90,7 @@
           ]
         },
         {
-          part: "Phase 2: Grid, Markets & Storage",
+          part: "Part 2: Grid, Markets & Storage",
           items: [
             { slug: "electrical-balance-of-plant", path: "concepts/electrical-balance-of-plant.html", title: "Collection & Voltage Ladder", badge: "05" },
             { slug: "grid-markets-curtailment", path: "concepts/grid-markets-curtailment.html", title: "Grid Markets & Negative Prices", badge: "06" },
@@ -98,7 +98,7 @@
           ]
         },
         {
-          part: "Phase 3: Control, Safety & Lifecycle",
+          part: "Part 3: Control, Safety & Lifecycle",
           items: [
             { slug: "scada-ot-layers", path: "concepts/scada-ot-layers.html", title: "SCADA, PPC & OT Layers", badge: "08" },
             { slug: "alarm-triage-monitoring", path: "concepts/alarm-triage-monitoring.html", title: "Alarm Triage & Ergonomics", badge: "09" },

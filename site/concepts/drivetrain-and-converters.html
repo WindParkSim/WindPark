@@ -93,7 +93,7 @@
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
             <a class="nav-drop-item" href="../guide/index.html"><strong>WindPark Guide</strong><span>15-Chapter Technical SCADA &amp; Operations Handbook</span></a>
-            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics (5th-Grade) &amp; 12 Illustrated Primers</span></a>
+            <a class="nav-drop-item" href="../learn.html" aria-current="page"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 12 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
           </div>
@@ -149,20 +149,25 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Drivetrains &amp; Converters</span>
           </nav>
-          <span class="docs-kicker">Phase 1: Machines &amp; Gentle Physics • Concept 04 of 12</span>
+          <span class="docs-kicker">Part 1: Turbines &amp; Aerodynamics • Concept 04 of 12</span>
           <h1>Drivetrains, Generators &amp; Power Electronics</h1>
-          <p class="docs-lead">Inside the nacelle, slow rotor torque must become rock-steady 60 Hz alternating current before leaving the tower. Modern turbines solve that in two distinct drivetrain styles paired with smart power electronics.</p>
+          <p class="docs-lead">Inside the nacelle, slow rotor torque must become rock-steady 60 Hz alternating current before leaving the tower. Utility designs pair two main drivetrain architectures with solid-state power electronics.</p>
         </header>
         <article class="guide-article">
 
 <h2 id="two-architectures">Geared vs. Direct-Drive Drivetrains</h2>
 <ul>
   <li><strong>Geared Drivetrain (~8 to 20 RPM Stepped Up):</strong> Connects the slow main shaft to a multi-stage planetary/helical <strong>gearbox</strong> that raises rotation speed dramatically for a compact generator. Paired either with a <strong>DFIG</strong> (partial-scale converter on the rotor circuit) or a <strong>full-scale converter</strong>.</li>
-  <li><strong>Direct-Drive (Gearless) Synchronous Generator:</strong> Eliminates the gearbox entirely by bolting the rotor straight onto a large-diameter multi-pole permanent-magnet or wound-rotor generator paired with a full-scale converter. Fewer high-speed gears to wear, though the generator itself is wide and heavy.</li>
+  <li><strong>Direct-Drive (Gearless) Synchronous Generator:</strong> Eliminates the gearbox entirely by coupling the hub directly to a large-diameter multi-pole permanent-magnet or wound-rotor generator paired with a full-scale converter. Removes high-speed gear wear in exchange for a wider, heavier generator housing.</li>
 </ul>
 
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-gearbox-drivetrain.webp" data-lightbox-title="Geared Drivetrain Cutaway" data-lightbox-caption="Multi-stage planetary/helical gearing multiplies slow rotor RPM for a compact high-speed generator, circulating 200 to 800 L of filtered, cooled oil."><img src="../assets/images/photo-concept-gearbox-drivetrain.webp" alt="Utility wind turbine multi-stage planetary and helical gearbox cutaway with main bearing and oil filtration loop" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Multi-stage planetary/helical gearing multiplies slow rotor RPM for a compact high-speed generator, circulating 200 to 800 L of filtered, cooled oil.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-generator-stator.webp" data-lightbox-title="Generator Stator &amp; Rotor Assembly" data-lightbox-caption="Laminated silicon-steel core and varnished copper stator windings convert shaft rotation into variable-frequency AC power."><img src="../assets/images/photo-concept-generator-stator.webp" alt="Open-casing utility wind turbine generator showing laminated stator core and copper coil end-turns" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true">Click to expand</span></button><figcaption>Laminated silicon-steel core and varnished copper stator windings convert shaft rotation into variable-frequency AC power.</figcaption></figure>
+</div>
+
 <h2 id="ac-dc-ac">Decoupling Variable Wind From the Fixed 60 Hz Grid</h2>
-<p>US electric grids lock frequency tightly around <strong>60 Hz</strong> (60 cycles per second). Variable-speed turbines spin faster in gusts and slower in light breezes, so an <strong>AC-DC-AC converter</strong> (rectifier &rarr; DC link &rarr; solid-state IGBT/SiC inverter + harmonic filter) bridges the gap smoothly while letting operators regulate voltage and reactive power.</p>
+<p>North American grids regulate frequency tightly near <strong>60 Hz</strong>. Variable-speed turbines spin faster in gusts and slower in light breezes, so an <strong>AC-DC-AC converter</strong> (rectifier &rarr; DC link &rarr; solid-state IGBT/SiC inverter + harmonic filter) bridges the mismatch cleanly while providing active/reactive voltage support.</p>
 
 <div class="guide-svg-frame"><svg viewBox="0 0 480 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AC to DC to 60 Hz AC power converter stage inside a variable-speed wind turbine"><rect width="480" height="175" fill="#0e1114"/>
     <rect x="20" y="54" width="96" height="68" fill="#171b20" stroke="#7cb9e2" stroke-width="1.5"/>
@@ -182,7 +187,7 @@
     <text x="411" y="102" text-anchor="middle" fill="#d5dce3" font-family="Segoe UI, sans-serif" font-size="9.5">Filtered grid AC</text>
     <text x="240" y="150" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">HARMONIC FILTERS CLEAN SWITCHING NOISE BEFORE TRANSFORMER</text></svg><div class="guide-svg-caption">Power electronics decouple variable rotor speed from the locked 60 Hz frequency of the utility grid.</div></div>
 
-<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Two Paths, One Goal:</strong> Geared turbines trade a smaller generator for gearbox oil/bearing maintenance (200 to 800 L of oil), while direct-drive machines trade gearbox upkeep for a much larger generator assembly.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Once every nacelle outputs clean ~690 V to 1 kV power, it joins the rest of the wind power plant through Balance of Plant electrical infrastructure.</div></div>
+<div class="concept-facts" style="margin-top:20px;"><div class="concept-analogy"><span class="concept-box-label">Real-World Context &amp; Numbers</span><strong>Two Paths, One Grid Interface:</strong> Geared turbines trade a smaller generator for gearbox oil/bearing upkeep, while direct-drive machines eliminate the gearbox at the expense of a much wider generator ring and full-rated power electronics.</div><div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Once each nacelle exports clean ~690 V to 1 kV power, Balance of Plant electrical infrastructure collects and raises it for utility transmission.</div></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -214,6 +219,20 @@
       </div>
     </div>
   </footer>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Image</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous image">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next image">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close image viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/docs-nav.js" defer></script>
   <script src="../assets/glossary-popups.js" defer></script>
