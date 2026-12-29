@@ -154,7 +154,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
             dc.DrawText(rightFt, new Point(w - rightFt.Width, 1));
         }
 
-        double trackOpacity = IsScheduleEnabled ? 1.0 : 0.45;
+        double trackOpacity = (IsScheduleEnabled && IsEnabled) ? 1.0 : 0.45;
         dc.PushOpacity(trackOpacity);
 
         var trackRect = new Rect(0, TrackTop, w, TrackHeight);
@@ -242,7 +242,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
 
     private DragMode HitTestDrag(Point pt)
     {
-        if (!IsScheduleEnabled || pt.Y < TrackTop - 2 || pt.Y > TrackTop + TrackHeight + 2)
+        if (!IsScheduleEnabled || !IsEnabled || pt.Y < TrackTop - 2 || pt.Y > TrackTop + TrackHeight + 2)
         {
             return DragMode.None;
         }

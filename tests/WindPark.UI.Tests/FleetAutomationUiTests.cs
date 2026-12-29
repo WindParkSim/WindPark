@@ -262,19 +262,32 @@ public sealed class FleetAutomationUiTests
             {
                 Assert.Equal("ACTIVE", vm.DefaultStatusText);
                 Assert.Equal(System.Windows.Visibility.Collapsed, vm.RunProgramButtonVisibility);
+                Assert.Equal(System.Windows.Visibility.Visible, vm.DefaultAccentVisibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.WindAccentVisibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.ScheduleAccentVisibility);
+                Assert.True(vm.CanCommandDefaultPosture);
+                Assert.True(vm.CanCommandDefaultPower);
 
-                // Cancel Spin-Down / Park -> blocked, zero tracker pending!
+                // Cancel Spin-Down / Park -> blocked, zero tracker pending, controls stay unlocked!
                 vm.SetDefaultPostureCommand.Execute("PARKED");
                 Assert.Equal(1, confirmPrompts);
                 Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultParkState);
+                Assert.True(vm.CanCommandDefaultPosture);
 
-                // Approve Spin-Down / Park -> immediate t = 0 ms QUEUED_PAUSED on clicked button!
+                // Approve Spin-Down / Park -> immediate t = 0 ms QUEUED_PAUSED on clicked button AND full transition lockout!
                 allowConfirm = true;
                 vm.SetDefaultPostureCommand.Execute("PARKED");
                 Assert.Equal(2, confirmPrompts);
                 Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.DefaultParkState);
+                Assert.False(vm.CanCommandDefaultPosture);
+                Assert.False(vm.CanCommandDefaultPower);
+                Assert.False(vm.CanCommandDefaultPitch);
+                Assert.False(vm.CanToggleWindEnabled);
+                Assert.False(vm.CanToggleScheduleEnabled);
+                Assert.False(vm.CanRunProgram);
+                Assert.False(vm.CanReturnAllEligible);
 
-                // Advance 1 tick -> engine applies OVERRIDE / HOLD, RUN PROGRAM appears, TurbineDetail reflects it
+                // Advance 1 tick -> engine applies OVERRIDE / HOLD (steady-state parked); posture & RUN PROGRAM unlock, Power stays locked while parked!
                 session.SetPaused(false);
                 var heldSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
                 vm.ApplySnapshot(heldSnap);
@@ -284,13 +297,24 @@ public sealed class FleetAutomationUiTests
                 Assert.Equal("OVERRIDE / HOLD", vm.DefaultStatusText);
                 Assert.Equal("OVERRIDE / HOLD", vm.StatusBadgeText);
                 Assert.Equal(System.Windows.Visibility.Visible, vm.RunProgramButtonVisibility);
+                Assert.Equal(System.Windows.Visibility.Visible, vm.DefaultAccentVisibility);
+                Assert.Equal(ScadaThemeManager.CurrentPalette.AccentWarnBar, vm.DefaultAccentBrush);
                 Assert.Equal("Running Program: Override / Hold", detailVm.RunningProgramButtonText);
+                Assert.True(vm.CanCommandDefaultPosture);
+                Assert.True(vm.CanRunProgram);
+                Assert.False(vm.CanCommandDefaultPower);
 
-                // Confirm RUN PROGRAM -> clears hold back to ACTIVE
+                // Confirm RUN PROGRAM while paused -> locks all fleet controls immediately!
                 session.SetPaused(true);
                 vm.RunProgramCommand.Execute(null);
                 Assert.Equal(3, confirmPrompts);
                 Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.RunProgramActionState);
+                Assert.False(vm.CanCommandDefaultPosture);
+                Assert.False(vm.CanCommandDefaultPower);
+                Assert.False(vm.CanToggleWindEnabled);
+                Assert.False(vm.CanToggleScheduleEnabled);
+                Assert.False(vm.CanRunProgram);
+                Assert.False(vm.CanReturnAllEligible);
 
                 session.SetPaused(false);
                 var resumedSnap = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
@@ -298,6 +322,31 @@ public sealed class FleetAutomationUiTests
                 Assert.False(vm.ManualOverrideHold);
                 Assert.Equal("ACTIVE", vm.DefaultStatusText);
                 Assert.Equal(System.Windows.Visibility.Collapsed, vm.RunProgramButtonVisibility);
+                Assert.True(vm.CanCommandDefaultPosture);
+                Assert.True(vm.CanCommandDefaultPower);
+
+                // Verify Wind / Schedule active left accent strip visibility
+                vm.ApplySnapshot(resumedSnap with
+                {
+                    TurbineFleet = resumedSnap.TurbineFleet with
+                    {
+                        FleetAutomation = resumedSnap.TurbineFleet.SafeFleetAutomation with { ActiveProgram = FleetAutomationProgramId.WIND }
+                    }
+                });
+                Assert.Equal(System.Windows.Visibility.Visible, vm.WindAccentVisibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.ScheduleAccentVisibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.DefaultAccentVisibility);
+
+                vm.ApplySnapshot(resumedSnap with
+                {
+                    TurbineFleet = resumedSnap.TurbineFleet with
+                    {
+                        FleetAutomation = resumedSnap.TurbineFleet.SafeFleetAutomation with { ActiveProgram = FleetAutomationProgramId.SCHEDULE }
+                    }
+                });
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.WindAccentVisibility);
+                Assert.Equal(System.Windows.Visibility.Visible, vm.ScheduleAccentVisibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, vm.DefaultAccentVisibility);
             }
             finally
             {
