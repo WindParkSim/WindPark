@@ -757,7 +757,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
         _session.PlaybackStateChanged -= OnPlaybackStateChanged;
-        _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
+        CleanupTabViews();
     }
 
     private void OnPlaybackStateChanged()
