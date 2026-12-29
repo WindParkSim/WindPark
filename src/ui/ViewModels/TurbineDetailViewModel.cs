@@ -206,7 +206,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private readonly ISimulationSessionHost _session;
     private readonly object _snapshotSync = new();
-    private readonly System.Windows.Threading.Dispatcher? _ownerDispatcher = System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread);
+    private System.Windows.Threading.Dispatcher? _ownerDispatcher = System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread);
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly MapPreset? _mapPreset;
     private string _estimatedRepowerSalvageDisplay = "$0";
@@ -462,6 +462,9 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         _session.PlaybackStateChanged += OnPlaybackStateChanged;
         InitializeTabViews();
+        _ownerDispatcher ??= System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread)
+            ?? (UnitInspectionsView as System.Windows.Threading.DispatcherObject)?.Dispatcher
+            ?? (UnitWorkOrdersView as System.Windows.Threading.DispatcherObject)?.Dispatcher;
         InitializeBl166Commands();
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
@@ -761,6 +764,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         var disp = _ownerDispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
             disp.BeginInvoke(() =>
             {
                 if (!_cleanedUp)
@@ -783,6 +787,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         var disp = _ownerDispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
             disp.BeginInvoke(() =>
             {
                 if (!_cleanedUp)
@@ -1159,6 +1164,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         var disp = _ownerDispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
             disp.BeginInvoke(() =>
             {
                 if (!_cleanedUp)

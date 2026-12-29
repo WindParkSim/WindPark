@@ -458,6 +458,7 @@ public sealed partial class TurbineDetailViewModel
         var disp = _ownerDispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
+            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
             disp.BeginInvoke(() =>
             {
                 if (!_cleanedUp) RefreshUnitInspections(_lastSnapshot);

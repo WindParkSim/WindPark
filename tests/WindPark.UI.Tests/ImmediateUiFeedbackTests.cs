@@ -588,4 +588,46 @@ public sealed class ImmediateUiFeedbackTests
             Assert.True(RelativeLuminance(row.TickForegroundBrush) < unreadTickLum * 0.60, $"{row.AlarmCodeDisplay} read tick text should be substantially dimmed");
         }
     }
+
+    [Fact]
+    public void TurbineDetailViewModel_CrossThreadActionButtonStatesChanged_DoesNotThrowOnCollectionView()
+    {
+        Exception? failure = null;
+        var owner = new System.Threading.Thread(() =>
+        {
+            TurbineDetailViewModel? vm = null;
+            try
+            {
+                // Intentionally no Dispatcher exists on this thread prior to construction.
+                Assert.Null(System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread));
+
+                var session = new FakeSessionHost(CreateSnapshot(tick: 10));
+                vm = new TurbineDetailViewModel(session, "TUR-001");
+                vm.ApplySnapshot(session.CurrentSnapshot);
+
+                // InitializeTabViews calls CollectionViewSource.GetDefaultView, which lazily attaches a Dispatcher.
+                Assert.NotNull(System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread));
+
+                // Seed a tracked button entry so ActionButtons.Reset() raises StatesChanged from a ThreadPool thread.
+                vm.ParkCommand.Execute(null);
+                Assert.NotEmpty(session.SubmittedCommands);
+                var actionButtons = ((ISimulationSessionHost)session).ActionButtons;
+                actionButtons.RecordSubmission(session.SubmittedCommands[0], isPaused: false);
+                System.Threading.Tasks.Task.Run(() => actionButtons.Reset()).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+            finally
+            {
+                vm?.Cleanup();
+                System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread)?.InvokeShutdown();
+            }
+        });
+        owner.Start();
+        owner.Join();
+
+        Assert.Null(failure);
+    }
 }
