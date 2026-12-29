@@ -366,6 +366,68 @@ class AnalyzePerfTests(unittest.TestCase):
             report = json.loads((cap_dir / "report.json").read_text(encoding="utf-8"))
             self.assertAlmostEqual(report["trace"]["finalizerThreadMsPerSec"], 10.0, places=2)
 
+    def test_intermittent_child_console_counters_use_active_avg_in_analyze_and_compare(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before_dir = root / "before"
+            after_dir = root / "after"
+            before_dir.mkdir()
+            after_dir.mkdir()
+
+            # Before: 2 active seconds (~5.0 ms) + 4 closed seconds (0.0 ms) -> avg=1.667, activeAvg=5.0
+            before_counters = {
+                "Events": [
+                    {"provider": "WindPark-Perf", "name": "ui-refresh-turbine-detail-ms (ms)", "value": v}
+                    for v in [0.0, 0.0, 4.0, 6.0, 0.0, 0.0]
+                ] + [
+                    {"provider": "WindPark-Perf", "name": "ui-refresh-mimic-ms (ms)", "value": v}
+                    for v in [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+                ]
+            }
+            # After: 4 active seconds (~5.0 ms) + 2 closed seconds (0.0 ms) -> avg=3.333 (+100% false alarm!), activeAvg=5.0 (0%)
+            after_counters = {
+                "Events": [
+                    {"provider": "WindPark-Perf", "name": "ui-refresh-turbine-detail-ms (ms)", "value": v}
+                    for v in [5.0, 5.0, 0.0, 5.0, 5.0, 0.0]
+                ] + [
+                    {"provider": "WindPark-Perf", "name": "ui-refresh-mimic-ms (ms)", "value": v}
+                    for v in [1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
+                ]
+            }
+            (before_dir / "counters.json").write_text(json.dumps(before_counters), encoding="utf-8")
+            (after_dir / "counters.json").write_text(json.dumps(after_counters), encoding="utf-8")
+
+            self.assertEqual(analyze_perf.main(["analyze", "--dir", str(before_dir), "--duration", "6", "--label", "b"]), 0)
+            self.assertEqual(analyze_perf.main(["analyze", "--dir", str(after_dir), "--duration", "6", "--label", "a"]), 0)
+
+            b_rep = json.loads((before_dir / "report.json").read_text(encoding="utf-8"))
+            a_rep = json.loads((after_dir / "report.json").read_text(encoding="utf-8"))
+
+            self.assertEqual(b_rep["counters"]["windParkPerfTimings"]["ui-refresh-turbine-detail-ms"]["activeSamples"], 2)
+            self.assertAlmostEqual(b_rep["counters"]["windParkPerfTimings"]["ui-refresh-turbine-detail-ms"]["activeAvg"], 5.0, places=3)
+            self.assertEqual(a_rep["counters"]["windParkPerfTimings"]["ui-refresh-turbine-detail-ms"]["activeSamples"], 4)
+            self.assertAlmostEqual(a_rep["counters"]["windParkPerfTimings"]["ui-refresh-turbine-detail-ms"]["activeAvg"], 5.0, places=3)
+
+            out_md = root / "diff.md"
+            self.assertEqual(
+                analyze_perf.main([
+                    "compare",
+                    "--before", str(before_dir / "report.json"),
+                    "--after", str(after_dir / "report.json"),
+                    "--out", str(out_md),
+                ]),
+                0,
+            )
+            diff = json.loads(out_md.with_suffix(".json").read_text(encoding="utf-8"))
+            by_metric = {d["metric"]: d for d in diff["windParkPerfDeltas"]}
+            td = by_metric["ui-refresh-turbine-detail-ms (active)"]
+            self.assertAlmostEqual(td["delta"], 0.0, places=3)
+            self.assertEqual(td["beforeActiveSamples"], 2)
+            self.assertEqual(td["afterActiveSamples"], 4)
+            mm = by_metric["ui-refresh-mimic-ms (active)"]
+            self.assertAlmostEqual(mm["delta"], 0.0, places=3)
+            self.assertIn("ui-refresh-turbine-detail-ms (active)", out_md.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

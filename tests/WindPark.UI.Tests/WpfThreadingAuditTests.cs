@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
 using WindPark.Adapters.Session;
@@ -370,6 +373,155 @@ public sealed class WpfThreadingAuditTests
         Assert.True(
             violations.Count == 0,
             "UI test classes mutating global WPF state must declare [Collection(\"WpfUi\")]:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void SynchronizedViewModels_RegisterAndDisableEveryObservableCollection()
+    {
+        var files = EnumerateUiSourceFiles();
+        var groups = files.GroupBy(GetPartialGroupKey, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var vmTypes = typeof(ScadaMainViewModel).Assembly.GetTypes()
+            .Where(t => t.IsClass && !t.IsAbstract
+                        && typeof(ObservableBase).IsAssignableFrom(t)
+                        && t.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                            .Any(p => typeof(ICollectionView).IsAssignableFrom(p.PropertyType)))
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Assert.NotEmpty(vmTypes);
+
+        var enableBlockRegex = new Regex(
+            @"(?:UiDispatcher\.EnableSynchronization|BindingOperations\.EnableCollectionSynchronization)\s*\((?<body>[^;]+)\);",
+            RegexOptions.Compiled | RegexOptions.Singleline);
+        var createSyncRegex = new Regex(
+            @"UiDispatcher\.CreateSynchronizedView\s*\(\s*(?<col>[A-Za-z0-9_]+)\s*,",
+            RegexOptions.Compiled);
+        var disableBlockRegex = new Regex(
+            @"(?:UiDispatcher\.DisableSynchronization|BindingOperations\.DisableCollectionSynchronization)\s*\((?<body>[^;]+)\);",
+            RegexOptions.Compiled | RegexOptions.Singleline);
+
+        var violations = new List<string>();
+        foreach (var type in vmTypes)
+        {
+            if (!groups.TryGetValue(type.Name, out var typeFiles))
+            {
+                violations.Add($"{type.Name}: could not locate source files.");
+                continue;
+            }
+
+            string combined = string.Join(
+                "\n",
+                typeFiles.SelectMany(f => File.ReadAllLines(f).Select(StripLineComment)));
+
+            var enabled = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match m in createSyncRegex.Matches(combined))
+            {
+                enabled.Add(m.Groups["col"].Value.Trim());
+            }
+            foreach (Match m in enableBlockRegex.Matches(combined))
+            {
+                foreach (Match id in Regex.Matches(m.Groups["body"].Value, @"\b[A-Z][A-Za-z0-9_]*\b"))
+                {
+                    enabled.Add(id.Value);
+                }
+            }
+
+            var disabled = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match m in disableBlockRegex.Matches(combined))
+            {
+                foreach (Match id in Regex.Matches(m.Groups["body"].Value, @"\b[A-Z][A-Za-z0-9_]*\b"))
+                {
+                    disabled.Add(id.Value);
+                }
+            }
+
+            var obsProps = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(p => p.PropertyType.IsGenericType
+                            && p.PropertyType.GetGenericTypeDefinition() == typeof(ObservableCollection<>))
+                .Select(p => p.Name)
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+
+            foreach (string propName in obsProps)
+            {
+                if (!enabled.Contains(propName))
+                {
+                    violations.Add($"{type.Name}.{propName}: missing EnableSynchronization/CreateSynchronizedView registration.");
+                }
+                if (!disabled.Contains(propName))
+                {
+                    violations.Add($"{type.Name}.{propName}: missing DisableSynchronization teardown.");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Every ObservableCollection<T> on a CollectionView-owning ViewModel must be symmetrically enabled and disabled:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void UiTests_AlwaysDisposeStatefulViewModels()
+    {
+        string testsDir = Path.Combine(LocateRepoRoot(), "tests", "WindPark.UI.Tests");
+        var declRegex = new Regex(
+            @"^(?<indent>\s*)(?<using>using\s+)?(?:var\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*new\s+(?<type>ScadaMainViewModel|TurbineDetailViewModel|DebugControlsViewModel|OtControllersViewModel|MapSelectorViewModel)\(",
+            RegexOptions.Compiled);
+
+        var violations = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(testsDir, "*.cs").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            string fileName = Path.GetFileName(file);
+            if (fileName is "WpfThreadingAuditTests.cs")
+            {
+                continue;
+            }
+
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = StripLineComment(lines[i]);
+                var m = declRegex.Match(code);
+                if (!m.Success)
+                {
+                    continue;
+                }
+                if (m.Groups["using"].Success)
+                {
+                    continue;
+                }
+
+                string varName = m.Groups["name"].Value;
+                // Find the end of the enclosing test method (next [Fact]/[Theory] or EOF).
+                int end = lines.Length;
+                for (int j = i + 1; j < lines.Length; j++)
+                {
+                    if (Regex.IsMatch(lines[j], @"^\s*\[(Fact|Theory)\b"))
+                    {
+                        end = j;
+                        break;
+                    }
+                }
+
+                string methodTail = string.Join('\n', lines[i..end].Select(StripLineComment));
+                bool disposed = Regex.IsMatch(
+                    methodTail,
+                    $@"\b{Regex.Escape(varName)}\??\.(?:Dispose|Cleanup|DetachAudioHandlers)\s*\(",
+                    RegexOptions.Compiled);
+
+                if (!disposed)
+                {
+                    violations.Add($"{fileName}:{i + 1}: '{varName}' ({m.Groups["type"].Value}) must use 'using var' or call Dispose/Cleanup.");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Stateful ViewModels in WindPark.UI.Tests must be disposed to avoid leaking static/session event subscriptions:\n"
             + string.Join('\n', violations));
     }
 

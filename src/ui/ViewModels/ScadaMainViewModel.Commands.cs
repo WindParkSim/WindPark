@@ -684,7 +684,13 @@ public sealed partial class ScadaMainViewModel
             OperationalLog,
             WorkOrders,
             AcknowledgedAlarms,
-            Inspections);
+            Inspections,
+            Turbines,
+            ElectricalAssets,
+            Watchlist,
+            SensorCategoryFilters,
+            SensorLocationFilters,
+            SensorComponentFilters);
     }
 
     private void RefreshAudioButtonStates() =>

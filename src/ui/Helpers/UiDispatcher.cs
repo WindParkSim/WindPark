@@ -133,6 +133,22 @@ public static class UiDispatcher
     }
 
     /// <summary>
+    /// Enables WPF cross-thread collection synchronization for each supplied collection.
+    /// Call <see cref="DisableSynchronization"/> during Dispose/Cleanup.
+    /// </summary>
+    public static void EnableSynchronization(object syncLock, params IEnumerable[] collections)
+    {
+        ArgumentNullException.ThrowIfNull(syncLock);
+        foreach (var col in collections)
+        {
+            if (col is not null)
+            {
+                BindingOperations.EnableCollectionSynchronization(col, syncLock);
+            }
+        }
+    }
+
+    /// <summary>
     /// Disables cross-thread collection synchronization for each supplied collection.
     /// </summary>
     public static void DisableSynchronization(params IEnumerable[] collections)

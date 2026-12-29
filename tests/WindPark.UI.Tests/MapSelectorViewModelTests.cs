@@ -12,7 +12,7 @@ public sealed class MapSelectorViewModelTests
     [Fact]
     public void MapSelectorViewModel_DiscoversAll8UsStateMapsStartsUnselectedAndEnablesProceedOnSelect()
     {
-        var vm = new MapSelectorViewModel();
+        using var vm = new MapSelectorViewModel();
 
         Assert.Equal(8, vm.Maps.Count);
         Assert.Null(vm.SelectedMap);

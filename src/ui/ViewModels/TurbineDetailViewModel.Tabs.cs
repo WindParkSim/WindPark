@@ -444,17 +444,19 @@ public sealed partial class TurbineDetailViewModel
         ClearUnitWoFilterCommand = new RelayCommand(_ => UnitWoFilterText = string.Empty);
         ClearUnitInspFilterCommand = new RelayCommand(_ => UnitInspFilterText = string.Empty);
 
-        BindingOperations.EnableCollectionSynchronization(Components, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(TurbineSensors, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(UnitActiveAlarms, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(UnitOpenWorkOrders, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(UnitMaintenanceLedger, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(AvailableRetrofits, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(InstalledRetrofitPills, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(FactoryOemPills, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(InstalledCapabilityBadges, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(SubsystemControllers, _snapshotSync);
-        BindingOperations.EnableCollectionSynchronization(UnitAnnunciatorRows, _snapshotSync);
+        UiDispatcher.EnableSynchronization(
+            _snapshotSync,
+            Components,
+            TurbineSensors,
+            UnitActiveAlarms,
+            UnitOpenWorkOrders,
+            UnitMaintenanceLedger,
+            AvailableRetrofits,
+            InstalledRetrofitPills,
+            FactoryOemPills,
+            InstalledCapabilityBadges,
+            SubsystemControllers,
+            UnitAnnunciatorRows);
 
         UnitWorkOrdersView = UiDispatcher.CreateSynchronizedView(UnitWorkOrders, _snapshotSync, FilterUnitWorkOrder);
         UnitInspectionsView = UiDispatcher.CreateSynchronizedView(UnitInspections, _snapshotSync, FilterUnitInspection);

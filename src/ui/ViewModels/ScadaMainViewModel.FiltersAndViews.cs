@@ -561,6 +561,15 @@ public sealed partial class ScadaMainViewModel
 
     private void InitializeCollectionViews()
     {
+        UiDispatcher.EnableSynchronization(
+            _collectionSync,
+            Turbines,
+            ElectricalAssets,
+            Watchlist,
+            SensorCategoryFilters,
+            SensorLocationFilters,
+            SensorComponentFilters);
+
         ActiveAlarmsView = UiDispatcher.CreateSynchronizedView(ActiveAlarms, _collectionSync, item =>
         {
             if (_selectedAlarmBuckets.Count == 0) return true;

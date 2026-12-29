@@ -191,7 +191,7 @@ public sealed class EmergencyAndAudioTimelineTests
         int ownerThreadId,
         List<EventEnvelope>? autoSlowEvents = null)
     {
-        var vm = new ScadaMainViewModel(session, debugModeEnabled: false, audioService: audio)
+        using var vm = new ScadaMainViewModel(session, debugModeEnabled: false, audioService: audio)
         {
             ConfirmUnitEmergencyStop = (_, _) => true,
             ConfirmFleetEmergencyStop = _ => true
