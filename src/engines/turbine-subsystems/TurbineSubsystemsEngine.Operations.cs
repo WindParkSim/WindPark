@@ -1136,7 +1136,41 @@ public sealed partial class TurbineSubsystemsEngine
             && modelCaps.HwrtRampStartMps.HasValue
             && modelCaps.HwrtFinalCutOutMps.HasValue
             && modelCaps.HwrtFinalCutOutMps.Value > modelCaps.HwrtRampStartMps.Value;
-        double effectiveCutOut = hwrtEnabled ? modelCaps.HwrtFinalCutOutMps!.Value : cutOut;
+        // BL-162: Spinner LiDAR inflow preview grants +1.5 m/s gust nuisance-trip margin and pre-pitch wear damping.
+        bool hasSpinnerLidar = modelCaps.HasSpinnerLidarPack;
+        double effectiveCutOut = (hwrtEnabled ? modelCaps.HwrtFinalCutOutMps!.Value : cutOut) + (hasSpinnerLidar ? 1.5 : 0.0);
+
+        // BL-163: Unheated mechanical cup anemometer icing degrades sensor quality (GOOD -> STALE -> BAD) and tracking capture.
+        bool hasHeatedSonic = modelCaps.HasHeatedSonicAnemometer;
+        SensorQualityFlag anemometerQuality = SensorQualityFlag.GOOD;
+        if (!hasHeatedSonic)
+        {
+            if (turbine.BladeIceAccumulationPct >= 45.0)
+            {
+                anemometerQuality = SensorQualityFlag.BAD;
+            }
+            else if (turbine.BladeIceAccumulationPct >= 15.0
+                || (weather.AmbientTempC <= 0.5 && weather.PrecipitationMmph >= 0.5))
+            {
+                anemometerQuality = SensorQualityFlag.STALE;
+            }
+        }
+        double anemometerCaptureScale = anemometerQuality switch
+        {
+            SensorQualityFlag.BAD => 0.86,
+            SensorQualityFlag.STALE => 0.95,
+            _ => 1.00
+        };
+        rawPowerMw *= anemometerCaptureScale;
+
+        double gustSpreadMps = Math.Max(0.0, weather.GustWindSpeedMps - weather.FreeStreamWindSpeedMps);
+        double lidarPreviewWindMps = hasSpinnerLidar
+            ? Math.Round(Math.Max(wind.EffectiveWindSpeedMps, wind.EffectiveWindSpeedMps + (gustSpreadMps * 0.65)), 2)
+            : 0.0;
+        double localTiPct = Math.Round(Math.Clamp(wind.LocalTurbulenceRatio * 100.0, 2.0, 60.0), 1);
+        double lidarWearDamping = hasSpinnerLidar && (wind.LocalTurbulenceRatio > 0.14 || gustSpreadMps > 2.0)
+            ? 0.72
+            : 1.0;
         bool nextHighWindLatched = turbine.HighWindCutOutLatched;
         if (wind.EffectiveWindSpeedMps >= effectiveCutOut)
         {
@@ -1837,8 +1871,8 @@ public sealed partial class TurbineSubsystemsEngine
         double lepProtectionScale = turbine.HasRetrofit("PROBLADE_LEP")
             ? 0.45
             : (turbine.LepCoatingActive ? 0.55 : 1.0);
-        double nextLeadingEdgeErosion = Math.Clamp(tel.LeadingEdgeErosionPct + (0.0014 * stepMinutes * exposureWearFactor * highWindFactor * rainErosionBoost * lepProtectionScale), 0.0, 100.0);
-        double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult) + spallingWearExtra, 0.0, 100.0);
+        double nextLeadingEdgeErosion = Math.Clamp(tel.LeadingEdgeErosionPct + (0.0014 * stepMinutes * exposureWearFactor * highWindFactor * rainErosionBoost * lepProtectionScale * lidarWearDamping), 0.0, 100.0);
+        double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult * lidarWearDamping) + spallingWearExtra, 0.0, 100.0);
         double nextOilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5) + (nextMicroPitting * 1.85), 1);
         double nextLubeFilterDpBar = Math.Round(0.35 + (nextGearWear * 0.018) + (nextMicroPitting * 0.014), 2);
 
@@ -2200,6 +2234,9 @@ public sealed partial class TurbineSubsystemsEngine
             RotorRpm = rotorRpm,
             RotorHubAzimuthDeg = nextHubAzimuthDeg,
             PitchAngleDeg = pitchDeg,
+            LidarPreviewWindSpeedMps = lidarPreviewWindMps,
+            LocalTurbulenceIntensityPct = localTiPct,
+            AnemometerQuality = anemometerQuality,
             LeadingEdgeErosionPct = Math.Round(nextLeadingEdgeErosion, 2),
             GearboxOilLevelPct = Math.Round(nextOilPct, 3),
             GearboxOilTempC = gearOilTempC,
@@ -2278,7 +2315,42 @@ public sealed partial class TurbineSubsystemsEngine
             BoostAutoBackoffActive = boostBackedOff,
             HighWindCutOutLatched = nextHighWindLatched,
             HwrtActive = hwrtActiveNow,
-            Telemetry = nextTel
+            Telemetry = nextTel,
+            Sensors = UpdateAnemometerQualityFlag(unitSensors, turbine.TurbineId, anemometerQuality)
         };
+    }
+
+    private static IReadOnlyList<SensorHealthRecord>? UpdateAnemometerQualityFlag(
+        IReadOnlyList<SensorHealthRecord>? sensors,
+        string turbineId,
+        SensorQualityFlag quality)
+    {
+        if (sensors is null)
+        {
+            return null;
+        }
+
+        string anemId = $"{turbineId}-NAC-ANEM";
+        for (int i = 0; i < sensors.Count; i++)
+        {
+            var rec = sensors[i];
+            if (!string.Equals(rec.SensorId, anemId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (rec.QualityFlag == quality)
+            {
+                return sensors;
+            }
+
+            var copy = new SensorHealthRecord[sensors.Count];
+            for (int j = 0; j < sensors.Count; j++)
+            {
+                copy[j] = j == i ? rec with { QualityFlag = quality } : sensors[j];
+            }
+            return copy;
+        }
+
+        return sensors;
     }
 }

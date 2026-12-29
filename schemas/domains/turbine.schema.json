@@ -233,7 +233,9 @@
               "LIGHTNING_BRUSH_KIT",
               "BLADE_ANTI_ICE_RETROFIT",
               "HWRT_CONTROL_PACK",
-              "STATCOM_REACTIVE_KIT"
+              "STATCOM_REACTIVE_KIT",
+              "SPINNER_LIDAR_PACK",
+              "HEATED_SONIC_ANEMOMETER"
             ]
           },
           "uniqueItems": true
@@ -435,7 +437,10 @@
                 "bladePitchDeltaDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
                 "pitchReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
                 "bladeRootStrainUe": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-                "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+                "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                "lidarPreviewWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Optional inflow wind speed preview ahead of rotor plane from SPINNER_LIDAR_PACK (BL-162)." },
+                "localTurbulenceIntensityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Optional local 10-min turbulence intensity percentage from HEATED_SONIC_ANEMOMETER (BL-163)." },
+                "anemometerQuality": { "type": "string", "enum": ["GOOD", "STALE", "BAD"], "description": "Live nacelle anemometer quality flag degrading under icing on unheated cup sensors (BL-163)." }
               }
             },
             "drivetrainGearbox": {

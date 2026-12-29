@@ -1044,6 +1044,63 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.LocalWindMps
         },
 
+        // --- RETROFIT-GATED INFLOW LIDAR & TURBULENCE INTENSITY (BL-162 / BL-163) ---
+        new()
+        {
+            Key = "LIDAR-INFL",
+            Category = "Weather",
+            ComponentKey = "rotor",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 240,
+            Unit = "m/s",
+            Thresholds = SensorThresholdSpec.Upper(22.0, 26.0),
+            StrainDescription = "Hub/Spinner Optical Inflow Preview LiDAR (~8 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            BaseLatencyMs = 85,
+            JitterLatencyMs = 15,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " m/s",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("LIDAR-INFL", ctx.Capabilities is not null && ctx.Capabilities.HasSpinnerLidarPack),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-LIDAR-INFL",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.PlcPtch,
+            ResolveDisplayName = static (_, _) => "Spinner Inflow Wind Speed LiDAR",
+            ReadValue = static (_, ctx) => ctx.Telemetry.LidarPreviewWindSpeedMps > 0.01 ? ctx.Telemetry.LidarPreviewWindSpeedMps : ctx.LocalWindMps,
+            OemAlerts =
+            [
+                new("LIDAR-201", AlarmSeverity.WARNING, ">= 22.0 m/s", "Spinner inflow LiDAR detected high-wind gust front ahead of rotor")
+            ]
+        },
+
+        new()
+        {
+            Key = "ANEM-TI",
+            Category = "Weather",
+            ComponentKey = "cms",
+            OwnerEngine = EngineId.TURBINE_SUBSYSTEMS,
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 270,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Upper(24.0, 32.0),
+            StrainDescription = "Heated 3-Axis Ultrasonic Anemometer Turbulence Channel (~9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            BaseLatencyMs = 120,
+            JitterLatencyMs = 18,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " %",
+            IsInstalled = static (_, ctx) => ctx.IsOptionalInstalled("ANEM-TI", ctx.Capabilities is not null && ctx.Capabilities.HasHeatedSonicAnemometer),
+            ResolveSensorId = static (_, ctx) => $"{ctx.TurbineId}-ANEM-TI",
+            ResolveHostEntityId = static (_, ctx) => ctx.TurbineId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.Controllers.RtuCms,
+            ResolveDisplayName = static (_, _) => "Nacelle Turbulence Intensity Sensor",
+            ReadValue = static (_, ctx) => ctx.Telemetry.LocalTurbulenceIntensityPct,
+            OemAlerts =
+            [
+                new("TURB-201", AlarmSeverity.WARNING, ">= 24.0 %", "Local rotor turbulence intensity elevated")
+            ]
+        },
+
         // --- CONVERTER DC-LINK, POWER FACTOR, SYNCHROSCOPE, LIQUID COOLING & PAD-MOUNT XFMR ---
         new()
         {

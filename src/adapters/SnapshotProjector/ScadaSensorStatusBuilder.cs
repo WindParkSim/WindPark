@@ -56,7 +56,8 @@ public sealed record ScadaSensorStatusItem(
     SensorServiceType LastServiceType = SensorServiceType.FACTORY_INSTALL,
     SensorServiceAction LastServiceAction = SensorServiceAction.NONE,
     int DefaultSampleIntervalTicks = 15,
-    bool ParentAssetLotoLocked = false);
+    bool ParentAssetLotoLocked = false,
+    SensorQualityFlag QualityFlag = SensorQualityFlag.GOOD);
 
 /// <summary>
 /// Builds the live SCADA sensor health, numeric telemetry, and realistic real-world polling latency inventory

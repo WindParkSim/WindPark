@@ -6,6 +6,36 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-143]` Autopause Simulation When Game Menu or Settings Window Is Open & Auto-Resume on Return
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-24
+- **Details:** - Automatically pause the active simulation whenever the player opens the **Game Menu** (`MENU`) or **Settings** window so the plant never drifts or trips alarms unattended while adjusting settings or managing save slots.
+  - Automatically resume the simulation when the player selects **Resume / Return** and closes the menu/settings dialog — **only if the simulation was running before the dialog opened**. If the player had manually paused beforehand, returning from Menu or Settings must keep the simulation paused.
+  - Ensure switching save slots, starting a new game, or exiting from the Game Menu still transitions cleanly without resuming the outgoing session.
+- **Technical Notes:** - **Implemented & Verified:**
+    - Added ref-counted `IsMenuHornSuspended` / `SetMenuHornSuspended` and simulation-pause tracking (`IsSimulationPaused` / `SetSimulationPaused`) to `src/ui/Audio/ScadaAudioService.cs` to suppress Channel A repeating alarm horns while paused (manual pause or modal Game Menu / Settings) without modifying `IsIncidentMuted`, Settings `PREVIEW` audio, or the frame-0 `PLANT EMERGENCY` evacuation klaxon; unsilenced horns resume only when returning to a running session.
+    - Added `src/ui/Helpers/MenuAutoPauseCoordinator.cs` encapsulating pause-state preservation (`wasPausedBeforeMenu`), playback UI sync callbacks, horn suspension, and safe resume gating (never resumes on manual pause, slot switch, new game, or app exit).
+    - Synced `ScadaMainViewModel` (`SetSpeedCommand`, `SyncPlaybackState`, constructor) with `SetSimulationPaused`.
+    - Wired `OpenGameMenuButton_Click` in `src/ui/MainWindow.xaml.cs` through `MenuAutoPauseCoordinator.ExecuteWithAutoPause` (which also covers `SettingsWindow`, whose sole entry point is `GameMenuWindow`).
+    - Verified with `tests/WindPark.UI.Tests/MenuAutoPauseTests.cs` (including `EMERG-401` manual-pause stop/resume and already-paused menu-return regressions) and `tests/WindPark.UI.Tests/ScadaAudioTests.cs`.
+
+### ✅ `[BL-142]` Fix Spacebar Pause Shortcut Focus Lockout & Add Automated Keyboard Shortcut Verification Suite
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-24
+- **Details:** - **Fix Spacebar Pause Bug:** `Spacebar` frequently fails to pause/resume because clicking any toolbar or console button leaves WPF keyboard focus on that `Button` (or `CheckBox`/`ComboBox`), causing `MainWindow_PreviewKeyDown` to skip `TogglePauseResume()` and instead let WPF re-activate the focused button. Ensure `Spacebar` reliably pauses/resumes the simulation from anywhere in the control room unless the player is actively typing in a text input (`TextBoxBase`, `PasswordBox`, editable `ComboBox`).
+  - **Audit & Verify All Control-Room Shortcuts:** Audit every documented shortcut (`Space`, `1`–`4`, `NumPad1`–`NumPad4`, `F1`, `F9`, `Ctrl+D`, `Ctrl+S`, `Ctrl+M`, `Escape`) against `MainWindow_PreviewKeyDown` and `ControlRoomHelpWindow` / `UiWalkthroughCatalog` for 1:1 parity, prevent Spacebar from accidentally re-triggering the last-clicked button (e.g., E-Stop/Dispatch/Speed), and evaluate whether core playback/alarm shortcuts (`Space`, `1`–`4`, `F9`, `F1`) should also work when non-modal child consoles (`TurbineDetailWindow`, `PlantMimicWindow`, `BessGridControlWindow`, etc.) have focus.
+  - **Automated Shortcut Verification Suite:** Add deterministic WPF STA tests exercising every shortcut across multiple focused control types (`MainWindow`, `Button`, `CheckBox`, `ComboBox`, `DataGrid`, `TabItem`, `TextBox`) so regressions are caught automatically.
+- **Technical Notes:** - **Implemented & Verified:**
+    - Added `src/ui/Helpers/ControlRoomKeyboardShortcuts.cs` as the single source of truth for global control-room shortcuts (`Space`, `1`-`4`/`NumPad1`-`4`, `F1`, `F9`, `Ctrl+D`, `Ctrl+S`, `Ctrl+M`, and `MainWindow`-only `Escape` boot-hydration skip).
+    - Removed the `Button`/`CheckBox`/`ComboBox` focus exclusion so `Spacebar` always toggles pause/resume and sets `e.Handled = true` (preventing re-activation of focused buttons/checkboxes/dropdowns), while preserving normal typing inside `TextBoxBase`, `PasswordBox`, and editable `ComboBox` controls (including visual/logical child elements).
+    - Refactored `MainWindow_PreviewKeyDown` and attached `ControlRoomKeyboardShortcuts.AttachToChildWindow` to all 12 non-modal `.Show()` child consoles in `src/ui/MainWindow.xaml.cs` (auto-unsubscribing on `Closed`, keeping `TrySkipBootHydration = null` so `Escape` closes dialogs).
+    - Updated `src/ui/ControlRoomHelpWindow.xaml` Section 1 for 1:1 parity (Instructional voice, zero em-dashes).
+    - Verified with new WPF STA suite `tests/WindPark.UI.Tests/MainWindowKeyboardShortcutsTests.cs`.
+
 ### ✅ `[BL-140]` Raise Persistent Critical SCADA Alarm Card on Unit Emergency Stop (EMERGENCY_STOP_TURBINE)
 - **Status:** Complete
 - **Priority:** 🟠 High

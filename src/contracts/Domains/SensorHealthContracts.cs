@@ -19,6 +19,13 @@ public enum SensorServiceAction
     SERVICED = 3
 }
 
+public enum SensorQualityFlag
+{
+    GOOD = 0,
+    STALE = 1,
+    BAD = 2
+}
+
 public sealed record SensorHealthRecord(
     string SensorId,
     string HostEntityId,
@@ -42,7 +49,8 @@ public sealed record SensorHealthRecord(
     string ControllerModuleId = "",
     int InstalledDay = 0,
     SensorServiceType LastServiceType = SensorServiceType.FACTORY_INSTALL,
-    SensorServiceAction LastServiceAction = SensorServiceAction.NONE)
+    SensorServiceAction LastServiceAction = SensorServiceAction.NONE,
+    SensorQualityFlag QualityFlag = SensorQualityFlag.GOOD)
 {
     public int EffectiveInstalledDay => InstalledDay > 0 ? InstalledDay : Math.Max(1, LastServicedDay);
 }

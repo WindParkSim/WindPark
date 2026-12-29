@@ -862,7 +862,10 @@ public sealed record TurbineComponentTelemetry(
     double YawBrakePadDepthMm = 18.0,
     double YawMotorTempC = 28.0,
     int YawBrakeLastServicedDay = 1,
-    double RotorHubAzimuthDeg = 0.0)
+    double RotorHubAzimuthDeg = 0.0,
+    double LidarPreviewWindSpeedMps = 0.0,
+    double LocalTurbulenceIntensityPct = 10.0,
+    SensorQualityFlag AnemometerQuality = SensorQualityFlag.GOOD)
 {
     public static readonly TurbineComponentTelemetry Default = new();
 }

@@ -278,6 +278,25 @@ public static partial class ScadaSensorStatusBuilder
             statusLabel = "DEGRADED";
         }
 
+        SensorQualityFlag qualityFlag = timedOut
+            ? SensorQualityFlag.BAD
+            : (hr?.QualityFlag ?? SensorQualityFlag.GOOD);
+        if (!timedOut && qualityFlag == SensorQualityFlag.BAD)
+        {
+            level = ScadaSensorHealthLevel.CRITICAL;
+            statusLabel = "BAD QUALITY";
+            valDisplay = $"{valDisplay} [BAD]";
+        }
+        else if (!timedOut && qualityFlag == SensorQualityFlag.STALE)
+        {
+            if (level == ScadaSensorHealthLevel.ONLINE)
+            {
+                level = ScadaSensorHealthLevel.WARNING;
+            }
+            statusLabel = "STALE";
+            valDisplay = $"{valDisplay} [STALE]";
+        }
+
         int latencyMs;
         string latencyDisplay;
         if (timedOut)
@@ -341,6 +360,7 @@ public static partial class ScadaSensorStatusBuilder
             LastServiceType: lastServiceType,
             LastServiceAction: lastServiceAction,
             DefaultSampleIntervalTicks: descriptor.EffectiveDefaultSampleIntervalTicks,
-            ParentAssetLotoLocked: parentAssetLotoLocked);
+            ParentAssetLotoLocked: parentAssetLotoLocked,
+            QualityFlag: qualityFlag);
     }
 }
