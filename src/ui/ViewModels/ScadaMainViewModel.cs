@@ -1815,7 +1815,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             _onlinePlantStatusBadgeText = "BESS LOCKOUT";
             _onlinePlantStatusMessageText = $"BESS THERMAL LOCKOUT ACTIVE // RACK TEMP {pGrid.BessRackTempC:F1}°C • BATTERY YARD ISOLATED";
         }
-        else if (wx.FreeStreamWindSpeedMps >= 22.0 || wx.PrecipitationMmph >= 12.0)
+        else if (wx.FreeStreamWindSpeedMps >= WeatherAndSecuritySensorDescriptors.SevereWindGaleMps || wx.PrecipitationMmph >= WeatherAndSecuritySensorDescriptors.RainCriticalMmph)
         {
             _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
             _onlinePlantStatusBadgeText = "SEVERE WEATHER";

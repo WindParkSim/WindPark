@@ -183,6 +183,32 @@ public static partial class ScadaSensorStatusBuilder
     }
 
     /// <summary>
+    /// Zero-allocation helper for mimics, one-lines, and hero tiles to look up a single Tier-4 sensor's
+    /// evaluated threshold severity with automatic Tier-3 controller <c>COMMS_LOSS</c> propagation.
+    /// </summary>
+    public static SensorThresholdSeverity EvaluateSingleSensorSeverity(
+        ScadaSnapshot snapshot,
+        string sensorId,
+        out bool isCommsLoss)
+    {
+        if (TryBuildSingleSensor(snapshot, sensorId, out var item) && item is not null)
+        {
+            isCommsLoss = item.HealthLevel == ScadaSensorHealthLevel.COMMS_LOSS
+                || item.ControllerHealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+            return item.HealthLevel switch
+            {
+                ScadaSensorHealthLevel.COMMS_LOSS => SensorThresholdSeverity.COMMS_LOSS,
+                ScadaSensorHealthLevel.CRITICAL => SensorThresholdSeverity.CRITICAL,
+                ScadaSensorHealthLevel.WARNING => SensorThresholdSeverity.WARNING,
+                _ => SensorThresholdSeverity.ONLINE
+            };
+        }
+
+        isCommsLoss = false;
+        return SensorThresholdSeverity.ONLINE;
+    }
+
+    /// <summary>
     /// Evaluates a single Tier-4 sensor directly from its declarative descriptor without materializing
     /// the full fleet sensor list (BL-094 hot-path optimization for live charts and USR-* alarm rules).
     /// </summary>

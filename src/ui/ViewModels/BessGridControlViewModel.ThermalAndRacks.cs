@@ -293,7 +293,7 @@ public sealed partial class BessGridControlViewModel
             or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
             or PlantEmergencyPhase.STEP_9_SYS_ARMING;
         bool plantEmergencyAllowsBess = !plant.PlantEmergencyActive || postIsoEmergency;
-        bool canBlackStart = hasBess && plant.BessSocPct > 10.0 && !plant.BessThermalLockoutActive && !isBesLoto && bes is { BreakerClosed: true };
+        bool canBlackStart = hasBess && plant.BessSocPct > PlantAndBessSensorDescriptors.BessSysSocCriticalPct && !plant.BessThermalLockoutActive && !isBesLoto && bes is { BreakerClosed: true };
 
         CanModifyBessSettings = hasBess && !isBesLoto;
         CanCommandBess = (bessAvailable && plantEmergencyAllowsBess) || canBlackStart;
@@ -382,7 +382,7 @@ public sealed partial class BessGridControlViewModel
                 ? $"{storedMwh:F1} / {plant.BessCapacityMwh:F1} MWh ({plant.BessSocPct:F1}%)"
                 : $"--- / {plant.BessCapacityMwh:F1} MWh (---)");
         BessHeroCapacitySub = hasBess ? $"{plant.BessRatedPowerMw:F1} MW Rated • SoH {plant.BessSohPct:F1}% • {onlineRacks.Count}/{tel.SafeRacks.Count} Racks Online" : "Build in Construction...";
-        BessHeroEnergyBorderBrush = isBesLoto ? LotoBrush : (hasBess && plant.BessSocPct <= 10.0 ? WarningBrush : NeutralRowBorderBrush);
+        BessHeroEnergyBorderBrush = isBesLoto ? LotoBrush : NeutralRowBorderBrush; // ui-style-guide §4.2: neutral hero tile borders
         BessHeroEnergyBgBrush = isBesLoto ? LotoRowBgBrush : DefaultRowBgBrush;
 
         BessHeroSocValue = rateHeadline;

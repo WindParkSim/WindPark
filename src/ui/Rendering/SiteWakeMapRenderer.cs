@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Debug;
@@ -139,6 +140,23 @@ internal sealed class SiteWakeMapRenderer
     {
         _lastFingerprint = null;
         _lastDrawTimestamp = 0;
+    }
+
+    private static bool IsTurbineControllerDown(ScadaSnapshot snapshot, string turbineId)
+    {
+        if (snapshot.SystemHealth is not { Count: > 0 }) return false;
+        string prefix = $"{turbineId}-";
+        for (int i = 0; i < snapshot.SystemHealth.Count; i++)
+        {
+            var h = snapshot.SystemHealth[i];
+            if (h.HealthState is SupervisionHealthState.COMMS_LOSS
+                    or SupervisionHealthState.WATCHDOG_FAULT
+                && h.ModuleId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static double ComputeTurbineMapHeadingDeg(TurbineUnitState t, double windDirDeg)
@@ -354,7 +372,8 @@ internal sealed class SiteWakeMapRenderer
             bool selected = !string.IsNullOrWhiteSpace(selectedTurbineId)
                 && string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase);
             bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-            bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto;
+            bool isCommsLoss = !t.PlcHeartbeatOk || IsTurbineControllerDown(snapshot, t.TurbineId);
+            bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto && !isCommsLoss;
             const double innerRadius = 8.5;
             const double bladeThickness = 2.2;
             const double selectionRingRadius = 12.0;
@@ -436,15 +455,18 @@ internal sealed class SiteWakeMapRenderer
             {
                 Width = innerRadius * 2.0,
                 Height = innerRadius * 2.0,
-                Fill = ScadaMainViewModel.GetStateBrush(t.OperationalState),
-                Stroke = isLoto ? pal.LotoStrokeBrush : pal.NodeBorderBrush,
-                StrokeThickness = innerStroke,
+                Fill = isCommsLoss ? pal.BladeIdleBrush : ScadaMainViewModel.GetStateBrush(t.OperationalState),
+                Stroke = isLoto ? pal.LotoStrokeBrush : (isCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.NodeBorderBrush),
+                StrokeThickness = isCommsLoss ? 1.8 : innerStroke,
+                StrokeDashArray = isCommsLoss ? new DoubleCollection([2.5, 2.0]) : null,
                 Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
             };
             DebugTag.ApplyDynamicTooltip(
                 node,
                 $"WP-MAP-NODE-{t.TurbineId}",
-                $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}",
+                isCommsLoss
+                    ? $"Turbine {t.TurbineId} (COMMS LOSS): --- | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}"
+                    : $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}",
                 showPlayerTipWhenNormal: true);
             if (onTurbineClick is not null)
             {
@@ -456,11 +478,11 @@ internal sealed class SiteWakeMapRenderer
 
             var label = new TextBlock
             {
-                Text = isLoto ? $"{t.TurbineId} [LOTO]" : $"{t.TurbineId}  {t.ActivePowerMw:F1}MW",
+                Text = isLoto ? $"{t.TurbineId} [LOTO]" : (isCommsLoss ? $"{t.TurbineId}  ---" : $"{t.TurbineId}  {t.ActivePowerMw:F1}MW"),
                 FontFamily = ConsolasFont,
                 FontSize = 10.5,
                 FontWeight = isLoto ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = isLoto ? pal.LotoTextBrush : pal.LabelBrush,
+                Foreground = isLoto ? pal.LotoTextBrush : (isCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.LabelBrush),
                 Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
             };
             if (onTurbineClick is not null)
@@ -601,6 +623,7 @@ internal sealed class SiteWakeMapRenderer
             var t = turbines[i];
             sb.Append('|').Append((int)t.OperationalState)
                 .Append(':').Append(t.LotoLocked ? '1' : '0')
+                .Append(':').Append((!t.PlcHeartbeatOk || IsTurbineControllerDown(snapshot, t.TurbineId)) ? '1' : '0')
                 .Append(':').Append((int)t.PitchAlgorithm)
                 .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg))
                 .Append(':').Append((int)Math.Round(t.RotorDiameterM))

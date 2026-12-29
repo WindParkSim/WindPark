@@ -484,7 +484,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         BessHeroCapacitySub = hasBess ? $"{durationHours:F1}h Duration • {tel.SafeRacks.Count} Racks" : "Build in Construction...";
         BessHeroSocValue = hasBess ? $"{plant.BessSocPct:F1}% / {plant.BessSohPct:F1}%" : "---";
         BessHeroSocSub = $"Floor {plant.SafeEmsRules.ReserveSocFloorPct:F0}% • 89% RTE";
-        BessHeroSocBorderBrush = hasBess && plant.BessSocPct <= 10.0 ? WarningBrush : NeutralRowBorderBrush;
+        BessHeroSocBorderBrush = NeutralRowBorderBrush; // ui-style-guide §4.2: neutral hero tile borders (alerts live in SCADA Alarms / status bar)
         BessHeroModeValue = hasBess
             ? (plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE ? "AUTO_BALANCE" : plant.BessPcsMode.ToString())
             : "OFFLINE";

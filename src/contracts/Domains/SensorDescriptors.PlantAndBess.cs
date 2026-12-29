@@ -397,7 +397,7 @@ public static class PlantAndBessSensorDescriptors
             ReadValue = static (plant, _) => plant.SystemAvgTempC,
             OemAlerts =
             [
-                new("BESS-301", AlarmSeverity.CRITICAL, ">= 55.0 °C", "BESS bank temperature exceeded BMS thermal lockout threshold")
+                new("BESS-301", AlarmSeverity.CRITICAL, $">= {BessRackTempCriticalC:F1} °C", "BESS bank temperature exceeded BMS thermal lockout threshold")
             ]
         },
 
@@ -477,7 +477,7 @@ public static class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("BESS-401", AlarmSeverity.EMERGENCY, ">= 25 ppm H₂", "LFP battery off-gas hydrogen venting detected in BESS container")
+                new("BESS-401", AlarmSeverity.EMERGENCY, $">= {BessOffGasH2WarningPpm:F0} ppm H₂", "LFP battery off-gas hydrogen venting detected in BESS container")
             ]
         },
 
@@ -533,7 +533,7 @@ public static class PlantAndBessSensorDescriptors
             ReadValue = static (_, ctx) => ctx.SubTel.BessHvacTempC,
             OemAlerts =
             [
-                new("BESS-201", AlarmSeverity.WARNING, ">= 34.0 °C", "BESS container HVAC chiller supply temperature elevated")
+                new("BESS-201", AlarmSeverity.WARNING, $">= {BessHvacWarningC:F1} °C", "BESS container HVAC chiller supply temperature elevated")
             ]
         },
 
@@ -584,8 +584,8 @@ public static class PlantAndBessSensorDescriptors
             ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrTopOilTempC,
             OemAlerts =
             [
-                new("XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer top-oil temperature elevated"),
-                new("XFMR-401", AlarmSeverity.CRITICAL, ">= 105.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
+                new("XFMR-201", AlarmSeverity.WARNING, $">= {MainXfmrTopOilWarningC:F1} °C", "Main 138 kV transformer top-oil temperature elevated"),
+                new("XFMR-401", AlarmSeverity.CRITICAL, $">= {MainXfmrTopOilTripC:F1} °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
             ]
         },
 
@@ -634,8 +634,8 @@ public static class PlantAndBessSensorDescriptors
             ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrDgaH2Ppm,
             OemAlerts =
             [
-                new("XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) concentration elevated"),
-                new("XFMR-402", AlarmSeverity.CRITICAL, ">= 350 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
+                new("XFMR-202", AlarmSeverity.WARNING, $">= {MainXfmrDgaWarningPpm:F0} ppm H₂", "Main 138 kV transformer dissolved gas (H₂) concentration elevated"),
+                new("XFMR-402", AlarmSeverity.CRITICAL, $">= {MainXfmrDgaTripPpm:F0} ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
             ]
         },
 

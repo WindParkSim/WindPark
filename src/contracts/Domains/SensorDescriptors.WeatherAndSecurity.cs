@@ -118,7 +118,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.FreeStreamWindSpeedMps,
             OemAlerts =
             [
-                new("WX-202", AlarmSeverity.WARNING, ">= 14.0 m/s", "High-wind advisory. Crane mobilization limit exceeded.")
+                new("WX-202", AlarmSeverity.WARNING, $">= {HighWindAdvisoryMps:F1} m/s", "High-wind advisory. Crane mobilization limit exceeded.")
             ]
         },
 
@@ -198,7 +198,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.FreeStreamWindSpeedMps,
             OemAlerts =
             [
-                new("WX-401", AlarmSeverity.CRITICAL, ">= 22.0 m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
+                new("WX-401", AlarmSeverity.CRITICAL, $">= {SevereWindGaleMps:F1} m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
             ]
         },
 
@@ -362,7 +362,7 @@ public static class WeatherAndSecuritySensorDescriptors
             },
             OemAlerts =
             [
-                new("WILD-201", AlarmSeverity.WARNING, ">= 55% density", "High migratory raptor / seabird flock activity in rotor corridor")
+                new("WILD-201", AlarmSeverity.WARNING, $">= {WildlifeActivityWarningPct:F0}% density", "High migratory raptor / seabird flock activity in rotor corridor")
             ]
         },
 
@@ -400,7 +400,7 @@ public static class WeatherAndSecuritySensorDescriptors
             },
             OemAlerts =
             [
-                new("WILD-202", AlarmSeverity.WARNING, ">= 55% activity", "High warm calm-evening ultrasonic bat activity in rotor corridor")
+                new("WILD-202", AlarmSeverity.WARNING, $">= {WildlifeActivityWarningPct:F0}% activity", "High warm calm-evening ultrasonic bat activity in rotor corridor")
             ]
         },
 
@@ -456,8 +456,8 @@ public static class WeatherAndSecuritySensorDescriptors
             OemAlerts =
             [
                 new("WX-102", AlarmSeverity.INFO, ">= 0.8 mm/h", "Light rain detected on site"),
-                new("WX-201", AlarmSeverity.WARNING, ">= 5.0 mm/h", "Moderate rainfall active. Wet site road surfaces."),
-                new("WX-402", AlarmSeverity.CRITICAL, ">= 12.0 mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
+                new("WX-201", AlarmSeverity.WARNING, $">= {RainWarningMmph:F1} mm/h", "Moderate rainfall active. Wet site road surfaces."),
+                new("WX-402", AlarmSeverity.CRITICAL, $">= {RainCriticalMmph:F1} mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
             ]
         },
 
@@ -490,7 +490,7 @@ public static class WeatherAndSecuritySensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")),
             OemAlerts =
             [
-                new("WX-403", AlarmSeverity.CRITICAL, ">= 18.0 mm/h", "Extreme rainfall & south culvert flooding / road washout")
+                new("WX-403", AlarmSeverity.CRITICAL, $">= {CulvertFloodCriticalMmph:F1} mm/h", "Extreme rainfall & south culvert flooding / road washout")
             ]
         },
 

@@ -73,7 +73,11 @@ public readonly record struct TurbineMimicRenderKey(
     MimicYawCaliperState YawCaliperState,
     string YawCaliperLabel,
     UiThemeMode ThemeMode,
-    bool ShowCalloutCards);
+    bool ShowCalloutCards,
+    bool CommsLoss = false,
+    bool DrivetrainCommsLoss = false,
+    bool ConverterCommsLoss = false,
+    bool YawCommsLoss = false);
 
 /// <summary>
 /// Pure read-only UI projection feeding both TurbineMimicRenderer and TurbineSwitchingRenderer.
@@ -124,7 +128,11 @@ public sealed record TurbineMimicModel(
     bool YawMotorWarn,
     string YawDriveText,
     MimicYawCaliperState YawCaliperState,
-    string YawCaliperLabel)
+    string YawCaliperLabel,
+    bool CommsLoss = false,
+    bool DrivetrainCommsLoss = false,
+    bool ConverterCommsLoss = false,
+    bool YawCommsLoss = false)
 {
     public TurbineMimicRenderKey ToRenderKey(UiThemeMode themeMode, bool showCalloutCards) => new(
         TurbineId,
@@ -173,7 +181,11 @@ public sealed record TurbineMimicModel(
         YawCaliperState,
         YawCaliperLabel,
         themeMode,
-        showCalloutCards);
+        showCalloutCards,
+        CommsLoss,
+        DrivetrainCommsLoss,
+        ConverterCommsLoss,
+        YawCommsLoss);
 
     public static TurbineMimicModel FromSnapshot(
         TurbineUnitState unit,
@@ -206,6 +218,31 @@ public sealed record TurbineMimicModel(
 
         bool loto = unit.LotoLocked;
         bool plcEstop = unit.EmergencyStopLockout || unit.NacelleFireActive;
+
+        // Tier-3 controller COMMS_LOSS / watchdog fault checks (BL-158)
+        bool IsControllerDown(string suffix)
+        {
+            if (snapshot.SystemHealth is not { Count: > 0 }) return false;
+            string modId = $"{unit.TurbineId}-{suffix}";
+            for (int i = 0; i < snapshot.SystemHealth.Count; i++)
+            {
+                var h = snapshot.SystemHealth[i];
+                if (string.Equals(h.ModuleId, modId, StringComparison.OrdinalIgnoreCase)
+                    && h.HealthState is SupervisionHealthState.COMMS_LOSS
+                        or SupervisionHealthState.WATCHDOG_FAULT)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool convCommsLoss = !unit.PlcHeartbeatOk || IsControllerDown("PLC-CONV");
+        bool drvtCommsLoss = !unit.PlcHeartbeatOk || IsControllerDown("IO-DRVT");
+        bool yawnCommsLoss = !unit.PlcHeartbeatOk || IsControllerDown("PLC-YAWN");
+        bool genrCommsLoss = !unit.PlcHeartbeatOk || IsControllerDown("IO-GENR");
+        bool unitCommsLoss = !unit.PlcHeartbeatOk || convCommsLoss || drvtCommsLoss || yawnCommsLoss;
+
         bool breakerClosed = unit.BreakerClosed;
         bool isolatorClosed = !loto;
         bool groundSwitchClosed = loto;
@@ -379,25 +416,29 @@ public sealed record TurbineMimicModel(
             GroundSwitchClosed: groundSwitchClosed,
             PlcEstop: plcEstop,
             StatcomEnabled: statcomEnabled,
-            ActivePowerText: $"{activeMw:F2} MW",
-            ConverterLoadText: $"{convMw:F2} MW",
-            RpmText: $"{tel.RotorRpm:F1} RPM",
+            ActivePowerText: convCommsLoss ? "---" : $"{activeMw:F2} MW",
+            ConverterLoadText: convCommsLoss ? "---" : $"{convMw:F2} MW",
+            RpmText: drvtCommsLoss ? "---" : $"{tel.RotorRpm:F1} RPM",
             PitchFeathered: pitchFeathered,
             PitchLocked: pitchLocked,
-            PitchLabel: pitchLabel,
-            GearboxTempText: $"{tel.GearboxOilTempC:F0} C",
+            PitchLabel: unitCommsLoss && !unit.PlcHeartbeatOk ? "---" : pitchLabel,
+            GearboxTempText: drvtCommsLoss ? "---" : $"{tel.GearboxOilTempC:F0} C",
             GearboxTrip: gbxTrip,
-            GeneratorTempText: $"{tel.StatorWindingTempC:F0} C",
+            GeneratorTempText: genrCommsLoss ? "---" : $"{tel.StatorWindingTempC:F0} C",
             GeneratorFire: genFire,
             ConverterTrip: convTrip,
-            OilTempText: $"{tel.TransformerTempC:F0} C",
-            YawBackupBatterySocText: $"DC | SoC {Math.Clamp(unit.YawBackupBatterySocPct, 0.0, 100.0):F0}%",
+            OilTempText: convCommsLoss ? "---" : $"{tel.TransformerTempC:F0} C",
+            YawBackupBatterySocText: yawnCommsLoss ? "DC | SoC ---" : $"DC | SoC {Math.Clamp(unit.YawBackupBatterySocPct, 0.0, 100.0):F0}%",
             MechBrakeState: mechState,
             MechBrakeLabel: mechLabel,
-            YawSlewArrow: yawSlewArrow,
+            YawSlewArrow: !unitCommsLoss && yawSlewArrow,
             YawMotorWarn: yawMotorWarn,
-            YawDriveText: yawDriveText,
+            YawDriveText: yawnCommsLoss ? "COMMS LOSS" : yawDriveText,
             YawCaliperState: calState,
-            YawCaliperLabel: calLabel);
+            YawCaliperLabel: yawnCommsLoss ? "---" : calLabel,
+            CommsLoss: unitCommsLoss,
+            DrivetrainCommsLoss: drvtCommsLoss,
+            ConverterCommsLoss: convCommsLoss,
+            YawCommsLoss: yawnCommsLoss);
     }
 }

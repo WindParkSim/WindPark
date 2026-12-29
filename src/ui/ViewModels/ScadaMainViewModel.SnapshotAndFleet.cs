@@ -673,9 +673,9 @@ public sealed partial class ScadaMainViewModel
         SelectedOilTitleDisplay = isDirectDrive ? "Main Bearing Lube (Direct-Drive)" : "Gearbox Oil Reservoir";
         SelectedOilLevelPct = Math.Clamp(tel.GearboxOilLevelPct, 0.0, 100.0);
         SelectedOilDetailDisplay = $"{tel.GearboxOilLevelPct:F1}%  •  {tel.GearboxOilTempC:F1} °C  •  {tel.GearboxOilPressureBar:F2} bar";
-        SelectedOilBrush = (unit.NacelleFireActive || unit.CatastrophicFailure || tel.GearboxOilLevelPct <= 15.0)
+        SelectedOilBrush = (unit.NacelleFireActive || unit.CatastrophicFailure || tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct)
             ? CriticalBrush
-            : (tel.GearboxOilLevelPct <= 30.0 ? WarningBrush : NominalBrush);
+            : (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? WarningBrush : NominalBrush);
 
         SelectedComponentTempsDisplay = $"Rotor {tel.RotorRpm:F1} RPM ({tel.PitchAngleDeg:F0}°) • Stator {tel.StatorWindingTempC:F0}°C • Conv {tel.ConverterTempC:F0}°C";
         SelectedProtectionDisplay = $"Breaker: {(unit.BreakerClosed ? "CLOSED" : "OPEN")} • LOTO: {(unit.LotoLocked ? "LOCKED" : "CLEAR")} • PLC: {(unit.PlcHeartbeatOk ? "OK" : "COMMS LOSS")}";
@@ -717,13 +717,13 @@ public sealed partial class ScadaMainViewModel
             (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
-        else if (tel.GearboxOilLevelPct <= 15.0)
+        else if (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct)
         {
             SelectedHazardText = $"CRITICAL OIL LEVEL ({tel.GearboxOilLevelPct:F1}%) | Seizure/Fire Risk";
             (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
-        else if (tel.GearboxOilLevelPct <= 30.0)
+        else if (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct)
         {
             SelectedHazardText = $"LOW GEAR OIL ({tel.GearboxOilLevelPct:F1}%) | Schedule Lubrication Service";
             (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
@@ -883,7 +883,7 @@ public sealed partial class ScadaMainViewModel
                         or PlantEmergencyPhase.STEP_9_SYS_ARMING;
                 bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBessEmergencyReconnect;
                 bool canLocalBessBlackStartClose = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
-                    && snapshot.PlantBessGrid.BessSocPct > 10.0
+                    && snapshot.PlantBessGrid.BessSocPct > PlantAndBessSensorDescriptors.BessSysSocCriticalPct
                     && !snapshot.PlantBessGrid.BessThermalLockoutActive;
                 bool canLocalGenBlackStartClose = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase);
                 bool canLocalSubGridEnergizeClose = string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase)
@@ -1008,7 +1008,7 @@ public sealed partial class ScadaMainViewModel
         bool canBlackStartFromBess = bessHealthyAndClosed
             && plantEmergencyAllowsBess
             && !plant.BessThermalLockoutActive
-            && plant.BessSocPct > 10.0;
+            && plant.BessSocPct > PlantAndBessSensorDescriptors.BessSysSocCriticalPct;
 
         CanCommandBess = (bessAvailable && plantEmergencyAllowsBess) || canBlackStartFromBess;
         CanCommandBessEmergencyCapableModes = bessAvailable
@@ -1114,7 +1114,7 @@ public sealed partial class ScadaMainViewModel
             : rpBesLoto
                 ? $"{plant.BessSocPct:F0}% SoC • BES-001 LOTO"
                 : $"{plant.BessSocPct:F0}% SoC • SoH {plant.BessSohPct:F1}%";
-        RightPanelBessEnergyBrush = !hasBess ? MutedTickBrush : (rpBesLoto ? LotoBrush : (plant.BessSocPct <= 10.0 ? WarningBrush : PrimaryTextBrush));
+        RightPanelBessEnergyBrush = !hasBess ? MutedTickBrush : (rpBesLoto ? LotoBrush : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocCriticalPct ? CriticalBrush : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct ? WarningBrush : PrimaryTextBrush)));
 
         double rpNetMw = plant.BessNetPowerMw;
         string rpSrcShort = plant.BessActiveChargeSource switch
@@ -1178,7 +1178,7 @@ public sealed partial class ScadaMainViewModel
                     ? InfoAccentBrush
                     : (plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE && plant.AutoBalanceSubState == BessAutoBalanceSubState.INHIBITED
                         ? WarningBrush
-                        : (plant.BessSocPct < 20.0 ? WarningBrush : (plant.BessPcsMode == BessPcsMode.IDLE ? InfoAccentBrush : NominalBrush)))));
+                        : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct ? WarningBrush : (plant.BessPcsMode == BessPcsMode.IDLE ? InfoAccentBrush : NominalBrush)))));
 
         bool autoActive = displayBessMode == BessPcsMode.AUTO_PLANT_BALANCE;
         bool idleActive = displayBessMode == BessPcsMode.IDLE;
@@ -1284,7 +1284,7 @@ public sealed partial class ScadaMainViewModel
             ? MutedTickBrush
             : (plant.BessOffGasDetected || plant.BessThermalLockoutActive || plant.AuxBusSource == AuxBusSource.DE_ENERGIZED
                 ? CriticalBrush
-                : (plant.BessHvacFaulted || plant.BessSocPct < 20.0 ? WarningBrush : NominalBrush));
+                : (plant.BessHvacFaulted || plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct ? WarningBrush : NominalBrush));
 
         string curtShort = plant.ActiveCurtailmentCause switch
         {

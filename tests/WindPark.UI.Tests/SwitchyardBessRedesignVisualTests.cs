@@ -330,12 +330,30 @@ public sealed class SwitchyardBessRedesignVisualTests
 
         WpfTestStaRunner.Run(() =>
         {
+            static IEnumerable<System.Windows.UIElement> EnumerateVisuals(Canvas root)
+            {
+                foreach (System.Windows.UIElement el in root.Children)
+                {
+                    if (el is Canvas nested)
+                    {
+                        foreach (var inner in EnumerateVisuals(nested))
+                        {
+                            yield return inner;
+                        }
+                    }
+                    else
+                    {
+                        yield return el;
+                    }
+                }
+            }
+
             static (Line? SubLine, Line? UpsLine, Polygon? UpsChevron, Line? GenLine, Polygon? GenChevron, Line? BessHorizLine, Polygon? BessChevron)
                 FindRenderedVectors(Canvas canvas)
             {
                 Line? subLine = null, upsLine = null, genLine = null, bessLine = null;
                 Polygon? upsChev = null, genChev = null, bessChev = null;
-                foreach (var child in canvas.Children)
+                foreach (var child in EnumerateVisuals(canvas))
                 {
                     if (child is Line l)
                     {
@@ -649,7 +667,7 @@ public sealed class SwitchyardBessRedesignVisualTests
                 PlantBessGrid = exampleCfgSnap.PlantBessGrid with { DieselStarterBatteryVoltageV = 21.8 }
             };
             renderer.Render(canvas, warnBattSnap, _ => { });
-            var genBattTb = canvas.Children.OfType<TextBlock>()
+            var genBattTb = EnumerateVisuals(canvas).OfType<TextBlock>()
                 .FirstOrDefault(tb => tb.Inlines.Count == 3 && tb.Inlines.FirstInline is System.Windows.Documents.Run r && r.Text == "21.8 V");
             Assert.NotNull(genBattTb);
             var runs = genBattTb!.Inlines.Cast<System.Windows.Documents.Run>().ToList();

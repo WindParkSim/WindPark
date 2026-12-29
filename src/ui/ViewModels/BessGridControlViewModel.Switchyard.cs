@@ -272,7 +272,7 @@ public sealed partial class BessGridControlViewModel
                 ? "Lock ATS-001 to BES-001 islanded PCS feed."
                 : (plant.BessCapacityMwh <= 0.01 ? "BESS is not built."
                     : (plant.BessThermalLockoutActive ? "BESS thermal lockout active."
-                        : (plant.BessSocPct <= 10.0 ? $"BESS SoC is at or below 10% ({plant.BessSocPct:F1}%)."
+                        : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocCriticalPct ? $"BESS SoC is below {PlantAndBessSensorDescriptors.BessSysSocCriticalPct:F0}% ({plant.BessSocPct:F1}%)."
                             : (besAsset?.LotoLocked == true ? "BES-001 is in Electrical LOTO."
                                 : (besAsset is { BreakerClosed: false } ? "BES-001 breaker is OPEN."
                                     : (besAuxAsset?.LotoLocked == true ? "BES-AUX isolator is in Electrical LOTO."

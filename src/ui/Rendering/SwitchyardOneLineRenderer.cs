@@ -3,7 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
+using WindPark.UI.Audio;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Theme;
@@ -80,9 +82,14 @@ public sealed class SwitchyardOneLineRenderer
 
     private readonly List<Line> _forwardFlowLines = new();
     private readonly List<Line> _reverseFlowLines = new();
+    private readonly Canvas _staticLayer = new() { IsHitTestVisible = true };
+    private readonly Canvas _animLayer = new() { IsHitTestVisible = false };
     private double _dashPhase;
+    private string? _lastRenderKey;
 
     public double CurrentDashPhase => _dashPhase;
+
+    public void InvalidateCache() => _lastRenderKey = null;
 
     public void AdvanceFlowDash(double delta)
     {
@@ -106,104 +113,29 @@ public sealed class SwitchyardOneLineRenderer
 
     public static SwitchyardOneLineFlowState ComputeFlowState(ScadaSnapshot snapshot)
     {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        var plant = snapshot.PlantBessGrid;
-        var tel = plant.SafeSubstationTelemetry;
-        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
-
-        ElectricalAssetState? Find(string id) =>
-            assets.FirstOrDefault(a => string.Equals(a.AssetId, id, StringComparison.OrdinalIgnoreCase));
-
-        var sub = Find("SUB-001");
-        var ats = Find("ATS-001");
-        var ups = Find("UPS-001");
-        var gen = Find("GEN-001");
-        var bes = Find("BES-001");
-        var besAux = Find("BES-AUX");
-        var feeders = assets
-            .Where(static a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        bool subBuilt = plant.SubstationTier >= 1 && sub is not null;
-        bool atsBuilt = plant.IsAtsBuilt && ats is not null;
-        bool upsBuilt = plant.IsUpsBuilt && ups is not null;
-        bool genBuilt = plant.IsDieselBuilt && gen is not null;
-        bool besBuilt = plant.BessCapacityMwh > 0.01 && bes is not null;
-        bool besAuxBuilt = besBuilt && besAux is not null;
-        bool anyBuilt = subBuilt || atsBuilt || upsBuilt || genBuilt || besBuilt || feeders.Count > 0;
-
-        bool gridOnline = !plant.UtilityBlackoutActive;
-        bool subLive = subBuilt && gridOnline && !IsFaulted(sub!) && !sub!.LotoLocked && sub.BreakerClosed;
-        bool closedFeederExists = feeders.Any(static f => f.BreakerClosed && !f.LotoLocked && !IsFaulted(f));
-        bool anyFeederLive = subLive && closedFeederExists;
-
-        bool upsFeedLive = upsBuilt && !IsFaulted(ups!) && !ups!.LotoLocked && ups.BreakerClosed
-            && plant.UpsOperatingMode != AuxUnitOperatingMode.IDLE_OFF
-            && plant.UpsChargePct > 0.1
-            && plant.UpsEnergizeTicksRemaining == 0
-            && plant.UpsOutputVoltageV >= 100.0;
-        bool genFeedLive = genBuilt && !IsFaulted(gen!) && !gen!.LotoLocked && gen.BreakerClosed
-            && (plant.DieselOutputVoltageV >= 400.0
-                || plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
-                || (tel.DieselRunState == 1 && plant.DieselSpoolUpTicksRemaining == 0));
-        bool besTieLive = besBuilt && !IsFaulted(bes!) && !bes!.LotoLocked && bes.BreakerClosed
-            && (!besAuxBuilt || (!IsFaulted(besAux!) && !besAux!.LotoLocked && besAux.BreakerClosed));
-        bool bessInBlackStart = plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START
-            || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
-        double bessMinSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
-        bool bessFeedLive = besTieLive && !plant.BessThermalLockoutActive && plant.BessSocPct > bessMinSoc && bessInBlackStart;
-
-        bool auxBusLive = atsBuilt && !IsFaulted(ats!) && !ats!.LotoLocked && ats.BreakerClosed
-            && plant.AtsTransferMode != AtsTransferMode.MANUAL_OFF
-            && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
-
-        bool gridToAts = auxBusLive && subLive && plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE;
-        bool upsToAts = auxBusLive && upsFeedLive && plant.AuxBusSource == AuxBusSource.UPS_BATTERY;
-        bool dieselToAts = auxBusLive && genFeedLive && plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR;
-        bool bessToAts = auxBusLive && bessFeedLive && plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
-        bool gridToAtsStandby = atsBuilt && subLive && !gridToAts;
-        bool upsToAtsStandby = atsBuilt && upsFeedLive && plant.UpsOperatingMode == AuxUnitOperatingMode.START_RUN && !upsToAts;
-        bool dieselToAtsStandby = atsBuilt && genFeedLive && !dieselToAts;
-        bool bessToAtsStandby = atsBuilt && bessFeedLive && !bessToAts;
-        bool atsToUps = auxBusLive
-            && (gridToAts || dieselToAts || bessToAts)
-            && upsBuilt && !IsFaulted(ups!) && !ups!.LotoLocked && ups.BreakerClosed
-            && plant.UpsOperatingMode == AuxUnitOperatingMode.AUTO_STANDBY;
-        bool bessChargingMode = plant.BessPcsMode is BessPcsMode.CHARGE_CURTAILMENT or BessPcsMode.CHARGE_ARBITRAGE;
-        bool atsToBess = dieselToAts
-            && !subLive
-            && besTieLive
-            && bessChargingMode
-            && plant.BessSocPct < 99.9;
-
-        bool subToGrid = subLive && plant.PoiExportMw > 0.01;
-        bool gridToSub = subLive
-            && !subToGrid
-            && (plant.PoiExportMw < -0.01 || gridToAts || (besBuilt && bessChargingMode && plant.BessSocPct < 99.9));
-        bool feedersToSub = anyFeederLive && snapshot.PlantKpis.TotalOutputMw > 0.01;
-
+        var f = AuxSwitchyardFlowEvaluator.Evaluate(snapshot);
         return new SwitchyardOneLineFlowState(
-            AnyBuilt: anyBuilt,
-            GridOnline: gridOnline,
-            SubLive: subLive,
-            AnyFeederLive: anyFeederLive,
-            AuxBusLive: auxBusLive,
-            UpsFeedLive: upsFeedLive,
-            GenFeedLive: genFeedLive,
-            BessFeedLive: bessFeedLive,
-            GridToSubFlow: gridToSub,
-            SubToGridFlow: subToGrid,
-            FeedersToSubFlow: feedersToSub,
-            GridToAtsFlow: gridToAts,
-            UpsToAtsFlow: upsToAts,
-            AtsToUpsFlow: atsToUps,
-            DieselToAtsFlow: dieselToAts,
-            BessToAtsFlow: bessToAts,
-            AtsToBessFlow: atsToBess,
-            GridToAtsStandbyFlow: gridToAtsStandby,
-            UpsToAtsStandbyFlow: upsToAtsStandby,
-            DieselToAtsStandbyFlow: dieselToAtsStandby,
-            BessToAtsStandbyFlow: bessToAtsStandby);
+            AnyBuilt: f.AnyBuilt,
+            GridOnline: f.GridOnline,
+            SubLive: f.SubLive,
+            AnyFeederLive: f.AnyFeederLive,
+            AuxBusLive: f.AuxBusLive,
+            UpsFeedLive: f.UpsFeedLive,
+            GenFeedLive: f.GenFeedLive,
+            BessFeedLive: f.BessFeedLive,
+            GridToSubFlow: f.GridToSubFlow,
+            SubToGridFlow: f.SubToGridFlow,
+            FeedersToSubFlow: f.FeedersToSubFlow,
+            GridToAtsFlow: f.GridToAtsFlow,
+            UpsToAtsFlow: f.UpsToAtsFlow,
+            AtsToUpsFlow: f.AtsToUpsFlow,
+            DieselToAtsFlow: f.DieselToAtsFlow,
+            BessToAtsFlow: f.BessToAtsFlow,
+            AtsToBessFlow: f.AtsToBessFlow,
+            GridToAtsStandbyFlow: f.GridToAtsStandbyFlow,
+            UpsToAtsStandbyFlow: f.UpsToAtsStandbyFlow,
+            DieselToAtsStandbyFlow: f.DieselToAtsStandbyFlow,
+            BessToAtsStandbyFlow: f.BessToAtsStandbyFlow);
     }
 
     public void Render(Canvas canvas, ScadaSnapshot snapshot, Action<string> onSelectAsset)
@@ -212,11 +144,32 @@ public sealed class SwitchyardOneLineRenderer
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(onSelectAsset);
 
+        var plant = snapshot.PlantBessGrid;
+        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var auxFlow = AuxSwitchyardFlowEvaluator.Evaluate(snapshot);
+        string key = BuildRenderKey(snapshot, plant, assets, auxFlow, ScadaThemeManager.CurrentMode);
+        if (canvas.Children.Count == 2
+            && ReferenceEquals(canvas.Children[0], _staticLayer)
+            && ReferenceEquals(canvas.Children[1], _animLayer)
+            && string.Equals(_lastRenderKey, key, StringComparison.Ordinal))
+        {
+            return;
+        }
+        _lastRenderKey = key;
+
         _forwardFlowLines.Clear();
         _reverseFlowLines.Clear();
+        _staticLayer.Children.Clear();
+        _animLayer.Children.Clear();
+        _staticLayer.Width = LogicalWidth;
+        _staticLayer.Height = LogicalHeight;
+        _animLayer.Width = LogicalWidth;
+        _animLayer.Height = LogicalHeight;
         canvas.Children.Clear();
         canvas.Width = LogicalWidth;
         canvas.Height = LogicalHeight;
+        canvas.Children.Add(_staticLayer);
+        canvas.Children.Add(_animLayer);
 
         var bg = new Rectangle
         {
@@ -226,11 +179,8 @@ public sealed class SwitchyardOneLineRenderer
             RadiusY = 4,
             Fill = DiagramBg
         };
-        canvas.Children.Add(bg);
+        _staticLayer.Children.Add(bg);
 
-        var plant = snapshot.PlantBessGrid;
-        var tel = plant.SafeSubstationTelemetry;
-        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
         var healthMap = snapshot.SystemHealth.ToDictionary(static h => h.ModuleId, static h => h.HealthState, StringComparer.OrdinalIgnoreCase);
 
         ElectricalAssetState? Find(string id) =>
@@ -247,65 +197,66 @@ public sealed class SwitchyardOneLineRenderer
             .OrderBy(static a => a.AssetId, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        bool subBuilt = plant.SubstationTier >= 1 && sub is not null;
-        bool atsBuilt = plant.IsAtsBuilt && ats is not null;
-        bool upsBuilt = plant.IsUpsBuilt && ups is not null;
-        bool genBuilt = plant.IsDieselBuilt && gen is not null;
-        bool besBuilt = plant.BessCapacityMwh > 0.01 && bes is not null;
-        bool besAuxBuilt = besBuilt && besAux is not null;
-        bool anyBuilt = subBuilt || atsBuilt || upsBuilt || genBuilt || besBuilt || feeders.Count > 0;
+        bool subBuilt = auxFlow.SubBuilt && sub is not null;
+        bool atsBuilt = auxFlow.AtsBuilt && ats is not null;
+        bool upsBuilt = auxFlow.UpsBuilt && ups is not null;
+        bool genBuilt = auxFlow.GenBuilt && gen is not null;
+        bool besBuilt = auxFlow.BessBuilt && bes is not null;
+        bool besAuxBuilt = auxFlow.BesAuxBuilt && besAux is not null;
 
         var flow = ComputeFlowState(snapshot);
         if (!flow.AnyBuilt)
         {
-            AddRect(canvas, 150, 68, 560, 102, 6, EmptyCardBg, SlateDead, 1.4);
-            AddText(canvas, 430, 96, "TIER 0 SITE PREP: NO ELECTRICAL ASSETS BUILT", 14, Teal, bold: true, mono: true, centerX: true);
-            AddText(canvas, 430, 121, "Order SUB-001, ATS-001, UPS-001, or GEN-001 via Construction... to populate breakers here.", 12, TextMuted, bold: false, mono: false, centerX: true);
-            AddText(canvas, 430, 143, "FDR-001 builds with Turbine #1  |  FDR-002 builds with Turbine #2", 12, TextDim, bold: false, mono: true, centerX: true);
+            AddRect(_staticLayer, 150, 68, 560, 102, 6, EmptyCardBg, SlateDead, 1.4);
+            AddText(_staticLayer, 430, 96, "TIER 0 SITE PREP: NO ELECTRICAL ASSETS BUILT", 14, Teal, bold: true, mono: true, centerX: true);
+            AddText(_staticLayer, 430, 121, "Order SUB-001, ATS-001, UPS-001, or GEN-001 via Construction... to populate breakers here.", 12, TextMuted, bold: false, mono: false, centerX: true);
+            AddText(_staticLayer, 430, 143, "FDR-001 builds with Turbine #1  |  FDR-002 builds with Turbine #2", 12, TextDim, bold: false, mono: true, centerX: true);
             return;
         }
 
-        bool gridOnline = flow.GridOnline;
-        bool subLive = flow.SubLive;
-        bool upsOutLive = flow.UpsFeedLive;
-        bool genOutLive = genBuilt && !IsFaulted(gen!) && (tel.DieselRunState == 1 || plant.DieselOutputVoltageV >= 400.0);
-        bool bessHealthy = besBuilt && !IsFaulted(bes!) && !plant.BessThermalLockoutActive && plant.BessSocPct > 10.0;
+        bool gridOnline = auxFlow.GridOnline;
+        bool subLive = auxFlow.SubLive;
+        bool upsOutLive = auxFlow.UpsOutputLive;
+        bool genOutLive = auxFlow.GenOutputLive;
+        bool bessHealthy = besBuilt && !IsFaulted(bes!) && !plant.BessThermalLockoutActive && plant.BessSocPct > PlantAndBessSensorDescriptors.BessSysSocCriticalPct;
 
-        bool auxBusLive = flow.AuxBusLive;
-        bool gridFeedToAts = flow.GridToAtsFlow;
-        bool dslFlow = flow.DieselToAtsFlow;
-        bool upsToAts = flow.UpsToAtsFlow;
-        bool atsToUps = flow.AtsToUpsFlow;
-        bool bessToAts = flow.BessToAtsFlow;
-        bool atsToBess = flow.AtsToBessFlow;
+        bool auxBusLive = auxFlow.AuxBusLive;
+        bool upsToAts = auxFlow.UpsToAtsFlow;
+        bool atsToUps = auxFlow.AtsToUpsFlow;
+        bool dslFlow = auxFlow.DieselToAtsFlow;
+        bool bessToAts = auxFlow.BessToAtsFlow;
+        bool atsToBess = auxFlow.AtsToBessFlow;
 
-        string atsFeedLabel = plant.AuxBusSource switch
-        {
-            AuxBusSource.GRID_STATION_SERVICE => "GRID",
-            AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL",
-            AuxBusSource.BESS_ISLANDED_PCS => "BESS",
-            AuxBusSource.UPS_BATTERY => "UPS",
-            _ => "DEAD"
-        };
+        string atsFeedLabel = auxFlow.AtsCommsLoss
+            ? "COMMS LOSS"
+            : plant.AuxBusSource switch
+            {
+                AuxBusSource.GRID_STATION_SERVICE => "GRID",
+                AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL",
+                AuxBusSource.BESS_ISLANDED_PCS => "BESS",
+                AuxBusSource.UPS_BATTERY => "UPS",
+                _ => "DEAD"
+            };
 
         // ---- 138 kV GRID <-> SUB-001 ----
         Brush gridLineColor = !gridOnline ? Red : (subLive ? Teal : SlateDead);
-        AddFlowLine(canvas, 128, 60, 176, 60, gridLineColor, 3.0, forwardFlow: flow.GridToSubFlow, reverseFlow: flow.SubToGridFlow);
-        AddRect(canvas, 18, 32, 110, 56, 5, CardBg, !gridOnline ? Red : NeutralBorder, 1.5);
-        AddText(canvas, 73, 47, "138 kV GRID", 12, TextMuted, bold: true, mono: true, centerX: true);
-        AddText(canvas, 73, 67, !gridOnline ? "BLACKOUT" : "ONLINE", 12, !gridOnline ? Red : Teal, bold: true, mono: true, centerX: true);
+        AddFlowLine(_animLayer, 128, 60, 176, 60, gridLineColor, 3.0, forwardFlow: flow.GridToSubFlow, reverseFlow: flow.SubToGridFlow);
+        AddRect(_staticLayer, 18, 32, 110, 56, 5, CardBg, !gridOnline ? Red : NeutralBorder, 1.5);
+        AddText(_staticLayer, 73, 47, "138 kV GRID", 12, TextMuted, bold: true, mono: true, centerX: true);
+        AddText(_staticLayer, 73, 67, !gridOnline ? "BLACKOUT" : "ONLINE", 12, !gridOnline ? Red : Teal, bold: true, mono: true, centerX: true);
 
         // ---- SUB-001 & APPROVED FEEDERS [X/Y] SUMMARY BLOCK ----
         if (subBuilt)
         {
             var subCp = BreakerControlPowerEvaluator.Evaluate("SUB-001", plant, healthMap);
-            var subRect = AddRect(canvas, 176, 24, 160, 72, 5, CardBg, SwitchColor(sub!), 1.6, clickable: true);
-            AttachClick(subRect, "SUB-001", onSelectAsset, $"SUB-001: {AssetStateText(sub!)} | Control Power: {subCp.BackingSensorId} ({subCp.ReadingDisplay})");
-            AddLedDot(canvas, 194, 39, "SUB-001", subCp);
-            AddText(canvas, 262, 34, "SUB-001", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 256, 55, AssetStateText(sub!), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 256, 74, subLive ? "ENERGIZED" : "ISOLATED", 12, subLive ? Teal : Amber, bold: true, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
-            AddSwitchSymbol(canvas, 176, 60, sub!, subCp, onSelectAsset);
+            Brush subBorder = auxFlow.SubCommsLoss ? Amber : SwitchColor(sub!);
+            var subRect = AddRect(_staticLayer, 176, 24, 160, 72, 5, CardBg, subBorder, 1.6, clickable: true, dash: auxFlow.SubCommsLoss ? NoFeedersDashPattern : null);
+            AttachClick(subRect, "SUB-001", onSelectAsset, auxFlow.SubCommsLoss ? "SUB-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"SUB-001: {AssetStateText(sub!)} | Control Power: {subCp.BackingSensorId} ({subCp.ReadingDisplay})");
+            AddLedDot(_staticLayer, 194, 39, "SUB-001", subCp);
+            AddText(_staticLayer, 262, 34, "SUB-001", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
+            AddText(_staticLayer, 256, 55, auxFlow.SubCommsLoss ? "---" : AssetStateText(sub!), 12, auxFlow.SubCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
+            AddText(_staticLayer, 256, 74, auxFlow.SubCommsLoss ? "COMMS LOSS" : (subLive ? "ENERGIZED" : "ISOLATED"), 12, auxFlow.SubCommsLoss ? Amber : (subLive ? Teal : Amber), bold: true, mono: true, centerX: true, clickable: true, assetId: "SUB-001", onSelectAsset: onSelectAsset);
+            AddSwitchSymbol(_staticLayer, 176, 60, sub!, subCp, onSelectAsset);
 
             // Approved override: single FEEDERS [X/Y] summary block instead of individual feeder branches
             if (feeders.Count > 0)
@@ -326,148 +277,195 @@ public sealed class SwitchyardOneLineRenderer
                 string firstFeederId = feeders[0].AssetId;
                 string fdrTooltip = string.Join(", ", feeders.Select(static f => $"{f.AssetId}: {AssetStateText(f)}"));
 
-                AddFlowLine(canvas, 336, 60, 358, 60, fdrLineColor, 2.8, reverseFlow: flow.FeedersToSubFlow);
-                var fdrBox = AddRect(canvas, 358, 34, 158, 52, 5, CardBg, fdrBorder, 1.6, clickable: true);
+                AddFlowLine(_animLayer, 336, 60, 358, 60, fdrLineColor, 2.8, reverseFlow: flow.FeedersToSubFlow);
+                var fdrBox = AddRect(_staticLayer, 358, 34, 158, 52, 5, CardBg, fdrBorder, 1.6, clickable: true);
                 AttachClick(fdrBox, firstFeederId, onSelectAsset, $"Collector Feeders: {fdrTooltip}");
-                AddText(canvas, 437, 44, $"FEEDERS [{closedCount}/{builtCount}]", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: firstFeederId, onSelectAsset: onSelectAsset);
-                AddText(canvas, 437, 64, $"{builtCount} BUILT • {lotoCount} LOTO", 11, lotoCount > 0 ? LotoGrey : TextMuted, bold: lotoCount > 0, mono: true, centerX: true, clickable: true, assetId: firstFeederId, onSelectAsset: onSelectAsset);
+                AddText(_staticLayer, 437, 44, $"FEEDERS [{closedCount}/{builtCount}]", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: firstFeederId, onSelectAsset: onSelectAsset);
+                AddText(_staticLayer, 437, 64, $"{builtCount} BUILT • {lotoCount} LOTO", 11, lotoCount > 0 ? LotoGrey : TextMuted, bold: lotoCount > 0, mono: true, centerX: true, clickable: true, assetId: firstFeederId, onSelectAsset: onSelectAsset);
             }
             else
             {
-                AddRect(canvas, 358, 40, 150, 40, 4, Brushes.Transparent, NeutralBorder, 1.2, dash: NoFeedersDashPattern);
-                AddText(canvas, 433, 53, "No Feeders Built", 12, TextDim, bold: false, mono: true, centerX: true);
+                AddRect(_staticLayer, 358, 40, 150, 40, 4, Brushes.Transparent, NeutralBorder, 1.2, dash: NoFeedersDashPattern);
+                AddText(_staticLayer, 433, 53, "No Feeders Built", 12, TextDim, bold: false, mono: true, centerX: true);
             }
 
             // SUB-001 -> ATS Aux Drop
             bool gridAtsAny = flow.GridToAtsFlow || flow.GridToAtsStandbyFlow;
             Brush sstCol = flow.GridToAtsFlow ? Teal : (flow.GridToAtsStandbyFlow ? Amber : NeutralBorder);
-            AddFlowLine(canvas, 256, 96, 256, 148, sstCol, 2.8, forwardFlow: gridAtsAny);
-            AddFlowLine(canvas, 256, 148, 362, 148, sstCol, 2.8, forwardFlow: gridAtsAny, showChevron: true);
+            AddFlowLine(_animLayer, 256, 96, 256, 148, sstCol, 2.8, forwardFlow: gridAtsAny);
+            AddFlowLine(_animLayer, 256, 148, 362, 148, sstCol, 2.8, forwardFlow: gridAtsAny, showChevron: true);
         }
         else
         {
-            AddRect(canvas, 176, 24, 160, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
-            AddText(canvas, 256, 46, "SUB-001", 12, TextDim, bold: true, mono: true, centerX: true);
-            AddText(canvas, 256, 66, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
+            AddRect(_staticLayer, 176, 24, 160, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
+            AddText(_staticLayer, 256, 46, "SUB-001", 12, TextDim, bold: true, mono: true, centerX: true);
+            AddText(_staticLayer, 256, 66, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
         }
 
         // ---- BES-001 & Dedicated BES-AUX Isolator ----
         if (besBuilt)
         {
             var besCp = BreakerControlPowerEvaluator.Evaluate("BES-001", plant, healthMap);
-            var besRect = AddRect(canvas, 656, 24, 182, 72, 5, CardBg, SwitchColor(bes!), 1.6, clickable: true);
-            AttachClick(besRect, "BES-001", onSelectAsset, $"BES-001: {AssetStateText(bes!)} | SoC {plant.BessSocPct:F1}% | Control Power: {besCp.BackingSensorId} ({besCp.ReadingDisplay})");
-            AddLedDot(canvas, 674, 39, "BES-001", besCp);
-            AddText(canvas, 754, 34, $"BES-001 ({plant.BessSocPct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 747, 55, AssetStateText(bes!), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
-            string besSub = bessToAts ? "ISLANDED AUX" : (flow.BessToAtsStandbyFlow ? "BLK-START STBY" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK")));
-            AddText(canvas, 747, 74, besSub, 12, bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : TextMuted)), bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
+            Brush besBorder = auxFlow.BessCommsLoss ? Amber : SwitchColor(bes!);
+            var besRect = AddRect(_staticLayer, 656, 24, 182, 72, 5, CardBg, besBorder, 1.6, clickable: true, dash: auxFlow.BessCommsLoss ? NoFeedersDashPattern : null);
+            AttachClick(besRect, "BES-001", onSelectAsset, auxFlow.BessCommsLoss ? "BES-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"BES-001: {AssetStateText(bes!)} | SoC {plant.BessSocPct:F1}% | Control Power: {besCp.BackingSensorId} ({besCp.ReadingDisplay})");
+            AddLedDot(_staticLayer, 674, 39, "BES-001", besCp);
+            AddText(_staticLayer, 754, 34, auxFlow.BessCommsLoss ? "BES-001 (---)" : $"BES-001 ({plant.BessSocPct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
+            AddText(_staticLayer, 747, 55, auxFlow.BessCommsLoss ? "---" : AssetStateText(bes!), 12, auxFlow.BessCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
+            string besSub = auxFlow.BessCommsLoss ? "COMMS LOSS" : (bessToAts ? "ISLANDED AUX" : (flow.BessToAtsStandbyFlow ? "BLK-START STBY" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK"))));
+            AddText(_staticLayer, 747, 74, besSub, 12, auxFlow.BessCommsLoss ? Amber : (bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : TextMuted))), bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
 
-            bool bessForward = bessToAts || flow.BessToAtsStandbyFlow;
-            bool bessReverse = !bessForward && atsToBess;
-            Brush tieCol = bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : ((besAux?.LotoLocked == true) ? LotoGrey : NeutralBorder)));
-            AddFlowLine(canvas, 746, 96, 746, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
-            AddFlowLine(canvas, 746, 124, 440, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse, showChevron: true, chevronT: 0.75);
-            AddFlowLine(canvas, 440, 124, 440, 148, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
+            bool bessForward = !auxFlow.BessCommsLoss && (bessToAts || flow.BessToAtsStandbyFlow);
+            bool bessReverse = !auxFlow.BessCommsLoss && !bessForward && atsToBess;
+            Brush tieCol = auxFlow.BessCommsLoss ? Amber : (bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : ((besAux?.LotoLocked == true) ? LotoGrey : NeutralBorder))));
+            AddFlowLine(_animLayer, 746, 96, 746, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
+            AddFlowLine(_animLayer, 746, 124, 440, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse, showChevron: true, chevronT: 0.75);
+            AddFlowLine(_animLayer, 440, 124, 440, 148, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
 
             if (besAuxBuilt)
             {
                 var besAuxCp = BreakerControlPowerEvaluator.Evaluate("BES-AUX", plant, healthMap);
-                AddSwitchSymbol(canvas, 590, 124, besAux!, besAuxCp, onSelectAsset);
-                AddLedDot(canvas, 612, 114, "BES-AUX", besAuxCp);
-                AddText(canvas, 590, 99, "BES-AUX", 12, besAux!.LotoLocked ? LotoGrey : TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-AUX", onSelectAsset: onSelectAsset);
+                AddSwitchSymbol(_staticLayer, 590, 124, besAux!, besAuxCp, onSelectAsset);
+                AddLedDot(_staticLayer, 612, 114, "BES-AUX", besAuxCp);
+                AddText(_staticLayer, 590, 99, "BES-AUX", 12, besAux!.LotoLocked ? LotoGrey : TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-AUX", onSelectAsset: onSelectAsset);
             }
 
             if (bes!.LotoLocked && besAux?.LotoLocked == true)
             {
-                AddRect(canvas, 462, 132, 110, 19, 3, LotoFillBg, LotoGrey, 1.0);
-                AddText(canvas, 517, 136, "ZERO BACK-FEED", 10, TextLotoBright, bold: true, mono: true, centerX: true);
+                AddRect(_staticLayer, 462, 132, 110, 19, 3, LotoFillBg, LotoGrey, 1.0);
+                AddText(_staticLayer, 517, 136, "ZERO BACK-FEED", 10, TextLotoBright, bold: true, mono: true, centerX: true);
             }
 
-            AddSwitchSymbol(canvas, 656, 60, bes!, besCp, onSelectAsset);
+            AddSwitchSymbol(_staticLayer, 656, 60, bes!, besCp, onSelectAsset);
         }
         else
         {
-            AddRect(canvas, 656, 24, 182, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
-            AddText(canvas, 747, 46, "BES-001", 12, TextDim, bold: true, mono: true, centerX: true);
-            AddText(canvas, 747, 66, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
+            AddRect(_staticLayer, 656, 24, 182, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
+            AddText(_staticLayer, 747, 46, "BES-001", 12, TextDim, bold: true, mono: true, centerX: true);
+            AddText(_staticLayer, 747, 66, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
         }
 
         // ---- UPS-001 <-> ATS-001 ----
-        bool upsForward = upsToAts || flow.UpsToAtsStandbyFlow;
-        bool upsReverse = !upsForward && atsToUps;
-        Brush upsLineCol = upsToAts ? Teal : (flow.UpsToAtsStandbyFlow ? Amber : (atsToUps ? Sky : NeutralBorder));
-        AddFlowLine(canvas, 204, 184, 362, 184, upsLineCol, 3.0, forwardFlow: upsForward, reverseFlow: upsReverse, showChevron: true);
+        bool upsForward = !auxFlow.UpsCommsLoss && (upsToAts || flow.UpsToAtsStandbyFlow);
+        bool upsReverse = !auxFlow.UpsCommsLoss && !upsForward && atsToUps;
+        Brush upsLineCol = auxFlow.UpsCommsLoss ? Amber : (upsToAts ? Teal : (flow.UpsToAtsStandbyFlow ? Amber : (atsToUps ? Sky : NeutralBorder)));
+        AddFlowLine(_animLayer, 204, 184, 362, 184, upsLineCol, 3.0, forwardFlow: upsForward, reverseFlow: upsReverse, showChevron: true);
         if (upsBuilt)
         {
             var upsCp = BreakerControlPowerEvaluator.Evaluate("UPS-001", plant, healthMap);
-            var upsRect = AddRect(canvas, 28, 148, 176, 72, 5, CardBg, SwitchColor(ups!), 1.6, clickable: true);
-            AttachClick(upsRect, "UPS-001", onSelectAsset, $"UPS-001: {AssetStateText(ups!)} | Mode: {plant.UpsOperatingMode} | Control Power: {upsCp.BackingSensorId} ({upsCp.ReadingDisplay})");
-            AddLedDot(canvas, 46, 163, "UPS-001", upsCp);
-            AddText(canvas, 122, 158, $"UPS-001 ({plant.UpsChargePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 116, 179, plant.UpsOperatingMode.ToString().Replace('_', '/'), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
-            string upsStatus = upsToAts ? "BRIDGING" : (atsToUps ? "FLOAT CHG" : (upsOutLive ? "125 V" : "0 V"));
-            AddText(canvas, 116, 198, upsStatus, 12, upsToAts ? Teal : (flow.UpsToAtsStandbyFlow ? Amber : (atsToUps ? Sky : (upsOutLive ? Teal : TextMuted))), bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
-            AddSwitchSymbol(canvas, 204, 184, ups!, upsCp, onSelectAsset);
+            Brush upsBorder = auxFlow.UpsCommsLoss ? Amber : SwitchColor(ups!);
+            var upsRect = AddRect(_staticLayer, 28, 148, 176, 72, 5, CardBg, upsBorder, 1.6, clickable: true, dash: auxFlow.UpsCommsLoss ? NoFeedersDashPattern : null);
+            AttachClick(upsRect, "UPS-001", onSelectAsset, auxFlow.UpsCommsLoss ? "UPS-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"UPS-001: {AssetStateText(ups!)} | Mode: {plant.UpsOperatingMode} | Control Power: {upsCp.BackingSensorId} ({upsCp.ReadingDisplay})");
+            AddLedDot(_staticLayer, 46, 163, "UPS-001", upsCp);
+            AddText(_staticLayer, 122, 158, auxFlow.UpsCommsLoss ? "UPS-001 (---)" : $"UPS-001 ({plant.UpsChargePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
+            AddText(_staticLayer, 116, 179, auxFlow.UpsCommsLoss ? "---" : plant.UpsOperatingMode.ToString().Replace('_', '/'), 12, auxFlow.UpsCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
+            string upsStatus = auxFlow.UpsCommsLoss ? "COMMS LOSS" : (upsToAts ? "BRIDGING" : (atsToUps ? "FLOAT CHG" : (upsOutLive ? "125 V" : "0 V")));
+            AddText(_staticLayer, 116, 198, upsStatus, 12, auxFlow.UpsCommsLoss ? Amber : (upsToAts ? Teal : (flow.UpsToAtsStandbyFlow ? Amber : (atsToUps ? Sky : (upsOutLive ? Teal : TextMuted)))), bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
+            AddSwitchSymbol(_staticLayer, 204, 184, ups!, upsCp, onSelectAsset);
         }
         else
         {
-            AddRect(canvas, 28, 148, 176, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
-            AddText(canvas, 116, 170, "UPS-001", 12, TextDim, bold: true, mono: true, centerX: true);
-            AddText(canvas, 116, 190, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
+            AddRect(_staticLayer, 28, 148, 176, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
+            AddText(_staticLayer, 116, 170, "UPS-001", 12, TextDim, bold: true, mono: true, centerX: true);
+            AddText(_staticLayer, 116, 190, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
         }
 
         // ---- ATS-001 Box (with embedded switch symbol top-right) ----
         if (atsBuilt)
         {
             var atsCp = BreakerControlPowerEvaluator.Evaluate("ATS-001", plant, healthMap);
-            bool auxDead = !auxBusLive;
-            var atsRect = AddRect(canvas, 362, 148, 136, 72, 5, auxDead ? DeadAtsBg : CardBg, auxDead ? Red : SwitchColor(ats!), 1.8, clickable: true);
-            AttachClick(atsRect, "ATS-001", onSelectAsset, $"ATS-001: {AssetStateText(ats!)} | Mode: {plant.AtsTransferMode} | Control Power: {atsCp.BackingSensorId} ({atsCp.ReadingDisplay})");
-            AddLedDot(canvas, 378, 163, "ATS-001", atsCp);
-            AddText(canvas, 424, 158, "ATS-001", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 430, 179, atsFeedLabel, 12, auxDead ? Red : Teal, bold: true, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 430, 198, plant.AtsTransferMode.ToString().Replace("MANUAL_", "MAN:"), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
-            AddSwitchSymbol(canvas, 482, 163, ats!, atsCp, onSelectAsset);
+            bool auxDead = !auxBusLive && !auxFlow.AtsCommsLoss;
+            Brush atsBorder = auxFlow.AtsCommsLoss ? Amber : (auxDead ? Red : SwitchColor(ats!));
+            var atsRect = AddRect(_staticLayer, 362, 148, 136, 72, 5, auxDead ? DeadAtsBg : CardBg, atsBorder, 1.8, clickable: true, dash: auxFlow.AtsCommsLoss ? NoFeedersDashPattern : null);
+            AttachClick(atsRect, "ATS-001", onSelectAsset, auxFlow.AtsCommsLoss ? "ATS-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"ATS-001: {AssetStateText(ats!)} | Mode: {plant.AtsTransferMode} | Control Power: {atsCp.BackingSensorId} ({atsCp.ReadingDisplay})");
+            AddLedDot(_staticLayer, 378, 163, "ATS-001", atsCp);
+            AddText(_staticLayer, 424, 158, "ATS-001", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
+            AddText(_staticLayer, 430, 179, atsFeedLabel, 12, auxFlow.AtsCommsLoss ? Amber : (auxDead ? Red : Teal), bold: true, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
+            AddText(_staticLayer, 430, 198, auxFlow.AtsCommsLoss ? "---" : plant.AtsTransferMode.ToString().Replace("MANUAL_", "MAN:"), 12, auxFlow.AtsCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "ATS-001", onSelectAsset: onSelectAsset);
+            AddSwitchSymbol(_staticLayer, 482, 163, ats!, atsCp, onSelectAsset);
         }
         else
         {
-            AddRect(canvas, 362, 148, 136, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
-            AddText(canvas, 430, 170, "ATS-001", 12, TextDim, bold: true, mono: true, centerX: true);
-            AddText(canvas, 430, 190, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
+            AddRect(_staticLayer, 362, 148, 136, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
+            AddText(_staticLayer, 430, 170, "ATS-001", 12, TextDim, bold: true, mono: true, centerX: true);
+            AddText(_staticLayer, 430, 190, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
         }
 
         // ---- GEN-001 -> ATS-001 ----
-        bool genForward = dslFlow || flow.DieselToAtsStandbyFlow;
-        Brush genLineCol = dslFlow ? Teal : (flow.DieselToAtsStandbyFlow ? Amber : NeutralBorder);
-        AddFlowLine(canvas, 656, 184, 498, 184, genLineCol, 3.0, forwardFlow: genForward, showChevron: true);
+        bool genForward = !auxFlow.GenCommsLoss && (dslFlow || flow.DieselToAtsStandbyFlow);
+        Brush genLineCol = auxFlow.GenCommsLoss ? Amber : (dslFlow ? Teal : (flow.DieselToAtsStandbyFlow ? Amber : NeutralBorder));
+        AddFlowLine(_animLayer, 656, 184, 498, 184, genLineCol, 3.0, forwardFlow: genForward, showChevron: true);
         if (genBuilt)
         {
             var genCp = BreakerControlPowerEvaluator.Evaluate("GEN-001", plant, healthMap);
-            var genRect = AddRect(canvas, 656, 148, 182, 72, 5, CardBg, SwitchColor(gen!), 1.6, clickable: true);
-            AttachClick(genRect, "GEN-001", onSelectAsset, $"GEN-001: {AssetStateText(gen!)} | Fuel {plant.DieselFuelReservePct:F0}% | Control Power: {genCp.BackingSensorId} ({genCp.ReadingDisplay})");
-            AddLedDot(canvas, 674, 163, "GEN-001", genCp);
-            AddText(canvas, 754, 158, $"GEN-001 ({plant.DieselFuelReservePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
-            string genModeText = plant.DieselSpoolUpTicksRemaining > 0
-                ? "SYNCHRONIZING"
-                : plant.DieselOperatingMode.ToString().Replace('_', '/');
-            AddText(canvas, 747, 179, genModeText, 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
-            AddGenBottomTelemetry(
-                canvas,
-                747,
-                198,
-                plant.DieselStarterBatteryVoltageV,
-                genOutLive,
-                dslFlow ? Teal : (flow.DieselToAtsStandbyFlow ? Amber : (genOutLive ? Teal : TextMuted)),
-                onSelectAsset);
-            AddSwitchSymbol(canvas, 656, 184, gen!, genCp, onSelectAsset);
+            Brush genBorder = auxFlow.GenCommsLoss ? Amber : SwitchColor(gen!);
+            var genRect = AddRect(_staticLayer, 656, 148, 182, 72, 5, CardBg, genBorder, 1.6, clickable: true, dash: auxFlow.GenCommsLoss ? NoFeedersDashPattern : null);
+            AttachClick(genRect, "GEN-001", onSelectAsset, auxFlow.GenCommsLoss ? "GEN-001: COMMS LOSS | TELEMETRY TIMEOUT" : $"GEN-001: {AssetStateText(gen!)} | Fuel {plant.DieselFuelReservePct:F0}% | Control Power: {genCp.BackingSensorId} ({genCp.ReadingDisplay})");
+            AddLedDot(_staticLayer, 674, 163, "GEN-001", genCp);
+            AddText(_staticLayer, 754, 158, auxFlow.GenCommsLoss ? "GEN-001 (---)" : $"GEN-001 ({plant.DieselFuelReservePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
+            string genModeText = auxFlow.GenCommsLoss
+                ? "---"
+                : (plant.DieselSpoolUpTicksRemaining > 0
+                    ? "SYNCHRONIZING"
+                    : plant.DieselOperatingMode.ToString().Replace('_', '/'));
+            AddText(_staticLayer, 747, 179, genModeText, 12, auxFlow.GenCommsLoss ? Amber : TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
+            if (auxFlow.GenCommsLoss)
+            {
+                AddText(_staticLayer, 747, 198, "COMMS LOSS", 12, Amber, bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
+            }
+            else
+            {
+                AddGenBottomTelemetry(
+                    _staticLayer,
+                    747,
+                    198,
+                    plant.DieselStarterBatteryVoltageV,
+                    genOutLive,
+                    dslFlow ? Teal : (flow.DieselToAtsStandbyFlow ? Amber : (genOutLive ? Teal : TextMuted)),
+                    onSelectAsset);
+            }
+            AddSwitchSymbol(_staticLayer, 656, 184, gen!, genCp, onSelectAsset);
         }
         else
         {
-            AddRect(canvas, 656, 148, 182, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
-            AddText(canvas, 747, 170, "GEN-001", 12, TextDim, bold: true, mono: true, centerX: true);
-            AddText(canvas, 747, 190, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
+            AddRect(_staticLayer, 656, 148, 182, 72, 5, Brushes.Transparent, SlateDead, 1.2, dash: UnbuiltDashPattern);
+            AddText(_staticLayer, 747, 170, "GEN-001", 12, TextDim, bold: true, mono: true, centerX: true);
+            AddText(_staticLayer, 747, 190, "UNBUILT", 12, TextDim, bold: false, mono: true, centerX: true);
         }
+    }
+
+    private static string BuildRenderKey(
+        ScadaSnapshot snapshot,
+        PlantBessGridState plant,
+        IReadOnlyList<ElectricalAssetState> assets,
+        AuxSwitchyardFlowState f,
+        UiThemeMode mode)
+    {
+        var sb = new System.Text.StringBuilder(256);
+        sb.Append((int)mode).Append('|')
+          .Append(f.GetHashCode()).Append('|')
+          .Append(plant.AuxBusSource).Append('|')
+          .Append(plant.AtsTransferMode).Append('|')
+          .Append(plant.UpsOperatingMode).Append('|')
+          .Append(plant.DieselOperatingMode).Append('|')
+          .Append(plant.DieselSpoolUpTicksRemaining).Append('|')
+          .Append(plant.BessSocPct.ToString("F0")).Append('|')
+          .Append(plant.UpsChargePct.ToString("F0")).Append('|')
+          .Append(plant.DieselFuelReservePct.ToString("F0")).Append('|')
+          .Append(plant.DieselStarterBatteryVoltageV.ToString("F1")).Append('|')
+          .Append(plant.UpsOutputVoltageV.ToString("F0")).Append('|')
+          .Append(plant.DieselOutputVoltageV.ToString("F0")).Append('|')
+          .Append(plant.SafeSubstationTelemetry.StationDcBusVoltageV.ToString("F0")).Append('|')
+          .Append(snapshot.PlantKpis.TotalOutputMw.ToString("F1"));
+        for (int i = 0; i < assets.Count; i++)
+        {
+            var a = assets[i];
+            sb.Append('|').Append(a.AssetId).Append(':')
+              .Append(a.BreakerClosed ? '1' : '0')
+              .Append(a.LotoLocked ? '1' : '0')
+              .Append(IsFaulted(a) ? '1' : '0');
+        }
+        return sb.ToString();
     }
 
     private void AddSwitchSymbol(

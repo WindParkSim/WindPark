@@ -518,7 +518,7 @@ public sealed partial class TurbineDetailViewModel
         bool auxLive = snapshot.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED && !isLoto;
         bool fdrClosed = !isLoto && snapshot.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED;
         bool hasYawBatt = modelCaps.HasYawBackupBattery || unit.HasRetrofit("YAW_BACKUP_BATTERY");
-        bool yawBattOn = hasYawBatt && (snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED || unit.YawBackupBatterySocPct < 99.0);
+        bool yawBattOn = hasYawBatt && (snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED || unit.YawBackupBatterySocPct < 99.0); // allow-magic: discharging vs full-float lamp indicator
         bool feathered = tel.PitchAngleDeg >= 70.0;
         bool yawReleased = RailYawSystemStateText is "Untwist" or "Moving";
         int mins = Math.Clamp(snapshot.WeatherSite.MinuteOfDay, 0, 1439);

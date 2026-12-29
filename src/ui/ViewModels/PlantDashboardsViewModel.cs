@@ -224,7 +224,7 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
                 KpiCards.Add(new("Effective Plant Supply", $"{balance.EffectiveSupplyMw:F1} MW", NominalBrush));
                 KpiCards.Add(new("Live Power Balance", balance.BalanceBadgeText, balance.ZoneKind == PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS || balance.IsBlackout ? CriticalBrush : (balance.ZoneKind == PowerBalanceZoneKind.DEFICIT_EXTERNAL ? SkyBlueBrush : NominalBrush)));
                 KpiCards.Add(new("External Utility Feed", $"{plant.ExternalGridFeedMw:F1} MW", LightTextBrush));
-                KpiCards.Add(new("BESS State of Charge", hasBess ? $"{plant.BessSocPct:F0}% ({plant.BessCapacityMwh:F0} MWh)" : "Not Built", !hasBess ? MutedBrush : (plant.BessSocPct < 20.0 ? WarningBrush : NominalBrush)));
+                KpiCards.Add(new("BESS State of Charge", hasBess ? $"{plant.BessSocPct:F0}% ({plant.BessCapacityMwh:F0} MWh)" : "Not Built", !hasBess ? MutedBrush : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct ? WarningBrush : NominalBrush)));
                 KpiCards.Add(new("BESS Power Flow", bessFlow, hasBess ? SkyBlueBrush : MutedBrush));
                 KpiCards.Add(new("Station Auxiliary Bus", auxLabel, plant.AuxBusSource == AuxBusSource.DE_ENERGIZED ? CriticalBrush : (plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE ? NominalBrush : WarningBrush)));
                 KpiCards.Add(new("Substation Max Export", $"{plant.MaxExportMw:F0} MW", LightTextBrush));

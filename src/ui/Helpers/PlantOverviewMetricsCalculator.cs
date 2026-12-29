@@ -251,7 +251,7 @@ public static class PlantOverviewMetricsCalculator
 
         bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
         bool bessCritical = hasBess && (plant.BessOffGasDetected || plant.BessThermalLockoutActive);
-        bool bessLow = hasBess && plant.BessSocPct < 20.0;
+        bool bessLow = hasBess && plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct;
         bool isCurtailed = !plant.UtilityBlackoutActive && (plant.ActiveCurtailmentCause != CurtailmentCause.NONE
             || wx.WildlifeCurtailmentActive
             || (wx.ShadowFlickerWindowActive && wx.ShadowFlickerCurtailmentEnabled));
