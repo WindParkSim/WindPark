@@ -287,11 +287,7 @@ public sealed partial class WeatherSiteEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "MET-201",
                     Summary: $"MET-001: Weather pulse active ({entry.SourceEventOrWrenchId}): {entry.PeakWindMps:F1} m/s wind / {entry.PeakPrecipMmph:F1} mm/h precip.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "Met Mast RTU (MET-001-RTU)",
-                        ["queueEntryId"] = entry.EntryId
-                    }));
+                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu, extra: [new("queueEntryId", entry.EntryId)])));
                 entry = entry with { WarningIssued = true };
                 queue[i] = entry;
             }
@@ -560,7 +556,7 @@ public sealed partial class WeatherSiteEngine
         var list = new List<WeatherSensorReading>(7 + turbines.Count)
         {
             new(
-                SensorId: "MET-001-ANEM-90",
+                SensorId: WeatherSensorIds.Met1Anem90,
                 DisplayName: "Met Mast #1: Hub Anemometer (90m)",
                 SensorType: WeatherSensorType.ANEMOMETER_HUB,
                 LocationLabel: "Met Mast #1 (90m Hub)",
@@ -569,7 +565,7 @@ public sealed partial class WeatherSiteEngine
                 SecondaryReading: $"Corridor {prevailingCorridorDeg:F0}Â° | Gust {gustMps:F1} m/s | Crane: {(craneAllowed ? "OK" : "HOLD")}",
                 LastUpdatedTick: tick),
             new(
-                SensorId: "MET-001-ANEM-40",
+                SensorId: WeatherSensorIds.Met1Anem40,
                 DisplayName: "Met Mast #1: Lower Anemometer (40m)",
                 SensorType: WeatherSensorType.ANEMOMETER_LOWER,
                 LocationLabel: "Met Mast #1 (40m Mast)",
@@ -578,7 +574,7 @@ public sealed partial class WeatherSiteEngine
                 SecondaryReading: $"Vertical Shear Exp: {shearExponent:F2}",
                 LastUpdatedTick: tick),
             new(
-                SensorId: "MET-001-RAIN",
+                SensorId: WeatherSensorIds.Met1Rain,
                 DisplayName: "Met Mast #1: Tipping-Bucket Rain Gauge",
                 SensorType: WeatherSensorType.RAIN_GAUGE,
                 LocationLabel: "Met Mast #1 (Pad)",
@@ -587,7 +583,7 @@ public sealed partial class WeatherSiteEngine
                 SecondaryReading: rainContext,
                 LastUpdatedTick: tick),
             new(
-                SensorId: "MET-002-LIDAR",
+                SensorId: WeatherSensorIds.Met2Lidar,
                 DisplayName: "Site LiDAR Remote Wind Profiler",
                 SensorType: WeatherSensorType.LIDAR_PROFILER,
                 LocationLabel: "Central Substation Ridge",
@@ -596,7 +592,7 @@ public sealed partial class WeatherSiteEngine
                 SecondaryReading: $"Rotor Sweep 40mâ€“160m | Dir {windDirDeg:F0}Â° (Target {prevailingCorridorDeg:F0}Â°)",
                 LastUpdatedTick: tick),
             new(
-                SensorId: "CLV-001-FLOOD",
+                SensorId: WeatherSensorIds.Clv1Flood,
                 DisplayName: "South Culvert Flood & Road Sensor",
                 SensorType: WeatherSensorType.FLOOD_CULVERT_SENSOR,
                 LocationLabel: "South Heavy-Haul Culvert",
@@ -607,7 +603,7 @@ public sealed partial class WeatherSiteEngine
                     : (floodStatus == WeatherSensorStatus.WARNING ? "Elevated Culvert Flow / Wet Aggregate" : "Road Clear: Heavy Haul OK"),
                 LastUpdatedTick: tick),
             new(
-                SensorId: "MET-001-TEMP",
+                SensorId: WeatherSensorIds.Met1Temp,
                 DisplayName: "Site Ambient Air Temperature Probe",
                 SensorType: WeatherSensorType.ATMOSPHERIC_STATION,
                 LocationLabel: "Met Mast #1 (10m Shelter)",
@@ -616,7 +612,7 @@ public sealed partial class WeatherSiteEngine
                 SecondaryReading: $"{pressureHpa:F1} hPa | {humidityPct:F0}% RH | {skyCode} {cloudCoverPct:F0}% ({dayPhase})",
                 LastUpdatedTick: tick),
             new(
-                SensorId: "MET-002-ICE",
+                SensorId: WeatherSensorIds.Met2Ice,
                 DisplayName: "Site Ultrasonic Rime-Ice Detector",
                 SensorType: WeatherSensorType.ICE_DETECTOR,
                 LocationLabel: "North Ridge Met Tower",
@@ -645,7 +641,7 @@ public sealed partial class WeatherSiteEngine
                 : $"Wake -{sample.WakeDeficitRatio * 100.0:F1}% | TI {sample.LocalTurbulenceRatio * 100.0:F0}%";
 
             list.Add(new WeatherSensorReading(
-                SensorId: $"{turbine.TurbineId}-NAC-ANEM",
+                SensorId: TurbineSensorIds.For(turbine.TurbineId).NacAnem,
                 DisplayName: $"Nacelle Anemometer ({turbine.TurbineId})",
                 SensorType: WeatherSensorType.NACELLE_ANEMOMETER,
                 LocationLabel: $"Turbine {turbine.TurbineId} ({turbine.FeederId})",

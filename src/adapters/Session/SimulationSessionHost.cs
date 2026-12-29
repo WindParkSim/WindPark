@@ -1255,11 +1255,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EMERG-400",
                     Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "Plant Emergency Shutdown Annunciator (SUB-001-IED-POI)",
-                        ["controllerModuleId"] = "SUB-001-IED-POI"
-                    });
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi));
                 _activeAlarms.Insert(0, immediateEmergencyAlarm);
                 if (_activeAlarms.Count > MaxRetainedAlarms)
                 {

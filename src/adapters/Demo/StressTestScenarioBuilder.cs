@@ -136,11 +136,12 @@ public static class StressTestScenarioBuilder
         for (int i = 0; i < Math.Min(25, turbines.Count); i++)
         {
             string uid = turbines[i].TurbineId;
+            var tSensors = TurbineSensorIds.For(uid);
             string sensorId = (i % 3) switch
             {
-                0 => $"{uid}-GBX-VIB",
-                1 => $"{uid}-GEN-TMP",
-                _ => $"{uid}-WIND-01"
+                0 => tSensors.CmsVib,
+                1 => tSensors.StatRtd,
+                _ => tSensors.NacAnem
             };
             double threshold = (i % 3) switch
             {

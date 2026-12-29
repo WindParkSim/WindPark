@@ -594,7 +594,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         var nextThermalRacks = new List<BessRackThermalItem>(racks.Count);
         foreach (var r in racks)
         {
-            string ctrlId = $"{r.RackId}-IO-CELL";
+            string ctrlId = PlantControllerIds.BessRackCellIo(r.RackId);
             var ctrlState = healthMap.TryGetValue(ctrlId, out var rec) ? rec : SupervisionHealthState.ONLINE;
             bool rackCommsLost = ctrlState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
             string ctrlBadge = rackCommsLost ? $"[{ctrlId} • COMMS LOSS]" : $"[{ctrlId} • {ctrlState}]";
@@ -643,18 +643,18 @@ public sealed partial class BessGridControlViewModel : ObservableBase
             double share = r.IsEolIsolated ? 0.0 : r.NominalPowerMw / activePowerSum;
             double rackNetMw = isBesLoto ? 0.0 : plant.BessNetPowerMw * share;
 
-            bool chgAmpDown = IsPlantSensorUnavailable($"{r.RackId}-CHG-A", ctrlId, sensorMap, healthMap);
-            bool disAmpDown = IsPlantSensorUnavailable($"{r.RackId}-DIS-A", ctrlId, sensorMap, healthMap);
-            bool storedDown = IsPlantSensorUnavailable($"{r.RackId}-STORED", ctrlId, sensorMap, healthMap);
-            bool capDown = IsPlantSensorUnavailable($"{r.RackId}-CAP", ctrlId, sensorMap, healthMap);
-            bool voltDown = IsPlantSensorUnavailable($"{r.RackId}-VOLT", ctrlId, sensorMap, healthMap);
-            bool tempDown = IsPlantSensorUnavailable($"{r.RackId}-TEMP", ctrlId, sensorMap, healthMap);
-            bool hlthDown = IsPlantSensorUnavailable($"{r.RackId}-CELL-HLTH", ctrlId, sensorMap, healthMap);
-            bool cyclesDown = IsPlantSensorUnavailable($"{r.RackId}-CYCLES", ctrlId, sensorMap, healthMap);
-            bool dvDown = IsPlantSensorUnavailable($"{r.RackId}-CELL-DV", ctrlId, sensorMap, healthMap);
-            bool flowDown = IsPlantSensorUnavailable($"{r.RackId}-COOL-FLW", ctrlId, sensorMap, healthMap);
-            bool invDown = IsPlantSensorUnavailable($"{r.RackId}-INV-TMP", ctrlId, sensorMap, healthMap);
-            bool chgTempDown = IsPlantSensorUnavailable($"{r.RackId}-CHGR-TMP", ctrlId, sensorMap, healthMap);
+            bool chgAmpDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).ChgA, ctrlId, sensorMap, healthMap);
+            bool disAmpDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).DisA, ctrlId, sensorMap, healthMap);
+            bool storedDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).Stored, ctrlId, sensorMap, healthMap);
+            bool capDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).Cap, ctrlId, sensorMap, healthMap);
+            bool voltDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).Volt, ctrlId, sensorMap, healthMap);
+            bool tempDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).Temp, ctrlId, sensorMap, healthMap);
+            bool hlthDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).CellHlth, ctrlId, sensorMap, healthMap);
+            bool cyclesDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).Cycles, ctrlId, sensorMap, healthMap);
+            bool dvDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).CellDv, ctrlId, sensorMap, healthMap);
+            bool flowDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).CoolFlw, ctrlId, sensorMap, healthMap);
+            bool invDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).InvTmp, ctrlId, sensorMap, healthMap);
+            bool chgTempDown = IsPlantSensorUnavailable(BessRackSensorIds.For(r.RackId).ChgrTmp, ctrlId, sensorMap, healthMap);
 
             var (rBadge, rBrush, rBorder, rBg) = r.IsEolIsolated
                 ? ("EOL ISOLATED", CriticalBrush, CriticalBrush, FaultRowBgBrush)
@@ -766,16 +766,16 @@ public sealed partial class BessGridControlViewModel : ObservableBase
             {
                 "bess-bank" => modCommsLost
                     ? "COMMS LOSS • Bank telemetry unavailable"
-                    : $"SoC {(IsPlantSensorUnavailable("BES-001-SYS-SOC", mod.ControllerModuleId, sensorMap, healthMap) ? "---" : $"{plant.BessSocPct:F1}%")} | SoH {plant.BessSohPct:F1}% | Bank {(IsPlantSensorUnavailable("BES-001-SYS-VOLT", mod.ControllerModuleId, sensorMap, healthMap) ? "--- V" : $"{tel.BessBankDcVoltageV:F0} V")} / {(IsPlantSensorUnavailable("BES-001-SYS-CHG-A", mod.ControllerModuleId, sensorMap, healthMap) || IsPlantSensorUnavailable("BES-001-SYS-DIS-A", mod.ControllerModuleId, sensorMap, healthMap) ? "--- A" : $"{tel.BessBankDcCurrentA:F0} A")}",
+                    : $"SoC {(IsPlantSensorUnavailable(PlantSensorIds.BesSysSoc, mod.ControllerModuleId, sensorMap, healthMap) ? "---" : $"{plant.BessSocPct:F1}%")} | SoH {plant.BessSohPct:F1}% | Bank {(IsPlantSensorUnavailable(PlantSensorIds.BesSysVolt, mod.ControllerModuleId, sensorMap, healthMap) ? "--- V" : $"{tel.BessBankDcVoltageV:F0} V")} / {(IsPlantSensorUnavailable(PlantSensorIds.BesSysChgA, mod.ControllerModuleId, sensorMap, healthMap) || IsPlantSensorUnavailable(PlantSensorIds.BesSysDisA, mod.ControllerModuleId, sensorMap, healthMap) ? "--- A" : $"{tel.BessBankDcCurrentA:F0} A")}",
                 "bess-racks" => modCommsLost
                     ? "COMMS LOSS • Rack telemetry unavailable"
-                    : $"Peak Rack Temp {(IsPlantSensorUnavailable("BES-001-SYS-TEMP", mod.ControllerModuleId, sensorMap, healthMap) ? "--- °C" : $"{plant.BessRackTempC:F1} °C")} (Avg {plant.SystemAvgTempC:F1} °C) | HVAC {(plant.BessHvacFaulted ? "FAULTED" : "OK")}",
+                    : $"Peak Rack Temp {(IsPlantSensorUnavailable(PlantSensorIds.BesSysTemp, mod.ControllerModuleId, sensorMap, healthMap) ? "--- °C" : $"{plant.BessRackTempC:F1} °C")} (Avg {plant.SystemAvgTempC:F1} °C) | HVAC {(plant.BessHvacFaulted ? "FAULTED" : "OK")}",
                 "bess-pcs" => modCommsLost
                     ? "COMMS LOSS • PCS telemetry unavailable"
                     : $"Mode {plant.BessPcsMode} | IGBT {tel.BessPcsIgbtTempC:F1} °C | Rated {plant.BessRatedPowerMw:F1} MW",
                 "bess-safety" => modCommsLost
                     ? "COMMS LOSS • Safety telemetry unavailable"
-                    : $"Off-Gas {(IsPlantSensorUnavailable("BES-001-OFFGAS-H2", mod.ControllerModuleId, sensorMap, healthMap) ? "--- ppm" : $"{tel.BessOffGasPpm:F1} ppm")} | IMD {(IsPlantSensorUnavailable("BES-001-DC-IMD", "BES-001-PLC-PCS", sensorMap, healthMap) ? "--- MΩ" : $"{tel.BessInsulationMohm:F0} MΩ")} | Thermal Cam {(IsPlantSensorUnavailable("BES-001-THRM-CAM", mod.ControllerModuleId, sensorMap, healthMap) ? "--- °C" : $"{tel.BessThermalCamMaxTempC:F1} °C")}",
+                    : $"Off-Gas {(IsPlantSensorUnavailable(PlantSensorIds.BesOffgasH2, mod.ControllerModuleId, sensorMap, healthMap) ? "--- ppm" : $"{tel.BessOffGasPpm:F1} ppm")} | IMD {(IsPlantSensorUnavailable(PlantSensorIds.BesDcImd, PlantControllerIds.BesPlcPcs, sensorMap, healthMap) ? "--- MΩ" : $"{tel.BessInsulationMohm:F0} MΩ")} | Thermal Cam {(IsPlantSensorUnavailable(PlantSensorIds.BesThrmCam, mod.ControllerModuleId, sensorMap, healthMap) ? "--- °C" : $"{tel.BessThermalCamMaxTempC:F1} °C")}",
                 "substation-xfmr" => $"Top-Oil {tel.MainXfmrTopOilTempC:F1} °C | DGA H2 {tel.MainXfmrDgaH2Ppm:F1} ppm | Buchholz {(tel.MainXfmrBuchholzNormal ? "OK" : "TRIP")}",
                 "substation-poi" => plant.PoiImportMw > 0.05
                     ? $"Import {plant.PoiImportMw:F2} MW (BESS) | SF6 {tel.PoiBreakerSf6PressureBar:F2} bar | Sync dHz {tel.PoiSyncDeltaHz:F2}"
@@ -806,14 +806,14 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         BessControllersEmptyVisibility = nextBessControllers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // Populate pinned Master BMS PLC row + 2-column Yard Controllers Strip (Controllers tab)
-        var bmsCtrl = nextBessControllers.FirstOrDefault(static c => string.Equals(c.ControllerModuleId, "BES-001-PLC-BMS", StringComparison.OrdinalIgnoreCase));
+        var bmsCtrl = nextBessControllers.FirstOrDefault(static c => string.Equals(c.ControllerModuleId, PlantControllerIds.BesPlcBms, StringComparison.OrdinalIgnoreCase));
         if (bmsCtrl is not null)
         {
             bool bmsDown = IsControllerDown(bmsCtrl.ControllerModuleId, healthMap);
-            var onlineRacks = racks.Where(r => !IsControllerDown($"{r.RackId}-IO-CELL", healthMap)).ToList();
-            bool bmsBankVDown = IsPlantSensorUnavailable("BES-001-SYS-VOLT", bmsCtrl.ControllerModuleId, sensorMap, healthMap);
-            bool bmsBankADown = IsPlantSensorUnavailable("BES-001-SYS-CHG-A", bmsCtrl.ControllerModuleId, sensorMap, healthMap)
-                || IsPlantSensorUnavailable("BES-001-SYS-DIS-A", bmsCtrl.ControllerModuleId, sensorMap, healthMap);
+            var onlineRacks = racks.Where(r => !IsControllerDown(PlantControllerIds.BessRackCellIo(r.RackId), healthMap)).ToList();
+            bool bmsBankVDown = IsPlantSensorUnavailable(PlantSensorIds.BesSysVolt, bmsCtrl.ControllerModuleId, sensorMap, healthMap);
+            bool bmsBankADown = IsPlantSensorUnavailable(PlantSensorIds.BesSysChgA, bmsCtrl.ControllerModuleId, sensorMap, healthMap)
+                || IsPlantSensorUnavailable(PlantSensorIds.BesSysDisA, bmsCtrl.ControllerModuleId, sensorMap, healthMap);
             double peakTempC = onlineRacks.Count > 0 ? onlineRacks.Max(static r => r.MaxTempC) : double.NaN;
             bool bmsWarn = bmsDown || plant.BessThermalAutoPaused || plant.BessColdChargeLockoutActive || plant.BessHvacFaulted;
             var src = plant.BessActiveChargeSource;
@@ -846,8 +846,8 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         {
             MasterBmsItem = null;
         }
-        BessPcsControllerItem = nextBessControllers.FirstOrDefault(static c => string.Equals(c.ControllerModuleId, "BES-001-PLC-PCS", StringComparison.OrdinalIgnoreCase));
-        BessSafetyControllerItem = nextBessControllers.FirstOrDefault(static c => string.Equals(c.ControllerModuleId, "BES-001-RTU-SAFE", StringComparison.OrdinalIgnoreCase));
+        BessPcsControllerItem = nextBessControllers.FirstOrDefault(static c => string.Equals(c.ControllerModuleId, PlantControllerIds.BesPlcPcs, StringComparison.OrdinalIgnoreCase));
+        BessSafetyControllerItem = nextBessControllers.FirstOrDefault(static c => string.Equals(c.ControllerModuleId, PlantControllerIds.BesRtuSafe, StringComparison.OrdinalIgnoreCase));
     }
 
     private void SetAutoArbitrageEnabled(bool enabled)

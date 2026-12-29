@@ -29,12 +29,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: alarmCode,
                 Summary: $"{turbineId}: {verb}. Pitch safety lockout active.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbineId}-PLC-PTCH",
-                    ["sensorId"] = $"{turbineId}-PITCH-RESV",
-                    ["sensorSource"] = $"Hub Pitch PLC ({turbineId}-PLC-PTCH)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).PitchResv, TurbineControllerIds.For(turbineId).PlcPtch)));
             return;
         }
 
@@ -50,12 +45,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: alarmCode,
                 Summary: $"{turbineId}: {verb}. Storm broadside yaw damage lockout active until yaw service completes.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbineId}-PLC-YAWN",
-                    ["sensorId"] = $"{turbineId}-YAW-ERR",
-                    ["sensorSource"] = $"Yaw & Nacelle Safety PLC ({turbineId}-PLC-YAWN)"
-                }));
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).YawErr, TurbineControllerIds.For(turbineId).PlcYawn)));
             return;
         }
 
@@ -69,11 +59,7 @@ public sealed partial class TurbineSubsystemsEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: alarmCode,
             Summary: $"{turbineId}: {verb}. Yaw brake pad depletion lockout active until brake service completes.",
-            Metadata: new Dictionary<string, string>
-            {
-                ["controllerModuleId"] = $"{turbineId}-PLC-YAWN",
-                ["sensorSource"] = $"Yaw & Nacelle Safety PLC ({turbineId}-PLC-YAWN)"
-            }));
+            Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbineId).PlcYawn)));
     }
 
     private static TurbineUnitState ApplyTurbineSecurityEventsAndDebug(
@@ -82,7 +68,7 @@ public sealed partial class TurbineSubsystemsEngine
         List<EventEnvelope> events)
     {
         var pacs = current.SafeSecurityPacs;
-        string pacsSensorId = $"{current.TurbineId}-BASE-DOOR";
+        string pacsSensorId = TurbineSensorIds.For(current.TurbineId).BaseDoor;
         bool pacsOnline = current.Sensors is null
             || current.Sensors.FirstOrDefault(s => string.Equals(s.SensorId, pacsSensorId, StringComparison.OrdinalIgnoreCase)) is not { } sr
             || (!sr.HardwareFaultActive && !sr.SoftGlitchActive && sr.RebootTicksRemaining == 0);
@@ -140,11 +126,7 @@ public sealed partial class TurbineSubsystemsEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "SEC-208",
                         Summary: $"{current.TurbineId}: Tower base door or nacelle hatch unlatched (DOOR HELD OPEN).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = $"Tower Door, Hatch & Motion PACS ({current.TurbineId}-IO-NENV)",
-                            ["sensorId"] = pacsSensorId
-                        }));
+                        Metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
                 }
             }
             else if (crewExit)
@@ -247,11 +229,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SEC-408",
                     Summary: $"{current.TurbineId}: PACS breach detected. Tower door or nacelle hatch tamper and motion ({kind}).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = $"Tower Door, Hatch & Motion PACS ({current.TurbineId}-IO-NENV)",
-                        ["sensorId"] = pacsSensorId
-                    }));
+                    Metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
             }
         }
 
@@ -282,11 +260,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SEC-408",
                     Summary: $"{current.TurbineId}: PACS breach detected. Tower door forced, nacelle hatch tamper, and motion (Debug Injected).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = $"Tower Door, Hatch & Motion PACS ({current.TurbineId}-IO-NENV)",
-                        ["sensorId"] = pacsSensorId
-                    }));
+                    Metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
             }
         }
 

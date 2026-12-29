@@ -2504,7 +2504,7 @@ public partial class MainWindow : Window
 
             case "SensorDetail":
             {
-                string sid = string.IsNullOrWhiteSpace(targetId) ? "MET-001-ANEM-90" : targetId;
+                string sid = string.IsNullOrWhiteSpace(targetId) ? WeatherSensorIds.Met1Anem90 : targetId;
                 if (_stressSensorDetailWindow is not null && _stressSensorDetailWindow.IsLoaded)
                 {
                     _stressSensorDetailWindow.Close();

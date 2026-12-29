@@ -98,7 +98,7 @@ public static class CaptureDialogFactory
             "ADD_LOG_NOTE" => new AddLogNoteWindow(snap.TurbineFleet.Turbines, defaultTurbineId),
             "DEBUG_CONTROLS" => new DebugControlsWindow(session, mainViewModel),
             "OT_CONTROLLERS" => new OtControllersWindow(session),
-            "OT_CONTROLLER_DETAIL" => new OtControllerDetailWindow(session, string.IsNullOrWhiteSpace(setup?.DialogTargetId) ? "SUB-001-IED-POI" : setup.DialogTargetId.Trim()),
+            "OT_CONTROLLER_DETAIL" => new OtControllerDetailWindow(session, string.IsNullOrWhiteSpace(setup?.DialogTargetId) ? PlantControllerIds.SubIedPoi : setup.DialogTargetId.Trim()),
             _ => throw new ArgumentException($"Unsupported capture dialogKey '{dialogKey}'.")
         };
 
@@ -191,7 +191,7 @@ public static class CaptureDialogFactory
 
         return all.FirstOrDefault(static s => s.SensorId.Contains("OIL-TEMP", StringComparison.OrdinalIgnoreCase))?.SensorId
             ?? all.FirstOrDefault()?.SensorId
-            ?? "MET-001-WSPD";
+            ?? WeatherSensorIds.Met1Anem90;
     }
 
     private static string ResolveWorkOrderId(Contracts.Runtime.ScadaSnapshot snap, string? requestedWoId)

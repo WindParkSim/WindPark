@@ -48,11 +48,7 @@ public sealed partial class PlantBessGridEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EMERG-102",
                     Summary: "BESS set to idle due to GENERAL ALARM.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "BESS Power Conversion System (BES-001-PLC-PCS)",
-                        ["controllerModuleId"] = "BES-001-PLC-PCS"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs)));
                 break;
 
             case PlantEmergencyPhase.STEP_4_BESS_IDLE:
@@ -118,12 +114,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "EMERG-103",
                         Summary: "Isolate all electrical stations due to GENERAL ALARM.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "Substation Switchgear & Aux RTU (SUB-001-RTU-AUX)",
-                            ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                            ["openedBreakers"] = openedBreakers.ToString(CultureInfo.InvariantCulture)
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux, extra: [new("openedBreakers", openedBreakers.ToString(CultureInfo.InvariantCulture))])));
                 }
                 break;
 

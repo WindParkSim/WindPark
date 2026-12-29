@@ -529,12 +529,7 @@ public sealed partial class PlantBessGridEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "BESS-108",
                         Summary: $"{oldRack.RackId}: Replacement rack commissioned via standard storage profile (100.0% health, 0 cycles, {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC, {rebuilt.EffectiveCapacityKwh:N0} kWh). Entire bank equalized to {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = $"{oldRack.RackId}-IO-CELL",
-                            ["sensorId"] = $"{oldRack.RackId}-CELL-HLTH",
-                            ["sensorSource"] = $"BESS Rack {oldRack.RackId} Cell Health ({oldRack.RackId}-IO-CELL)"
-                        }));
+                        Metadata: OtMetadata.ForSensor(BessRackSensorIds.For(oldRack.RackId).CellHlth, PlantControllerIds.BessRackCellIo(oldRack.RackId))));
                 }
                 else
                 {
@@ -645,11 +640,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "BESS-206",
                 Summary: "BES-001: Routine OEM service completed HVAC and cooling checks, but severe post-fire cell and enclosure damage remains. Major Overhaul (ec-bess-rack-cell-refresh) required to restore BES-001.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = "BES-001-PLC-BMS",
-                    ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)"
-                }));
+                Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
         }
     }
 
@@ -679,12 +670,7 @@ public sealed partial class PlantBessGridEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-112",
                     Summary: "138 kV utility transmission voltage restored. Substation POI breaker ready for synchronization and reclose.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorId"] = "SUB-001-POI-SYNC",
-                        ["sensorSource"] = "POI ANSI 25 Synchroscope (SUB-001-IED-POI)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi)));
             }
         }
 
@@ -704,11 +690,7 @@ public sealed partial class PlantBessGridEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-114",
                     Summary: "SYSOP: Utility ISO curtailment order lifted. Full 138 kV export capacity restored.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
         }
     }
@@ -796,7 +778,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "BESS-301",
                 Summary: $"BES-001: BMS thermal lockout engaged at {nextRackTempC:F1} °C. PCS forced IDLE.",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+                Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
         }
 
         if (nextRackTempC >= 65.0 && !nextOffGasDetected)
@@ -812,7 +794,7 @@ public sealed partial class PlantBessGridEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "BESS-401",
                 Summary: $"BES-001: LFP battery off-gas (H2/CO) detected at {nextRackTempC:F1} °C.",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Off-Gas Detector (BES-001-RTU-SAFE)" }));
+                Metadata: OtMetadata.ForController(PlantControllerIds.BesRtuSafe)));
         }
 
         if (nextRackTempC >= 74.0)
@@ -886,7 +868,7 @@ public sealed partial class PlantBessGridEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "FIRE-402",
                     Summary: "BES-001: Fire detected. Call 911 and dispatch fire response teams.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Safety RTU (BES-001-RTU-SAFE)" }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.BesRtuSafe)));
             }
         }
     }

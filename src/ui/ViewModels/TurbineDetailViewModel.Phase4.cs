@@ -221,10 +221,11 @@ public sealed partial class TurbineDetailViewModel
         CanControlCoolingLoops = !blocked;
         CoolingControlToolTip = blocked ? blockReason : "Set loop mode (Auto / Manual Boost) or switch standby circulation pump.";
 
-        GbxCoolingCtrlId = $"[{unit.TurbineId}-IO-DRVT]";
-        GenCoolingCtrlId = $"[{unit.TurbineId}-IO-GENR]";
-        ConvCoolingCtrlId = $"[{unit.TurbineId}-PLC-CONV]";
-        CoolerTopCtrlId = $"[{unit.TurbineId}-IO-NENV]";
+        var coolCtrls = TurbineControllerIds.For(unit.TurbineId);
+        GbxCoolingCtrlId = $"[{coolCtrls.IoDrvt}]";
+        GenCoolingCtrlId = $"[{coolCtrls.IoGenr}]";
+        ConvCoolingCtrlId = $"[{coolCtrls.PlcConv}]";
+        CoolerTopCtrlId = $"[{coolCtrls.IoNenv}]";
 
         bool isCommsLost = !unit.PlcHeartbeatOk;
 

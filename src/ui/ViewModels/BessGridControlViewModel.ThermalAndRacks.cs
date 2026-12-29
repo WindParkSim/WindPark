@@ -342,7 +342,7 @@ public sealed partial class BessGridControlViewModel
         LoopModeOffActionState = effLoopMode == BessThermalLoopMode.IDLE_OFF ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
 
         var onlineRacks = tel.SafeRacks
-            .Where(r => !IsControllerDown($"{r.RackId}-IO-CELL", healthMap))
+            .Where(r => !IsControllerDown(PlantControllerIds.BessRackCellIo(r.RackId), healthMap))
             .ToList();
         bool hasOnlineRackData = onlineRacks.Count > 0;
         double avgTempC = hasOnlineRackData ? onlineRacks.Average(static r => r.RackTempC) : double.NaN;
@@ -411,17 +411,17 @@ public sealed partial class BessGridControlViewModel
         BessHeroThermalBgBrush = isBesLoto ? LotoRowBgBrush : (plant.BessThermalLockoutActive ? FaultRowBgBrush : (plant.BessHvacFaulted || plant.BessThermalAutoPaused ? WarnRowBgBrush : DefaultRowBgBrush));
         BessHeroThermalValueBrush = hasBess ? (isBesLoto ? LotoBrush : (plant.BessThermalLockoutActive ? CriticalBrush : (plant.BessThermalAutoPaused || plant.BessHvacFaulted ? WarningBrush : BrightTextBrush))) : BrightTextBrush;
 
-        bool h2Down = IsPlantSensorUnavailable("BES-001-OFFGAS-H2", "BES-001-RTU-SAFE", sensorMap, healthMap);
-        bool coDown = IsPlantSensorUnavailable("BES-001-OFFGAS-CO", "BES-001-RTU-SAFE", sensorMap, healthMap);
-        bool imdDown = IsPlantSensorUnavailable("BES-001-DC-IMD", "BES-001-PLC-PCS", sensorMap, healthMap);
-        bool camDown = IsPlantSensorUnavailable("BES-001-THRM-CAM", "BES-001-RTU-SAFE", sensorMap, healthMap);
+        bool h2Down = IsPlantSensorUnavailable(PlantSensorIds.BesOffgasH2, PlantControllerIds.BesRtuSafe, sensorMap, healthMap);
+        bool coDown = IsPlantSensorUnavailable(PlantSensorIds.BesOffgasCo, PlantControllerIds.BesRtuSafe, sensorMap, healthMap);
+        bool imdDown = IsPlantSensorUnavailable(PlantSensorIds.BesDcImd, PlantControllerIds.BesPlcPcs, sensorMap, healthMap);
+        bool camDown = IsPlantSensorUnavailable(PlantSensorIds.BesThrmCam, PlantControllerIds.BesRtuSafe, sensorMap, healthMap);
         bool anySafetySensorDown = h2Down || coDown || imdDown || camDown;
         bool safetyBad = plant.BessOffGasDetected || plant.BessThermalLockoutActive || anySafetySensorDown;
         string h2HeroTxt = h2Down ? "---" : $"{tel.BessOffGasPpm:F1} ppm";
         string coHeroTxt = coDown ? "---" : $"{tel.BessOffGasCoPpm:F1} ppm";
         string imdHeroTxt = imdDown ? "---" : $"{tel.BessInsulationMohm:F0} MΩ";
         string camHeroTxt = camDown ? "---" : $"{tel.BessThermalCamMaxTempC:F1} °C";
-        string safetyStatus = IsControllerDown("BES-001-RTU-SAFE", healthMap)
+        string safetyStatus = IsControllerDown(PlantControllerIds.BesRtuSafe, healthMap)
             ? "COMMS LOSS"
             : (plant.BessOffGasDetected ? "OFF-GAS" : (plant.BessThermalLockoutActive ? "LOCKOUT" : (anySafetySensorDown ? "SENSOR FAULT" : "NOMINAL")));
         BessHeroSafetyValue = !hasBess ? "---" : $"{safetyStatus} • {h2HeroTxt}";

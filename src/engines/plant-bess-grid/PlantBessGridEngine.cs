@@ -301,11 +301,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-113",
                     Summary: $"SYSOP: Regional ISO capacity call ({prev.ActiveBaseloadEventLabel ?? "Baseload Outage"}) concluded. Grid demand and spot LMP returning to seasonal curve.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             nextBaseloadBoostMw = 0.0;
             nextBaseloadPriceMult = 1.0;
@@ -451,13 +447,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-403",
                         Summary: "Station auxiliary bus de-energized (0 V). Remote SCADA switching disabled.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = nextIsAtsBuilt ? "ATS-001-PLC" : "SUB-001-RTU-AUX",
-                            ["sensorId"] = nextIsAtsBuilt ? "ATS-001-BUS-V" : "SUB-001-AUX-BUSV",
-                            ["readingDisplay"] = "0 V (de-energized)",
-                            ["sensorSource"] = nextIsAtsBuilt ? "ATS Output Bus Voltage (ATS-001-PLC)" : "Station Auxiliary 480 V Bus Voltage (SUB-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForSensor(nextIsAtsBuilt ? PlantSensorIds.AtsBusV : PlantSensorIds.SubAuxBusV, nextIsAtsBuilt ? PlantControllerIds.AtsPlc : PlantControllerIds.SubRtuAux, readingDisplay: "0 V (de-energized)")));
                 }
             }
         }
@@ -496,12 +486,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "UPS-102",
                     Summary: "UPS-001: 125 V DC output stabilized and energized (UPS-001-OUT-V: 125.0 V DC).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "UPS-001-PLC",
-                        ["sensorId"] = "UPS-001-OUT-V",
-                        ["sensorSource"] = "Station Emergency UPS PLC (UPS-001-PLC)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(PlantSensorIds.UpsOutV, PlantControllerIds.UpsPlc)));
             }
         }
 
@@ -576,7 +561,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "BESS-201",
                             Summary: "BES-001: Container HVAC chiller loop fault detected. Rack cell temperatures rising.",
-                            Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+                            Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
                     }
                 }
                 else if (string.Equals(eid, "subsea-export-cable-anchor-drag", StringComparison.OrdinalIgnoreCase))
@@ -597,7 +582,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Summary: "Subsea 66 kV collector cable ground fault detected. Feeder breaker automatically opened to isolate feeder; remote reclose disabled.",
                             Metadata: new Dictionary<string, string>
                             {
-                                ["controllerModuleId"] = "FDR-001-IED",
+                                ["controllerModuleId"] = PlantControllerIds.Fdr1Ied,
                                 ["sensorSource"] = "Subsea Feeder Relay"
                             }));
                     }
@@ -618,12 +603,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GRID-209",
                         Summary: "SYSOP: ISO capacity call active. Regional nuclear unit outage (+18.0 MW demand, 1.45x spot LMP for 24h).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["eventId"] = eid,
-                            ["controllerModuleId"] = "SUB-001-IED-POI",
-                            ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
                 }
                 else if (string.Equals(eid, "hydro-spillway-maintenance-capacity-call", StringComparison.OrdinalIgnoreCase))
                 {
@@ -641,12 +621,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GRID-209",
                         Summary: "SYSOP: ISO capacity call active. Regional hydroelectric spillway maintenance (+12.0 MW demand, 1.35x spot LMP for 18h).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["eventId"] = eid,
-                            ["controllerModuleId"] = "SUB-001-IED-POI",
-                            ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
                 }
                 else if (string.Equals(eid, "thermal-peaker-forced-outage-surge", StringComparison.OrdinalIgnoreCase))
                 {
@@ -664,12 +639,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GRID-209",
                         Summary: "SYSOP: ISO capacity call active. Coal/gas peaker forced trip (+15.0 MW demand, 1.55x spot LMP for 12h).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["eventId"] = eid,
-                            ["controllerModuleId"] = "SUB-001-IED-POI",
-                            ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
                 }
                 else if (string.Equals(eid, "negative-pricing-curtailment-wave", StringComparison.OrdinalIgnoreCase))
                 {
@@ -698,12 +668,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "SUB-205",
                             Summary: "SUB-001: 138 kV main breaker SF6 dielectric gas pressure trending low (5.3 bar).",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = "SUB-001-IED-POI",
-                                ["sensorId"] = "SUB-001-BRK-SF6",
-                                ["sensorSource"] = "138 kV Breaker SF6 Gas Pressure (SUB-001-IED-POI)"
-                            }));
+                            Metadata: OtMetadata.ForSensor(PlantSensorIds.SubBrkSf6, PlantControllerIds.SubIedPoi)));
                     }
                 }
                 else if (string.Equals(eid, "regional-grid-blackout", StringComparison.OrdinalIgnoreCase)
@@ -734,16 +699,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Metadata: isPsps
                             ? new Dictionary<string, string>
                             {
-                                ["controllerModuleId"] = "SUB-001-IED-POI",
+                                ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                                 ["sensorSource"] = "Utility Dispatch PSPS"
                             }
-                            : new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = "SUB-001-IED-POI",
-                                ["sensorId"] = "SUB-001-POI-SYNC",
-                                ["readingDisplay"] = "0.0 kV (Grid Loss)",
-                                ["sensorSource"] = "POI ANSI 25 Synchroscope (SUB-001-IED-POI)"
-                            }));
+                            : OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi, readingDisplay: "0.0 kV (Grid Loss)")));
                 }
             }
             else if (ev.EventType == "INTERNAL_WRENCH_EFFECT" && ev.Metadata!.TryGetValue("targetEntityId", out var wTarget))
@@ -822,11 +781,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-403",
                     Summary: "SUB-001: Remote switching command blocked. Station auxiliary bus de-energized (Station Blackout).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
@@ -837,7 +792,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
 
             // BL-153: Block remote SCADA switching on SUB-001/BES-001/FDR-* while SUB-001-IDS-GW segment is isolated.
-            bool subIdsIsolatedNow = OtControllerPolicy.FindState(plantControllerStates, "SUB-001-IDS-GW")?.OtIdsSegmentIsolated == true;
+            bool subIdsIsolatedNow = OtControllerPolicy.FindState(plantControllerStates, PlantControllerIds.SubIdsGw)?.OtIdsSegmentIsolated == true;
             bool isRemoteSubSwitching = cmd.CommandType is CommandType.OPEN_ELECTRICAL_BREAKER
                 or CommandType.CLOSE_ELECTRICAL_BREAKER
                 or CommandType.ISOLATE_ELECTRICAL_ASSET
@@ -861,7 +816,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "CYB-216",
                     Summary: $"{targetLabel}: Remote SCADA command blocked while SUB-001-IDS-GW segment is isolated. Restore segment first.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "OT-IDS Gateway (SUB-001-IDS-GW)" }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIdsGw)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
@@ -913,7 +868,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         {
                             ["commandSource"] = "PLANT EMERGENCY",
                             ["sensorSource"] = "CMD: PLANT EMERGENCY",
-                            ["controllerModuleId"] = "SUB-001-IED-POI"
+                            ["controllerModuleId"] = PlantControllerIds.SubIedPoi
                         }));
 
                     emitted.Add(new EventEnvelope(
@@ -1039,7 +994,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "BESS-301",
                         Summary: "BES-001: PCS mode change blocked. BMS thermal lockout active.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BMS thermal lockout active."));
                 }
@@ -1115,7 +1070,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "BESS-102",
                     Summary: $"BES-001: Rules updated (Arbitrage {(emsRules.AutoArbitrageEnabled ? "ON" : "OFF")}, {emsRules.ChargeSourcePriority}, SoC {emsRules.ReserveSocFloorPct:F0}%-{emsRules.MaxAutoSocPct:F0}%, ${emsRules.ChargeBelowUsdPerMwh:F0}/${emsRules.DischargeAboveUsdPerMwh:F0}, Thermal {(emsRules.ThermalManagementEnabled ? "ON" : "OFF")} {emsRules.MaxChargePowerPct:F0}%/{emsRules.MaxDischargePowerPct:F0}% Pause {emsRules.ThermalAutoPauseTempC:F0}°C, Loop {emsRules.ThermalLoopMode}).",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED,
                     "BES-001: Rules updated."));
@@ -1343,12 +1298,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "AUX-103",
                             Summary: "SUB-001: Backup diesel generator start initiated. Engine cranking and synchronizing to station auxiliary bus.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                                ["sensorId"] = "GEN-001-DSL-RUN",
-                                ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
-                            }));
+                            Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                     }
                     else
                     {
@@ -1425,11 +1375,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Summary: dieselWasActive
                             ? $"SUB-001: Station auxiliary bus transferred to {auxBusSource}. Backup diesel generator shut down."
                             : $"SUB-001: Station auxiliary black-start bus transferred to {auxBusSource}.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                            ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
-                        }));
+                        Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         input.Tick,
                         EngineId.PLANT_BESS_GRID,
@@ -1605,12 +1551,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GRID-401",
                             Summary: "SUB-001: 138 kV utility grid blackout active. POI breaker opened, station aux bus on 125 V UPS.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "POI 138kV Protection IED (SUB-001-IED-POI) [Debug]",
-                                ["sensorId"] = "SUB-001-POI-SYNC",
-                                ["controllerModuleId"] = "SUB-001-IED-POI"
-                            }));
+                            Metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi)));
                         break;
                     case "TOGGLE_BESS_HVAC_FAULT":
                         if (nextBessCapacityMwh <= 0.01)
@@ -1694,11 +1635,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GRID-209",
                             Summary: $"SYSOP: ISO capacity call active. {nextBaseloadLabel} (+{nextBaseloadBoostMw:F1} MW demand, {nextBaseloadPriceMult:F2}x spot LMP).",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = "SUB-001-IED-POI",
-                                ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                            }));
+                            Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
                         break;
                 }
             }
@@ -1724,7 +1661,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Summary: nextEconCurtailEnabled
                         ? $"[SUB-001] PPC Economic Curtailment ENABLED (Floor: ${nextEconCurtailFloor:F0}/MWh)."
                         : "[SUB-001] PPC Economic Curtailment DISABLED.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)" }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             else if (cmd.CommandType == CommandType.SET_MANUAL_POI_CAP)
             {
@@ -1770,11 +1707,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "BESS-203",
                     Summary: "BES-001: Legacy instant BESS expansion command deprecated. Sequential 3-day BESS rack construction active.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "BES-001-PLC-BMS",
-                        ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
             }
         }
 
@@ -1966,11 +1899,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Summary: nextSpotPrice < 0.0
                         ? $"SYSOP: ISO negative-price trough active. Spot LMP ${nextSpotPrice:F1}/MWh (Demand {nextDemandMw:F1} MW)."
                         : $"SYSOP: ISO low-demand trough active. Spot LMP ${nextSpotPrice:F1}/MWh (Demand {nextDemandMw:F1} MW).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             else if (prev.SpotPriceUsdPerMwh < peakAlertThreshold && nextSpotPrice >= peakAlertThreshold)
             {
@@ -1984,11 +1913,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-111",
                     Summary: $"SYSOP: ISO peak demand window active. Spot LMP ${nextSpotPrice:F1}/MWh (Demand {nextDemandMw:F1} MW).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
 
             if (prev.ActiveCurtailmentCause != CurtailmentCause.AGC_GRID_ORDER
@@ -2006,7 +1931,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Summary: $"Utility AGC active-power curtailment order active. Plant POI export ceiling automatically reduced to {maxExportMw:F1} MW.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
+                        ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                         ["sensorSource"] = "Utility AGC Dispatch"
                     }));
             }
@@ -2023,11 +1948,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-112",
                     Summary: $"SYSOP: Utility AGC curtailment order cleared. POI export ceiling restored to {maxExportMw:F1} MW.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
-                    }));
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
 
             if (prev.ActiveCurtailmentCause != CurtailmentCause.TRANSMISSION_CONGESTION
@@ -2045,7 +1966,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Summary: $"Local 138 kV transmission line congestion active. Plant POI export ceiling automatically reduced to {maxExportMw:F1} MW.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["controllerModuleId"] = "SUB-001-IED-POI",
+                        ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                         ["sensorSource"] = "Transmission Congestion"
                     }));
             }
@@ -2280,7 +2201,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             // Never draws from GEN-001 diesel automatically.
             bool criticalControllerFaulted = (prev.SensorHealth ?? Array.Empty<SensorHealthRecord>()).Any(static s =>
                 s.HardwareFaultActive
-                && s.ControllerModuleId is "BES-001-PLC-BMS" or "BES-001-PLC-PCS" or "SUB-001-IED-POI");
+                && s.ControllerModuleId is PlantControllerIds.BesPlcBms or PlantControllerIds.BesPlcPcs or PlantControllerIds.SubIedPoi);
             bool bessToGridPathHealthy = bessAsset is not null
                 && subAsset is not null
                 && bessAsset.BreakerClosed && !bessAsset.LotoLocked && !bessAsset.Faulted && !bessAsset.FireActive && !bessAsset.EmergencyLockout
@@ -2564,7 +2485,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     : $"POI downward ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. Plant export dropped to {totalMw:F2} MW ($500 utility penalty).",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = "SUB-001-IED-POI",
+                    ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                     ["sensorSource"] = "Plant Power Controller",
                     ["costUsd"] = "500"
                 }));
@@ -2639,12 +2560,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-404",
                     Summary: "SUB-001: Backup diesel generator shut down. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "GEN-001-DSL-HRS",
-                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
                 if (nextUtilityBlackout || substationOpen)
                 {
                     TriggerStationBlackoutLockout("backup diesel cumulative engine lifespan exhausted");
@@ -2669,12 +2585,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-404",
                     Summary: "SUB-001: Backup diesel generator shut down after exceeding 720-hour (30-day) continuous service limit.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "GEN-001-DSL-HRS",
-                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
                 if (nextUtilityBlackout || substationOpen)
                 {
                     TriggerStationBlackoutLockout("backup diesel 30-day service limit exceeded");
@@ -2698,12 +2609,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-401",
                     Summary: "SUB-001: Backup diesel generator shut down. Fuel tank depleted (0.0%).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "GEN-001-AUX-DSL",
-                        ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
-                    }));
+                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenAuxDsl, PlantControllerIds.GenRtuAux)));
                 if (nextUtilityBlackout || substationOpen)
                 {
                     TriggerStationBlackoutLockout("backup diesel fuel depleted");
@@ -2749,12 +2655,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GRID-205",
                             Summary: "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS confirmation window; engine cranking and synchronizing.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                                ["sensorId"] = "GEN-001-DSL-RUN",
-                                ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
-                            }));
+                            Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                     }
                 }
             }
@@ -2940,13 +2841,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GRID-210",
                         Summary: $"138 kV POI bus voltage at {poiVoltagePu:F3} p.u. (nominal band 0.950 to 1.050 p.u.; reactive deficit {unmetMvar:F1} MVAr).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "SUB-001-IED-POI",
-                            ["sensorId"] = "SUB-001-POI-KV",
-                            ["readingDisplay"] = $"{poiVoltagePu:F3} p.u. (band 0.950..1.050)",
-                            ["sensorSource"] = "138 kV POI Bus Voltage Sensor (SUB-001-IED-POI)"
-                        }));
+                        Metadata: OtMetadata.ForSensor(
+                            PlantSensorIds.SubPoiKv,
+                            PlantControllerIds.SubIedPoi,
+                            readingDisplay: $"{poiVoltagePu:F3} p.u. (band 0.950..1.050)")));
                 }
             }
         }

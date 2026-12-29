@@ -279,17 +279,17 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             {
                 var drvtBase = workingTurbine.CatastrophicFailure ? SupervisionHealthState.DEGRADED : SupervisionHealthState.ONLINE;
                 var drvtState = OtControllerPolicy.ResolveSupervisionOverride(
-                    OtControllerPolicy.FindState(workingTurbine.SafeControllerStates, $"{workingTurbine.TurbineId}-IO-DRVT"),
+                    OtControllerPolicy.FindState(workingTurbine.SafeControllerStates, TurbineControllerIds.For(workingTurbine.TurbineId).IoDrvt),
                     drvtBase);
                 childSupervision.Add(new SubsystemSupervisionRecord(
-                    ModuleId: $"{workingTurbine.TurbineId}-IO-DRVT",
+                    ModuleId: TurbineControllerIds.For(workingTurbine.TurbineId).IoDrvt,
                     OwnerEngine: EngineId.TURBINE_SUBSYSTEMS,
                     CriticalityTier: CriticalityTier.TIER_2_SUBSYSTEM_SUPERVISED,
                     HealthState: drvtState,
                     SimulatedLatencyTicks: 0,
                     LastHeartbeatTick: input.Tick,
                     ConsecutiveFaultCount: drvtState == SupervisionHealthState.ONLINE ? 0 : 1,
-                    LastFaultSummary: drvtState == SupervisionHealthState.ONLINE ? null : $"{workingTurbine.TurbineId}-IO-DRVT reporting {drvtState}"));
+                    LastFaultSummary: drvtState == SupervisionHealthState.ONLINE ? null : $"{TurbineControllerIds.For(workingTurbine.TurbineId).IoDrvt} reporting {drvtState}"));
             }
 
             if (nextTurbine.InspectionBoostTicksRemaining > 0)
@@ -756,14 +756,14 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
 
     private static string MapSubsystemIdToControllerModuleId(string turbineId, string subsystemId) => subsystemId switch
     {
-        "drivetrain-gearbox" => $"{turbineId}-IO-DRVT",
-        "rotor-blades-pitch" => $"{turbineId}-PLC-PTCH",
-        "generator-stator" => $"{turbineId}-IO-GENR",
-        "braking-speed" => $"{turbineId}-IO-BRAK",
-        "yaw-tower-nacelle" => $"{turbineId}-PLC-YAWN",
-        "nacelle-housing-env" => $"{turbineId}-IO-NENV",
-        "converter-electrical" => $"{turbineId}-PLC-CONV",
-        "cms-ancillary" => $"{turbineId}-RTU-CMS",
+        "drivetrain-gearbox" => TurbineControllerIds.For(turbineId).IoDrvt,
+        "rotor-blades-pitch" => TurbineControllerIds.For(turbineId).PlcPtch,
+        "generator-stator" => TurbineControllerIds.For(turbineId).IoGenr,
+        "braking-speed" => TurbineControllerIds.For(turbineId).IoBrak,
+        "yaw-tower-nacelle" => TurbineControllerIds.For(turbineId).PlcYawn,
+        "nacelle-housing-env" => TurbineControllerIds.For(turbineId).IoNenv,
+        "converter-electrical" => TurbineControllerIds.For(turbineId).PlcConv,
+        "cms-ancillary" => TurbineControllerIds.For(turbineId).RtuCms,
         _ => $"{turbineId}-{subsystemId}"
     };
 
@@ -988,7 +988,7 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
             && string.Equals(rawMoist, "true", StringComparison.OrdinalIgnoreCase);
 
         bool moistWasAlert = input.CurrentTurbine.NacelleMoistureAlert;
-        bool moistSensorHealthy = IsTurbineSensorHealthy(input.CurrentTurbine, $"{input.TurbineId}-MOIST-PRB");
+        bool moistSensorHealthy = IsTurbineSensorHealthy(input.CurrentTurbine, TurbineSensorIds.For(input.TurbineId).MoistPrb);
 
         var events = new List<EventEnvelope>(2)
         {
@@ -1023,8 +1023,8 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
                 Summary: $"{input.TurbineId}: Nacelle moisture ingress detected. Enclosure condensation risk.",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = $"{input.TurbineId}-IO-NENV",
-                    ["sensorSource"] = $"{input.TurbineId}-MOIST-PRB"
+                    ["controllerModuleId"] = TurbineControllerIds.For(input.TurbineId).IoNenv,
+                    ["sensorSource"] = TurbineSensorIds.For(input.TurbineId).MoistPrb
                 }));
         }
 

@@ -370,7 +370,7 @@ public sealed partial class TurbineSubsystemsEngine
         if (string.Equals(wrenchId, "controller-hardware-card-failure", StringComparison.OrdinalIgnoreCase) || !remoteReset)
         {
             int hwIdx = FindTurbineCtrlIndex(ctrlStates, metaCtrlId);
-            if (hwIdx < 0) hwIdx = FindTurbineCtrlIndex(ctrlStates, $"{current.TurbineId}-IO-DRVT");
+            if (hwIdx < 0) hwIdx = FindTurbineCtrlIndex(ctrlStates, TurbineControllerIds.For(current.TurbineId).IoDrvt);
             if (hwIdx < 0) return;
 
             var st = ctrlStates[hwIdx];
@@ -389,7 +389,7 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (string.Equals(wrenchId, "nacelle-io-module-comms-loss", StringComparison.OrdinalIgnoreCase))
         {
-            int ioIdx = FindTurbineCtrlIndex(ctrlStates, $"{current.TurbineId}-IO-NENV");
+            int ioIdx = FindTurbineCtrlIndex(ctrlStates, TurbineControllerIds.For(current.TurbineId).IoNenv);
             if (ioIdx < 0) return;
 
             var st = ctrlStates[ioIdx];
@@ -407,14 +407,14 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         current = current with { PlcHeartbeatOk = false };
-        int convIdx = FindTurbineCtrlIndex(ctrlStates, $"{current.TurbineId}-PLC-CONV");
+        int convIdx = FindTurbineCtrlIndex(ctrlStates, TurbineControllerIds.For(current.TurbineId).PlcConv);
         if (convIdx >= 0)
         {
             var st = ctrlStates[convIdx];
             ctrlStates[convIdx] = (st with { SoftFaultActive = true })
                 .WithAppendedEvent(new OtControllerEventRecord(tick, "WDT-HANG", "FAULT", wText ?? $"Watchdog freeze detected on {st.ControllerModuleId}."));
         }
-        string convId = $"{current.TurbineId}-PLC-CONV";
+        string convId = TurbineControllerIds.For(current.TurbineId).PlcConv;
         events.Add(CreateControllerChaosAlarm(
             tick,
             EngineId.TURBINE_SUBSYSTEMS,
