@@ -258,7 +258,7 @@ public sealed partial class PlantBessGridEngine
                 }
                 if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: PLC offline or rebooting."));
+                    EmitControllerOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: PLC offline or rebooting.");
                     return true;
                 }
                 var childSensors = prevPlantSensors
@@ -293,7 +293,7 @@ public sealed partial class PlantBessGridEngine
                 }
                 if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: RTU offline or rebooting."));
+                    EmitControllerOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: RTU offline or rebooting.");
                     return true;
                 }
                 states[idx] = (st with { BufferStalled = false, BufferedFrameCount = 0, PollSuccessPct = 100.0 })
@@ -309,7 +309,7 @@ public sealed partial class PlantBessGridEngine
                 }
                 if (st.HardwareFaultActive || st.SoftFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: IED offline or rebooting."));
+                    EmitControllerOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: IED offline or rebooting.");
                     return true;
                 }
                 if (!st.Ansi86LockoutLatched)
@@ -361,6 +361,11 @@ public sealed partial class PlantBessGridEngine
                 if (def.Kind != ControllerModuleKind.OT_SECURITY_GATEWAY)
                 {
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Not an OT-IDS gateway."));
+                    return true;
+                }
+                if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+                {
+                    EmitControllerOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: OT-IDS gateway offline or rebooting.");
                     return true;
                 }
                 bool isolated = cmd.Payload.TryGetValue("isolated", out var rawIso)
@@ -450,6 +455,33 @@ public sealed partial class PlantBessGridEngine
                 }).WithAppendedEvent(new OtControllerEventRecord(tick, $"ANSI-{ansiCode}", "ANSI_TRIP", tripSummary));
             }
         }
+    }
+
+    private static void EmitControllerOfflineRejection(
+        List<EventEnvelope> emitted,
+        long tick,
+        EngineId engine,
+        string targetEntityId,
+        CommandEnvelope cmd,
+        string controllerModuleId,
+        string reason)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
+            Tick: tick,
+            SourceEngine: engine,
+            TargetEntityId: targetEntityId,
+            EventType: "OT_CONTROLLER_OFFLINE_COMMAND_REJECTED",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SYS-213",
+            Summary: reason,
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = controllerModuleId,
+                ["sensorSource"] = $"OT Controller Supervisor ({controllerModuleId})"
+            }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, engine, cmd, ActuatorProgressState.REJECTED, reason));
     }
 
     private static int FindPlantCtrlIndex(IReadOnlyList<OtControllerRuntimeState> states, string? ctrlId)

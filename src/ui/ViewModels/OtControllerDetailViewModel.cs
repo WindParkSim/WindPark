@@ -177,7 +177,15 @@ public sealed class OtControllerDetailViewModel : ObservableBase
     public string OtIdsBlockedProbesDisplay { get => _otIdsBlockedProbesDisplay; private set => SetProperty(ref _otIdsBlockedProbesDisplay, value); }
     public bool OtIdsIsolated { get => _otIdsIsolated; private set => SetProperty(ref _otIdsIsolated, value); }
     public bool IsRebooting { get => _isRebooting; private set => SetProperty(ref _isRebooting, value); }
-    public bool CanIssueLiveCommand => !IsRebooting;
+    public bool IsRebootPendingOrActive =>
+        IsRebooting
+        || RebootButtonState is ActionButtonLifecycleState.EXECUTING
+            or ActionButtonLifecycleState.QUEUED_PAUSED;
+    public bool CanIssueLiveCommand => !IsRebootPendingOrActive;
+    public string? LiveCommandDisabledToolTip =>
+        IsRebootPendingOrActive
+            ? $"Command disabled while {ControllerModuleId} watchdog reboot is in progress."
+            : null;
 
     public ActionButtonLifecycleState RebootButtonState { get => _rebootButtonState; private set => SetProperty(ref _rebootButtonState, value); }
     public ActionButtonLifecycleState SelfTestButtonState { get => _selfTestButtonState; private set => SetProperty(ref _selfTestButtonState, value); }
@@ -245,7 +253,6 @@ public sealed class OtControllerDetailViewModel : ObservableBase
             ? "Hardware Fault (Field Service Required)"
             : (_state.SoftFaultActive ? "Soft Fault / Hang" : "Nominal");
         IsRebooting = _state.RebootTicksRemaining > 0;
-        OnPropertyChanged(nameof(CanIssueLiveCommand));
         RebootStateDisplay = _state.RebootTicksRemaining > 0
             ? $"Rebooting ({_state.RebootTicksRemaining} min left)"
             : "Idle";
@@ -318,7 +325,7 @@ public sealed class OtControllerDetailViewModel : ObservableBase
             && !_hostFaultedOrFire
             && !_state.HardwareFaultActive
             && !_state.SoftFaultActive
-            && !IsRebooting;
+            && CanIssueLiveCommand;
 
         // PIDS / PACS / OT-IDS diagnostics
         PidsBypassed = _state.PidsZoneBypassed;
@@ -353,6 +360,37 @@ public sealed class OtControllerDetailViewModel : ObservableBase
     {
         string ctrlToken = SanitizeToken(ControllerModuleId);
         RebootButtonState = _session.ResolveOneShot($"ACTION_BTN:OT_CTRL:REBOOT:{ctrlToken}", ControllerModuleId, IsRebooting);
+
+        bool liveAllowed = CanIssueLiveCommand;
+        OnPropertyChanged(nameof(IsRebootPendingOrActive));
+        OnPropertyChanged(nameof(CanIssueLiveCommand));
+        OnPropertyChanged(nameof(LiveCommandDisabledToolTip));
+
+        CanResetAnsi86 = _state.Ansi86LockoutLatched
+            && !_state.Ansi86PermanentFault
+            && !_hostFaultedOrFire
+            && !_state.HardwareFaultActive
+            && !_state.SoftFaultActive
+            && liveAllowed;
+
+        if (!liveAllowed)
+        {
+            // Force sibling one-shots to IDLE so WPF detaches any lingering 3x completion flash storyboard immediately.
+            SelfTestButtonState = ActionButtonLifecycleState.IDLE;
+            ForcePollButtonState = ActionButtonLifecycleState.IDLE;
+            Reset86ButtonState = ActionButtonLifecycleState.IDLE;
+            PacsRelockButtonState = ActionButtonLifecycleState.IDLE;
+
+            // Keep stateful toggles on snapshot-confirmed state only while disabled (no Teal pulse storyboard).
+            PidsArmButtonState = !PidsBypassed ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
+            PidsBypassButtonState = PidsBypassed ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
+            PacsNormalButtonState = !PacsLockdownActive ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
+            PacsLockdownButtonState = PacsLockdownActive ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
+            IdsMonitorButtonState = !OtIdsIsolated ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
+            IdsIsolateButtonState = OtIdsIsolated ? ActionButtonLifecycleState.CONFIRMED_SELECTED : ActionButtonLifecycleState.IDLE;
+            return;
+        }
+
         SelfTestButtonState = _session.ResolveOneShot($"ACTION_BTN:OT_CTRL:DIAG:{ctrlToken}", ControllerModuleId);
         ForcePollButtonState = _session.ResolveOneShot($"ACTION_BTN:OT_CTRL:POLL:{ctrlToken}", ControllerModuleId);
         Reset86ButtonState = _session.ResolveOneShot($"ACTION_BTN:OT_CTRL:RESET_86:{ctrlToken}", ControllerModuleId);
@@ -367,59 +405,80 @@ public sealed class OtControllerDetailViewModel : ObservableBase
 
     public void SubmitReboot()
     {
-        if (IsRebooting) return;
+        if (IsRebootPendingOrActive) return;
         SubmitControllerCommand(CommandType.REBOOT_OT_CONTROLLER, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId
         }, $"Watchdog reset issued for {ControllerModuleId}.");
     }
 
-    public void SubmitSelfTest() =>
+    public void SubmitSelfTest()
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.RUN_CONTROLLER_DIAGNOSTIC, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId
         }, $"PLC self-test issued for {ControllerModuleId}.");
+    }
 
-    public void SubmitForcePoll() =>
+    public void SubmitForcePoll()
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.FORCE_POLL_RTU, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId
         }, $"Force poll / buffer flush issued for {ControllerModuleId}.");
+    }
 
-    public void SubmitResetAnsi86() =>
+    public void SubmitResetAnsi86()
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.RESET_IED_86_LOCKOUT, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId
         }, $"ANSI 86 lockout reset issued for {ControllerModuleId}.");
+    }
 
-    public void SubmitPidsBypass(bool bypassed) =>
+    public void SubmitPidsBypass(bool bypassed)
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.SET_PIDS_ZONE_BYPASS, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId,
             ["bypassed"] = bypassed ? "true" : "false"
         }, bypassed ? $"PIDS zone bypass issued for {ControllerModuleId}." : $"PIDS zone re-arm issued for {ControllerModuleId}.");
+    }
 
-    public void SubmitPacsRelock() =>
+    public void SubmitPacsRelock()
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.SET_PACS_ACCESS_CONTROL, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId,
             ["action"] = "RELOCK"
         }, $"Remote relock issued for {ControllerModuleId}.");
+    }
 
-    public void SubmitPacsLockdown(bool locked) =>
+    public void SubmitPacsLockdown(bool locked)
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.SET_PACS_ACCESS_CONTROL, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId,
             ["action"] = "SET_LOCKDOWN",
             ["locked"] = locked ? "true" : "false"
         }, locked ? $"Access lockdown issued for {ControllerModuleId}." : $"Access lockdown clear issued for {ControllerModuleId}.");
+    }
 
-    public void SubmitOtIdsIsolation(bool isolated) =>
+    public void SubmitOtIdsIsolation(bool isolated)
+    {
+        if (!CanIssueLiveCommand) return;
         SubmitControllerCommand(CommandType.SET_OT_IDS_ISOLATION, new Dictionary<string, string>
         {
             ["controllerModuleId"] = ControllerModuleId,
             ["isolated"] = isolated ? "true" : "false"
         }, isolated ? $"OT-IDS segment isolation issued for {ControllerModuleId}." : $"OT-IDS segment restore issued for {ControllerModuleId}.");
+    }
 
     public SensorFilterNavigationRequest BuildSensorFilterRequest() =>
         new(

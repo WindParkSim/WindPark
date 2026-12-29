@@ -1459,7 +1459,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     }
                     if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                     {
-                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: RTU offline or rebooting."));
+                        EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: RTU offline or rebooting.");
                         break;
                     }
                     st = st with { BufferStalled = false, BufferedFrameCount = 0, PollSuccessPct = 100.0 };
@@ -1472,6 +1472,11 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     if (def.Kind != ControllerModuleKind.PIDS_PACS_PANEL || !def.ControllerModuleId.Contains("PIDS", StringComparison.OrdinalIgnoreCase))
                     {
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Not a PIDS perimeter panel."));
+                        break;
+                    }
+                    if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+                    {
+                        EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: PIDS panel offline or rebooting.");
                         break;
                     }
                     bool bypassed = cmd.Payload.TryGetValue("bypassed", out var rawBp)
@@ -1507,7 +1512,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     {
                         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                         {
-                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Panel faulted or rebooting."));
+                            EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
                             break;
                         }
                         relockedPacsHosts.Add(def.HostEntityId);
@@ -1528,6 +1533,11 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     }
                     else
                     {
+                        if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+                        {
+                            EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
+                            break;
+                        }
                         bool locked = cmd.Payload.TryGetValue("locked", out var rawLk)
                             ? string.Equals(rawLk, "true", StringComparison.OrdinalIgnoreCase)
                             : !st.PacsAccessLockdown;
@@ -1555,6 +1565,11 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     if (def.Kind != ControllerModuleKind.OT_SECURITY_GATEWAY)
                     {
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Not an OT-IDS gateway."));
+                        break;
+                    }
+                    if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+                    {
+                        EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: OT-IDS gateway offline or rebooting.");
                         break;
                     }
                     bool isolated = cmd.Payload.TryGetValue("isolated", out var rawIso)
@@ -2035,6 +2050,32 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             eventTicksRemaining = NextInt(rng, MinForecastLeadTicks, MaxForecastLeadTicks + 1);
             forecastAnnounced = false;
         }
+    }
+
+    private static void EmitWxControllerOfflineRejection(
+        List<EventEnvelope> emitted,
+        long tick,
+        string targetEntityId,
+        CommandEnvelope cmd,
+        string controllerModuleId,
+        string reason)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: targetEntityId,
+            EventType: "OT_CONTROLLER_OFFLINE_COMMAND_REJECTED",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SYS-213",
+            Summary: reason,
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = controllerModuleId,
+                ["sensorSource"] = $"OT Controller Supervisor ({controllerModuleId})"
+            }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, reason));
     }
 
 }

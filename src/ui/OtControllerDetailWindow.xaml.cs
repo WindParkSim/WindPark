@@ -178,7 +178,7 @@ public partial class OtControllerDetailWindow : Window
 
     private void RebootButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_viewModel.IsRebooting) return;
+        if (_viewModel.IsRebootPendingOrActive) return;
         if (_viewModel.RequiresLiveSafeStopConfirmation
             && !ConfirmHighImpact(
                 "CONFIRM CONTROL-CRITICAL REBOOT",

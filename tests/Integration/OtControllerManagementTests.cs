@@ -355,4 +355,40 @@ public sealed class OtControllerManagementTests
         Assert.False(testWo.RequiresLoto);
         Assert.Equal(LotoScope.NONE, testWo.LotoScope);
     }
+
+    [Fact]
+    public async Task SelfTestDuringReboot_EmitsRejectedReceiptAndSys213WarningAlarm()
+    {
+        var (_, world, engines) = CreateHarness(worldMutator: w =>
+        {
+            var tur = w.TurbineFleet.Turbines[0];
+            var states = OtControllerPolicy.EnsureStates(tur.ControllerStates, ControllerModuleCatalog.CreateTurbineModules(tur.TurbineId, tur.Archetype))
+                .Select(s => s.ControllerModuleId == $"{tur.TurbineId}-PLC-PTCH"
+                    ? s with { RebootTicksRemaining = 2 }
+                    : s)
+                .ToList();
+            var turList = w.TurbineFleet.Turbines.ToList();
+            turList[0] = tur with { ControllerStates = states };
+            return w with { TurbineFleet = w.TurbineFleet with { Turbines = turList } };
+        });
+
+        string tid = world.TurbineFleet.Turbines[0].TurbineId;
+        string ctrlId = $"{tid}-PLC-PTCH";
+        await using var orchestrator = new SimulationOrchestrator(29UL, 1, world, engines, enforceWallClockWatchdog: false);
+
+        // With RebootTicksRemaining = 2, advancing 1 tick leaves RebootTicksRemaining = 1 so the command hits the rebooting guard.
+        var step = await StepWithAsync(orchestrator,
+            MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.RUN_CONTROLLER_DIAGNOSTIC, ctrlId, payload: new() { ["controllerModuleId"] = ctrlId }));
+
+        Assert.Contains(step.EmittedEvents, e =>
+            e.AlarmCode == "SYS-213"
+            && e.Visibility == EventVisibility.PLAYER_SCADA
+            && e.Severity == AlarmSeverity.WARNING);
+
+        var snap = ScadaSnapshotProjector.Project(orchestrator.CurrentState, step.EmittedEvents, step.SupervisionRecords, rawTickEvents: step.EmittedEvents);
+        Assert.Contains(snap.ActiveActuators!, a =>
+            a.CommandType == CommandType.RUN_CONTROLLER_DIAGNOSTIC
+            && a.TargetEntityId == ctrlId
+            && a.ProgressState == ActuatorProgressState.REJECTED);
+    }
 }

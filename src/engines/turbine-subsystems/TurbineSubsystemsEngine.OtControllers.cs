@@ -256,7 +256,7 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    events.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{def.ControllerModuleId}: PLC offline or rebooting."));
+                    EmitControllerOfflineRejection(events, tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, cmd, def.ControllerModuleId, $"{def.ControllerModuleId}: PLC offline or rebooting.");
                     return true;
                 }
                 var childSensors = (current.Sensors ?? Array.Empty<SensorHealthRecord>())
@@ -291,7 +291,7 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    events.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{def.ControllerModuleId}: RTU offline or rebooting."));
+                    EmitControllerOfflineRejection(events, tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, cmd, def.ControllerModuleId, $"{def.ControllerModuleId}: RTU offline or rebooting.");
                     return true;
                 }
                 ctrlStates[ci] = (st with { BufferStalled = false, BufferedFrameCount = 0, PollSuccessPct = 100.0 })
@@ -302,6 +302,33 @@ public sealed partial class TurbineSubsystemsEngine
             default:
                 return false;
         }
+    }
+
+    private static void EmitControllerOfflineRejection(
+        List<EventEnvelope> events,
+        long tick,
+        EngineId engine,
+        string targetEntityId,
+        CommandEnvelope cmd,
+        string controllerModuleId,
+        string reason)
+    {
+        events.Add(new EventEnvelope(
+            EventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
+            Tick: tick,
+            SourceEngine: engine,
+            TargetEntityId: targetEntityId,
+            EventType: "OT_CONTROLLER_OFFLINE_COMMAND_REJECTED",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SYS-213",
+            Summary: reason,
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = controllerModuleId,
+                ["sensorSource"] = $"OT Controller Supervisor ({controllerModuleId})"
+            }));
+        events.Add(ActionButtonCatalog.CreateReceiptEvent(tick, engine, cmd, ActuatorProgressState.REJECTED, reason));
     }
 
     private static int FindTurbineCtrlIndex(IReadOnlyList<OtControllerRuntimeState> states, string? id)

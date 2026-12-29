@@ -171,4 +171,57 @@ public sealed class OtControllerUiTests
             }
         });
     }
+
+    [Fact]
+    public void OtControllerDetailViewModel_DisablesSiblingControlsDuringReboot_AndClearsFlashes()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var session = CreateSession();
+            try
+            {
+                var plcVm = new OtControllerDetailViewModel(session, "TUR-001-PLC-PTCH");
+                Assert.True(plcVm.CanIssueLiveCommand);
+                Assert.Null(plcVm.LiveCommandDisabledToolTip);
+
+                // 1. Trigger self-test and advance one tick so it enters the 2.35s CONFIRMED_COMPLETE outline flash.
+                plcVm.SubmitSelfTest();
+                Assert.True(plcVm.SelfTestButtonState is ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED);
+                var snapAfterDiag = session.StepOnceAsync().GetAwaiter().GetResult();
+                plcVm.RefreshFromSnapshot(snapAfterDiag);
+                Assert.Equal(ActionButtonLifecycleState.CONFIRMED_COMPLETE, plcVm.SelfTestButtonState);
+
+                // 2. Start watchdog reboot while self-test is still flashing.
+                plcVm.SubmitReboot();
+                Assert.True(plcVm.RebootButtonState is ActionButtonLifecycleState.EXECUTING or ActionButtonLifecycleState.QUEUED_PAUSED);
+                Assert.True(plcVm.IsRebootPendingOrActive);
+                Assert.False(plcVm.CanIssueLiveCommand);
+                Assert.False(string.IsNullOrWhiteSpace(plcVm.LiveCommandDisabledToolTip));
+                Assert.Equal(ActionButtonLifecycleState.IDLE, plcVm.SelfTestButtonState);
+
+                // 3. Programmatic Self-Test calls while rebooting must be ignored.
+                string statusBefore = plcVm.StatusMessage;
+                plcVm.SubmitSelfTest();
+                Assert.Equal(statusBefore, plcVm.StatusMessage);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, plcVm.SelfTestButtonState);
+                Assert.DoesNotContain(
+                    session.ActionButtons.GetActiveEntries(),
+                    e => e.CommandType == CommandType.RUN_CONTROLLER_DIAGNOSTIC);
+
+                // 4. Advance past reboot completion; controls re-enable cleanly and Self-Test stays IDLE.
+                session.ActionButtons.ClearCompletedOneShots();
+                var snapAfterReboot = session.StepOnceAsync().GetAwaiter().GetResult();
+                session.ActionButtons.ClearCompletedOneShots();
+                plcVm.RefreshFromSnapshot(snapAfterReboot);
+                Assert.False(plcVm.IsRebootPendingOrActive);
+                Assert.True(plcVm.CanIssueLiveCommand);
+                Assert.Null(plcVm.LiveCommandDisabledToolTip);
+                Assert.Equal(ActionButtonLifecycleState.IDLE, plcVm.SelfTestButtonState);
+            }
+            finally
+            {
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }
