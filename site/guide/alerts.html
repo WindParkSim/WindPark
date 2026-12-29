@@ -192,6 +192,8 @@
 
 <div class="guide-callout guide-callout--tip"><div class="guide-callout-title">Shift Workflow: Setting Clean Pre-Trip Margins</div><p>On aging units, place a <code>WARN</code>-level <code>USR-*</code> rule roughly <strong>5 to 8 &deg;C below</strong> the factory gearbox or stator trip limit. Avoid placing rules so tight that normal peak-wind operation trips them constantly, or you will train yourself to ignore real warnings (classic alarm fatigue).</p></div>
 
+<aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Balancing Early Warnings Against Alarm Fatigue</strong><p>Explore the car-dashboard analogy showing why setting clean pre-trip user margins buys calm reaction time without flooding your annunciator rail.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../learn.html#module-10">Core Concept 10: Alarm Triage &amp; Early-Warning Margins &rarr;</a></div></aside>
+
 <h2 id="watchpoints">What to Keep an Eye On</h2>
 <ul>
   <li><strong>Noisy <code>USR-*</code> thresholds:</strong> If the same custom rule chatters on and off every afternoon, widen the margin slightly or move it to <code>ADV</code> so your <code>WARN</code> and <code>CRIT</code> counters remain trustworthy.</li>
@@ -248,5 +250,6 @@
   </div>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/guide-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
 </body>
 </html>

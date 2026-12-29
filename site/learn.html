@@ -11,17 +11,17 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>Wind Energy Core Concepts | How Wind Power Plants Work | WindPark</title>
-  <meta name="description" content="Nine plain-English wind energy modules for students and curious operators covering aerodynamics, wakes, voltage step-up, LMP markets, BESS, SCADA, and LOTO.">
+  <meta name="description" content="Twelve plain-English wind energy modules covering aerodynamics, wakes, voltage step-up, LMP markets, BESS, SCADA, LOTO, alarm triage, repowering, and ESD.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/learn.html">
   <meta property="og:title" content="Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="Learn how modern utility-scale wind power plants turn moving air into grid-ready electricity through nine illustrated high-school-level modules.">
+  <meta property="og:description" content="Learn how modern utility-scale wind power plants turn moving air into grid-ready electricity through twelve illustrated high-school-level modules.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="Nine illustrated modules explaining wind physics, wakes, substations, negative pricing, battery storage, SCADA, and safety.">
+  <meta name="twitter:description" content="Twelve illustrated modules explaining wind physics, wakes, substations, negative pricing, BESS, SCADA, safety, repowering, and emergency response.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -128,14 +128,14 @@
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="/">WindPark</a><span aria-hidden="true">/</span><span>Wind Energy Core Concepts</span>
         </nav>
-        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Educational Curriculum &bull; 9 Illustrated Modules</span></div>
+        <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span><span>Educational Curriculum &bull; 12 Illustrated Modules</span></div>
         <h1>You Do Not Need an Engineering Degree to Understand Wind Power.</h1>
         <p class="page-lead">
-          These nine progressive modules walk from the physics of a single spinning blade all the way to high-voltage substations, negative wholesale prices, giant grid batteries, automated control rooms, and real-world safety discipline. Written for high school students and curious beginners alike.
+          These twelve progressive modules walk from the physics of a single spinning blade all the way to high-voltage substations, negative wholesale prices, giant grid batteries, automated control rooms, alarm ergonomics, repowering, and fail-safe emergency shutdowns. Written for high school students and curious beginners alike.
         </p>
         <div class="hero-cta-row" style="margin-top:20px;margin-bottom:0;">
           <a class="btn btn-primary" href="#module-1">Start Module 1</a>
-          <a class="btn btn-ghost-dark" href="glossary.html">Browse 115+ Glossary Terms</a>
+          <a class="btn btn-ghost-dark" href="glossary.html">Browse 140+ Glossary Terms</a>
           <a class="btn btn-ghost-dark" href="guide/index.html">Open WindPark Guide</a>
         </div>
       </div>
@@ -146,7 +146,7 @@
       <div class="container">
         <div class="section-header" style="margin-bottom:14px;">
           <span class="section-index">00 // Learning Path</span>
-          <h2>Nine Modules From Moving Air to the Power Grid</h2>
+          <h2>Twelve Modules From Moving Air to the Power Grid</h2>
           <p>Read straight through in order, or jump to any topic below. Looking up an abbreviation? Visit the <a href="glossary.html">Utility &amp; SCADA Glossary</a>.</p>
         </div>
         <div class="concept-toc">
@@ -159,6 +159,9 @@
           <a href="#module-7"><span>07</span>SCADA &amp; OT Control Speeds</a>
           <a href="#module-8"><span>08</span>Safety, LOTO &amp; Heavy Maintenance</a>
           <a href="#module-9"><span>09</span>Wildlife, Community &amp; Weather</a>
+          <a href="#module-10"><span>10</span>Alarm Triage &amp; Condition Trends</a>
+          <a href="#module-11"><span>11</span>Construction, Repowering &amp; Retrofits</a>
+          <a href="#module-12"><span>12</span>Security, Rescue &amp; Fail-Safe ESD</a>
         </div>
       </div>
     </section>
@@ -587,6 +590,149 @@
           </div>
         </article>
 
+        <!-- Module 10 -->
+        <article class="concept-module" id="module-10">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 10 // Control-Room Human Factors</span>
+              <h2>Control-Room Ergonomics, Alarm Triage &amp; Condition Monitoring</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>Modern power-plant control rooms follow <strong>high-performance HMI</strong> principles (such as the <code>ISA-101</code> standard). Instead of flashy neon graphics fighting for attention, healthy equipment stays calm gray and muted slate. Bright red and amber appear <em>only</em> when something abnormal needs a human decision.</p>
+              <ul>
+                <li><strong>Alarm Flood vs. Alarm Fatigue:</strong> When a storm triggers twenty alerts at once (an <em>alarm flood</em>), operators must sort by severity and shared equipment. If screens cry wolf over harmless flickers every day, humans develop <em>alarm fatigue</em> and start missing real trips.</li>
+                <li><strong>Acknowledge Is Not Repair:</strong> Clicking Acknowledge simply logs "I saw this." It stops the flashing indicator, never the physical overheating or fault underneath.</li>
+                <li><strong>Early-Warning Trend Lines:</strong> Watching a live temperature or vibration chart climb steadily lets operators intervene hours before a hard equipment trip hits during peak evening demand.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Calm neutral HMI panel beside a rising temperature trend crossing an early user margin before the OEM trip line">
+                <rect width="460" height="220" fill="#0e1114"/>
+                <!-- Left mini HMI -->
+                <rect x="20" y="34" width="150" height="152" fill="#171b20" stroke="#414b56"/>
+                <text x="95" y="54" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5" font-weight="700">CALM GRAY HMI</text>
+                <rect x="34" y="68" width="122" height="20" fill="#252b33" stroke="#2c343d"/>
+                <text x="42" y="82" fill="#94a1ae" font-family="Consolas, monospace" font-size="9">TUR-001  OK</text>
+                <rect x="34" y="96" width="122" height="20" fill="#252b33" stroke="#2c343d"/>
+                <text x="42" y="110" fill="#94a1ae" font-family="Consolas, monospace" font-size="9">TUR-002  OK</text>
+                <rect x="34" y="124" width="122" height="24" fill="#301619" stroke="#e55960" stroke-width="1.5"/>
+                <text x="42" y="140" fill="#ff8c91" font-family="Consolas, monospace" font-size="9.5" font-weight="700">TUR-004  TRIP!</text>
+                <rect x="34" y="156" width="122" height="20" fill="#252b33" stroke="#2c343d"/>
+                <text x="42" y="170" fill="#94a1ae" font-family="Consolas, monospace" font-size="9">TUR-005  OK</text>
+                <!-- Right thermal trend -->
+                <rect x="190" y="34" width="250" height="152" fill="#171b20" stroke="#414b56"/>
+                <text x="315" y="54" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5" font-weight="700">EARLY-WARNING TREND</text>
+                <line x1="206" y1="80" x2="424" y2="80" stroke="#e55960" stroke-dasharray="4 3" stroke-width="1.5"/>
+                <text x="420" y="75" text-anchor="end" fill="#ff8c91" font-family="Consolas, monospace" font-size="8.5">OEM TRIP 90 C</text>
+                <line x1="206" y1="108" x2="424" y2="108" stroke="#e09a2b" stroke-dasharray="4 3" stroke-width="1.5"/>
+                <text x="420" y="103" text-anchor="end" fill="#f0ae43" font-family="Consolas, monospace" font-size="8.5">USER MARGIN 82 C</text>
+                <polyline points="208,162 246,158 286,150 326,136 364,114 398,90 420,76" fill="none" stroke="#58a4d6" stroke-width="2.5"/>
+                <circle cx="372" cy="108" r="4" fill="#e09a2b"/>
+                <text x="315" y="176" text-anchor="middle" fill="#7cb9e2" font-family="Segoe UI, sans-serif" font-size="9.5">Time to act BEFORE the trip</text>
+              </svg>
+              <div class="concept-diagram-cap">Neutral backgrounds let abnormal signals pop immediately; early user margins buy calm response time before OEM trip limits.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Car Dashboard Lights vs. Temperature Gauge:</strong> A normal car dashboard stays dark and quiet while everything is fine. Watching the coolant needle creep upward gives you time to pull over calmly, whereas waiting for the blinking red engine light means overheating has already arrived.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Calm screens, clean alarm discipline, and thoughtful early-warning margins turn frantic firefighting into predictable preventive control.</div>
+          </div>
+        </article>
+
+        <!-- Module 11 -->
+        <article class="concept-module" id="module-11">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 11 // Lifecycle &amp; Expansion</span>
+              <h2>Project Lifecycle, Construction, Repowering &amp; Retrofits</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>A utility wind power plant is designed to operate for roughly <strong>20 to 25 years</strong>, evolving as equipment ages and better technology arrives. Operators do not just keep existing towers running; they plan how capital investments keep the station productive for decades:</p>
+              <ul>
+                <li><strong>Greenfield Expansion &amp; Substation Tiers:</strong> Adding turbines on new pads raises nameplate capacity only when collector feeders and the main substation have enough export headroom at the Point of Interconnection.</li>
+                <li><strong>Heavy Haul Corridors:</strong> Trucks carrying 50 to 80+ meter blades and massive all-terrain cranes must pass safely beside operating towers. Neighboring turbines along the <em>haul corridor</em> park temporarily until heavy lifts clear.</li>
+                <li><strong>Mid-Life Retrofits:</strong> Upgrading existing turbines with forward-looking Spinner LiDAR, heated ultrasonic anemometers, or winter blade heaters improves data quality and output without replacing the entire tower.</li>
+                <li><strong>Repowering:</strong> Near year 15 to 20, plants often replace aging nacelles, rotors, and drivetrains on already-permitted pads, crediting salvage value toward the new equipment while reusing existing roads and grid tie-ins.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="25-year wind power plant lifecycle from greenfield build through mid-life retrofit to repowering">
+                <rect width="460" height="190" fill="#0e1114"/>
+                <line x1="36" y1="98" x2="424" y2="98" stroke="#414b56" stroke-width="3"/>
+                <circle cx="64" cy="98" r="10" fill="#183044" stroke="#58a4d6" stroke-width="2"/>
+                <circle cx="220" cy="98" r="10" fill="#2d2312" stroke="#e09a2b" stroke-width="2"/>
+                <circle cx="380" cy="98" r="10" fill="#162d20" stroke="#4ead73" stroke-width="2"/>
+                <text x="64" y="64" text-anchor="middle" fill="#7cb9e2" font-family="Consolas, monospace" font-size="10" font-weight="700">YEAR 0</text>
+                <text x="64" y="79" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10">Greenfield Build</text>
+                <text x="64" y="128" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Pads, feeders,</text>
+                <text x="64" y="141" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">substation &amp; aux</text>
+                <text x="220" y="64" text-anchor="middle" fill="#f0ae43" font-family="Consolas, monospace" font-size="10" font-weight="700">YEAR 8-12</text>
+                <text x="220" y="79" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10">Retrofits &amp; Refurb</text>
+                <text x="220" y="128" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">LiDAR, heaters,</text>
+                <text x="220" y="141" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">gearbox overhaul</text>
+                <text x="380" y="64" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10" font-weight="700">YEAR 15-25</text>
+                <text x="380" y="79" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10">Repowering</text>
+                <text x="380" y="128" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">Newer MW class,</text>
+                <text x="380" y="141" text-anchor="middle" fill="#94a1ae" font-family="Segoe UI, sans-serif" font-size="9">salvage credit</text>
+                <text x="230" y="172" text-anchor="middle" fill="#707e8c" font-family="Consolas, monospace" font-size="9.5">REUSING EXISTING PADS, ROADS &amp; GRID INTERCONNECTION</text>
+              </svg>
+              <div class="concept-diagram-cap">Smart plants extend decades of output by pairing targeted mid-life retrofits with pad-reusing repowering projects.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Renovating on a Strong Foundation:</strong> Repowering is like replacing an older house's roof, wiring, and furnace on top of an already-built lot and driveway instead of clearing raw forest and paying for new roads and utility hookups from scratch.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Strong growth pairs extra megawatts with matching substation export headroom, reliable backup power, and calm-wind logistics windows.</div>
+          </div>
+        </article>
+
+        <!-- Module 12 -->
+        <article class="concept-module" id="module-12">
+          <div class="concept-module-head">
+            <div>
+              <span class="concept-num">Module 12 // Security &amp; Fail-Safe Design</span>
+              <h2>Physical Security, Emergency Response &amp; Fail-Safe Shutdowns</h2>
+            </div>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-copy">
+              <p>Because wind power plants span miles of open rural land or offshore water, most substations and towers sit unmanned around the clock. Protecting people and high-value copper/electrical gear relies on layered physical security and specialized emergency planning:</p>
+              <ul>
+                <li><strong>Perimeter Security (PIDS &amp; PACS):</strong> Fence vibration detectors (PIDS) and gate/door badge contacts (PACS) warn control rooms immediately of trespass, theft, or forced entry so law enforcement can respond safely while staff shelter in place.</li>
+                <li><strong>Specialized Rescue (SAR &amp; USCG):</strong> Ordinary ambulances cannot climb a 100-meter steel tower or cross open ocean. High-angle Search and Rescue (SAR) teams and the U.S. Coast Guard (USCG) handle remote rope and marine extractions.</li>
+                <li><strong>Fail-Safe Emergency Shutdown (ESD):</strong> When an entire station must shut down urgently, high-voltage generation and export breakers open in strict sequence while <strong>backup 480 V auxiliary power stays alive</strong> so alarms, lighting, radios, and breaker controls never go dark.</li>
+              </ul>
+            </div>
+            <div class="concept-diagram">
+              <svg viewBox="0 0 460 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fail-safe emergency shutdown separating de-energized high-voltage equipment from preserved 480 V auxiliary control power">
+                <rect width="460" height="200" fill="#0e1114"/>
+                <rect x="20" y="34" width="200" height="132" fill="#301619" stroke="#e55960" stroke-width="1.5"/>
+                <text x="120" y="58" text-anchor="middle" fill="#ff8c91" font-family="Consolas, monospace" font-size="10.5" font-weight="700">ISOLATED &amp; SAFE</text>
+                <text x="120" y="84" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">BESS Set to IDLE</text>
+                <text x="120" y="106" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">Turbines Parked (0 RPM)</text>
+                <text x="120" y="128" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">MV &amp; POI Breakers Open</text>
+                <text x="120" y="150" text-anchor="middle" fill="#ffb3b7" font-family="Consolas, monospace" font-size="9">30-MIN HOLD ACTIVE</text>
+
+                <rect x="240" y="34" width="200" height="132" fill="#162d20" stroke="#4ead73" stroke-width="1.5"/>
+                <text x="340" y="58" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="10.5" font-weight="700">PRESERVED ALIVE</text>
+                <text x="340" y="84" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">GEN-001 Backup Diesel</text>
+                <text x="340" y="106" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">UPS-001 Station Battery</text>
+                <text x="340" y="128" text-anchor="middle" fill="#edf2f7" font-family="Segoe UI, sans-serif" font-size="10.5">ATS-001 Transfer Switch</text>
+                <text x="340" y="150" text-anchor="middle" fill="#8adba8" font-family="Consolas, monospace" font-size="9">ALARMS &amp; CONTROLS ON</text>
+                <text x="230" y="185" text-anchor="middle" fill="#94a1ae" font-family="Consolas, monospace" font-size="9.5">SAFETY FIRST: STOP ENERGY FLOW WITHOUT BLINDING OPERATORS</text>
+              </svg>
+              <div class="concept-diagram-cap">Fail-safe shutdowns remove hazardous export energy while keeping control-room visibility and breaker power alive.</div>
+            </div>
+          </div>
+          <div class="concept-facts">
+            <div class="concept-analogy"><span class="concept-box-label">Real-World Analogy &amp; Numbers</span><strong>Building Exit Signs During a Blackout:</strong> When a school cuts main electrical power during an emergency, battery-backed exit signs, fire alarms, and emergency lights stay on deliberately so people can see safely and manage the crisis.</div>
+            <div class="concept-takeaway"><span class="concept-box-label">Key Takeaway</span>Effective emergency design pairs exact-location 911/USCG dispatch with staged shutdowns that remove danger without leaving operators blind.</div>
+          </div>
+        </article>
+
       </div>
     </section>
 
@@ -598,7 +744,7 @@
             <span class="section-index">Ready to Apply What You Learned?</span>
             <h2 style="color:var(--light-text);">Step Inside the Control Room Handbook or Look Up Any Term.</h2>
             <p style="color:var(--light-text-sec);">
-              Jump straight into the 15-chapter interactive <strong>WindPark Guide</strong> to practice LOTO interlocks, alarm triage, and power balancing, or search 115+ utility terms in the <strong>Glossary</strong>.
+              Jump straight into the 15-chapter interactive <strong>WindPark Guide</strong> to practice LOTO interlocks, alarm triage, and power balancing, or search 140+ utility terms in the <strong>Glossary</strong>.
             </p>
           </div>
           <div class="cta-actions">

@@ -294,6 +294,35 @@
       });
     }
     applyGlossaryFilter();
+
+    // Highlight and scroll to #term-<slug> deep links arriving from the WindPark Guide
+    function highlightGlossaryHash() {
+      const hash = window.location.hash ? window.location.hash.slice(1) : "";
+      if (!hash || hash.indexOf("term-") !== 0) {
+        return;
+      }
+      const target = document.getElementById(hash);
+      if (!target || !target.hasAttribute("data-glossary-term")) {
+        return;
+      }
+      if (target.hidden) {
+        if (glossarySearch) { glossarySearch.value = ""; }
+        activeCat = "ALL";
+        activeLetter = "ALL";
+        glossaryChips.forEach(function (c) {
+          c.setAttribute("aria-pressed", c.getAttribute("data-glossary-chip") === "ALL" ? "true" : "false");
+        });
+        glossaryAzBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-glossary-az") === "ALL" ? "true" : "false");
+        });
+        applyGlossaryFilter();
+      }
+      terms.forEach(function (c) { c.classList.remove("is-highlighted"); });
+      target.classList.add("is-highlighted");
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    highlightGlossaryHash();
+    window.addEventListener("hashchange", highlightGlossaryHash);
   }
 
   // 7. Full-Resolution Screenshot Lightbox
