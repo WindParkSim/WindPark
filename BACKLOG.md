@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `119` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `121` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -26,7 +26,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (20)
+## 📋 Planned (18)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -39,9 +39,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-151`](docs/backlog/BL-151.md) | 🔵 Medium | High | **Independent Per-Command SCADA Actuation Counters & Sub-Tick Timing Architecture** | — |
 | [`BL-150`](docs/backlog/BL-150.md) | ⚪ Low | Medium | **Full-Simulator Player-Facing Copy Audit: Scrub Internal Tick, Engine & Coaching Jargon** | — |
 | [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Medium | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** | Deps: `BL-151` |
-| [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** | Deps: `BL-135` ✅ |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
-| [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** | Deps: `BL-135` ✅ |
 | [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** | Deps: `BL-135` ✅ |
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
@@ -84,20 +82,20 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-152`](docs/backlog/BL-152.md) | 🔵 Medium | High | **Refactor Save Slot & Map Selection Menu (Unified Flow, 2.5D/State Iconography, Full-Buildout Field Preview & Save Management)** |
 | [`BL-149`](docs/backlog/BL-149.md) | 🟠 High | Medium | **UI Collection Sync, Hidden-Tab Gating & Streaming Compact Save Serialization Optimization** |
 | [`BL-148`](docs/backlog/BL-148.md) | 🔵 Medium | Low | **Surgical Simulation & UI Hot-Path Optimizations (Turbine Sync Fast-Path, Mimic Health Map & Wake-Map Frozen Brushes)** |
-| [`BL-145`](docs/backlog/BL-145.md) | 🔵 Medium | Medium | **Enforce Unified Turbine Control Lockouts During Spin-Down, Incomplete Spin-Up & LOTO (Keep Parked Derate Settable)** |
 | [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** |
-| [`BL-141`](docs/backlog/BL-141.md) | 🔵 Medium | Medium | **Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration** |
 | [`BL-139`](docs/backlog/BL-139.md) | 🟠 High | Medium | **Fix Plant Emergency Shutdown Steps 1-5 Premature Power Loss & UPS/ATS Handover Sequencing** |
 | [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2D Orthographic Engineering Turbine Mimic, Switching One-Line, Status Readout Rail & 9-Tab Console (Mock-Ups First)** |
+| [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** |
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** |
 | [`BL-134`](docs/backlog/BL-134.md) | 🔵 Medium | Medium | **Realistic Turbine Yaw Slew, Active Untwist Rotation & Pre-Start Wind-Envelope Alignment** |
 | [`BL-133`](docs/backlog/BL-133.md) | 🔵 Medium | High | **Buildable Auxiliary Power Assets (UPS-001, ATS-001, GEN-001): Greenfield Construction, Sensor-Verified Breaker Control Power, 3-Mode Unit Controls & Switchyard Lamps** |
 | [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** |
 | [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** |
+| [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** |
 | [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** |
 
-> **Archived History:** `119` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `121` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

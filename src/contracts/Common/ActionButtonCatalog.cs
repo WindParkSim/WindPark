@@ -245,6 +245,16 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 $"{scope}:HVAC_CHILLER"),
 
+            CommandType.SET_COOLING_LOOP_MODE => new(
+                $"ACTION_BTN:TURBINE:COOLING_LOOP:{SanitizeToken(GetParam("loop"), "GENERATOR")}_{SanitizeToken(GetParam("mode"), "AUTO")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:COOLING_LOOP:{SanitizeToken(GetParam("loop"), "GENERATOR")}"),
+
+            CommandType.SWITCH_COOLING_STANDBY_PUMP => new(
+                $"ACTION_BTN:TURBINE:COOLING_PUMP:{SanitizeToken(GetParam("loop"), "GEARBOX_OIL")}_{SanitizeToken(GetParam("pump"), "PRIMARY")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:COOLING_PUMP:{SanitizeToken(GetParam("loop"), "GEARBOX_OIL")}"),
+
             CommandType.SET_TURBINE_HIGH_WIND_MODE => new(
                 $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:HIGH_WIND" : "ACTION_BTN:TURBINE:HIGH_WIND")}:{SanitizeToken(GetParam("mode", "highWindOperationMode"), "STANDARD_CUTOUT")}",
                 ActionButtonKind.STATEFUL,
@@ -446,6 +456,11 @@ public static class ActionButtonCatalog
                 "ACTION_BTN:EXPANSION:REPOWER_TURBINE",
                 ActionButtonKind.ONE_SHOT,
                 $"{scope}:REPOWER"),
+
+            CommandType.ORDER_TURBINE_BEARING_REPLACEMENT => new(
+                $"ACTION_BTN:EXPANSION:BEARING_{SanitizeToken(GetParam("bearingKind"), "MAIN")}",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:BEARING_REPLACEMENT"),
 
             CommandType.ORDER_SUBSTATION_UPGRADE => new(
                 "ACTION_BTN:EXPANSION:UPGRADE_SUBSTATION",

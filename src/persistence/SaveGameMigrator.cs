@@ -333,7 +333,19 @@ public static class SaveGameMigrator
                     YawMotorWearPct: Math.Clamp(kv.Value.YawMotorWearPct, 0.0, 100.0),
                     YawBrakeDragMultiplier: kv.Value.YawBrakeDragMultiplier <= 0.0
                         ? 1.0
-                        : Math.Clamp(kv.Value.YawBrakeDragMultiplier, 1.0, 5.0));
+                        : Math.Clamp(kv.Value.YawBrakeDragMultiplier, 1.0, 5.0),
+                    GearboxPumpWearPct: Math.Clamp(kv.Value.GearboxPumpWearPct, 0.0, 100.0),
+                    CoolingFanWearPct: Math.Clamp(kv.Value.CoolingFanWearPct, 0.0, 100.0),
+                    ConverterPumpWearPct: Math.Clamp(kv.Value.ConverterPumpWearPct, 0.0, 100.0),
+                    ConverterCoolantSeepageRate: Math.Clamp(kv.Value.ConverterCoolantSeepageRate, 0.0, 1.0),
+                    CoolerTopFoulingPct: Math.Clamp(kv.Value.CoolerTopFoulingPct, 0.0, 100.0),
+                    MainBearingWearPct: Math.Clamp(kv.Value.MainBearingWearPct, 0.0, 100.0),
+                    GearboxBearingWearPct: Math.Clamp(kv.Value.GearboxBearingWearPct, 0.0, 100.0),
+                    GeneratorBearingWearPct: Math.Clamp(kv.Value.GeneratorBearingWearPct, 0.0, 100.0),
+                    PitchBearingWearPct: Math.Clamp(kv.Value.PitchBearingWearPct, 0.0, 100.0),
+                    YawBearingWearPct: Math.Clamp(kv.Value.YawBearingWearPct, 0.0, 100.0),
+                    BearingTripOverrideCount: Math.Max(0, kv.Value.BearingTripOverrideCount),
+                    TrippedBearingAssembly: kv.Value.TrippedBearingAssembly);
             }
         }
 

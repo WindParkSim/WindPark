@@ -166,6 +166,41 @@
               "OIL_DEBRIS_CMS"
             ]
           }
+        },
+        "coolingArchitecture": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Model-authentic multi-loop cooling architecture and verified external CoolerTop roof-radiator metadata (BL-137).",
+          "required": [
+            "hasFactoryCoolerTop",
+            "coolerTopKind",
+            "supportsExtendedCoolerTopUpgrade",
+            "gearboxCoolingKind",
+            "generatorCoolingKind",
+            "converterCoolingKind",
+            "hasDualRedundantPumps"
+          ],
+          "properties": {
+            "hasFactoryCoolerTop": { "type": "boolean" },
+            "coolerTopKind": {
+              "type": "string",
+              "enum": ["NONE", "VESTAS_PASSIVE_FREE_FLOW", "EXTERNAL_CLOSED_LOOP_LIQUID"]
+            },
+            "supportsExtendedCoolerTopUpgrade": { "type": "boolean" },
+            "gearboxCoolingKind": {
+              "type": "string",
+              "enum": ["NONE", "OIL_TO_AIR_FAN", "COOLERTOP_OIL_LOOP"]
+            },
+            "generatorCoolingKind": {
+              "type": "string",
+              "enum": ["FORCED_AIR_BLOWER", "CLOSED_LOOP_AIR_TO_AIR_PLATE", "CLOSED_LOOP_GLYCOL_COOLERTOP"]
+            },
+            "converterCoolingKind": {
+              "type": "string",
+              "enum": ["AIR_COOLED_STACK", "LIQUID_GLYCOL_LOOP"]
+            },
+            "hasDualRedundantPumps": { "type": "boolean" }
+          }
         }
       }
     }

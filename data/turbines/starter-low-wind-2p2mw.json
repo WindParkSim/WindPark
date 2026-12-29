@@ -85,6 +85,15 @@
       "HIGH_TEMP_COOLING",
       "RADAR_AVIATION_STROBE",
       "YAW_BACKUP_BATTERY"
-    ]
+    ],
+    "coolingArchitecture": {
+      "hasFactoryCoolerTop": true,
+      "coolerTopKind": "VESTAS_PASSIVE_FREE_FLOW",
+      "supportsExtendedCoolerTopUpgrade": true,
+      "gearboxCoolingKind": "COOLERTOP_OIL_LOOP",
+      "generatorCoolingKind": "CLOSED_LOOP_GLYCOL_COOLERTOP",
+      "converterCoolingKind": "LIQUID_GLYCOL_LOOP",
+      "hasDualRedundantPumps": true
+    }
   }
 }

@@ -76,9 +76,10 @@ public partial class TurbineDetailWindow : Window
             ScadaWindowMenuBar.CreateActionItem("Dynamics", () => SelectTab(2), "ScadaIconChart", "Ctrl+3", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("Position", () => SelectTab(3), "ScadaIconWake", "Ctrl+4", ScadaMenuSelectionKind.RadioDot),
             ScadaWindowMenuBar.CreateActionItem("ECS", () => SelectTab(4), "ScadaIconSettings", "Ctrl+5", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(5), "ScadaIconController", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(6), "ScadaIconWorkOrder", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
-            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(7), "ScadaIconAlertsMgmt", "Ctrl+8", ScadaMenuSelectionKind.RadioDot)
+            ScadaWindowMenuBar.CreateActionItem("Drivetrain & Bearings", () => SelectTab(5), "ScadaIconTurbine", "Ctrl+6", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Controllers", () => SelectTab(6), "ScadaIconController", "Ctrl+7", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Maintenance", () => SelectTab(7), "ScadaIconWorkOrder", "Ctrl+8", ScadaMenuSelectionKind.RadioDot),
+            ScadaWindowMenuBar.CreateActionItem("Alarms", () => SelectTab(8), "ScadaIconAlertsMgmt", "Ctrl+9", ScadaMenuSelectionKind.RadioDot)
         ];
         foreach (var item in _viewTabItems)
         {
@@ -445,6 +446,15 @@ public partial class TurbineDetailWindow : Window
         hvacMenu.Items.Add(CreateBoundSettingItem("HVAC Chiller: Eco-Off", "SetHvacCoolingModeCommand", "ECO_OFF", "IsHvacCoolingEcoSelected", "CanControlActiveChiller", ScadaMenuSelectionKind.RadioDot));
         settings.Items.Add(hvacMenu);
 
+        var coolLoopsMenu = CreateSubmenu("Multi-Loop Cooling", "ScadaIconSettings");
+        coolLoopsMenu.Items.Add(CreateBoundSettingItem("Gearbox Oil: Auto", "SetCoolingLoopModeCommand", "GEARBOX_OIL|AUTO", "IsGbxCoolingAutoSelected", "CanControlGearboxCoolingLoop", ScadaMenuSelectionKind.RadioDot));
+        coolLoopsMenu.Items.Add(CreateBoundSettingItem("Gearbox Oil: Manual Boost", "SetCoolingLoopModeCommand", "GEARBOX_OIL|MANUAL_BOOST", "IsGbxCoolingBoostSelected", "CanControlGearboxCoolingLoop", ScadaMenuSelectionKind.RadioDot));
+        coolLoopsMenu.Items.Add(CreateBoundSettingItem("Generator Loop: Auto", "SetCoolingLoopModeCommand", "GENERATOR|AUTO", "IsGenCoolingAutoSelected", "CanControlCoolingLoops", ScadaMenuSelectionKind.RadioDot));
+        coolLoopsMenu.Items.Add(CreateBoundSettingItem("Generator Loop: Manual Boost", "SetCoolingLoopModeCommand", "GENERATOR|MANUAL_BOOST", "IsGenCoolingBoostSelected", "CanControlCoolingLoops", ScadaMenuSelectionKind.RadioDot));
+        coolLoopsMenu.Items.Add(CreateBoundSettingItem("Converter Glycol: Auto", "SetCoolingLoopModeCommand", "CONVERTER_GLYCOL|AUTO", "IsConvCoolingAutoSelected", "CanControlCoolingLoops", ScadaMenuSelectionKind.RadioDot));
+        coolLoopsMenu.Items.Add(CreateBoundSettingItem("Converter Glycol: Manual Boost", "SetCoolingLoopModeCommand", "CONVERTER_GLYCOL|MANUAL_BOOST", "IsConvCoolingBoostSelected", "CanControlCoolingLoops", ScadaMenuSelectionKind.RadioDot));
+        settings.Items.Add(coolLoopsMenu);
+
         var reactiveMenu = CreateSubmenu("Reactive Power & STATCOM", "ScadaIconSwitchyard");
         reactiveMenu.Items.Add(CreateBoundSettingItem("Unity PF", "SetReactiveModeCommand", "UNITY_PF", "IsReactiveUnitySelected", "CanSetReactiveUnity", ScadaMenuSelectionKind.RadioDot));
         reactiveMenu.Items.Add(CreateBoundSettingItem("Auto Voltage Q", "SetReactiveModeCommand", "AUTO_VOLTAGE_Q", "IsReactiveAutoQSelected", "CanSetReactiveOnline", ScadaMenuSelectionKind.RadioDot));
@@ -634,7 +644,7 @@ public partial class TurbineDetailWindow : Window
             CopyUnitTelemetrySummary();
             e.Handled = true;
         }
-        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D8)
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key >= Key.D1 && e.Key <= Key.D9)
         {
             SelectTab(e.Key - Key.D1);
             e.Handled = true;

@@ -210,6 +210,98 @@ public sealed partial class WorkFleetEmergencyEngine
         }
     }
 
+    private void HandleOrderTurbineBearingReplacement(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        SimulationWorldState world,
+        WeatherSiteState weather,
+        IReadOnlyList<TurbineUnitState> turbines,
+        List<CraneBookingRecord> cranes,
+        List<WorkOrderRecord> orders,
+        List<EventEnvelope> emitted,
+        ref ConstructionProjectRecord? activeConstruction)
+    {
+        if (activeConstruction is not null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-brg-busy-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: cmd.TargetEntityId ?? "SITE",
+                EventType: "CONSTRUCTION_PROJECT_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-201",
+                Summary: "Major bearing crane project rejected: another turbine crane/construction project is already active."));
+            return;
+        }
+
+        string targetId = (cmd.TargetEntityId ?? string.Empty).Trim().ToUpperInvariant();
+        var unit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, targetId, StringComparison.OrdinalIgnoreCase));
+        if (unit is null)
+        {
+            return;
+        }
+
+        cmd.Payload.TryGetValue("bearingKind", out string? rawKind);
+        var kind = (rawKind ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            "REPLACE_PITCH_BEARING" or "TURB-BRG-PITCH" or "PITCH" => ConstructionProjectKind.REPLACE_PITCH_BEARING,
+            "REPLACE_YAW_BEARING" or "TURB-BRG-YAW" or "YAW" => ConstructionProjectKind.REPLACE_YAW_BEARING,
+            _ => ConstructionProjectKind.REPLACE_MAIN_BEARING
+        };
+        double capex = kind switch
+        {
+            ConstructionProjectKind.REPLACE_PITCH_BEARING => 185_000.0,
+            ConstructionProjectKind.REPLACE_YAW_BEARING => 295_000.0,
+            _ => 225_000.0
+        };
+        bool isOffshore = weather.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        string projId = $"CONSTR-BRG-{unit.TurbineId}-T{input.Tick}";
+        activeConstruction = new ConstructionProjectRecord(
+            ProjectId: projId,
+            PadIndex: 1,
+            TurbineId: unit.TurbineId,
+            ModelId: unit.ModelId,
+            FeederId: unit.FeederId,
+            Position: unit.Position,
+            Stage: ConstructionStage.TOWER_ERECTION,
+            StageTicksRemaining: 4,
+            RequiredAdjacentLotoUnitIds: [unit.TurbineId],
+            RequiredCorridorShutdownUnitIds: [],
+            RequiresFullFarmOutage: false,
+            CapexUsd: capex,
+            GateBlockedReason: unit.LotoLocked ? null : "Target unit park + LOTO required before lift.",
+            ProjectKind: kind);
+        cranes.Add(new CraneBookingRecord(
+            BookingId: $"CRN-BRG-{input.Tick}",
+            WorkOrderId: projId,
+            TargetEntityId: unit.TurbineId,
+            AssetLabel: isOffshore ? "Jack-Up Vessel" : "Heavy Lift Crane",
+            Status: CraneBookingStatus.MOBILIZING,
+            MobilizationTicksRemaining: isOffshore ? 4 : 2,
+            DailyStandbyRateUsd: isOffshore ? 95_000.0 : 28_000.0,
+            AccruedStandbyFeesUsd: 0.0,
+            IsOffshoreJackUp: isOffshore));
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"exp-brg-start-{unit.TurbineId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: unit.TurbineId,
+            EventType: "BEARING_REPLACEMENT_PROJECT_STARTED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "EXP-100",
+            Summary: $"{unit.TurbineId}: {kind} scheduled (${capex:N0}). {(isOffshore ? "Jack-up vessel" : "Heavy lift crane")} mobilizing; maintain park + LOTO clearance.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["projectId"] = projId,
+                ["bearingKind"] = kind.ToString(),
+                ["costUsd"] = capex.ToString(CultureInfo.InvariantCulture)
+            }));
+    }
+
     private void HandleOrderNewTurbine(
         CommandEnvelope cmd,
         EngineTickInput input,
@@ -1558,15 +1650,30 @@ public sealed partial class WorkFleetEmergencyEngine
 
             case ConstructionStage.TOWER_ERECTION:
             {
-                var missingLoto = project.RequiredAdjacentLotoUnitIds
-                    .Where(id => turbineLookup.TryGetValue(id, out var t) && !IsTurbineReadyForLotoCrew(t))
-                    .ToList();
-                if (missingLoto.Count > 0)
+                bool isBearingLift = project.ProjectKind is ConstructionProjectKind.REPLACE_MAIN_BEARING
+                    or ConstructionProjectKind.REPLACE_PITCH_BEARING
+                    or ConstructionProjectKind.REPLACE_YAW_BEARING;
+                if (isBearingLift)
                 {
-                    project = project with { GateBlockedReason = "Adjacent work-zone LOTO clearance is not verified during lift." };
-                    return;
+                    string brgTid = project.TurbineId;
+                    var brgUnit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, brgTid, StringComparison.OrdinalIgnoreCase));
+                    if (brgUnit is null || !brgUnit.LotoLocked)
+                    {
+                        project = project with { GateBlockedReason = "Target unit park + LOTO required before lift." };
+                        return;
+                    }
                 }
-
+                else
+                {
+                    var missingLoto = project.RequiredAdjacentLotoUnitIds
+                        .Where(id => turbineLookup.TryGetValue(id, out var t) && !IsTurbineReadyForLotoCrew(t))
+                        .ToList();
+                    if (missingLoto.Count > 0)
+                    {
+                        project = project with { GateBlockedReason = "Adjacent work-zone LOTO clearance is not verified during lift." };
+                        return;
+                    }
+                }
                 string projId = project.ProjectId;
                 int craneIdx = cranes.FindIndex(c => string.Equals(c.WorkOrderId, projId, StringComparison.OrdinalIgnoreCase));
                 if (craneIdx >= 0 && cranes[craneIdx].Status == CraneBookingStatus.MOBILIZING)
@@ -1645,6 +1752,31 @@ public sealed partial class WorkFleetEmergencyEngine
                     {
                         cranes[ci] = cranes[ci] with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
                     }
+                }
+
+                bool isBearingProj = project.ProjectKind is ConstructionProjectKind.REPLACE_MAIN_BEARING
+                    or ConstructionProjectKind.REPLACE_PITCH_BEARING
+                    or ConstructionProjectKind.REPLACE_YAW_BEARING;
+                if (isBearingProj)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"exp-brg-{project.TurbineId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: project.TurbineId,
+                        EventType: "TURBINE_BEARING_REPLACED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "EXP-105",
+                        Summary: $"{project.TurbineId}: Major bearing replacement complete ({project.ProjectKind}). Unit parked and in LOTO; remove LOTO and spin up to return to service.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Capital Crane & Bearing Replacement Team",
+                            ["turbineId"] = project.TurbineId,
+                            ["bearingKind"] = project.ProjectKind.ToString()
+                        }));
+                    project = null;
+                    return;
                 }
 
                 bool isRepower = project.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING;

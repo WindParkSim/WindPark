@@ -19,6 +19,65 @@ public enum ReactivePowerCapability
     STOPPED_ROTOR_STATCOM
 }
 
+public enum CoolerTopKind
+{
+    NONE,
+    VESTAS_PASSIVE_FREE_FLOW,
+    EXTERNAL_CLOSED_LOOP_LIQUID
+}
+
+public enum GearboxCoolingKind
+{
+    NONE,
+    OIL_TO_AIR_FAN,
+    COOLERTOP_OIL_LOOP
+}
+
+public enum GeneratorCoolingKind
+{
+    FORCED_AIR_BLOWER,
+    CLOSED_LOOP_AIR_TO_AIR_PLATE,
+    CLOSED_LOOP_GLYCOL_COOLERTOP
+}
+
+public enum ConverterCoolingKind
+{
+    AIR_COOLED_STACK,
+    LIQUID_GLYCOL_LOOP
+}
+
+/// <summary>
+/// Model-authentic multi-loop cooling architecture and verified external CoolerTop metadata (BL-137).
+/// </summary>
+public sealed record TurbineCoolingArchitecture(
+    bool HasFactoryCoolerTop = false,
+    CoolerTopKind CoolerTopKind = CoolerTopKind.NONE,
+    bool SupportsExtendedCoolerTopUpgrade = false,
+    GearboxCoolingKind GearboxCoolingKind = GearboxCoolingKind.OIL_TO_AIR_FAN,
+    GeneratorCoolingKind GeneratorCoolingKind = GeneratorCoolingKind.FORCED_AIR_BLOWER,
+    ConverterCoolingKind ConverterCoolingKind = ConverterCoolingKind.LIQUID_GLYCOL_LOOP,
+    bool HasDualRedundantPumps = true)
+{
+    public static TurbineCoolingArchitecture DefaultFor(DrivetrainArchetype archetype) =>
+        archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+            ? new(
+                HasFactoryCoolerTop: false,
+                CoolerTopKind: CoolerTopKind.NONE,
+                SupportsExtendedCoolerTopUpgrade: false,
+                GearboxCoolingKind: GearboxCoolingKind.NONE,
+                GeneratorCoolingKind: GeneratorCoolingKind.CLOSED_LOOP_AIR_TO_AIR_PLATE,
+                ConverterCoolingKind: ConverterCoolingKind.LIQUID_GLYCOL_LOOP,
+                HasDualRedundantPumps: true)
+            : new(
+                HasFactoryCoolerTop: false,
+                CoolerTopKind: CoolerTopKind.NONE,
+                SupportsExtendedCoolerTopUpgrade: false,
+                GearboxCoolingKind: GearboxCoolingKind.OIL_TO_AIR_FAN,
+                GeneratorCoolingKind: GeneratorCoolingKind.FORCED_AIR_BLOWER,
+                ConverterCoolingKind: ConverterCoolingKind.LIQUID_GLYCOL_LOOP,
+                HasDualRedundantPumps: true);
+}
+
 /// <summary>
 /// Declarative OEM hardware capabilities, operating envelopes, sensor presence gates,
 /// and eligible retrofit packages per turbine model (BL-069).
@@ -41,8 +100,11 @@ public sealed record TurbineModelCapabilities(
     double AmbientTempMaxC = 40.0,
     IReadOnlyList<string>? EligibleRetrofits = null,
     bool HasSpinnerLidarPack = false,
-    bool HasHeatedSonicAnemometer = false)
+    bool HasHeatedSonicAnemometer = false,
+    TurbineCoolingArchitecture? CoolingArchitecture = null)
 {
+    public TurbineCoolingArchitecture EffectiveCoolingArchitecture(DrivetrainArchetype archetype) =>
+        CoolingArchitecture ?? TurbineCoolingArchitecture.DefaultFor(archetype);
     public static TurbineModelCapabilities DefaultFor(DrivetrainArchetype archetype) =>
         archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
             ? new(
@@ -244,8 +306,8 @@ public static class TurbineRetrofitCatalog
             "Cuts blade leading-edge rain, hail, and airborne particulate erosion wear rate by -55%, preserving measured rotor power-curve output."),
         new("ULTRASONIC_BAT", "Nacelle Ultrasonic Bat Deterrent Array", "Ultrasonic Bat", 18_000.0, 90,
             "Emits an ultrasonic deterrent field across the rotor sweep, allowing uninterrupted MW generation during warm-evening low-wind bat activity windows."),
-        new("HIGH_TEMP_COOLING", "High-Temp Nacelle Cooling Loop Upgrade", "High-Temp Cooling", 34_000.0, 150,
-            "Raises ambient high-temperature derate threshold by +5 C and reduces steady-state generator stator and converter telemetry temperatures by -4 C."),
+        new("HIGH_TEMP_COOLING", "High-Temp Extended CoolerTop / Cooling Upgrade", "High-Temp Cooling", 34_000.0, 150,
+            "Installs an Extended CoolerTop roof radiator on the 7 verified CoolerTop models (or upgraded internal high-temp heat exchangers on non-CoolerTop models), raising ambient derate threshold by +5 C, heat rejection by +35%, and cutting steady-state stator/converter temperatures by -4 C."),
         new("RADAR_AVIATION_STROBE", "Radar-Activated Aviation Strobe (InteliLight)", "Radar Strobe", 16_000.0, 75,
             "Replaces continuous night FAA strobes with aircraft-triggered radar lighting; keeps nacelle beacons dark when airspace is clear and cuts lamp wear by -60%."),
         new("YAW_BACKUP_BATTERY", "Extended Yaw Storm Backup Battery Pack", "Yaw Storm Batt", 32_000.0, 120,

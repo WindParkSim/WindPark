@@ -757,9 +757,14 @@ public sealed partial class FarmExpansionViewModel
                 _ => 4
             };
             double pct = Math.Clamp(((stageNum - 1) * 25.0) + 12.0, 8.0, 95.0);
-            string title = cp.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING
-                ? $"Repower {cp.TurbineId} ({cp.PreviousModelId ?? "legacy"} -> {cp.ModelId})"
-                : $"Build {cp.TurbineId} ({cp.ModelId}, Pad #{cp.PadIndex})";
+            string title = cp.ProjectKind switch
+            {
+                ConstructionProjectKind.REPOWER_EXISTING => $"Repower {cp.TurbineId} ({cp.PreviousModelId ?? "legacy"} -> {cp.ModelId})",
+                ConstructionProjectKind.REPLACE_MAIN_BEARING => $"Replace Main Shaft Bearing ({cp.TurbineId})",
+                ConstructionProjectKind.REPLACE_PITCH_BEARING => $"Replace Pitch Bearing ({cp.TurbineId})",
+                ConstructionProjectKind.REPLACE_YAW_BEARING => $"Replace Yaw Bearing ({cp.TurbineId})",
+                _ => $"Build {cp.TurbineId} ({cp.ModelId}, Pad #{cp.PadIndex})"
+            };
             ActiveProjectRows.Add(new(
                 cp.ProjectId, title, cp.TurbineId,
                 $"Stage {stageNum}/4: {cp.Stage}", pct, $"${cp.CapexUsd:N0}",

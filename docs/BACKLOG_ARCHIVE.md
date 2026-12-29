@@ -6,6 +6,55 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-141]` Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-24
+- **Details:** Upgrade WindPark's `--stress-test` mode (`BL-057` / `BL-123`) into a multi-phase **ultra-hard stress harness** and make `tools/Profile-WindPark.ps1 -Mode Stress` (`BL-118`) drive it automatically:
+  - **Fleet-Wide Simultaneous Actions:** Change blade feathering profile and fleet policies across all 48 turbines at once (plus coordinated derate / policy waves).
+  - **Heavy User Alert Monitoring:** Seed many active custom `USR-*` alert rules (including thresholds calibrated near live telemetry so alerts actively trigger, escalate, and clear under load).
+  - **Full-Plant Watchlist Pressure:** Add **all** ~2,600+ active sensors to the Watchlist simultaneously so watchlist filtering, sorting, and live value refreshes run at maximum cardinality.
+  - **Continuous UI Display & Console Churn:** While the simulation runs at speed, programmatically open, switch tabs in, and close displays continuously — switching Main Console tabs (Site Overview, Plant & Grid Mimic, Market Forecast, Fleet Matrix, Sensors, Watchlist, Work Orders, Alarms History) and cycling child consoles (`PlantMimicWindow`, `TurbineDetailWindow` stepping across units, `SensorDetailWindow`, `BessGridControlWindow`, `DispatchOrderWindow`, `AlertsManagementWindow`, `CrewResourceStatusWindow`, `FarmExpansionWindow`, `FinancialReportWindow`, `PlantDashboardsWindow`).
+  - **End-of-Run Plant-Wide Emergency Finale:** Initiate a full `PLANT_EMERGENCY_SHUTDOWN` near the end of the run to exercise simultaneous fleet-wide park, switchyard breaker cascades, UPS/diesel auxiliary handover, klaxon/alarm bursts, and post-emergency safety workflows.
+  - **Additional High-Value Stressors (Suggested Enhancements):**
+    - Live cascading filter & search-box churn on the 2,600+ row `Sensors` and `Watchlist` grids while ticking at 100X.
+    - Tier-3 OT controller `COMMS_LOSS` burst + remote PLC reboot recovery cascade to stress `ScadaSensorStatusBuilder` and OEM alarm churn.
+    - Multi-system saturation wave: 16 plant crews saturated with concurrent corrective/preventive/construction/LOTO work orders, BESS PCS mode switching (`AUTO_PLANT_BALANCE` / charge / discharge), and severe weather transitions (ice storm -> high-wind cut-out).
+    - Mid-storm `SaveNow()` snapshot serialization & full-plant `SensorHistoryStore` ring-buffer sampling to expose JSON serialization or Gen2 GC pauses.
+    - Automatic before/after `dotnet-gcdump` window-leak check and phase markers in `tools/Profile-WindPark.ps1 -Mode Stress` + `tools/perf/analyze_perf.py`.
+- **Technical Notes:** - **Files:** `src/adapters/Demo/StressTestScenarioBuilder.cs`, `src/app/App.xaml.cs` (`StartInteractiveStressTest`), `src/adapters/Session/LaunchOptions.cs`, `src/ui/MainWindow.xaml.cs` (tab/window cycling hooks), `src/core/Diagnostics/StressTestProfiler.cs`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `docs/dev/performance-profiling.md`.
+  - **Invariants:** Keep `--stress-test` strictly deterministic (seeded PRNG), read-only (never touch player save slots; use temp/in-memory buffer for serialization stress), speed-locked (`disableAutoSlowdownOnAlert: true`), and muted when `--start-muted` is passed.
+  - **Verification:** C# tests for scenario builder + phase scheduling, Python analyzer tests under `tests/perf/`, and a live `tools/Profile-WindPark.ps1 -Mode Stress` baseline verifying all phases execute cleanly with zero leaked child windows.
+  - **Shipped & Verified:**
+    - **Engine & Session Hooks:** Added `PLC_COMMS_LOSS` debug fault injection (`ConverterElectricalSubsystemModule` in `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`) plus `SetSensorsWatchedBatch`, `SampleAllSensorHistoryNow`, and in-memory `RunInMemorySerializationStressPass` (`src/adapters/Session/ISimulationSessionHost.cs`, `SimulationSessionHost.cs`).
+    - **CLI & Profiler Markers:** Added `--stress-profile`, `--stress-duration`, `--stress-warmup` (`LaunchOptions.cs`), `StressPhaseMarker` + metadata fields (`StressTestProfiler.cs`), and 6-phase execution in `WindPark.Headless` (`src/headless/Program.cs`).
+    - **Scenario & UI Churn Harness:** Added `SeedUltraHardAlertsAndWatchlist` (all active sensors watched + 72 calibrated `USR-*` rules in `StressTestScenarioBuilder.cs`), shared 6-phase deterministic plan (`StressTestPhasePlan.cs`), `MainWindow` `SuppressModalDialogs` + non-modal stress tab/filter/11-console churn helpers (`MainWindow.xaml.cs`), `StressTestUiChurnDriver.cs`, and `App.xaml.cs` wiring.
+    - **Profiler & Analyzer Integration:** Added `-StressProfile` and `-NoMemoryDiff` (auto before/after `dotnet-gcdump` in `-Mode Stress`) in `tools/Profile-WindPark.ps1`; added `phaseMarkers` timeline, `retainedChildWindows` GC heap leak check, and `CHILD_WINDOW_LEAK` / `OPEN_CHILD_WINDOW_LEAK` / `SLOW_SAVE_SERIALIZATION` triage signals in `tools/perf/analyze_perf.py`.
+    - **Docs & Tests:** Updated `docs/dev/CODEBASE_MAP.md`, `docs/dev/performance-profiling.md`, and `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`; added tests in `tests/LaunchOptionsTests.cs`, `tests/Integration/StressTestScaleAndBoundsTests.cs`, `tests/WindPark.UI.Tests/StressTestUiChurnTests.cs`, and `tests/perf/test_analyze_perf.py`.
+    - **Results:** `WindPark.Tests` 456/456, `WindPark.UI.Tests` 261/261, `validate.py`, `backlog.py validate`, `tests/backlog` 7/7, `tests/perf` 4/4 all PASSED. Headless phased run: 120 ticks in 0.62s (193.9 ticks/s, 2,805 sensors, 6 phases, max save ser 170.9 ms, bounded buffers). Live `Profile-WindPark.ps1 -Mode Stress -Speed 100 -DurationSeconds 25`: all 6 phases + `P7_CLEANUP_VERIFY` (`openConsoleWindows=0`), 2,707 watched sensors, 72 `USR-*` rules, 135 UI churn actions, max save ser 208.2 ms, `mem-after.gcdump` Child Window Leak Check **PASS** (0 retained child windows). Notable profiling findings surfaced for follow-up (`BL-148`): `SyncCollectionInPlace` (66 ms/s UI), `Monitor.Enter_Slowpath` (95 ms/s), `ScadaSensorStatusBuilder` allocations (126 MB/s avg alloc rate), and ~171–208 ms save serialization peak.
+
+### ✅ `[BL-145]` Enforce Unified Turbine Control Lockouts During Spin-Down, Incomplete Spin-Up & LOTO (Keep Parked Derate Settable)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-24
+- **Details:** - Audit and lock out all relevant turbine supervisory and subsystem controls whenever a turbine is in **Spin-Down**, **Spin-Up (not yet complete / synced)**, or **LOTO**, enforced consistently in both the WPF UI and engine command validation so no conflicting or physically invalid commands can slip through.
+  - **Explicit Invariant:** **Derate** (`70%` / `100%` / derate cap) MUST remain **settable while the turbine is Parked** so operators can pre-stage output limits before commanding Spin-Up.
+  - Detailed per-control lockout truth table across all supervisory and subsystem controls will be finalized during `/plan`.
+- **Technical Notes:** - **Implemented & Verified:**
+    - Added canonical transition and control-lockout helpers in `src/contracts/Domains/TurbineLockoutContracts.cs` (`TurbineLockoutPolicy`: `IsSpinningDown`, `IsStarting`, `IsInActiveTransition`, `TryGetTransitionBlocker`, `TryGetStandardSubsystemControlBlocker`, `TryGetPolicyOverrideBlocker`, `TryGetPlcRebootBlocker`).
+    - Enforced unified lockouts across `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs`, `src/ui/Helpers/TurbineSupervisoryEligibility.cs`, `src/ui/ViewModels/TurbineDetailViewModel(.cs/.SnapshotAndDiagnostics.cs/.Controls.cs)`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`, and `src/ui/GlobalFeatheringWindow.xaml`:
+      - **Parked:** Derate/Boost, Reactive/STATCOM, Pitch Profile, Yaw Untwist, Blade Heaters, Intake Damper, Active Chiller, High-Wind Mode, Env Overrides, and Reboot PLC remain enabled; Yaw Wake-Steering Offset is locked (yaw brake engaged).
+      - **Spin-Down / Incomplete Spin-Up / Yaw Untwist:** All PLC/actuator controls and Reboot PLC are locked; Unit Emergency Stop stays enabled; Environmental Overrides stay editable.
+      - **PLC Comms Loss (`!PlcHeartbeatOk`):** Reboot PLC stays enabled for recovery; all other controls are locked.
+      - **LOTO / Hard Safety Lockouts:** Hardware/actuator controls locked (LOTO OFF / SYS ARM preserved as required); Environmental Overrides stay editable (locked only on Blackout, Construction, or PLC offline/reboot).
+      - **Pending LOTO Transitions (`LOTO ON -> LOTO OFF` / `LOTO OFF -> LOTO ON`):** `TurbineSupervisoryEligibility.Evaluate` locks out Spin-Up/Run and all supervisory/hardware controls (keeping only Env Overrides editable) with `"LOTO transitioning"` skip bucket until the engine snapshot confirms the new LOTO state, propagated across `TurbineDetailViewModel`, `ScadaMainViewModel`, and `GlobalFeatheringViewModel` via the `{TID}:LOTO` `ActionButtons` mutex.
+      - **Fleet Policies (`GlobalFeatheringViewModel`):** Evaluates eligibility per unit, skips ineligible units cleanly with skipped-reason summaries, and tracks pending heater/HVAC/chiller targets by eligible unit ID so skipped units never hold `PENDING`.
+    - Fixed misplaced `SaveRename` guard in `TurbineDetailViewModel.cs` (guard moved to `SelectedPitchAlgorithmSpec` setter) so Rename remains enabled.
+    - Updated `tests/ActionButtonLifecycleAndOfflineTests.cs` (explicitly asserts player-issued PLC reboot is blocked mid-spin-down while `DEBUG_TOOLS` exercises forced abort) and `tests/WindPark.UI.Tests/ConsoleViewModelCommandsAndControlsTests.cs` (verifies LOTO lockout before switching to a Parked `direct-drive-6mw` unit equipped with active chiller/heater/STATCOM).
+    - Extended `tests/Integration/TurbineLockoutAndSequenceInterruptionTests.cs` and `tests/WindPark.UI.Tests/TurbineSupervisoryEngineParityTests.cs` with the full state-vs-control truth table and Fleet Policies skip verification.
+
 ### ✅ `[BL-143]` Autopause Simulation When Game Menu or Settings Window Is Open & Auto-Resume on Return
 - **Status:** Complete
 - **Priority:** 🔵 Medium

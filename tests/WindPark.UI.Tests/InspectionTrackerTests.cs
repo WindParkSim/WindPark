@@ -37,18 +37,21 @@ public sealed class InspectionTrackerTests
         var snap = BuildSnapshot(dayNumber: 20, turbines: [t1, t2]);
         var rows = InspectionTrackerCatalog.BuildRows(snap, Array.Empty<CustomInspectionTracker>(), models);
 
-        // TUR-001 (no heaters, no active HVAC, no yaw battery): 30-day compliance + universal 180-day yaw brake service
+        // TUR-001 (no heaters, no active HVAC, no yaw battery): compliance + yaw brake + geared oil change + pitch exercise (BL-114)
         var t1Rows = rows.Where(r => r.RawLocationId == "TUR-001").ToList();
-        Assert.Equal(2, t1Rows.Count);
+        Assert.Equal(4, t1Rows.Count);
         Assert.Contains(t1Rows, r => r.LinkedTemplateId == "pw-routine-compliance");
         var yawBrakeRow = Assert.Single(t1Rows, r => r.LinkedTemplateId == "pw-yaw-brake-service");
         Assert.Equal("180-Day Maintenance Cycle", yawBrakeRow.CycleWindowDisplay);
+        Assert.Contains(t1Rows, r => r.LinkedTemplateId == "pw-gearbox-full-oil-change");
+        var pitchExRow = Assert.Single(t1Rows, r => r.RowKey == "builtin:TUR-001:pitch-bearing-exercise");
+        Assert.Null(pitchExRow.LinkedTemplateId);
         Assert.Equal(DispatchTargetTier.CONTROLLER_SUBSYSTEM, yawBrakeRow.DispatchRequest.TargetTier);
         Assert.Equal("TUR-001-PLC-YAWN", yawBrakeRow.DispatchRequest.TargetControllerModuleId);
 
-        // TUR-002 (heaters + active HVAC + retrofitted yaw battery): all 7 per-turbine built-in rows!
+        // TUR-002 (heaters + active HVAC + retrofitted yaw battery): all 9 per-turbine built-in rows (incl. BL-114)
         var t2Rows = rows.Where(r => r.RawLocationId == "TUR-002").ToList();
-        Assert.Equal(7, t2Rows.Count);
+        Assert.Equal(9, t2Rows.Count);
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-routine-compliance");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-blade-heater-test");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-blade-heater-service");

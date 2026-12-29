@@ -49,8 +49,10 @@ public sealed class TurbineDetailEightTabsTests
                 {
                     var vm = Assert.IsType<TurbineDetailViewModel>(win.DataContext);
                     var tabs = Assert.IsType<TabControl>(win.FindName("WP_TDET_TABS"));
-                    Assert.Equal(8, tabs.Items.Count);
-                    Assert.Null(win.FindName("WP_TDET_TAB_DRIVETRAIN"));
+                    Assert.Equal(9, tabs.Items.Count);
+                    Assert.NotNull(win.FindName("WP_TDET_TAB_DRIVETRAIN"));
+                    Assert.NotNull(win.FindName("WP_TDET_MULTILOOP_COOLING_CARD"));
+                    Assert.NotNull(win.FindName("WP_TDET_BEARING_ASSEMBLIES_CARD"));
                     Assert.Null(win.FindName("WP_TDET_YAW_HW_CARD"));
 
                     // Drill-down command navigates cleanly across tabs (by name and index).
@@ -203,13 +205,21 @@ public sealed class TurbineDetailEightTabsTests
                     // Restore nominal snapshot for remaining tabs
                     vm.ApplySnapshot(baseSnap);
 
-                    // 5. ECS (with moved Drivetrain & Condition Monitoring strip)
+                    // 5. ECS (BL-137 Multi-Loop Cooling)
                     vm.SelectedTabIndex = TurbineDetailViewModel.EcsTabIndex;
                     Assert.NotNull(win.FindName("WP_TDET_ECS_HERO_CARD"));
-                    Assert.NotNull(win.FindName("WP_TDET_CMS_PREDICTIVE_STRIP"));
+                    Assert.NotNull(win.FindName("WP_TDET_MULTILOOP_COOLING_CARD"));
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(
                         WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("05-ecs-dark.png")),
-                        "BL-166 ECS Dark");
+                        "BL-137 ECS Dark");
+
+                    // 5b. Drivetrain & Bearings (BL-114 restored 9th tab with moved CMS strip)
+                    vm.SelectedTabIndex = TurbineDetailViewModel.DrivetrainTabIndex;
+                    Assert.NotNull(win.FindName("WP_TDET_CMS_PREDICTIVE_STRIP"));
+                    Assert.NotNull(win.FindName("WP_TDET_BEARING_ASSEMBLIES_CARD"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("05b-drivetrain-dark.png")),
+                        "BL-114 Drivetrain & Bearings Dark");
 
                     // 6. Position COMMS_LOSS Dark (neutral '---' + all 20 lamps off)
                     var clSnap = baseSnap with

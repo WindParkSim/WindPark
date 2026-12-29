@@ -2223,6 +2223,348 @@
       "demobilizationBaseMinutes": 15
     },
     {
+      "templateId": "pw-cooling-pump-overhaul",
+      "displayName": "Cooling Circulation Pump Overhaul",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 2250,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 120,
+      "description": "Overhaul or replace a faulted gearbox oil or converter glycol primary circulation pump, replace shaft seals, and verify primary loop flow and standby switchover readiness.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "CPMP",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain",
+        "converter",
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-cooling-fan-contactor-service",
+      "displayName": "Cooling Fan Motor & Contactor Replacement",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 1450,
+      "normalPlanningHoursMin": 3,
+      "normalPlanningHoursMax": 10,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Replace failed cooling fan motors and chattering contactors on gearbox oil or generator heat-exchanger loops and verify automatic staging.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "CFAN",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain",
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-converter-glycol-service",
+      "displayName": "Converter Glycol Loop Pressure Test & Flush",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CONVERTER_ELECTRICAL",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 1280,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Pressure-test the power converter glycol cooling loop, repair hose seepage fittings, bleed air pockets, and top off coolant to rated operating pressure.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "GLYC",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "converter"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-coolertop-fin-wash",
+      "displayName": "External CoolerTop Radiator Fin Wash & Inspection",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 890,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 16,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 75,
+      "description": "Wash dust, smoke residue, pollen, salt spray, and rime fouling from external roof-mounted CoolerTop or liquid-to-air radiator fins and verify heat-rejection delta-T.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "CTOP",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "seal",
+        "cms"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-gearbox-full-oil-change",
+      "displayName": "Gearbox Full Oil Change & Filtration",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "DRIVETRAIN_GEARBOX",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 1850,
+      "normalPlanningHoursMin": 6,
+      "normalPlanningHoursMax": 24,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 150,
+      "description": "Drain gearbox sump oil completely, flush internal passages, replace filter elements, refill with fresh synthetic gear oil, and reset the 12-month (or 18-month CMS-extended) oil change cycle.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "GOIL",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.15,
+      "demobilizationBaseMinutes": 15
+    },
+    {
+      "templateId": "pw-fleet-gearbox-oil-change",
+      "displayName": "Fleet-Wide Gearbox Full Oil Change Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "DRIVETRAIN_GEARBOX",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 6,
+      "normalPlanningHoursMax": 24,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 150,
+      "description": "Schedule a fleet-wide gearbox full oil change campaign across geared turbines, spawning linked per-unit oil change tickets.",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "FGOC",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "plantWideChildTemplateId": "pw-gearbox-full-oil-change",
+      "plantWideChildScope": "ALL_TURBINES",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.15,
+      "demobilizationBaseMinutes": 15
+    },
+    {
+      "templateId": "pw-gearbox-bearing-overhaul",
+      "displayName": "Gearbox Bearing Overhaul (4-Day Shift Series)",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "DRIVETRAIN_GEARBOX",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 14500,
+      "normalPlanningHoursMin": 8,
+      "normalPlanningHoursMax": 24,
+      "emergencyStagingMin": 20,
+      "workDurationTicks": 240,
+      "description": "Execute a 4-day sequential up-tower shift overhaul of planetary, intermediate, and high-speed gearbox bearings (geared turbines only; crews rotate between daily shifts).",
+      "workOrderTypeCode": "OVL",
+      "workOrderRoleCode": "GBRG",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "OVHL",
+      "allowedControllerKeys": [
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.3,
+      "demobilizationBaseMinutes": 20
+    },
+    {
+      "templateId": "ec-gearbox-bearing-overhaul",
+      "displayName": "OEM Specialist Gearbox Bearing Overhaul (3-Day Shift Series)",
+      "resourceType": "EXTERNAL_CONTRACTOR",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "DRIVETRAIN_GEARBOX",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 34000,
+      "normalPlanningHoursMin": 12,
+      "normalPlanningHoursMax": 36,
+      "emergencyStagingMin": 30,
+      "workDurationTicks": 240,
+      "description": "Specialist 3-day sequential up-tower gearbox bearing overhaul with OEM tooling and metrology verification (geared turbines only).",
+      "workOrderTypeCode": "OVL",
+      "workOrderRoleCode": "EGBG",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "OVHL",
+      "allowedControllerKeys": [
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.4,
+      "demobilizationBaseMinutes": 20
+    },
+    {
+      "templateId": "pw-generator-bearing-swap",
+      "displayName": "Generator Bearing DE/NDE Swap (3-Day Shift Series)",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 9200,
+      "normalPlanningHoursMin": 8,
+      "normalPlanningHoursMax": 24,
+      "emergencyStagingMin": 20,
+      "workDurationTicks": 240,
+      "description": "Replace generator drive-end and non-drive-end bearings using nacelle service crane, pullers, and induction heaters across 3 sequential daily shifts.",
+      "workOrderTypeCode": "OVL",
+      "workOrderRoleCode": "GNBG",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "OVHL",
+      "allowedControllerKeys": [
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.25,
+      "demobilizationBaseMinutes": 18
+    },
+    {
+      "templateId": "ec-generator-bearing-swap",
+      "displayName": "OEM Specialist Generator Bearing Swap (2-Day Shift Series)",
+      "resourceType": "EXTERNAL_CONTRACTOR",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 22500,
+      "normalPlanningHoursMin": 12,
+      "normalPlanningHoursMax": 36,
+      "emergencyStagingMin": 30,
+      "workDurationTicks": 240,
+      "description": "Specialist 2-day sequential generator DE/NDE bearing replacement with laser shaft alignment and grounding brush check.",
+      "workOrderTypeCode": "OVL",
+      "workOrderRoleCode": "EGNB",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "OVHL",
+      "allowedControllerKeys": [
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.35,
+      "demobilizationBaseMinutes": 18
+    },
+    {
       "templateId": "ec-turbine-oem-retrofit",
       "displayName": "OEM Hardware Retrofit Package Installation",
       "resourceType": "EXTERNAL_CONTRACTOR",

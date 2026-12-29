@@ -223,6 +223,14 @@ public sealed partial class TurbineSubsystemsEngine
             double nextExDelta = internalState.PitchSealSeepageRate > 0.0
                 ? Math.Round(Math.Min(tel.BladePitchDeltaDeg >= 2.95 ? tel.BladePitchDeltaDeg : 2.95, tel.BladePitchDeltaDeg + 0.25), 2)
                 : Math.Round(Math.Max(0.15, tel.BladePitchDeltaDeg - 0.08), 2);
+            // BL-114: Reset pitch exercise interval and relieve early incipient false brinelling (< 60% wear).
+            if (internalState.PitchBearingWearPct < 60.0)
+            {
+                internalState = internalState with
+                {
+                    PitchBearingWearPct = Math.Round(Math.Max(0.0, internalState.PitchBearingWearPct - 4.0), 4)
+                };
+            }
             events.Add(new EventEnvelope(
                 EventId: $"pitch-ex-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -259,6 +267,7 @@ public sealed partial class TurbineSubsystemsEngine
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 ReactivePowerMvar = 0.0,
+                LastPitchExerciseDay = Math.Max(1, weather.DayNumber),
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
                 {
@@ -1616,8 +1625,24 @@ public sealed partial class TurbineSubsystemsEngine
         loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
 
         double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC + hvacEval.InternalTempOffsetC;
-        double nextStatorTempC = Math.Round(weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC, 1);
-        double nextConvTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92), 1);
+        var multiLoopEval = EvaluateMultiLoopCoolingStep(
+            turbine,
+            ref internalState,
+            modelCaps,
+            weather,
+            wind.EffectiveWindSpeedMps,
+            loadRatio,
+            tel.GeneratorWearPct,
+            nextFoulingPct,
+            nextIcePct,
+            stepMinutes,
+            tick,
+            events);
+        finalPowerMw = Math.Max(0.0, Math.Round(finalPowerMw - multiLoopEval.BoostDrawMw, 3));
+        loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
+
+        double nextStatorTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC + multiLoopEval.StatorTempOffsetC), 1);
+        double nextConvTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92) + multiLoopEval.ConverterTempOffsetC), 1);
         bool nextThermalDerate = ambientThermalDeratePct >= 1.0;
         bool thermalTripOccurred = false;
 
@@ -1845,7 +1870,7 @@ public sealed partial class TurbineSubsystemsEngine
         double genRpm = nextCatastrophic ? 0.0 : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
-        double gearOilTempC = Math.Round(weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85), 1);
+        double gearOilTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85) + multiLoopEval.GearboxOilTempOffsetC), 1);
         double gearOilBar = nextCatastrophic ? 0.1 : Math.Round(nextOilPct <= CriticalGearOilThresholdPct ? 1.05 : (nextOilPct <= LowGearOilThresholdPct ? 2.15 : 3.25), 2);
         // BL-073: Predictive Drivetrain CMS — Leading-indicator ferrous micro-pitting progression
         // OilDebrisPpm climbs days ahead of CMS vibration spikes (stage 0..45 -> debris advisory GEAR-205 >= 65 ppm; stage > 45 -> spalling drives VIB-201 >= 2.8 mm/s)
@@ -1866,6 +1891,33 @@ public sealed partial class TurbineSubsystemsEngine
             : 0.0;
 
         double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + spallingVibExtra + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
+
+        // BL-114: 5 Hidden Bearing Assemblies + observable sensor clues + Stage-2 overridable trip
+        var bearingEval = EvaluateBearingWearAndEscalationStep(
+            turbine,
+            ref internalState,
+            modelCaps,
+            loadRatio,
+            wind.LocalTurbulenceRatio,
+            gearOilTempC,
+            nextOilPct,
+            nextStatorTempC,
+            nextIcePct,
+            Math.Max(1, weather.DayNumber),
+            stepMinutes,
+            rng,
+            tick,
+            events);
+        if (!nextCatastrophic)
+        {
+            gearVibMmS = Math.Round(gearVibMmS + bearingEval.VibrationExtraMmS, 2);
+        }
+        bool bearingTrippedNow = bearingEval.Stage2TripTriggered;
+        if (bearingTrippedNow)
+        {
+            opState = TurbineOperationalState.FAULT_TRIP;
+            finalPowerMw = 0.0;
+        }
 
         double rainErosionBoost = weather.PrecipitationMmph >= 1.0 ? 1.6 : 1.0;
         double lepProtectionScale = turbine.HasRetrofit("PROBLADE_LEP")
@@ -2245,8 +2297,13 @@ public sealed partial class TurbineSubsystemsEngine
             GearboxWearPct = Math.Round(nextGearWear, 2),
             GeneratorRpm = genRpm,
             StatorWindingTempC = nextStatorTempC,
-            MainBearingTempC = Math.Round(weather.AmbientTempC + 22.0 + (loadRatio * 18.0) + (oilTempPenalty * 0.35), 1),
-            CoolingFlowPct = Math.Round(Math.Clamp(98.0 - (nextGenWear * 0.15) - (nextFoulingPct * 0.55), 25.0, 100.0), 1),
+            MainBearingTempC = Math.Round(weather.AmbientTempC + 22.0 + (loadRatio * 18.0) + (oilTempPenalty * 0.35) + bearingEval.MainBearingTempExtraC, 1),
+            CoolingFlowPct = multiLoopEval.GeneratorCoolingFlowPct,
+            GearboxOilCoolerFlowPct = multiLoopEval.GearboxOilCoolerFlowPct,
+            GearboxCoolerFanRunning = multiLoopEval.GearboxCoolerFanRunning,
+            ConverterGlycolPressureBar = multiLoopEval.ConverterGlycolPressureBar,
+            ConverterPumpRunning = multiLoopEval.ConverterPumpRunning,
+            CoolerTopDeltaTC = multiLoopEval.CoolerTopDeltaTC,
             GeneratorWearPct = Math.Round(Math.Clamp(nextGenWear + (thermalTripOccurred ? 1.5 : 0.0), 0.0, 100.0), 2),
             HoldingBrakeEngaged = nextCatastrophic || thermalTripOccurred,
             BrakePadWearPct = nextBrakeWearRounded,
@@ -2269,8 +2326,8 @@ public sealed partial class TurbineSubsystemsEngine
             PowerFactor = Math.Round(nextCatastrophic || thermalTripOccurred ? 0.0 : Math.Clamp(0.995 - (loadRatio * 0.012), 0.95, 1.0), 3),
             ConverterCoolantTempC = Math.Round(weather.AmbientTempC + 19.0 + (loadRatio * 20.0) + (foulingThermalPenaltyC * 0.85), 1),
             StatorPhaseDeltaC = Math.Round(1.8 + (nextGenWear * 0.06) + (loadRatio * 1.4), 1),
-            GenBearingDeTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (nextGenWear * 0.14), 1),
-            GenBearingNdeTempC = Math.Round(weather.AmbientTempC + 20.0 + (loadRatio * 17.0) + (nextGenWear * 0.10), 1),
+            GenBearingDeTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (nextGenWear * 0.14) + bearingEval.GenBearingTempExtraC, 1),
+            GenBearingNdeTempC = Math.Round(weather.AmbientTempC + 20.0 + (loadRatio * 17.0) + (nextGenWear * 0.10) + (bearingEval.GenBearingTempExtraC * 0.8), 1),
             OilDebrisPpm = nextOilDebrisPpm,
             LubeFilterDeltaPBar = nextLubeFilterDpBar,
             BladePitchDeltaDeg = nextBladePitchDelta,
@@ -2289,7 +2346,7 @@ public sealed partial class TurbineSubsystemsEngine
             SpinDownEmergencyBraking = nextSpinDownEmerg,
             ActivePowerMw = Math.Round(finalPowerMw, 3),
             ReactivePowerMvar = nextReactiveMvar,
-            BreakerClosed = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && turbine.BreakerClosed,
+            BreakerClosed = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && !bearingTrippedNow && turbine.BreakerClosed,
             PlcHeartbeatOk = turbine.PlcHeartbeatOk,
             OverallHealthPct = Math.Round(nextHealthPct, 2),
             WearRateMultiplier = Math.Round(wearMult, 2),
@@ -2297,6 +2354,7 @@ public sealed partial class TurbineSubsystemsEngine
             CatastrophicFailure = nextCatastrophic,
             NacelleFireActive = nextFire,
             PitchLockoutActive = nextPitchLockout,
+            BearingOverridableTripActive = turbine.BearingOverridableTripActive || bearingTrippedNow,
             YawUntwistAfterSpinDown = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && !autoTwistHang && nextYawUntwistAfterSpinDown,
             YawUntwistRealigning = false,
             YawTwistHangFault = autoTwistHang,
@@ -2307,6 +2365,8 @@ public sealed partial class TurbineSubsystemsEngine
             HvacRuntimeHours = hvacEval.RuntimeHours,
             HvacHoursSinceLastService = hvacEval.HoursSinceLastService,
             HvacCoolingFaulted = hvacEval.CoolingFaulted,
+            CoolingBoostDrawMw = multiLoopEval.BoostDrawMw,
+            ConverterCoolantLowFault = multiLoopEval.ConverterCoolantLowFault,
             BladeHeaterDrawMw = heaterDrawMw,
             BladeHeaterRuntimeHours = heaterEval.RuntimeHours,
             BladeHeaterHoursSinceService = heaterEval.HoursSinceService,

@@ -92,6 +92,12 @@ public static partial class SensorCatalog
         if (capabilities.HasYawBackupBattery) mask |= 1 << 5;
         if (capabilities.HasSpinnerLidarPack) mask |= 1 << 6;
         if (capabilities.HasHeatedSonicAnemometer) mask |= 1 << 7;
+        if (capabilities.CoolingArchitecture is { } cool)
+        {
+            if (cool.HasFactoryCoolerTop) mask |= 1 << 8;
+            if (cool.ConverterCoolingKind == ConverterCoolingKind.LIQUID_GLYCOL_LOOP) mask |= 1 << 9;
+            if (cool.GearboxCoolingKind != GearboxCoolingKind.NONE) mask |= 1 << 10;
+        }
         return mask;
     }
 

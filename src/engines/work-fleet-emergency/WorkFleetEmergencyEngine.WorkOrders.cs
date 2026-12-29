@@ -30,12 +30,104 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("templateId", out string? templateId);
         var template = DispatchCatalog.FindTemplate(templateId, _catalog);
 
+        // BL-114: Multi-day sequential shift Master/Child WOs for Gearbox & Generator Bearing Overhauls/Swaps.
+        int multiDayShifts = templateId?.ToLowerInvariant() switch
+        {
+            "pw-gearbox-bearing-overhaul" => 4,
+            "ec-gearbox-bearing-overhaul" => 3,
+            "pw-generator-bearing-swap" => 3,
+            "ec-generator-bearing-swap" => 2,
+            _ => 0
+        };
+        if (multiDayShifts > 0 && template is not null && !cmd.Payload.ContainsKey("parentWorkOrderId"))
+        {
+            var tgt = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, rawTargetId, StringComparison.OrdinalIgnoreCase));
+            if (tgt is not null
+                && template.MappedSubsystem == WorkOrderSubsystem.DRIVETRAIN_GEARBOX
+                && tgt.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wo-dd-rej-{tgt.TurbineId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: tgt.TurbineId,
+                    EventType: "WORK_ORDER_REJECTED",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WO-202",
+                    Summary: $"{tgt.TurbineId}: Gearbox bearing overhaul rejected. Direct-drive turbine has no gearbox."));
+                return;
+            }
+
+            string targetCode = string.IsNullOrWhiteSpace(rawTargetId) ? "TUR" : rawTargetId.ToUpperInvariant();
+            string masterId = GenerateWorkOrderId(template.EffectiveWorkOrderTypeCode, template.EffectiveWorkOrderRoleCode, targetCode, orders, ref orderIndex);
+            var masterPriority = cmd.Payload.TryGetValue("dispatchPriority", out var bPriRaw)
+                && Enum.TryParse<DispatchPriority>(bPriRaw, true, out var bPri)
+                ? bPri
+                : DispatchPriority.NORMAL;
+            var masterWo = new WorkOrderRecord(
+                WorkOrderId: masterId,
+                TargetEntityId: targetCode,
+                TargetSubsystem: template.MappedSubsystem,
+                WorkType: template.MappedWorkType,
+                SchedulingMode: masterPriority == DispatchPriority.EMERGENCY ? WorkSchedulingMode.EMERGENCY_EXPEDITED : WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: template.RequiresLoto,
+                RemainingWorkTicks: template.WorkDurationTicks * multiDayShifts,
+                EstimatedCostUsd: template.BaseCostUsd,
+                ResourceType: template.ResourceType,
+                Priority: masterPriority,
+                TemplateId: template.TemplateId,
+                DisplayTitle: $"{template.DisplayName} [0/{multiDayShifts} Shifts]",
+                AssignedCrewName: $"{DispatchOrderTemplate.FormatResponderGroupLabel(template.EffectiveResponderGroup)} ({multiDayShifts} shifts)",
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: template.EffectiveResponderGroup,
+                JobActionType: template.EffectiveJobActionType,
+                IsMasterWorkOrder: true,
+                PhaseTotalCount: multiDayShifts);
+            RegisterWorkOrder(orders, emitted, input.Tick, masterWo, sourceLabel: "CMMS Bearing Overhaul Scheduler");
+
+            for (int shift = 1; shift <= multiDayShifts; shift++)
+            {
+                string childId = $"{masterId}-S{shift}";
+                var childWo = new WorkOrderRecord(
+                    WorkOrderId: childId,
+                    TargetEntityId: targetCode,
+                    TargetSubsystem: template.MappedSubsystem,
+                    WorkType: template.MappedWorkType,
+                    SchedulingMode: masterPriority == DispatchPriority.EMERGENCY ? WorkSchedulingMode.EMERGENCY_EXPEDITED : WorkSchedulingMode.PLANNED_WINDOW,
+                    Status: WorkOrderStatus.QUEUED,
+                    RequiresLoto: template.RequiresLoto,
+                    RemainingWorkTicks: template.WorkDurationTicks,
+                    EstimatedCostUsd: Math.Round(template.BaseCostUsd / multiDayShifts, 0),
+                    ResourceType: template.ResourceType,
+                    Priority: masterPriority,
+                    TemplateId: template.TemplateId,
+                    DisplayTitle: $"{template.DisplayName} — Shift {shift}/{multiDayShifts}",
+                    TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                    ResponderGroup: template.EffectiveResponderGroup,
+                    JobActionType: template.EffectiveJobActionType,
+                    ParentWorkOrderId: masterId,
+                    PhaseIndex: shift,
+                    PhaseTotalCount: multiDayShifts,
+                    GateBlockedReason: shift > 1 ? $"Waiting for Shift {shift - 1}/{multiDayShifts} completion." : null);
+                RegisterWorkOrder(orders, emitted, input.Tick, childWo, sourceLabel: "CMMS Bearing Overhaul Scheduler");
+            }
+            return;
+        }
+
         // BL-051: Tier-1 Plant-Wide tickets ALWAYS expand into a live Master Work Order + linked child tickets for every unit/zone!
         if (template is not null
             && !string.IsNullOrWhiteSpace(template.PlantWideChildTemplateId)
             && !cmd.Payload.ContainsKey("parentWorkOrderId"))
         {
             var childTargets = ResolvePlantWideChildTargets(template, weather.SiteAccessMode, turbines, input.ReadOnlyWorld.PlantBessGrid);
+            if (string.Equals(template.TemplateId, "pw-fleet-gearbox-oil-change", StringComparison.OrdinalIgnoreCase))
+            {
+                childTargets = childTargets
+                    .Where(id => turbines.Any(t => string.Equals(t.TurbineId, id, StringComparison.OrdinalIgnoreCase) && t.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS))
+                    .ToList();
+            }
             if (childTargets.Count == 0)
             {
                 emitted.Add(new EventEnvelope(

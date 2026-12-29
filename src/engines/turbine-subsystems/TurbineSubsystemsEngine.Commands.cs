@@ -257,8 +257,12 @@ public sealed partial class TurbineSubsystemsEngine
                     tel = current.SafeTelemetry;
                     if (string.Equals(mWid, "cooling-fan-contactor-chatter", StringComparison.OrdinalIgnoreCase))
                     {
-                        double nextFlow = Math.Min(tel.CoolingFlowPct, 55.0);
-                        current = current with { Telemetry = tel with { CoolingFlowPct = nextFlow } };
+                        double nextFlow = Math.Min(tel.CoolingFlowPct, 48.0);
+                        current = current with
+                        {
+                            GeneratorFanFaulted = true,
+                            Telemetry = tel with { CoolingFlowPct = nextFlow }
+                        };
                         events.Add(new EventEnvelope(
                             EventId: $"cool-202-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
@@ -271,8 +275,9 @@ public sealed partial class TurbineSubsystemsEngine
                             Summary: $"{current.TurbineId}: Cooling fan contactor chatter; cooling loop flow dropped to {nextFlow:F0}%.",
                             Metadata: new Dictionary<string, string>
                             {
-                                ["controllerModuleId"] = $"{current.TurbineId}-IO-GEN",
-                                ["sensorSource"] = $"Cooling Loop Flow ({current.TurbineId}-IO-GEN)"
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-GENR",
+                                ["sensorId"] = $"{current.TurbineId}-GEN-COOL",
+                                ["sensorSource"] = $"Generator Cooling Loop Flow ({current.TurbineId}-IO-GENR)"
                             }));
                     }
                     else if (string.Equals(mWid, "gearbox-lube-filter-bypass-clog", StringComparison.OrdinalIgnoreCase))
@@ -733,6 +738,23 @@ public sealed partial class TurbineSubsystemsEngine
                         }));
                 }
             }
+            else if (ev.EventType == "TURBINE_BEARING_REPLACED" && ev.Metadata is not null)
+            {
+                if (ev.Metadata.TryGetValue("bearingKind", out var rawBk))
+                {
+                    var kind = rawBk.ToUpperInvariant() switch
+                    {
+                        "REPLACE_MAIN_BEARING" or "MAIN_SHAFT" => BearingAssemblyKind.MAIN_SHAFT,
+                        "REPLACE_PITCH_BEARING" or "PITCH" => BearingAssemblyKind.PITCH,
+                        "REPLACE_YAW_BEARING" or "YAW" => BearingAssemblyKind.YAW,
+                        _ => BearingAssemblyKind.NONE
+                    };
+                    if (kind != BearingAssemblyKind.NONE)
+                    {
+                        ApplyBearingReplacementReset(ref current, ref internalState, kind, weather, currentDay);
+                    }
+                }
+            }
             else if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
@@ -772,16 +794,17 @@ public sealed partial class TurbineSubsystemsEngine
                         Telemetry = tel
                     };
                     var (yawBrakeNote, yawMotorNote, yawFinding) = BuildYawBrakeAndMotorInspectionNotes(current, tel);
+                    string bearingFindingNote = BuildBearingDiagnosticFinding(current, internalState);
                     events.Add(new EventEnvelope(
                         EventId: $"maint-passed-{current.TurbineId}-t{input.Tick}",
                         Tick: input.Tick,
                         SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                         TargetEntityId: current.TurbineId,
                         EventType: "ROUTINE_COMPLIANCE_PASSED",
-                        Severity: yawFinding ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                        Severity: (yawFinding || bearingFindingNote.Length > 0) ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "MAINT-104",
-                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.{yawBrakeNote}{yawMotorNote}",
+                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.{yawBrakeNote}{yawMotorNote}{bearingFindingNote}",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "On-Site Compliance & Safety Inspector",
@@ -902,7 +925,11 @@ public sealed partial class TurbineSubsystemsEngine
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase))
                 {
                     ev.Metadata.TryGetValue("templateId", out string? gearTpl);
-                    if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
+                    if (TryHandlePhase4WorkOrderTemplate(gearTpl, ref current, ref internalState, ref tel, weather, ev, input.Tick, currentDay, currentMin, events))
+                    {
+                        // Handled in CoolingAndBearings partial.
+                    }
+                    else if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
                     {
                         tel = tel with
                         {
@@ -1156,6 +1183,10 @@ public sealed partial class TurbineSubsystemsEngine
                             }
                         }
                     }
+                    else if (TryHandlePhase4WorkOrderTemplate(genTpl, ref current, ref internalState, ref tel, weather, ev, input.Tick, currentDay, currentMin, events))
+                    {
+                        // Handled in CoolingAndBearings partial.
+                    }
                     else if (string.Equals(genTpl, "pw-cooling-filter-service", StringComparison.OrdinalIgnoreCase))
                     {
                         tel = tel with
@@ -1406,27 +1437,91 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.CONVERTER_ELECTRICAL), StringComparison.OrdinalIgnoreCase))
                 {
-                    // Clears immediate electrical trip and post-breach catastrophic lockout, but does NOT repair a degraded nacelle seal!
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? convTpl);
+                    if (string.Equals(convTpl, "pw-converter-glycol-service", StringComparison.OrdinalIgnoreCase))
                     {
-                        ConverterWearPct = 0.0,
-                        ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 18.0, 48.0)),
-                        ConverterLastServiceDay = currentDay
-                    };
-                    current = current with
+                        internalState = internalState with { ConverterCoolantSeepageRate = 0.0 };
+                        tel = tel with
+                        {
+                            ConverterGlycolPressureBar = 2.4,
+                            ConverterPumpRunning = true,
+                            ConverterCoolantTempC = Math.Min(tel.ConverterCoolantTempC, Math.Max(weather.AmbientTempC + 16.0, 42.0)),
+                            ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 18.0, 48.0)),
+                            ConverterLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            ConverterCoolantLowFault = false,
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"conv-glyc-ok-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "CONVERTER_GLYCOL_SERVICE_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "CONV-105",
+                            Summary: $"{current.TurbineId}: Converter glycol loop pressure test and flush complete (restored to 2.40 bar).",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Glycol Service")));
+                    }
+                    else
                     {
-                        CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
-                        GroundFaultAlarm = false,
-                        OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 30.0),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        // Clears immediate electrical trip and post-breach catastrophic lockout, but does NOT repair a degraded nacelle seal!
+                        tel = tel with
+                        {
+                            ConverterWearPct = 0.0,
+                            ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 18.0, 48.0)),
+                            ConverterLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            CatastrophicFailure = current.NacelleFireActive ? current.CatastrophicFailure : false,
+                            GroundFaultAlarm = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 30.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.CMS_ANCILLARY), StringComparison.OrdinalIgnoreCase))
                 {
                     ev.Metadata.TryGetValue("templateId", out string? cmsTpl);
-                    if (string.Equals(cmsTpl, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(cmsTpl, "pw-coolertop-fin-wash", StringComparison.OrdinalIgnoreCase))
+                    {
+                        internalState = internalState with { CoolerTopFoulingPct = 0.0 };
+                        tel = tel with
+                        {
+                            CoolerTopDeltaTC = Math.Max(tel.CoolerTopDeltaTC, 12.5),
+                            StatorWindingTempC = Math.Min(tel.StatorWindingTempC, Math.Max(weather.AmbientTempC + 25.0, 58.0)),
+                            ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 22.0, 52.0)),
+                            GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(weather.AmbientTempC + 30.0, 56.0))
+                        };
+                        current = current with
+                        {
+                            ThermalDerateActive = false,
+                            AmbientThermalDeratePct = 0.0,
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"cool-wash-ok-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "COOLERTOP_FIN_WASH_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "COOL-107",
+                            Summary: $"{current.TurbineId}: External CoolerTop radiator fin wash complete. Heat rejection restored.",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Radiator Wash")));
+                    }
+                    else if (string.Equals(cmsTpl, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase))
                     {
                         bool hasHeaters = capabilities is null || capabilities.HasBladeHeaterSystem;
                         if (!hasHeaters)
@@ -1561,7 +1656,8 @@ public sealed partial class TurbineSubsystemsEngine
 
                     bool isDiagnosticTestTemplate = string.Equals(completedTemplateId, "pw-yaw-battery-test", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(completedTemplateId, "pw-hvac-damper-test", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(completedTemplateId, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase);
+                        || string.Equals(completedTemplateId, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(completedTemplateId, "pw-coolertop-fin-wash", StringComparison.OrdinalIgnoreCase);
 
                     bool completedMechRepair = !completedInspection
                         && !isDiagnosticTestTemplate
@@ -1841,6 +1937,14 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         current = current with { HvacCoolingMode = parsedCool };
                     }
+                    break;
+
+                case CommandType.SET_COOLING_LOOP_MODE:
+                    HandleSetCoolingLoopModeCommand(cmd, ref current, input.Tick, events);
+                    break;
+
+                case CommandType.SWITCH_COOLING_STANDBY_PUMP:
+                    HandleSwitchCoolingStandbyPumpCommand(cmd, ref current, capabilities, input.Tick, events);
                     break;
 
                 case CommandType.SET_TURBINE_HIGH_WIND_MODE:
@@ -2680,6 +2784,10 @@ public sealed partial class TurbineSubsystemsEngine
                     if (current.ManualFeatherOverride)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before Spin-Up / Run."));
+                        break;
+                    }
+                    if (TryHandleBearingTripRestartOverride(cmd, ref current, ref internalState, input.Tick, events))
+                    {
                         break;
                     }
                     if (current.ParkedByOperator || !current.BreakerClosed)

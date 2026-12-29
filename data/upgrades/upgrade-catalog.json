@@ -163,6 +163,129 @@
       ]
     },
     {
+      "id": "TURB-BRG-MAIN",
+      "code": "BRG-MN",
+      "shortCode": "BMN",
+      "category": "INFRASTRUCTURE",
+      "sysTab": "TURBINES",
+      "subGroup": "Major Bearing Replacement",
+      "name": "Main Shaft Bearing Replacement (Heavy Crane)",
+      "offshoreName": "Main Shaft Bearing Replacement (Jack-Up Vessel)",
+      "scope": "PER-TURBINE",
+      "scopeKind": "BEARING_REPLACEMENT",
+      "access": "ALL",
+      "capexUsd": 225000.0,
+      "capexDynamic": false,
+      "durationTicks": 16,
+      "durationLabel": "4-Stage Crane Lift",
+      "team": "Capital Crane Specialist",
+      "lotoGateKind": "TURBINE_LOTO",
+      "lotoSummary": "Target Unit Park + LOTO + Wind/Wave Lift Window",
+      "minSubstationTier": 1,
+      "requiresBess": false,
+      "gearedOnly": false,
+      "requiresNoBladeHeaters": false,
+      "requiresNoHwrt": false,
+      "requiresNoStatcom": false,
+      "otSensorNote": null,
+      "hourlyOverheadUsd": 0.0,
+      "dailyRevenueUsd": 0.0,
+      "phases": [
+        "Crane Mobilization & Rotor Hub Rigging",
+        "Rotor/Hub Removal & Drivetrain Uncoupling",
+        "Main Shaft Bearing Swap & Alignment",
+        "Re-Assembly, Torque Verification & Commissioning"
+      ],
+      "effect": "Replaces the main rotor shaft bearing assembly behind the hub using a heavy crane (onshore) or jack-up vessel (offshore), clearing main-bearing wear and any Stage-2/3 lockout.",
+      "perks": [
+        "Resets main shaft bearing fatigue and thermal elevation",
+        "Clears active bearing protective trip or seizure lockout",
+        "Gated by strict wind/wave crane lift window and unit LOTO"
+      ]
+    },
+    {
+      "id": "TURB-BRG-PITCH",
+      "code": "BRG-PT",
+      "shortCode": "BPT",
+      "category": "INFRASTRUCTURE",
+      "sysTab": "TURBINES",
+      "subGroup": "Major Bearing Replacement",
+      "name": "Pitch Bearing Slewing Ring Replacement (Heavy Crane)",
+      "offshoreName": "Pitch Bearing Slewing Ring Replacement (Jack-Up Vessel)",
+      "scope": "PER-TURBINE",
+      "scopeKind": "BEARING_REPLACEMENT",
+      "access": "ALL",
+      "capexUsd": 185000.0,
+      "capexDynamic": false,
+      "durationTicks": 14,
+      "durationLabel": "4-Stage Crane Lift",
+      "team": "Capital Crane Specialist",
+      "lotoGateKind": "TURBINE_LOTO",
+      "lotoSummary": "Target Unit Park + LOTO + Wind/Wave Lift Window",
+      "minSubstationTier": 1,
+      "requiresBess": false,
+      "gearedOnly": false,
+      "requiresNoBladeHeaters": false,
+      "requiresNoHwrt": false,
+      "requiresNoStatcom": false,
+      "otSensorNote": null,
+      "hourlyOverheadUsd": 0.0,
+      "dailyRevenueUsd": 0.0,
+      "phases": [
+        "Crane Mobilization & Blade Rigging",
+        "Blade Removal & Hub Access Prep",
+        "Pitch Slewing Bearing Swap & Hub Bolt Torque",
+        "Blade Re-Mount, Pitch Exercise & Commissioning"
+      ],
+      "effect": "Lowers the blade to ground to replace a damaged blade-root pitch slewing bearing ring, eliminating false brinelling and resetting the pitch exercise interval.",
+      "perks": [
+        "Resets pitch bearing false-brinelling wear and exercise cycle",
+        "Clears active bearing protective trip or seizure lockout",
+        "Gated by strict low-wind crane window and unit LOTO"
+      ]
+    },
+    {
+      "id": "TURB-BRG-YAW",
+      "code": "BRG-YW",
+      "shortCode": "BYW",
+      "category": "INFRASTRUCTURE",
+      "sysTab": "TURBINES",
+      "subGroup": "Major Bearing Replacement",
+      "name": "Yaw Bearing Ring Replacement (Heavy Crane)",
+      "offshoreName": "Yaw Bearing Ring Replacement (Jack-Up Vessel)",
+      "scope": "PER-TURBINE",
+      "scopeKind": "BEARING_REPLACEMENT",
+      "access": "ALL",
+      "capexUsd": 295000.0,
+      "capexDynamic": false,
+      "durationTicks": 20,
+      "durationLabel": "4-Stage Heavy Lift",
+      "team": "Capital Crane Specialist",
+      "lotoGateKind": "TURBINE_LOTO",
+      "lotoSummary": "Target Unit Park + LOTO + Wind/Wave Lift Window",
+      "minSubstationTier": 1,
+      "requiresBess": false,
+      "gearedOnly": false,
+      "requiresNoBladeHeaters": false,
+      "requiresNoHwrt": false,
+      "requiresNoStatcom": false,
+      "otSensorNote": null,
+      "hourlyOverheadUsd": 0.0,
+      "dailyRevenueUsd": 0.0,
+      "phases": [
+        "Heavy Crane Mobilization & Tower Prep",
+        "Rotor/Nacelle Decoupling & Lift",
+        "Tower-Top Yaw Bearing Ring Replacement",
+        "Nacelle Re-Set, Gear Mesh Check & Commissioning"
+      ],
+      "effect": "Lifts the rotor and nacelle off the tower to replace the tower-top yaw bearing ring, restoring smooth slewing torque and clearing yaw bearing wear.",
+      "perks": [
+        "Resets yaw bearing fatigue and yaw slewing drag",
+        "Clears active bearing protective trip or seizure lockout",
+        "Largest crane/jack-up class gated by wind/wave window and LOTO"
+      ]
+    },
+    {
       "id": "WORK-HIRE-CREW",
       "code": "INF-CRW",
       "shortCode": "CRW",
@@ -627,7 +750,7 @@
       "category": "TURBINE_RETROFIT",
       "sysTab": "TURBINES",
       "subGroup": "Turbine OEM Retrofits",
-      "name": "High-Temp Nacelle Cooling Loop Upgrade",
+      "name": "High-Temp Extended CoolerTop / Cooling Upgrade",
       "offshoreName": null,
       "scope": "PER-TURBINE",
       "scopeKind": "TURBINE_RETROFIT",
@@ -649,13 +772,13 @@
       "hourlyOverheadUsd": 0.0,
       "dailyRevenueUsd": 0.0,
       "phases": [
-        "High-Temp Nacelle Cooling Loop Upgrade"
+        "High-Temp Extended CoolerTop / Cooling Upgrade"
       ],
-      "effect": "Raises ambient high-temperature derate threshold by +5 C and reduces steady-state generator stator and converter telemetry temperatures by -4 C.",
+      "effect": "Installs an Extended CoolerTop roof radiator on the 7 verified CoolerTop models (or upgraded internal high-temp heat exchangers on non-CoolerTop models), raising ambient derate threshold by +5 C, heat rejection by +35%, and cutting steady-state stator/converter temperatures by -4 C.",
       "perks": [
         "+5 C ambient high-temperature derate threshold",
-        "-4 C generator stator & power converter telemetry temp",
-        "Extends continuous full-load output during hot afternoons"
+        "+35% CoolerTop radiator heat rejection on verified CoolerTop models",
+        "-4 C generator stator & power converter telemetry temp"
       ]
     },
     {

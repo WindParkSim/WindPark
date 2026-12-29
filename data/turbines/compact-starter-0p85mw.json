@@ -83,6 +83,15 @@
       "PROBLADE_LEP",
       "ULTRASONIC_BAT",
       "RADAR_AVIATION_STROBE"
-    ]
+    ],
+    "coolingArchitecture": {
+      "hasFactoryCoolerTop": false,
+      "coolerTopKind": "NONE",
+      "supportsExtendedCoolerTopUpgrade": false,
+      "gearboxCoolingKind": "OIL_TO_AIR_FAN",
+      "generatorCoolingKind": "FORCED_AIR_BLOWER",
+      "converterCoolingKind": "AIR_COOLED_STACK",
+      "hasDualRedundantPumps": false
+    }
   }
 }
