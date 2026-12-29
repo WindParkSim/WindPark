@@ -260,7 +260,7 @@ public partial class SensorDetailWindow : Window
             var confirm = new ConfirmActionDialog(
                 title: "CONFIRM OEM SENSOR ALERT SILENCE",
                 targetLine: $"{row.AlarmCode} ({row.SeverityDisplay}) on {_viewModel.SensorName}  ->  SILENCED",
-                impactSummary: $"Silence {row.AlarmCode} ({row.ConditionDisplay}) on {_viewModel.SensorName}. Suppresses future SCADA alarm entries and automatic 1X slowdown for this alert.",
+                impactSummary: $"Silence {row.AlarmCode} ({row.AlertName}, {row.ConditionDisplay}) on {_viewModel.SensorName}. Suppresses future SCADA alarm entries and automatic 1X slowdown for this alert.",
                 isHighRisk: true)
             {
                 Owner = this

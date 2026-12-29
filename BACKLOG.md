@@ -48,10 +48,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## ⏳ Backburner (7)
+## ⏳ Backburner (8)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-174`](docs/backlog/BL-174.md) | ⚪ Low | High | **Condition Monitoring (CMS), Component Refurbishment & O&M Independence Concepts Exploration** | — |
 | [`BL-165`](docs/backlog/BL-165.md) | ⚪ Low | High | **Blade Management System Exploration (Glass vs. Carbon-Fiber Composite Spars, Structural Health & Lifecycle)** | — |
 | [`BL-164`](docs/backlog/BL-164.md) | ⚪ Low | High | **Authentic Type 1 / Type 2 Legacy Turbine Archetype (Active Stall, Capacitor Banks & Grid-Trip Sensitivity)** | — |
 | [`BL-154`](docs/backlog/BL-154.md) | ⚪ Low | High | **New Mexico SunZia Mega-Scale Map (916 Turbines, Multi-Switchyard Architecture & Mega-Scale Operations) [Very High Effort]** | ⛔ **HOLD** |

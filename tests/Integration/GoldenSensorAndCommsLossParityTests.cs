@@ -424,12 +424,15 @@ public sealed class GoldenSensorAndCommsLossParityTests
     // 13. BL-137 & BL-114 added 6 capability-gated Format-A turbine sensors (GBX-CFLW, GBX-CFAN, CONV-PBAR,
     //     CONV-PRUN, CTOP-DT, GBRG-RTD): +28 NE (322->350), +14 VA (220->234), +62 CA (912->974),
     //     0 NV (greenfield); weather and plant hashes unchanged.
+    // 14. Added AlertName and standardized comparison-operator Trigger Value ConditionDisplay across all
+    //     119 OEM alert definitions (displayed in SensorDetailWindow Monitors & Thresholds tab);
+    //     all sensor counts unchanged (28, 104/105, 350/234/0/974).
     [Theory]
-    [InlineData("nebraska-great-plains", false, 28, "94CD2815DE89AA29F30EFB1560AFB74C496BC0218543E84E8BCF0D389CE1A130", 104, "C7AAF13E69A7241668FDC82AFB406F2E50D25CE3B16A87ACDD3344762BFB9245", 350, "ADAEA1301F5167ADF5B6F0114D7070ECD2CE8CA789408C8CB808CCF016ED1209")]
-    [InlineData("nebraska-great-plains", true, 28, "94CD2815DE89AA29F30EFB1560AFB74C496BC0218543E84E8BCF0D389CE1A130", 105, "81BC610ECA5A9C2C0ECAD0F5E9AB954BD5AF44A7B2462FD0151682AFF3C1CD92", 350, "ADAEA1301F5167ADF5B6F0114D7070ECD2CE8CA789408C8CB808CCF016ED1209")]
-    [InlineData("virginia-atlantic-offshore", false, 28, "C1EE3727A2B2B58058111413A88D565DB6C0B80AA106BD82DA6E0ADAAD6E46AD", 104, "9F1A16D4678FC1B1A161FD8B7C95FFCF039229FEA0449F439CC83DDAC5BF4A80", 234, "B723C8E84E41A5DB59344C7C5721D36A27D5246097397339FB274D6648D870A9")]
-    [InlineData("nevada-mojave-desert", false, 28, "8B7633182C72B40D50C29E591C01B0E5D6968A34E38F26AF5C75E0827D9B387E", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
-    [InlineData("california-coastal-basin", false, 28, "E230A757B1B312172F0608E693A084B3AB5AC0348FC50806F07C6B33BF1B67FE", 104, "7894C1460C242EE1E2EBCE120940CF385B024E5D0BD9FAF0E2A77134083C7D86", 974, "985830CD1B737E1A508956B7CA0959F83D88BE0972436B4ADE4628475ECAF647")]
+    [InlineData("nebraska-great-plains", false, 28, "2E2D9C26828E38791708E7D1F335E612A2CEFFC9FC6D38E86BBCACB1A9C93D06", 104, "80A914B6222ED23251EAD7818278914EB63823DCD0E2248444F90628F537608C", 350, "2BA4C88733F93241C7FF8A5FF41917E5FAFB6923763B8B67DDFF398ECA4FFA0A")]
+    [InlineData("nebraska-great-plains", true, 28, "2E2D9C26828E38791708E7D1F335E612A2CEFFC9FC6D38E86BBCACB1A9C93D06", 105, "C259209A3DEE64CCDFCD5F81F23788E6CE7278743DA2138AE4FFCB7EABFAF99B", 350, "2BA4C88733F93241C7FF8A5FF41917E5FAFB6923763B8B67DDFF398ECA4FFA0A")]
+    [InlineData("virginia-atlantic-offshore", false, 28, "A38FFD8F633E43B503750BAC7BEE33C9C13E90376DEDFB1667040EF6A42A0BF8", 104, "7DF81C8F93A8221AC263CD120EFC2702B70C563FB605607B789ADD1B79D7E7B7", 234, "FE7F947F31B2855144EFD69F1D1F8DCC20673251CD3D58092C05C86A655274FE")]
+    [InlineData("nevada-mojave-desert", false, 28, "9EE7D7B9F06AD86AF54EB0EDBC1DFF36E8198E62CD7ABA4E38845A09D0067805", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
+    [InlineData("california-coastal-basin", false, 28, "260B9CF9EA7654FFA9EFAF12174338619B1F0C8AB04D1C7D7F4AE096F4053ACE", 104, "BB649069FD26F0AD6F1DFCFE46E7EB2F08F16E097F78434C6F2ABBBFE58DCD63", 974, "993E519E66E646B6B8CF876CE7943BA6F86410D3992AB59D3C5DC7E99731FBD4")]
     public async Task GoldenPerFamilySensorParityBaseline_LocksAllEmittedMetadataReadingsAndOemAlerts(
         string mapId,
         bool includePoiDlr,
@@ -468,7 +471,7 @@ public sealed class GoldenSensorAndCommsLossParityTests
         {
             var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
                 .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
-                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.ConditionDisplay}:{o.Description}");
+                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.AlertName}:{o.ConditionDisplay}:{o.Description}");
             sb.Append(s.SensorId).Append('|')
               .Append(s.HostEntityId).Append('|')
               .Append(s.ComponentKey).Append('|')
@@ -508,11 +511,49 @@ public sealed class GoldenSensorAndCommsLossParityTests
         {
             var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
                 .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
-                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.ConditionDisplay}");
+                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.AlertName}:{o.ConditionDisplay}");
             sb.AppendLine($"{s.SensorId}|{s.HostEntityId}|{s.ComponentKey}|{s.ControllerModuleId}|{s.Category}|{s.SensorName}|{s.Unit}|{s.WarningThreshold:G17}|{s.CriticalThreshold:G17}|{s.ThresholdIsLowerBound}|{s.HealthLevel}|{s.StatusLabel}|{s.CurrentValueDisplay}|{string.Join(",", oems)}");
         }
 
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
         return Convert.ToHexString(hash);
+    }
+
+    [Fact]
+    public void AllOemAlerts_AcrossAllDescriptors_HaveAlertNameAndStandardComparisonTriggerValue()
+    {
+        string[] validPrefixes = [">= ", "<= ", "> ", "< ", "= "];
+        var allDescriptors = TurbineSensorDescriptors.All
+            .Cast<SensorDescriptorBase>()
+            .Concat(PlantAndBessSensorDescriptors.PlantSingletonSensors)
+            .Concat(PlantAndBessSensorDescriptors.BessRackSensors)
+            .Concat(WeatherAndSecuritySensorDescriptors.All)
+            .ToList();
+
+        int alertCount = 0;
+        foreach (var desc in allDescriptors)
+        {
+            foreach (var oem in desc.OemAlerts)
+            {
+                alertCount++;
+                Assert.False(string.IsNullOrWhiteSpace(oem.AlertName), $"[{desc.Key}/{oem.AlarmCode}] Missing AlertName.");
+                Assert.False(
+                    oem.AlertName.StartsWith(">=", StringComparison.Ordinal)
+                    || oem.AlertName.StartsWith("<=", StringComparison.Ordinal)
+                    || oem.AlertName.StartsWith('>')
+                    || oem.AlertName.StartsWith('<')
+                    || oem.AlertName.StartsWith('='),
+                    $"[{desc.Key}/{oem.AlarmCode}] AlertName '{oem.AlertName}' should not start with a comparison operator.");
+                Assert.False(oem.AlertName.Contains('—'), $"[{desc.Key}/{oem.AlarmCode}] AlertName must not contain em-dashes.");
+                Assert.True(
+                    validPrefixes.Any(p => oem.ConditionDisplay.StartsWith(p, StringComparison.Ordinal)),
+                    $"[{desc.Key}/{oem.AlarmCode}] ConditionDisplay '{oem.ConditionDisplay}' must start with a standard comparison operator (>=, <=, >, <, =).");
+                Assert.True(
+                    oem.ConditionDisplay.Any(char.IsDigit),
+                    $"[{desc.Key}/{oem.AlarmCode}] ConditionDisplay '{oem.ConditionDisplay}' must include a numeric trigger value.");
+            }
+        }
+
+        Assert.True(alertCount >= 115, $"Expected all OEM alerts audited, saw {alertCount}.");
     }
 }

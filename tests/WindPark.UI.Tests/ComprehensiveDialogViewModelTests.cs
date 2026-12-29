@@ -507,6 +507,14 @@ public sealed class ComprehensiveDialogViewModelTests
 
         // 3. OEM alert silence/re-enable on valid sensor monitor, reject core/unowned alarm
         Assert.NotEmpty(sensorVm.OemAlarmMonitors);
+        string[] validTriggerPrefixes = [">= ", "<= ", "> ", "< ", "= "];
+        foreach (var oemRow in sensorVm.OemAlarmMonitors)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(oemRow.AlertName));
+            Assert.True(
+                validTriggerPrefixes.Any(p => oemRow.ConditionDisplay.StartsWith(p, StringComparison.Ordinal)),
+                $"OEM alert '{oemRow.AlarmCode}' trigger '{oemRow.ConditionDisplay}' must start with a standard comparison operator.");
+        }
         string validCode = sensorVm.OemAlarmMonitors[0].AlarmCode;
         Assert.True(sensorVm.SetOemAlertSilenced(validCode, true));
         Assert.True(sensorVm.FindOemAlertRow(validCode)!.IsSilenced);

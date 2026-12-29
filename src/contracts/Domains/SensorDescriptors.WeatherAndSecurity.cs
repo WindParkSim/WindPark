@@ -125,7 +125,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.FreeStreamWindSpeedMps,
             OemAlerts =
             [
-                new("WX-202", AlarmSeverity.WARNING, $">= {HighWindAdvisoryMps:F1} m/s", "High-wind advisory. Crane mobilization limit exceeded.")
+                new("WX-202", AlarmSeverity.WARNING, "High Wind", $">= {HighWindAdvisoryMps:F1} m/s", "High-wind advisory. Crane mobilization limit exceeded.")
             ]
         },
 
@@ -205,7 +205,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.FreeStreamWindSpeedMps,
             OemAlerts =
             [
-                new("WX-401", AlarmSeverity.CRITICAL, $">= {SevereWindGaleMps:F1} m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
+                new("WX-401", AlarmSeverity.CRITICAL, "Severe Gale", $">= {SevereWindGaleMps:F1} m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
             ]
         },
 
@@ -263,9 +263,9 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.AmbientTempC,
             OemAlerts =
             [
-                new("WX-204", AlarmSeverity.WARNING, $">= {AmbientTempHotWarnC:F1} °C", "Site ambient heat wave advisory. Fleet thermal derating possible."),
-                new("WX-404", AlarmSeverity.CRITICAL, $">= {AmbientTempHotCritC:F1} °C", "Extreme ambient heat wave. Severe thermal derating active."),
-                new("WX-205", AlarmSeverity.WARNING, $"<= {AmbientTempColdWarnC:F1} °C", "Site extreme cold advisory. Cold-weather icing and lube stress elevated.")
+                new("WX-204", AlarmSeverity.WARNING, "Heat Wave Warn", $">= {AmbientTempHotWarnC:F1} °C", "Site ambient heat wave advisory. Fleet thermal derating possible."),
+                new("WX-404", AlarmSeverity.CRITICAL, "Extreme Heat", $">= {AmbientTempHotCritC:F1} °C", "Extreme ambient heat wave. Severe thermal derating active."),
+                new("WX-205", AlarmSeverity.WARNING, "Extreme Cold", $"<= {AmbientTempColdWarnC:F1} °C", "Site extreme cold advisory. Cold-weather icing and lube stress elevated.")
             ]
         },
 
@@ -293,7 +293,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => Math.Round(wx.SmokePlumeDensityRatio * 100.0, 1),
             OemAlerts =
             [
-                new("WX-209", AlarmSeverity.WARNING, $">= {SmokePlumeWarnPct:F0}%", "Regional wildfire heavy smoke plume detected over site.")
+                new("WX-209", AlarmSeverity.WARNING, "Smoke Plume", $">= {SmokePlumeWarnPct:F0}%", "Regional wildfire heavy smoke plume detected over site.")
             ]
         },
 
@@ -321,7 +321,7 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => Math.Round(wx.DustStormIntensityRatio * 100.0, 1),
             OemAlerts =
             [
-                new("WX-208", AlarmSeverity.WARNING, $">= {DustStormWarnPct:F0}%", "Airborne dust storm particulate warning active. Reduced visibility.")
+                new("WX-208", AlarmSeverity.WARNING, "Dust Storm", $">= {DustStormWarnPct:F0}%", "Airborne dust storm particulate warning active. Reduced visibility.")
             ]
         },
 
@@ -431,7 +431,7 @@ public static class WeatherAndSecuritySensorDescriptors
             },
             OemAlerts =
             [
-                new("WILD-201", AlarmSeverity.WARNING, $">= {WildlifeActivityWarningPct:F0}% density", "High migratory raptor / seabird flock activity in rotor corridor")
+                new("WILD-201", AlarmSeverity.WARNING, "Avian Activity", $">= {WildlifeActivityWarningPct:F0}%", "High migratory raptor / seabird flock activity in rotor corridor")
             ]
         },
 
@@ -469,7 +469,7 @@ public static class WeatherAndSecuritySensorDescriptors
             },
             OemAlerts =
             [
-                new("WILD-202", AlarmSeverity.WARNING, $">= {WildlifeActivityWarningPct:F0}% activity", "High warm calm-evening ultrasonic bat activity in rotor corridor")
+                new("WILD-202", AlarmSeverity.WARNING, "Bat Activity", $">= {WildlifeActivityWarningPct:F0}%", "High warm calm-evening ultrasonic bat activity in rotor corridor")
             ]
         },
 
@@ -524,9 +524,9 @@ public static class WeatherAndSecuritySensorDescriptors
             ReadValue = static (wx, _) => wx.PrecipitationMmph,
             OemAlerts =
             [
-                new("WX-102", AlarmSeverity.INFO, ">= 0.8 mm/h", "Light rain detected on site"),
-                new("WX-201", AlarmSeverity.WARNING, $">= {RainWarningMmph:F1} mm/h", "Moderate rainfall active. Wet site road surfaces."),
-                new("WX-402", AlarmSeverity.CRITICAL, $">= {RainCriticalMmph:F1} mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
+                new("WX-102", AlarmSeverity.INFO, "Light Rain", ">= 0.8 mm/h", "Light rain detected on site"),
+                new("WX-201", AlarmSeverity.WARNING, "Moderate Rain", $">= {RainWarningMmph:F1} mm/h", "Moderate rainfall active. Wet site road surfaces."),
+                new("WX-402", AlarmSeverity.CRITICAL, "Severe Rain", $">= {RainCriticalMmph:F1} mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
             ]
         },
 
@@ -559,7 +559,7 @@ public static class WeatherAndSecuritySensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")),
             OemAlerts =
             [
-                new("WX-403", AlarmSeverity.CRITICAL, $">= {CulvertFloodCriticalMmph:F1} mm/h", "Extreme rainfall & south culvert flooding / road washout")
+                new("WX-403", AlarmSeverity.CRITICAL, "Culvert Flood", $">= {CulvertFloodCriticalMmph:F1} mm/h", "Extreme rainfall & south culvert flooding / road washout")
             ]
         },
 
@@ -586,8 +586,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc1Pids, bypassWhenOffshore: true, "West Boundary"),
             OemAlerts =
             [
-                new("SEC-201", AlarmSeverity.WARNING, "Motion / Fence Vib", "West perimeter fence PIDS vibration or wildlife/wind motion alert"),
-                new("SEC-401", AlarmSeverity.CRITICAL, "Fence Cut / Breach", "West perimeter fence PIDS confirmed cut or physical breach")
+                new("SEC-201", AlarmSeverity.WARNING, "Motion / Fence Vib", "= 1", "West perimeter fence PIDS vibration or wildlife/wind motion alert"),
+                new("SEC-401", AlarmSeverity.CRITICAL, "Fence Cut / Breach", "= 2", "West perimeter fence PIDS confirmed cut or physical breach")
             ]
         },
 
@@ -613,8 +613,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc1Radar, bypassWhenOffshore: true, "West Ridge Radar"),
             OemAlerts =
             [
-                new("SEC-213", AlarmSeverity.WARNING, "Radar Track", "West perimeter surveillance radar detected moving track in obscured terrain"),
-                new("SEC-413", AlarmSeverity.CRITICAL, "Confirmed Intruder", "West perimeter surveillance radar confirmed sustained intrusion track")
+                new("SEC-213", AlarmSeverity.WARNING, "Radar Track", "= 1", "West perimeter surveillance radar detected moving track in obscured terrain"),
+                new("SEC-413", AlarmSeverity.CRITICAL, "Confirmed Intruder", "= 2", "West perimeter surveillance radar confirmed sustained intrusion track")
             ]
         },
 
@@ -640,8 +640,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc1Seismic, bypassWhenOffshore: true, "West Tunneling Array"),
             OemAlerts =
             [
-                new("SEC-215", AlarmSeverity.WARNING, "Ground Vib", "West fence buried seismic array detected footsteps or digging vibration"),
-                new("SEC-415", AlarmSeverity.CRITICAL, "Tunneling Alert", "West fence buried seismic array confirmed tunneling or sub-grade breach")
+                new("SEC-215", AlarmSeverity.WARNING, "Ground Vib", "= 1", "West fence buried seismic array detected footsteps or digging vibration"),
+                new("SEC-415", AlarmSeverity.CRITICAL, "Tunneling Alert", "= 2", "West fence buried seismic array confirmed tunneling or sub-grade breach")
             ]
         },
 
@@ -667,8 +667,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc2Pids, bypassWhenOffshore: true, "East Boundary"),
             OemAlerts =
             [
-                new("SEC-202", AlarmSeverity.WARNING, "Motion / Fence Vib", "East perimeter fence PIDS vibration or wildlife/wind motion alert"),
-                new("SEC-402", AlarmSeverity.CRITICAL, "Fence Cut / Breach", "East perimeter fence PIDS confirmed cut or physical breach")
+                new("SEC-202", AlarmSeverity.WARNING, "Motion / Fence Vib", "= 1", "East perimeter fence PIDS vibration or wildlife/wind motion alert"),
+                new("SEC-402", AlarmSeverity.CRITICAL, "Fence Cut / Breach", "= 2", "East perimeter fence PIDS confirmed cut or physical breach")
             ]
         },
 
@@ -694,8 +694,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc2Radar, bypassWhenOffshore: true, "East Treeline Radar"),
             OemAlerts =
             [
-                new("SEC-214", AlarmSeverity.WARNING, "Radar Track", "East perimeter surveillance radar detected moving track in obscured terrain"),
-                new("SEC-414", AlarmSeverity.CRITICAL, "Confirmed Intruder", "East perimeter surveillance radar confirmed sustained intrusion track")
+                new("SEC-214", AlarmSeverity.WARNING, "Radar Track", "= 1", "East perimeter surveillance radar detected moving track in obscured terrain"),
+                new("SEC-414", AlarmSeverity.CRITICAL, "Confirmed Intruder", "= 2", "East perimeter surveillance radar confirmed sustained intrusion track")
             ]
         },
 
@@ -721,8 +721,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Fnc2Seismic, bypassWhenOffshore: true, "East Tunneling Array"),
             OemAlerts =
             [
-                new("SEC-216", AlarmSeverity.WARNING, "Ground Vib", "East fence buried seismic array detected footsteps or digging vibration"),
-                new("SEC-416", AlarmSeverity.CRITICAL, "Tunneling Alert", "East fence buried seismic array confirmed tunneling or sub-grade breach")
+                new("SEC-216", AlarmSeverity.WARNING, "Ground Vib", "= 1", "East fence buried seismic array detected footsteps or digging vibration"),
+                new("SEC-416", AlarmSeverity.CRITICAL, "Tunneling Alert", "= 2", "East fence buried seismic array confirmed tunneling or sub-grade breach")
             ]
         },
 
@@ -748,8 +748,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Gat1Pacs, bypassWhenOffshore: true, "South Gate"),
             OemAlerts =
             [
-                new("SEC-203", AlarmSeverity.WARNING, "Badge / Gate Held", "South entry gate badge denied, held open, or protest gathering detected"),
-                new("SEC-403", AlarmSeverity.CRITICAL, "Gate Forced", "South entry gate forced open or perimeter barrier bypassed")
+                new("SEC-203", AlarmSeverity.WARNING, "Badge / Gate Held", "= 1", "South entry gate badge denied, held open, or protest gathering detected"),
+                new("SEC-403", AlarmSeverity.CRITICAL, "Gate Forced", "= 2", "South entry gate forced open or perimeter barrier bypassed")
             ]
         },
 
@@ -775,8 +775,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Gat2Pacs, bypassWhenOffshore: true, "North Gate"),
             OemAlerts =
             [
-                new("SEC-204", AlarmSeverity.WARNING, "Badge / Gate Held", "North service gate badge denied or gate contact held open"),
-                new("SEC-404", AlarmSeverity.CRITICAL, "Gate Forced", "North service gate forced open without valid PACS credential")
+                new("SEC-204", AlarmSeverity.WARNING, "Badge / Gate Held", "= 1", "North service gate badge denied or gate contact held open"),
+                new("SEC-404", AlarmSeverity.CRITICAL, "Gate Forced", "= 2", "North service gate forced open without valid PACS credential")
             ]
         },
 
@@ -802,8 +802,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1Pacs, bypassWhenOffshore: false, "Admin HQ Door"),
             OemAlerts =
             [
-                new("SEC-205", AlarmSeverity.WARNING, "Door Held / Motion", "Admin HQ door held open or after-hours interior motion detected"),
-                new("SEC-405", AlarmSeverity.CRITICAL, "Door Forced", "Admin HQ exterior door forced open")
+                new("SEC-205", AlarmSeverity.WARNING, "Door Held / Motion", "= 1", "Admin HQ door held open or after-hours interior motion detected"),
+                new("SEC-405", AlarmSeverity.CRITICAL, "Door Forced", "= 2", "Admin HQ exterior door forced open")
             ]
         },
 
@@ -829,8 +829,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1Biom, bypassWhenOffshore: false, "Admin Biometric Reader"),
             OemAlerts =
             [
-                new("SEC-217", AlarmSeverity.WARNING, "Auth Rejected", "Admin HQ biometric access reader rejected unauthorized entry attempt"),
-                new("SEC-417", AlarmSeverity.CRITICAL, "Reader Tamper", "Admin HQ biometric access reader tampered or bypassed")
+                new("SEC-217", AlarmSeverity.WARNING, "Auth Rejected", "= 1", "Admin HQ biometric access reader rejected unauthorized entry attempt"),
+                new("SEC-417", AlarmSeverity.CRITICAL, "Reader Tamper", "= 2", "Admin HQ biometric access reader tampered or bypassed")
             ]
         },
 
@@ -856,7 +856,7 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1Glass, bypassWhenOffshore: false, "Admin Glass Array"),
             OemAlerts =
             [
-                new("SEC-418", AlarmSeverity.CRITICAL, "Glass Break", "Admin HQ acoustic glass-break detector triggered. Window breach detected.")
+                new("SEC-418", AlarmSeverity.CRITICAL, "Glass Break", "= 2", "Admin HQ acoustic glass-break detector triggered. Window breach detected.")
             ]
         },
 
@@ -882,8 +882,8 @@ public static class WeatherAndSecuritySensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSiteSecurity(ctx, WeatherSensorIds.Adm1OtIds, bypassWhenOffshore: false, "SCADA OT-IDS TAP", defaultSecure: true),
             OemAlerts =
             [
-                new("CYB-201", AlarmSeverity.WARNING, "Lateral Scan", "Admin SCADA OT-IDS detected anomalous lateral network scan from field OT device"),
-                new("CYB-401", AlarmSeverity.CRITICAL, "OT Intrusion", "Admin SCADA OT-IDS detected unauthorized control-plane intrusion attempt")
+                new("CYB-201", AlarmSeverity.WARNING, "Lateral Scan", "= 1", "Admin SCADA OT-IDS detected anomalous lateral network scan from field OT device"),
+                new("CYB-401", AlarmSeverity.CRITICAL, "OT Intrusion", "= 2", "Admin SCADA OT-IDS detected unauthorized control-plane intrusion attempt")
             ]
         }
     ];

@@ -151,6 +151,7 @@ public readonly record struct SensorThresholdSpec(
 public sealed record SensorOemAlertSpec(
     string AlarmCode,
     AlarmSeverity Severity,
+    string AlertName,
     string ConditionDisplay,
     string Description)
 {
@@ -160,6 +161,7 @@ public sealed record SensorOemAlertSpec(
             SensorId: canonicalSensorId,
             AlarmCode: AlarmCode,
             Severity: Severity,
+            AlertName: AlertName,
             ConditionDisplay: ConditionDisplay,
             Description: Description);
 }

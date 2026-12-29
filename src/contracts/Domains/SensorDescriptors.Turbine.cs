@@ -183,7 +183,7 @@ public static class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
             OemAlerts =
             [
-                new("ROTOR-501", AlarmSeverity.CRITICAL, $">= {RotorOverspeedCriticalRpm:F1} RPM", "Rotor overspeed detected; automated protective shutdown in progress")
+                new("ROTOR-501", AlarmSeverity.CRITICAL, "Rotor Overspeed", $">= {RotorOverspeedCriticalRpm:F1} RPM", "Rotor overspeed detected; automated protective shutdown in progress")
             ]
         },
 
@@ -240,7 +240,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.AcousticNoiseDba,
             OemAlerts =
             [
-                new("NOISE-201", AlarmSeverity.WARNING, "> 100.0 dBA (Night)", "Nighttime rotor acoustic reading exceeded residential permit limit")
+                new("NOISE-201", AlarmSeverity.WARNING, "Night Acoustic", "> 100.0 dBA", "Nighttime rotor acoustic reading exceeded residential permit limit")
             ]
         },
 
@@ -275,8 +275,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("VIB-201", AlarmSeverity.WARNING, $">= {DrivetrainVibWarningMmS:F1} mm/s", "Drivetrain CMS vibration amplitude elevated"),
-                new("GEAR-501", AlarmSeverity.EMERGENCY, ">= 8.0 mm/s", "Drivetrain CMS vibration critical limit exceeded")
+                new("VIB-201", AlarmSeverity.WARNING, "Vibration Warn", $">= {DrivetrainVibWarningMmS:F1} mm/s", "Drivetrain CMS vibration amplitude elevated"),
+                new("GEAR-501", AlarmSeverity.EMERGENCY, "Vibration Crit", ">= 8.0 mm/s", "Drivetrain CMS vibration critical limit exceeded")
             ]
         },
 
@@ -303,7 +303,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.BrakePadWearPct,
             OemAlerts =
             [
-                new("BRAKE-202", AlarmSeverity.WARNING, $">= {BrakePadWearWarningPct:F1} % wear", "Rotor holding brake pad wear threshold exceeded.")
+                new("BRAKE-202", AlarmSeverity.WARNING, "Brake Pad Wear", $">= {BrakePadWearWarningPct:F1}%", "Rotor holding brake pad wear threshold exceeded.")
             ]
         },
 
@@ -365,8 +365,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("GEAR-201", AlarmSeverity.WARNING, $"<= {OilLevelWarningPct:F1} % oil", "Low gearbox oil / main bearing lubrication level warning"),
-                new("GEAR-401", AlarmSeverity.CRITICAL, $"<= {OilLevelCriticalPct:F1} % oil", "Critical lubrication level. Seizure and thermal rise risk.")
+                new("GEAR-201", AlarmSeverity.WARNING, "Low Lube Level", $"<= {OilLevelWarningPct:F1}%", "Low gearbox oil / main bearing lubrication level warning"),
+                new("GEAR-401", AlarmSeverity.CRITICAL, "Crit Lube Level", $"<= {OilLevelCriticalPct:F1}%", "Critical lubrication level. Seizure and thermal rise risk.")
             ]
         },
 
@@ -395,7 +395,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.GearboxOilTempC,
             OemAlerts =
             [
-                new("GBX-204", AlarmSeverity.WARNING, ">= 85.0 °C", "Gearbox sump oil temperature elevated")
+                new("GBX-204", AlarmSeverity.WARNING, "Oil Temp High", ">= 85.0 °C", "Gearbox sump oil temperature elevated")
             ]
         },
 
@@ -462,8 +462,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("YAW-202", AlarmSeverity.WARNING, $">= {YawTwistWarningTurns:F1} turns", "Yaw cable twist warning. Approaching ±3.0 turn untwist limit."),
-                new("YAW-401", AlarmSeverity.CRITICAL, $">= {YawTwistCriticalTurns:F1} turns", "Maximum yaw cable twist limit reached. Protective untwist hold active.")
+                new("YAW-202", AlarmSeverity.WARNING, "Cable Twist Warn", $">= {YawTwistWarningTurns:F1} turns", "Yaw cable twist warning. Approaching ±3.0 turn untwist limit."),
+                new("YAW-401", AlarmSeverity.CRITICAL, "Cable Twist Limit", $">= {YawTwistCriticalTurns:F1} turns", "Maximum yaw cable twist limit reached. Protective untwist hold active.")
             ]
         },
 
@@ -520,7 +520,7 @@ public static class TurbineSensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")),
             OemAlerts =
             [
-                new("ELEC-402", AlarmSeverity.CRITICAL, "Ground Fault", "Electrical ground fault detected; breaker automatically opened")
+                new("ELEC-402", AlarmSeverity.CRITICAL, "Ground Fault", ">= 100.0 mA", "Electrical ground fault detected; breaker automatically opened")
             ]
         },
 
@@ -597,8 +597,8 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.StatorWindingTempC,
             OemAlerts =
             [
-                new("THERM-201", AlarmSeverity.WARNING, ">= 95.0 °C", "Generator stator winding temperature elevated"),
-                new("THERM-401", AlarmSeverity.CRITICAL, ">= 112.0 °C", "Generator stator winding temperature critical limit exceeded")
+                new("THERM-201", AlarmSeverity.WARNING, "Stator Temp High", ">= 95.0 °C", "Generator stator winding temperature elevated"),
+                new("THERM-401", AlarmSeverity.CRITICAL, "Stator Temp Crit", ">= 112.0 °C", "Generator stator winding temperature critical limit exceeded")
             ]
         },
 
@@ -695,8 +695,8 @@ public static class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, v) => EvaluateConverterThreshold(ctx, v, SensorThresholdSpec.Upper(ConverterTempWarningC, ConverterTempCriticalC)),
             OemAlerts =
             [
-                new("CONV-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Converter IGBT junction temperature elevated"),
-                new("CONV-401", AlarmSeverity.CRITICAL, $">= {ConverterTempTripC:F1} °C", "Converter IGBT junction temperature critical limit exceeded")
+                new("CONV-201", AlarmSeverity.WARNING, "IGBT Temp High", ">= 82.0 °C", "Converter IGBT junction temperature elevated"),
+                new("CONV-401", AlarmSeverity.CRITICAL, "IGBT Temp Crit", $">= {ConverterTempTripC:F1} °C", "Converter IGBT junction temperature critical limit exceeded")
             ]
         },
 
@@ -726,8 +726,8 @@ public static class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ARMED", ValueDisplayOverride: "CLEAR"),
             OemAlerts =
             [
-                new("FIRE-901", AlarmSeverity.EMERGENCY, "Smoke / Fire", "Nacelle optical smoke or flame detected"),
-                new("FIRE-902", AlarmSeverity.EMERGENCY, "E-Stop Fire", "Nacelle fire detected following emergency stop")
+                new("FIRE-901", AlarmSeverity.EMERGENCY, "Smoke / Fire", "= 2", "Nacelle optical smoke or flame detected"),
+                new("FIRE-902", AlarmSeverity.EMERGENCY, "E-Stop Fire", "= 2", "Nacelle fire detected following emergency stop")
             ]
         },
 
@@ -787,7 +787,7 @@ public static class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
             OemAlerts =
             [
-                new("MOIST-201", AlarmSeverity.WARNING, $">= {NacelleHumidityWarnPct:F0}% RH", "Nacelle moisture ingress detected. Enclosure condensation risk.")
+                new("MOIST-201", AlarmSeverity.WARNING, "Nacelle Moisture", $">= {NacelleHumidityWarnPct:F0}% RH", "Nacelle moisture ingress detected. Enclosure condensation risk.")
             ]
         },
 
@@ -814,7 +814,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleAmbientTempC,
             OemAlerts =
             [
-                new("YAW-201", AlarmSeverity.WARNING, $">= {NacelleAmbientTempWarningC:F1} °C", "Elevated nacelle ambient thermal load & yaw-bay heat rise")
+                new("YAW-201", AlarmSeverity.WARNING, "Nacelle Temp High", $">= {NacelleAmbientTempWarningC:F1} °C", "Elevated nacelle ambient thermal load & yaw-bay heat rise")
             ]
         },
 
@@ -841,8 +841,8 @@ public static class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ResolveBaseDoorStatus(ctx.SecurityPacs)),
             OemAlerts =
             [
-                new("SEC-208", AlarmSeverity.WARNING, "Door Held Open", "Turbine tower base door left unlatched or held open"),
-                new("SEC-408", AlarmSeverity.CRITICAL, "Door Forced", "Turbine tower base door forced open without authorization")
+                new("SEC-208", AlarmSeverity.WARNING, "Door Held Open", "= 1", "Turbine tower base door left unlatched or held open"),
+                new("SEC-408", AlarmSeverity.CRITICAL, "Door Forced", "= 2", "Turbine tower base door forced open without authorization")
             ]
         },
 
@@ -869,7 +869,7 @@ public static class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.NacelleHatchTamper ? SecuritySensorStatus.TAMPER : SecuritySensorStatus.ARMED),
             OemAlerts =
             [
-                new("SEC-409", AlarmSeverity.CRITICAL, "Hatch Tamper", "Turbine nacelle roof maintenance hatch tamper switch tripped")
+                new("SEC-409", AlarmSeverity.CRITICAL, "Hatch Tamper", "= 2", "Turbine nacelle roof maintenance hatch tamper switch tripped")
             ]
         },
 
@@ -896,7 +896,7 @@ public static class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.TowerLadderMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED),
             OemAlerts =
             [
-                new("SEC-209", AlarmSeverity.WARNING, "Ladder Motion", "Turbine tower interior ladder PIR motion sensor triggered")
+                new("SEC-209", AlarmSeverity.WARNING, "Ladder Motion", "= 1", "Turbine tower interior ladder PIR motion sensor triggered")
             ]
         },
 
@@ -923,7 +923,7 @@ public static class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.NacelleMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED),
             OemAlerts =
             [
-                new("SEC-219", AlarmSeverity.WARNING, "Nacelle Motion", "Turbine nacelle interior PIR motion sensor triggered")
+                new("SEC-219", AlarmSeverity.WARNING, "Nacelle Motion", "= 1", "Turbine nacelle interior PIR motion sensor triggered")
             ]
         },
 
@@ -979,7 +979,7 @@ public static class TurbineSensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "OFF", ValueDisplayOverride: "OFF")),
             OemAlerts =
             [
-                new("HTR-401", AlarmSeverity.CRITICAL, "Contactor Fault", "Blade anti-ice heater contactor failed to engage (output 0 kW)")
+                new("HTR-401", AlarmSeverity.CRITICAL, "Contactor Fault", "= 3", "Blade anti-ice heater contactor failed to engage (output 0 kW)")
             ]
         },
 
@@ -1069,7 +1069,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.LidarPreviewWindSpeedMps > 0.01 ? ctx.Telemetry.LidarPreviewWindSpeedMps : ctx.LocalWindMps,
             OemAlerts =
             [
-                new("LIDAR-201", AlarmSeverity.WARNING, ">= 22.0 m/s", "Spinner inflow LiDAR detected high-wind gust front ahead of rotor")
+                new("LIDAR-201", AlarmSeverity.WARNING, "Inflow Gust Front", ">= 22.0 m/s", "Spinner inflow LiDAR detected high-wind gust front ahead of rotor")
             ]
         },
 
@@ -1097,7 +1097,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.LocalTurbulenceIntensityPct,
             OemAlerts =
             [
-                new("TURB-201", AlarmSeverity.WARNING, ">= 24.0 %", "Local rotor turbulence intensity elevated")
+                new("TURB-201", AlarmSeverity.WARNING, "High Turbulence", ">= 24.0%", "Local rotor turbulence intensity elevated")
             ]
         },
 
@@ -1318,7 +1318,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.OilDebrisPpm,
             OemAlerts =
             [
-                new("GEAR-205", AlarmSeverity.WARNING, $">= {OilDebrisWarningPpm:F1} ppm", "Gearbox oil ferrous wear debris concentration elevated")
+                new("GEAR-205", AlarmSeverity.WARNING, "Oil Wear Debris", $">= {OilDebrisWarningPpm:F1} ppm", "Gearbox oil ferrous wear debris concentration elevated")
             ]
         },
 
@@ -1371,7 +1371,7 @@ public static class TurbineSensorDescriptors
             FormatValue = static (_, _, v) => $"Δ{v:F2}° across B1–B3",
             OemAlerts =
             [
-                new("PITCH-402", AlarmSeverity.CRITICAL, $">= {PitchAsymmetryCriticalDeg:F1} deg Δ", "Blade pitch asymmetry limit exceeded")
+                new("PITCH-402", AlarmSeverity.CRITICAL, "Pitch Asymmetry", $">= {PitchAsymmetryCriticalDeg:F1} deg Δ", "Blade pitch asymmetry limit exceeded")
             ]
         },
 
@@ -1399,8 +1399,8 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.PitchReservePct,
             OemAlerts =
             [
-                new("PITCH-201", AlarmSeverity.WARNING, $"<= {PitchReserveWarningPct:F1} %", "Pitch backup accumulator reserve low"),
-                new("PITCH-401", AlarmSeverity.CRITICAL, "<= 50.0 %", "Pitch backup accumulator reserve critical limit reached")
+                new("PITCH-201", AlarmSeverity.WARNING, "Pitch Reserve Low", $"<= {PitchReserveWarningPct:F1}%", "Pitch backup accumulator reserve low"),
+                new("PITCH-401", AlarmSeverity.CRITICAL, "Pitch Reserve Crit", "<= 50.0%", "Pitch backup accumulator reserve critical limit reached")
             ]
         },
 
@@ -1475,7 +1475,7 @@ public static class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "SYNCED", ValueDisplayOverride: "Strobe Synced (OK)"),
             OemAlerts =
             [
-                new("AVIA-201", AlarmSeverity.WARNING, "Strobe Fault", "FAA/ICAO aviation obstruction beacon strobe burned out (48-hour FAA repair grace window)")
+                new("AVIA-201", AlarmSeverity.WARNING, "Strobe Fault", "= 1", "FAA/ICAO aviation obstruction beacon strobe burned out (48-hour FAA repair grace window)")
             ]
         },
 
@@ -1503,7 +1503,7 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.IntakeFilterDeltaPPa,
             OemAlerts =
             [
-                new("COOL-201", AlarmSeverity.WARNING, $">= {IntakeFilterWarningPa:F0} Pa ΔP", "Nacelle intake air filter differential pressure elevated")
+                new("COOL-201", AlarmSeverity.WARNING, "Filter Delta-P", $">= {IntakeFilterWarningPa:F0} Pa ΔP", "Nacelle intake air filter differential pressure elevated")
             ]
         },
 
@@ -1533,7 +1533,7 @@ public static class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE", ValueDisplayOverride: unit.HvacRecirculationMode.ToString()),
             OemAlerts =
             [
-                new("HVAC-402", AlarmSeverity.CRITICAL, "Damper Fault", "Nacelle intake louver damper actuator failed to reach commanded position")
+                new("HVAC-402", AlarmSeverity.CRITICAL, "Damper Fault", "= 2", "Nacelle intake louver damper actuator failed to reach commanded position")
             ]
         },
 
@@ -1596,7 +1596,7 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("HVAC-401", AlarmSeverity.CRITICAL, "Chiller Fault", "Nacelle HVAC chiller failed to run (status OFF, output 0 kW)")
+                new("HVAC-401", AlarmSeverity.CRITICAL, "Chiller Fault", "= 2", "Nacelle HVAC chiller failed to run (status OFF, output 0 kW)")
             ]
         },
 
@@ -1623,8 +1623,8 @@ public static class TurbineSensorDescriptors
             ReadValue = static (unit, _) => unit.BladeIceAccumulationPct,
             OemAlerts =
             [
-                new("ICE-201", AlarmSeverity.WARNING, $">= {BladeIceWarningPct:F0} %", "Blade ice accretion warning threshold reached"),
-                new("ICE-401", AlarmSeverity.CRITICAL, $">= {BladeIceCriticalPct:F0} %", "Blade ice accretion critical threshold reached")
+                new("ICE-201", AlarmSeverity.WARNING, "Blade Ice Warn", $">= {BladeIceWarningPct:F0}%", "Blade ice accretion warning threshold reached"),
+                new("ICE-401", AlarmSeverity.CRITICAL, "Blade Ice Crit", $">= {BladeIceCriticalPct:F0}%", "Blade ice accretion critical threshold reached")
             ]
         },
 
@@ -1663,7 +1663,7 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("YAW-405", AlarmSeverity.CRITICAL, $">= {YawErrorCriticalDeg:F0} deg error", "Yaw heading alignment fault; yaw setting cannot be maintained")
+                new("YAW-405", AlarmSeverity.CRITICAL, "Yaw Alignment", $">= {YawErrorCriticalDeg:F0} deg", "Yaw heading alignment fault; yaw setting cannot be maintained")
             ]
         },
 
@@ -1742,7 +1742,7 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("YAW-205", AlarmSeverity.WARNING, $"<= {YawBackupBatteryWarningSocPct:F1} % SoC", "Yaw storm backup battery state of charge low")
+                new("YAW-205", AlarmSeverity.WARNING, "Yaw Battery Low", $"<= {YawBackupBatteryWarningSocPct:F1}%", "Yaw storm backup battery state of charge low")
             ]
         },
 
@@ -1784,8 +1784,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("YAW-206", AlarmSeverity.WARNING, $"<= {YawBrakePadWarningDepthMm:F1} mm", "Yaw brake caliper pad depth low; service due"),
-                new("YAW-406", AlarmSeverity.CRITICAL, $"<= {YawBrakePadCriticalDepthMm:F1} mm", "Yaw brake pad depth critical; high-wind yaw holding loss risk")
+                new("YAW-206", AlarmSeverity.WARNING, "Yaw Pad Low", $"<= {YawBrakePadWarningDepthMm:F1} mm", "Yaw brake caliper pad depth low; service due"),
+                new("YAW-406", AlarmSeverity.CRITICAL, "Yaw Pad Critical", $"<= {YawBrakePadCriticalDepthMm:F1} mm", "Yaw brake pad depth critical; high-wind yaw holding loss risk")
             ]
         },
 
@@ -1835,8 +1835,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("YAW-207", AlarmSeverity.WARNING, $">= {YawMotorTempWarningC:F1} °C", "Yaw drive motor winding temperature elevated"),
-                new("YAW-407", AlarmSeverity.CRITICAL, $">= {YawMotorTempCriticalC:F1} °C", "Yaw drive motor over-temperature; yaw tracking paused or locked")
+                new("YAW-207", AlarmSeverity.WARNING, "Yaw Motor High", $">= {YawMotorTempWarningC:F1} °C", "Yaw drive motor winding temperature elevated"),
+                new("YAW-407", AlarmSeverity.CRITICAL, "Yaw Motor Crit", $">= {YawMotorTempCriticalC:F1} °C", "Yaw drive motor over-temperature; yaw tracking paused or locked")
             ]
         },
 
@@ -1883,8 +1883,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("COOL-203", AlarmSeverity.WARNING, "<= 55.0 %", "Gearbox oil cooler flow degraded"),
-                new("COOL-403", AlarmSeverity.CRITICAL, "<= 30.0 %", "Gearbox oil cooler circulation flow critical")
+                new("COOL-203", AlarmSeverity.WARNING, "Oil Flow Low", "<= 55.0%", "Gearbox oil cooler flow degraded"),
+                new("COOL-403", AlarmSeverity.CRITICAL, "Oil Flow Crit", "<= 30.0%", "Gearbox oil cooler circulation flow critical")
             ]
         },
 
@@ -1926,7 +1926,7 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("COOL-404", AlarmSeverity.CRITICAL, "Fan Fault", "Gearbox oil cooler fan motor or contactor fault")
+                new("COOL-404", AlarmSeverity.CRITICAL, "Fan Fault", "= 2", "Gearbox oil cooler fan motor or contactor fault")
             ]
         },
 
@@ -1974,8 +1974,8 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("CONV-202", AlarmSeverity.WARNING, "<= 1.40 bar", "Converter glycol cooling loop pressure low"),
-                new("CONV-402", AlarmSeverity.CRITICAL, "<= 0.90 bar", "Converter glycol cooling loop pressure critical; coolant loss")
+                new("CONV-202", AlarmSeverity.WARNING, "Glycol Press Low", "<= 1.40 bar", "Converter glycol cooling loop pressure low"),
+                new("CONV-402", AlarmSeverity.CRITICAL, "Glycol Press Crit", "<= 0.90 bar", "Converter glycol cooling loop pressure critical; coolant loss")
             ]
         },
 
@@ -2026,7 +2026,7 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("CONV-403", AlarmSeverity.CRITICAL, "Pump Fault", "Converter primary glycol circulation pump faulted")
+                new("CONV-403", AlarmSeverity.CRITICAL, "Pump Fault", "= 2", "Converter primary glycol circulation pump faulted")
             ]
         },
 
@@ -2068,7 +2068,7 @@ public static class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("COOL-204", AlarmSeverity.WARNING, "<= 5.0 °C ΔT", "External CoolerTop radiator heat rejection degraded; fin fouling suspected")
+                new("COOL-204", AlarmSeverity.WARNING, "CoolerTop Low ΔT", "<= 5.0 °C ΔT", "External CoolerTop radiator heat rejection degraded; fin fouling suspected")
             ]
         },
 
@@ -2097,8 +2097,8 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => Math.Max(ctx.Telemetry.GenBearingDeTempC, ctx.Telemetry.GenBearingNdeTempC),
             OemAlerts =
             [
-                new("GEN-205", AlarmSeverity.WARNING, ">= 78.0 °C", "Generator bearing temperature elevated"),
-                new("GEN-405", AlarmSeverity.CRITICAL, ">= 94.0 °C", "Generator bearing temperature critical; protective shutdown risk")
+                new("GEN-205", AlarmSeverity.WARNING, "Gen Bearing High", ">= 78.0 °C", "Generator bearing temperature elevated"),
+                new("GEN-405", AlarmSeverity.CRITICAL, "Gen Bearing Crit", ">= 94.0 °C", "Generator bearing temperature critical; protective shutdown risk")
             ]
         }
     ];
