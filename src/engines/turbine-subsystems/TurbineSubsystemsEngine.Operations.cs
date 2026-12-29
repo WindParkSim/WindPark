@@ -435,20 +435,15 @@ public sealed partial class TurbineSubsystemsEngine
             int totalPitch = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
             int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
             double progress = Math.Clamp(1.0 - (rem / (double)totalPitch), 0.0, 1.0);
-            int stepsLeft = rem + 1;
-            double startPitch = Math.Clamp(tel.PitchAngleDeg, 0.0, 76.0);
-            double pitchVal = Math.Round(Math.Clamp(startPitch + ((76.0 - startPitch) / stepsLeft), startPitch, 76.0), 1);
-
-            double handoffRpm = Math.Min(tel.RotorRpm, 2.2);
-            double nextRpm = tel.RotorRpm <= 0.1
-                ? 0.0
-                : (tel.RotorRpm <= handoffRpm
-                    ? Math.Round(Math.Max(0.5, tel.RotorRpm * 0.80), 2)
-                    : Math.Round(Math.Max(handoffRpm, tel.RotorRpm - ((tel.RotorRpm - handoffRpm) / stepsLeft)), 2));
+            var (pitchVal, nextRpm, nextMw) = ComputeAerodynamicFeatherStep(
+                turbine,
+                wind.EffectiveWindSpeedMps,
+                weather.AirDensityKgM3,
+                totalPitch,
+                rem,
+                turbine.SpinDownEmergencyBraking,
+                !hasNonCatastrophicTrip && turbine.BreakerClosed);
             double nextGenRpm = nextRpm <= 0.01 ? 0.0 : Math.Round(isDirectDriveUnit ? nextRpm : nextRpm * 104.5, 0);
-            double nextMw = (hasNonCatastrophicTrip || !turbine.BreakerClosed)
-                ? 0.0
-                : Math.Round(Math.Max(0.0, turbine.ActivePowerMw * (rem > 0 ? (rem / (double)(rem + 1)) : 0.20)), 3);
 
             double pitchBrakeWear = tel.BrakePadWearPct;
             double pitchBrakeDiscTemp = tel.BrakeDiscTempC;
@@ -953,12 +948,23 @@ public sealed partial class TurbineSubsystemsEngine
         // Execute realistic staged startup sequence scaled by per-model rotor inertia (release brake -> freewheel & sync breaker -> ramp up)!
         if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_BRAKE_RELEASE)
         {
-            var (_, syncTicks) = ComputeSpinUpStageTicks(nominalSpinUpTicks);
+            var (_, syncTicks) = ComputeSpinUpStageTicks(
+                nominalSpinUpTicks,
+                wind.EffectiveWindSpeedMps,
+                weather.AirDensityKgM3,
+                turbine.BladeIceAccumulationPct,
+                tel.YawErrorDeg,
+                turbine.Archetype);
             int totalRel = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
             int remRel = Math.Max(0, turbine.TransitionTicksRemaining - 1);
             double relProgress = Math.Clamp(1.0 - (remRel / (double)totalRel), 0.0, 1.0);
-            double nextRpm = Math.Round(Math.Max(tel.RotorRpm, 1.4 + (1.6 * relProgress)), 2);
-            double nextPitch = Math.Round(Math.Clamp(82.0 - (40.0 * relProgress), 42.0, 82.0), 1);
+            double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(tel.YawErrorDeg * Math.PI / 180.0)));
+            double densityRatio = Math.Clamp(weather.AirDensityKgM3 / 1.225, 0.72, 1.25);
+            double icingInertia = 1.0 + (Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0) / 100.0 * 0.35);
+            double aeroSpinScale = Math.Clamp((wind.EffectiveWindSpeedMps * yawCos / 10.0) * densityRatio / icingInertia, 0.55, 1.35);
+            double nextRpm = Math.Round(Math.Max(tel.RotorRpm, 1.4 + (1.6 * relProgress * Math.Sqrt(aeroSpinScale))), 2);
+            double unfeatherEase = relProgress * relProgress * (3.0 - (2.0 * relProgress));
+            double nextPitch = Math.Round(Math.Clamp(82.0 - (40.0 * unfeatherEase), 42.0, 82.0), 1);
             double nextGenRpm = Math.Round(isDirectDriveUnit ? nextRpm : nextRpm * 85.0, 0);
 
             return turbine with

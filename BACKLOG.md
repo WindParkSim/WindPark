@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `116` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `117` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -26,13 +26,12 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (23)
+## 📋 Planned (22)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** | — |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** | — |
-| [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** | Deps: `BL-166` ✅ |
 | [`BL-163`](docs/backlog/BL-163.md) | 🔵 Medium | Medium | **Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation** | — |
 | [`BL-162`](docs/backlog/BL-162.md) | 🔵 Medium | Medium | **Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)** | — |
 | [`BL-161`](docs/backlog/BL-161.md) | 🔵 Medium | High | **Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override (Supersedes BL-146)** | Deps: `BL-160`, `BL-166` ✅ |
@@ -75,6 +74,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
 | [`BL-170`](docs/backlog/BL-170.md) | 🔵 Medium | Medium | **Add Missing Weather/Moisture SCADA Alarms (Heat, Smoke, Nacelle Moisture) and Fix Ground-Fault Breaker & Plant Banner Parity** |
+| [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** |
 | [`BL-167`](docs/backlog/BL-167.md) | 🔵 Medium | Medium | **Audit All SCADA Annunciator Panels, Lamps & Indicators for IEC 60073 4-Color Parity** |
 | [`BL-166`](docs/backlog/BL-166.md) | 🟠 High | Medium | **Complete TurbineDetailWindow Position Controls (Pitch & Rotor) and Status Readout Hero Metrics Cleanup** |
 | [`BL-158`](docs/backlog/BL-158.md) | 🔵 Medium | Medium | **Align All Mimics, One-Lines & SCADA UI Thresholds to Tag-Driven Single Source of Truth** |
@@ -89,7 +89,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-143`](docs/backlog/BL-143.md) | 🔵 Medium | Low | **Autopause Simulation When Game Menu or Settings Window Is Open & Auto-Resume on Return** |
 | [`BL-142`](docs/backlog/BL-142.md) | 🟠 High | Low | **Fix Spacebar Pause Shortcut Focus Lockout & Add Automated Keyboard Shortcut Verification Suite** |
 | [`BL-141`](docs/backlog/BL-141.md) | 🔵 Medium | Medium | **Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration** |
-| [`BL-140`](docs/backlog/BL-140.md) | 🟠 High | Low | **Raise Persistent Critical SCADA Alarm Card on Unit Emergency Stop (EMERGENCY_STOP_TURBINE)** |
 | [`BL-139`](docs/backlog/BL-139.md) | 🟠 High | Medium | **Fix Plant Emergency Shutdown Steps 1-5 Premature Power Loss & UPS/ATS Handover Sequencing** |
 | [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2D Orthographic Engineering Turbine Mimic, Switching One-Line, Status Readout Rail & 9-Tab Console (Mock-Ups First)** |
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** |
@@ -100,7 +99,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** |
 
-> **Archived History:** `116` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `117` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 
