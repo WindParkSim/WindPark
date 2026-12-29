@@ -83,10 +83,11 @@
     --danger-hover-border: #F43F5E;
     --danger-hover-text: #FFFFFF;
 
-    /* Remote Lockout Scrim (Standard HMI Overlay) */
-    --remote-scrim-bg: rgba(210, 229, 245, 0.72);
+    /* Remote Lockout Scrim (Standard HMI Diagonal Zebra Overlay) */
+    --remote-scrim-a: rgba(196, 222, 242, 0.80);
+    --remote-scrim-b: rgba(162, 198, 226, 0.78);
     --remote-scrim-border: #185A87;
-    --remote-stamp-bg: #D6E7F5;
+    --remote-stamp-bg: #EBF4FB;
     --remote-stamp-border: #185A87;
     --remote-stamp-text: #0E2436;
 
@@ -98,10 +99,11 @@
     --sysarm-hover-border: #E09A2B;
     --sysarm-hover-text: #F0AE43;
 
-    /* Remote Lockout Scrim (Standard HMI Overlay) */
-    --remote-scrim-bg: rgba(20, 44, 66, 0.62);
+    /* Remote Lockout Scrim (Standard HMI Diagonal Zebra Overlay) */
+    --remote-scrim-a: rgba(34, 72, 104, 0.72);
+    --remote-scrim-b: rgba(16, 36, 54, 0.72);
     --remote-scrim-border: #58A4D6;
-    --remote-stamp-bg: #183044;
+    --remote-stamp-bg: #122638;
     --remote-stamp-border: #58A4D6;
     --remote-stamp-text: #EFF6FC;
 
@@ -187,10 +189,11 @@
     --danger-hover-border: #691015;
     --danger-hover-text: #FFFFFF;
 
-    /* Remote Lockout Scrim (Standard HMI Overlay) */
-    --remote-scrim-bg: rgba(210, 229, 245, 0.72);
+    /* Remote Lockout Scrim (Standard HMI Diagonal Zebra Overlay) */
+    --remote-scrim-a: rgba(196, 222, 242, 0.80);
+    --remote-scrim-b: rgba(162, 198, 226, 0.78);
     --remote-scrim-border: #185A87;
-    --remote-stamp-bg: #D6E7F5;
+    --remote-stamp-bg: #EBF4FB;
     --remote-stamp-border: #185A87;
     --remote-stamp-text: #0E2436;
 
@@ -465,7 +468,14 @@
   .remote-lock-overlay { display: none; }
   .remote-lock-wrap.is-locked .remote-lock-overlay {
     position: absolute; inset: 0;
-    background: var(--remote-scrim-bg); border: 1px solid var(--remote-scrim-border);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--remote-scrim-a) 0px,
+      var(--remote-scrim-a) 6px,
+      var(--remote-scrim-b) 6px,
+      var(--remote-scrim-b) 12px
+    );
+    border: 1px solid var(--remote-scrim-border);
     display: flex; align-items: center; justify-content: center;
     cursor: not-allowed; z-index: 4;
   }
