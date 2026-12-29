@@ -372,7 +372,7 @@ public partial class TurbineDetailWindow : Window
     private void BeginRenameAndFocus()
     {
         _viewModel.BeginRenameCommand.Execute(null);
-        Dispatcher.BeginInvoke(() =>
+        UiDispatcher.Post(Dispatcher, () =>
         {
             WP_TDET_RENAME_BOX.Focus();
             WP_TDET_RENAME_BOX.SelectAll();

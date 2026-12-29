@@ -101,6 +101,12 @@ WINDPARK_GAUGE_COUNTERS = (
 
 WINDPARK_TIMING_SET = set(WINDPARK_TIMING_COUNTERS)
 WINDPARK_GAUGE_SET = set(WINDPARK_GAUGE_COUNTERS)
+WINDPARK_INTERMITTENT_TIMING_SET = frozenset({
+    "ui-refresh-mimic-ms",
+    "ui-refresh-turbine-detail-ms",
+    "ui-refresh-sensor-detail-ms",
+    "ui-refresh-other-consoles-ms",
+})
 
 
 def sanitize_text(value: str) -> str:
@@ -247,8 +253,11 @@ def parse_counters_json(path: Path) -> dict[str, Any]:
     )
     for key in ordered_timing_keys:
         vals = wp_by_name[key]
+        active_vals = [v for v in vals if v > 0.0]
         wp_timings[key] = {
             "avg": round(sum(vals) / len(vals), 3),
+            "activeAvg": round(sum(active_vals) / len(active_vals), 3) if active_vals else 0.0,
+            "activeSamples": len(active_vals),
             "p95": round(_percentile(vals, 95.0), 3),
             "max": round(max(vals), 3),
             "min": round(min(vals), 3),
@@ -750,11 +759,17 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
                 lines.extend([
                     "### Domain Timing Buckets (ms)",
                     "",
-                    "| Counter | Avg (ms) | P95 (ms) | Max (ms) |",
-                    "| :--- | ---: | ---: | ---: |",
+                    "| Counter | Avg (ms) | Active Avg (ms) | P95 (ms) | Max (ms) | Active (s) |",
+                    "| :--- | ---: | ---: | ---: | ---: | ---: |",
                 ])
                 for key, m in wp_timings.items():
-                    lines.append(f"| `{key}` | {m['avg']:.3f} | {m['p95']:.3f} | {m['max']:.3f} |")
+                    active_avg = m.get("activeAvg", m["avg"])
+                    active_samples = m.get("activeSamples", m.get("samples", 0))
+                    total_samples = m.get("samples", 0)
+                    active_col = f"{active_samples}/{total_samples}" if total_samples else f"{active_samples}"
+                    lines.append(
+                        f"| `{key}` | {m['avg']:.3f} | {active_avg:.3f} | {m['p95']:.3f} | {m['max']:.3f} | {active_col} |"
+                    )
                 lines.append("")
             if wp_gauges:
                 lines.extend([
@@ -907,8 +922,19 @@ def compare_reports(before_path: Path, after_path: Path) -> tuple[dict[str, Any]
     wp_deltas = []
     for key in WINDPARK_TIMING_COUNTERS:
         if key in b_wp and key in a_wp:
-            row = metric_row(key, b_wp[key].get("avg"), a_wp[key].get("avg"), "ms")
+            use_active = (
+                key in WINDPARK_INTERMITTENT_TIMING_SET
+                and "activeAvg" in b_wp[key]
+                and "activeAvg" in a_wp[key]
+            )
+            b_val = b_wp[key].get("activeAvg") if use_active else b_wp[key].get("avg")
+            a_val = a_wp[key].get("activeAvg") if use_active else a_wp[key].get("avg")
+            label = f"{key} (active)" if use_active else key
+            row = metric_row(label, b_val, a_val, "ms")
             if row is not None and (abs(row["before"]) > 1e-6 or abs(row["after"]) > 1e-6):
+                if use_active:
+                    row["beforeActiveSamples"] = b_wp[key].get("activeSamples", 0)
+                    row["afterActiveSamples"] = a_wp[key].get("activeSamples", 0)
                 wp_deltas.append(row)
 
     diff_obj = {

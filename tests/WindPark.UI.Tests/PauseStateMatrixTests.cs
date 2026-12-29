@@ -256,7 +256,7 @@ public sealed class PauseStateMatrixTests
             var now = new DateTimeOffset(2026, 12, 24, 19, 40, 0, TimeSpan.Zero);
             var backend = new RecordingAudioBackend();
             using var audio = CreateAudioService(root, backend, () => now);
-            var mainVm = new ScadaMainViewModel(session, false, audio);
+            using var mainVm = new ScadaMainViewModel(session, false, audio);
             var detailVm = new TurbineDetailViewModel(session, "TUR-001") { ConfirmRemoveLoto = _ => true };
             var globalVm = new GlobalFeatheringViewModel(session, new FeatheringProfileStore(Path.Combine(root, "profiles.json")));
 

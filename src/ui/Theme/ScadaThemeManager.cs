@@ -1,5 +1,6 @@
 using System.Windows;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.Theme;
 
@@ -20,6 +21,8 @@ public static class ScadaThemeManager
     public static bool IsLightMode => CurrentMode == UiThemeMode.WinCcLight;
 
     public static event Action<UiThemeMode>? ThemeChanged;
+
+    public static int ThemeChangedSubscriberCount => ThemeChanged?.GetInvocationList().Length ?? 0;
 
     public static void ApplyTheme(UiThemeMode mode, bool forceBroadcast = false)
     {
@@ -42,49 +45,54 @@ public static class ScadaThemeManager
             return;
         }
 
-        string targetUri = mode == UiThemeMode.WinCcLight ? LightUriString : DarkUriString;
-        var merged = app.Resources.MergedDictionaries;
-
-        ResourceDictionary? existing = null;
-        int existingIndex = -1;
-        for (int i = 0; i < merged.Count; i++)
+        void Swap()
         {
-            var src = merged[i].Source?.OriginalString;
-            if (src is not null &&
-                (src.EndsWith("Theme/ScadaTheme.Dark.xaml", StringComparison.OrdinalIgnoreCase)
-                 || src.EndsWith("Theme/ScadaTheme.Light.xaml", StringComparison.OrdinalIgnoreCase)))
+            string targetUri = mode == UiThemeMode.WinCcLight ? LightUriString : DarkUriString;
+            var merged = app.Resources.MergedDictionaries;
+
+            ResourceDictionary? existing = null;
+            int existingIndex = -1;
+            for (int i = 0; i < merged.Count; i++)
             {
-                existing = merged[i];
-                existingIndex = i;
-                break;
+                var src = merged[i].Source?.OriginalString;
+                if (src is not null &&
+                    (src.EndsWith("Theme/ScadaTheme.Dark.xaml", StringComparison.OrdinalIgnoreCase)
+                     || src.EndsWith("Theme/ScadaTheme.Light.xaml", StringComparison.OrdinalIgnoreCase)))
+                {
+                    existing = merged[i];
+                    existingIndex = i;
+                    break;
+                }
+            }
+
+            if (existing is not null &&
+                existing.Source?.OriginalString is { } currentSrc &&
+                string.Equals(currentSrc, targetUri, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            ResourceDictionary replacement;
+            try
+            {
+                replacement = new ResourceDictionary { Source = new Uri(targetUri, UriKind.Absolute) };
+            }
+            catch
+            {
+                // Headless unit-test hosts without pack URI registration safely keep CurrentMode updated.
+                return;
+            }
+
+            if (existingIndex >= 0)
+            {
+                merged[existingIndex] = replacement;
+            }
+            else
+            {
+                merged.Insert(0, replacement);
             }
         }
 
-        if (existing is not null &&
-            existing.Source?.OriginalString is { } currentSrc &&
-            string.Equals(currentSrc, targetUri, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        ResourceDictionary replacement;
-        try
-        {
-            replacement = new ResourceDictionary { Source = new Uri(targetUri, UriKind.Absolute) };
-        }
-        catch
-        {
-            // Headless unit-test hosts without pack URI registration safely keep CurrentMode updated.
-            return;
-        }
-
-        if (existingIndex >= 0)
-        {
-            merged[existingIndex] = replacement;
-        }
-        else
-        {
-            merged.Insert(0, replacement);
-        }
+        UiDispatcher.Marshal(app.Dispatcher, Swap);
     }
 }

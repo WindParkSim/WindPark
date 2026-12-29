@@ -219,17 +219,8 @@ public partial class ScadaStatusBar : UserControl
         ApplyVisualState();
     }
 
-    private void OnThemeChanged(Audio.UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess())
-        {
-            ApplyVisualState();
-        }
-        else
-        {
-            Dispatcher.BeginInvoke(ApplyVisualState);
-        }
-    }
+    private void OnThemeChanged(Audio.UiThemeMode _) =>
+        Helpers.UiDispatcher.Marshal(Dispatcher, ApplyVisualState);
 
     public ScadaStatusBarVariant Variant
     {

@@ -48,6 +48,7 @@ public partial class MainWindow : Window
     private ScadaSnapshot _latestSnapshot;
     private bool _isApplyingSnapshot;
     private bool _debugUiEnabled;
+    private volatile bool _isClosed;
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
     private TurbineDetailWindow? _detailWindow;
     private GlobalFeatheringWindow? _globalFeatheringWindow;
@@ -167,6 +168,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _isClosed = true;
             WindParkPerfEventSource.Log.ProfilingStateChanged -= OnProfilingStateChanged;
             SetPerfRenderSamplingAttached(false);
             SetDiagramAnimationAttached(false);
@@ -274,7 +276,7 @@ public partial class MainWindow : Window
         {
             RedrawVisuals();
             SyncDiagramAnimationHook();
-            Dispatcher.BeginInvoke(TryStartMainWalkthrough);
+            UiDispatcher.Post(Dispatcher, TryStartMainWalkthrough, () => _isClosed);
         }
     }
 
@@ -374,34 +376,15 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess())
-        {
-            RedrawVisuals();
-        }
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
-        {
-            Dispatcher.BeginInvoke(RedrawVisuals);
-        }
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, RedrawVisuals, () => _isClosed);
 
-    private void OnPlaybackStateChanged()
-    {
-        if (Dispatcher.CheckAccess())
+    private void OnPlaybackStateChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () =>
         {
             _viewModel.SyncPlaybackState();
             SyncDiagramAnimationHook();
-        }
-        else
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                _viewModel.SyncPlaybackState();
-                SyncDiagramAnimationHook();
-            });
-        }
-    }
+        }, () => _isClosed);
 
     private void CloseAllChildWindows()
     {
@@ -506,23 +489,23 @@ public partial class MainWindow : Window
             resumeRunningOnComplete: true,
             useDispatcherTimer: true);
         _bootHydrationSequencer.StepChanged += ApplyBootHydrationStep;
-        _bootHydrationSequencer.Completed += () =>
-        {
-            Dispatcher.BeginInvoke(() =>
-            {
-                RestoreAllBootElementsImmediate();
-                _viewModel.SetBootVisibleTurbineLimit(null);
-                _viewModel.SetBootHydrationBannerState(false);
-                _viewModel.SyncPlaybackState();
-                _audioService.PlayAckClickCue();
-                _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
-                RedrawVisuals();
-                TryStartMainWalkthrough();
-                _viewModel.SyncPlaybackState();
-            });
-        };
+        _bootHydrationSequencer.Completed += OnBootHydrationCompleted;
         _bootHydrationSequencer.Begin();
     }
+
+    private void OnBootHydrationCompleted() =>
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            RestoreAllBootElementsImmediate();
+            _viewModel.SetBootVisibleTurbineLimit(null);
+            _viewModel.SetBootHydrationBannerState(false);
+            _viewModel.SyncPlaybackState();
+            _audioService.PlayAckClickCue();
+            _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
+            RedrawVisuals();
+            TryStartMainWalkthrough();
+            _viewModel.SyncPlaybackState();
+        }, () => _isClosed);
 
     private void SetBootStandbyState()
     {
@@ -600,10 +583,10 @@ public partial class MainWindow : Window
 
     private void ApplyBootHydrationStep(ScadaBootHydrationStep step)
     {
-        if (_bootHydrationSequencer is null) return;
+        if (_bootHydrationSequencer is null || _isClosed) return;
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.BeginInvoke(() => ApplyBootHydrationStep(step));
+            UiDispatcher.Marshal(Dispatcher, () => ApplyBootHydrationStep(step), () => _isClosed);
             return;
         }
 
@@ -677,6 +660,8 @@ public partial class MainWindow : Window
     {
         if (_bootHydrationSequencer is not null)
         {
+            _bootHydrationSequencer.StepChanged -= ApplyBootHydrationStep;
+            _bootHydrationSequencer.Completed -= OnBootHydrationCompleted;
             _bootHydrationSequencer.Dispose();
             _bootHydrationSequencer = null;
         }
@@ -688,22 +673,11 @@ public partial class MainWindow : Window
         _viewModel?.SetBootHydrationBannerState(false);
     }
 
-    private void OnSessionSaved(string slotId)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.SetStatusMessage($"Session saved cleanly to {slotId.ToUpperInvariant()} (T+{_latestSnapshot.Tick:D4})."));
-    }
+    private void OnSessionSaved(string slotId) =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.SetStatusMessage($"Session saved cleanly to {slotId.ToUpperInvariant()} (T+{_latestSnapshot.Tick:D4})."), () => _isClosed);
 
-    private void OnDebugUiEnabledChanged(bool enabled)
-    {
-        if (Dispatcher.CheckAccess())
-        {
-            ApplyDebugUiMode(enabled, redraw: IsLoaded);
-        }
-        else
-        {
-            Dispatcher.BeginInvoke(() => ApplyDebugUiMode(enabled, redraw: IsLoaded));
-        }
-    }
+    private void OnDebugUiEnabledChanged(bool enabled) =>
+        UiDispatcher.Marshal(Dispatcher, () => ApplyDebugUiMode(enabled, redraw: IsLoaded), () => _isClosed);
 
     private void ApplyDebugUiMode(bool enabled, bool redraw)
     {
@@ -785,19 +759,15 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnWatchedSensorsChanged()
-    {
-        Dispatcher.BeginInvoke(() =>
+    private void OnWatchedSensorsChanged() =>
+        UiDispatcher.Marshal(Dispatcher, () =>
         {
             _viewModel.RefreshScadaSensors(_latestSnapshot);
             _viewModel.RefreshWatchlist(_latestSnapshot);
-        });
-    }
+        }, () => _isClosed);
 
-    private void OnSpeedAutoResetTo1x(WindPark.Contracts.Common.EventEnvelope triggerAlarm)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.NotifySpeedAutoResetTo1x(triggerAlarm));
-    }
+    private void OnSpeedAutoResetTo1x(WindPark.Contracts.Common.EventEnvelope triggerAlarm) =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.NotifySpeedAutoResetTo1x(triggerAlarm), () => _isClosed);
 
     private bool ConfirmUnitEmergencyStop(string turbineId, double currentWindMps)
     {
@@ -1252,13 +1222,8 @@ public partial class MainWindow : Window
         CheckAndShowCrewResignationDialog(snapshot.WorkEmergency.PendingCrewResignation);
     }
 
-    private void OnProfilingStateChanged(bool active)
-    {
-        if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
-        {
-            Dispatcher.BeginInvoke(() => SetPerfRenderSamplingAttached(active));
-        }
-    }
+    private void OnProfilingStateChanged(bool active) =>
+        UiDispatcher.Marshal(Dispatcher, () => SetPerfRenderSamplingAttached(active), () => _isClosed);
 
     private void SetPerfRenderSamplingAttached(bool attach)
     {
@@ -1544,11 +1509,8 @@ public partial class MainWindow : Window
         if (WP_MENU_POPOUT_SWITCHYARD is not null) WP_MENU_POPOUT_SWITCHYARD.IsChecked = PopoutWindowRegistry.IsSwitchyardPopoutOpen;
     }
 
-    private void OnPopoutStateChanged()
-    {
-        if (Dispatcher.CheckAccess()) SyncViewMenuSelectionStates();
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(SyncViewMenuSelectionStates);
-    }
+    private void OnPopoutStateChanged() =>
+        UiDispatcher.Marshal(Dispatcher, SyncViewMenuSelectionStates, () => _isClosed);
 
     private void ToggleDebugTagsMenuItem_Click(object sender, RoutedEventArgs e)
     {
@@ -2180,11 +2142,11 @@ public partial class MainWindow : Window
         SyncDiagramAnimationHook();
         if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
         {
-            Dispatcher.BeginInvoke(DrawPlantDiagram);
+            UiDispatcher.Post(Dispatcher, DrawPlantDiagram, () => _isClosed);
         }
         else if (WP_MAP_TAB_OVERVIEW.IsSelected || WP_MAP_TAB_MARKET_FORECAST.IsSelected)
         {
-            Dispatcher.BeginInvoke(RedrawVisuals);
+            UiDispatcher.Post(Dispatcher, RedrawVisuals, () => _isClosed);
         }
     }
 

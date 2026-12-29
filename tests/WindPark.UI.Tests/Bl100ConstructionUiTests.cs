@@ -445,7 +445,7 @@ public sealed class Bl100ConstructionUiTests
         Assert.Contains("UNDER CONSTRUCTION", bessVm.SwitchyardEmptyTitle, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("no switchyard LOTO is required", bessVm.SwitchyardEmptyMessage, StringComparison.OrdinalIgnoreCase);
 
-        var mainVm = new ScadaMainViewModel(buildingSession);
+        using var mainVm = new ScadaMainViewModel(buildingSession);
         var woRow = Assert.Single(mainVm.WorkOrders, w => w.WorkOrderId == "SUB-UPG-T1");
         Assert.Equal("EXT-HV", woRow.CrewDisplay);
 

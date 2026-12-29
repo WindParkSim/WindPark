@@ -40,7 +40,7 @@ public sealed class WorkOrdersGridCleanupViewModelTests
 
         var orch = new SimulationOrchestrator(50211UL, 1, world, [], enforceWallClockWatchdog: false);
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
         vm.ApplySnapshot(session.CurrentSnapshot);
 
         // Hide Completed is ON by default and hides COMPLETED, CANCELLED, and ABORTED_FAILED.

@@ -268,7 +268,7 @@ public sealed class UiWalkthroughTests
         Assert.Equal(1, liveSession.CurrentSnapshot.PlantKpis.ActiveAlarmCount);
         Assert.Equal(0, liveSession.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 
-        var vm = new ScadaMainViewModel(liveSession, false);
+        using var vm = new ScadaMainViewModel(liveSession, false);
         var row = Assert.Single(vm.ActiveAlarms);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, row.AlarmCodeDisplay);
         Assert.Equal("INFO", row.SeverityLabel);
@@ -371,7 +371,7 @@ public sealed class UiWalkthroughTests
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, session.CurrentSnapshot.ActiveAlarms[0].AlarmCode);
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == "evt-tick1-crit-001");
 
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
         Assert.Equal(2, vm.ActiveAlarms.Count);
         var matchedWelcome = vm.ActiveAlarms.FirstOrDefault(a =>
             string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)

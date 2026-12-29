@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.Controls;
@@ -227,11 +228,8 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         set => SetValue(IsCommsLossProperty, value);
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {

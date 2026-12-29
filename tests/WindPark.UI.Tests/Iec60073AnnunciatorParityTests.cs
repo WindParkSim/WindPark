@@ -24,6 +24,7 @@ namespace WindPark.UI.Tests;
 /// Graphite Dark and WinCC Light themes, dark-neutral faceplate preservation, COMMS_LOSS
 /// all-lamps-off behavior, and dual-theme 96-DPI visual capture parity.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class Iec60073AnnunciatorParityTests
 {
     private static readonly Color IecRedLit = Color.FromRgb(0xEF, 0x44, 0x44);

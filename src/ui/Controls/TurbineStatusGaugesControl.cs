@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.Controls;
@@ -116,11 +117,8 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
         ctl.InvalidateVisual();
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -401,11 +399,8 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         return a || b || c;
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -624,11 +619,8 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
         ctl.InvalidateVisual();
     }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -756,11 +748,8 @@ public sealed class TurbinePowerBargraphControl : FrameworkElement
     public double MaxRatingPct { get => (double)GetValue(MaxRatingPctProperty); set => SetValue(MaxRatingPctProperty, value); }
     public bool IsCommsLoss { get => (bool)GetValue(IsCommsLossProperty); set => SetValue(IsCommsLossProperty, value); }
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) InvalidateVisual();
-        else Dispatcher.BeginInvoke(InvalidateVisual);
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     protected override void OnRender(DrawingContext dc)
     {

@@ -65,21 +65,22 @@ public partial class OtControllersWindow : Window
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _snapshotCoalescer.Cancel();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _viewModel.Dispose();
         };
     }
+
+    private volatile bool _isClosed;
 
     public void FocusController(string controllerModuleId) => _viewModel.FocusController(controllerModuleId);
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
-    private void OnThemeChanged(UiThemeMode _)
-    {
-        if (Dispatcher.CheckAccess()) _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot));
-    }
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot), () => _isClosed);
 
     private void NavigateSensors(OtControllerRowItem row)
     {

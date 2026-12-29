@@ -136,7 +136,7 @@ public sealed class ImmediateUiFeedbackTests
     public void BessModeButton_UpdatesUiImmediatelyOnClick_AndReconcilesOnConfirmingSnapshot()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10, bessMode: BessPcsMode.IDLE));
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         var initialIdleBorder = vm.BessIdleBorder;
         var initialChargeBorder = vm.BessChargeBorder;
@@ -163,7 +163,7 @@ public sealed class ImmediateUiFeedbackTests
     public void SystemBreaker_ShowsImmediateOpeningState_BlocksDuplicateClicks_AndReconcilesOnSnapshot()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10));
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         Assert.Equal("138kV POI: CLOSED", vm.SubstationBreakerLabel);
 
@@ -196,7 +196,7 @@ public sealed class ImmediateUiFeedbackTests
     public void PlantEmergencyShutdown_ShowsImmediateRedBannerAndReconcilesAcrossPhases()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10, posture: PlantPosture.NORMAL_AUTO_DISPATCH));
-        var vm = new ScadaMainViewModel(session)
+        using var vm = new ScadaMainViewModel(session)
         {
             ConfirmFleetEmergencyStop = _ => true
         };
@@ -266,7 +266,7 @@ public sealed class ImmediateUiFeedbackTests
     public void TurbineDetailViewModel_ShowsImmediatePendingCommandBanner_AndReconcilesOnTransition()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10));
-        var vm = new TurbineDetailViewModel(session, "TUR-001");
+        using var vm = new TurbineDetailViewModel(session, "TUR-001");
 
         // Order Spin-Down / Park -> UI immediately updates status bar before next tick!
         vm.ParkCommand.Execute(null);
@@ -439,7 +439,7 @@ public sealed class ImmediateUiFeedbackTests
         };
 
         var session = new FakeSessionHost(snap);
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
         string? openedDetailTurbineId = null;
         vm.OpenTurbineDetailRequested = id => openedDetailTurbineId = id;
 
@@ -484,7 +484,7 @@ public sealed class ImmediateUiFeedbackTests
 
         var snap = baseSnap with { ActiveAlarms = [alarm1, alarm2] };
         var session = new FakeSessionHost(snap);
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         // Both alarms start unread (Bold).
         Assert.Equal(2, vm.ActiveAlarms.Count);
@@ -534,7 +534,7 @@ public sealed class ImmediateUiFeedbackTests
 
         var snap = baseSnap with { ActiveAlarms = alarms };
         var session = new FakeSessionHost(snap);
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         Assert.Equal(5, vm.ActiveAlarms.Count);
 

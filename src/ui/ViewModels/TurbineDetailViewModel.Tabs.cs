@@ -444,13 +444,22 @@ public sealed partial class TurbineDetailViewModel
         ClearUnitWoFilterCommand = new RelayCommand(_ => UnitWoFilterText = string.Empty);
         ClearUnitInspFilterCommand = new RelayCommand(_ => UnitInspFilterText = string.Empty);
 
-        BindingOperations.EnableCollectionSynchronization(UnitWorkOrders, _snapshotSync);
-        UnitWorkOrdersView = CollectionViewSource.GetDefaultView(UnitWorkOrders);
-        UnitWorkOrdersView.Filter = FilterUnitWorkOrder;
+        UiDispatcher.EnableSynchronization(
+            _snapshotSync,
+            Components,
+            TurbineSensors,
+            UnitActiveAlarms,
+            UnitOpenWorkOrders,
+            UnitMaintenanceLedger,
+            AvailableRetrofits,
+            InstalledRetrofitPills,
+            FactoryOemPills,
+            InstalledCapabilityBadges,
+            SubsystemControllers,
+            UnitAnnunciatorRows);
 
-        BindingOperations.EnableCollectionSynchronization(UnitInspections, _snapshotSync);
-        UnitInspectionsView = CollectionViewSource.GetDefaultView(UnitInspections);
-        UnitInspectionsView.Filter = FilterUnitInspection;
+        UnitWorkOrdersView = UiDispatcher.CreateSynchronizedView(UnitWorkOrders, _snapshotSync, FilterUnitWorkOrder);
+        UnitInspectionsView = UiDispatcher.CreateSynchronizedView(UnitInspections, _snapshotSync, FilterUnitInspection);
 
         _session.CustomInspectionTrackersChanged += OnCustomInspectionTrackersChanged;
     }
@@ -458,32 +467,30 @@ public sealed partial class TurbineDetailViewModel
     private void CleanupTabViews()
     {
         _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
-        BindingOperations.DisableCollectionSynchronization(UnitWorkOrders);
-        BindingOperations.DisableCollectionSynchronization(UnitInspections);
+        UiDispatcher.DisableSynchronization(
+            Components,
+            TurbineSensors,
+            UnitActiveAlarms,
+            UnitOpenWorkOrders,
+            UnitMaintenanceLedger,
+            AvailableRetrofits,
+            InstalledRetrofitPills,
+            FactoryOemPills,
+            InstalledCapabilityBadges,
+            SubsystemControllers,
+            UnitAnnunciatorRows,
+            UnitWorkOrders,
+            UnitInspections);
     }
 
-    private void OnCustomInspectionTrackersChanged()
-    {
-        if (_cleanedUp) return;
-        var disp = _ownerDispatcher;
-        if (disp is not null && !disp.CheckAccess())
+    private void OnCustomInspectionTrackersChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
-            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
-            disp.BeginInvoke(() =>
+            lock (_snapshotSync)
             {
-                if (_cleanedUp) return;
-                lock (_snapshotSync)
-                {
-                    RefreshUnitInspections(_lastSnapshot);
-                }
-            });
-            return;
-        }
-        lock (_snapshotSync)
-        {
-            RefreshUnitInspections(_lastSnapshot);
-        }
-    }
+                RefreshUnitInspections(_lastSnapshot);
+            }
+        }, () => _cleanedUp);
 
     public void AddUnitCustomInspectionTracker(
         string locationId,
@@ -964,23 +971,17 @@ public sealed partial class TurbineDetailViewModel
     private void RefreshUnitWorkOrdersFilter()
     {
         if (UnitWorkOrdersView is null || _cleanedUp) return;
-        var disp = _ownerDispatcher;
-        if (disp is not null && !disp.CheckAccess())
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
         {
-            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
-            disp.BeginInvoke(() =>
-            {
-                if (_cleanedUp || UnitWorkOrdersView is null) return;
-                lock (_snapshotSync)
-                {
-                    UnitWorkOrdersView.Refresh();
-                    int visible = UnitWorkOrdersView.Cast<object>().Count();
-                    UnitWoMatchCountDisplay = $"{visible} / {UnitWorkOrders.Count}";
-                    UnitWoFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
-                }
-            });
+            RefreshUnitWorkOrdersFilterCore();
             return;
         }
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshUnitWorkOrdersFilterCore, () => _cleanedUp);
+    }
+
+    private void RefreshUnitWorkOrdersFilterCore()
+    {
+        if (UnitWorkOrdersView is null) return;
         lock (_snapshotSync)
         {
             UnitWorkOrdersView.Refresh();
@@ -993,23 +994,17 @@ public sealed partial class TurbineDetailViewModel
     private void RefreshUnitInspectionsFilter()
     {
         if (UnitInspectionsView is null || _cleanedUp) return;
-        var disp = _ownerDispatcher;
-        if (disp is not null && !disp.CheckAccess())
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
         {
-            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
-            disp.BeginInvoke(() =>
-            {
-                if (_cleanedUp || UnitInspectionsView is null) return;
-                lock (_snapshotSync)
-                {
-                    UnitInspectionsView.Refresh();
-                    int visible = UnitInspectionsView.Cast<object>().Count();
-                    UnitInspMatchCountDisplay = $"{visible} / {UnitInspections.Count}";
-                    UnitInspFilteredEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
-                }
-            });
+            RefreshUnitInspectionsFilterCore();
             return;
         }
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshUnitInspectionsFilterCore, () => _cleanedUp);
+    }
+
+    private void RefreshUnitInspectionsFilterCore()
+    {
+        if (UnitInspectionsView is null) return;
         lock (_snapshotSync)
         {
             UnitInspectionsView.Refresh();

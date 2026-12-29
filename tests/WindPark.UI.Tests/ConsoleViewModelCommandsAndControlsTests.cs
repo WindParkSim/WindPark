@@ -326,7 +326,7 @@ public sealed class ConsoleViewModelCommandsAndControlsTests
 
         WpfTestStaRunner.Run(() =>
         {
-            var vm = new ScadaMainViewModel(session);
+            using var vm = new ScadaMainViewModel(session);
 
             // 1. Cancelling Plant Emergency confirmation submits zero commands
             vm.ConfirmFleetEmergencyStop = _ => false;

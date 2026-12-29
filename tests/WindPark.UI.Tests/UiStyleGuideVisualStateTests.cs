@@ -33,7 +33,7 @@ public sealed class UiStyleGuideVisualStateTests
     public async Task SpeedPause_AndBessModes_FollowUnifiedTealSelectionAndExecutionLifecycle()
     {
         await using var session = CreateSession("nebraska-great-plains", 960101UL);
-        var vm = new ScadaMainViewModel(session);
+        using var vm = new ScadaMainViewModel(session);
 
         // Initial 1X speed selected; Pause uses the exact same Selected visual state & Teal border when active
         Assert.Equal(ScadaButtonVisualState.Selected, vm.Speed1xVisualState);

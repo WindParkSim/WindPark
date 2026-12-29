@@ -102,7 +102,7 @@ public sealed class StartupExperienceTests
         Assert.Empty(standby.CurrentSnapshot.ActiveAlarms);
         Assert.False(standby.SaveNow("slot-1"));
 
-        var vm = new ScadaMainViewModel(standby, false);
+        using var vm = new ScadaMainViewModel(standby, false);
         Assert.True(vm.IsStandbyMode);
         Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
         Assert.Equal("OFFLINE STANDBY", vm.StandbyStatusBannerBadgeText);
@@ -149,7 +149,7 @@ public sealed class StartupExperienceTests
         };
 
         var session = new FakeLiveSessionHost(richSnap);
-        var vm = new ScadaMainViewModel(session, false);
+        using var vm = new ScadaMainViewModel(session, false);
         long initialTick = session.CurrentSnapshot.Tick;
         int initialAlarmCount = session.CurrentSnapshot.ActiveAlarms.Count;
 

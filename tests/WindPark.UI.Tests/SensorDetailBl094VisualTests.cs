@@ -14,6 +14,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class SensorDetailBl094VisualTests
 {
     private sealed class RichSensorFakeSession : ISimulationSessionHost

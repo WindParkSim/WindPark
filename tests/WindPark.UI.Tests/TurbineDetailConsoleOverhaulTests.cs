@@ -126,7 +126,7 @@ public sealed class TurbineDetailConsoleOverhaulTests
         await using var session = CreateSession();
         string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
         var detailVm = new TurbineDetailViewModel(session, tid);
-        var mainVm = new ScadaMainViewModel(session, false);
+        using var mainVm = new ScadaMainViewModel(session, false);
 
         Assert.Equal(8, detailVm.Components.Count);
         var originalRow = detailVm.Components[0];

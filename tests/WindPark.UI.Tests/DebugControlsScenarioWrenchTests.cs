@@ -13,6 +13,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class DebugControlsScenarioWrenchTests
 {
     private sealed class CapturingSessionHost : ISimulationSessionHost
@@ -106,7 +107,7 @@ public sealed class DebugControlsScenarioWrenchTests
 
         WpfTestStaRunner.Run(() =>
         {
-            var txMain = new ScadaMainViewModel(txHost);
+            using var txMain = new ScadaMainViewModel(txHost);
             using var txVm = new DebugControlsViewModel(txHost, txMain);
             Assert.True(txVm.IsScenarioMode);
             Assert.True(txVm.FilteredCatalogItems.Count > 15);
@@ -147,7 +148,7 @@ public sealed class DebugControlsScenarioWrenchTests
             Assert.Contains(txHost.SubmittedCommands, c => c.CommandType == CommandType.DEBUG_INJECT_TURBINE_FAULT && c.Payload["faultType"] == "DRAIN_OIL_LOW");
 
             // Offshore map shows offshore-only events & wrenches
-            var vaMain = new ScadaMainViewModel(vaHost);
+            using var vaMain = new ScadaMainViewModel(vaHost);
             using var vaVm = new DebugControlsViewModel(vaHost, vaMain);
             Assert.Contains(vaVm.FilteredCatalogItems, i => i.Id == "atlantic-noreaster-cyclone");
             Assert.DoesNotContain(vaVm.FilteredCatalogItems, i => i.Id == "derecho-squall-line");
@@ -155,7 +156,7 @@ public sealed class DebugControlsScenarioWrenchTests
             Assert.Contains(vaVm.FilteredCatalogItems, i => i.Id == "marine-fog-swell-spike");
 
             // Standby mode is safely empty
-            var sbMain = new ScadaMainViewModel(standbyHost);
+            using var sbMain = new ScadaMainViewModel(standbyHost);
             using var sbVm = new DebugControlsViewModel(standbyHost, sbMain);
             Assert.Empty(sbVm.FilteredCatalogItems);
             Assert.False(sbVm.TriggerSelectedCatalogItemCommand.CanExecute(null));
@@ -170,7 +171,7 @@ public sealed class DebugControlsScenarioWrenchTests
 
         WpfTestStaRunner.Run(() =>
         {
-            var mainVm = new ScadaMainViewModel(host);
+            using var mainVm = new ScadaMainViewModel(host);
             var win = new DebugControlsWindow(host, mainVm);
             try
             {

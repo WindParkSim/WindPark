@@ -184,7 +184,7 @@ public sealed class YawUntwistUiAndLockoutTests
         int confirmCalls = 0;
         double? confirmedMw = null;
         bool confirmResult = false;
-        var vm = new TurbineDetailViewModel(session, tid)
+        using var vm = new TurbineDetailViewModel(session, tid)
         {
             ConfirmYawUntwistOffline = (_, mw, _) =>
             {
@@ -226,7 +226,7 @@ public sealed class YawUntwistUiAndLockoutTests
         await using var parkedSession = new SimulationSessionHost(bundle.Map.DisplayName, parkedOrch, bundle.Map.MapId);
 
         int parkedConfirmCalls = 0;
-        var parkedVm = new TurbineDetailViewModel(parkedSession, tid)
+        using var parkedVm = new TurbineDetailViewModel(parkedSession, tid)
         {
             ConfirmYawUntwistOffline = (_, _, _) => { parkedConfirmCalls++; return false; }
         };

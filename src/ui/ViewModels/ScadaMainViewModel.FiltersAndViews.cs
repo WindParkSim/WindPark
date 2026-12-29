@@ -375,25 +375,51 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshSensorsViewAndCount(bool forceViewRefresh = true)
     {
-        if (forceViewRefresh)
+        if (_disposed) return;
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
         {
-            ScadaSensorsView?.Refresh();
-        }
-
-        if (!HasActiveSensorFilters)
-        {
-            SensorsMatchCountDisplay = $"{ScadaSensors.Count} / {ScadaSensors.Count}";
+            RefreshSensorsViewAndCountCore(forceViewRefresh);
             return;
         }
+        UiDispatcher.Marshal(_ownerDispatcher, () => RefreshSensorsViewAndCountCore(forceViewRefresh), () => _disposed);
+    }
 
-        int visible = ScadaSensorsView?.Cast<object>().Count() ?? ScadaSensors.Count;
-        SensorsMatchCountDisplay = $"{visible} / {ScadaSensors.Count}";
+    private void RefreshSensorsViewAndCountCore(bool forceViewRefresh)
+    {
+        lock (_collectionSync)
+        {
+            if (forceViewRefresh)
+            {
+                ScadaSensorsView?.Refresh();
+            }
+
+            if (!HasActiveSensorFilters)
+            {
+                SensorsMatchCountDisplay = $"{ScadaSensors.Count} / {ScadaSensors.Count}";
+                return;
+            }
+
+            int visible = ScadaSensorsView?.Cast<object>().Count() ?? ScadaSensors.Count;
+            SensorsMatchCountDisplay = $"{visible} / {ScadaSensors.Count}";
+        }
     }
 
     public string OperationalLogFilterText
     {
         get => _operationalLogFilterText;
-        set { if (SetProperty(ref _operationalLogFilterText, value)) OperationalLogView?.Refresh(); }
+        set
+        {
+            if (SetProperty(ref _operationalLogFilterText, value))
+            {
+                UiDispatcher.Marshal(_ownerDispatcher, () =>
+                {
+                    lock (_collectionSync)
+                    {
+                        OperationalLogView?.Refresh();
+                    }
+                }, () => _disposed);
+            }
+        }
     }
 
     public string WorkOrdersFilterText
@@ -423,10 +449,24 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshWorkOrdersViewAndCount()
     {
-        WorkOrdersView?.Refresh();
-        int visible = WorkOrdersView?.Cast<object>().Count() ?? WorkOrders.Count;
-        WorkOrdersMatchCountDisplay = $"{visible} / {WorkOrders.Count}";
-        WorkOrdersEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_disposed) return;
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
+        {
+            RefreshWorkOrdersViewAndCountCore();
+            return;
+        }
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshWorkOrdersViewAndCountCore, () => _disposed);
+    }
+
+    private void RefreshWorkOrdersViewAndCountCore()
+    {
+        lock (_collectionSync)
+        {
+            WorkOrdersView?.Refresh();
+            int visible = WorkOrdersView?.Cast<object>().Count() ?? WorkOrders.Count;
+            WorkOrdersMatchCountDisplay = $"{visible} / {WorkOrders.Count}";
+            WorkOrdersEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     public string InspectionsFilterText
@@ -481,30 +521,63 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshInspectionsViewAndCount()
     {
-        InspectionsView?.Refresh();
-        int visible = InspectionsView?.Cast<object>().Count() ?? Inspections.Count;
-        InspectionsMatchCountDisplay = $"{visible} / {Inspections.Count}";
-        InspectionsEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_disposed) return;
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
+        {
+            RefreshInspectionsViewAndCountCore();
+            return;
+        }
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshInspectionsViewAndCountCore, () => _disposed);
+    }
+
+    private void RefreshInspectionsViewAndCountCore()
+    {
+        lock (_collectionSync)
+        {
+            InspectionsView?.Refresh();
+            int visible = InspectionsView?.Cast<object>().Count() ?? Inspections.Count;
+            InspectionsMatchCountDisplay = $"{visible} / {Inspections.Count}";
+            InspectionsEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     public string AlarmsHistoryFilterText
     {
         get => _alarmsHistoryFilterText;
-        set { if (SetProperty(ref _alarmsHistoryFilterText, value)) AcknowledgedAlarmsView?.Refresh(); }
+        set
+        {
+            if (SetProperty(ref _alarmsHistoryFilterText, value))
+            {
+                UiDispatcher.Marshal(_ownerDispatcher, () =>
+                {
+                    lock (_collectionSync)
+                    {
+                        AcknowledgedAlarmsView?.Refresh();
+                    }
+                }, () => _disposed);
+            }
+        }
     }
 
     private void InitializeCollectionViews()
     {
-        ActiveAlarmsView = CollectionViewSource.GetDefaultView(ActiveAlarms);
-        ActiveAlarmsView.Filter = item =>
+        UiDispatcher.EnableSynchronization(
+            _collectionSync,
+            Turbines,
+            ElectricalAssets,
+            Watchlist,
+            SensorCategoryFilters,
+            SensorLocationFilters,
+            SensorComponentFilters);
+
+        ActiveAlarmsView = UiDispatcher.CreateSynchronizedView(ActiveAlarms, _collectionSync, item =>
         {
             if (_selectedAlarmBuckets.Count == 0) return true;
             if (item is not AlarmRowItem alarm) return true;
             return _selectedAlarmBuckets.Contains(ClassifyAlarmCounterBucket(alarm));
-        };
+        });
 
-        ScadaSensorsView = CollectionViewSource.GetDefaultView(ScadaSensors);
-        ScadaSensorsView.Filter = item =>
+        ScadaSensorsView = UiDispatcher.CreateSynchronizedView(ScadaSensors, _collectionSync, item =>
         {
             if (item is not ScadaSensorRowItem s) return true;
 
@@ -549,10 +622,9 @@ public sealed partial class ScadaMainViewModel
                 || s.SensorId.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || s.StatusLabel.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || (s.IsWatched && "watched".Contains(q, StringComparison.OrdinalIgnoreCase));
-        };
+        });
 
-        OperationalLogView = CollectionViewSource.GetDefaultView(OperationalLog);
-        OperationalLogView.Filter = item =>
+        OperationalLogView = UiDispatcher.CreateSynchronizedView(OperationalLog, _collectionSync, item =>
         {
             if (string.IsNullOrWhiteSpace(_operationalLogFilterText)) return true;
             if (item is not OperationalLogRowItem e) return true;
@@ -560,10 +632,9 @@ public sealed partial class ScadaMainViewModel
             return e.CategoryLabel.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || e.HeaderLineDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || e.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
-        };
+        });
 
-        WorkOrdersView = CollectionViewSource.GetDefaultView(WorkOrders);
-        WorkOrdersView.Filter = item =>
+        WorkOrdersView = UiDispatcher.CreateSynchronizedView(WorkOrders, _collectionSync, item =>
         {
             if (item is not WorkOrderRowItem w) return true;
             if (_workOrdersHideCompleted && w.IsTerminal) return false;
@@ -576,10 +647,9 @@ public sealed partial class ScadaMainViewModel
                 || w.PriorityDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || w.CrewDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || w.StatusDisplay.Contains(q, StringComparison.OrdinalIgnoreCase);
-        };
+        });
 
-        AcknowledgedAlarmsView = CollectionViewSource.GetDefaultView(AcknowledgedAlarms);
-        AcknowledgedAlarmsView.Filter = item =>
+        AcknowledgedAlarmsView = UiDispatcher.CreateSynchronizedView(AcknowledgedAlarms, _collectionSync, item =>
         {
             if (string.IsNullOrWhiteSpace(_alarmsHistoryFilterText)) return true;
             if (item is not AlarmHistoryRowItem a) return true;
@@ -589,10 +659,9 @@ public sealed partial class ScadaMainViewModel
                 || a.Unit.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || a.SensorSource.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
-        };
+        });
 
-        InspectionsView = CollectionViewSource.GetDefaultView(Inspections);
-        InspectionsView.Filter = item =>
+        InspectionsView = UiDispatcher.CreateSynchronizedView(Inspections, _collectionSync, item =>
         {
             if (item is not InspectionTrackerRowItem row) return true;
             if (!string.Equals(_inspectionsTypeFilter, "All Types", StringComparison.OrdinalIgnoreCase)
@@ -614,7 +683,7 @@ public sealed partial class ScadaMainViewModel
                 || row.LastTestDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || row.DueDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || (row.Data.IsCustom && "custom".Contains(q, StringComparison.OrdinalIgnoreCase));
-        };
+        });
     }
 
     public void RefreshScadaSensors(ScadaSnapshot snapshot)
@@ -625,6 +694,14 @@ public sealed partial class ScadaMainViewModel
             return;
         }
 
+        lock (_collectionSync)
+        {
+            RefreshScadaSensorsCore(snapshot);
+        }
+    }
+
+    private void RefreshScadaSensorsCore(ScadaSnapshot snapshot)
+    {
         _sensorsRefreshDeferred = false;
         var watched = _session.GetWatchedSensorIds();
         var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
@@ -1272,7 +1349,10 @@ public sealed partial class ScadaMainViewModel
                 Data: d));
         }
 
-        SyncCollectionInPlace(Inspections, nextRows);
+        lock (_collectionSync)
+        {
+            SyncCollectionInPlace(Inspections, nextRows);
+        }
         RefreshInspectionsViewAndCount();
     }
 

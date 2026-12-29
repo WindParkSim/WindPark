@@ -60,7 +60,7 @@ public partial class CrewDetailWindow : Window
     private void BeginRenameButton_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.BeginRename();
-        Dispatcher.BeginInvoke(() =>
+        UiDispatcher.Post(Dispatcher, () =>
         {
             WP_CREWDET_RENAME_BOX.Focus();
             WP_CREWDET_RENAME_BOX.SelectAll();

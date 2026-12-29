@@ -139,7 +139,7 @@ public sealed class PlantOverviewAndDashboardsTests
         snap = snap with { TurbineFleet = snap.TurbineFleet with { Turbines = units } };
 
         var host = new StubDashboardSessionHost(snap);
-        var vm = new ScadaMainViewModel(host);
+        using var vm = new ScadaMainViewModel(host);
 
         Assert.Equal("TURBINE // TUR-001", vm.SelectedTurbineHeaderPrefix);
         Assert.Equal("- North Ridge Sentinel #1", vm.SelectedTurbineHeaderName);
@@ -165,7 +165,7 @@ public sealed class PlantOverviewAndDashboardsTests
         Assert.Contains("CONTROLLER COMMS LOSS", vm.SelectedHazardText, StringComparison.Ordinal);
 
         // TurbineDetailViewModel: verify BREAKER / PLC KPI replaces Unit Health & WindExposureNote omits wear multipliers!
-        var detailVm = new TurbineDetailViewModel(host, "TUR-001");
+        using var detailVm = new TurbineDetailViewModel(host, "TUR-001");
         detailVm.ApplySnapshot(snap with { TurbineFleet = snap.TurbineFleet with { Turbines = units } });
         Assert.Equal("PLC COMMS LOSS", detailVm.KpiInterlockPlcDisplay);
         Assert.DoesNotContain("wear", detailVm.WindExposureNote, StringComparison.OrdinalIgnoreCase);
@@ -222,7 +222,7 @@ public sealed class PlantOverviewAndDashboardsTests
 
         // Verify ViewModel updates live cash display and net hourly rate
         var host = new StubDashboardSessionHost(nominalSnap);
-        var vm = new ScadaMainViewModel(host);
+        using var vm = new ScadaMainViewModel(host);
         Assert.Equal("$4,812,400", vm.CashDisplay);
         Assert.Equal("+$4,120/hr", vm.PlantHeroCashRateText);
 

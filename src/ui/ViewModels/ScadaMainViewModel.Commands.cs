@@ -666,16 +666,37 @@ public sealed partial class ScadaMainViewModel
         return pending;
     }
 
-    public void DetachAudioHandlers()
+    public void DetachAudioHandlers() => Dispose();
+
+    public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        _session.PlantNameChanged -= OnPlantNameChanged;
         if (_audioService is not null)
         {
             _audioService.StateChanged -= RefreshAudioButtonStates;
         }
+        UiDispatcher.DisableSynchronization(
+            ActiveAlarms,
+            ScadaSensors,
+            OperationalLog,
+            WorkOrders,
+            AcknowledgedAlarms,
+            Inspections,
+            Turbines,
+            ElectricalAssets,
+            Watchlist,
+            SensorCategoryFilters,
+            SensorLocationFilters,
+            SensorComponentFilters);
     }
 
-    private void RefreshAudioButtonStates()
+    private void RefreshAudioButtonStates() =>
+        UiDispatcher.Marshal(_ownerDispatcher, RefreshAudioButtonStatesCore, () => _disposed);
+
+    private void RefreshAudioButtonStatesCore()
     {
         OnPropertyChanged(nameof(SilenceHornButtonLabel));
         OnPropertyChanged(nameof(SilenceHornBorderBrush));

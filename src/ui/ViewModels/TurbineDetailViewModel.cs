@@ -184,7 +184,7 @@ public sealed class TurbineComponentDetailRow : ObservableBase
 /// leading-edge exposure, gearbox oil reservoir health, 30-day Routine Compliance ordering
 /// (including +20% early and +50% emergency safety), and inline Inspect / Service Crew buttons.
 /// </summary>
-public sealed partial class TurbineDetailViewModel : ObservableBase
+public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
 {
     private const double RoutineBaseCostUsd = 1_800.0;
     private const double RoutineEarlyCostUsd = 2_160.0;
@@ -206,7 +206,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private readonly ISimulationSessionHost _session;
     private readonly object _snapshotSync = new();
-    private System.Windows.Threading.Dispatcher? _ownerDispatcher = System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread);
+    private System.Windows.Threading.Dispatcher? _ownerDispatcher;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly MapPreset? _mapPreset;
     private string _estimatedRepowerSalvageDisplay = "$0";
@@ -463,9 +463,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         _session.PlaybackStateChanged += OnPlaybackStateChanged;
         InitializeTabViews();
-        _ownerDispatcher ??= System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread)
-            ?? (UnitInspectionsView as System.Windows.Threading.DispatcherObject)?.Dispatcher
-            ?? (UnitWorkOrdersView as System.Windows.Threading.DispatcherObject)?.Dispatcher;
+        _ownerDispatcher = UiDispatcher.CaptureOwner(UnitInspectionsView, UnitWorkOrdersView);
         InitializeBl166Commands();
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
@@ -751,8 +749,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public bool IsSimulationPaused => _session.IsPaused;
     public int SimulationSpeedMultiplier => Math.Max(1, _session.SpeedMultiplier);
 
+    public void Dispose() => Cleanup();
+
     public void Cleanup()
     {
+        if (_cleanedUp) return;
         _cleanedUp = true;
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
@@ -760,47 +761,16 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         CleanupTabViews();
     }
 
-    private void OnPlaybackStateChanged()
-    {
-        if (_cleanedUp) return;
-        var disp = _ownerDispatcher;
-        if (disp is not null && !disp.CheckAccess())
+    private void OnPlaybackStateChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
-            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
-            disp.BeginInvoke(() =>
-            {
-                if (!_cleanedUp)
-                {
-                    _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
-                    OnPropertyChanged(nameof(IsSimulationPaused));
-                    OnPropertyChanged(nameof(SimulationSpeedMultiplier));
-                }
-            });
-            return;
-        }
-        _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
-        OnPropertyChanged(nameof(IsSimulationPaused));
-        OnPropertyChanged(nameof(SimulationSpeedMultiplier));
-    }
+            _lastKnownSpeedMultiplier = SimulationSpeedMultiplier;
+            OnPropertyChanged(nameof(IsSimulationPaused));
+            OnPropertyChanged(nameof(SimulationSpeedMultiplier));
+        }, () => _cleanedUp);
 
-    private void OnActionButtonStatesChanged()
-    {
-        if (_cleanedUp) return;
-        var disp = _ownerDispatcher;
-        if (disp is not null && !disp.CheckAccess())
-        {
-            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
-            disp.BeginInvoke(() =>
-            {
-                if (!_cleanedUp)
-                {
-                    ApplySnapshot(_lastSnapshot);
-                }
-            });
-            return;
-        }
-        ApplySnapshot(_lastSnapshot);
-    }
+    private void OnActionButtonStatesChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () => ApplySnapshot(_lastSnapshot), () => _cleanedUp);
 
     public RelayCommand ServiceOilCommand { get; }
     public RelayCommand InspectOilCommand { get; }
@@ -1160,24 +1130,14 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         RefreshTurbineSensors(_lastSnapshot);
     }
 
-    private void OnWatchedSensorsChanged()
-    {
-        if (_cleanedUp) return;
-        var disp = _ownerDispatcher;
-        if (disp is not null && !disp.CheckAccess())
+    private void OnWatchedSensorsChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
-            if (disp.HasShutdownStarted || disp.HasShutdownFinished) return;
-            disp.BeginInvoke(() =>
+            lock (_snapshotSync)
             {
-                if (!_cleanedUp)
-                {
-                    RefreshTurbineSensors(_lastSnapshot);
-                }
-            });
-            return;
-        }
-        RefreshTurbineSensors(_lastSnapshot);
-    }
+                RefreshTurbineSensors(_lastSnapshot);
+            }
+        }, () => _cleanedUp);
 
     // Persistent Right Status Readout Rail (BL-138 3C — strictly neutral, zero warning/error brush logic)
     private string _railActivePowerText = "0.00 MW";

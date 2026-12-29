@@ -211,7 +211,7 @@ public sealed class InspectionTrackerTests
             ]);
 
         var host = new FakeInspectionSessionHost(snap);
-        var vm = new ScadaMainViewModel(host);
+        using var vm = new ScadaMainViewModel(host);
 
         Assert.NotEmpty(vm.Inspections);
 

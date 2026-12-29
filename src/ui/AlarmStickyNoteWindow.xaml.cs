@@ -57,13 +57,13 @@ public partial class AlarmStickyNoteWindow : Window
         UpdateMemoHint();
         if (expanded && IsVisible)
         {
-            Dispatcher.BeginInvoke(() =>
+            Helpers.UiDispatcher.Post(Dispatcher, () =>
             {
                 Activate();
                 WP_STICKY_MEMO_BOX.Focus();
                 Keyboard.Focus(WP_STICKY_MEMO_BOX);
                 WP_STICKY_MEMO_BOX.CaretIndex = WP_STICKY_MEMO_BOX.Text.Length;
-            }, System.Windows.Threading.DispatcherPriority.Input);
+            }, priority: System.Windows.Threading.DispatcherPriority.Input);
         }
     }
 
