@@ -527,7 +527,7 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
                                 errs.add(f"{rel}: duplicate upgrade catalog id '{uid}'")
                             seen_upg.add(uid)
 
-    # 8. Strict release boundary: demo scenarios/manifests must NEVER live under data/
+    # 8. Strict release boundary: demo scenarios/manifests and dev playtest scripts must NEVER live under data/
     if DATA_DIR.exists():
         for data_item in DATA_DIR.rglob("*"):
             rel_lower = str(data_item.relative_to(DATA_DIR)).replace("\\", "/").lower()
@@ -537,16 +537,67 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
                 or "demo-screenshot" in rel_lower
                 or "demo-save" in rel_lower
                 or "screenshot-manifest" in rel_lower
+                or "playtest-procedure" in rel_lower
             ):
                 errs.add(
                     f"Release boundary violation: '{data_item.relative_to(REPO_ROOT)}' must live under "
-                    f"tools/demo-screenshots/ (never data/) so demo assets are never packaged into releases"
+                    f"tools/demo-screenshots/ or tests/fixtures/ (never data/) so dev assets are never packaged into releases"
+                )
+            if data_item.is_file() and data_item.suffix.lower() == ".json" and "playtestProcedures" in data_item.read_text(encoding="utf-8", errors="replace"):
+                errs.add(
+                    f"Release boundary violation: '{data_item.relative_to(REPO_ROOT)}' contains 'playtestProcedures' "
+                    f"(must be stripped by generate_presets.py into tests/fixtures/playtest-procedures.json)"
                 )
 
     # 9. Dev-tooling Demo Scenarios & Screenshot Manifests (tools/demo-screenshots/)
     validate_demo_screenshots(schema_cache, map_ids, turbine_ids, errs)
 
+    # 10. Dev-only Playtest Procedures Manifest (tests/fixtures/playtest-procedures.json)
+    validate_playtest_procedures(schema_cache, map_ids, event_ids, wrench_ids, errs)
+
     return count
+
+
+def validate_playtest_procedures(
+    schema_cache: dict[Path, Any],
+    map_ids: set[str],
+    event_ids: set[str],
+    wrench_ids: set[str],
+    errs: ValidationErrorList,
+) -> None:
+    manifest_path = REPO_ROOT / "tests" / "fixtures" / "playtest-procedures.json"
+    schema_path = (SCHEMAS_DIR / "dev" / "playtest-procedures.schema.json").resolve()
+    if not manifest_path.exists() or schema_path not in schema_cache:
+        return
+
+    doc = load_json(manifest_path, errs)
+    if doc is None:
+        return
+    rel = str(manifest_path.relative_to(REPO_ROOT))
+    validate_instance(doc, schema_cache[schema_path], schema_path, schema_cache, rel, errs)
+
+    if isinstance(doc, dict):
+        seen_ids: set[str] = set()
+        for idx, proc in enumerate(doc.get("procedures", [])):
+            if not isinstance(proc, dict):
+                continue
+            pp = f"{rel}.procedures[{idx}]"
+            pid = proc.get("procedureId")
+            if isinstance(pid, str):
+                if pid in seen_ids:
+                    errs.add(f"{pp}: duplicate procedureId '{pid}'")
+                seen_ids.add(pid)
+            stype = proc.get("specType")
+            sid = proc.get("specId")
+            if stype == "EVENT" and isinstance(sid, str) and sid not in event_ids:
+                errs.add(f"{pp}: unknown EVENT specId '{sid}'")
+            elif stype == "WRENCH" and isinstance(sid, str) and sid not in wrench_ids:
+                errs.add(f"{pp}: unknown WRENCH specId '{sid}'")
+            setup = proc.get("setup")
+            if isinstance(setup, dict):
+                mid = setup.get("mapId")
+                if isinstance(mid, str) and map_ids and mid not in map_ids:
+                    errs.add(f"{pp}.setup: unknown mapId '{mid}'")
 
 
 def validate_demo_screenshots(

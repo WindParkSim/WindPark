@@ -156,6 +156,19 @@
         "dependencies": {
           "WindPark.Contracts": "[1.0.0, )"
         }
+      },
+      "windpark.headless": {
+        "type": "Project",
+        "dependencies": {
+          "WindPark.Adapters": "[1.0.0, )",
+          "WindPark.Contracts": "[1.0.0, )",
+          "WindPark.Core": "[1.0.0, )",
+          "WindPark.Engines.Chaos": "[1.0.0, )",
+          "WindPark.Engines.PlantBessGrid": "[1.0.0, )",
+          "WindPark.Engines.TurbineSubsystems": "[1.0.0, )",
+          "WindPark.Engines.WeatherSite": "[1.0.0, )",
+          "WindPark.Engines.WorkFleetEmergency": "[1.0.0, )"
+        }
       }
     }
   }

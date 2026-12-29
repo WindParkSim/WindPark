@@ -90,6 +90,9 @@ dotnet run -c Release --project src/headless/WindPark.Headless.csproj -- --stres
 
 # Generate deterministic demo saves from tools/demo-screenshots/scenarios/
 dotnet run -c Release --project src/headless/WindPark.Headless.csproj -- --generate-demo-saves --out dist/demo-saves
+
+# Run automated catalog playtest procedures (optional filter substring, e.g. bess-hvac)
+dotnet run -c Release --project src/headless/WindPark.Headless.csproj -- --playtest [filter]
 ```
 
 ---

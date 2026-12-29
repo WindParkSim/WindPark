@@ -95,4 +95,4 @@ Common startup flags (passed after `--`):
 - `--clean-start`: Reset local `%LOCALAPPDATA%\WindPark\` saves and settings for a fresh test run.
 - `--fixed-screen-size=1600x900`: Force a centered window size on ultrawide or multi-monitor setups.
 
-For the complete list of developer flags, headless modes, and build/test commands, see [`DEVELOPER_TOOLS_AND_FLAGS.md`](DEVELOPER_TOOLS_AND_FLAGS.md).
+For automated headless verification against catalog playtest procedures (`--playtest [filter]`), stress benchmarks, and the complete list of developer flags and build/test commands, see [`DEVELOPER_TOOLS_AND_FLAGS.md`](DEVELOPER_TOOLS_AND_FLAGS.md).

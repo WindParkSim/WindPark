@@ -42,6 +42,43 @@ backlogDependencies:
   - "BL-006"
   - "BL-030"
   - "BL-040"
+playtestProcedures:
+  - procedureId: "yaw-brake-drag-onset-and-loto"
+    description: "Trigger yaw brake drag on TUR-001, verify drag flag latches, park turbine, and engage LOTO."
+    setup:
+      mapId: "texas-high-plains"
+      seed: 14403
+      minutesPerTick: 2
+      initialWindMps: 10.0
+    steps:
+      - kind: "TRIGGER_SELF"
+        targetEntityId: "TUR-001"
+        immediate: true
+      - kind: "RUN_TICKS"
+        ticks: 3
+      - kind: "ASSERT"
+        path: "turbine[0].yawBrakeDragActive"
+        op: "EQ"
+        value: true
+      - kind: "COMMAND"
+        commandType: "COMMAND_TURBINE_SPIN_DOWN_PARK"
+        targetEngine: "TURBINE_SUBSYSTEMS"
+        targetEntityId: "TUR-001"
+      - kind: "RUN_UNTIL"
+        path: "turbine[0].transitionPhase"
+        op: "EQ"
+        value: "NONE"
+        maxTicks: 25
+      - kind: "COMMAND"
+        commandType: "ENGAGE_TURBINE_LOTO"
+        targetEngine: "TURBINE_SUBSYSTEMS"
+        targetEntityId: "TUR-001"
+      - kind: "RUN_TICKS"
+        ticks: 3
+      - kind: "ASSERT"
+        path: "turbine[0].lotoLocked"
+        op: "EQ"
+        value: true
 ---
 
 # Event: Yaw Brake Caliper Drag & Nacelle Heat Cascade

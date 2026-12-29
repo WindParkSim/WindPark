@@ -20,6 +20,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CATALOG_DIR = REPO_ROOT / "docs" / "catalog"
 DATA_DIR = REPO_ROOT / "data"
+PLAYTEST_MANIFEST_PATH = REPO_ROOT / "tests" / "fixtures" / "playtest-procedures.json"
 
 
 def parse_simple_yaml(yaml_text: str) -> dict[str, Any]:
@@ -72,9 +73,30 @@ def parse_simple_yaml(yaml_text: str) -> dict[str, Any]:
             item_str = stripped[2:].strip()
             if ":" in item_str and not (item_str.startswith('"') or item_str.startswith("'")):
                 k, v = item_str.split(":", 1)
-                obj: dict[str, Any] = {k.strip(): parse_scalar(v)}
+                k = k.strip()
+                v = v.strip()
+                obj: dict[str, Any] = {}
                 parent.append(obj)
                 stack.append((indent + 1, obj))
+                if v == "":
+                    j = i
+                    next_is_list = False
+                    next_indent = None
+                    while j < len(lines):
+                        nxt = lines[j]
+                        if nxt.strip() and not nxt.strip().startswith("#"):
+                            next_indent = len(nxt) - len(nxt.lstrip(" "))
+                            next_is_list = nxt.strip().startswith("- ")
+                            break
+                        j += 1
+                    if next_indent is not None and next_indent > indent + 1:
+                        container: Any = [] if next_is_list else {}
+                        obj[k] = container
+                        stack.append((indent + 2, container))
+                    else:
+                        obj[k] = None
+                else:
+                    obj[k] = parse_scalar(v)
             else:
                 parent.append(parse_scalar(item_str))
         else:
@@ -704,12 +726,34 @@ def default_event_behavior(fm: dict[str, Any], body: str) -> dict[str, Any]:
     }
 
 
-def generate_events() -> int:
+def extract_playtest_procedures(
+    fm: dict[str, Any],
+    spec_type: str,
+    spec_id: str,
+) -> list[dict[str, Any]]:
+    raw = fm.get("playtestProcedures")
+    if not raw:
+        return []
+    if not isinstance(raw, list):
+        raise ValueError(f"{spec_id}: playtestProcedures must be a YAML list")
+    out: list[dict[str, Any]] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ValueError(f"{spec_id}: playtestProcedures entry must be a mapping")
+        proc = dict(entry)
+        proc["specType"] = spec_type
+        proc["specId"] = spec_id
+        out.append(proc)
+    return out
+
+
+def generate_events(collected_procedures: list[dict[str, Any]]) -> int:
     count = 0
     for md_path in sorted((CATALOG_DIR / "events").rglob("*.md")):
         if md_path.name.startswith("_"):
             continue
         fm, body = parse_md_spec(md_path)
+        collected_procedures.extend(extract_playtest_procedures(fm, "EVENT", fm["eventId"]))
         rel_cat = md_path.parent.name
         out_dir = DATA_DIR / "events" / rel_cat
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -752,12 +796,13 @@ def generate_events() -> int:
     return count
 
 
-def generate_wrenches() -> int:
+def generate_wrenches(collected_procedures: list[dict[str, Any]]) -> int:
     count = 0
     for md_path in sorted((CATALOG_DIR / "wrenches").rglob("*.md")):
         if md_path.name.startswith("_"):
             continue
         fm, body = parse_md_spec(md_path)
+        collected_procedures.extend(extract_playtest_procedures(fm, "WRENCH", fm["wrenchId"]))
         rel_cat = md_path.parent.name
         out_dir = DATA_DIR / "wrenches" / rel_cat
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -800,11 +845,29 @@ def generate_wrenches() -> int:
     return count
 
 
+def write_playtest_manifest(procedures: list[dict[str, Any]]) -> None:
+    PLAYTEST_MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    procedures_sorted = sorted(
+        procedures,
+        key=lambda p: (p.get("specType", ""), p.get("specId", ""), p.get("procedureId", "")),
+    )
+    doc = {
+        "schemaVersion": "0.1.0",
+        "procedures": procedures_sorted,
+    }
+    PLAYTEST_MANIFEST_PATH.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> int:
+    procedures: list[dict[str, Any]] = []
     m_cnt = generate_maps()
-    e_cnt = generate_events()
-    w_cnt = generate_wrenches()
-    print(f"Generated {m_cnt} Maps, {e_cnt} Events, and {w_cnt} Wrenches under data/.")
+    e_cnt = generate_events(procedures)
+    w_cnt = generate_wrenches(procedures)
+    write_playtest_manifest(procedures)
+    print(
+        f"Generated {m_cnt} Maps, {e_cnt} Events, and {w_cnt} Wrenches under data/ "
+        f"(and {len(procedures)} dev-only playtest procedure(s) in tests/fixtures/playtest-procedures.json)."
+    )
     return 0
 
 

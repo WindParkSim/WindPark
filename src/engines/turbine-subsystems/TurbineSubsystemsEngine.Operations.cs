@@ -2247,7 +2247,7 @@ public sealed partial class TurbineSubsystemsEngine
             ActivePowerMw = Math.Round(finalPowerMw, 3),
             ReactivePowerMvar = nextReactiveMvar,
             BreakerClosed = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && turbine.BreakerClosed,
-            PlcHeartbeatOk = true,
+            PlcHeartbeatOk = turbine.PlcHeartbeatOk,
             OverallHealthPct = Math.Round(nextHealthPct, 2),
             WearRateMultiplier = Math.Round(wearMult, 2),
             WindExposureTier = exposureTier,

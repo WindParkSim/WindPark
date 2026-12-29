@@ -39,6 +39,35 @@ engineReadiness: "SHIPPED_READY"
 backlogDependencies:
   - "BL-005"
   - "BL-031"
+playtestProcedures:
+  - procedureId: "regional-blackout-poi-trip-and-aux-hold"
+    description: "Trigger regional transmission blackout, verify GRID-401 + POI trip, and confirm station aux bus stays energized."
+    setup:
+      mapId: "nebraska-great-plains"
+      seed: 14402
+      minutesPerTick: 1
+      initialWindMps: 9.0
+    steps:
+      - kind: "TRIGGER_SELF"
+        immediate: true
+      - kind: "RUN_UNTIL"
+        alarmCode: "GRID-401"
+        alarmEverSeen: true
+        maxTicks: 10
+      - kind: "ASSERT"
+        path: "substation.utilityBlackoutActive"
+        op: "EQ"
+        value: true
+      - kind: "ASSERT"
+        path: "substation.poiBreakerClosed"
+        op: "EQ"
+        value: false
+      - kind: "RUN_TICKS"
+        ticks: 10
+      - kind: "ASSERT"
+        path: "substation.auxBusSource"
+        op: "NEQ"
+        value: "DE_ENERGIZED"
 ---
 
 # Event: Unplanned Regional Transmission Blackout

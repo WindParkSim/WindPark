@@ -7,6 +7,7 @@ using WindPark.Contracts.Supervision;
 using WindPark.Core.Diagnostics;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
+using WindPark.Headless.Playtester;
 using WindPark.Engines.Chaos;
 using WindPark.Engines.PlantBessGrid;
 using WindPark.Engines.TurbineSubsystems;
@@ -29,6 +30,11 @@ public static class Program
                        || string.Equals(a, "-stress-test", StringComparison.OrdinalIgnoreCase)))
         {
             return await RunHeadlessStressTestAsync(args).ConfigureAwait(false);
+        }
+
+        if (args.Any(a => string.Equals(a, "--playtest", StringComparison.OrdinalIgnoreCase)))
+        {
+            return await RunPlaytestProceduresAsync(args).ConfigureAwait(false);
         }
 
         int ticksToRun = args.Length > 0 && int.TryParse(args[0], out int parsedTicks) ? parsedTicks : 12;
@@ -263,6 +269,41 @@ public static class Program
         Console.WriteLine($"Exported JSON: {jsonPath}");
         Console.WriteLine($"Exported CSV : {csvPath}");
         return summaryReport.AllRingBuffersBounded ? 0 : 2;
+    }
+
+    private static async Task<int> RunPlaytestProceduresAsync(string[] args)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        string repoRoot = Directory.GetParent(dataDir)?.FullName ?? Environment.CurrentDirectory;
+        string manifestPath = GetOptionValue(args, "--manifest")
+            ?? PlaytestManifestLoader.LocateDefaultManifestPath(repoRoot);
+        string? filter = GetOptionValue(args, "--filter")
+            ?? args.SkipWhile(a => !string.Equals(a, "--playtest", StringComparison.OrdinalIgnoreCase))
+                   .Skip(1)
+                   .FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal));
+
+        var manifest = PlaytestManifestLoader.Load(manifestPath);
+        var selected = string.IsNullOrWhiteSpace(filter)
+            ? manifest.Procedures
+            : manifest.Procedures
+                .Where(p => p.ProcedureId.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                         || p.SpecId.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        if (selected.Count == 0)
+        {
+            Console.Error.WriteLine($"No playtest procedures matched filter '{filter ?? "*"}' in '{manifestPath}'.");
+            return 2;
+        }
+
+        var results = new List<PlaytestProcedureResult>(selected.Count);
+        foreach (var proc in selected)
+        {
+            results.Add(await PlaytestProcedureRunner.RunAsync(proc, dataDir, repoRoot).ConfigureAwait(false));
+        }
+
+        Console.WriteLine(PlaytestProcedureRunner.FormatSummaryReport(results));
+        return results.All(r => r.Passed) ? 0 : 1;
     }
 
     private static string? GetOptionValue(string[] args, string flagName)
