@@ -8,11 +8,11 @@
                     debug:DebugTag.Info="[WP-SETTINGS-AUTOSAVE-CARD] Configurable Periodic Autosave &amp; Exit-Flush Persistence Preferences">
                 <StackPanel>
                     <TextBlock Text="AUTOSAVE &amp; CAREER PERSISTENCE" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
-                    <TextBlock Text="Control automatic background save-slot flushing during simulation play and on clean exit."
+                    <TextBlock Text="Control automatic background save-slot flushing during active operations and on clean exit."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,14" TextWrapping="Wrap" />
 
                     <CheckBox x:Name="WP_SETTINGS_AUTOSAVE_ENABLED"
-                              Content="Enable periodic background autosave while simulation is running"
+                              Content="Enable periodic background autosave while console is running"
                               IsChecked="{Binding AutosaveEnabled, Mode=TwoWay}"
                               Foreground="{DynamicResource ScadaTextBrush}"
                               FontSize="12"

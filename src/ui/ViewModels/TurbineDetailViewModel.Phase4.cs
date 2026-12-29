@@ -219,7 +219,7 @@ public sealed partial class TurbineDetailViewModel
             unit, "Cooling loop controls", stationAuxDeEnergized, underConstruction, lockWhenParked: false,
             out string blockReason, out _);
         CanControlCoolingLoops = !blocked;
-        CoolingControlToolTip = blocked ? blockReason : "Set loop mode (AUTO / MANUAL_BOOST) or switch standby circulation pump.";
+        CoolingControlToolTip = blocked ? blockReason : "Set loop mode (Auto / Manual Boost) or switch standby circulation pump.";
 
         GbxCoolingCtrlId = $"[{unit.TurbineId}-IO-DRVT]";
         GenCoolingCtrlId = $"[{unit.TurbineId}-IO-GENR]";

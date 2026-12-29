@@ -908,7 +908,7 @@ public sealed partial class PlantBessGridEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-101",
-                        Summary: "SUB-001: Utility 138 kV station service stabilized. Substation ATS retransferred auxiliary bus to GRID_STATION_SERVICE and shut down backup diesel generator.",
+                        Summary: "SUB-001: Utility 138 kV station service stabilized. Substation ATS retransferred auxiliary bus to Utility Grid Station Service and shut down backup diesel generator.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = "GEN-001-RTU-AUX",

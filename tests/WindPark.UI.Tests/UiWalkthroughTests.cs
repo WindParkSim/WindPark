@@ -164,7 +164,7 @@ public sealed class UiWalkthroughTests
     [Fact]
     public void TryDisableAllTours_RespectsConfirmationCancelAndAccept_AndDirectsPlayerToSettings()
     {
-        Assert.Contains("MENU -> Settings -> Plant & Simulation -> UI Walkthroughs", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.Ordinal);
+        Assert.Contains("MENU -> Settings -> Plant & Career -> UI Walkthroughs", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.Ordinal);
         Assert.Contains("Reset Walkthroughs", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.Ordinal);
         Assert.DoesNotContain("—", UiWalkthroughCoordinator.DisableAllToursImpactSummary);
         Assert.DoesNotContain("wind farm", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.OrdinalIgnoreCase);

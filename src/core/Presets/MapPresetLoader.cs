@@ -147,7 +147,8 @@ public static class MapPresetLoader
     public static SimulationWorldState CreateInitialWorld(
         LoadedMapBundle bundle,
         double? initialWindSpeedMps = null,
-        double initialPrecipitationMmph = 0.0)
+        double initialPrecipitationMmph = 0.0,
+        IReadOnlyDictionary<string, double>? initialCrewBurnoutOverrides = null)
     {
         var map = bundle.Map;
         double startWind = initialWindSpeedMps ?? Math.Max(6.5, map.EnvironmentProfile.MeanWindSpeedMps);
@@ -561,13 +562,49 @@ public static class MapPresetLoader
             }
         }
 
+        var initialCrewBurnout = new Dictionary<string, CrewBurnoutInternalState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var crew in initialRoster)
+        {
+            if (crew.ResourceType != DispatchResourceType.PLANT_WORKFORCE || crew.IsRemoteMutualAid)
+            {
+                continue;
+            }
+
+            double burnoutPct = 0.0;
+            if (initialCrewBurnoutOverrides is not null)
+            {
+                if (initialCrewBurnoutOverrides.TryGetValue(crew.CrewId, out double direct))
+                {
+                    burnoutPct = direct;
+                }
+                else
+                {
+                    foreach (var kv in initialCrewBurnoutOverrides)
+                    {
+                        if (string.Equals(kv.Key, crew.CrewId, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(kv.Key, crew.EffectiveUnitCode, StringComparison.OrdinalIgnoreCase))
+                        {
+                            burnoutPct = kv.Value;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            initialCrewBurnout[crew.CrewId] = new CrewBurnoutInternalState(
+                BurnoutPct: Math.Clamp(burnoutPct, 0.0, 100.0),
+                BurnoutWarningEmitted: false,
+                LastResignationRollDay: 0);
+        }
+
         var domainInternal = new DomainInternalState(
             SchemaVersion: "0.5.0",
             Tick: 0,
             VisibilityClassification: "INTERNAL_ONLY",
             Weather: WeatherInternalState.Default,
             PlantBessGrid: PlantBessGridInternalState.Default,
-            Turbines: initialTurbinesInternal);
+            Turbines: initialTurbinesInternal,
+            WorkEmergency: new WorkEmergencyInternalState(initialCrewBurnout));
 
         return new SimulationWorldState(0, weather, fleet, plant, work, chaos, domainInternal);
     }

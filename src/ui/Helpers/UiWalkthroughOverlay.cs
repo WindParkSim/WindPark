@@ -123,7 +123,7 @@ public static class UiWalkthroughCoordinator
     public const string DisableAllToursTarget = "AUTOMATIC UI WALKTHROUGHS  ->  OFF FOR ALL SCREENS";
     public const string DisableAllToursImpactSummary =
         "Turn off automatic first-time UI walkthrough tours across the main console and all operational sub-panels. " +
-        "You can re-enable or replay walkthroughs at any time via MENU -> Settings -> Plant & Simulation -> UI Walkthroughs (or click Reset Walkthroughs).";
+        "You can re-enable or replay walkthroughs at any time via MENU -> Settings -> Plant & Career -> UI Walkthroughs (or click Reset Walkthroughs).";
 
     /// <summary>
     /// Set to true by App.xaml.cs during --demo-mode, --capture-screenshots, or --stress-test

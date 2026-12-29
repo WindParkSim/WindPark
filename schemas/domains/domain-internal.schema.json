@@ -26,6 +26,10 @@
       "type": "object",
       "description": "INTERNAL_ONLY map of turbineId -> per-turbine hidden wear, latent defect, seepage, LPS receptor, and yaw battery capacity state.",
       "additionalProperties": { "$ref": "#/$defs/TurbineInternalState" }
+    },
+    "workEmergency": {
+      "$ref": "#/$defs/WorkEmergencyInternalState",
+      "description": "INTERNAL_ONLY hidden workforce burnout state owned by WORK_FLEET_EMERGENCY (BL-112)."
     }
   },
   "$defs": {
@@ -301,6 +305,38 @@
           "type": "string",
           "enum": ["NONE", "MAIN_SHAFT", "GEARBOX", "GENERATOR", "PITCH", "YAW"],
           "description": "INTERNAL_ONLY bearing assembly currently holding Stage-2 protective trip (BL-114)."
+        }
+      }
+    },
+    "CrewBurnoutInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["burnoutPct", "burnoutWarningEmitted", "lastResignationRollDay"],
+      "properties": {
+        "burnoutPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY rolling chronic-overwork burnout score (0..100%; BL-112). Never exposed in ScadaSnapshot."
+        },
+        "burnoutWarningEmitted": {
+          "type": "boolean",
+          "description": "INTERNAL_ONLY hysteresis guard ensuring CREW-208 time-off advisory emits once per crossing above 80% until recovered below 55%."
+        },
+        "lastResignationRollDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY last simulated day number on which a resignation roll was evaluated for this crew."
+        }
+      }
+    },
+    "WorkEmergencyInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crewBurnout"],
+      "properties": {
+        "crewBurnout": {
+          "type": "object",
+          "description": "INTERNAL_ONLY map of PLANT_WORKFORCE crewId -> hidden chronic-overwork burnout state (BL-112).",
+          "additionalProperties": { "$ref": "#/$defs/CrewBurnoutInternalState" }
         }
       }
     }

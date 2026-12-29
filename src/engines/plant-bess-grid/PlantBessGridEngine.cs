@@ -991,10 +991,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Severity: AlarmSeverity.ADVISORY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "BESS-202",
-                        Summary: "BES-001: PCS mode change blocked. ATS-001 is locked to MANUAL_BESS.",
+                        Summary: "BES-001: PCS mode change blocked. ATS-001 is locked to Manual BESS.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: ATS-001 is locked to MANUAL_BESS."));
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: ATS-001 is locked to Manual BESS."));
                 }
                 else if (parsedBess == BessPcsMode.ISLANDED_BLACK_START && nextBessSocPct <= 10.0)
                 {
@@ -1097,7 +1097,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         nextDieselAtsAutoStarted = false;
                         nextDieselAtsRetransferTicks = 0;
                         nextDieselAtsStartDelayTicks = 0;
-                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_OFF."));
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to Manual Off."));
                     }
                     else if (parsedAtsMode == AtsTransferMode.MANUAL_GRID)
                     {
@@ -1116,7 +1116,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 nextDieselAtsRetransferTicks = 0;
                                 nextDieselAtsStartDelayTicks = 0;
                             }
-                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_GRID."));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to Manual Grid."));
                         }
                     }
                     else if (parsedAtsMode == AtsTransferMode.MANUAL_DIESEL)
@@ -1136,7 +1136,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 nextDieselAtsRetransferTicks = 0;
                                 nextDieselAtsStartDelayTicks = 0;
                             }
-                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_DIESEL."));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to Manual Diesel."));
                         }
                     }
                     else if (parsedAtsMode == AtsTransferMode.MANUAL_BESS)
@@ -1159,7 +1159,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 nextDieselAtsRetransferTicks = 0;
                                 nextDieselAtsStartDelayTicks = 0;
                             }
-                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_BESS."));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to Manual BESS."));
                         }
                     }
                     else if (parsedAtsMode == AtsTransferMode.MANUAL_UPS)
@@ -1180,7 +1180,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 nextDieselAtsStartDelayTicks = 0;
                                 justEnteredUpsThisTick = true;
                             }
-                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_UPS."));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to Manual UPS."));
                         }
                     }
                     else
@@ -1262,7 +1262,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             EngineId.PLANT_BESS_GRID,
                             cmd,
                             ActuatorProgressState.REJECTED,
-                            "GEN-001 is in IDLE_OFF. Set GEN-001 to AUTO_STANDBY or START_RUN before black-start."));
+                            "GEN-001 is in Idle / Off mode; black-start blocked."));
                     }
                     else if (TryStartDieselGenerator("manual transfer"))
                     {

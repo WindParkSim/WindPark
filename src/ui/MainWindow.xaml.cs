@@ -73,6 +73,8 @@ public partial class MainWindow : Window
     private Point _lastPlantDiagramPanPoint;
     private string? _lastShownAuthorityFineId;
     private bool _authorityFineDialogOpen;
+    private string? _lastShownCrewResignationId;
+    private bool _crewResignationDialogOpen;
     private string? _lastMapClickedTurbineId;
     private DateTime _lastMapClickUtc = DateTime.MinValue;
     private double _mapZoom = 1.0;
@@ -222,6 +224,7 @@ public partial class MainWindow : Window
             _saveRepository = saveRepository;
         }
         _lastShownAuthorityFineId = null;
+        _lastShownCrewResignationId = null;
         _lastRenderedTurbineCount = -1;
         _mapZoom = 1.0;
         _mapPanX = 0.0;
@@ -1246,6 +1249,7 @@ public partial class MainWindow : Window
             }
         }
         CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
+        CheckAndShowCrewResignationDialog(snapshot.WorkEmergency.PendingCrewResignation);
     }
 
     private void OnProfilingStateChanged(bool active)
@@ -1335,6 +1339,53 @@ public partial class MainWindow : Window
         finally
         {
             _authorityFineDialogOpen = false;
+        }
+    }
+
+    private void CheckAndShowCrewResignationDialog(CrewResignationNotice? notice)
+    {
+        if (notice is null || _crewResignationDialogOpen || notice.NoticeId == _lastShownCrewResignationId)
+        {
+            return;
+        }
+
+        _lastShownCrewResignationId = notice.NoticeId;
+        if (SuppressModalDialogs)
+        {
+            _viewModel.AcknowledgeCrewResignation(notice.NoticeId);
+            return;
+        }
+        _crewResignationDialogOpen = true;
+        bool wasRunning = !_session.IsPaused;
+        try
+        {
+            if (wasRunning)
+            {
+                _session.SetPaused(true);
+            }
+            var dialog = new ScadaMessageDialog(
+                title: "CREW RESIGNATION NOTICE",
+                messageBody: notice.Message,
+                eyebrow: "SITE OPERATIONS // WORKFORCE NOTICE",
+                dismissButtonLabel: "ACKNOWLEDGED",
+                windowTitle: "WindPark - Crew Resignation Notice")
+            {
+                Owner = this
+            };
+            dialog.ShowDialog();
+            _viewModel.AcknowledgeCrewResignation(notice.NoticeId);
+        }
+        finally
+        {
+            if (wasRunning && !_session.IsPaused)
+            {
+                // Leave paused if user paused separately; otherwise resume below.
+            }
+            else if (wasRunning)
+            {
+                _session.SetPaused(false);
+            }
+            _crewResignationDialogOpen = false;
         }
     }
 
@@ -1574,7 +1625,7 @@ public partial class MainWindow : Window
         string version = DiagnosticExportHelper.ResolveAppVersion();
         var dialog = new ScadaMessageDialog(
             title: "ABOUT WINDPARK SCADA",
-            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nExperimental Branch: exp/ui-flat-hmi (Flat Clinical Dual-Theme HMI with Graphite Dark and WinCC Light palettes).\n\n100% offline, zero telemetry. WindParkSim Contributors.",
+            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nFlat clinical dual-theme HMI with Graphite Dark and WinCC Light palettes.\n\n100% offline, zero telemetry. WindParkSim Contributors.",
             eyebrow: "OFFLINE HMI",
             dismissButtonLabel: "CLOSE")
         {

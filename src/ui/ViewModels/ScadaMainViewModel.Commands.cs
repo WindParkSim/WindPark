@@ -217,6 +217,18 @@ public sealed partial class ScadaMainViewModel
             Payload: new Dictionary<string, string> { ["noticeId"] = noticeId }));
     }
 
+    public void AcknowledgeCrewResignation(string noticeId)
+    {
+        _session.SubmitCommand(new CommandEnvelope(
+            CommandId: NextCommandId(),
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: null,
+            CommandType: CommandType.ACKNOWLEDGE_CREW_RESIGNATION,
+            Payload: new Dictionary<string, string> { ["noticeId"] = noticeId }));
+    }
+
     private void ToggleElectricalIsolation(string assetId, bool currentlyClosed)
     {
         if (_pendingBreakerTargets.ContainsKey(assetId))

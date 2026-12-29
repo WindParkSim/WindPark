@@ -88,6 +88,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         var falseDispatchDays = (prev.FalseEmergencyDispatchDays ?? Array.Empty<int>()).ToList();
         var oshaViolationDays = (prev.OshaProceduralViolationDays ?? Array.Empty<int>()).ToList();
         var pendingFine = prev.PendingAuthorityFine;
+        var pendingCrewResignation = prev.PendingCrewResignation;
+        var crewBurnoutMap = CloneCrewBurnoutMap(world);
+        var commissionedUpgradeIds = new List<string>();
         bool debugForceCompleteAll = false;
         var shipments = prev.SafePartsShipments.ToList();
         var cranes = prev.SafeCraneBookings.ToList();
@@ -131,6 +134,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             if (cmd.CommandType == CommandType.ACKNOWLEDGE_AUTHORITY_FINE)
             {
                 pendingFine = null;
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.ACKNOWLEDGE_CREW_RESIGNATION)
+            {
+                pendingCrewResignation = null;
                 continue;
             }
 
@@ -198,6 +207,10 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                                 CooldownTicksRemaining = 0,
                                 Status = clearedStatus
                             };
+                            if (unit.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !unit.IsRemoteMutualAid)
+                            {
+                                crewBurnoutMap[unit.CrewId] = CrewBurnoutInternalState.Default;
+                            }
                         }
                         break;
 
@@ -630,7 +643,11 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, stepMinutes, input.Tick, emitted, ref effectiveMaxPlantCrews);
             AdvanceBessConstructionProject(ref activeBessConstruction, world.PlantBessGrid, electricalAssets, stepMinutes, input.Tick, emitted);
         }
-        AdvanceActivePlantUpgrades(activePlantUpgrades, orders, electricalAssets, stepMinutes, input.Tick, plantEmergencyActive, emitted);
+        AdvanceActivePlantUpgrades(activePlantUpgrades, orders, electricalAssets, stepMinutes, input.Tick, plantEmergencyActive, emitted, commissionedUpgradeIds);
+        if (commissionedUpgradeIds.Count > 0)
+        {
+            ApplyWorkforceUpgradeMoralePulse(crewBurnoutMap, roster, commissionedUpgradeIds);
+        }
         SyncCapitalExpansionWorkOrders(orders, activeConstruction, activeSubstationUpgrade, activeBessConstruction, world.PlantBessGrid, electricalAssets, plantEmergencyActive);
 
         // 2. Auto-start pending 30-day Routine Compliance inspections once the operator has parked (and engaged LOTO)
@@ -1914,6 +1931,21 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             plantEmergencyActive,
             effectiveHoldMinutes);
 
+        // BL-112: Apply chronic-overwork spikes from exhaustion/preemption events, then advance hidden burnout & daily resignation rolls.
+        ApplyBurnoutSpikesFromEvents(crewBurnoutMap, roster, emitted, 0, upgradeMods);
+        AdvanceCrewBurnoutAndResignations(
+            roster,
+            orders,
+            crewBurnoutMap,
+            weather,
+            upgradeMods,
+            stepMinutes,
+            currentDay,
+            input.Tick,
+            input.Rng,
+            emitted,
+            ref pendingCrewResignation);
+
         int nominalPlantSlots = roster.Count(static c =>
             c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
             && c.Status == CrewOperationalStatus.NOMINAL);
@@ -1947,15 +1979,26 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             ActiveSubstationUpgrade = activeSubstationUpgrade,
             ActiveBessConstructionProject = activeBessConstruction,
             OshaProceduralViolationDays = oshaViolationDays,
-            ActivePlantUpgrades = activePlantUpgrades
+            ActivePlantUpgrades = activePlantUpgrades,
+            PendingCrewResignation = pendingCrewResignation
         };
+
+        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,
             OwnerEngine: EngineId,
             ProducedAtTick: input.Tick,
             DeliverAtTick: input.Tick + SimulatedLatencyTicks,
-            StatePatch: world => world with { WorkEmergency = nextWork },
+            StatePatch: world => world with
+            {
+                WorkEmergency = nextWork,
+                DomainInternal = world.SafeDomainInternal with
+                {
+                    Tick = input.Tick,
+                    WorkEmergency = nextWorkInternal
+                }
+            },
             EmittedEvents: emitted));
     }
 

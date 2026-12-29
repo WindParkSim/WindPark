@@ -666,6 +666,25 @@
           "gateBlockedReason": { "type": ["string", "null"] }
         }
       }
+    },
+    "pendingCrewResignation": {
+      "description": "Pending crew resignation notice queued for modal acknowledgement (BL-112). Strictly zero numeric burnout fields.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["noticeId", "crewId", "crewName", "unitCode", "tick", "message"],
+          "properties": {
+            "noticeId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "crewId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "crewName": { "type": "string" },
+            "unitCode": { "type": "string" },
+            "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+            "message": { "type": "string" }
+          }
+        }
+      ]
     }
   }
 }

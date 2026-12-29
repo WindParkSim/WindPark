@@ -1656,6 +1656,45 @@
       ]
     },
     {
+      "id": "BAY_CREW_REC_WELLNESS",
+      "code": "BAY-REC",
+      "shortCode": "REC",
+      "category": "WORKFORCE_BAY",
+      "sysTab": "WORKFORCE",
+      "subGroup": "BAY-001 Infrastructure",
+      "name": "Crew Recreation Lounge, Satellite Comms & Family Connectivity",
+      "offshoreName": "Offshore Crew Recreation Quarters, Satellite Comms & Family Link",
+      "scope": "BAY-001",
+      "scopeKind": "PLANT_UPGRADE",
+      "access": "ALL",
+      "capexUsd": 52000.0,
+      "capexDynamic": false,
+      "durationTicks": 2880,
+      "durationLabel": "2.0 Days",
+      "team": "External Commercial Builder",
+      "lotoGateKind": "NONE",
+      "lotoSummary": "None (BAY-001 Interior Annex)",
+      "minSubstationTier": 1,
+      "requiresBess": false,
+      "gearedOnly": false,
+      "requiresNoBladeHeaters": false,
+      "requiresNoHwrt": false,
+      "requiresNoStatcom": false,
+      "otSensorNote": null,
+      "hourlyOverheadUsd": 0.0,
+      "dailyRevenueUsd": 0.0,
+      "phases": [
+        "Crew Recreation Lounge, Satellite Comms & Family Connectivity"
+      ],
+      "effect": "Builds a dedicated recreation lounge, quiet dining area, and high-bandwidth satellite family connectivity link at BAY-001. Substantially reduces long-term crew workload strain, accelerates rest recovery, and mitigates offshore isolation fatigue on marine plants.",
+      "perks": [
+        "-28% chronic workload strain accumulation across all plant field crews",
+        "+60% rest-period morale recovery during ordered Crew Rest",
+        "-65% offshore isolation strain on marine wind power plants",
+        "One-time morale relief pulse on commissioning"
+      ]
+    },
+    {
       "id": "BAY_VEHICLE_LIFTS_CRANE",
       "code": "BAY-LFT",
       "shortCode": "LFT",

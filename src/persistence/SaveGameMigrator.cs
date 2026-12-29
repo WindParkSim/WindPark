@@ -357,6 +357,36 @@ public static class SaveGameMigrator
             }
         }
 
+        var normalizedCrewBurnout = new Dictionary<string, CrewBurnoutInternalState>(StringComparer.OrdinalIgnoreCase);
+        if (existingDom?.WorkEmergency?.CrewBurnout is not null)
+        {
+            foreach (var kv in existingDom.WorkEmergency.CrewBurnout)
+            {
+                if (string.IsNullOrWhiteSpace(kv.Key) || kv.Value is null)
+                {
+                    continue;
+                }
+
+                normalizedCrewBurnout[kv.Key.Trim()] = new CrewBurnoutInternalState(
+                    BurnoutPct: Math.Clamp(kv.Value.BurnoutPct, 0.0, 100.0),
+                    BurnoutWarningEmitted: kv.Value.BurnoutWarningEmitted,
+                    LastResignationRollDay: Math.Max(0, kv.Value.LastResignationRollDay));
+            }
+        }
+
+        if (nextState.WorkEmergency.CrewRoster is { Count: > 0 } migRoster)
+        {
+            foreach (var c in migRoster)
+            {
+                if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                    && !c.IsRemoteMutualAid
+                    && !normalizedCrewBurnout.ContainsKey(c.CrewId))
+                {
+                    normalizedCrewBurnout[c.CrewId] = CrewBurnoutInternalState.Default;
+                }
+            }
+        }
+
         nextState = nextState with
         {
             DomainInternal = new DomainInternalState(
@@ -365,7 +395,8 @@ public static class SaveGameMigrator
                 VisibilityClassification: "INTERNAL_ONLY",
                 Weather: normalizedWxInternal,
                 PlantBessGrid: normalizedPlantInternal,
-                Turbines: normalizedTurbineInternal)
+                Turbines: normalizedTurbineInternal,
+                WorkEmergency: new WorkEmergencyInternalState(normalizedCrewBurnout))
         };
 
         // BL-115: Reconcile plant sensor 4-tier linkage (migrating legacy SUB-001 diesel sensors to GEN-001 / GEN-001-RTU-AUX).

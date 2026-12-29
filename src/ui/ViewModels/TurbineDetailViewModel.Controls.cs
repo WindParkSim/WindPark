@@ -61,7 +61,7 @@ public sealed partial class TurbineDetailViewModel
 
         if (res.IsValid)
         {
-            string pausedSuffix = _session.IsPaused ? " (Simulation paused; will execute on resume.)" : string.Empty;
+            string pausedSuffix = _session.IsPaused ? " (Clock paused; queued until resume.)" : string.Empty;
             PendingUnitAction? pending = type switch
             {
                 CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", $"Command queued: Spin-down and park sent. Awaiting PLC blade feathering.{pausedSuffix}", snap.Tick),
