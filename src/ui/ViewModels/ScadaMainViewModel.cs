@@ -207,6 +207,9 @@ public sealed class ScadaSensorRowItem : ObservableBase
     private string _watchedLabel;
     private Brush _watchedBrush;
     private bool _isAlertOrFault;
+    private bool _hasOemAlert;
+    private bool _hasUserAlert;
+    private bool _hasSilencedAlert;
 
     public ScadaSensorRowItem(
         string SensorId,
@@ -223,7 +226,10 @@ public sealed class ScadaSensorRowItem : ObservableBase
         string ComponentKey = "",
         string ComponentDisplay = "",
         string ControllerModuleId = "",
-        string ControllerDisplayName = "")
+        string ControllerDisplayName = "",
+        bool HasOemAlert = false,
+        bool HasUserAlert = false,
+        bool HasSilencedAlert = false)
     {
         this.SensorId = SensorId;
         this.Category = Category;
@@ -240,6 +246,9 @@ public sealed class ScadaSensorRowItem : ObservableBase
         this.ComponentDisplay = ComponentDisplay;
         this.ControllerModuleId = ControllerModuleId;
         this.ControllerDisplayName = ControllerDisplayName;
+        _hasOemAlert = HasOemAlert;
+        _hasUserAlert = HasUserAlert;
+        _hasSilencedAlert = HasSilencedAlert;
     }
 
     public string SensorId { get; }
@@ -257,14 +266,20 @@ public sealed class ScadaSensorRowItem : ObservableBase
     public string ComponentDisplay { get; }
     public string ControllerModuleId { get; }
     public string ControllerDisplayName { get; }
+    public bool HasOemAlert { get => _hasOemAlert; private set => SetProperty(ref _hasOemAlert, value); }
+    public bool HasUserAlert { get => _hasUserAlert; private set => SetProperty(ref _hasUserAlert, value); }
+    public bool HasSilencedAlert { get => _hasSilencedAlert; private set => SetProperty(ref _hasSilencedAlert, value); }
 
-    internal (bool StatusChanged, bool WatchedChanged, bool AlertChanged) UpdateLiveState(
+    internal (bool StatusChanged, bool WatchedChanged, bool AlertChanged, bool MonitorChanged) UpdateLiveState(
         string statusLabel,
         Brush statusBrush,
         bool isWatched,
         string watchedLabel,
         Brush watchedBrush,
-        bool isAlertOrFault)
+        bool isAlertOrFault,
+        bool hasOemAlert,
+        bool hasUserAlert,
+        bool hasSilencedAlert)
     {
         bool statusChanged = false;
         if (!string.Equals(_statusLabel, statusLabel, StringComparison.Ordinal))
@@ -305,7 +320,27 @@ public sealed class ScadaSensorRowItem : ObservableBase
             alertChanged = true;
         }
 
-        return (statusChanged, watchedChanged, alertChanged);
+        bool monitorChanged = false;
+        if (_hasOemAlert != hasOemAlert)
+        {
+            _hasOemAlert = hasOemAlert;
+            OnPropertyChanged(nameof(HasOemAlert));
+            monitorChanged = true;
+        }
+        if (_hasUserAlert != hasUserAlert)
+        {
+            _hasUserAlert = hasUserAlert;
+            OnPropertyChanged(nameof(HasUserAlert));
+            monitorChanged = true;
+        }
+        if (_hasSilencedAlert != hasSilencedAlert)
+        {
+            _hasSilencedAlert = hasSilencedAlert;
+            OnPropertyChanged(nameof(HasSilencedAlert));
+            monitorChanged = true;
+        }
+
+        return (statusChanged, watchedChanged, alertChanged, monitorChanged);
     }
 }
 
@@ -794,6 +829,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private string _selectedSensorCategory = "All Categories";
     private string _selectedSensorLocation = "All Locations";
     private string _selectedSensorComponent = "All Components";
+    private string _selectedSensorAlertFilter = SensorAlertFilterOff;
     private bool _sensorsAlertsOnly;
     private bool _sensorsWatchedOnly;
     private string _sensorsMatchCountDisplay = "0 / 0";
@@ -820,6 +856,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         _mapTitle = session.EffectivePlantName;
         _turbineModels = LoadTurbineModelsSafe(session.MapId);
         session.PlantNameChanged += OnPlantNameChanged;
+        session.UserAlarmRulesChanged += OnSensorAlertConfigChanged;
+        session.SilencedSensorAlertsChanged += OnSensorAlertConfigChanged;
         _debugModeEnabled = debugModeEnabled;
         _debugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;

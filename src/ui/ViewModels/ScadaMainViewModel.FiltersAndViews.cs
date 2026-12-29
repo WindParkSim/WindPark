@@ -103,6 +103,23 @@ public sealed partial class ScadaMainViewModel
 
     public IReadOnlyList<string> InspectionTypeFilters { get; } = ["All Types", "Safety", "Maintenance", "Other"];
 
+    public const string SensorAlertFilterOff = "Alert Filter: Off";
+    public const string SensorAlertFilterAnySet = "Alert Filter: Any Set";
+    public const string SensorAlertFilterOem = "Alert Filter: OEM";
+    public const string SensorAlertFilterUser = "Alert Filter: User";
+    public const string SensorAlertFilterSilenced = "Alert Filter: Silenced";
+    public const string SensorAlertFilterNotSet = "Alert Filter: Not Set";
+
+    public IReadOnlyList<string> SensorAlertFilters { get; } =
+    [
+        SensorAlertFilterOff,
+        SensorAlertFilterAnySet,
+        SensorAlertFilterOem,
+        SensorAlertFilterUser,
+        SensorAlertFilterSilenced,
+        SensorAlertFilterNotSet
+    ];
+
     public ObservableCollection<string> SensorCategoryFilters { get; } = ["All Categories"];
 
     public ObservableCollection<string> SensorLocationFilters { get; } = ["All Locations"];
@@ -113,6 +130,7 @@ public sealed partial class ScadaMainViewModel
         !string.Equals(_selectedSensorCategory, "All Categories", StringComparison.OrdinalIgnoreCase)
         || !string.Equals(_selectedSensorLocation, "All Locations", StringComparison.OrdinalIgnoreCase)
         || !string.Equals(_selectedSensorComponent, "All Components", StringComparison.OrdinalIgnoreCase)
+        || !string.Equals(_selectedSensorAlertFilter, SensorAlertFilterOff, StringComparison.OrdinalIgnoreCase)
         || _sensorsAlertsOnly
         || _sensorsWatchedOnly
         || !string.IsNullOrWhiteSpace(_sensorsFilterText);
@@ -172,6 +190,19 @@ public sealed partial class ScadaMainViewModel
         }
     }
 
+    public string SelectedSensorAlertFilter
+    {
+        get => _selectedSensorAlertFilter;
+        set
+        {
+            if (SetProperty(ref _selectedSensorAlertFilter, string.IsNullOrWhiteSpace(value) ? SensorAlertFilterOff : value))
+            {
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
     public bool SensorsAlertsOnly
     {
         get => _sensorsAlertsOnly;
@@ -203,6 +234,7 @@ public sealed partial class ScadaMainViewModel
         SelectedSensorCategory = "All Categories";
         SelectedSensorLocation = "All Locations";
         SelectedSensorComponent = "All Components";
+        SelectedSensorAlertFilter = SensorAlertFilterOff;
         SensorsAlertsOnly = false;
         SensorsWatchedOnly = false;
         SensorsFilterText = string.Empty;
@@ -336,6 +368,7 @@ public sealed partial class ScadaMainViewModel
         _selectedSensorCategory = targetCategory;
         _selectedSensorLocation = targetLocation;
         _selectedSensorComponent = targetComponent;
+        _selectedSensorAlertFilter = SensorAlertFilterOff;
         UpdateCascadingSensorFilterOptions(resetInvalidChildren: false);
         EnsureFilterOptionPresent(SensorCategoryFilters, targetCategory);
         EnsureFilterOptionPresent(SensorLocationFilters, targetLocation);
@@ -343,6 +376,7 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(SelectedSensorCategory));
         OnPropertyChanged(nameof(SelectedSensorLocation));
         OnPropertyChanged(nameof(SelectedSensorComponent));
+        OnPropertyChanged(nameof(SelectedSensorAlertFilter));
         SensorsAlertsOnly = false;
         SensorsWatchedOnly = false;
         SensorsFilterText = !string.IsNullOrWhiteSpace(request.ControllerModuleId)
@@ -600,6 +634,32 @@ public sealed partial class ScadaMainViewModel
                 return false;
             }
 
+            if (string.Equals(_selectedSensorAlertFilter, SensorAlertFilterAnySet, StringComparison.OrdinalIgnoreCase)
+                && !s.HasOemAlert && !s.HasUserAlert)
+            {
+                return false;
+            }
+            if (string.Equals(_selectedSensorAlertFilter, SensorAlertFilterOem, StringComparison.OrdinalIgnoreCase)
+                && !s.HasOemAlert)
+            {
+                return false;
+            }
+            if (string.Equals(_selectedSensorAlertFilter, SensorAlertFilterUser, StringComparison.OrdinalIgnoreCase)
+                && !s.HasUserAlert)
+            {
+                return false;
+            }
+            if (string.Equals(_selectedSensorAlertFilter, SensorAlertFilterSilenced, StringComparison.OrdinalIgnoreCase)
+                && !s.HasSilencedAlert)
+            {
+                return false;
+            }
+            if (string.Equals(_selectedSensorAlertFilter, SensorAlertFilterNotSet, StringComparison.OrdinalIgnoreCase)
+                && (s.HasOemAlert || s.HasUserAlert))
+            {
+                return false;
+            }
+
             if (_sensorsAlertsOnly && !s.IsAlertOrFault)
             {
                 return false;
@@ -700,16 +760,53 @@ public sealed partial class ScadaMainViewModel
         }
     }
 
+    private void OnSensorAlertConfigChanged() =>
+        UiDispatcher.Marshal(
+            _ownerDispatcher,
+            () => RefreshScadaSensors(_lastAppliedSnapshot ?? _session.CurrentSnapshot),
+            () => _disposed);
+
     private void RefreshScadaSensorsCore(ScadaSnapshot snapshot)
     {
         _sensorsRefreshDeferred = false;
         var watched = _session.GetWatchedSensorIds();
         var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
 
+        HashSet<string>? userRuleSensorIds = null;
+        HashSet<string>? silencedUserSensorIds = null;
+        var userRules = _session.GetUserAlarmRules();
+        for (int i = 0; i < userRules.Count; i++)
+        {
+            var rule = userRules[i];
+            if (string.IsNullOrWhiteSpace(rule.SensorId)) continue;
+            userRuleSensorIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            userRuleSensorIds.Add(rule.SensorId);
+            if (!rule.Enabled)
+            {
+                silencedUserSensorIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                silencedUserSensorIds.Add(rule.SensorId);
+            }
+        }
+
+        HashSet<string>? silencedOemSensorIds = null;
+        var silencedOemKeys = _session.GetSilencedOemSensorAlertKeys();
+        if (silencedOemKeys.Count > 0)
+        {
+            foreach (var key in silencedOemKeys)
+            {
+                if (SensorOemAlertCatalog.TryParseMonitorKey(key, out string sid, out _))
+                {
+                    silencedOemSensorIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    silencedOemSensorIds.Add(sid);
+                }
+            }
+        }
+
         bool structuralChanged = false;
         bool anyStatusChanged = false;
         bool anyWatchedChanged = false;
         bool anyAlertChanged = false;
+        bool anyMonitorChanged = false;
 
         bool sameOrder = ScadaSensors.Count == allSensors.Count;
         if (sameOrder)
@@ -735,16 +832,24 @@ public sealed partial class ScadaMainViewModel
                     || sensor.SoftGlitchActive
                     || sensor.HardwareFaultActive
                     || sensor.RebootTicksRemaining > 0;
+                bool hasOemAlert = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(sensor.SensorId).Count > 0;
+                bool hasUserAlert = userRuleSensorIds is not null && userRuleSensorIds.Contains(sensor.SensorId);
+                bool hasSilencedAlert = (silencedOemSensorIds is not null && silencedOemSensorIds.Contains(sensor.SensorId))
+                    || (silencedUserSensorIds is not null && silencedUserSensorIds.Contains(sensor.SensorId));
                 var delta = ScadaSensors[i].UpdateLiveState(
                     statusLabel: sensor.StatusLabel,
                     statusBrush: statusBrush,
                     isWatched: isWatched,
                     watchedLabel: isWatched ? "★ YES" : "-",
                     watchedBrush: isWatched ? NominalBrush : MutedTickBrush,
-                    isAlertOrFault: isAlertOrFault);
+                    isAlertOrFault: isAlertOrFault,
+                    hasOemAlert: hasOemAlert,
+                    hasUserAlert: hasUserAlert,
+                    hasSilencedAlert: hasSilencedAlert);
                 anyStatusChanged |= delta.StatusChanged;
                 anyWatchedChanged |= delta.WatchedChanged;
                 anyAlertChanged |= delta.AlertChanged;
+                anyMonitorChanged |= delta.MonitorChanged;
             }
         }
         else
@@ -780,6 +885,10 @@ public sealed partial class ScadaMainViewModel
                     || sensor.SoftGlitchActive
                     || sensor.HardwareFaultActive
                     || sensor.RebootTicksRemaining > 0;
+                bool hasOemAlert = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(sensor.SensorId).Count > 0;
+                bool hasUserAlert = userRuleSensorIds is not null && userRuleSensorIds.Contains(sensor.SensorId);
+                bool hasSilencedAlert = (silencedOemSensorIds is not null && silencedOemSensorIds.Contains(sensor.SensorId))
+                    || (silencedUserSensorIds is not null && silencedUserSensorIds.Contains(sensor.SensorId));
 
                 if (_sensorRowsById.TryGetValue(sensor.SensorId, out var existingRow))
                 {
@@ -789,10 +898,14 @@ public sealed partial class ScadaMainViewModel
                         isWatched: isWatched,
                         watchedLabel: isWatched ? "★ YES" : "-",
                         watchedBrush: isWatched ? NominalBrush : MutedTickBrush,
-                        isAlertOrFault: isAlertOrFault);
+                        isAlertOrFault: isAlertOrFault,
+                        hasOemAlert: hasOemAlert,
+                        hasUserAlert: hasUserAlert,
+                        hasSilencedAlert: hasSilencedAlert);
                     anyStatusChanged |= delta.StatusChanged;
                     anyWatchedChanged |= delta.WatchedChanged;
                     anyAlertChanged |= delta.AlertChanged;
+                    anyMonitorChanged |= delta.MonitorChanged;
 
                     int currentIdx = -1;
                     for (int j = i; j < ScadaSensors.Count; j++)
@@ -830,7 +943,10 @@ public sealed partial class ScadaMainViewModel
                         ComponentKey: sensor.ComponentKey,
                         ComponentDisplay: sensor.ComponentDisplay,
                         ControllerModuleId: sensor.ControllerModuleId,
-                        ControllerDisplayName: sensor.ControllerDisplayName);
+                        ControllerDisplayName: sensor.ControllerDisplayName,
+                        HasOemAlert: hasOemAlert,
+                        HasUserAlert: hasUserAlert,
+                        HasSilencedAlert: hasSilencedAlert);
                     _sensorRowsById[sensor.SensorId] = created;
                     ScadaSensors.Insert(i, created);
                 }
@@ -851,7 +967,8 @@ public sealed partial class ScadaMainViewModel
         }
         else if ((_sensorsAlertsOnly && anyAlertChanged)
             || (_sensorsWatchedOnly && anyWatchedChanged)
-            || (!string.IsNullOrWhiteSpace(_sensorsFilterText) && (anyStatusChanged || anyWatchedChanged)))
+            || (!string.Equals(_selectedSensorAlertFilter, SensorAlertFilterOff, StringComparison.OrdinalIgnoreCase) && anyMonitorChanged)
+            || (!string.IsNullOrWhiteSpace(_sensorsFilterText) && (anyStatusChanged || anyWatchedChanged || anyMonitorChanged)))
         {
             RefreshSensorsViewAndCount(forceViewRefresh: true);
         }

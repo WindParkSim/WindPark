@@ -516,24 +516,35 @@ public sealed class ComprehensiveDialogViewModelTests
                 $"OEM alert '{oemRow.AlarmCode}' trigger '{oemRow.ConditionDisplay}' must start with a standard comparison operator.");
         }
         string validCode = sensorVm.OemAlarmMonitors[0].AlarmCode;
+        Assert.Equal("Silence", sensorVm.FindOemAlertRow(validCode)!.ActionButtonLabel);
         Assert.True(sensorVm.SetOemAlertSilenced(validCode, true));
         Assert.True(sensorVm.FindOemAlertRow(validCode)!.IsSilenced);
+        Assert.Equal("SILENCED", sensorVm.FindOemAlertRow(validCode)!.StateDisplay);
+        Assert.Equal("Unsilence", sensorVm.FindOemAlertRow(validCode)!.ActionButtonLabel);
         Assert.True(sensorVm.SetOemAlertSilenced(validCode, false));
         Assert.False(sensorVm.FindOemAlertRow(validCode)!.IsSilenced);
+        Assert.Equal("ACTIVE", sensorVm.FindOemAlertRow(validCode)!.StateDisplay);
+        Assert.Equal("Silence", sensorVm.FindOemAlertRow(validCode)!.ActionButtonLabel);
         Assert.False(sensorVm.SetOemAlertSilenced("GRID-401", true));
 
-        // 4. Create custom USR-* alert in SensorDetailViewModel -> edit, toggle & delete in AlertsManagementViewModel
+        // 4. Create custom USR-* alert in SensorDetailViewModel -> edit, silence & delete in AlertsManagementViewModel
         sensorVm.NewRuleComparisonOp = SensorAlarmComparisonOp.GREATER_OR_EQUAL;
         sensorVm.NewRuleThresholdText = "82.5";
         sensorVm.NewRuleSeverity = AlarmSeverity.WARNING;
         sensorVm.NewRuleLabel = "Watch hot gearbox";
         Assert.True(sensorVm.TryAddCustomRule());
         Assert.Single(sensorVm.UserAlarmRules);
+        Assert.Equal("ACTIVE", sensorVm.UserAlarmRules[0].StateDisplay);
+        Assert.Equal("Silence", sensorVm.UserAlarmRules[0].ActionButtonLabel);
+        Assert.False(sensorVm.UserAlarmRules[0].IsSilenced);
 
         var alertsVm = new AlertsManagementViewModel(session);
         Assert.Single(alertsVm.Rules);
         Assert.Equal(Visibility.Collapsed, alertsVm.EmptyStateVisibility);
         Assert.True(alertsVm.HasSelection);
+        Assert.Equal("ACTIVE", alertsVm.Rules[0].StateDisplay);
+        Assert.False(alertsVm.EditSilenced);
+        Assert.Equal("Silence", alertsVm.ToggleSilenceButtonLabel);
 
         alertsVm.EditThresholdText = "88.0";
         alertsVm.EditSeverity = AlarmSeverity.CRITICAL;
@@ -544,7 +555,16 @@ public sealed class ComprehensiveDialogViewModelTests
 
         alertsVm.ToggleSelectedEnabled();
         Assert.False(alertsVm.Rules[0].Enabled);
-        Assert.Equal("DISABLED", alertsVm.Rules[0].StateDisplay);
+        Assert.True(alertsVm.Rules[0].IsSilenced);
+        Assert.Equal("SILENCED", alertsVm.Rules[0].StateDisplay);
+        Assert.Equal("Unsilence", alertsVm.Rules[0].ActionButtonLabel);
+        Assert.True(alertsVm.EditSilenced);
+        Assert.Equal("Unsilence", alertsVm.ToggleSilenceButtonLabel);
+        Assert.Contains("silenced", alertsVm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+
+        sensorVm.RefreshUserAlarmRules();
+        Assert.Equal("SILENCED", sensorVm.UserAlarmRules[0].StateDisplay);
+        Assert.Equal("Unsilence", sensorVm.UserAlarmRules[0].ActionButtonLabel);
 
         alertsVm.DeleteSelected();
         Assert.Empty(alertsVm.Rules);
