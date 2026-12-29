@@ -46,7 +46,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Simulator // 4-Tier COMMS_LOSS Cascade</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Simulator // 4-Tier COMMS_LOSS Cascade</span>' +
           '<span class="sw-badge ' + badgeCls + '">TUR-002-PLC-CONV: ' + badgeText + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -214,7 +214,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Simulator // Alarm Annunciator, Silence &amp; Pop-Out Note</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Simulator // Alarm Annunciator, Silence &amp; Pop-Out Note</span>' +
           '<span class="sw-badge ' + (hornSilenced ? "sw-badge--warn" : "sw-badge--info") + '">' + (hornSilenced ? "HORN SILENCED (F9)" : "HORN ARMED") + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -340,7 +340,7 @@
       ];
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Simulator // Turbine LOTO Safety Interlock (TUR-004)</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Simulator // Turbine LOTO Safety Interlock (TUR-004)</span>' +
           '<span class="sw-badge ' + (lotoLocked ? "sw-badge--loto" : "sw-badge--ok") + '">' + (lotoLocked ? "LOTO LOCK: ON" : "LOTO LOCK: OFF") + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -485,7 +485,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Simulator // Live Power Balance &amp; LMP</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Simulator // Live Power Balance &amp; LMP</span>' +
           '<span class="sw-badge ' + (negLoss ? "sw-badge--crit" : (isSurplus ? "sw-badge--ok" : "sw-badge--info")) + '">' + esc(statusLabel) + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -581,7 +581,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Simulator // 480 V Aux Bus &amp; Breaker Control Power</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Simulator // 480 V Aux Bus &amp; Breaker Control Power</span>' +
           '<span class="sw-badge ' + (gridOnline ? "sw-badge--ok" : "sw-badge--crit") + '">' + (gridOnline ? "138 kV GRID: ONLINE" : "138 kV GRID: BLACKOUT") + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -690,7 +690,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Simulator // EMERG-400 Shutdown &amp; SYS ARM Reset</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Simulator // EMERG-400 Shutdown &amp; SYS ARM Reset</span>' +
           '<span class="sw-badge ' + badge[0] + '">' + badge[1] + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -759,7 +759,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Reference // Button States &amp; IEC 60073 Lamps</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Reference // Button States &amp; IEC 60073 Lamps</span>' +
           '<span class="sw-badge sw-badge--info">LIVE PREVIEW</span>' +
         '</div>' +
         '<div class="sw-body">' +

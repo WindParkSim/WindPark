@@ -254,7 +254,7 @@
 
 <h2 id="comms-cascade">How Controller Failures Cascade to Sensors</h2>
 <p>This is where the 4-tier model interacts directly with Alarms, Sensors, and CMMS Dispatch. Every Tier-3 device emits a continuous supervision heartbeat. If a controller loses power, hangs, or enters <code>COMMS_LOSS</code> or <code>WATCHDOG_FAULT</code>, SCADA cannot hear any sensor wired behind it. Automatically, every child Tier-4 sensor displays <code>COMMS_LOSS</code> simultaneously.</p>
-<p>Try it yourself below. Drop <code>TUR-002-PLC-CONV</code> offline and watch four healthy readings vanish in lockstep while the sibling pitch controller on the very same turbine stays nominal. Notice how checking the parent device immediately tells you where the fault lives:</p>
+<div class="guide-try-lead"><strong>Try it:</strong> Drop <code>TUR-002-PLC-CONV</code> offline inside the simulator below to watch four healthy child sensors cascade to <code>COMMS_LOSS</code> simultaneously while the sibling pitch controller stays online.</div>
 
 <div class="scada-widget" data-widget="ot-comms-cascade"></div>
 

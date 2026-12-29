@@ -68,7 +68,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Model // Utility Wind Turbine (3.6 MW Class)</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // Utility Wind Turbine (3.6 MW Class)</span>' +
         '<span class="sw-badge sw-badge--ok" data-el="badge">MPPT POWER RAMP</span>' +
       '</div>' +
       '<div class="sw-body">' +
@@ -256,7 +256,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Model // Electromagnetic Induction &amp; Load Lamp</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // Electromagnetic Induction &amp; Load Lamp</span>' +
         '<span class="sw-badge sw-badge--info" data-el="badge">STOPPED</span>' +
       '</div>' +
       '<div class="sw-body">' +
@@ -420,7 +420,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Model // Gearbox Step-Up vs. Direct-Drive</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // Gearbox Step-Up vs. Direct-Drive</span>' +
         '<span class="sw-badge sw-badge--ok" data-el="badge">RATIO 1:100</span>' +
       '</div>' +
       '<div class="sw-body">' +
@@ -551,7 +551,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Model // Why Substations Step Up Voltage (100 MW, 30 Miles)</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // Why Substations Step Up Voltage (100 MW, 30 Miles)</span>' +
         '<span class="sw-badge sw-badge--ok" data-el="badge">230 kV TRANSMISSION</span>' +
       '</div>' +
       '<div class="sw-body">' +
@@ -648,7 +648,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Model // BESS Time-Shifting &amp; Black-Start</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // BESS Time-Shifting &amp; Black-Start</span>' +
         '<span class="sw-badge sw-badge--info" data-el="badge">CHARGING</span>' +
       '</div>' +
       '<div class="sw-body">' +
@@ -741,7 +741,7 @@
 
       root.innerHTML =
         '<div class="sw-header">' +
-          '<span class="sw-eyebrow">Interactive Model // Multi-Lock LOTO Isolation Hasp</span>' +
+          '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // Multi-Lock LOTO Isolation Hasp</span>' +
           '<span class="sw-badge ' + badgeCls + '">' + badgeTxt + '</span>' +
         '</div>' +
         '<div class="sw-body">' +
@@ -844,7 +844,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Explorer // 3.6 MW Power Curve &amp; v³ Energy Rule</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Explorer // 3.6 MW Power Curve &amp; v³ Energy Rule</span>' +
         '<span class="sw-badge sw-badge--ok" data-el="badge">CUBIC MPPT RAMP</span>' +
       '</div>' +
       '<div class="sw-body">' +
@@ -936,7 +936,7 @@
 
     root.innerHTML =
       '<div class="sw-header">' +
-        '<span class="sw-eyebrow">Interactive Model // Wholesale LMP Settlement &amp; Curtailment</span>' +
+        '<span class="sw-try-pill">TRY IT &bull; INTERACTIVE</span><span class="sw-eyebrow">Interactive Model // Wholesale LMP Settlement &amp; Curtailment</span>' +
         '<span class="sw-badge sw-badge--crit" data-el="badge">NEGATIVE LMP</span>' +
       '</div>' +
       '<div class="sw-body">' +

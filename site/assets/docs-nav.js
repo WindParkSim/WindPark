@@ -106,7 +106,7 @@
             { slug: "safety-loto-maintenance", path: "concepts/safety-loto-maintenance.html", title: "Safety, LOTO & Maintenance", badge: "10" },
             { slug: "weather-wildlife-stewardship", path: "concepts/weather-wildlife-stewardship.html", title: "Weather, Wildlife & Community", badge: "11" },
             { slug: "environmental-myths-facts", path: "concepts/environmental-myths-facts.html", title: "Environmental Protection & Myths", badge: "12" },
-            { slug: "lifecycle-security-esd", path: "concepts/lifecycle-security-esd.html", title: "Lifecycle, Security & ESD", badge: "13" }
+            { slug: "lifecycle-security-esd", path: "concepts/lifecycle-security-esd.html", title: "Lifecycle, Recycling & Offshore", badge: "13" }
           ]
         }
       ]

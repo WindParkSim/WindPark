@@ -183,7 +183,8 @@
   <li><strong>Alarms Track Upstream Ownership:</strong> Clicking any alarm card highlights its triggering details inside the inspector pane, letting you navigate directly to the affected asset, parent Tier-3 controller, or exact Tier-4 sensor.</li>
 </ul>
 
-<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-top-control-bar.webp" data-lightbox-title="Top Control & Telemetry Bar" data-lightbox-caption="Displays pause/speed controls (1X to 100X), site wind telemetry, and permanent plant-wide status indicators."><img src="../assets/images/ui-top-control-bar.webp" alt="Cropped WindPark top control bar showing speed controls, wind KPIs, and plant status banner." loading="lazy"></button><figcaption><strong>Top Control Bar (Click to Zoom):</strong> Notice the live wind readout beside the time-speed controls; speed auto-drops to <code>1X</code> on Warning or Critical alarms.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-topbar-clock-speed-zoom.webp" data-lightbox-title="Top Control Bar (Left): Clock, Speed, Wind & Status" data-lightbox-caption="High-resolution 4K close-up showing WINDPARK SCADA header, Day/Clock readout, Pause button, 1X to 100X speed selector, wind telemetry, and active plant status banner."><img src="../assets/images/ui-topbar-clock-speed-zoom.webp" alt="Zoomed 4K close-up of the left half of WindPark's top control bar showing simulation clock, pause, 1X to 100X speed controls, live wind telemetry, and permanent plant warning banner." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Top Bar Close-Up (Left Half):</strong> Clock, Pause (<code>Spacebar</code>), speed selector (<code>1X</code> to <code>100X</code>), wind readout, and permanent plant warning banner.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/ui-topbar-weather-zoom.webp" data-lightbox-title="Top Control Bar (Right): Weather Conditions" data-lightbox-caption="High-resolution 4K close-up showing ambient temperature, relative humidity, sky cover, and precipitation readout."><img src="../assets/images/ui-topbar-weather-zoom.webp" alt="Zoomed 4K close-up of the right half of WindPark's top control bar showing ambient temperature, humidity, cloud cover, and precipitation." loading="lazy"><span class="guide-shot-zoom">Click to zoom</span></button><figcaption><strong>Top Bar Close-Up (Right Half):</strong> Ambient temperature, relative humidity, cloud cover, and precipitation rate.</figcaption></figure>
 
 <aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Why Industrial Control Screens Stay Calm Gray</strong><p>Wondering why healthy tiles avoid bright green or flashing animations? Real control rooms follow ISA-101 ergonomics so abnormal red and amber conditions leap out instantaneously.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Alarm Triage &amp; Ergonomics &rarr;</a><a class="guide-concept-link" href="../concepts/basics-operators.html">The Basics: Power Plant Operators &rarr;</a></div></aside>
 
@@ -191,22 +192,64 @@
 
 <h2 id="ui-controls-iconography">UI Concepts, Button States &amp; Indicator Iconography</h2>
 <p>WindPark uses calm neutral slate panels across healthy equipment so genuine color always means something urgent or selected. Whenever you press an operational button, <strong>motion lives strictly on the clicked button</strong> until the plant verifies the change took effect, preventing guesswork without cluttering surrounding banners or cards.</p>
-<p>Click the sample controls below to preview WindPark's real button transitions, animations, and IEC 60073 four-color indicator faceplate firsthand:</p>
+
+<div class="guide-try-lead"><strong>Try it:</strong> Click any purple-framed button below to preview WindPark's real animations, interlock rejections, E-STOP lockout cycle, and IEC 60073 lamp test.</div>
 
 <div class="scada-widget" data-widget="ui-controls-gallery"></div>
 
 <h3 id="console-iconography">Core Console Iconography Reference</h3>
 <div class="table-wrap">
   <table class="spec-table">
-    <thead><tr><th>Visual Cue</th><th>Where It Appears</th><th>Operational Meaning</th></tr></thead>
+    <thead><tr><th>Visual Example</th><th>Visual Cue</th><th>Where It Appears</th><th>Operational Meaning</th></tr></thead>
     <tbody>
-      <tr><td class="mono-cell">Wake Cone Wedge</td><td>Site Overview</td><td>Lower-speed, turbulent airflow trailing downwind behind an operating rotor.</td></tr>
-      <tr><td class="mono-cell">Open / Closed Breaker</td><td>Plant &amp; Grid Mimic, Switchyard</td><td>De-energized open gap isolates downstream buses; closed energized symbol carries live MW flow.</td></tr>
-      <tr><td class="mono-cell">MW Flow Arrows / Pips</td><td>Plant &amp; Grid Mimic, Switchyard</td><td>Live direction of energy flow between turbines, BESS (charge vs. discharge), and the utility grid.</td></tr>
-      <tr><td class="mono-cell">Inverted Slate LOTO Tag</td><td>Turbine Detail, Switchyard, Alarms</td><td>Active physical/logical Lock-Out / Tag-Out isolation holding equipment out of service for crew safety.</td></tr>
-      <tr><td class="mono-cell">3px Red Keyline &rarr; Crimson</td><td>E-STOP / Plant ESD Buttons</td><td>Muted red at rest to avoid glare; turns solid crimson on hover to confirm high-impact emergency intent.</td></tr>
-      <tr><td class="mono-cell">3px Amber Keyline</td><td><code>SYS ARM</code> Reset</td><td>Signals emergency shutdown system is tripped and awaiting authorized re-arm after safety checks clear.</td></tr>
-      <tr><td class="mono-cell">Bold vs. Dimmed Alarm Row</td><td>Alarms Rail</td><td>Bold bright row marks an unread condition; clicking dims it to track inspection progress without clearing the fault.</td></tr>
+      <tr>
+        <td><span class="icon-preview-box"><svg viewBox="0 0 66 26" width="66" height="26" aria-hidden="true"><polygon points="10,13 62,3 62,23" fill="rgba(78,173,115,0.28)" stroke="#4ead73" stroke-width="0.8"/><circle cx="10" cy="13" r="4" fill="#edf2f7" stroke="#4ead73" stroke-width="1.2"/></svg></span></td>
+        <td class="mono-cell">Wake Cone Wedge</td>
+        <td>Site Overview</td>
+        <td>Lower-speed, turbulent airflow trailing downwind behind an operating rotor.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><svg viewBox="0 0 66 26" width="66" height="26" aria-hidden="true"><line x1="2" y1="13" x2="14" y2="13" stroke="#4ead73" stroke-width="2"/><rect x="14" y="6" width="14" height="14" fill="#162d20" stroke="#4ead73" stroke-width="1.4"/><line x1="21" y1="9" x2="21" y2="17" stroke="#4ead73" stroke-width="2"/><line x1="38" y1="13" x2="48" y2="13" stroke="#707e8c" stroke-width="2"/><rect x="48" y="6" width="14" height="14" fill="#191e24" stroke="#707e8c" stroke-width="1.4"/></svg></span></td>
+        <td class="mono-cell">Closed / Open Breaker</td>
+        <td>Mimic, Switchyard</td>
+        <td>Green closed bar carries live MW flow; grey open gap isolates downstream buses.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><svg viewBox="0 0 66 26" width="66" height="26" aria-hidden="true"><line x1="4" y1="13" x2="58" y2="13" stroke="#4ead73" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="56,8 65,13 56,18" fill="#4ead73"/></svg></span></td>
+        <td class="mono-cell">MW Flow Pips</td>
+        <td>Mimic, Switchyard</td>
+        <td>Live direction of energy flow between turbines, BESS, and the utility grid.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><span class="wp-ui-btn" data-wp-state="loto_selected" style="min-height:22px;padding:2px 7px;font-size:10px;">LOTO ON</span></span></td>
+        <td class="mono-cell">Lockout Tag</td>
+        <td>Turbine, Switchyard</td>
+        <td>Inverted slate tag marking active physical/logical LOTO safety isolation.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><span class="wp-ui-btn wp-ui-btn--danger" style="min-height:22px;padding:2px 7px 2px 10px;font-size:10px;">E-STOP</span></span></td>
+        <td class="mono-cell">Tier-1 Danger</td>
+        <td>Turbine, Plant Rail</td>
+        <td>Muted red keyline at rest; turns solid crimson on hover for emergency confirmation.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><span class="wp-ui-btn wp-ui-btn--sysarm" style="min-height:22px;padding:2px 7px 2px 10px;font-size:10px;">SYS ARM</span></span></td>
+        <td class="mono-cell">Amber Safety Reset</td>
+        <td>Turbine, Plant Rail</td>
+        <td>Amber keyline signals emergency shutdown awaiting authorized re-arm.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><span style="display:inline-block;width:24px;height:14px;background:#301619;border-left:4px solid #e55960;"></span><span style="display:inline-block;width:24px;height:14px;background:#140b0d;border-left:4px solid #4a181d;"></span></span></td>
+        <td class="mono-cell">Unread / Read Alarm</td>
+        <td>Alarms Rail</td>
+        <td>Bright stripe marks unread; clicking dims it without clearing the underlying fault.</td>
+      </tr>
+      <tr>
+        <td><span class="icon-preview-box"><span class="wp-iec-dot wp-iec-dot--red is-lit"></span><span class="wp-iec-dot wp-iec-dot--yellow is-lit"></span><span class="wp-iec-dot wp-iec-dot--green is-lit"></span><span class="wp-iec-dot wp-iec-dot--white is-lit"></span></span></td>
+        <td class="mono-cell">IEC 60073 Lamps</td>
+        <td>Unit Annunciator</td>
+        <td>Red = Fault/Lockout, Yellow = Caution/Isolated, Green = Nominal, White = Mode Active.</td>
+      </tr>
     </tbody>
   </table>
 </div>

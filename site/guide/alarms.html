@@ -184,6 +184,8 @@
   <li><strong>Silence OEM Sensor Alert:</strong> Suppresses repeat alarm generation for <strong>one specific Tier-4 physical sensor</strong> (for example, a known chattering probe waiting for a scheduled replacement crew). Live sensor readings keep updating normally behind the scenes. Crucially, <strong>non-sensor operational events</strong> (LOTO notices, AGC directives, weather advisories, crew injuries, safety fines) <strong>cannot</strong> be silenced this way because you must never suppress safety or grid rules.</li>
 </ul>
 
+<div class="guide-try-lead"><strong>Try it:</strong> Filter severity badges, inspect an alarm card, test <code>Silence Horn (F9)</code>, and compare <code>ACK</code> against sensor-level silencing.</div>
+
 <div class="scada-widget" data-widget="alarm-annunciator"></div>
 
 <aside class="guide-concept-box" aria-label="Related Core Concept"><div class="guide-concept-eyebrow">Core Concept // Deeper Background</div><strong class="guide-concept-title">Alarm Floods, Alarm Fatigue &amp; High-Performance HMIs</strong><p>Read the plain-English primer on why acknowledging never clears a fault, how alarm fatigue leads to missed trips, and how calm neutral layouts protect focus during storms.</p><div class="guide-concept-links"><a class="guide-concept-link" href="../concepts/alarm-triage-monitoring.html">Core Concept 09: Alarm Triage &amp; Ergonomics &rarr;</a></div></aside>
