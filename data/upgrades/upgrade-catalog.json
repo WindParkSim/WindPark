@@ -292,15 +292,15 @@
       "category": "INFRASTRUCTURE",
       "sysTab": "WORKFORCE",
       "subGroup": "Crew Roster",
-      "name": "Hire On-Site Plant Field Crew",
+      "name": "Post Open Position (Plant Field Crew)",
       "offshoreName": null,
       "scope": "PLANT-WIDE",
       "scopeKind": "HIRE_CREW",
       "access": "ALL",
       "capexUsd": 35000.0,
-      "capexDynamic": false,
+      "capexDynamic": true,
       "durationTicks": 0,
-      "durationLabel": "Immediate",
+      "durationLabel": "3 to 30 Days",
       "team": "Plant Operations HR",
       "lotoGateKind": "NONE",
       "lotoSummary": "None (Tier Crew Cap Gated)",
@@ -314,13 +314,13 @@
       "hourlyOverheadUsd": 0.0,
       "dailyRevenueUsd": 0.0,
       "phases": [
-        "Crew Onboarding & Site Safety Indoctrination"
+        "Open Position Posting, Candidate Screening & Site Onboarding"
       ],
-      "effect": "Adds one on-site Plant Field Crew (+$145/hr shift payroll) within the Substation Tier workforce ceiling.",
+      "effect": "Posts an open Wind Technician I through Sr. Wind Technician position using 100% upfront escrowed onboarding funds within the Substation Tier workforce ceiling. Lead time scales by tier (3 to 30 days). Cancelling before arrival refunds 80%.",
       "perks": [
-        "+1 parallel Plant Crew unit for field work orders",
-        "Highest-stamina standby crew auto-dispatches first",
-        "Tracked and renameable in Crew & Emergency Status Report"
+        "+1 parallel Plant Field Crew unit on arrival (Wind Tech I to Sr.)",
+        "No hire gates: select any tier directly once Substation Tier 1 is built",
+        "100% upfront escrow; cancelling prior to arrival refunds 80%"
       ]
     },
     {
@@ -1768,6 +1768,44 @@
         "-25% Tier-4 sensor calibration and swap duration",
         "+15% effective operating lifespan on serviced sensors",
         "Pre-validates spare PLC cards before tower ascent"
+      ]
+    },
+    {
+      "id": "BAY_TECH_TRAINING_CENTER",
+      "code": "BAY-TRN",
+      "shortCode": "TRN",
+      "category": "WORKFORCE_BAY",
+      "sysTab": "WORKFORCE",
+      "subGroup": "BAY-001 Infrastructure",
+      "name": "Wind Technician Training & Certification Bay",
+      "offshoreName": null,
+      "scope": "BAY-001",
+      "scopeKind": "PLANT_UPGRADE",
+      "access": "ALL",
+      "capexUsd": 48000.0,
+      "capexDynamic": false,
+      "durationTicks": 2160,
+      "durationLabel": "1.5 Days",
+      "team": "External Industrial Contractor",
+      "lotoGateKind": "NONE",
+      "lotoSummary": "None (Installed at BAY-001)",
+      "minSubstationTier": 1,
+      "requiresBess": false,
+      "gearedOnly": false,
+      "requiresNoBladeHeaters": false,
+      "requiresNoHwrt": false,
+      "requiresNoStatcom": false,
+      "otSensorNote": null,
+      "hourlyOverheadUsd": 0.0,
+      "dailyRevenueUsd": 0.0,
+      "phases": [
+        "Training Bay Fit-Out, Rigging Simulator & Certification Materials"
+      ],
+      "effect": "Equips BAY-001 with practical nacelle troubleshooting benches, high-angle rigging trainers, and OEM certification coursework. Accelerates internal technician advancement, shortens external recruitment cycles, and reduces field workmanship errors.",
+      "perks": [
+        "+20% internal plant crew experience gain on qualified jobs",
+        "-15% external recruitment lead time on open positions",
+        "-15% relative skill-mismatch mistake risk across field crews"
       ]
     },
     {

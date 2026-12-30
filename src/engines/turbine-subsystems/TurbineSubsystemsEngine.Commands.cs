@@ -689,6 +689,7 @@ public sealed partial class TurbineSubsystemsEngine
             else if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
+                ev.Metadata.TryGetValue("workOrderId", out string? completedWorkOrderId);
                 if (TryHandleTurbineControllerServiceCompletion(ref current, ev, input.Tick, ctrlStates))
                 {
                     // Tier-3 controller service never falsely clears mechanical/electrical subsystem faults.
@@ -1234,6 +1235,13 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     else if (string.Equals(yawTpl, "pw-yaw-brake-service", StringComparison.OrdinalIgnoreCase))
                     {
+                        bool botchedYawBrake = input.IncomingEvents.Any(e =>
+                            string.Equals(e.EventType, "INTERNAL_YAW_BRAKE_BOTCH", StringComparison.Ordinal)
+                            && string.Equals(e.TargetEntityId, current.TurbineId, StringComparison.OrdinalIgnoreCase)
+                            && (string.IsNullOrWhiteSpace(completedWorkOrderId)
+                                || (e.Metadata is not null
+                                    && e.Metadata.TryGetValue("workOrderId", out var bwo)
+                                    && string.Equals(bwo, completedWorkOrderId, StringComparison.OrdinalIgnoreCase))));
                         tel = tel with
                         {
                             YawBrakePadDepthMm = TurbineSensorDescriptors.YawBrakePadNominalDepthMm,
@@ -1241,11 +1249,11 @@ public sealed partial class TurbineSubsystemsEngine
                         };
                         internalState = internalState with
                         {
-                            YawBrakeDragMultiplier = 1.0
+                            YawBrakeDragMultiplier = botchedYawBrake ? 2.5 : 1.0
                         };
                         current = current with
                         {
-                            YawBrakeDragActive = false,
+                            YawBrakeDragActive = botchedYawBrake,
                             YawBrakeDepletedLockout = false,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 8.0),
                             LastServiceDay = currentDay,

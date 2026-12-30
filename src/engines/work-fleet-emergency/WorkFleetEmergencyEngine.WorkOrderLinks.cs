@@ -136,8 +136,14 @@ public sealed partial class WorkFleetEmergencyEngine
         DispatchResourceType resourceType,
         IReadOnlyDictionary<string, string> payload,
         IReadOnlyList<CrewUnitState> roster,
-        string? fallback = null)
+        string? fallback = null,
+        bool isContractWindTechDispatch = false)
     {
+        if (isContractWindTechDispatch)
+        {
+            return CrewExperiencePolicy.ContractWindTechCrewId;
+        }
+
         if (resourceType != DispatchResourceType.PLANT_WORKFORCE)
         {
             return null;

@@ -99,6 +99,11 @@ modifierProfile:
   utilityPspsRisk: 0.25
   legacyAgingWearRisk: 1.00
 backlogDependencies: []
+startingPlantCrews:
+  - unitCode: "PLT-01"
+    tier: "WIND_TECH_2"
+    initialStaminaPct: 100.0
+    initialBurnoutPct: 0.0
 engineReadiness: "SHIPPED_READY"
 ---
 

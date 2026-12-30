@@ -7,15 +7,62 @@ namespace WindPark.Engines.WorkFleetEmergency;
 
 public sealed partial class WorkFleetEmergencyEngine
 {
-    public const double BurnoutAdvisoryThresholdPct = 80.0;
-    public const double BurnoutAdvisoryHysteresisResetPct = 55.0;
-    public const double BurnoutResignationThresholdPct = 85.0;
+    public const double BurnoutAdvisoryThresholdPct = 75.0;
+    public const double BurnoutAdvisoryHysteresisResetPct = 50.0;
+    public const double BurnoutResignationThresholdPct = 35.0;
     public const double BurnoutWorkRatePerMin = 0.012;
     public const double BurnoutStandbyRecoveryPerMin = 0.0040;
     public const double BurnoutCrewRestRecoveryPerMin = 0.025;
     public const double OffshorePassiveIsolationDriftPerMin = 0.0045;
     public const double ExhaustionBurnoutSpikePct = 8.0;
     public const double EmergencyPreemptionBurnoutSpikePct = 10.0;
+
+    /// <summary>
+    /// BL-110 continuous nonlinear daily resignation probability combining chronic burnout and low-stamina strain.
+    /// Returns 0.0 when effectiveStrain &lt;= 35.0 (~1% at 45, ~7% at 60, ~21% at 75, ~36% at 85, ~65% at 100).
+    /// </summary>
+    public static double ComputeDailyResignationProbability(
+        double burnoutPct,
+        double staminaPct,
+        CrewExperienceTier tier = CrewExperienceTier.WIND_TECH_2)
+    {
+        double staminaStrain = staminaPct < 60.0
+            ? ((60.0 - Math.Max(0.0, staminaPct)) / 60.0) * (tier == CrewExperienceTier.WIND_TECH_4 ? 12.0 : 18.0)
+            : 0.0;
+        double effectiveStrain = Math.Clamp(burnoutPct + staminaStrain, 0.0, 100.0);
+        if (effectiveStrain <= BurnoutResignationThresholdPct)
+        {
+            return 0.0;
+        }
+
+        double t = (effectiveStrain - BurnoutResignationThresholdPct) / (100.0 - BurnoutResignationThresholdPct);
+        return Math.Clamp(0.005 + (0.65 * Math.Pow(t, 2.4)), 0.0, 0.75);
+    }
+
+    public static double ComputeEffectiveStrain(
+        double burnoutPct,
+        double staminaPct,
+        CrewExperienceTier tier = CrewExperienceTier.WIND_TECH_2)
+    {
+        double staminaStrain = staminaPct < 60.0
+            ? ((60.0 - Math.Max(0.0, staminaPct)) / 60.0) * (tier == CrewExperienceTier.WIND_TECH_4 ? 12.0 : 18.0)
+            : 0.0;
+        return Math.Clamp(burnoutPct + staminaStrain, 0.0, 100.0);
+    }
+
+    private static Dictionary<string, CrewExperienceInternalState> CloneCrewExperienceMap(SimulationWorldState world)
+    {
+        var source = world.SafeDomainInternal.SafeWorkEmergency.SafeCrewExperience;
+        var map = new Dictionary<string, CrewExperienceInternalState>(source.Count + 4, StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in source)
+        {
+            if (!string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+            {
+                map[kv.Key] = kv.Value;
+            }
+        }
+        return map;
+    }
 
     private static Dictionary<string, CrewBurnoutInternalState> CloneCrewBurnoutMap(SimulationWorldState world)
     {
@@ -125,6 +172,7 @@ public sealed partial class WorkFleetEmergencyEngine
         List<CrewUnitState> roster,
         List<WorkOrderRecord> orders,
         Dictionary<string, CrewBurnoutInternalState> burnoutMap,
+        Dictionary<string, CrewExperienceInternalState> experienceMap,
         WeatherSiteState weather,
         WorkforceUpgradeModifiers upgradeMods,
         int stepMinutes,
@@ -189,12 +237,13 @@ public sealed partial class WorkFleetEmergencyEngine
             }
 
             burnoutPct = Math.Clamp(burnoutPct, 0.0, 100.0);
+            double effectiveStrain = ComputeEffectiveStrain(burnoutPct, crew.FatiguePct, crew.ExperienceTier);
 
-            if (burnoutPct < BurnoutAdvisoryHysteresisResetPct)
+            if (effectiveStrain < BurnoutAdvisoryHysteresisResetPct)
             {
                 warningEmitted = false;
             }
-            else if (burnoutPct >= BurnoutAdvisoryThresholdPct && !warningEmitted)
+            else if (effectiveStrain >= BurnoutAdvisoryThresholdPct && !warningEmitted)
             {
                 warningEmitted = true;
                 emitted.Add(new EventEnvelope(
@@ -216,17 +265,17 @@ public sealed partial class WorkFleetEmergencyEngine
                     }));
             }
 
-            // Threshold resignation check evaluated at most once per simulated day per crew (never during active Crew Rest).
-            if (burnoutPct >= BurnoutResignationThresholdPct
+            // Continuous probabilistic resignation check evaluated at most once per simulated day per crew (never during active Crew Rest).
+            double prob = ComputeDailyResignationProbability(burnoutPct, crew.FatiguePct, crew.ExperienceTier);
+            if (prob > 0.0
                 && crew.Status != CrewOperationalStatus.CREW_REST
                 && currentDay > lastRollDay)
             {
                 lastRollDay = currentDay;
                 double roll = rng.DeriveSubstream($"crew-burnout-{crew.CrewId}-d{currentDay}").NextUnitDouble();
-                double prob = Math.Clamp(0.15 + (((burnoutPct - BurnoutResignationThresholdPct) / 15.0) * 0.70), 0.15, 0.95);
                 if (roll < prob)
                 {
-                    ExecuteCrewResignation(roster, orders, burnoutMap, i, tick, emitted, ref pendingCrewResignation);
+                    ExecuteCrewResignation(roster, orders, burnoutMap, experienceMap, i, tick, emitted, ref pendingCrewResignation);
                     continue;
                 }
             }
@@ -242,6 +291,7 @@ public sealed partial class WorkFleetEmergencyEngine
         List<CrewUnitState> roster,
         List<WorkOrderRecord> orders,
         Dictionary<string, CrewBurnoutInternalState> burnoutMap,
+        Dictionary<string, CrewExperienceInternalState> experienceMap,
         int rosterIndex,
         long tick,
         List<EventEnvelope> emitted,
@@ -254,6 +304,7 @@ public sealed partial class WorkFleetEmergencyEngine
 
         roster.RemoveAt(rosterIndex);
         burnoutMap.Remove(crewId);
+        experienceMap.Remove(crewId);
 
         // Cleanly unpin and requeue any active or queued work orders referencing the departing crew.
         for (int oi = 0; oi < orders.Count; oi++)

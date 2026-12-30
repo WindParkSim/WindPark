@@ -148,6 +148,196 @@ public sealed record SiteLocationDefinition(
     public override string ToString() => CodedDisplayName;
 }
 
+public enum TaskComplexityTier
+{
+    ROUTINE,
+    INTERMEDIATE,
+    COMPLEX
+}
+
+public enum CrewExperienceTier
+{
+    WIND_TECH_1,
+    WIND_TECH_2,
+    WIND_TECH_3,
+    WIND_TECH_4
+}
+
+public enum CrewReadinessStage
+{
+    DEVELOPING,
+    PROFICIENT,
+    NEAR_PROMOTION,
+    MASTERED
+}
+
+public sealed record OpenPositionPosting(
+    string PostingId,
+    CrewExperienceTier TargetTier,
+    string ReservedUnitCode,
+    long PostedTick,
+    long ArrivalTick,
+    double EscrowedOnboardingUsd,
+    double HourlyPayrollUsd);
+
+/// <summary>
+/// Canonical BL-110 crew experience, tiered job titles, universal payroll,
+/// 100%-escrow recruitment pipeline, and global EXT-04 Wind Technician Contractor policy.
+/// </summary>
+public static class CrewExperiencePolicy
+{
+    public const string ContractWindTechCrewId = "contractor-wind-tech-1";
+    public const string ContractWindTechUnitCode = "EXT-04";
+    public const double ContractWindTechCostMultiplier = 2.25;
+    public const double ContractWindTechMinCalloutUsd = 1_250.0;
+    public const string TrainingCenterUpgradeId = "BAY_TECH_TRAINING_CENTER";
+    public const double TrainingCenterXpBonusMultiplier = 1.20;
+    public const double TrainingCenterLeadTimeMultiplier = 0.85;
+    public const double CancelRefundRatio = 0.80;
+    public const double CancelForfeitRatio = 0.20;
+
+    public static string GetDisplayTitle(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => "Wind Technician I",
+        CrewExperienceTier.WIND_TECH_2 => "Wind Technician II",
+        CrewExperienceTier.WIND_TECH_3 => "Wind Technician III",
+        CrewExperienceTier.WIND_TECH_4 => "Sr. Wind Technician",
+        _ => "Wind Technician II"
+    };
+
+    public static string GetShortTitle(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => "Tech I",
+        CrewExperienceTier.WIND_TECH_2 => "Tech II",
+        CrewExperienceTier.WIND_TECH_3 => "Tech III",
+        CrewExperienceTier.WIND_TECH_4 => "Sr. Tech",
+        _ => "Tech II"
+    };
+
+    public static string GetReadinessLabel(CrewReadinessStage stage) => stage switch
+    {
+        CrewReadinessStage.DEVELOPING => "Developing",
+        CrewReadinessStage.PROFICIENT => "Proficient",
+        CrewReadinessStage.NEAR_PROMOTION => "Near Promotion",
+        CrewReadinessStage.MASTERED => "Mastered",
+        _ => "Developing"
+    };
+
+    public static double GetWorkSpeedMultiplier(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => 0.85,
+        CrewExperienceTier.WIND_TECH_2 => 1.00,
+        CrewExperienceTier.WIND_TECH_3 => 1.15,
+        CrewExperienceTier.WIND_TECH_4 => 1.30,
+        _ => 1.00
+    };
+
+    public static double GetBaseOnboardingUsd(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => 20_000.0,
+        CrewExperienceTier.WIND_TECH_2 => 35_000.0,
+        CrewExperienceTier.WIND_TECH_3 => 60_000.0,
+        CrewExperienceTier.WIND_TECH_4 => 95_000.0,
+        _ => 35_000.0
+    };
+
+    public static double GetBaseHourlyPayrollUsd(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => 105.0,
+        CrewExperienceTier.WIND_TECH_2 => 145.0,
+        CrewExperienceTier.WIND_TECH_3 => 205.0,
+        CrewExperienceTier.WIND_TECH_4 => 285.0,
+        _ => 145.0
+    };
+
+    public static (int MinDays, int MaxDays) GetLeadTimeDayBounds(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => (3, 5),
+        CrewExperienceTier.WIND_TECH_2 => (10, 14),
+        CrewExperienceTier.WIND_TECH_3 => (18, 22),
+        CrewExperienceTier.WIND_TECH_4 => (25, 30),
+        _ => (10, 14)
+    };
+
+    public static double GetLowStaminaDangerThresholdPct(CrewExperienceTier tier) =>
+        tier == CrewExperienceTier.WIND_TECH_4 ? 10.0 : 20.0;
+
+    public static CrewExperienceTier GetRequiredTierForComplexity(TaskComplexityTier complexity) => complexity switch
+    {
+        TaskComplexityTier.ROUTINE => CrewExperienceTier.WIND_TECH_1,
+        TaskComplexityTier.INTERMEDIATE => CrewExperienceTier.WIND_TECH_2,
+        TaskComplexityTier.COMPLEX => CrewExperienceTier.WIND_TECH_3,
+        _ => CrewExperienceTier.WIND_TECH_2
+    };
+
+    public static double GetBaseXpForComplexity(TaskComplexityTier complexity) => complexity switch
+    {
+        TaskComplexityTier.ROUTINE => 10.0,
+        TaskComplexityTier.INTERMEDIATE => 25.0,
+        TaskComplexityTier.COMPLEX => 45.0,
+        _ => 25.0
+    };
+
+    public static double GetPromotionXpThreshold(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => 150.0,
+        CrewExperienceTier.WIND_TECH_2 => 350.0,
+        CrewExperienceTier.WIND_TECH_3 => 650.0,
+        CrewExperienceTier.WIND_TECH_4 => 0.0,
+        _ => 350.0
+    };
+
+    public static double ComputeOverqualifiedXpMultiplier(CrewExperienceTier crewTier, TaskComplexityTier complexity)
+    {
+        int over = (int)crewTier - (int)GetRequiredTierForComplexity(complexity);
+        return over <= 0 ? 1.0 : (over == 1 ? 0.50 : 0.20);
+    }
+
+    public static CrewReadinessStage ComputeReadinessStage(CrewExperienceTier tier, double xp)
+    {
+        if (tier >= CrewExperienceTier.WIND_TECH_4)
+        {
+            return CrewReadinessStage.MASTERED;
+        }
+
+        double threshold = GetPromotionXpThreshold(tier);
+        if (threshold <= 0.0) return CrewReadinessStage.MASTERED;
+        double ratio = Math.Clamp(xp, 0.0, threshold) / threshold;
+        return ratio >= 0.75
+            ? CrewReadinessStage.NEAR_PROMOTION
+            : (ratio >= 0.35 ? CrewReadinessStage.PROFICIENT : CrewReadinessStage.DEVELOPING);
+    }
+
+    public static double ComputeScaledOnboardingUsd(CrewExperienceTier tier, double crewHiringCostMultiplier) =>
+        Math.Round(GetBaseOnboardingUsd(tier) * Math.Max(0.5, crewHiringCostMultiplier), 0);
+
+    public static double ComputeScaledHourlyPayrollUsd(CrewExperienceTier tier, double crewPayrollMultiplier) =>
+        Math.Round(GetBaseHourlyPayrollUsd(tier) * Math.Max(0.5, crewPayrollMultiplier), 2);
+
+    public static double ComputeCancelRefundUsd(double escrowedOnboardingUsd) =>
+        Math.Round(Math.Max(0.0, escrowedOnboardingUsd) * CancelRefundRatio, 2);
+
+    public static double ComputeContractWindTechJobCostUsd(double baseCostUsd, double contractorDispatchMultiplier) =>
+        Math.Round(
+            Math.Max(Math.Max(0.0, baseCostUsd) * ContractWindTechCostMultiplier, ContractWindTechMinCalloutUsd)
+            * Math.Max(0.5, contractorDispatchMultiplier),
+            2);
+
+    public static bool IsContractWindTech(string? crewId) =>
+        string.Equals(crewId, ContractWindTechCrewId, StringComparison.OrdinalIgnoreCase);
+
+    public static bool TryParseTier(string? raw, out CrewExperienceTier tier)
+    {
+        if (!string.IsNullOrWhiteSpace(raw) && Enum.TryParse(raw.Trim(), ignoreCase: true, out tier))
+        {
+            return true;
+        }
+
+        tier = CrewExperienceTier.WIND_TECH_2;
+        return false;
+    }
+}
+
 public sealed record DispatchOrderTemplate(
     string TemplateId,
     string DisplayName,
@@ -177,7 +367,8 @@ public sealed record DispatchOrderTemplate(
     bool RequiresVehicleExit = true,
     double StagingDelayMultiplier = 1.0,
     int? DemobilizationBaseMinutes = null,
-    IReadOnlyList<string>? AllowedLocationIds = null)
+    IReadOnlyList<string>? AllowedLocationIds = null,
+    TaskComplexityTier TaskComplexityTier = TaskComplexityTier.INTERMEDIATE)
 {
     public double EffectiveStagingDelayMultiplier =>
         Math.Clamp(StagingDelayMultiplier <= 0.0 ? 1.0 : StagingDelayMultiplier, 0.5, 4.0);
@@ -502,7 +693,8 @@ public sealed record CrewUnitDefinition(
     int BaseEtaMin,
     bool IsRemoteMutualAid,
     double WeatherWindLimitMps,
-    string? UnitCode = null);
+    string? UnitCode = null,
+    CrewExperienceTier? ExperienceTier = null);
 
 public sealed record DispatchCatalogPreset(
     string SchemaVersion,
@@ -530,7 +722,10 @@ public sealed record CrewUnitState(
     string? CurrentTaskSummary = null,
     int ActiveConcurrentRemoteCount = 0,
     string? UnitCode = null,
-    string? CustomName = null)
+    string? CustomName = null,
+    CrewExperienceTier ExperienceTier = CrewExperienceTier.WIND_TECH_2,
+    CrewReadinessStage ReadinessStage = CrewReadinessStage.DEVELOPING,
+    double HourlyPayrollUsd = 145.0)
 {
     public const int MaxCustomNameLength = 40;
 
@@ -577,6 +772,7 @@ public sealed record CrewUnitState(
         if (string.Equals(crewId, "contractor-crane-1", StringComparison.OrdinalIgnoreCase)) return "EXT-01";
         if (string.Equals(crewId, "contractor-hv-1", StringComparison.OrdinalIgnoreCase)) return "EXT-02";
         if (string.Equals(crewId, "contractor-civil-1", StringComparison.OrdinalIgnoreCase)) return "EXT-03";
+        if (string.Equals(crewId, "contractor-wind-tech-1", StringComparison.OrdinalIgnoreCase)) return "EXT-04";
         if (string.Equals(crewId, "pol-squad-1", StringComparison.OrdinalIgnoreCase)) return "PD-01";
         if (string.Equals(crewId, "pol-squad-2", StringComparison.OrdinalIgnoreCase)) return "PD-02";
         if (string.Equals(crewId, "pol-k9-1", StringComparison.OrdinalIgnoreCase)) return "PD-03";

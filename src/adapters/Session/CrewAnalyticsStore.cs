@@ -155,13 +155,12 @@ public sealed class CrewAnalyticsStore
                         bucket.PlantActiveMinutes += dt;
                     }
 
-                    // Starter crew (plant-crew-alpha) payroll is included in baseline plant O&M.
-                    // Hired extra plant crews accrue $145/hr recurring shift payroll.
-                    if (!string.Equals(crew.CrewId, "plant-crew-alpha", StringComparison.OrdinalIgnoreCase))
-                    {
-                        double payrollDelta = ExtraPlantCrewHourlyPayrollUsd * (dt / 60.0);
-                        AddSpendLocked(crew.CrewId, shiftPayrollUsd: payrollDelta);
-                    }
+                    // BL-110: Accrue actual tier-scaled hourly payroll for ALL active plant field crews (including PLT-01).
+                    double hourlyRate = crew.HourlyPayrollUsd > 0.0
+                        ? crew.HourlyPayrollUsd
+                        : CrewExperiencePolicy.GetBaseHourlyPayrollUsd(crew.ExperienceTier);
+                    double payrollDelta = hourlyRate * (dt / 60.0);
+                    AddSpendLocked(crew.CrewId, shiftPayrollUsd: payrollDelta);
                 }
             }
 
@@ -286,6 +285,28 @@ public sealed class CrewAnalyticsStore
                     if (!string.IsNullOrWhiteSpace(hiredCrewId) && cost > 0.0)
                     {
                         AddSpendLocked(hiredCrewId, onboardingUsd: cost);
+                    }
+                }
+                else if (string.Equals(ev.EventType, "CREW_POSITION_POSTED", StringComparison.Ordinal))
+                {
+                    string? unitCode = ev.Metadata is not null && ev.Metadata.TryGetValue("unitCode", out var uc)
+                        ? uc
+                        : ev.TargetEntityId;
+                    double escrow = ParseMetaDouble(ev.Metadata, "costUsd", 0.0);
+                    if (!string.IsNullOrWhiteSpace(unitCode) && escrow > 0.0)
+                    {
+                        AddSpendLocked(unitCode, onboardingUsd: escrow);
+                    }
+                }
+                else if (string.Equals(ev.EventType, "CREW_POSITION_CANCELLED", StringComparison.Ordinal))
+                {
+                    string? unitCode = ev.Metadata is not null && ev.Metadata.TryGetValue("unitCode", out var uc)
+                        ? uc
+                        : ev.TargetEntityId;
+                    double refund = ParseMetaDouble(ev.Metadata, "refundUsd", 0.0);
+                    if (!string.IsNullOrWhiteSpace(unitCode) && refund > 0.0)
+                    {
+                        AddSpendLocked(unitCode, onboardingUsd: -refund);
                     }
                 }
                 else if (string.Equals(ev.EventType, "AUTHORITY_FALSE_DISPATCH_FINE", StringComparison.Ordinal))

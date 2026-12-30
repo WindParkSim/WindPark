@@ -267,7 +267,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.True(migrated.State.ChaosInternal.DayOneTriggerFired, "Day > 1 migrated saves must not re-fire Day-1 challenge.");
         Assert.NotNull(migrated.State.PlantBessGrid.InstalledPlantUpgrades);
         Assert.NotNull(migrated.State.WorkEmergency.ActivePlantUpgrades);
-        Assert.Equal("0.6.0", migrated.SchemaVersion);
+        Assert.Equal("0.7.0", migrated.SchemaVersion);
         Assert.True(migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct > 0.0);
         Assert.True(migrated.State.PlantBessGrid.DieselStarterBatteryVoltageV >= 20.0);
 
@@ -604,7 +604,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.DoesNotContain("domainInternal", raw040Json, StringComparison.OrdinalIgnoreCase);
 
         var loaded = SaveGameSerializer.Deserialize(raw040Json);
-        Assert.Equal("0.6.0", loaded.SchemaVersion);
+        Assert.Equal("0.7.0", loaded.SchemaVersion);
         var dom = loaded.State.DomainInternal;
         Assert.NotNull(dom);
         Assert.Equal("INTERNAL_ONLY", dom!.VisibilityClassification);
@@ -696,7 +696,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         t2["emergencySysArmTicksRemaining"] = 4;
 
         var migrated = SaveGameSerializer.Deserialize(root.ToJsonString());
-        Assert.Equal("0.6.0", migrated.SchemaVersion);
+        Assert.Equal("0.7.0", migrated.SchemaVersion);
         Assert.Equal(68.5, migrated.State.PlantBessGrid.DieselFuelReservePct);
         Assert.Equal(84.0, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct);
         Assert.Equal(77.5, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);

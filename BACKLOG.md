@@ -20,20 +20,21 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (1)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
 
 ---
 
-## 📋 Planned (10)
+## 📋 Planned (9)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** | — |
 | [`BL-160`](docs/backlog/BL-160.md) | 🔵 Medium | Medium | **Dedicated Plant Policies Console, Economic Curtailment Retirement & Acoustic/Local-Mode Harmonization** | Deps: `BL-166` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
-| [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` ✅ |

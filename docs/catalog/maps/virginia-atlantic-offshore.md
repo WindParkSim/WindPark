@@ -97,6 +97,11 @@ modifierProfile:
 backlogDependencies:
   - "BL-045"
   - "BL-047"
+startingPlantCrews:
+  - unitCode: "PLT-01"
+    tier: "WIND_TECH_2"
+    initialStaminaPct: 100.0
+    initialBurnoutPct: 0.0
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 

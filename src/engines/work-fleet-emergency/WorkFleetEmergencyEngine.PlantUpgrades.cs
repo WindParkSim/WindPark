@@ -23,10 +23,19 @@ public sealed partial class WorkFleetEmergencyEngine
         double EmergencyEtaScale,
         double BurnoutBuildupScale = 1.0,
         double BurnoutRestRecoveryScale = 1.0,
-        double OffshoreIsolationScale = 1.0)
+        double OffshoreIsolationScale = 1.0,
+        bool HasTrainingCenter = false,
+        bool HasChiefEngineer = false,
+        bool HasDiagToolkit = false,
+        bool HasCalibrationBench = false,
+        bool HasHydraulicTorque = false,
+        bool HasPpeRestTrailer = false,
+        double XpGainScale = 1.0,
+        double RecruitmentLeadTimeScale = 1.0)
     {
         public static readonly WorkforceUpgradeModifiers Default = new(
-            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+            false, false, false, false, false, false, 1.0, 1.0);
     }
 
     public static WorkforceUpgradeModifiers ComputeWorkforceUpgradeModifiers(
@@ -88,6 +97,13 @@ public sealed partial class WorkFleetEmergencyEngine
             offshoreIsolation *= 0.35;
         }
 
+        bool hasTrainingCenter = plant.HasPlantUpgrade(CrewExperiencePolicy.TrainingCenterUpgradeId);
+        bool hasChiefEngineer = plant.HasPlantUpgrade("HQ_CHIEF_ENGINEER");
+        bool hasDiagToolkit = plant.HasPlantUpgrade("CREW_DIAG_TOOLKIT");
+        bool hasCalibrationBench = plant.HasPlantUpgrade("BAY_CALIBRATION_BENCH");
+        bool hasHydraulicTorque = plant.HasPlantUpgrade("CREW_HYDRAULIC_TORQUE");
+        bool hasPpeRestTrailer = plant.HasPlantUpgrade("CREW_PPE_REST_TRAILER");
+
         return new WorkforceUpgradeModifiers(
             TravelTimeScale: travel,
             InspectionWorkScale: insp,
@@ -103,7 +119,15 @@ public sealed partial class WorkFleetEmergencyEngine
             EmergencyEtaScale: emergEta,
             BurnoutBuildupScale: burnoutBuildup,
             BurnoutRestRecoveryScale: burnoutRestRecovery,
-            OffshoreIsolationScale: offshoreIsolation);
+            OffshoreIsolationScale: offshoreIsolation,
+            HasTrainingCenter: hasTrainingCenter,
+            HasChiefEngineer: hasChiefEngineer,
+            HasDiagToolkit: hasDiagToolkit,
+            HasCalibrationBench: hasCalibrationBench,
+            HasHydraulicTorque: hasHydraulicTorque,
+            HasPpeRestTrailer: hasPpeRestTrailer,
+            XpGainScale: hasTrainingCenter ? CrewExperiencePolicy.TrainingCenterXpBonusMultiplier : 1.0,
+            RecruitmentLeadTimeScale: hasTrainingCenter ? CrewExperiencePolicy.TrainingCenterLeadTimeMultiplier : 1.0);
     }
 
     private void HandleOrderPlantUpgrade(

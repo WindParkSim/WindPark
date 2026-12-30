@@ -102,6 +102,11 @@ backlogDependencies:
   - "BL-029"
   - "BL-031"
   - "BL-041"
+startingPlantCrews:
+  - unitCode: "PLT-01"
+    tier: "WIND_TECH_2"
+    initialStaminaPct: 100.0
+    initialBurnoutPct: 0.0
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 

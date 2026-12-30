@@ -111,6 +111,17 @@ backlogDependencies:
   - "BL-032"
   - "BL-033"
   - "BL-041"
+startingPlantCrews:
+  - unitCode: "PLT-01"
+    tier: "WIND_TECH_4"
+    initialStaminaPct: 40.0
+    initialBurnoutPct: 78.0
+  - unitCode: "PLT-02"
+    tier: "WIND_TECH_2"
+    initialStaminaPct: 75.0
+    initialBurnoutPct: 35.0
+startingInstalledUpgrades:
+  - "BAY_BREAKROOM_BUNKS"
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 
@@ -143,8 +154,8 @@ Take over an aging legacy fleet perched along California's coastal passes, surro
 | :--- | :--- | :--- | :--- | :--- |
 | `GAT-001` | South Suburban-Edge Gate | `PERIMETER_SECURITY` | `ADM-001`, `ROD-001` | Directly borders county road near valley homes—prime staging point for `community-protest-escalation` & `urban-explorer-trespass`. |
 | `GAT-002` | North Firebreak Service Gate | `PERIMETER_SECURITY` | Upper Contour | Fire-engine access into dry chaparral brush ridge (`es-fire-wildfire`). |
-| `ADM-001` | Legacy O&M Control Building | `ADMIN_BUILDING` | `GAT-001`, `ROD-001` | Starts with **3 Plant Field Crews** already on payroll (needed to triage 18 aging units!). |
-| `SUB-001` | Tier-2 Aging 138 kV Switchyard | `ELECTRICAL_SYSTEM` | `BES-001`, `FDR-001..004` | Pre-upgraded to Tier 2 (10-crew cap), but starts with mildly elevated transformer radiator fouling & oil DGA. |
+| `ADM-001` | Legacy O&M Control Building | `ADMIN_BUILDING` | `GAT-001`, `ROD-001` | Starts with **2 Plant Field Crews** (`PLT-01` Sr. Wind Technician at 40% stamina / elevated workload strain; `PLT-02` Wind Technician II at 75% stamina) and pre-installed `BAY_BREAKROOM_BUNKS`. |
+| `SUB-001` | Tier-3 Aging 138 kV Switchyard | `ELECTRICAL_SYSTEM` | `BES-001`, `FDR-001..004` | Pre-upgraded to Tier 3, starting with mildly elevated transformer radiator fouling and oil DGA. |
 | `BES-001` | Legacy LFP Storage Yard | `ELECTRICAL_SYSTEM` | `SUB-001` | Starts at **`81.5% SoH`**, `4 MW / 12 MWh`—vital during frequent PSPS outages, yet vulnerable to thermal aging. |
 | `FNC-001` / `FNC-002` | West & East Hillside Fences | `PERIMETER_SECURITY` | Urban-wildland interface | High trespass & arson watch during dry Santa Ana wind windows. |
 
@@ -158,8 +169,8 @@ Take over an aging legacy fleet perched along California's coastal passes, surro
 ### Pre-Engineered Expansion / Infill Sequence
 | Build Tier | Pad Range | Assigned Feeders | Substation Tier / Crew Cap | Haul Corridor / Adjacent LOTO Pattern |
 | :--- | :--- | :--- | :--- | :--- |
-| Pre-Built Legacy Fleet | Pads 1–18 | `FDR-001` (1–6), `FDR-002` (7–12), `FDR-003` (13–18) | Starts at **Tier 2** (10 crews max) | Fully built; immediate O&M focus rather than greenfield build-up. |
-| Optional Infill / Repower Ridge | Pads 19–24 | `FDR-004` (19–24) | Tier 2 (10 crews max) | Expensive permitting & CapEx (`1.40×`); allows adding modern 3–6 MW units along the upper contour once legacy cashflow stabilizes. |
+| Pre-Built Legacy Fleet | Pads 1–18 | `FDR-001` (1–6), `FDR-002` (7–12), `FDR-003` (13–18) | Starts at **Tier 3** | Fully built; immediate O&M focus rather than greenfield build-up. |
+| Optional Infill / Repower Ridge | Pads 19–24 | `FDR-004` (19–24) | Tier 3 | Expensive permitting & CapEx (`1.40×`); allows adding modern 3–6 MW units along the upper contour once legacy cashflow stabilizes. |
 
 ## 4. Economy, Staffing & Equipment Availability
 - **Highest Operating Costs (`1.45×` Staffing, `1.40×` Contractors & CapEx):** Every unnecessary emergency dispatch, unplanned crane mobilization, or regulatory fine hurts deeply.

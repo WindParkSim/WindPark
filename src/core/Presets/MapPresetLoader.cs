@@ -326,10 +326,76 @@ public static class MapPresetLoader
 
         var dispatchCatalog = DispatchCatalog.LoadDefault();
         var rawRoster = DispatchCatalog.CreateInitialCrewRoster(dispatchCatalog);
-        IReadOnlyList<CrewUnitState> initialRoster = isFromScratch
-            ? rawRoster.Where(static c => c.ResourceType != DispatchResourceType.PLANT_WORKFORCE).ToList()
-            : rawRoster;
-        int starterPlantCrews = initialRoster.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
+        var nonPlantRoster = rawRoster
+            .Where(static c => c.ResourceType != DispatchResourceType.PLANT_WORKFORCE)
+            .ToList();
+        if (!nonPlantRoster.Any(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId)))
+        {
+            nonPlantRoster.Add(new CrewUnitState(
+                CrewId: CrewExperiencePolicy.ContractWindTechCrewId,
+                DisplayName: "Wind Technician Contractor (Tier III)",
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                EmergencyAgency: EmergencyAgencyType.NONE,
+                EmergencyRole: EmergencyUnitRole.NONE,
+                HomeStation: "Regional Wind O&M Services Depot (36 km)",
+                BaseEtaMin: 35,
+                IsRemoteMutualAid: false,
+                WeatherWindLimitMps: 24.0,
+                Status: CrewOperationalStatus.NOMINAL,
+                FatiguePct: 100.0,
+                CooldownTicksRemaining: 0,
+                UnitCode: CrewExperiencePolicy.ContractWindTechUnitCode,
+                ExperienceTier: CrewExperienceTier.WIND_TECH_3,
+                ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(CrewExperienceTier.WIND_TECH_3, 0.0),
+                HourlyPayrollUsd: 0.0));
+        }
+
+        string[] phoneticNames = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"];
+        var initialPlantCrews = new List<CrewUnitState>();
+        if (map.StartingPlantCrews is not null)
+        {
+            for (int ci = 0; ci < map.StartingPlantCrews.Count; ci++)
+            {
+                var spec = map.StartingPlantCrews[ci];
+                string unitCode = string.IsNullOrWhiteSpace(spec.UnitCode) ? $"PLT-{ci + 1:D2}" : spec.UnitCode.Trim().ToUpperInvariant();
+                string crewId = ci == 0 && string.Equals(unitCode, "PLT-01", StringComparison.OrdinalIgnoreCase)
+                    ? "plant-crew-alpha"
+                    : $"plant-crew-{ci + 1}";
+                string label = ci < phoneticNames.Length ? phoneticNames[ci] : $"Unit {ci + 1}";
+                initialPlantCrews.Add(new CrewUnitState(
+                    CrewId: crewId,
+                    DisplayName: $"Plant Field Crew {label}",
+                    ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                    EmergencyAgency: EmergencyAgencyType.NONE,
+                    EmergencyRole: EmergencyUnitRole.NONE,
+                    HomeStation: "On-Site Maintenance Bay (Admin HQ)",
+                    BaseEtaMin: 10,
+                    IsRemoteMutualAid: false,
+                    WeatherWindLimitMps: 24.0,
+                    Status: CrewOperationalStatus.NOMINAL,
+                    FatiguePct: Math.Clamp(spec.InitialStaminaPct, 0.0, 100.0),
+                    CooldownTicksRemaining: 0,
+                    UnitCode: unitCode,
+                    ExperienceTier: spec.Tier,
+                    ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(spec.Tier, 0.0),
+                    HourlyPayrollUsd: CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(spec.Tier, map.EconomyProfile.CrewPayrollMultiplier)));
+            }
+        }
+        else if (!isFromScratch)
+        {
+            foreach (var c in rawRoster.Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE))
+            {
+                initialPlantCrews.Add(c with
+                {
+                    ExperienceTier = CrewExperienceTier.WIND_TECH_2,
+                    ReadinessStage = CrewExperiencePolicy.ComputeReadinessStage(CrewExperienceTier.WIND_TECH_2, 0.0),
+                    HourlyPayrollUsd = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(CrewExperienceTier.WIND_TECH_2, map.EconomyProfile.CrewPayrollMultiplier)
+                });
+            }
+        }
+
+        IReadOnlyList<CrewUnitState> initialRoster = initialPlantCrews.Concat(nonPlantRoster).ToList();
+        int starterPlantCrews = initialPlantCrews.Count;
 
         var initialAssets = isFromScratch
             ? new List<ElectricalAssetState>()
@@ -488,9 +554,12 @@ public static class MapPresetLoader
             UpsOutputVoltageV: isFromScratch ? 0.0 : 125.0,
             DieselOutputVoltageV: 0.0,
             AtsBusVoltageV: isFromScratch ? 0.0 : 480.0,
-            InstalledPlantUpgrades: isFromScratch
+            InstalledPlantUpgrades: (isFromScratch
                 ? Array.Empty<string>()
-                : ["BUILD_UPS_001", "BUILD_ATS_001", "BUILD_GEN_001"],
+                : ["BUILD_UPS_001", "BUILD_ATS_001", "BUILD_GEN_001"])
+                .Concat(map.SafeStartingInstalledUpgrades.Where(static u => !string.IsNullOrWhiteSpace(u)).Select(static u => u.Trim().ToUpperInvariant()))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList(),
             ElectricalAssets: initialAssets,
             BessSubstationTelemetry: initialSubTel,
             BessRatedPowerMw: startBessPowerMw,
@@ -521,16 +590,20 @@ public static class MapPresetLoader
             DieselFailedToStartLocked: false,
             DieselTestRunTicksRemaining: 0);
 
+        double initAvgStamina = initialPlantCrews.Count > 0
+            ? Math.Round(initialPlantCrews.Average(static c => c.FatiguePct), 1)
+            : 100.0;
         var work = new WorkEmergencyState(
-            SchemaVersion: "0.1.0",
+            SchemaVersion: "0.2.0",
             Tick: 0,
-            CrewFatiguePct: 94.0,
+            CrewFatiguePct: initAvgStamina,
             AvailableCrewSlots: starterPlantCrews,
             ActiveWorkOrderCount: 0,
             ActiveEmergencyDispatchCount: 0,
             WorkOrders: Array.Empty<WorkOrderRecord>(),
             CrewRoster: initialRoster,
-            MaxHireablePlantCrews: initialMaxPlantCrews);
+            MaxHireablePlantCrews: initialMaxPlantCrews,
+            OpenPositionPostings: Array.Empty<OpenPositionPosting>());
 
         var chaos = new ChaosInternalState(
             SchemaVersion: "0.3.0",
@@ -569,6 +642,7 @@ public static class MapPresetLoader
         }
 
         var initialCrewBurnout = new Dictionary<string, CrewBurnoutInternalState>(StringComparer.OrdinalIgnoreCase);
+        var initialCrewExperience = new Dictionary<string, CrewExperienceInternalState>(StringComparer.OrdinalIgnoreCase);
         foreach (var crew in initialRoster)
         {
             if (crew.ResourceType != DispatchResourceType.PLANT_WORKFORCE || crew.IsRemoteMutualAid)
@@ -577,6 +651,15 @@ public static class MapPresetLoader
             }
 
             double burnoutPct = 0.0;
+            if (map.StartingPlantCrews is not null)
+            {
+                var presetMatch = map.StartingPlantCrews.FirstOrDefault(p =>
+                    string.Equals(p.UnitCode, crew.EffectiveUnitCode, StringComparison.OrdinalIgnoreCase));
+                if (presetMatch is not null)
+                {
+                    burnoutPct = presetMatch.InitialBurnoutPct;
+                }
+            }
             if (initialCrewBurnoutOverrides is not null)
             {
                 if (initialCrewBurnoutOverrides.TryGetValue(crew.CrewId, out double direct))
@@ -600,17 +683,18 @@ public static class MapPresetLoader
             initialCrewBurnout[crew.CrewId] = new CrewBurnoutInternalState(
                 BurnoutPct: Math.Clamp(burnoutPct, 0.0, 100.0),
                 BurnoutWarningEmitted: false,
-                LastResignationRollDay: 0);
+                LastResignationRollDay: 1);
+            initialCrewExperience[crew.CrewId] = CrewExperienceInternalState.Default;
         }
 
         var domainInternal = new DomainInternalState(
-            SchemaVersion: "0.5.0",
+            SchemaVersion: "0.6.0",
             Tick: 0,
             VisibilityClassification: "INTERNAL_ONLY",
             Weather: WeatherInternalState.Default,
             PlantBessGrid: PlantBessGridInternalState.Default,
             Turbines: initialTurbinesInternal,
-            WorkEmergency: new WorkEmergencyInternalState(initialCrewBurnout));
+            WorkEmergency: new WorkEmergencyInternalState(initialCrewBurnout, initialCrewExperience));
 
         return new SimulationWorldState(0, weather, fleet, plant, work, chaos, domainInternal);
     }

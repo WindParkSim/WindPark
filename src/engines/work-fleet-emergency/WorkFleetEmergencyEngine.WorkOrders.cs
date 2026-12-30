@@ -260,6 +260,15 @@ public sealed partial class WorkFleetEmergencyEngine
                         : WorkOrderType.CORRECTIVE)));
 
         bool isPostIncidentSafety = IsPostIncidentSafetyInspection(templateId, workType);
+        bool isContractWindTechDispatch = resourceType == DispatchResourceType.PLANT_WORKFORCE
+            && !isPostIncidentSafety
+            && !IsWeatherBureauForecastTemplate(templateId)
+            && cmd.Payload.TryGetValue("requestedCrewId", out string? rawReqCrewEarly)
+            && CrewExperiencePolicy.IsContractWindTech(rawReqCrewEarly?.Trim());
+        if (isContractWindTechDispatch)
+        {
+            resourceType = DispatchResourceType.EXTERNAL_CONTRACTOR;
+        }
 
         var priority = resourceType == DispatchResourceType.EMERGENCY_SERVICES || isPostIncidentSafety
             ? DispatchPriority.EMERGENCY
@@ -416,6 +425,19 @@ public sealed partial class WorkFleetEmergencyEngine
                 : RoutineComplianceBaseCostUsd;
             if (orderedEarly) costNote = " [+20% Early Order]";
         }
+        else if (isContractWindTechDispatch)
+        {
+            double contractorMult = _activeMap?.EconomyProfile.ContractorDispatchMultiplier ?? 1.0;
+            double contractBase = CrewExperiencePolicy.ComputeContractWindTechJobCostUsd(baseCostForRecord, contractorMult);
+            double priMult = priority switch
+            {
+                DispatchPriority.SCHEDULE => DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(scheduledLeadDays)),
+                DispatchPriority.EMERGENCY => DispatchPricingPolicy.EmergencyCostMultiplier,
+                _ => DispatchPricingPolicy.NormalCostMultiplier
+            };
+            finalCost = Math.Round(contractBase * priMult, 2);
+            costNote = " [EXT-04 Contract Tech III]";
+        }
         else if (template is not null && hasExplicitPriority)
         {
             finalCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(template, priority, scheduledLeadDays);
@@ -444,7 +466,7 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("targetControllerModuleId", out string? targetControllerId);
         cmd.Payload.TryGetValue("parentWorkOrderId", out string? requestedParentWorkOrderId);
         cmd.Payload.TryGetValue("linkedChildWorkOrderIds", out string? rawLinkedChildIds);
-        string? requestedCrewId = ResolveValidatedRequestedCrewId(resourceType, cmd.Payload, roster);
+        string? requestedCrewId = ResolveValidatedRequestedCrewId(resourceType, cmd.Payload, roster, isContractWindTechDispatch: isContractWindTechDispatch);
         DispatchTargetTier targetTier = cmd.Payload.TryGetValue("targetTier", out var rawTier)
             && Enum.TryParse<DispatchTargetTier>(rawTier, true, out var parsedTier)
             ? parsedTier
@@ -555,7 +577,7 @@ public sealed partial class WorkFleetEmergencyEngine
 
             // Emergency maintenance tries a NOMINAL crew first, otherwise preempts a WORKING (non-emergency) crew with abort penalty!
             // Strictly NEVER overrides FATIGUED or UNAVAILABLE crews!
-            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks, RequestedCrewId: requestedCrewId);
+            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks, RequestedCrewId: requestedCrewId, IsContractWindTechDispatch: isContractWindTechDispatch);
             var assigned = TryAssignAvailableCrew(roster, tempWo, weather);
             if (assigned is null)
             {
@@ -761,7 +783,8 @@ public sealed partial class WorkFleetEmergencyEngine
             RequestedCrewId: requestedCrewId,
             PhaseIndex: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 1 : null,
             PhaseTotalCount: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null,
-            UpfrontCostSettled: upfrontFunded);
+            UpfrontCostSettled: upfrontFunded,
+            IsContractWindTechDispatch: isContractWindTechDispatch);
 
         bool isSafetyInspectionCreated = IsPlantEmergencySafetyInspection(created);
         bool allowSafetyInspectionNow = isSafetyInspectionCreated
@@ -1025,7 +1048,7 @@ public sealed partial class WorkFleetEmergencyEngine
         string? nextNotes = cmd.Payload.TryGetValue("operatorNotes", out var updatedNotes)
             ? (string.IsNullOrWhiteSpace(updatedNotes) ? null : updatedNotes.Trim())
             : wo.OperatorNotes;
-        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId);
+        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId, isContractWindTechDispatch: wo.IsContractWindTechDispatch);
 
         var template = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
         double baseCost = template?.BaseCostUsd ?? (wo.BaseCostUsd > 0.0 ? wo.BaseCostUsd : wo.EstimatedCostUsd);
@@ -1279,7 +1302,7 @@ public sealed partial class WorkFleetEmergencyEngine
         string? nextNotes = cmd.Payload.TryGetValue("operatorNotes", out var updatedNotes)
             ? (string.IsNullOrWhiteSpace(updatedNotes) ? null : updatedNotes.Trim())
             : wo.OperatorNotes;
-        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId);
+        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId, isContractWindTechDispatch: wo.IsContractWindTechDispatch);
         bool expeditedFreight = cmd.Payload.TryGetValue("expeditedFreight", out string? rawExp)
             && string.Equals(rawExp, "true", StringComparison.OrdinalIgnoreCase);
 

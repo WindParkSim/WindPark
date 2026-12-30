@@ -44,20 +44,33 @@ public static class DispatchCatalog
     public static IReadOnlyList<CrewUnitState> CreateInitialCrewRoster(DispatchCatalogPreset? catalog = null)
     {
         var preset = catalog ?? LoadDefault();
-        return preset.InitialCrewRoster.Select(static def => new CrewUnitState(
-            CrewId: def.CrewId,
-            DisplayName: def.DisplayName,
-            ResourceType: def.ResourceType,
-            EmergencyAgency: def.EmergencyAgency,
-            EmergencyRole: def.EmergencyRole,
-            HomeStation: def.HomeStation,
-            BaseEtaMin: def.BaseEtaMin,
-            IsRemoteMutualAid: def.IsRemoteMutualAid,
-            WeatherWindLimitMps: def.WeatherWindLimitMps,
-            Status: CrewOperationalStatus.NOMINAL,
-            FatiguePct: def.ResourceType == DispatchResourceType.PLANT_WORKFORCE ? 94.0 : 100.0,
-            CooldownTicksRemaining: 0,
-            UnitCode: def.UnitCode ?? CrewUnitState.InferDefaultUnitCode(def.CrewId, def.ResourceType, def.EmergencyAgency, def.IsRemoteMutualAid))).ToList();
+        return preset.InitialCrewRoster.Select(static def =>
+        {
+            var tier = def.ExperienceTier
+                ?? (CrewExperiencePolicy.IsContractWindTech(def.CrewId)
+                    ? CrewExperienceTier.WIND_TECH_3
+                    : CrewExperienceTier.WIND_TECH_2);
+            double payroll = def.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                ? CrewExperiencePolicy.GetBaseHourlyPayrollUsd(tier)
+                : 0.0;
+            return new CrewUnitState(
+                CrewId: def.CrewId,
+                DisplayName: def.DisplayName,
+                ResourceType: def.ResourceType,
+                EmergencyAgency: def.EmergencyAgency,
+                EmergencyRole: def.EmergencyRole,
+                HomeStation: def.HomeStation,
+                BaseEtaMin: def.BaseEtaMin,
+                IsRemoteMutualAid: def.IsRemoteMutualAid,
+                WeatherWindLimitMps: def.WeatherWindLimitMps,
+                Status: CrewOperationalStatus.NOMINAL,
+                FatiguePct: def.ResourceType == DispatchResourceType.PLANT_WORKFORCE ? 94.0 : 100.0,
+                CooldownTicksRemaining: 0,
+                UnitCode: def.UnitCode ?? CrewUnitState.InferDefaultUnitCode(def.CrewId, def.ResourceType, def.EmergencyAgency, def.IsRemoteMutualAid),
+                ExperienceTier: tier,
+                ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(tier, 0.0),
+                HourlyPayrollUsd: payroll);
+        }).ToList();
     }
 
     public static bool IsElectricalLocationCommissioned(string? locationId, PlantBessGridState? plant)
@@ -390,16 +403,17 @@ public static class DispatchCatalog
         ],
         DispatchTypes:
         [
-            new("pw-nacelle-inspection", "Nacelle & Component Diagnostic Inspection", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.LONGEVITY_INSPECTION, WorkOrderSubsystem.YAW_TOWER_NACELLE, [SiteLocationCategory.TURBINE], true, 1125, 4, 12, 15, 90, "Perform a mechanical and visual inspection of nacelle seals, drivetrain mounts, and structural fasteners.", JobActionType: DispatchJobActionType.INSP, RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12),
-            new("pw-gearbox-oil-service", "Gearbox / Bearing Oil Reservoir Service", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.PREVENTIVE, WorkOrderSubsystem.DRIVETRAIN_GEARBOX, [SiteLocationCategory.TURBINE], true, 1625, 8, 24, 20, 180, "Replace gearbox filtration media, sample bearing oil, and top up main sump lubricants.", JobActionType: DispatchJobActionType.SERV, RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12),
-            new("es-police-squad", "Police Squad: Trespass / Security", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, WorkOrderType.EMERGENCY_RESCUE_RESPONSE, WorkOrderSubsystem.CIVIL_ROAD_PAD, [SiteLocationCategory.TURBINE, SiteLocationCategory.ELECTRICAL_SYSTEM, SiteLocationCategory.GROUNDS_INFRASTRUCTURE, SiteLocationCategory.PERIMETER_SECURITY, SiteLocationCategory.MONITORING_STATION, SiteLocationCategory.ADMIN_BUILDING], false, 0, 0, 0, 12, 4, "Dispatch county law enforcement patrol squad to a specific site location for active trespass or security threats.", JobActionType: DispatchJobActionType.EMRG, RequiresVehicleExit: false, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 0)
+            new("pw-nacelle-inspection", "Nacelle & Component Diagnostic Inspection", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.LONGEVITY_INSPECTION, WorkOrderSubsystem.YAW_TOWER_NACELLE, [SiteLocationCategory.TURBINE], true, 1125, 4, 12, 15, 90, "Perform a mechanical and visual inspection of nacelle seals, drivetrain mounts, and structural fasteners.", JobActionType: DispatchJobActionType.INSP, RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12, TaskComplexityTier: TaskComplexityTier.INTERMEDIATE),
+            new("pw-gearbox-oil-service", "Gearbox / Bearing Oil Reservoir Service", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.PREVENTIVE, WorkOrderSubsystem.DRIVETRAIN_GEARBOX, [SiteLocationCategory.TURBINE], true, 1625, 8, 24, 20, 180, "Replace gearbox filtration media, sample bearing oil, and top up main sump lubricants.", JobActionType: DispatchJobActionType.SERV, RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12, TaskComplexityTier: TaskComplexityTier.INTERMEDIATE),
+            new("es-police-squad", "Police Squad: Trespass / Security", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, WorkOrderType.EMERGENCY_RESCUE_RESPONSE, WorkOrderSubsystem.CIVIL_ROAD_PAD, [SiteLocationCategory.TURBINE, SiteLocationCategory.ELECTRICAL_SYSTEM, SiteLocationCategory.GROUNDS_INFRASTRUCTURE, SiteLocationCategory.PERIMETER_SECURITY, SiteLocationCategory.MONITORING_STATION, SiteLocationCategory.ADMIN_BUILDING], false, 0, 0, 0, 12, 4, "Dispatch county law enforcement patrol squad to a specific site location for active trespass or security threats.", JobActionType: DispatchJobActionType.EMRG, RequiresVehicleExit: false, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 0, TaskComplexityTier: TaskComplexityTier.ROUTINE)
         ],
         InitialCrewRoster:
         [
-            new("plant-crew-alpha", "Plant Field Crew Alpha", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "On-Site Maintenance Bay", 10, false, 24.0),
-            new("contractor-crane-1", "Heavy Crane & Drivetrain Contractor", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Regional Depot", 40, false, 12.5),
-            new("contractor-hv-1", "HV Substation & BESS Specialist Crew", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Utility Grid Yard", 30, false, 22.0),
-            new("contractor-civil-1", "Civil Earthworks & Road Contractor", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "County Civil Depot", 35, false, 25.0),
+            new("plant-crew-alpha", "Plant Field Crew Alpha", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "On-Site Maintenance Bay", 10, false, 24.0, "PLT-01", CrewExperienceTier.WIND_TECH_2),
+            new("contractor-crane-1", "Heavy Crane & Drivetrain Contractor", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Regional Depot", 40, false, 12.5, "EXT-01"),
+            new("contractor-hv-1", "HV Substation & BESS Specialist Crew", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Utility Grid Yard", 30, false, 22.0, "EXT-02"),
+            new("contractor-civil-1", "Civil Earthworks & Road Contractor", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "County Civil Depot", 35, false, 25.0, "EXT-03"),
+            new("contractor-wind-tech-1", "Wind Technician Contractor (Tier III)", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Regional Wind O&M Services Depot (36 km)", 35, false, 24.0, "EXT-04", CrewExperienceTier.WIND_TECH_3),
             new("pol-squad-1", "Police Squad 1", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, "County Substation South", 5, false, 40.0),
             new("pol-squad-2", "Police Squad 2", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, "Township Precinct East", 6, false, 40.0),
             new("pol-k9-1", "Police K9 Unit", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_K9, "County Sheriff HQ", 6, false, 40.0),
