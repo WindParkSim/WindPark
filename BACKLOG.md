@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `130` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `131` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -26,11 +26,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (11)
+## 📋 Planned (10)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** | — |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** | — |
 | [`BL-160`](docs/backlog/BL-160.md) | 🔵 Medium | Medium | **Dedicated Plant Policies Console, Economic Curtailment Retirement & Acoustic/Local-Mode Harmonization** | Deps: `BL-166` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
@@ -66,6 +65,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | :--- | :--- | :--- | :--- |
 | [`BL-175`](docs/backlog/BL-175.md) | 🔵 Medium | Low | **Sensors Tab Alert Filter Dropdown, Compact Checkboxes & Unified Alert Silence Terminology** |
 | [`BL-172`](docs/backlog/BL-172.md) | 🔵 Medium | Medium | **Refresh action-btn-reference.html for UI Theme Parity, IEC 60073 & ISA-101 Guidance** |
+| [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** |
 | [`BL-170`](docs/backlog/BL-170.md) | 🔵 Medium | Medium | **Add Missing Weather/Moisture SCADA Alarms (Heat, Smoke, Nacelle Moisture) and Fix Ground-Fault Breaker & Plant Banner Parity** |
 | [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** |
 | [`BL-167`](docs/backlog/BL-167.md) | 🔵 Medium | Medium | **Audit All SCADA Annunciator Panels, Lamps & Indicators for IEC 60073 4-Color Parity** |
@@ -88,9 +88,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** |
 | [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** |
 | [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** |
-| [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** |
 
-> **Archived History:** `130` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `131` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

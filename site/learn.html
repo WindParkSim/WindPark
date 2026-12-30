@@ -34,19 +34,61 @@
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
+  "@graph": [
     {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Home",
-      "item": "https://windparksim.com/"
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://windparksim.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Wind Energy Core Concepts",
+          "item": "https://windparksim.com/learn.html"
+        }
+      ]
     },
     {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Wind Energy Core Concepts",
-      "item": "https://windparksim.com/learn.html"
+      "@type": "CollectionPage",
+      "@id": "https://windparksim.com/learn.html#curriculum",
+      "url": "https://windparksim.com/learn.html",
+      "name": "Wind Energy Core Concepts & The Basics",
+      "description": "Clear, engineering-accurate guides to utility wind power plants: start with 8 foundational Basics articles, then explore 13 grid and plant modules.",
+      "inLanguage": "en-US",
+      "isRelatedTo": {
+        "@id": "https://windparksim.com/glossary.html#glossary"
+      },
+      "mainEntity": {
+        "@type": "ItemList",
+        "numberOfItems": 21,
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "The Power of the Wind", "url": "https://windparksim.com/concepts/basics-power-of-wind.html" },
+          { "@type": "ListItem", "position": 2, "name": "How Generators Make Electricity", "url": "https://windparksim.com/concepts/basics-generators.html" },
+          { "@type": "ListItem", "position": 3, "name": "Gears & a Gentle Breeze", "url": "https://windparksim.com/concepts/basics-gears.html" },
+          { "@type": "ListItem", "position": 4, "name": "Electricity: There to Here", "url": "https://windparksim.com/concepts/basics-electricity-journey.html" },
+          { "@type": "ListItem", "position": 5, "name": "Power Plant Operators", "url": "https://windparksim.com/concepts/basics-operators.html" },
+          { "@type": "ListItem", "position": 6, "name": "Storms & Lightning Safety", "url": "https://windparksim.com/concepts/basics-storms-lightning.html" },
+          { "@type": "ListItem", "position": 7, "name": "Utility Battery Storage (BESS)", "url": "https://windparksim.com/concepts/basics-giant-batteries.html" },
+          { "@type": "ListItem", "position": 8, "name": "Safety Locks (LOTO)", "url": "https://windparksim.com/concepts/basics-safety-locks.html" },
+          { "@type": "ListItem", "position": 9, "name": "Turbine Anatomy & Core Motions", "url": "https://windparksim.com/concepts/turbine-anatomy.html" },
+          { "@type": "ListItem", "position": 10, "name": "Wind Resource, Terrain & Wakes", "url": "https://windparksim.com/concepts/wakes-and-siting.html" },
+          { "@type": "ListItem", "position": 11, "name": "Power Curves & Aerodynamics", "url": "https://windparksim.com/concepts/power-curves-physics.html" },
+          { "@type": "ListItem", "position": 12, "name": "Drivetrains & Power Electronics", "url": "https://windparksim.com/concepts/drivetrain-and-converters.html" },
+          { "@type": "ListItem", "position": 13, "name": "Electricity Collection & Voltage Ladder", "url": "https://windparksim.com/concepts/electrical-balance-of-plant.html" },
+          { "@type": "ListItem", "position": 14, "name": "Grid Balancing & Negative Pricing", "url": "https://windparksim.com/concepts/grid-markets-curtailment.html" },
+          { "@type": "ListItem", "position": 15, "name": "Battery Storage (BESS) & Black-Start", "url": "https://windparksim.com/concepts/bess-and-black-start.html" },
+          { "@type": "ListItem", "position": 16, "name": "SCADA, PPC & OT Control Speeds", "url": "https://windparksim.com/concepts/scada-ot-layers.html" },
+          { "@type": "ListItem", "position": 17, "name": "Control-Room Ergonomics & Alarms", "url": "https://windparksim.com/concepts/alarm-triage-monitoring.html" },
+          { "@type": "ListItem", "position": 18, "name": "Safety, LOTO & Heavy Maintenance", "url": "https://windparksim.com/concepts/safety-loto-maintenance.html" },
+          { "@type": "ListItem", "position": 19, "name": "Wildlife, Community & Weather", "url": "https://windparksim.com/concepts/weather-wildlife-stewardship.html" },
+          { "@type": "ListItem", "position": 20, "name": "Environmental Protection & Myths", "url": "https://windparksim.com/concepts/environmental-myths-facts.html" },
+          { "@type": "ListItem", "position": 21, "name": "Lifecycle, Recycling & Offshore", "url": "https://windparksim.com/concepts/lifecycle-security-esd.html" }
+        ]
+      }
     }
   ]
 }
