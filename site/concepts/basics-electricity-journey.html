@@ -10,18 +10,18 @@
   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
-  <title>Electricity: There to Here | Wind Energy Core Concepts | WindPark</title>
-  <meta name="description" content="Trace wind electricity through pad-mount transformers, buried 34.5 kV collector feeders, and substations, with an interactive voltage and line-loss model.">
+  <title>Getting Electricity From Wind to Home | Wind Energy Core Concepts | WindPark</title>
+  <meta name="description" content="Learn voltage, current, and resistance with a garden hose analogy, see what transformers and substations do, and test sending electricity 30 miles to town.">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="WindPark">
   <meta property="og:url" content="https://windparksim.com/concepts/basics-electricity-journey.html">
-  <meta property="og:title" content="Electricity: There to Here | Wind Energy Core Concepts | WindPark">
-  <meta property="og:description" content="Trace wind electricity through pad-mount transformers, buried 34.5 kV collector feeders, and substations, with an interactive voltage and line-loss model.">
+  <meta property="og:title" content="Getting Electricity From Wind to Home | Wind Energy Core Concepts | WindPark">
+  <meta property="og:description" content="Learn voltage, current, and resistance with a garden hose analogy, see what transformers and substations do, and test sending electricity 30 miles to town.">
   <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Electricity: There to Here | Wind Energy Core Concepts | WindPark">
-  <meta name="twitter:description" content="Trace wind electricity through pad-mount transformers, buried 34.5 kV collector feeders, and substations, with an interactive voltage and line-loss model.">
+  <meta name="twitter:title" content="Getting Electricity From Wind to Home | Wind Energy Core Concepts | WindPark">
+  <meta name="twitter:description" content="Learn voltage, current, and resistance with a garden hose analogy, see what transformers and substations do, and test sending electricity 30 miles to town.">
   <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -51,7 +51,7 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "Electricity: There to Here",
+      "name": "Getting Electricity From Wind to Home",
       "item": "https://windparksim.com/concepts/basics-electricity-journey.html"
     }
   ]
@@ -147,32 +147,54 @@
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
         <header class="docs-header">
           <nav class="docs-crumb" aria-label="Breadcrumb">
-            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Electricity: There to Here</span>
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="../learn.html">Core Concepts</a><span aria-hidden="true">/</span><span>Getting Electricity From Wind to Home</span>
           </nav>
           <span class="docs-kicker docs-kicker--basics">The Basics • B4 of 8</span>
-          <h1>Getting Electricity From There to Here</h1>
-          <p class="docs-lead">Wind power plants sit miles from major cities. Without raising voltage dramatically before sending power down long conductors, resistive heat losses would consume nearly the entire plant's output.</p>
+          <h1>Getting Electricity From Wind to Home</h1>
+          <p class="docs-lead">Wind turbines usually stand in wide-open fields or out in the ocean, miles away from your house. Before electricity can make that long road trip without wasting energy as heat, engineers give it a big boost using clever electrical stations!</p>
         </header>
         <article class="guide-article">
 
-<h2 id="interactive-voltage">Try It: Why High Voltage Matters</h2>
-<p>Assume a 100 MW wind power plant needs to ship power 30 miles to town. Click between <strong>690 V</strong>, <strong>34.5 kV</strong>, and <strong>230 kV</strong> below to watch line current collapse and resistive heat losses (<code>I&sup2;R</code>) plummet as voltage climbs.</p>
+<h2 id="electricity-101">Electricity 101: Voltage, Current, and Resistance</h2>
+<p>To understand how electricity travels across town, picture water flowing through a <strong>garden hose</strong>. Three simple words explain everything:</p>
+<ul>
+  <li><strong>Voltage (The Push):</strong> Think of voltage like <strong>water pressure</strong> pushing water through the hose. It is measured in <strong>volts (V)</strong>. A wall outlet in your house uses 120 volts. One <strong>kilovolt (kV)</strong> means <strong>1,000 volts</strong>, so <strong>230 kV</strong> simply means <strong>230,000 volts</strong>!</li>
+  <li><strong>Current (The Flow):</strong> Think of current like <strong>how much water</strong> is rushing through the hose every second. It is measured in <strong>amps (A)</strong>.</li>
+  <li><strong>Resistance (The Friction):</strong> Think of resistance like <strong>squeezing the hose</strong> so water has a harder time getting through. Inside wires, resistance acts like friction that warms the wire up and wastes energy as heat!</li>
+</ul>
+<p><strong>Why raise the voltage for long trips?</strong> When a wire has to carry a huge crowd of current, the wire gets hot and wastes electricity along the way. Raising the voltage lets engineers send the <em>exact same amount of energy</em> using a much smaller, calmer stream of current! Smaller current means cool wires and almost zero wasted energy.</p>
+
+<h2 id="interactive-voltage">Try It: Send Electricity 30 Miles to Town</h2>
+<p>Your goal is to see how raising voltage keeps long power lines cool so almost all the wind energy actually arrives in town.</p>
+
+<div class="basics-try-steps">
+  <div class="basics-try-label">What to Try</div>
+  <ol>
+    <li>Click <strong>Low: 690 V (Turbine)</strong> and look at the giant crowd of amps and the red heat-loss bar. Almost all the energy is wasted!</li>
+    <li>Click <strong>Medium: 34.5 kV (Plant Cables)</strong> to see the crowd shrink and less heat wasted.</li>
+    <li>Click <strong>High: 230 kV (Big Towers)</strong> and watch over 98% of the electricity arrive safely in town!</li>
+  </ol>
+</div>
 
 <div class="scada-widget concept-widget" data-concept-widget="voltage-ladder"></div>
 
-<h2 id="voltage-boost">Two Step-Ups From Tower Base to Grid</h2>
-<p>Because electrical power equals voltage multiplied by current, stepping voltage up by 10x drops current by 10x. Cutting current is the secret to long-distance efficiency, since heat wasted inside a wire rises with the <em>square</em> of current:</p>
+<h2 id="transformers">What Is a Transformer?</h2>
+<p>A <strong>transformer</strong> is a big metal box packed with coiled copper wires and magnetic iron cores, with zero moving parts. Its job is simple: it can <strong>boost voltage up</strong> for long trips, or <strong>step voltage back down</strong> so it is safe for your home!</p>
+<p>Follow the four-step road trip your wind electricity takes:</p>
 <ol>
-  <li><strong>Pad-Mount Step-Up Transformer:</strong> Sitting right beside each tower base, this oil-cooled steel enclosure lifts converter output (~690 V to 1 kV) up to medium voltage (~20 to 34.5 kV).</li>
-  <li><strong>Underground MV Collector Feeders:</strong> Buried cables bundle rows of turbines cleanly into radial or loop circuits running back to protective circuit breakers inside the substation switchgear building.</li>
-  <li><strong>Main Step-Up Substation:</strong> Raises medium voltage to regional transmission levels (115 to 230 kV or higher) behind high-voltage circuit breakers, surge arresters, and utility revenue metering at the <strong>Point of Interconnection (POI)</strong>.</li>
+  <li><strong>Box Beside the Turbine (Pad-Mount Transformer):</strong> Lifts the turbine's starting power (~690 V) up to medium voltage (34.5 kV, or 34,500 volts).</li>
+  <li><strong>Underground Plant Cables:</strong> Buried cables gather power safely from rows of turbines and carry it to the plant's main yard.</li>
+  <li><strong>Big Plant Substation:</strong> A giant transformer lifts the voltage way up (to 230 kV or even higher) for tall cross-country power lines.</li>
+  <li><strong>Neighborhood Transformer:</strong> Near your street (often a green metal box on the grass or a gray cylinder on a wood pole), another transformer steps voltage safely back down to <strong>120 volts</strong> for your lights and chargers!</li>
 </ol>
 
-<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-substation-transformer.webp" data-lightbox-title="Utility Wind Plant Step-Up Substation Yard" data-lightbox-caption="Collector feeders converge on the main step-up transformer (foreground, on its concrete spill-containment pad), raising medium-voltage wind power to high transmission voltage for the distant grid." aria-label="Enlarge image: Utility Wind Plant Step-Up Substation Yard"><img src="../assets/images/photo-concept-substation-transformer.webp" alt="Daylight photograph of a US wind power plant step-up electrical substation yard with oil-filled transformer, radiator fins, porcelain bushings, steel gantries, switchgear building, and distant wind turbines" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption>Collector feeders converge on the main step-up transformer (foreground, on its concrete spill-containment pad), raising medium-voltage wind power to high transmission voltage for the distant grid.</figcaption></figure>
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/photo-concept-substation-transformer.webp" data-lightbox-title="Wind Power Plant Step-Up Substation" data-lightbox-caption="Power from all the wind turbines meets at this fenced-in substation yard. The big box in front is the main transformer that boosts voltage high for long-distance power lines." aria-label="Enlarge image: Wind Power Plant Step-Up Substation"><img src="../assets/images/photo-concept-substation-transformer.webp" alt="Fenced wind power plant substation yard with a large step-up transformer, power lines, and wind turbines in the background" loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption>Power from all the wind turbines meets at this fenced-in substation yard. The big box in front is the main transformer that boosts voltage high for long-distance power lines.</figcaption></figure>
 
-<div class="basics-analogy-box"><div class="basics-analogy-label">Engineering Analogy</div><p>Voltage acts like <strong>pressure in a water pipeline</strong>, and the electrical network works like a stepped highway system. Medium-voltage collector feeders act as local streets gathering power from individual turbines, merging through transformer interchanges onto high-capacity transmission interstates that carry electricity efficiently across states before local substations step it down to safe household voltage.</p></div>
+<h2 id="substations">What Is a Substation (And Why Not Use a Light Switch)?</h2>
+<p>Think of a <strong>substation</strong> as a grand central train station for electricity! It sits inside a locked, fenced yard where big transformers, meters, and heavy switches team up to guide electricity onto the right power lines and shut off broken wires instantly.</p>
+<div class="basics-analogy-box"><div class="basics-analogy-label">Why Not Just Flip a Wall Light Switch?</div><p>A bedroom light switch only stops 120 volts. At <strong>230,000 volts</strong>, electricity does NOT want to stop! If you pulled two bare wires apart in open air, electricity would leap straight across the gap in a blazing mini-lightning bolt called an <strong>electrical arc</strong>, instantly melting a plastic switch! That is why substations use giant steel <strong>circuit breakers</strong> that pull apart super fast inside sealed gas, oil, or vacuum tanks to blow out that arc safely.</p></div>
 
-<div class="basics-summary-box"><div class="basics-summary-label">Key Takeaways</div><ul><li>Higher voltage reduces electrical current dramatically for the same megawatts, slashing wire heat losses (I²R).</li><li>Wind power plants step voltage up twice: at each pad-mount transformer and again at the main substation.</li><li>Isolating one faulted MV collector feeder keeps every healthy turbine row online and exporting.</li></ul></div>
+<div class="basics-summary-box"><div class="basics-summary-label">Key Takeaways</div><ul><li>Voltage is the push (1 kV = 1,000 volts), current is the flow (amps), and resistance is friction that creates heat.</li><li>Raising voltage shrinks the current so long power lines stay cool and waste almost no electricity.</li><li>Transformers boost voltage up for travel and step it down to 120 V for homes; giant substation breakers stop high-voltage arcs safely.</li></ul></div>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>

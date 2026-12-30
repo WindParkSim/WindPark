@@ -74,12 +74,12 @@
           items: [
             { slug: "basics-power-of-wind", path: "concepts/basics-power-of-wind.html", title: "The Power of the Wind", badge: "B1" },
             { slug: "basics-generators", path: "concepts/basics-generators.html", title: "How Generators Make Electricity", badge: "B2" },
-            { slug: "basics-gears", path: "concepts/basics-gears.html", title: "Gears & a Gentle Breeze", badge: "B3" },
-            { slug: "basics-electricity-journey", path: "concepts/basics-electricity-journey.html", title: "Electricity: There to Here", badge: "B4" },
-            { slug: "basics-operators", path: "concepts/basics-operators.html", title: "Power Plant Operators", badge: "B5" },
-            { slug: "basics-storms-lightning", path: "concepts/basics-storms-lightning.html", title: "Storms & Lightning Safety", badge: "B6" },
-            { slug: "basics-giant-batteries", path: "concepts/basics-giant-batteries.html", title: "Utility Battery Storage (BESS)", badge: "B7" },
-            { slug: "basics-safety-locks", path: "concepts/basics-safety-locks.html", title: "Safety Locks (LOTO)", badge: "B8" }
+            { slug: "basics-gears", path: "concepts/basics-gears.html", title: "Why Turbines Need Gears", badge: "B3" },
+            { slug: "basics-electricity-journey", path: "concepts/basics-electricity-journey.html", title: "Electricity: Wind to Home", badge: "B4" },
+            { slug: "basics-operators", path: "concepts/basics-operators.html", title: "What Operators Do", badge: "B5" },
+            { slug: "basics-storms-lightning", path: "concepts/basics-storms-lightning.html", title: "Storms, Ice & Lightning", badge: "B6" },
+            { slug: "basics-giant-batteries", path: "concepts/basics-giant-batteries.html", title: "Giant Batteries (BESS)", badge: "B7" },
+            { slug: "basics-safety-locks", path: "concepts/basics-safety-locks.html", title: "Staying Safe at a Plant", badge: "B8" }
           ]
         },
         {
