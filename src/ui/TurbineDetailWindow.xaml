@@ -1598,9 +1598,9 @@
                             </Grid>
                         </Border>
 
-                        <!-- 2x2 Square Zoomed Gauges (76px height, all 4 readouts upper-right) -->
+                        <!-- 2x2 Square Zoomed Gauges (72px height, all 4 readouts upper-right) -->
                         <UniformGrid Columns="2" Margin="-2,0,-2,2">
-                            <Border x:Name="WP_TDET_RAIL_RPM_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,2" Padding="3,2" Height="76"
+                            <Border x:Name="WP_TDET_RAIL_RPM_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,2" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-RPM-TILE] Status Readout Rotor RPM Mini Radial Gauge Tile">
                                 <Grid>
                                     <controls:TurbineMiniRadialGaugeControl x:Name="WP_TDET_RAIL_RPM_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" Value="{Binding RailRotorRpmValue}" MaxValue="{Binding RailRotorRpmMax}" IsCommsLoss="{Binding IsRailCommsLoss}"
@@ -1609,7 +1609,7 @@
                                     <TextBlock Text="{Binding RailRotorRpmText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                             </Border>
-                            <Border x:Name="WP_TDET_RAIL_WIND_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,2" Padding="3,2" Height="76"
+                            <Border x:Name="WP_TDET_RAIL_WIND_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,2" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-WIND-TILE] Status Readout Wind Speed Mini Radial Gauge Tile">
                                 <Grid>
                                     <controls:TurbineMiniRadialGaugeControl x:Name="WP_TDET_RAIL_WIND_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" Value="{Binding RailWindSpeedValue}" MaxValue="30" CutInValue="{Binding RailCutInMps}" RatedValue="{Binding RailRatedWindMps}" CutOutValue="{Binding RailCutOutMps}" IsCommsLoss="{Binding IsRailCommsLoss}"
@@ -1618,7 +1618,7 @@
                                     <TextBlock Text="{Binding RailLocalWindText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                             </Border>
-                            <Border x:Name="WP_TDET_RAIL_YAW_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="76"
+                            <Border x:Name="WP_TDET_RAIL_YAW_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-YAW-TILE] Status Readout Nacelle Yaw Mini Compass Tile">
                                 <Grid>
                                     <controls:TurbineMiniYawCompassControl x:Name="WP_TDET_RAIL_YAW_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" YawAzimuthDeg="{Binding RailYawAzimuthValue}" WindDirectionDeg="{Binding RailWindDirectionValue}" CommandedYawDeg="{Binding RailCommandedYawValue}" YawSystemState="{Binding RailYawSystemStateText}" CableTwistTurns="{Binding CompassCableTwistTurns}" IsUntwistRealigning="{Binding CompassIsUntwistRealigning}" IsCommsLoss="{Binding IsRailCommsLoss}"
@@ -1627,7 +1627,7 @@
                                     <TextBlock Text="{Binding RailYawAzimuthText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                             </Border>
-                            <Border x:Name="WP_TDET_RAIL_PITCH_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="76"
+                            <Border x:Name="WP_TDET_RAIL_PITCH_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-PITCH-TILE] Status Readout Blade Pitch Mini Airfoil Gauge Tile">
                                 <Grid>
                                     <controls:TurbineMiniPitchGaugeControl x:Name="WP_TDET_RAIL_PITCH_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" PitchAngleDeg="{Binding RailBladePitchValue}" IsFeathered="{Binding RailIsFeathered}" IsCommsLoss="{Binding IsRailCommsLoss}"
@@ -1646,7 +1646,7 @@
                                     <TextBlock Text="ACTIVE POWER" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding RailActivePowerText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
-                                <controls:TurbinePowerBargraphControl x:Name="WP_TDET_RAIL_POWER_BAR" Height="20"
+                                <controls:TurbinePowerBargraphControl x:Name="WP_TDET_RAIL_POWER_BAR" Height="18"
                                                                       ActivePowerMw="{Binding RailActivePowerMw}"
                                                                       RatedPowerMw="{Binding RailRatedPowerMw}"
                                                                       MaxRatingPct="{Binding RailMaxRatingPct}"
@@ -1669,13 +1669,13 @@
                                 Background="{DynamicResource ScadaAnnunciatorBgBrush}"
                                 BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                 BorderThickness="1"
-                                Padding="6,3"
+                                Padding="6,2"
                                 debug:DebugTag.Info="[WP-TDET-ANNUNCIATOR] IEC 60073 Flat 4-Color 24-Lamp Unit Annunciator Panel">
                             <StackPanel>
                                 <ItemsControl x:Name="WP_TDET_ANNUNCIATOR_LIST" ItemsSource="{Binding UnitAnnunciatorRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,0.6">
+                                            <Grid Margin="0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
@@ -1696,8 +1696,8 @@
                                 <Button x:Name="WP_TDET_LAMP_TEST_BTN"
                                         Content="Lamp Test"
                                         Style="{StaticResource ScadaButtonStyle}"
-                                        Margin="0,3,0,0"
-                                        Padding="8,2"
+                                        Margin="0,2,0,0"
+                                        Padding="8,1"
                                         FontSize="10.5"
                                         HorizontalAlignment="Stretch"
                                         ToolTip="Hold to test all 24 unit annunciator lamps; release to restore live status"
