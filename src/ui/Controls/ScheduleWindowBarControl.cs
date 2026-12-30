@@ -155,9 +155,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         int nowMin = NormalizeMinute(CurrentMinuteOfDay);
 
         string leftMeta = $"Start: {FmtTime(startMin)}  |  End: {FmtTime(endMin)}  |  Duration: {FmtDuration(startMin, endMin)}";
-        string rightMeta = ShowShadowFlickerBands
-            ? $"Centered on 00:00  |  Shaded: Auto Shadow Flicker  |  Plant Time: {FmtTime(nowMin)}"
-            : $"Centered on 00:00 (midnight)  |  Drag handles or bar (15 min snap)  |  Plant Time: {FmtTime(nowMin)}";
+        string rightMeta = $"Centered on 00:00 (midnight)  |  Drag handles or bar (15 min snap)  |  Plant Time: {FmtTime(nowMin)}";
 
         var leftFt = new FormattedText(leftMeta, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typefaceBold, 10.5, textBrush, dpi);
         dc.DrawText(leftFt, new Point(0, 0));
@@ -175,20 +173,12 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
 
         if (ShowShadowFlickerBands)
         {
-            var shadowFill = ResolveBrush("ScadaWarningBgBrush", Color.FromArgb(0x48, 0xE0, 0x9A, 0x2B)).Clone();
-            shadowFill.Opacity = 0.55;
-            shadowFill.Freeze();
-            var shadowEdge = new Pen(warnBrush, 1.0) { DashStyle = DashStyles.Dash };
-            shadowEdge.Freeze();
-
             foreach (var (sMin, eMin) in new[] { (375, 405), (1080, 1110) })
             {
                 double sx = (ToAxisMin(sMin) / 1440.0) * w;
                 double ex = (ToAxisMin(eMin) / 1440.0) * w;
                 double bw = Math.Max(3.0, ex - sx);
-                dc.DrawRectangle(shadowFill, null, new Rect(sx, TrackTop + 1.0, bw, TrackHeight - 2.0));
-                dc.DrawLine(shadowEdge, new Point(sx, TrackTop + 1.0), new Point(sx, TrackTop + TrackHeight - 1.0));
-                dc.DrawLine(shadowEdge, new Point(sx + bw, TrackTop + 1.0), new Point(sx + bw, TrackTop + TrackHeight - 1.0));
+                dc.DrawRectangle(borderMinor, null, new Rect(sx, TrackTop + 1.0, bw, TrackHeight - 2.0));
             }
         }
 

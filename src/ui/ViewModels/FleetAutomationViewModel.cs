@@ -399,7 +399,18 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public bool CanEditAuxBladeHeater => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:AUX_HEAT");
     public bool CanEditAuxHvacIntake => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:AUX_HVAC");
     public bool CanEditAuxHvacCooling => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:AUX_COOL");
-    public bool ShowShadowFlickerBands { get => _showShadowFlickerBands; private set => SetProperty(ref _showShadowFlickerBands, value); }
+    public bool ShowShadowFlickerBands
+    {
+        get => _showShadowFlickerBands;
+        private set
+        {
+            if (SetProperty(ref _showShadowFlickerBands, value))
+            {
+                OnPropertyChanged(nameof(ShadowFlickerKeyVisibility));
+            }
+        }
+    }
+    public Visibility ShadowFlickerKeyVisibility => ShowShadowFlickerBands ? Visibility.Visible : Visibility.Collapsed;
     public string AuxHeaterSummary { get => _auxHeaterSummary; private set => SetProperty(ref _auxHeaterSummary, value); }
     public string AuxHvacSummary { get => _auxHvacSummary; private set => SetProperty(ref _auxHvacSummary, value); }
 
