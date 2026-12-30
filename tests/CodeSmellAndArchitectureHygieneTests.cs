@@ -174,7 +174,9 @@ public sealed class CodeSmellAndArchitectureHygieneTests
     [Fact]
     public void SimulationEngines_UseIsFreshEventInsteadOfFragileRawTickEqualityOnInboxes()
     {
-        var rawTickFilter = new Regex(@"\b(?:e|ev)\.Tick\s*==\s*input\.Tick\b", RegexOptions.Compiled);
+        var rawTickFilter = new Regex(
+            @"(?:\b(?:e|ev|evt|envelope|eventEnvelope)\.Tick\s*==\s*input\.Tick\b|\binput\.Tick\s*==\s*(?:e|ev|evt|envelope|eventEnvelope)\.Tick\b)",
+            RegexOptions.Compiled);
         var violations = new List<string>();
 
         foreach (string file in EnumerateSourceFiles(Path.Combine("src", "engines")))
@@ -312,7 +314,7 @@ public sealed class CodeSmellAndArchitectureHygieneTests
         };
 
         var costEmissionRegex = new Regex(
-            @"EventType:\s*(?:""([A-Z0-9_]+)""|EventTypes\.(\w+))[\s\S]{0,650}?(?:\[""costUsd""\]|EventMetadataKeys\.CostUsd)",
+            @"EventType:\s*(?:""([A-Z0-9_]+)""|EventTypes\.(\w+))[\s\S]{0,650}?(?:\[""(?:costUsd|refundUsd|recoveryUsd)""\]|EventMetadataKeys\.(?:CostUsd|RefundUsd|RecoveryUsd))",
             RegexOptions.Compiled);
 
         var unsettled = new List<string>();
@@ -335,7 +337,7 @@ public sealed class CodeSmellAndArchitectureHygieneTests
 
         Assert.True(
             unsettled.Count == 0,
-            "Every costUsd-bearing event emitted by engines must be settled in PlantBessGridEngine:\n"
+            "Every costUsd/refundUsd/recoveryUsd-bearing event emitted by engines must be settled in PlantBessGridEngine:\n"
             + string.Join('\n', unsettled));
     }
 
@@ -357,6 +359,185 @@ public sealed class CodeSmellAndArchitectureHygieneTests
             oversized.Count == 0,
             $"Split C# files in src/ before exceeding {MaxSourceFileLines} lines (AGENTS.md Rule #7):\n"
             + string.Join('\n', oversized));
+    }
+
+    [Fact]
+    public void NonUiAssembliesAndViewModels_NeverUseAsyncVoidMethods()
+    {
+        string root = LocateRepoRoot();
+        string[] strictZeroAsyncVoidDirs =
+        [
+            Path.Combine("src", "contracts"),
+            Path.Combine("src", "persistence"),
+            Path.Combine("src", "core"),
+            Path.Combine("src", "engines"),
+            Path.Combine("src", "adapters"),
+            Path.Combine("src", "headless"),
+            Path.Combine("src", "ui", "ViewModels")
+        ];
+
+        var asyncVoidRegex = new Regex(@"\basync\s+(?:override\s+|virtual\s+|static\s+)?void\b", RegexOptions.Compiled);
+        var asyncOverrideVoidRegex = new Regex(@"\basync\s+override\s+void\b", RegexOptions.Compiled);
+        var violations = new List<string>();
+
+        foreach (string relDir in strictZeroAsyncVoidDirs)
+        {
+            foreach (string file in EnumerateSourceFiles(relDir))
+            {
+                string[] lines = File.ReadAllLines(file);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string code = StripLineComment(lines[i]);
+                    if (asyncVoidRegex.IsMatch(code))
+                    {
+                        violations.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {code.Trim()}");
+                    }
+                }
+            }
+        }
+
+        foreach (string file in EnumerateSourceFiles("src"))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = StripLineComment(lines[i]);
+                if (asyncOverrideVoidRegex.IsMatch(code))
+                {
+                    violations.Add($"{Path.GetRelativePath(root, file)}:{i + 1} [async override void]: {code.Trim()}");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Never use 'async void' in non-UI assemblies or ViewModels, and never use 'async override void' on WPF lifecycle methods:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void MultiFilePartialClasses_NeverReferenceSiblingFileStaticReadonlyFieldsInInitializers()
+    {
+        string root = LocateRepoRoot();
+        var partialDeclRegex = new Regex(@"\bpartial\s+(?:class|struct|record)\s+([A-Za-z_][A-Za-z0-9_]*)", RegexOptions.Compiled);
+        var staticFieldInitRegex = new Regex(
+            @"\bstatic\s+readonly\s+[^\s=;]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^;]+);",
+            RegexOptions.Compiled | RegexOptions.Singleline);
+
+        var partialFilesByType = new Dictionary<string, List<(string Path, string Code)>>(StringComparer.Ordinal);
+        foreach (string file in EnumerateSourceFiles("src"))
+        {
+            string stripped = string.Join('\n', File.ReadAllLines(file).Select(StripLineComment));
+            foreach (Match m in partialDeclRegex.Matches(stripped))
+            {
+                string typeName = m.Groups[1].Value;
+                if (!partialFilesByType.TryGetValue(typeName, out var list))
+                {
+                    list = [];
+                    partialFilesByType[typeName] = list;
+                }
+                if (!list.Any(x => string.Equals(x.Path, file, StringComparison.OrdinalIgnoreCase)))
+                {
+                    list.Add((file, stripped));
+                }
+            }
+        }
+
+        var violations = new List<string>();
+        foreach (var (typeName, files) in partialFilesByType)
+        {
+            if (files.Count < 2)
+            {
+                continue;
+            }
+
+            var declaredByFile = files.ToDictionary(
+                static f => f.Path,
+                f => staticFieldInitRegex.Matches(f.Code)
+                    .Select(static m => m.Groups[1].Value)
+                    .ToHashSet(StringComparer.Ordinal),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (filePath, code) in files)
+            {
+                var siblingFields = declaredByFile
+                    .Where(kv => !string.Equals(kv.Key, filePath, StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(static kv => kv.Value)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                if (siblingFields.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (Match initMatch in staticFieldInitRegex.Matches(code))
+                {
+                    string fieldName = initMatch.Groups[1].Value;
+                    string initExpr = initMatch.Groups[2].Value;
+                    foreach (string siblingField in siblingFields)
+                    {
+                        if (Regex.IsMatch(initExpr, $@"\b{Regex.Escape(siblingField)}\b"))
+                        {
+                            violations.Add(
+                                $"{typeName} ({Path.GetRelativePath(root, filePath)}): static readonly '{fieldName}' references sibling-file static readonly '{siblingField}'.");
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "C# static field initialization order across partial files is unspecified (ECMA-334); use a static factory method instead of cross-partial static readonly field references:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void SensorDescriptorAndProjectorHotPaths_UseCachedSensorIdTables()
+    {
+        string root = LocateRepoRoot();
+        var hotFiles = Directory.EnumerateFiles(Path.Combine(root, "src", "contracts", "Domains"), "SensorDescriptors*.cs")
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, "src", "adapters", "SnapshotProjector"), "ScadaSensorStatusBuilder*.cs"))
+            .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Assert.NotEmpty(hotFiles);
+        var perTickIdInterpolation = new Regex(@"TurbineId\}-|RackId\}-", RegexOptions.Compiled);
+        var violations = new List<string>();
+
+        foreach (string file in hotFiles)
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = StripLineComment(lines[i]);
+                if (perTickIdInterpolation.IsMatch(code))
+                {
+                    violations.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {code.Trim()}");
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Sensor descriptor and projector hot paths must use cached TurbineSensorIds.For(uid) / BessRackSensorIds.For(rackId) instead of per-tick interpolated ID strings:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void AllThreeOtControllerEngines_DelegateThroughSharedOtControllerPolicy()
+    {
+        string[] otEngines = ["weather-site", "turbine-subsystems", "plant-bess-grid"];
+        var duplicateConstRegex = new Regex(@"\bconst\s+int\s+\w*(?:RebootTicks|RebootDuration|BufferOverflow)\w*", RegexOptions.Compiled);
+
+        foreach (string engineFolder in otEngines)
+        {
+            var files = EnumerateSourceFiles(Path.Combine("src", "engines", engineFolder));
+            string combined = string.Join('\n', files.SelectMany(f => File.ReadAllLines(f).Select(StripLineComment)));
+
+            Assert.Contains("OtControllerPolicy.", combined, StringComparison.Ordinal);
+            Assert.DoesNotMatch(duplicateConstRegex, combined);
+        }
     }
 
     [Theory]

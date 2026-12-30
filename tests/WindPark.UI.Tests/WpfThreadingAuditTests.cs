@@ -962,22 +962,33 @@ public sealed class WpfThreadingAuditTests
     public void OperationalChildWindowsWithViewModelDataContext_ClearDataContextOnClose()
     {
         string uiDir = Path.Combine(LocateRepoRoot(), "src", "ui");
-        var missing = new List<string>();
-
-        foreach (string file in Directory.EnumerateFiles(uiDir, "*Window.xaml.cs", SearchOption.TopDirectoryOnly)
-            .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase))
+        var excludedStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            string name = Path.GetFileName(file);
-            if (name is "MainWindow.xaml.cs" or "GameMenuWindow.xaml.cs" or "SettingsWindow.xaml.cs" or "AddLogNoteWindow.xaml.cs" or "ControlRoomHelpWindow.xaml.cs" or "AlarmStickyNoteWindow.xaml.cs")
+            "MainWindow",
+            "GameMenuWindow",
+            "SettingsWindow",
+            "AddLogNoteWindow",
+            "ControlRoomHelpWindow",
+            "AlarmStickyNoteWindow"
+        };
+
+        var missing = new List<string>();
+        var windowGroups = Directory.EnumerateFiles(uiDir, "*Window*.cs", SearchOption.TopDirectoryOnly)
+            .GroupBy(GetPartialGroupKey, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static g => g.Key, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in windowGroups)
+        {
+            if (excludedStems.Contains(group.Key))
             {
                 continue;
             }
 
-            string text = File.ReadAllText(file);
-            if (text.Contains("DataContext =", StringComparison.Ordinal)
-                && !text.Contains("DataContext = null;", StringComparison.Ordinal))
+            string combined = string.Join('\n', group.SelectMany(f => File.ReadAllLines(f).Select(StripLineComment)));
+            if (combined.Contains("DataContext =", StringComparison.Ordinal)
+                && !combined.Contains("DataContext = null;", StringComparison.Ordinal))
             {
-                missing.Add(name);
+                missing.Add(group.Key);
             }
         }
 
@@ -985,6 +996,55 @@ public sealed class WpfThreadingAuditTests
             missing.Count == 0,
             "Operational child windows binding a ViewModel DataContext must set DataContext = null on Closed to break WPF PropertyChangedEventManager retention:\n"
             + string.Join('\n', missing));
+    }
+
+    [Fact]
+    public void PlayerFacingUiViewsAndViewModels_NeverExposeRawOverallHealthPctStrings()
+    {
+        string uiDir = Path.Combine(LocateRepoRoot(), "src", "ui");
+        var uiFiles = Directory.EnumerateFiles(uiDir, "*.*", SearchOption.AllDirectories)
+            .Where(p => (p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
+                        && !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                        && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                        && !Path.GetFileName(p).StartsWith("Debug", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase);
+
+        var formattedHealthRegex = new Regex(
+            @"\{[^}]*\bOverallHealthPct\b[^}]*\}|\bOverallHealthPct\s*\.\s*ToString\s*\(",
+            RegexOptions.Compiled);
+
+        var violations = new List<string>();
+        foreach (string file in uiFiles)
+        {
+            bool isXaml = file.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase);
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string raw = lines[i];
+                if (!raw.Contains("OverallHealthPct", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (isXaml)
+                {
+                    violations.Add($"{Path.GetFileName(file)}:{i + 1} [XAML binding]: {raw.Trim()}");
+                }
+                else
+                {
+                    string code = StripLineComment(raw);
+                    if (formattedHealthRegex.IsMatch(code))
+                    {
+                        violations.Add($"{Path.GetFileName(file)}:{i + 1} [string format]: {code.Trim()}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Player-facing UI views and ViewModels must present qualitative condition bands rather than raw OverallHealthPct percentages:\n"
+            + string.Join('\n', violations));
     }
 
     [Fact]

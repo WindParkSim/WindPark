@@ -822,10 +822,22 @@ public sealed partial class TurbineSubsystemsEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: Unit E-Stop already active."));
                         break;
                     }
                     {

@@ -778,6 +778,8 @@ public sealed partial class SimulationSessionHost
                 report.WorldState.WorkEmergency.WorkOrders,
                 report.WorldState.WeatherSite.DayNumber);
 
+            ReconcileUnconfirmedOptimisticAlarmsLocked(report.WorldState);
+
             if (_activeAlarms.Count > MaxRetainedAlarms)
             {
                 _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
@@ -787,6 +789,52 @@ public sealed partial class SimulationSessionHost
             alarmsCopy = _activeAlarms.ToList();
             ackCopy = _acknowledgedAlarms.ToList();
             opLogCopy = _operationalLog.ToList();
+        }
+    }
+
+    private void ReconcileUnconfirmedOptimisticAlarmsLocked(Contracts.Domains.SimulationWorldState worldState)
+    {
+        if (_pendingImmediatePlantEmergencyAlarm && !worldState.PlantBessGrid.PlantEmergencyActive)
+        {
+            _pendingImmediatePlantEmergencyAlarm = false;
+            PurgeOptimisticAlarmEventIdLocked(_pendingImmediatePlantEmergencyEventId);
+            _pendingImmediatePlantEmergencyEventId = null;
+        }
+
+        if (_pendingImmediateUnitEmergencyAlarms.Count > 0)
+        {
+            foreach (string uid in _pendingImmediateUnitEmergencyAlarms.ToArray())
+            {
+                var unit = worldState.TurbineFleet.Turbines.FirstOrDefault(t =>
+                    string.Equals(t.TurbineId, uid, StringComparison.OrdinalIgnoreCase));
+                if (unit is null || (!unit.EmergencyStopLockout && !unit.NacelleFireActive))
+                {
+                    _pendingImmediateUnitEmergencyAlarms.Remove(uid);
+                    if (_pendingImmediateUnitEmergencyEventIds.Remove(uid, out string? evId))
+                    {
+                        PurgeOptimisticAlarmEventIdLocked(evId);
+                    }
+                }
+            }
+        }
+
+        if (_pendingImmediateOpenPositionUnitCodes.Count > 0)
+        {
+            var confirmedCodes = worldState.WorkEmergency.SafeOpenPositionPostings
+                .Select(static p => p.ReservedUnitCode)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string unitCode in _pendingImmediateOpenPositionUnitCodes.ToArray())
+            {
+                if (!confirmedCodes.Contains(unitCode))
+                {
+                    _pendingImmediateOpenPositionUnitCodes.Remove(unitCode);
+                    if (_pendingImmediateOpenPositionEventIds.Remove(unitCode, out string? evId))
+                    {
+                        PurgeOptimisticAlarmEventIdLocked(evId);
+                    }
+                }
+            }
         }
     }
 

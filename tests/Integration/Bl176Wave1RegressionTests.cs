@@ -365,4 +365,85 @@ public sealed class Bl176Wave1RegressionTests
         var r2 = ActionButtonCatalog.CreateReceiptEvent(15, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED, "Parked.");
         Assert.Equal(r1.EventId, r2.EventId);
     }
+
+    [Fact]
+    public async Task OptimisticUnitEmergencyAlarm_AppearsAtT0_AndRollsBackCleanlyWhenRejectedOnSameTick()
+    {
+        var (bundle, baseWorld) = LoadBaseWorld();
+        string tid = baseWorld.TurbineFleet.Turbines[0].TurbineId;
+        var parkedWorld = baseWorld with
+        {
+            TurbineFleet = baseWorld.TurbineFleet with
+            {
+                Turbines = baseWorld.TurbineFleet.Turbines
+                    .Select((t, idx) => idx == 0
+                        ? t with
+                        {
+                            ParkedByOperator = true,
+                            BreakerClosed = false,
+                            ActivePowerMw = 0.0,
+                            OperationalState = TurbineOperationalState.STANDBY
+                        }
+                        : t)
+                    .ToArray()
+            }
+        };
+
+        await using var orch = new SimulationOrchestrator(71001UL, 1, parkedWorld, CreateAllEngines(bundle), enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+
+        // Queue ENGAGE_TURBINE_LOTO first (snapshot still has LotoLocked == false until the tick executes),
+        // then submit EMERGENCY_STOP_TURBINE on the same unit.
+        Assert.True(session.SubmitCommand(new CommandEnvelope(
+            "loto-first", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>())).IsValid);
+        Assert.True(session.SubmitCommand(new CommandEnvelope(
+            "estop-second", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>())).IsValid);
+
+        // Optimistic t = 0 ms EMERG-401 alarm appears immediately before the tick runs.
+        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
+
+        // On the tick, LOTO engages first and EMERGENCY_STOP_TURBINE is rejected -> optimistic EMERG-401 must roll back cleanly.
+        var afterTick = await session.StepOnceAsync();
+        Assert.DoesNotContain(afterTick.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
+        Assert.Equal([$"{tid}-LOTO-SW"], session.GetSensorAlertCounts().Keys.ToArray());
+    }
+
+    [Fact]
+    public async Task BuildSaveDocument_ConcurrentWithRapidSessionStepping_AlwaysCapturesConsistentTickState()
+    {
+        var (bundle, world) = LoadBaseWorld();
+        await using var orch = new SimulationOrchestrator(71002UL, 1, world, CreateAllEngines(bundle), enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+
+        using var cts = new CancellationTokenSource();
+        var readerTask = Task.Run(() =>
+        {
+            var capturedTicks = new List<long>();
+            while (!cts.Token.IsCancellationRequested)
+            {
+                var doc = session.BuildSaveDocument("slot-concurrent");
+                Assert.Equal(doc.CurrentTick, doc.State.Tick);
+                Assert.NotNull(doc.State.TurbineFleet.Turbines);
+                Assert.NotEmpty(doc.State.TurbineFleet.Turbines);
+                Assert.NotNull(doc.SessionBuffers);
+                capturedTicks.Add(doc.CurrentTick);
+            }
+            return capturedTicks;
+        });
+
+        for (int i = 0; i < 35; i++)
+        {
+            await session.StepOnceAsync();
+        }
+
+        cts.Cancel();
+        var ticks = await readerTask;
+        Assert.NotEmpty(ticks);
+        for (int i = 1; i < ticks.Count; i++)
+        {
+            Assert.True(ticks[i] >= ticks[i - 1], $"Captured save ticks must be monotonic ({ticks[i - 1]} -> {ticks[i]}).");
+        }
+    }
 }

@@ -726,13 +726,8 @@ def validate_backlog_pruning(errs: ValidationErrorList, max_complete: int = 25) 
 
 
 CS_WARN_LINES = 2000
-CS_HARD_MAX_LINES = 3300
-CS_BASELINE_WARN_CAPS: dict[str, int] = {
-    "src/engines/plant-bess-grid/PlantBessGridEngine.cs": 3160,
-    "src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs": 2550,
-    "src/engines/weather-site/WeatherSiteEngine.cs": 2150,
-    "src/adapters/Session/SimulationSessionHost.cs": 2080,
-}
+CS_HARD_MAX_LINES = 2200
+CS_BASELINE_WARN_CAPS: dict[str, int] = {}
 CODEBASE_MAP_WARN_BYTES = 10 * 1024
 LOCAL_RULES_WARN_BYTES = 18 * 1024
 LOCAL_SKILL_WARN_BYTES = 15 * 1024

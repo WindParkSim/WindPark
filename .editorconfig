@@ -24,4 +24,4 @@ csharp_style_var_when_type_is_apparent = true:none
 # Prevent per-call JsonSerializerOptions allocations (meta-cache thrashing).
 dotnet_diagnostic.CA1869.severity = error
 # Prevent accidental ValueTask double-consumption or sync-over-ValueTask misuse.
-dotnet_diagnostic.CA2012.severity = warning
+dotnet_diagnostic.CA2012.severity = error
