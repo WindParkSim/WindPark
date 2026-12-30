@@ -421,6 +421,8 @@ public partial class MainWindow : Window
             note.Close();
         }
         _alarmStickyNotes.Clear();
+        Keyboard.ClearFocus();
+        Focus();
     }
 
     public IReadOnlyCollection<AlarmStickyNoteWindow> OpenAlarmStickyNotes => _alarmStickyNotes.Values;

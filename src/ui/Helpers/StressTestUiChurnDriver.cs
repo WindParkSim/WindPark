@@ -288,5 +288,18 @@ public sealed class StressTestUiChurnDriver : IDisposable
             "Cleanup & Window Leak Verification",
             _session.CurrentSnapshot.Tick,
             $"Closed all child consoles; openConsoleWindows={openAfter}");
+
+        // Drain Win32 HwndWrapper finalizers once on ContextIdle after closing all child windows so
+        // end-of-run dotnet-gcdump checks true retained managed roots rather than unfinalized freachable wrappers.
+        UiDispatcher.Post(
+            _mainWindow.Dispatcher,
+            static () =>
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            },
+            () => _disposed,
+            DispatcherPriority.ContextIdle);
     }
 }

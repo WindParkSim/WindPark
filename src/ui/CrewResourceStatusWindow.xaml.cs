@@ -39,6 +39,7 @@ public partial class CrewResourceStatusWindow : Window
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
         };
     }
 

@@ -959,6 +959,35 @@ public sealed class WpfThreadingAuditTests
     }
 
     [Fact]
+    public void OperationalChildWindowsWithViewModelDataContext_ClearDataContextOnClose()
+    {
+        string uiDir = Path.Combine(LocateRepoRoot(), "src", "ui");
+        var missing = new List<string>();
+
+        foreach (string file in Directory.EnumerateFiles(uiDir, "*Window.xaml.cs", SearchOption.TopDirectoryOnly)
+            .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            string name = Path.GetFileName(file);
+            if (name is "MainWindow.xaml.cs" or "GameMenuWindow.xaml.cs" or "SettingsWindow.xaml.cs" or "AddLogNoteWindow.xaml.cs" or "ControlRoomHelpWindow.xaml.cs" or "AlarmStickyNoteWindow.xaml.cs")
+            {
+                continue;
+            }
+
+            string text = File.ReadAllText(file);
+            if (text.Contains("DataContext =", StringComparison.Ordinal)
+                && !text.Contains("DataContext = null;", StringComparison.Ordinal))
+            {
+                missing.Add(name);
+            }
+        }
+
+        Assert.True(
+            missing.Count == 0,
+            "Operational child windows binding a ViewModel DataContext must set DataContext = null on Closed to break WPF PropertyChangedEventManager retention:\n"
+            + string.Join('\n', missing));
+    }
+
+    [Fact]
     public void TurbineDetailViewModel_NeverReintroducesDeadUnboundLegacyCollections()
     {
         string[] bannedLegacyCollections =

@@ -54,6 +54,7 @@ public partial class FarmExpansionWindow : Window
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
         };
     }
 
