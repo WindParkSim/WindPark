@@ -187,6 +187,35 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         {
             nextWildfireFront = false;
         }
+
+        foreach (var strikeEv in input.IncomingEvents.Where(static e =>
+            e.EventType == "INTERNAL_WILDLIFE_STRIKE_DISCOVERED" && e.Metadata is not null))
+        {
+            int discoveredCount = strikeEv.Metadata!.TryGetValue("discoveredStrikes", out var rawCnt)
+                && int.TryParse(rawCnt, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int cnt)
+                ? Math.Max(1, cnt)
+                : 1;
+            double fineUsd = strikeEv.Metadata.TryGetValue("costUsd", out var rawCost)
+                && double.TryParse(rawCost, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsedCost)
+                ? parsedCost
+                : discoveredCount * 18000.0;
+            emitted.Add(new EventEnvelope(
+                EventId: $"wild-301-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: "site-wide",
+                EventType: "WILDLIFE_PROTECTED_SPECIES_FINE",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WILD-301",
+                Summary: $"SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcass(es) beneath active pads. USFWS regulatory fine levied (${fineUsd:N0}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Routine Grounds & USFWS Wildlife Compliance Audit",
+                    ["costUsd"] = fineUsd.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                    ["discoveredStrikes"] = discoveredCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                }));
+        }
         bool heatWaveForced = false;
         bool freezingEventForced = false;
         bool manualOverrideApplied = false;
@@ -1131,9 +1160,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         }
 
         // Apply ChaosEngine INTERNAL_WRENCH_EFFECT (WEATHER_PULSES) & INTERNAL_EVENT_EFFECT (tsunami / frost road ban / Santa Ana winds).
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.Tick == input.Tick - 1
-            && e.Metadata is not null
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.Metadata is not null
             && e.EventType is "INTERNAL_WRENCH_EFFECT" or "INTERNAL_EVENT_EFFECT"))
         {
             if (ev.EventType == "INTERNAL_WRENCH_EFFECT"
@@ -1405,9 +1433,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         }
 
         // Apply Tier-3 controller Chaos wrenches & from-scratch brownout fallback owned by WEATHER_SITE (BL-153 Wave 3).
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.Tick == input.Tick - 1
-            && e.Metadata is not null
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.Metadata is not null
             && e.EventType is "INTERNAL_WRENCH_EFFECT" or "INTERNAL_EVENT_EFFECT"))
         {
             if (ev.EventType == "INTERNAL_WRENCH_EFFECT"
@@ -1713,9 +1740,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         }
 
         // Handle completed Tier-3 controller inspect, test & service work orders targeting WEATHER_SITE modules (BL-153).
-        foreach (var ev in input.IncomingEvents.Where(e =>
+        foreach (var ev in input.IncomingEvents.Where(static e =>
             e.EventType == "WORK_ORDER_COMPLETED"
-            && e.Tick == input.Tick - 1
             && e.Metadata is not null
             && e.Metadata.TryGetValue("templateId", out var tpl)
             && tpl is "pw-ot-controller-inspect" or "pw-ot-controller-test" or "pw-ot-controller-service"

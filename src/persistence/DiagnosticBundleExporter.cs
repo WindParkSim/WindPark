@@ -28,16 +28,13 @@ public sealed record DiagnosticBundleResult(
 /// Exports a single self-contained, PII-scrubbed offline <c>.zip</c> diagnostic bundle
 /// for playtester bug and crash reporting (BL-091). Zero network calls.
 /// </summary>
-public static partial class DiagnosticBundleExporter
+public static class DiagnosticBundleExporter
 {
     private static readonly JsonSerializerOptions PrettyJson = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
-
-    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,31}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex SafeSlotIdRegex();
 
     public static DiagnosticBundleResult ExportBundle(DiagnosticBundleOptions options)
     {
@@ -79,24 +76,61 @@ public static partial class DiagnosticBundleExporter
             Directory.CreateDirectory(stagingDir);
 
             int includedCount = 0;
+            bool activeSaveIncluded = false;
 
-            // 1. README explaining bundle contents and reporting paths
-            string readmeText = BuildBundleReadme(options);
+            // 1. Optional active save slot (opt-in only; staged first so manifest accurately reflects actual inclusion)
+            if (options.IncludeActiveSaveSlot && !string.IsNullOrWhiteSpace(options.SessionMetadata.ActiveSaveSlotId))
+            {
+                string slotId = SaveSlotRepository.NormalizeSlotId(options.SessionMetadata.ActiveSaveSlotId);
+                if (SaveSlotRepository.IsSafeSlotId(slotId))
+                {
+                    string savesDir = DiagnosticSanitizer.ResolveContainedChildPath(userDataRoot, "saves");
+                    string saveFileName = $"{slotId}{SaveSlotRepository.SaveFileExtension}";
+                    string candidateSavePath = DiagnosticSanitizer.ResolveContainedChildPath(savesDir, saveFileName);
+                    if (!File.Exists(candidateSavePath))
+                    {
+                        string legacyFileName = $"{slotId}.json";
+                        string legacyPath = DiagnosticSanitizer.ResolveContainedChildPath(savesDir, legacyFileName);
+                        if (File.Exists(legacyPath))
+                        {
+                            saveFileName = legacyFileName;
+                            candidateSavePath = legacyPath;
+                        }
+                    }
+                    if (File.Exists(candidateSavePath) && DiagnosticSanitizer.IsPathContainedWithin(savesDir, candidateSavePath))
+                    {
+                        string stagedSavesDir = DiagnosticSanitizer.ResolveContainedChildPath(stagingDir, "saves");
+                        Directory.CreateDirectory(stagedSavesDir);
+                        string rawSave = File.ReadAllText(candidateSavePath, Encoding.UTF8);
+                        // Preserve save JSON structure while scrubbing any local user profile paths.
+                        string scrubbedSave = ScrubSavePathsOnly(rawSave, options);
+                        File.WriteAllText(
+                            DiagnosticSanitizer.ResolveContainedChildPath(stagedSavesDir, saveFileName),
+                            scrubbedSave,
+                            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                        includedCount++;
+                        activeSaveIncluded = true;
+                    }
+                }
+            }
+
+            // 2. README explaining bundle contents and reporting paths
+            string readmeText = BuildBundleReadme(options, activeSaveIncluded);
             File.WriteAllText(
                 DiagnosticSanitizer.ResolveContainedChildPath(stagingDir, "README-DIAGNOSTICS.txt"),
                 readmeText,
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             includedCount++;
 
-            // 2. Non-PII system and session metadata
-            string systemInfoJson = BuildSystemInfoJson(options);
+            // 3. Non-PII system and session metadata
+            string systemInfoJson = BuildSystemInfoJson(options, activeSaveIncluded);
             File.WriteAllText(
                 DiagnosticSanitizer.ResolveContainedChildPath(stagingDir, "system-info.json"),
                 systemInfoJson,
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             includedCount++;
 
-            // 3. Sanitized rolling session logs and crash dumps
+            // 4. Sanitized rolling session logs and crash dumps
             string sourceLogsDir = DiagnosticSanitizer.ResolveContainedChildPath(userDataRoot, "logs");
             if (Directory.Exists(sourceLogsDir))
             {
@@ -119,7 +153,7 @@ public static partial class DiagnosticBundleExporter
                 }
             }
 
-            // 4. Sanitized user-settings.json (if present)
+            // 5. Sanitized user-settings.json (if present)
             string settingsPath = DiagnosticSanitizer.ResolveContainedChildPath(userDataRoot, "user-settings.json");
             if (File.Exists(settingsPath))
             {
@@ -130,31 +164,6 @@ public static partial class DiagnosticBundleExporter
                     scrubbedSettings,
                     new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 includedCount++;
-            }
-
-            // 5. Optional active save slot (opt-in only)
-            if (options.IncludeActiveSaveSlot && !string.IsNullOrWhiteSpace(options.SessionMetadata.ActiveSaveSlotId))
-            {
-                string slotId = options.SessionMetadata.ActiveSaveSlotId.Trim();
-                if (SafeSlotIdRegex().IsMatch(slotId))
-                {
-                    string savesDir = DiagnosticSanitizer.ResolveContainedChildPath(userDataRoot, "saves");
-                    string saveFileName = $"{slotId}.json";
-                    string candidateSavePath = DiagnosticSanitizer.ResolveContainedChildPath(savesDir, saveFileName);
-                    if (File.Exists(candidateSavePath) && DiagnosticSanitizer.IsPathContainedWithin(savesDir, candidateSavePath))
-                    {
-                        string stagedSavesDir = DiagnosticSanitizer.ResolveContainedChildPath(stagingDir, "saves");
-                        Directory.CreateDirectory(stagedSavesDir);
-                        string rawSave = File.ReadAllText(candidateSavePath, Encoding.UTF8);
-                        // Preserve save JSON structure while scrubbing any local user profile paths.
-                        string scrubbedSave = ScrubSavePathsOnly(rawSave, options);
-                        File.WriteAllText(
-                            DiagnosticSanitizer.ResolveContainedChildPath(stagedSavesDir, saveFileName),
-                            scrubbedSave,
-                            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                        includedCount++;
-                    }
-                }
             }
 
             string stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
@@ -197,14 +206,14 @@ public static partial class DiagnosticBundleExporter
         }
     }
 
-    private static string BuildBundleReadme(DiagnosticBundleOptions options)
+    private static string BuildBundleReadme(DiagnosticBundleOptions options, bool activeSaveIncluded)
     {
         var sb = new StringBuilder();
         sb.AppendLine("WindPark Offline Diagnostic Bundle");
         sb.AppendLine("==================================");
         sb.AppendLine($"Exported (UTC)      : {DateTimeOffset.UtcNow:O}");
         sb.AppendLine($"App Version         : {Sanitize(options.SessionMetadata.AppVersion, options)}");
-        sb.AppendLine($"Active Save Included: {(options.IncludeActiveSaveSlot ? "Yes (opt-in)" : "No")}");
+        sb.AppendLine($"Active Save Included: {(activeSaveIncluded ? "Yes (opt-in)" : "No")}");
         sb.AppendLine();
         sb.AppendLine("Privacy Notice:");
         sb.AppendLine("- Created 100% offline. WindPark never uploads logs or telemetry automatically.");
@@ -220,7 +229,7 @@ public static partial class DiagnosticBundleExporter
         return sb.ToString();
     }
 
-    private static string BuildSystemInfoJson(DiagnosticBundleOptions options)
+    private static string BuildSystemInfoJson(DiagnosticBundleOptions options, bool activeSaveIncluded)
     {
         var meta = options.SessionMetadata;
         var payload = new
@@ -236,7 +245,7 @@ public static partial class DiagnosticBundleExporter
             activeMapTitle = Sanitize(meta.ActiveMapTitle ?? string.Empty, options),
             masterSeed = meta.MasterSeed,
             currentTick = meta.CurrentTick,
-            activeSaveSlotIncluded = options.IncludeActiveSaveSlot
+            activeSaveSlotIncluded = activeSaveIncluded
         };
 
         return JsonSerializer.Serialize(payload, PrettyJson);

@@ -179,7 +179,7 @@ public partial class MainWindow : Window
             PopoutWindowRegistry.PopoutStateChanged -= OnPopoutStateChanged;
             WindPark.UI.Theme.ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             UnsubscribeFromSession(_session);
-            if (!_session.IsStandbyMode)
+            if (!_session.IsStandbyMode && _session.AutosaveOnExit)
             {
                 _session.SaveNow();
             }

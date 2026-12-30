@@ -97,9 +97,8 @@ public sealed partial class PlantBessGridEngine
         }
 
         // Handle completed Tier-3 controller inspect, test & service work orders targeting plant/BESS/substation/feeder/OT-IDS modules.
-        foreach (var ev in input.IncomingEvents.Where(e =>
+        foreach (var ev in input.IncomingEvents.Where(static e =>
             e.EventType == "WORK_ORDER_COMPLETED"
-            && (e.Tick == input.Tick || e.Tick == input.Tick - 1)
             && e.Metadata is not null
             && e.Metadata.TryGetValue("templateId", out var tpl)
             && (string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase)
@@ -479,9 +478,8 @@ public sealed partial class PlantBessGridEngine
         ref BessPcsMode bessMode,
         List<EventEnvelope> emitted)
     {
-        foreach (var ev in incomingEvents.Where(e =>
-            e.Tick == tick
-            && e.Metadata is not null
+        foreach (var ev in incomingEvents.Where(static e =>
+            e.Metadata is not null
             && e.EventType is "INTERNAL_EVENT_EFFECT" or "INTERNAL_WRENCH_EFFECT"))
         {
             if (ev.EventType == "INTERNAL_EVENT_EFFECT"

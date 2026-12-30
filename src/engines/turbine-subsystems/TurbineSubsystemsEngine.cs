@@ -833,7 +833,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             LocalWind: localWind,
             Commands: turbineCommands,
             IncomingEvents: engineInput.IncomingEvents,
-            Rng: engineInput.Rng.DeriveSubstream(rngSubstreamKey));
+            Rng: engineInput.Rng.DeriveSubstream(rngSubstreamKey),
+            IsOrchestratedInbox: engineInput.IsOrchestratedInbox);
 
         try
         {
@@ -1009,10 +1010,10 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
         }
 
         var trigger = input.IncomingEvents.FirstOrDefault(e =>
-            e.Tick == input.Tick
+            input.IsFreshEvent(e)
             && e.Visibility == EventVisibility.INTERNAL_BUS_ONLY
             && e.EventType == "INTERNAL_GROUND_FAULT_TRIGGER"
-            && e.TargetEntityId == input.TurbineId);
+            && string.Equals(e.TargetEntityId, input.TurbineId, StringComparison.OrdinalIgnoreCase));
 
         if (trigger is null)
         {

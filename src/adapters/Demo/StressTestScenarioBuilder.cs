@@ -62,15 +62,15 @@ public static class StressTestScenarioBuilder
             CommandType: CommandType.SET_BESS_PCS_MODE,
             Payload: new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.AUTO_PLANT_BALANCE) }));
 
-        // 3. Six concurrent non-LOTO work orders (zero LOTO lockout so fleet stays generating!).
+        // 3. Six concurrent non-LOTO work orders using verified catalog templates (zero LOTO lockout so fleet stays generating!).
         (string Target, string TemplateId, string Subsystem)[] nonLotoOrders =
         [
-            ("FNC-001", "pw-perimeter-security-sweep", nameof(WorkOrderSubsystem.CIVIL_ROAD_PAD)),
-            ("ADM-001", "pw-site-compliance-walkdown", nameof(WorkOrderSubsystem.CMS_ANCILLARY)),
-            ("TUR-001", "pw-drone-blade-optical-survey", nameof(WorkOrderSubsystem.ROTOR_BLADES_PITCH)),
-            ("TUR-012", "pw-drone-blade-optical-survey", nameof(WorkOrderSubsystem.ROTOR_BLADES_PITCH)),
-            ("TUR-024", "pw-sensor-calibration-check", nameof(WorkOrderSubsystem.CMS_ANCILLARY)),
-            ("TUR-036", "pw-sensor-calibration-check", nameof(WorkOrderSubsystem.CMS_ANCILLARY))
+            ("FNC-001", "pw-site-security-sweep", nameof(WorkOrderSubsystem.CIVIL_ROAD_PAD)),
+            ("ADM-001", "pw-grounds-facility-check", nameof(WorkOrderSubsystem.CMS_ANCILLARY)),
+            ("TUR-001", "pw-blade-heater-test", nameof(WorkOrderSubsystem.ROTOR_BLADES_PITCH)),
+            ("TUR-012", "pw-blade-heater-test", nameof(WorkOrderSubsystem.ROTOR_BLADES_PITCH)),
+            ("TUR-024", "pw-cms-sensor-calibration", nameof(WorkOrderSubsystem.CMS_ANCILLARY)),
+            ("TUR-036", "pw-cms-sensor-calibration", nameof(WorkOrderSubsystem.CMS_ANCILLARY))
         ];
 
         for (int i = 0; i < nonLotoOrders.Length; i++)

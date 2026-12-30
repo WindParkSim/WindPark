@@ -171,19 +171,22 @@ public sealed class ChaosEngine : ISimulationEngine
             if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null
                 && ev.Metadata.TryGetValue("targetSubsystem", out string? repairedSubsystem))
             {
-                var matchingEvents = activeRecords
-                    .Where(r => r.TargetEntityId == ev.TargetEntityId
+                var removedRecords = activeRecords
+                    .Where(r => string.Equals(r.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase)
                         && string.Equals(r.RequiredWorkOrderSubsystem, repairedSubsystem, StringComparison.OrdinalIgnoreCase))
-                    .Select(static r => r.RuleId)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    .ToList();
 
-                int removed = activeRecords.RemoveAll(r =>
-                    r.TargetEntityId == ev.TargetEntityId
-                    && string.Equals(r.RequiredWorkOrderSubsystem, repairedSubsystem, StringComparison.OrdinalIgnoreCase));
-
-                if (removed > 0)
+                if (removedRecords.Count > 0)
                 {
-                    activeIds.RemoveAll(id => id.EndsWith($":{ev.TargetEntityId}", StringComparison.Ordinal));
+                    var matchingEvents = removedRecords
+                        .Select(static r => r.RuleId)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var removedInstanceIds = removedRecords
+                        .Select(static r => r.InstanceId)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    activeRecords.RemoveAll(r => removedInstanceIds.Contains(r.InstanceId));
+                    activeIds.RemoveAll(id => removedInstanceIds.Contains(id));
                     for (int ti = 0; ti < trackers.Count; ti++)
                     {
                         if (matchingEvents.Contains(trackers[ti].EventId))
@@ -304,7 +307,7 @@ public sealed class ChaosEngine : ISimulationEngine
                     }
                 }
             }
-            else if (ev.EventType == "INTERNAL_SKILL_LATENT_DEFECT" && ev.Tick == input.Tick && ev.Metadata is not null)
+            else if (ev.EventType == "INTERNAL_SKILL_LATENT_DEFECT" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("targetSubsystem", out string? defSubsystem);
                 ev.Metadata.TryGetValue("defectType", out string? rawDefType);
@@ -360,7 +363,7 @@ public sealed class ChaosEngine : ISimulationEngine
         double daysElapsed = stepMinutes / (double)TicksPerGameDay;
 
         double nextPublicSentiment = prev.PublicSentimentScore;
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "INTERNAL_PUBLIC_SENTIMENT_DELTA" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "INTERNAL_PUBLIC_SENTIMENT_DELTA"))
         {
             if (ev.Metadata is not null
                 && ev.Metadata.TryGetValue("delta", out var rawDelta)
@@ -478,20 +481,19 @@ public sealed class ChaosEngine : ISimulationEngine
             discTimerTicks = 0;
 
             emitted.Add(new EventEnvelope(
-                EventId: $"wild-301-t{input.Tick}",
+                EventId: $"int-wild-301-t{input.Tick}",
                 Tick: input.Tick,
                 SourceEngine: EngineId.CHAOS_ENGINE,
                 TargetEntityId: "site-wide",
-                EventType: "WILDLIFE_PROTECTED_SPECIES_FINE",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WILD-301",
-                Summary: $"SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcass(es) beneath active pads. USFWS regulatory fine levied (${fineUsd:N0}).",
+                EventType: "INTERNAL_WILDLIFE_STRIKE_DISCOVERED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "[INTERNAL] Undiscovered wildlife strikes found during site grounds audit.",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["sensorSource"] = "Routine Grounds & USFWS Wildlife Compliance Audit",
                     ["costUsd"] = fineUsd.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
-                    ["discoveredStrikes"] = discoveredCount.ToString()
+                    ["discoveredStrikes"] = discoveredCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }));
         }
 
@@ -507,7 +509,7 @@ public sealed class ChaosEngine : ISimulationEngine
             TicksRemaining: discTimerTicks));
 
         // Clear resolved security/community Event trackers when Police stabilize security incidents.
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "POLICE_SECURITY_CLEARED" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "POLICE_SECURITY_CLEARED"))
         {
             for (int r = activeRecords.Count - 1; r >= 0; r--)
             {
@@ -885,7 +887,7 @@ public sealed class ChaosEngine : ISimulationEngine
         List<EventEnvelope> emitted)
     {
         var requests = new List<(string Kind, string? Id, string? TargetId, bool Immediate)>();
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "INTERNAL_DEBUG_CHAOS_TRIGGER" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "INTERNAL_DEBUG_CHAOS_TRIGGER"))
         {
             if (ev.Metadata is null) continue;
             ev.Metadata.TryGetValue("triggerKind", out string? kind);

@@ -41,7 +41,30 @@ public sealed record EngineTickInput(
     SimulationWorldState ReadOnlyWorld,
     IReadOnlyList<CommandEnvelope> Commands,
     IReadOnlyList<EventEnvelope> IncomingEvents,
-    ISeededRng Rng);
+    ISeededRng Rng,
+    bool IsOrchestratedInbox = false)
+{
+    public bool IsFreshEvent(EventEnvelope ev, EngineId consumerEngine) =>
+        IsOrchestratedInbox || EventInboxFreshness.IsFreshForDirectHarness(Tick, ev, consumerEngine);
+}
+
+internal static class EventInboxFreshness
+{
+    private static int StageIndex(EngineId id) => id switch
+    {
+        EngineId.WEATHER_SITE => 0,
+        EngineId.CHAOS_ENGINE => 1,
+        EngineId.TURBINE_SUBSYSTEMS => 2,
+        EngineId.WORK_FLEET_EMERGENCY => 3,
+        EngineId.PLANT_BESS_GRID => 4,
+        _ => 5
+    };
+
+    public static bool IsFreshForDirectHarness(long currentTick, EventEnvelope ev, EngineId consumerEngine) =>
+        StageIndex(ev.SourceEngine) < StageIndex(consumerEngine)
+            ? ev.Tick == currentTick
+            : (ev.Tick == currentTick || ev.Tick == currentTick - 1);
+}
 
 public sealed record EngineTickOutput(
     string ModuleId,
@@ -73,7 +96,12 @@ public sealed record SubsystemTickInput(
     TurbineWindSample LocalWind,
     IReadOnlyList<CommandEnvelope> Commands,
     IReadOnlyList<EventEnvelope> IncomingEvents,
-    ISeededRng Rng);
+    ISeededRng Rng,
+    bool IsOrchestratedInbox = false)
+{
+    public bool IsFreshEvent(EventEnvelope ev, EngineId consumerEngine = EngineId.TURBINE_SUBSYSTEMS) =>
+        IsOrchestratedInbox || EventInboxFreshness.IsFreshForDirectHarness(Tick, ev, consumerEngine);
+}
 
 public sealed record SubsystemTickOutput(
     string SubsystemId,

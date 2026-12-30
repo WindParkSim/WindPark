@@ -223,6 +223,7 @@ public sealed partial class WorkFleetEmergencyEngine
     {
         if (activeConstruction is not null)
         {
+            string busyMsg = "Major bearing crane project rejected: another turbine crane/construction project is already active.";
             emitted.Add(new EventEnvelope(
                 EventId: $"exp-brg-busy-{input.Tick}",
                 Tick: input.Tick,
@@ -232,7 +233,8 @@ public sealed partial class WorkFleetEmergencyEngine
                 Severity: AlarmSeverity.ADVISORY,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
-                Summary: "Major bearing crane project rejected: another turbine crane/construction project is already active."));
+                Summary: busyMsg));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, busyMsg));
             return;
         }
 
@@ -240,22 +242,82 @@ public sealed partial class WorkFleetEmergencyEngine
         var unit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, targetId, StringComparison.OrdinalIgnoreCase));
         if (unit is null)
         {
+            string missingMsg = $"Major bearing crane project rejected: target turbine '{targetId}' is not commissioned on site.";
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-brg-missing-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: string.IsNullOrWhiteSpace(targetId) ? "SITE" : targetId,
+                EventType: "CONSTRUCTION_PROJECT_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-201",
+                Summary: missingMsg));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, missingMsg));
             return;
         }
 
         cmd.Payload.TryGetValue("bearingKind", out string? rawKind);
-        var kind = (rawKind ?? string.Empty).Trim().ToUpperInvariant() switch
+        string normalizedKind = (rawKind ?? string.Empty).Trim().ToUpperInvariant();
+        ConstructionProjectKind kind;
+        string catalogId;
+        switch (normalizedKind)
         {
-            "REPLACE_PITCH_BEARING" or "TURB-BRG-PITCH" or "PITCH" => ConstructionProjectKind.REPLACE_PITCH_BEARING,
-            "REPLACE_YAW_BEARING" or "TURB-BRG-YAW" or "YAW" => ConstructionProjectKind.REPLACE_YAW_BEARING,
-            _ => ConstructionProjectKind.REPLACE_MAIN_BEARING
-        };
-        double capex = kind switch
+            case "REPLACE_PITCH_BEARING" or "TURB-BRG-PITCH" or "PITCH":
+                kind = ConstructionProjectKind.REPLACE_PITCH_BEARING;
+                catalogId = "TURB-BRG-PITCH";
+                break;
+            case "REPLACE_YAW_BEARING" or "TURB-BRG-YAW" or "YAW":
+                kind = ConstructionProjectKind.REPLACE_YAW_BEARING;
+                catalogId = "TURB-BRG-YAW";
+                break;
+            case "" or "REPLACE_MAIN_BEARING" or "TURB-BRG-MAIN" or "MAIN" or "MAIN_SHAFT":
+                kind = ConstructionProjectKind.REPLACE_MAIN_BEARING;
+                catalogId = "TURB-BRG-MAIN";
+                break;
+            default:
+                string badKindMsg = $"{unit.TurbineId}: Major bearing crane project rejected: unrecognized bearing kind '{rawKind}'.";
+                emitted.Add(new EventEnvelope(
+                    EventId: $"exp-brg-kind-{unit.TurbineId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: unit.TurbineId,
+                    EventType: "CONSTRUCTION_PROJECT_REJECTED",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "EXP-201",
+                    Summary: badKindMsg));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, badKindMsg));
+                return;
+        }
+
+        var catalogItem = UpgradeCatalog.Find(catalogId);
+        double capex = catalogItem is { CapexUsd: > 0.0 }
+            ? catalogItem.CapexUsd
+            : kind switch
+            {
+                ConstructionProjectKind.REPLACE_PITCH_BEARING => 185_000.0,
+                ConstructionProjectKind.REPLACE_YAW_BEARING => 295_000.0,
+                _ => 225_000.0
+            };
+
+        if (world.PlantBessGrid.CashBalanceUsd < capex)
         {
-            ConstructionProjectKind.REPLACE_PITCH_BEARING => 185_000.0,
-            ConstructionProjectKind.REPLACE_YAW_BEARING => 295_000.0,
-            _ => 225_000.0
-        };
+            string cashMsg = $"{unit.TurbineId}: {kind} rejected. Insufficient cash (${world.PlantBessGrid.CashBalanceUsd:N0} available; ${capex:N0} required).";
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-brg-nocash-{unit.TurbineId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: unit.TurbineId,
+                EventType: "CONSTRUCTION_PROJECT_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-201",
+                Summary: cashMsg));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, cashMsg));
+            return;
+        }
+
         bool isOffshore = weather.SiteAccessMode == SiteAccessMode.OFFSHORE;
         string projId = $"CONSTR-BRG-{unit.TurbineId}-T{input.Tick}";
         activeConstruction = new ConstructionProjectRecord(
@@ -284,6 +346,7 @@ public sealed partial class WorkFleetEmergencyEngine
             AccruedStandbyFeesUsd: 0.0,
             IsOffshoreJackUp: isOffshore));
 
+        string startSummary = $"{unit.TurbineId}: {kind} scheduled (${capex:N0}). {(isOffshore ? "Jack-up vessel" : "Heavy lift crane")} mobilizing; maintain park + LOTO clearance.";
         emitted.Add(new EventEnvelope(
             EventId: $"exp-brg-start-{unit.TurbineId}-t{input.Tick}",
             Tick: input.Tick,
@@ -293,13 +356,14 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-100",
-            Summary: $"{unit.TurbineId}: {kind} scheduled (${capex:N0}). {(isOffshore ? "Jack-up vessel" : "Heavy lift crane")} mobilizing; maintain park + LOTO clearance.",
+            Summary: startSummary,
             Metadata: new Dictionary<string, string>
             {
                 ["projectId"] = projId,
                 ["bearingKind"] = kind.ToString(),
                 ["costUsd"] = capex.ToString(CultureInfo.InvariantCulture)
             }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.COMPLETED, startSummary));
     }
 
     private void HandleOrderNewTurbine(

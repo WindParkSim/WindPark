@@ -360,7 +360,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         // 1A. Handle ChaosEngine INTERNAL_QUALITATIVE_CLUE (non-spoiling field inspection reports), supply-crunch events, & crew-ops friction wrenches.
-        foreach (var ev in input.IncomingEvents.Where(e => e.Tick == input.Tick && e.Metadata is not null))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.Metadata is not null))
         {
             if (ev.EventType == "INTERNAL_QUALITATIVE_CLUE"
                 && ev.Metadata!.TryGetValue("clueText", out string? clueText)
@@ -1982,14 +1982,19 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
-        // Keep active orders + recent completed/cancelled/aborted orders bounded (newest first).
+        // Retain ALL active (non-terminal) work orders unconditionally so Plant-Wide sweeps (>35 orders) never truncate active tickets;
+        // bound only terminal (completed/cancelled/aborted) history.
         if (orders.Count > 35)
         {
-            orders = orders
-                .OrderByDescending(static o => o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED))
-                .ThenByDescending(static o => o.ArrivalSequence)
-                .Take(35)
-                .ToList();
+            static bool IsTerminalWorkOrder(WorkOrderRecord o) =>
+                o.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED;
+
+            var activeOrders = orders.Where(static o => !IsTerminalWorkOrder(o)).ToList();
+            var terminalOrders = orders
+                .Where(IsTerminalWorkOrder)
+                .OrderByDescending(static o => o.ArrivalSequence)
+                .Take(25);
+            orders = activeOrders.Concat(terminalOrders).ToList();
         }
 
         int activeCount = orders.Count(static o => o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED));

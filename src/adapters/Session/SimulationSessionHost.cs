@@ -67,8 +67,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly SemaphoreSlim _pacingSignal = new(0, 1);
     private long _logSequence;
     private bool _pendingImmediatePlantEmergencyAlarm;
+    private string? _pendingImmediatePlantEmergencyEventId;
     private readonly HashSet<string> _pendingImmediateUnitEmergencyAlarms = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _pendingImmediateUnitEmergencyEventIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _pendingImmediateOpenPositionUnitCodes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _pendingImmediateOpenPositionEventIds = new(StringComparer.OrdinalIgnoreCase);
     private Contracts.Presets.MapEconomyProfile? _cachedEconomyProfile;
 
     private Task? _backgroundLoopTask;
@@ -963,6 +966,24 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
     public SaveGameDocument BuildSaveDocument(string? overrideSlotId = null)
     {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return BuildSaveDocumentCore(overrideSlotId);
+        }
+
+        _stepLock.Wait();
+        try
+        {
+            return BuildSaveDocumentCore(overrideSlotId);
+        }
+        finally
+        {
+            _stepLock.Release();
+        }
+    }
+
+    private SaveGameDocument BuildSaveDocumentCore(string? overrideSlotId = null)
+    {
         string slotId = SaveSlotRepository.NormalizeSlotId(overrideSlotId ?? _activeSaveSlotId ?? "slot-1");
         var world = _orchestrator.CurrentState;
         var (nextSeq, userRules) = _userAlarms.ExportState();
@@ -1077,10 +1098,33 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             return false;
         }
 
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return SaveNowCore(overrideSlotId);
+        }
+
+        _stepLock.Wait();
+        try
+        {
+            return SaveNowCore(overrideSlotId);
+        }
+        finally
+        {
+            _stepLock.Release();
+        }
+    }
+
+    private bool SaveNowCore(string? overrideSlotId = null)
+    {
+        if (_readOnlyDemoMode || _saveRepository is null)
+        {
+            return false;
+        }
+
         string slotId = SaveSlotRepository.NormalizeSlotId(overrideSlotId ?? _activeSaveSlotId ?? "slot-1");
-        var doc = BuildSaveDocument(slotId);
+        var doc = BuildSaveDocumentCore(slotId);
         _saveRepository.SaveSlot(slotId, doc);
-        _lastAutosaveTick = doc.CurrentTick;
+        Interlocked.Exchange(ref _lastAutosaveTick, doc.CurrentTick);
         SessionSaved?.Invoke(slotId);
         return true;
     }
@@ -1295,6 +1339,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     _currentSnapshot.WeatherSite.DayNumber,
                     _currentSnapshot.WeatherSite.MinuteOfDay);
                 _pendingImmediatePlantEmergencyAlarm = true;
+                _pendingImmediatePlantEmergencyEventId = immediateEmergencyAlarm.EventId;
 
                 if (!_disableAutoSlowdownOnAlert && !_isPaused && _speedMultiplier > 1)
                 {
@@ -1342,6 +1387,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         _currentSnapshot.WeatherSite.DayNumber,
                         _currentSnapshot.WeatherSite.MinuteOfDay);
                     _pendingImmediateUnitEmergencyAlarms.Add(targetUnit.TurbineId);
+                    _pendingImmediateUnitEmergencyEventIds[targetUnit.TurbineId] = immediateEmergencyAlarm.EventId;
 
                     if (!_disableAutoSlowdownOnAlert && !_isPaused && _speedMultiplier > 1)
                     {
@@ -1407,6 +1453,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         snap.WeatherSite.DayNumber,
                         snap.WeatherSite.MinuteOfDay);
                     _pendingImmediateOpenPositionUnitCodes.Add(unitCode);
+                    _pendingImmediateOpenPositionEventIds[unitCode] = immediateEmergencyAlarm.EventId;
                 }
             }
 
@@ -1568,15 +1615,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         && receipt is not null
                         && receipt.ProgressState == ActuatorProgressState.REJECTED)
                     {
-                        if (receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
-                            && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
-                        {
-                            _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
-                        }
-                        else if (receipt.CommandType == CommandType.POST_OPEN_POSITION)
-                        {
-                            _pendingImmediateOpenPositionUnitCodes.Clear();
-                        }
+                        RollbackRejectedOptimisticAlarmLocked(receipt);
                     }
 
                     if (ev.Visibility == EventVisibility.PLAYER_SCADA)
@@ -1586,6 +1625,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             && string.Equals(ev.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase))
                         {
                             _pendingImmediatePlantEmergencyAlarm = false;
+                            _pendingImmediatePlantEmergencyEventId = null;
                             continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
                         }
                         if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
@@ -1593,6 +1633,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             && string.Equals(ev.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
                             && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
                         {
+                            _pendingImmediateUnitEmergencyEventIds.Remove(ev.TargetEntityId);
                             continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
                         }
                         if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
@@ -1600,6 +1641,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             && string.Equals(ev.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
                             && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
                         {
+                            _pendingImmediateOpenPositionEventIds.Remove(ev.TargetEntityId);
                             int existingIdx = _activeAlarms.FindIndex(a =>
                                 string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
                                 && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
@@ -1617,6 +1659,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
                         {
                             _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId);
+                            _pendingImmediateUnitEmergencyEventIds.Remove(ev.TargetEntityId);
                         }
                         if (!IsOemSensorEventSilencedLocked(ev))
                         {
@@ -1742,22 +1785,39 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             }
 
             projected = BindLedgerCashBalance(projected);
-            _currentSnapshot = projected;
+            lock (_bufferLock)
+            {
+                var latestAlarms = _activeAlarms.ToList();
+                var latestAck = _acknowledgedAlarms.ToList();
+                var latestOpLog = _operationalLog.ToList();
+                projected = projected with
+                {
+                    ActiveAlarms = latestAlarms,
+                    AcknowledgedAlarms = latestAck,
+                    OperationalLog = latestOpLog,
+                    PlantKpis = projected.PlantKpis with
+                    {
+                        ActiveAlarmCount = latestAlarms.Count,
+                        CriticalAlarmCount = latestAlarms.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
+                    }
+                };
+                _currentSnapshot = projected;
+            }
             _actionButtons.ReconcileSnapshot(projected);
             _sensorHistory.RecordSnapshot(projected);
             if (_saveRepository is not null
                 && _activeSaveSlotId is not null
                 && _autosaveEnabled
                 && _autosaveIntervalTicks > 0
-                && (projected.Tick - _lastAutosaveTick) >= _autosaveIntervalTicks)
+                && (projected.Tick - Interlocked.Read(ref _lastAutosaveTick)) >= _autosaveIntervalTicks)
             {
                 try
                 {
-                    SaveNow(_activeSaveSlotId);
+                    SaveNowCore(_activeSaveSlotId);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Never interrupt simulation loop if disk is temporarily busy.
+                    DiagnosticLogger.Default.LogWarning("AUTOSAVE", $"Periodic autosave to '{_activeSaveSlotId}' failed: {ex.Message}");
                 }
             }
             if (customInspectionsReset)
@@ -1831,15 +1891,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             && receipt is not null
                             && receipt.ProgressState == ActuatorProgressState.REJECTED)
                         {
-                            if (receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
-                                && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
-                            {
-                                _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
-                            }
-                            else if (receipt.CommandType == CommandType.POST_OPEN_POSITION)
-                            {
-                                _pendingImmediateOpenPositionUnitCodes.Clear();
-                            }
+                            RollbackRejectedOptimisticAlarmLocked(receipt);
                         }
 
                         if (ev.Visibility == EventVisibility.PLAYER_SCADA)
@@ -2687,13 +2739,18 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         // Automatic save on clean session exit when Autosave-on-Exit is enabled!
         if (_autosaveOnExit && _saveRepository is not null && _activeSaveSlotId is not null)
         {
+            await _stepLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                SaveNow(_activeSaveSlotId);
+                SaveNowCore(_activeSaveSlotId);
             }
-            catch
+            catch (Exception ex)
             {
-                // Best-effort exit flush.
+                DiagnosticLogger.Default.LogWarning("AUTOSAVE", $"Autosave-on-exit to '{_activeSaveSlotId}' failed: {ex.Message}");
+            }
+            finally
+            {
+                _stepLock.Release();
             }
         }
 
@@ -2701,5 +2758,44 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _pacingSignal.Dispose();
         _stepLock.Dispose();
         await _orchestrator.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private void RollbackRejectedOptimisticAlarmLocked(ActiveActuatorRecord receipt)
+    {
+        if (receipt.CommandType == CommandType.PLANT_EMERGENCY_STOP)
+        {
+            _pendingImmediatePlantEmergencyAlarm = false;
+            PurgeOptimisticAlarmEventIdLocked(_pendingImmediatePlantEmergencyEventId);
+            _pendingImmediatePlantEmergencyEventId = null;
+        }
+        else if (receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+            && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+        {
+            _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+            if (_pendingImmediateUnitEmergencyEventIds.Remove(receipt.TargetEntityId, out string? evId))
+            {
+                PurgeOptimisticAlarmEventIdLocked(evId);
+            }
+        }
+        else if (receipt.CommandType == CommandType.POST_OPEN_POSITION)
+        {
+            foreach (string evId in _pendingImmediateOpenPositionEventIds.Values)
+            {
+                PurgeOptimisticAlarmEventIdLocked(evId);
+            }
+            _pendingImmediateOpenPositionEventIds.Clear();
+            _pendingImmediateOpenPositionUnitCodes.Clear();
+        }
+    }
+
+    private void PurgeOptimisticAlarmEventIdLocked(string? eventId)
+    {
+        if (string.IsNullOrWhiteSpace(eventId))
+        {
+            return;
+        }
+
+        _activeAlarms.RemoveAll(a => string.Equals(a.EventId, eventId, StringComparison.Ordinal));
+        _sensorAlertHistory.RemoveEventById(eventId);
     }
 }

@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public sealed class SaveSlotRepository
 {
-    private const string SaveFileExtension = ".save.json";
+    public const string SaveFileExtension = ".save.json";
 
     private readonly string _savesDirectory;
     private readonly object _ioLock = new();

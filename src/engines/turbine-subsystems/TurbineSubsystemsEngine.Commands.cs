@@ -23,9 +23,8 @@ public sealed partial class TurbineSubsystemsEngine
         var ctrlStates = InitializeAndAdvanceTurbineControllers(current, input.Tick, events, out var ctrlDefs);
 
         // Apply ChaosEngine INTERNAL_WRENCH_EFFECT & INTERNAL_EVENT_EFFECT targeting this turbine (zero cross-engine imports!).
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.Tick == input.Tick
-            && e.Metadata is not null
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.Metadata is not null
             && e.EventType is "INTERNAL_WRENCH_EFFECT" or "INTERNAL_EVENT_EFFECT"))
         {
             bool targetsThisUnit = string.Equals(ev.TargetEntityId, current.TurbineId, StringComparison.OrdinalIgnoreCase);
@@ -86,6 +85,13 @@ public sealed partial class TurbineSubsystemsEngine
                             && (s.SensorId.EndsWith("-PITCH-RES", StringComparison.OrdinalIgnoreCase)
                                 || s.SensorId.EndsWith("-PITCH-ASYM", StringComparison.OrdinalIgnoreCase)));
                     }
+                    if (sIdx < 0 && ev.Metadata.TryGetValue("sensorIds", out string? rawTargetSensorIds) && !string.IsNullOrWhiteSpace(rawTargetSensorIds))
+                    {
+                        var requested = rawTargetSensorIds
+                            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        sIdx = sensorList.FindIndex(s => !s.SoftGlitchActive && !s.HardwareFaultActive && requested.Contains(s.SensorId));
+                    }
                     if (sIdx < 0)
                     {
                         sIdx = sensorList.FindIndex(s => !s.SoftGlitchActive && !s.HardwareFaultActive);
@@ -119,7 +125,18 @@ public sealed partial class TurbineSubsystemsEngine
                     && string.Equals(crewWid, "uncalibrated-post-service-sensor", StringComparison.OrdinalIgnoreCase))
                 {
                     var sensorList = SensorCatalog.EnsureAllTurbineSensors(current.Sensors, current.TurbineId, current.Archetype, currentDay, capabilities);
-                    int sIdx = sensorList.FindIndex(static s => !s.SoftGlitchActive && !s.HardwareFaultActive);
+                    int sIdx = -1;
+                    if (ev.Metadata.TryGetValue("sensorIds", out string? rawUncalSensorIds) && !string.IsNullOrWhiteSpace(rawUncalSensorIds))
+                    {
+                        var requested = rawUncalSensorIds
+                            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        sIdx = sensorList.FindIndex(s => !s.SoftGlitchActive && !s.HardwareFaultActive && requested.Contains(s.SensorId));
+                    }
+                    if (sIdx < 0)
+                    {
+                        sIdx = sensorList.FindIndex(static s => !s.SoftGlitchActive && !s.HardwareFaultActive);
+                    }
                     if (sIdx >= 0)
                     {
                         sensorList[sIdx] = sensorList[sIdx] with { SoftGlitchActive = true };
@@ -153,7 +170,10 @@ public sealed partial class TurbineSubsystemsEngine
                     int nextTrips = current.PitchTripCount + 1;
                     double nextSeepage = Math.Round(Math.Clamp(internalState.PitchSealSeepageRate + 0.015, 0.0, 0.25), 4);
                     internalState = internalState with { PitchSealSeepageRate = nextSeepage };
-                    bool lockOut = current.PitchLockoutActive || nextTrips >= 3 || nextReserve <= 55.0 || nextDelta >= 3.0;
+                    bool lockOut = current.PitchLockoutActive
+                        || nextTrips >= 3
+                        || nextReserve <= TurbineSensorDescriptors.PitchReserveCriticalPct
+                        || nextDelta >= 3.0;
 
                     tel = tel with { PitchReservePct = nextReserve, BladePitchDeltaDeg = nextDelta };
                     current = current with
@@ -1045,7 +1065,8 @@ public sealed partial class TurbineSubsystemsEngine
                             int daysUnchecked = Math.Max(0, currentDay - current.HvacLastCheckedDay);
                             if (daysUnchecked > 90)
                             {
-                                if (coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault && input.Rng.NextUnitDouble() < 0.30)
+                                var hvacTestRng = input.Rng.DeriveSubstream($"{current.TurbineId}-hvac-test");
+                                if (coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault && hvacTestRng.NextUnitDouble() < 0.30)
                                 {
                                     chillerFault = true;
                                     events.Add(new EventEnvelope(
@@ -1063,7 +1084,7 @@ public sealed partial class TurbineSubsystemsEngine
                                             sensorId: TurbineSensorIds.For(current.TurbineId).HvacRun,
                                             readingDisplay: "OFF (FAULT)")));
                                 }
-                                if (!damperJam && input.Rng.NextUnitDouble() < 0.30)
+                                if (!damperJam && hvacTestRng.NextUnitDouble() < 0.30)
                                 {
                                     damperJam = true;
                                     events.Add(new EventEnvelope(
@@ -1829,7 +1850,7 @@ public sealed partial class TurbineSubsystemsEngine
                         int damperUncheckedDays = Math.Max(0, currentDay - current.HvacLastCheckedDay);
                         if (parsedHvac != current.HvacRecirculationMode
                             && damperUncheckedDays > 90
-                            && input.Rng.NextUnitDouble() < 0.30)
+                            && input.Rng.DeriveSubstream($"{current.TurbineId}-hvac-cmd").NextUnitDouble() < 0.30)
                         {
                             current = current with { HvacDamperJammed = true };
                             events.Add(new EventEnvelope(

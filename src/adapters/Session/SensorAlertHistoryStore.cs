@@ -113,6 +113,30 @@ public sealed class SensorAlertHistoryStore
         }
     }
 
+    public bool RemoveEventById(string? eventId)
+    {
+        if (string.IsNullOrWhiteSpace(eventId))
+        {
+            return false;
+        }
+
+        bool removedAny = false;
+        lock (_lock)
+        {
+            foreach (var bucket in _buckets.Values)
+            {
+                int removed = bucket.Recent.RemoveAll(r => string.Equals(r.EventId, eventId, StringComparison.Ordinal));
+                if (removed > 0)
+                {
+                    bucket.TotalCount = Math.Max(bucket.Recent.Count, bucket.TotalCount - removed);
+                    removedAny = true;
+                }
+            }
+        }
+
+        return removedAny;
+    }
+
     public IReadOnlyDictionary<string, int> GetTotalAlertCounts()
     {
         lock (_lock)

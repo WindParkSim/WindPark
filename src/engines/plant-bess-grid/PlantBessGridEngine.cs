@@ -537,10 +537,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
         // Apply ChaosEngine INTERNAL_EVENT_EFFECT & INTERNAL_WRENCH_EFFECT targeting BESS / Substation / MV Feeders.
         bool injectPlantSensorGlitch = false;
+        HashSet<string>? requestedPlantSensorGlitchIds = null;
         var gridEventRng = input.Rng.DeriveSubstream("grid-event-duration");
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.Tick == input.Tick
-            && e.Metadata is not null
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.Metadata is not null
             && e.EventType is "INTERNAL_EVENT_EFFECT" or "INTERNAL_WRENCH_EFFECT"))
         {
             if (ev.EventType == "INTERNAL_EVENT_EFFECT" && ev.Metadata!.TryGetValue("eventId", out var eid))
@@ -724,6 +724,19 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         || string.Equals(wId, "gps-ptp-time-sync-drift", StringComparison.OrdinalIgnoreCase))
                     {
                         injectPlantSensorGlitch = true;
+                        if (ev.Metadata.TryGetValue("sensorIds", out var rawSids) && !string.IsNullOrWhiteSpace(rawSids))
+                        {
+                            requestedPlantSensorGlitchIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            foreach (string sid in rawSids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                requestedPlantSensorGlitchIds.Add(sid);
+                            }
+                        }
+                        else if (string.Equals(wId, "gps-ptp-time-sync-drift", StringComparison.OrdinalIgnoreCase))
+                        {
+                            requestedPlantSensorGlitchIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            requestedPlantSensorGlitchIds.Add(PlantSensorIds.SubPtpClk);
+                        }
                     }
                     else if ((string.Equals(wCat, "MECHANICAL_ELECTRICAL", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase))
@@ -2763,6 +2776,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 maintenanceEventCostUsd += cost;
             }
             else if (ev.EventType is "CONSTRUCTION_CAPEX"
+                or "BEARING_REPLACEMENT_PROJECT_STARTED"
                 or "SUBSTATION_UPGRADE_CAPEX"
                 or "BESS_CONSTRUCTION_CAPEX"
                 or "PLANT_UPGRADE_CAPEX"
@@ -2946,6 +2960,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             AuxBusSource: auxBusSource,
             BessMode: bessMode,
             InjectPlantSensorGlitch: injectPlantSensorGlitch,
+            RequestedPlantSensorGlitchIds: requestedPlantSensorGlitchIds,
             SubstationOpen: substationOpen,
             SubstationCoolingServiced: substationCoolingServiced,
             XfmrDgaCreepTriggered: xfmrDgaCreepTriggered,

@@ -96,6 +96,14 @@ internal static class SiteSecurityCoordinator
                 continue;
             }
 
+            if (prevSec.ZoneStatuses is not null
+                && prevSec.ZoneStatuses.TryGetValue(sid, out var prevStatus)
+                && prevStatus == SecuritySensorStatus.DOOR_HELD_OPEN)
+            {
+                zoneStatuses[sid] = SecuritySensorStatus.DOOR_HELD_OPEN;
+                continue;
+            }
+
             zoneStatuses[sid] = sid.EndsWith("-OT-IDS", StringComparison.OrdinalIgnoreCase)
                 ? SecuritySensorStatus.SECURE
                 : SecuritySensorStatus.ARMED;
@@ -103,8 +111,10 @@ internal static class SiteSecurityCoordinator
 
         if (relockedPacsHosts is not null)
         {
-            if (relockedPacsHosts.Contains("GAT-001") && zoneStatuses.TryGetValue(WeatherSensorIds.Gat1Pacs, out var gs) && gs == SecuritySensorStatus.DOOR_HELD_OPEN)
+            if (relockedPacsHosts.Contains("GAT-001") && zoneStatuses.TryGetValue(WeatherSensorIds.Gat1Pacs, out var gs1) && gs1 == SecuritySensorStatus.DOOR_HELD_OPEN)
                 zoneStatuses[WeatherSensorIds.Gat1Pacs] = SecuritySensorStatus.ARMED;
+            if (relockedPacsHosts.Contains("GAT-002") && zoneStatuses.TryGetValue(WeatherSensorIds.Gat2Pacs, out var gs2) && gs2 == SecuritySensorStatus.DOOR_HELD_OPEN)
+                zoneStatuses[WeatherSensorIds.Gat2Pacs] = SecuritySensorStatus.ARMED;
             if (relockedPacsHosts.Contains("ADM-001") && zoneStatuses.TryGetValue(WeatherSensorIds.Adm1Pacs, out var as_) && as_ == SecuritySensorStatus.DOOR_HELD_OPEN)
                 zoneStatuses[WeatherSensorIds.Adm1Pacs] = SecuritySensorStatus.ARMED;
         }
@@ -125,9 +135,8 @@ internal static class SiteSecurityCoordinator
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // 0. Handle armed intruder encounters reported by field security workers -> immediate Facility Security Lockdown!
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.EventType == "INTERNAL_WORKER_ARMED_INTRUDER"
-            && e.Tick == input.Tick - 1))
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.EventType == "INTERNAL_WORKER_ARMED_INTRUDER"))
         {
             string zone = ev.TargetEntityId ?? "plant-site";
             bool alreadyLockedDown = incidents.Any(i => i.Unresolved && i.ShelterInPlaceActive);
@@ -266,9 +275,8 @@ internal static class SiteSecurityCoordinator
         }
 
         // 2. Handle INTERNAL_SECURITY_INCIDENT_TRIGGER emitted by ChaosEngine (INTERNAL_BUS_ONLY)
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.EventType == "INTERNAL_SECURITY_INCIDENT_TRIGGER"
-            && e.Tick == input.Tick - 1))
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.EventType == "INTERNAL_SECURITY_INCIDENT_TRIGGER"))
         {
             string eventId = ev.Metadata is not null && ev.Metadata.TryGetValue("eventId", out var eid) ? eid : string.Empty;
             string zoneId = ev.Metadata is not null && ev.Metadata.TryGetValue("zoneId", out var z) ? z : "FNC-001";
@@ -426,9 +434,8 @@ internal static class SiteSecurityCoordinator
         }
 
         // 2B. Handle INTERNAL_WRENCH_EFFECT security nuisances & access anomalies.
-        foreach (var ev in input.IncomingEvents.Where(e =>
+        foreach (var ev in input.IncomingEvents.Where(static e =>
             e.EventType == "INTERNAL_WRENCH_EFFECT"
-            && e.Tick == input.Tick - 1
             && e.Metadata is not null
             && e.Metadata.TryGetValue("category", out var cat)
             && (string.Equals(cat, "SECURITY_ACCESS", StringComparison.OrdinalIgnoreCase)
@@ -484,9 +491,8 @@ internal static class SiteSecurityCoordinator
         }
 
         // 3. Handle authorized crew PACS access at site gates & Admin HQ
-        foreach (var ev in input.IncomingEvents.Where(e =>
-            e.EventType == "CREW_PACS_ACCESS"
-            && e.Tick == input.Tick - 1))
+        foreach (var ev in input.IncomingEvents.Where(static e =>
+            e.EventType == "CREW_PACS_ACCESS"))
         {
             string? target = ev.TargetEntityId;
             if (string.IsNullOrWhiteSpace(target)) continue;
@@ -527,9 +533,8 @@ internal static class SiteSecurityCoordinator
         }
 
         // 4. Handle Emergency Services resolution (POLICE_SQUAD, POLICE_K9, POLICE_INVESTIGATIVE, EMS, FIRE)
-        foreach (var ev in input.IncomingEvents.Where(e =>
+        foreach (var ev in input.IncomingEvents.Where(static e =>
             e.EventType == "EMERGENCY_RESCUE_COMPLETED"
-            && e.Tick == input.Tick - 1
             && e.Metadata is not null))
         {
             ev.Metadata!.TryGetValue("emergencyAgency", out var agency);
@@ -937,14 +942,15 @@ internal static class SiteSecurityCoordinator
             ApplyIncidentToZoneStatuses(inc, zoneStatuses);
         }
 
-        // Keep incident history bounded (preserve all unresolved + incidents with pending forensics + last 8 resolved)
+        // Keep incident history bounded (preserve ALL unresolved + pending forensics unconditionally; cap only resolved history)
         if (incidents.Count > 16)
         {
-            incidents = incidents
-                .OrderByDescending(static i => i.Unresolved || i.ForensicEvidencePending)
-                .ThenByDescending(static i => i.StartedAtTick)
-                .Take(16)
-                .ToList();
+            var activeIncidents = incidents.Where(static i => i.Unresolved || i.ForensicEvidencePending).ToList();
+            var resolvedIncidents = incidents
+                .Where(static i => !i.Unresolved && !i.ForensicEvidencePending)
+                .OrderByDescending(static i => i.StartedAtTick)
+                .Take(12);
+            incidents = activeIncidents.Concat(resolvedIncidents).ToList();
         }
 
         bool shelterInPlace = incidents.Any(static i => i.Unresolved && i.ShelterInPlaceActive);
