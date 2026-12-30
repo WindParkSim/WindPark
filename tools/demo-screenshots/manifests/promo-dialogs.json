@@ -229,11 +229,11 @@
         "selectedTurbineId": "TUR-002",
         "dialogTargetId": "TUR-002"
       },
-      "description": "Unified CMMS Dispatch & Ticketing console showing 4-tier hierarchy targeting, always-open standardized job template chooser, Plant Crew/Contractor/911 responder pools, crew pinning, and live ticket preview sidebar.",
+      "description": "Unified CMMS Dispatch & Ticketing console showing 4-tier hierarchy targeting, always-open standardized job template chooser, Plant Crew (Auto Assigned default with tiered job titles), External Contractor best-fit role auto-selection (EXT-01 to EXT-04), 911/USCG pools, and live ticket preview sidebar.",
       "featuredControls": [
         "4-Tier CMMS Target Hierarchy & Always-Open Template Chooser",
         "Live Ticket Details Preview Sidebar (LOTO, ETA, Cost & Stamina)",
-        "Plant Workforce, External Contractor & 911/USCG Responder Pools"
+        "Plant Workforce (Auto Assigned), Contractor Roles (EXT-01..EXT-04) & 911/USCG"
       ],
       "tags": [
         "promo",
@@ -267,7 +267,7 @@
     },
     {
       "id": "dialog-crew-status",
-      "demoScenarioId": "texas-day-shift-nominal",
+      "demoScenarioId": "california-crisis-cascade",
       "categoryFolder": "promo/dialogs",
       "filename": "crew-resource-status.png",
       "targetKind": "DIALOG",
@@ -276,11 +276,11 @@
         "width": 1920,
         "height": 1080
       },
-      "description": "Crew & Emergency Resource Status Report featuring a 4-tile KPI strip with 7-day crew load sparkline, 3-tab unified DataGrids (Plant Field Crews, External Contractors, 911/USCG), inline rest buttons, and clickable WO tags.",
+      "description": "Crew & Emergency Resource Status Report featuring a 4-tile KPI strip with 7-day crew load sparkline, Post Open Position recruitment launcher, 3-tab unified DataGrids (Plant Field Crews with Job Titles, Grade Progress & hourly payroll; External Contractors including EXT-04; 911/USCG), inline rest buttons, and clickable WO tags.",
       "featuredControls": [
         "4-Tile Workforce KPI Strip & 7-Day Load Sparkline",
-        "3-Tab Plant Crew, Contractor & 911/USCG DataGrids",
-        "Clickable WO Jump Tags & Crew Detail Drill-Down"
+        "Job Titles, Grade Progress, Hourly Payroll & Post Open Position Launcher",
+        "3-Tab Plant Crew, Contractor (EXT-01..EXT-04) & 911/USCG DataGrids"
       ],
       "tags": [
         "promo",
@@ -288,6 +288,30 @@
         "workforce"
       ],
       "siteOutputPath": "site/assets/images/dialog-crew-status.webp"
+    },
+    {
+      "id": "dialog-post-open-position",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "post-open-position-recruitment.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "POST_OPEN_POSITION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Post Open Position recruitment dialog displaying all four technician tiers (Wind Technician I through Sr. Wind Technician), work speed and low-stamina thresholds, recruitment lead times, 100% upfront onboarding escrow, and hourly payroll rates.",
+      "featuredControls": [
+        "Four-Tier Technician Grade Cards (Wind Tech I to Sr.)",
+        "100% Upfront Onboarding Escrow & 80% Cancel Refund Terms",
+        "Workforce Slot Capacity & Training Bay Lead-Time Reduction"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "workforce"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-post-open-position.webp"
     },
     {
       "id": "dialog-plant-dashboards",
@@ -408,7 +432,7 @@
     },
     {
       "id": "dialog-crew-detail",
-      "demoScenarioId": "texas-day-shift-nominal",
+      "demoScenarioId": "california-crisis-cascade",
       "categoryFolder": "promo/dialogs",
       "filename": "crew-detail-inspector.png",
       "targetKind": "DIALOG",
@@ -417,10 +441,10 @@
         "width": 1920,
         "height": 1080
       },
-      "description": "Individual Field Crew Detail console showing current stamina, active work-order assignment, qualifications, shift fatigue history, and rest actions.",
+      "description": "Individual Field Crew Detail console showing Job Title, Grade Progress, hourly shift payroll, stamina reserve, 7-day individual load sparkline, career financial spend, and 50-job completed history.",
       "featuredControls": [
-        "Crew Stamina, Qualification & Shift Fatigue Profile",
-        "Active Assignment & Rest Controls"
+        "Job Title, Grade Progress, Hourly Payroll & Stamina Reserve",
+        "7-Day Individual Load, Career Spend & 50-Job Completed History"
       ],
       "tags": [
         "promo",

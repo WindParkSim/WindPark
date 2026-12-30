@@ -41,6 +41,7 @@
           items: [
             { slug: "turbines", path: "guide/turbines.html", title: "Turbine Management" },
             { slug: "dispatch-work-orders", path: "guide/dispatch-work-orders.html", title: "Dispatching & Work Orders" },
+            { slug: "workforce-hiring", path: "guide/workforce-hiring.html", title: "Workforce Management & Hiring" },
             { slug: "compliance-inspections", path: "guide/compliance-inspections.html", title: "Compliance & Inspections" },
             { slug: "demand-finance", path: "guide/demand-finance.html", title: "Demand, LMP & Finance" },
             { slug: "bess", path: "guide/bess.html", title: "Leveraging the BESS" },

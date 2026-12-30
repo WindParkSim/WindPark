@@ -92,7 +92,7 @@
             <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
           </button>
           <div id="learn-menu" class="nav-drop-panel" hidden>
-            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>16-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>17-Chapter Technical SCADA &amp; Operations Handbook</span></a>
             <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
             <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
             <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
@@ -119,7 +119,7 @@
           <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
           <a href="../more.html">Control Room &amp; More</a>
           <div class="mobile-drawer-label">Learn</div>
-          <a href="index.html" aria-current="page">WindPark Guide (16 Chapters)</a>
+          <a href="index.html" aria-current="page">WindPark Guide (17 Chapters)</a>
           <a href="../learn.html">Wind Energy Core Concepts</a>
           <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
           <a href="../faq.html">FAQ</a>
@@ -141,7 +141,7 @@
   <main id="main-content" class="docs-band">
     <div class="docs-layout">
       <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
-        <noscript><a href="index.html">Browse all 16 WindPark Guide chapters</a></noscript>
+        <noscript><a href="index.html">Browse all 17 WindPark Guide chapters</a></noscript>
       </aside>
       <div class="docs-main">
         <div class="docs-mobile-toc" data-docs-mobile-toc></div>
@@ -149,7 +149,7 @@
           <nav class="docs-crumb" aria-label="Breadcrumb">
             <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Dispatching &amp; Work Orders</span>
           </nav>
-          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 09 of 16</span>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 09 of 17</span>
           <h1>Dispatching &amp; Work Orders</h1>
           <p class="docs-lead">Your CMMS dispatch console connects the control room to real people in the field. Every work order trades off speed, cash cost, crew stamina, safety isolation, and weather windows. Learn how to plan smartly and protect every crew entering your gates.</p>
         </header>
@@ -157,7 +157,7 @@
 
 <h2 id="four-tier-dispatch">How 4-Tier Targeting Saves Money and Time</h2>
 <p>Press <code>Ctrl+D</code> (or click <strong>DISPATCH &amp; TICKETING...</strong> on the right rail) to launch the CMMS console. Targets mirror the exact 4-tier OT hierarchy you learned in Chapter 3: <strong>Plant-Wide</strong>, <strong>Asset / Unit</strong>, <strong>Tracked OT Controller</strong>, or <strong>Physical Sensor</strong>. Selecting the narrowest accurate target ensures the right specialist arrives with the right parts.</p>
-<p>Before clicking submit, always inspect the preview card. Confirm crew specialty eligibility, estimated arrival window, total cost, and active stamina impact. Remember that dispatching a repair never magically isolates equipment: if the job requires Lock-Out / Tag-Out, it is your responsibility as control-room operator to finish isolation before the crew walks up to the asset.</p>
+<p>Before clicking submit, always inspect the preview card. Confirm crew specialty eligibility, estimated arrival window, total cost, and active stamina impact. Under <strong>Plant Crew</strong>, Assignee defaults to <code>Auto Assigned</code> so the highest-stamina idle on-site crew takes the ticket without risking unintended vendor bills. Under <strong>Contractor</strong>, the console automatically selects the best-fit specialist role (<code>EXT-01</code> through <code>EXT-04</code>) for the selected work order and locks out incompatible jobs. Remember that dispatching a repair never magically isolates equipment: if the job requires Lock-Out / Tag-Out, it is your responsibility as control-room operator to finish isolation before the crew walks up to the asset.</p>
 
 <h2 id="response-tiers">Choosing Between Schedule, Normal, and Emergency</h2>
 <p>Smart budgeting across a multi-year plant career comes down to resisting the urge to click <code>Emergency</code> for every yellow icon:</p>
@@ -194,6 +194,7 @@
 
 <h2 id="stamina-logistics">Crew Stamina, Rest &amp; Heavy Crane Logistics</h2>
 <ul>
+  <li><strong>Workforce Tiers, Hiring &amp; Burnout Retention:</strong> See <a href="workforce-hiring.html">Chapter 10: Workforce Management &amp; Hiring</a> for full guidance on the four technician grades (Wind Technician I through Sr. Wind Technician), 100% escrow recruitment lead times, <code>Grade Progress</code>, <code>EXT-04</code> Wind Technician Contractor coverage, and <code>CREW-208</code> burnout advisories.</li>
   <li><strong>Managing Fatigue &amp; Human Error:</strong> Open <code>Operations &rarr; Crew Status Report...</code> regularly. Pushing teams toward exhaustion raises the risk of installation errors and accidental component damage during repairs. Issue a proactive scheduled rest during calm shifts to recover readiness faster than waiting for an involuntary fatigue stand-down during an active outage.</li>
   <li><strong>Linking Related Work Orders:</strong> Complex repairs often involve multiple dependent jobs (for example, electrical inspection followed by mechanical swap). Link tickets cleanly inside the <strong>Work Order Detail</strong> ticket so prerequisite holds stay transparent.</li>
   <li><strong>Heavy Cranes &amp; Offshore Vessels:</strong> Minor generator bearing swaps can use an internal tower hoist, yet major gearbox, blade, and yaw-bearing replacements demand heavy all-terrain cranes (or offshore jack-up vessels) with long mobilization lead times. High wind suspends lift safety automatically even after the crane reaches your site. Monitor active arrivals and wind gates inside <code>Operations &rarr; Logistics &amp; Heavy Cranes...</code>.</li>

@@ -121,6 +121,7 @@ public sealed class ScreenshotCaptureTests
         Assert.Contains("PLANT_DASHBOARDS", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("PLANT_MIMIC_POPOUT", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("CREW_RESOURCE_STATUS", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("POST_OPEN_POSITION", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("CREW_DETAIL", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("GLOBAL_FEATHERING", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("ALERTS_MANAGEMENT", CaptureDialogFactory.SupportedDialogKeys);
