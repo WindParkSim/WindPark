@@ -212,68 +212,84 @@ public abstract class SensorDescriptorBase
     /// </summary>
     public int DefaultSampleIntervalTicks { get; init; } = 1;
 
+    private int _cachedEffectiveSampleIntervalTicks;
+
     /// <summary>
     /// Resolves the smart per-sensor-class sampling cadence in simulation ticks:
     /// 5m (fast/safety/protection/discrete/tachometer/vibration/off-gas/POI freq &amp; voltage),
     /// 30m (slow weather/environmental/cycle counters/runtime hours), or 15m (standard thermal/electrical/rack).
+    /// Cached once per static descriptor instance for zero per-tick string allocations.
     /// </summary>
     public int EffectiveDefaultSampleIntervalTicks
     {
         get
         {
-            if (DefaultSampleIntervalTicks > 1)
+            int cached = _cachedEffectiveSampleIntervalTicks;
+            if (cached > 0)
             {
-                return DefaultSampleIntervalTicks;
+                return cached;
             }
 
-            if (Thresholds.Mode == SensorThresholdMode.DISCRETE_STATUS)
-            {
-                return 5;
-            }
-
-            string k = Key.ToUpperInvariant();
-            if (k.Contains("OFFGAS", StringComparison.Ordinal)
-                || k.Contains("SMOKE", StringComparison.Ordinal)
-                || k.Contains("FIRE", StringComparison.Ordinal)
-                || k.Contains("RPM", StringComparison.Ordinal)
-                || k.Contains("SPD", StringComparison.Ordinal)
-                || k.Contains("VIB", StringComparison.Ordinal)
-                || k.Contains("FREQ", StringComparison.Ordinal)
-                || k.Contains("POI-V", StringComparison.Ordinal)
-                || k.Contains("SYNC", StringComparison.Ordinal)
-                || k.Contains("BRK", StringComparison.Ordinal)
-                || k.Contains("LOTO", StringComparison.Ordinal)
-                || k.Contains("DOOR", StringComparison.Ordinal)
-                || k.Contains("HATCH", StringComparison.Ordinal)
-                || k.Contains("MOTION", StringComparison.Ordinal)
-                || k.Contains("PIR", StringComparison.Ordinal)
-                || k.Contains("PIDS", StringComparison.Ordinal)
-                || k.Contains("SEIS", StringComparison.Ordinal)
-                || k.Contains("RADAR", StringComparison.Ordinal)
-                || k.Contains("GLASS", StringComparison.Ordinal)
-                || k.Contains("IDS", StringComparison.Ordinal))
-            {
-                return 5;
-            }
-
-            if (k.Contains("CYCLES", StringComparison.Ordinal)
-                || k.Contains("HRS", StringComparison.Ordinal)
-                || k.Contains("SOH", StringComparison.Ordinal)
-                || k.Contains("CELL-HLTH", StringComparison.Ordinal)
-                || k.Contains("DENS", StringComparison.Ordinal)
-                || k.Contains("BARO", StringComparison.Ordinal)
-                || k.Contains("HUM", StringComparison.Ordinal)
-                || k.Contains("RAIN", StringComparison.Ordinal)
-                || k.Contains("AMB", StringComparison.Ordinal)
-                || k.Contains("TEMP-AIR", StringComparison.Ordinal)
-                || k.Contains("STRIKE", StringComparison.Ordinal)
-                || k.Contains("CLV-", StringComparison.Ordinal))
-            {
-                return 30;
-            }
-
-            return IsCriticalControlSensor ? 5 : 15;
+            int computed = ComputeEffectiveDefaultSampleIntervalTicks();
+            _cachedEffectiveSampleIntervalTicks = computed;
+            return computed;
         }
+    }
+
+    private int ComputeEffectiveDefaultSampleIntervalTicks()
+    {
+        if (DefaultSampleIntervalTicks > 1)
+        {
+            return DefaultSampleIntervalTicks;
+        }
+
+        if (Thresholds.Mode == SensorThresholdMode.DISCRETE_STATUS)
+        {
+            return 5;
+        }
+
+        string k = Key.ToUpperInvariant();
+        if (k.Contains("OFFGAS", StringComparison.Ordinal)
+            || k.Contains("SMOKE", StringComparison.Ordinal)
+            || k.Contains("FIRE", StringComparison.Ordinal)
+            || k.Contains("RPM", StringComparison.Ordinal)
+            || k.Contains("SPD", StringComparison.Ordinal)
+            || k.Contains("VIB", StringComparison.Ordinal)
+            || k.Contains("FREQ", StringComparison.Ordinal)
+            || k.Contains("POI-V", StringComparison.Ordinal)
+            || k.Contains("SYNC", StringComparison.Ordinal)
+            || k.Contains("BRK", StringComparison.Ordinal)
+            || k.Contains("LOTO", StringComparison.Ordinal)
+            || k.Contains("DOOR", StringComparison.Ordinal)
+            || k.Contains("HATCH", StringComparison.Ordinal)
+            || k.Contains("MOTION", StringComparison.Ordinal)
+            || k.Contains("PIR", StringComparison.Ordinal)
+            || k.Contains("PIDS", StringComparison.Ordinal)
+            || k.Contains("SEIS", StringComparison.Ordinal)
+            || k.Contains("RADAR", StringComparison.Ordinal)
+            || k.Contains("GLASS", StringComparison.Ordinal)
+            || k.Contains("IDS", StringComparison.Ordinal))
+        {
+            return 5;
+        }
+
+        if (k.Contains("CYCLES", StringComparison.Ordinal)
+            || k.Contains("HRS", StringComparison.Ordinal)
+            || k.Contains("SOH", StringComparison.Ordinal)
+            || k.Contains("CELL-HLTH", StringComparison.Ordinal)
+            || k.Contains("DENS", StringComparison.Ordinal)
+            || k.Contains("BARO", StringComparison.Ordinal)
+            || k.Contains("HUM", StringComparison.Ordinal)
+            || k.Contains("RAIN", StringComparison.Ordinal)
+            || k.Contains("AMB", StringComparison.Ordinal)
+            || k.Contains("TEMP-AIR", StringComparison.Ordinal)
+            || k.Contains("STRIKE", StringComparison.Ordinal)
+            || k.Contains("CLV-", StringComparison.Ordinal))
+        {
+            return 30;
+        }
+
+        return IsCriticalControlSensor ? 5 : 15;
     }
 
     public int BaseLatencyMs { get; init; } = 100;

@@ -118,6 +118,9 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             }
         }
 
+        // Pre-extract sensor tick actions once per tick instead of 48 times inside EvaluateTurbineSensorHealth.
+        var sensorTickActions = SensorCatalog.ExtractSensorTickActions(input.Commands, input.IncomingEvents);
+
         foreach (var turbine in sourceTurbines)
         {
             var localWind = weather.TurbineWindSamples.TryGetValue(turbine.TurbineId, out var sample)
@@ -398,6 +401,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 input,
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-sensors"),
                 events,
+                sensorTickActions,
                 caps);
 
             // BL-033: Synchronized FAA/ICAO Aviation Beacon 48-hour (2880 simulated-minute) repair grace compliance!
@@ -824,8 +828,10 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         IReadOnlyList<CommandEnvelope> turbineCommands,
         CancellationToken parentToken)
     {
-        string rngSubstreamKey = $"{turbine.TurbineId}-{module.SubsystemId}";
         string scopedModuleId = MapSubsystemIdToControllerModuleId(turbine.TurbineId, module.SubsystemId);
+        ISeededRng moduleRng = module is PassiveSubsystemModule
+            ? engineInput.Rng
+            : engineInput.Rng.DeriveSubstream($"{turbine.TurbineId}-{module.SubsystemId}");
         var subInput = new SubsystemTickInput(
             Tick: engineInput.Tick,
             TurbineId: turbine.TurbineId,
@@ -833,7 +839,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             LocalWind: localWind,
             Commands: turbineCommands,
             IncomingEvents: engineInput.IncomingEvents,
-            Rng: engineInput.Rng.DeriveSubstream(rngSubstreamKey),
+            Rng: moduleRng,
             IsOrchestratedInbox: engineInput.IsOrchestratedInbox);
 
         try

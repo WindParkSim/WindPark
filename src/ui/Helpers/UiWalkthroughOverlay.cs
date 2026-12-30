@@ -371,6 +371,10 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private static readonly Brush SecondaryFillBrush = Freeze(Color.FromArgb(24, 56, 189, 248));
     private static readonly Brush SecondaryOutlineBrush = Freeze(Color.FromRgb(56, 189, 248));
     private static readonly Brush SecondaryHaloBrush = Freeze(Color.FromArgb(110, 56, 189, 248));
+    private static readonly Pen OuterHaloPen = Theme.ScadaThemePalette.FreezePen(OuterHaloBrush, 4.0);
+    private static readonly Pen OutlinePen = Theme.ScadaThemePalette.FreezePen(OutlineBrush, 3.0);
+    private static readonly Pen SecondaryHaloPen = Theme.ScadaThemePalette.FreezePen(SecondaryHaloBrush, 4.0);
+    private static readonly Pen SecondaryOutlinePen = Theme.ScadaThemePalette.FreezePen(SecondaryOutlineBrush, 2.5);
     private static readonly Brush CardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
     private static readonly Brush CardBorderBrush = Freeze(Color.FromRgb(45, 212, 191));
     private static readonly Brush DividerBrush = Freeze(Color.FromRgb(36, 52, 71));
@@ -779,8 +783,8 @@ internal sealed class UiWalkthroughAdorner : Adorner
             Math.Max(0.0, _spotlightRect.Top - 2.0),
             _spotlightRect.Width + 4.0,
             _spotlightRect.Height + 4.0);
-        drawingContext.DrawRoundedRectangle(null, new Pen(OuterHaloBrush, 4.0), haloRect, 7, 7);
-        drawingContext.DrawRoundedRectangle(null, new Pen(OutlineBrush, 3.0), _spotlightRect, 5, 5);
+        drawingContext.DrawRoundedRectangle(null, OuterHaloPen, haloRect, 7, 7);
+        drawingContext.DrawRoundedRectangle(null, OutlinePen, _spotlightRect, 5, 5);
 
         // Optional crisp Sky Blue nested accent highlight around a featured control inside the primary spotlight
         if (!_secondarySpotlightRect.IsEmpty)
@@ -791,8 +795,8 @@ internal sealed class UiWalkthroughAdorner : Adorner
                 _secondarySpotlightRect.Width + 3.0,
                 _secondarySpotlightRect.Height + 3.0);
             drawingContext.DrawRoundedRectangle(SecondaryFillBrush, null, _secondarySpotlightRect, 4, 4);
-            drawingContext.DrawRoundedRectangle(null, new Pen(SecondaryHaloBrush, 4.0), secHaloRect, 6, 6);
-            drawingContext.DrawRoundedRectangle(null, new Pen(SecondaryOutlineBrush, 2.5), _secondarySpotlightRect, 4, 4);
+            drawingContext.DrawRoundedRectangle(null, SecondaryHaloPen, secHaloRect, 6, 6);
+            drawingContext.DrawRoundedRectangle(null, SecondaryOutlinePen, _secondarySpotlightRect, 4, 4);
         }
     }
 

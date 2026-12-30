@@ -833,4 +833,220 @@ public sealed class WpfThreadingAuditTests
 
         Assert.Empty(exceptions);
     }
+
+    // -------------------------------------------------------------------------
+    // 3. BL-176 WPF Rendering, Lifecycle & Memory-Leak Hygiene Guardrails
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public void OnRender_NeverAllocatesUnfrozenFreezablesOrParsesGeometry()
+    {
+        var files = EnumerateUiSourceFiles();
+        var forbidden = new (string Label, Regex Pattern)[]
+        {
+            ("new SolidColorBrush(...)", new Regex(@"\bnew\s+SolidColorBrush\s*\(", RegexOptions.Compiled)),
+            ("new Pen(...)", new Regex(@"\bnew\s+Pen\s*\(", RegexOptions.Compiled)),
+            ("new DoubleCollection(...)", new Regex(@"\bnew\s+DoubleCollection\s*\(", RegexOptions.Compiled)),
+            ("Geometry.Parse(...)", new Regex(@"\bGeometry\.Parse\s*\(", RegexOptions.Compiled))
+        };
+
+        var violations = new List<string>();
+        foreach (string file in files)
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string header = StripLineComment(lines[i]);
+                if (!header.Contains("override void OnRender(", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int braceDepth = 0;
+                bool started = false;
+                for (int j = i; j < lines.Length; j++)
+                {
+                    string code = StripLineComment(lines[j]);
+                    foreach (char ch in code)
+                    {
+                        if (ch == '{') { braceDepth++; started = true; }
+                        else if (ch == '}') { braceDepth--; }
+                    }
+
+                    if (started)
+                    {
+                        foreach (var (label, pat) in forbidden)
+                        {
+                            if (pat.IsMatch(code))
+                            {
+                                violations.Add($"{Path.GetFileName(file)}:{j + 1} [{label}]: {code.Trim()}");
+                            }
+                        }
+                    }
+
+                    if (started && braceDepth <= 0)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "OnRender hot paths must pre-cache and Freeze() brushes, pens, dash arrays, and geometries outside OnRender:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void ControlsSubscribingToThemeChangedOnLoaded_GuardAgainstDuplicateTabSwitchSubscriptions()
+    {
+        var files = EnumerateUiSourceFiles();
+        var windowClassRegex = new Regex(@"\bclass\s+\w+\s*:\s*Window\b", RegexOptions.Compiled);
+        var violations = new List<string>();
+
+        foreach (var group in files.GroupBy(GetPartialGroupKey, StringComparer.OrdinalIgnoreCase))
+        {
+            string combined = string.Join('\n', group.Select(File.ReadAllText));
+            if (windowClassRegex.IsMatch(combined))
+            {
+                continue;
+            }
+            if (combined.Contains("Loaded +=", StringComparison.Ordinal)
+                && combined.Contains("ThemeChanged +=", StringComparison.Ordinal))
+            {
+                bool hasGuard = combined.Contains("_themeSubscribed", StringComparison.Ordinal)
+                    || combined.Contains("_isSubscribed", StringComparison.Ordinal)
+                    || combined.Contains("_subscribed", StringComparison.Ordinal);
+                if (!hasGuard)
+                {
+                    violations.Add(group.Key);
+                }
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Controls attaching ScadaThemeManager.ThemeChanged in Loaded must guard duplicate subscriptions with _themeSubscribed:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void ApplicationAndWindows_NeverUseAsyncVoidOnExit()
+    {
+        string root = LocateRepoRoot();
+        var appAndUiFiles = EnumerateUiSourceFiles()
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, "src", "app"), "*.cs", SearchOption.AllDirectories)
+                .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var asyncVoidOnExit = new Regex(@"\basync\s+override\s+void\s+OnExit\b", RegexOptions.Compiled);
+        var violations = new List<string>();
+        foreach (string file in appAndUiFiles)
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = StripLineComment(lines[i]);
+                if (asyncVoidOnExit.IsMatch(code))
+                {
+                    violations.Add($"{Path.GetFileName(file)}:{i + 1}: {code.Trim()}");
+                }
+            }
+        }
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void TurbineDetailViewModel_NeverReintroducesDeadUnboundLegacyCollections()
+    {
+        string[] bannedLegacyCollections =
+        [
+            "Components",
+            "TurbineSensors",
+            "UnitOpenWorkOrders",
+            "UnitMaintenanceLedger",
+            "AvailableRetrofits",
+            "FactoryOemPills"
+        ];
+
+        var props = typeof(TurbineDetailViewModel)
+            .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Select(static p => p.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (string banned in bannedLegacyCollections)
+        {
+            Assert.DoesNotContain(banned, props);
+        }
+    }
+
+    [Fact]
+    public void BessFleetAndPoliciesViewModels_CrossThreadRefreshAndDispose_UnsubscribeCleanly()
+    {
+        var exceptions = new ConcurrentQueue<Exception>();
+
+        var owner = new Thread(() =>
+        {
+            SimulationSessionHost? session = null;
+            BessGridControlViewModel? bessVm = null;
+            FleetAutomationViewModel? fleetVm = null;
+            PlantPoliciesViewModel? policiesVm = null;
+            try
+            {
+                session = CreateSession(seed: 73015UL);
+                int baseThemeSubs = ScadaThemeManager.ThemeChangedSubscriberCount;
+
+                bessVm = new BessGridControlViewModel(session);
+                fleetVm = new FleetAutomationViewModel(session);
+                policiesVm = new PlantPoliciesViewModel(session);
+
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        for (int i = 0; i < 8; i++)
+                        {
+                            session.ActionButtons.Reset();
+                        }
+                    }
+                    catch (Exception ex) { exceptions.Enqueue(ex); }
+                }).GetAwaiter().GetResult();
+
+                var snap = session.CurrentSnapshot;
+                bessVm.RefreshFromSnapshot(snap);
+                fleetVm.ApplySnapshot(snap);
+                policiesVm.ApplySnapshot(snap);
+
+                bessVm.Dispose();
+                bessVm = null;
+                fleetVm.Dispose();
+                fleetVm = null;
+                policiesVm.Dispose();
+                policiesVm = null;
+
+                Assert.Equal(baseThemeSubs, ScadaThemeManager.ThemeChangedSubscriberCount);
+            }
+            catch (Exception ex)
+            {
+                exceptions.Enqueue(ex);
+            }
+            finally
+            {
+                bessVm?.Dispose();
+                fleetVm?.Dispose();
+                policiesVm?.Dispose();
+                if (session is not null)
+                {
+                    session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+                Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+            }
+        });
+        owner.Start();
+        owner.Join();
+
+        Assert.Empty(exceptions);
+    }
 }

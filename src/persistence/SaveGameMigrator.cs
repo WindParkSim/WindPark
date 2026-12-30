@@ -583,6 +583,11 @@ public static class SaveGameMigrator
             return;
         }
 
+        if (IsAlreadyCleanCurrentRawJson(rootObj, stateObj))
+        {
+            return;
+        }
+
         long tick = TryGetInt64(stateObj, "tick", out long stTick)
             ? stTick
             : (TryGetInt64(rootObj, "currentTick", out long curTick) ? curTick : 0L);
@@ -773,6 +778,105 @@ public static class SaveGameMigrator
                 };
             }
         }
+    }
+
+    private static bool IsAlreadyCleanCurrentRawJson(JsonObject rootObj, JsonObject stateObj)
+    {
+        if (!TryGetString(rootObj, "schemaVersion", out string? sv)
+            || !string.Equals(sv, CurrentSchemaVersion, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!TryGetObject(stateObj, "domainInternal", out var domainObj)
+            || !domainObj.ContainsKey("schemaVersion")
+            || !domainObj.ContainsKey("tick")
+            || !domainObj.ContainsKey("visibilityClassification")
+            || !TryGetObject(domainObj, "weather", out var wxIntObj)
+            || !wxIntObj.ContainsKey("internalWeatherQueue")
+            || !TryGetObject(domainObj, "plantBessGrid", out var plantIntObj)
+            || !plantIntObj.ContainsKey("dieselHealthPct")
+            || !plantIntObj.ContainsKey("dieselLifespanPct")
+            || !plantIntObj.ContainsKey("demandNoiseOffsetRatio")
+            || !TryGetObject(domainObj, "turbines", out var turbinesIntObj))
+        {
+            return false;
+        }
+
+        if (TryGetObject(stateObj, "plantBessGrid", out var plantObj))
+        {
+            if (ContainsKeyIgnoreCase(plantObj, "systemAvgTempC"))
+            {
+                return false;
+            }
+            if (TryGetObject(plantObj, "bessSubstationTelemetry", out var subTelObj)
+                && (ContainsKeyIgnoreCase(subTelObj, "dieselFuelReservePct")
+                    || ContainsKeyIgnoreCase(subTelObj, "dieselTotalRuntimeHours")
+                    || ContainsKeyIgnoreCase(subTelObj, "dieselStarterBatteryVoltageV")))
+            {
+                return false;
+            }
+        }
+
+        if (TryGetObject(stateObj, "turbineFleet", out var fleetObj)
+            && TryGetArray(fleetObj, "turbines", out var turbinesArr))
+        {
+            foreach (var item in turbinesArr)
+            {
+                if (item is not JsonObject tObj
+                    || !TryGetString(tObj, "turbineId", out string? rawTid)
+                    || string.IsNullOrWhiteSpace(rawTid)
+                    || !tObj.ContainsKey("lockoutReasons")
+                    || !turbinesIntObj.ContainsKey(rawTid.Trim())
+                    || ContainsKeyIgnoreCase(tObj, "emergencySysArmTicksRemaining")
+                    || ContainsKeyIgnoreCase(tObj, "yawUntwistTicksRemaining"))
+                {
+                    return false;
+                }
+
+                for (int i = 0; i < LegacyTurbineLockoutMap.Length; i++)
+                {
+                    if (ContainsKeyIgnoreCase(tObj, LegacyTurbineLockoutMap[i].LegacyBoolKey))
+                    {
+                        return false;
+                    }
+                }
+
+                if ((TryGetString(tObj, "pitchAlgorithm", out string? pAlgo)
+                        && string.Equals(pAlgo, "NOISE_SUPPRESSION_TIP_TURBULENCE", StringComparison.OrdinalIgnoreCase))
+                    || (TryGetString(tObj, "targetPitchAlgorithm", out string? tpAlgo)
+                        && string.Equals(tpAlgo, "NOISE_SUPPRESSION_TIP_TURBULENCE", StringComparison.OrdinalIgnoreCase)))
+                {
+                    return false;
+                }
+
+                if (TryGetObject(tObj, "environmentalOverrides", out var envOvObj)
+                    && (ContainsKeyIgnoreCase(envOvObj, "inheritFleet")
+                        || ContainsKeyIgnoreCase(envOvObj, "nightLowNoiseEnabled")
+                        || ContainsKeyIgnoreCase(envOvObj, "shadowFlickerOverride")
+                        || ContainsKeyIgnoreCase(envOvObj, "batCurtailmentOverride")))
+                {
+                    return false;
+                }
+
+                if (TryGetObject(tObj, "securityPacs", out var pacsObj)
+                    && TryGetBool(pacsObj, "intrusionLockoutActive", out bool intr)
+                    && intr)
+                {
+                    return false;
+                }
+
+                if (TryGetObject(tObj, "telemetry", out var telObj)
+                    && (!telObj.ContainsKey("yawBrakePadDepthMm")
+                        || !telObj.ContainsKey("yawMotorTempC")
+                        || !telObj.ContainsKey("yawBrakeLastServicedDay")))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static readonly (string LegacyBoolKey, TurbineLockoutReason Flag)[] LegacyTurbineLockoutMap =

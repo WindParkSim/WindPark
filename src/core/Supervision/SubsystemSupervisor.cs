@@ -123,17 +123,34 @@ public sealed class SupervisedWorkerHost<TInput, TOutput> : IAsyncDisposable
 
     private async Task<SupervisedExecutionResult<TOutput>> ExecuteSupervisedAsync(WorkRequest request)
     {
-        using var watchdogCts = _enforceWallClockWatchdog
-            ? new CancellationTokenSource(_watchdogTimeout)
-            : new CancellationTokenSource();
+        if (!_enforceWallClockWatchdog)
+        {
+            try
+            {
+                TOutput fastOutput = await _executor(request.Input, _shutdownCts.Token).ConfigureAwait(false);
+                _lastHeartbeatTick = request.Tick;
+                _consecutiveFaultCount = 0;
+                _healthState = SupervisionHealthState.ONLINE;
+                _lastFaultSummary = null;
+                return new SupervisedExecutionResult<TOutput>(true, fastOutput, CurrentRecord, null);
+            }
+            catch (TimeoutException ex)
+            {
+                return HandleFault(request.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", $"Telemetry communication lost with controller {_moduleId}. Child sensors reporting COMMS_LOSS.", ex);
+            }
+            catch (Exception ex) when (ex is not KernelCriticalException && !(ex is OperationCanceledException && _shutdownCts.IsCancellationRequested))
+            {
+                return HandleFault(request.Tick, SupervisionHealthState.WATCHDOG_FAULT, "SYS-901", $"Controller {_moduleId} entered WATCHDOG_FAULT. Child sensors reporting COMMS_LOSS.", ex);
+            }
+        }
+
+        using var watchdogCts = new CancellationTokenSource(_watchdogTimeout);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, watchdogCts.Token);
 
         try
         {
             Task<TOutput> execTask = _executor(request.Input, linkedCts.Token);
-            TOutput output = _enforceWallClockWatchdog
-                ? await execTask.WaitAsync(_watchdogTimeout, _shutdownCts.Token).ConfigureAwait(false)
-                : await execTask.ConfigureAwait(false);
+            TOutput output = await execTask.WaitAsync(_watchdogTimeout, _shutdownCts.Token).ConfigureAwait(false);
 
             _lastHeartbeatTick = request.Tick;
             _consecutiveFaultCount = 0;

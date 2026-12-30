@@ -149,14 +149,15 @@ public sealed partial class SimulationSessionHost
             };
         }
 
-        var jsonOpts = new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            Converters = { new JsonStringEnumConverter() }
-        };
-        File.WriteAllText(filePath, JsonSerializer.Serialize(dumpPayload, jsonOpts));
+        File.WriteAllText(filePath, JsonSerializer.Serialize(dumpPayload, DebugDumpJsonOptions));
         return filePath;
     }
+
+    private static readonly JsonSerializerOptions DebugDumpJsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private static DebugHiddenSensorRow ToDebugSensorRow(SensorHealthRecord s)
     {

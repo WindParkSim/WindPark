@@ -297,8 +297,8 @@ public static partial class ScadaSensorStatusBuilder
     {
         var wx = snapshot.WeatherSite;
         var plant = snapshot.PlantBessGrid;
-        var plantHealthMap = BuildHealthMapFast(plant.SensorHealth);
-        var wxHealthMap = BuildHealthMapFast(wx.SensorHealth);
+        IReadOnlyDictionary<string, SensorHealthRecord>? lazyPlantHealthMap = null;
+        IReadOnlyDictionary<string, SensorHealthRecord>? lazyWxHealthMap = null;
         var (plantContext, isBesLoto, _, _, _, _) = BuildPlantSensorContext(snapshot);
 
         var singletons = PlantAndBessSensorDescriptors.PlantSingletonSensors;
@@ -316,7 +316,8 @@ public static partial class ScadaSensorStatusBuilder
                 continue;
             }
 
-            plantHealthMap.TryGetValue(sensorId, out var hr);
+            lazyPlantHealthMap ??= BuildHealthMapFast(plant.SensorHealth);
+            lazyPlantHealthMap.TryGetValue(sensorId, out var hr);
             bool unavailable = (hr?.RebootTicksRemaining ?? 0) > 0
                 || (hr?.HardwareFaultActive ?? false)
                 || (hr is not null && hr.HealthPct <= 0.0)
@@ -357,7 +358,8 @@ public static partial class ScadaSensorStatusBuilder
                 PlantAndBessSensorDescriptors.BessRackSensors,
                 rack,
                 rackCtx,
-                plantHealthMap,
+                plant.SensorHealth,
+                ref lazyPlantHealthMap,
                 systemHealthMap,
                 DrivetrainArchetype.GEARED_DFIG,
                 shouldSample,
@@ -371,7 +373,8 @@ public static partial class ScadaSensorStatusBuilder
             WeatherAndSecuritySensorDescriptors.All,
             wx,
             wxContext,
-            wxHealthMap,
+            wx.SensorHealth,
+            ref lazyWxHealthMap,
             systemHealthMap,
             DrivetrainArchetype.GEARED_DFIG,
             shouldSample,

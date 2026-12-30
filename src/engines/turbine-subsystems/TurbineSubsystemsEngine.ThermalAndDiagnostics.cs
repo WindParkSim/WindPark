@@ -390,6 +390,7 @@ public sealed partial class TurbineSubsystemsEngine
         EngineTickInput input,
         ISeededRng rng,
         List<EventEnvelope> events,
+        (HashSet<string> RebootSensorIds, Dictionary<string, (SensorServiceAction Action, SensorServiceType TeamType)> CompletedSensorWork, Dictionary<string, string> DebugSensorActions) sensorTickActions,
         TurbineModelCapabilities? capabilities = null)
     {
         int currentDay = Math.Max(1, weather.DayNumber);
@@ -402,8 +403,7 @@ public sealed partial class TurbineSubsystemsEngine
             currentDay,
             capabilities);
 
-        var (rebootSensorIds, completedSensorWork, debugSensorActions) =
-            SensorCatalog.ExtractSensorTickActions(input.Commands, input.IncomingEvents);
+        var (rebootSensorIds, completedSensorWork, debugSensorActions) = sensorTickActions;
 
         double windFactor = 0.8 + Math.Clamp(localWind.EffectiveWindSpeedMps / 12.0, 0.2, 2.2);
         double exposureFactor = turbine.WindExposureTier switch

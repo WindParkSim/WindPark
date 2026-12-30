@@ -8,29 +8,59 @@ namespace WindPark.UI.Settings;
 
 public partial class PlantSettingsSection : UserControl
 {
-    private bool _subscribed;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public PlantSettingsSection()
     {
         InitializeComponent();
-        Loaded += (_, _) =>
-        {
-            if (!_subscribed)
-            {
-                ScadaThemeManager.ThemeChanged += OnThemeChanged;
-                _subscribed = true;
-            }
-            SyncThemeButtons();
-        };
-        Unloaded += (_, _) =>
-        {
-            if (_subscribed)
-            {
-                ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-                _subscribed = false;
-            }
-        };
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         SyncThemeButtons();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(win, _hostWindow))
+        {
+            if (_hostWindow is not null)
+            {
+                _hostWindow.Closed -= OnHostWindowClosed;
+            }
+            _hostWindow = win;
+            if (_hostWindow is not null)
+            {
+                _hostWindow.Closed += OnHostWindowClosed;
+            }
+        }
+        SyncThemeButtons();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachThemeSubscription();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e)
+    {
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        DetachThemeSubscription();
+    }
+
+    private void DetachThemeSubscription()
+    {
+        if (_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _themeSubscribed = false;
+        }
     }
 
     private void OnThemeChanged(UiThemeMode _)

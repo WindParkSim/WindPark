@@ -65,9 +65,13 @@ public sealed record ScadaSensorStatusItem(
 /// </summary>
 public static partial class ScadaSensorStatusBuilder
 {
-    private static readonly ConditionalWeakTable<ScadaSnapshot, IReadOnlyList<ScadaSensorStatusItem>> AllSensorsCache = new();
+    private sealed record CachedAllSensors(
+        IReadOnlyList<ScadaSensorStatusItem> List,
+        Dictionary<string, ScadaSensorStatusItem> ById);
 
-    private static IReadOnlyDictionary<string, SupervisionHealthState> BuildSystemHealthMap(ScadaSnapshot? snapshot)
+    private static readonly ConditionalWeakTable<ScadaSnapshot, CachedAllSensors> AllSensorsCache = new();
+
+    internal static IReadOnlyDictionary<string, SupervisionHealthState> BuildSystemHealthMap(ScadaSnapshot? snapshot)
     {
         var health = snapshot?.SystemHealth;
         if (health is not { Count: > 0 })
@@ -146,19 +150,29 @@ public static partial class ScadaSensorStatusBuilder
             return Array.Empty<ScadaSensorStatusItem>();
         }
 
-        return AllSensorsCache.GetValue(snapshot, static snap =>
+        return GetOrCreateCachedAllSensors(snapshot).List;
+    }
+
+    private static CachedAllSensors GetOrCreateCachedAllSensors(ScadaSnapshot snapshot) =>
+        AllSensorsCache.GetValue(snapshot, static snap =>
         {
             using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.SensorBuilderMs);
             var systemHealthMap = BuildSystemHealthMap(snap);
-            var list = new List<ScadaSensorStatusItem>((snap.TurbineFleet.Turbines.Count * 56) + 96);
+            int estimated = (snap.TurbineFleet.Turbines.Count * 56) + 96;
+            var list = new List<ScadaSensorStatusItem>(estimated);
             foreach (var unit in snap.TurbineFleet.Turbines)
             {
                 AppendTurbineSensors(list, snap, unit, systemHealthMap);
             }
             AppendPlantAndSiteSensors(list, snap, systemHealthMap);
-            return list.AsReadOnly();
+
+            var byId = new Dictionary<string, ScadaSensorStatusItem>(list.Count, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < list.Count; i++)
+            {
+                byId.TryAdd(list[i].SensorId, list[i]);
+            }
+            return new CachedAllSensors(list.AsReadOnly(), byId);
         });
-    }
 
     public static ScadaSensorStatusItem? FindSensorById(ScadaSnapshot snapshot, string sensorId)
     {
@@ -167,14 +181,7 @@ public static partial class ScadaSensorStatusBuilder
 
         if (AllSensorsCache.TryGetValue(snapshot, out var cached))
         {
-            for (int i = 0; i < cached.Count; i++)
-            {
-                if (string.Equals(cached[i].SensorId, canonical, StringComparison.OrdinalIgnoreCase))
-                {
-                    return cached[i];
-                }
-            }
-            return null;
+            return cached.ById.TryGetValue(canonical, out var found) ? found : null;
         }
 
         return TryBuildSingleSensor(snapshot, canonical, out var single) ? single : null;
@@ -217,6 +224,18 @@ public static partial class ScadaSensorStatusBuilder
         string sensorId,
         out ScadaSensorStatusItem? sensor)
     {
+        IReadOnlyDictionary<string, SupervisionHealthState>? lazySystemHealthMap = null;
+        Dictionary<string, TurbineUnitState>? lazyTurbinesById = null;
+        return TryBuildSingleSensorShared(snapshot, sensorId, ref lazySystemHealthMap, ref lazyTurbinesById, out sensor);
+    }
+
+    internal static bool TryBuildSingleSensorShared(
+        ScadaSnapshot snapshot,
+        string sensorId,
+        ref IReadOnlyDictionary<string, SupervisionHealthState>? lazySystemHealthMap,
+        ref Dictionary<string, TurbineUnitState>? lazyTurbinesById,
+        out ScadaSensorStatusItem? sensor)
+    {
         sensor = null;
         if (snapshot is null || string.IsNullOrWhiteSpace(sensorId))
         {
@@ -226,24 +245,16 @@ public static partial class ScadaSensorStatusBuilder
         string canonical = NormalizeSensorId(sensorId.Trim());
         if (AllSensorsCache.TryGetValue(snapshot, out var cached))
         {
-            for (int i = 0; i < cached.Count; i++)
-            {
-                if (string.Equals(cached[i].SensorId, canonical, StringComparison.OrdinalIgnoreCase))
-                {
-                    sensor = cached[i];
-                    return true;
-                }
-            }
-            return false;
+            return cached.ById.TryGetValue(canonical, out sensor);
         }
 
-        var systemHealthMap = BuildSystemHealthMap(snapshot);
+        lazySystemHealthMap ??= BuildSystemHealthMap(snapshot);
         if (canonical.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
         {
-            return TryBuildSingleTurbineSensor(snapshot, canonical, systemHealthMap, out sensor);
+            return TryBuildSingleTurbineSensor(snapshot, canonical, lazySystemHealthMap, ref lazyTurbinesById, out sensor);
         }
 
-        return TryBuildSinglePlantOrSiteSensor(snapshot, canonical, systemHealthMap, out sensor);
+        return TryBuildSinglePlantOrSiteSensor(snapshot, canonical, lazySystemHealthMap, out sensor);
     }
 
     /// <summary>

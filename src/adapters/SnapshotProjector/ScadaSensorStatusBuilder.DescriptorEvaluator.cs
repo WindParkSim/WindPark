@@ -129,7 +129,8 @@ public static partial class ScadaSensorStatusBuilder
         SensorDescriptor<TEntity, TContext>[] descriptors,
         TEntity entity,
         TContext context,
-        IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
+        IReadOnlyList<SensorHealthRecord>? rawHealthRecords,
+        ref IReadOnlyDictionary<string, SensorHealthRecord>? lazyHealthMap,
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
         DrivetrainArchetype turbineArchetype,
         Func<string, int, bool> shouldSample,
@@ -150,7 +151,8 @@ public static partial class ScadaSensorStatusBuilder
                 continue;
             }
 
-            healthMap.TryGetValue(sensorId, out var hr);
+            lazyHealthMap ??= BuildHealthMapFast(rawHealthRecords);
+            lazyHealthMap.TryGetValue(sensorId, out var hr);
             bool rebooting = (hr?.RebootTicksRemaining ?? 0) > 0;
             bool hardFault = (hr?.HardwareFaultActive ?? false) || (hr is not null && hr.HealthPct <= 0.0);
             bool softGlitch = hr?.SoftGlitchActive ?? false;

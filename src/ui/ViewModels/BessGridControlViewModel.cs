@@ -76,7 +76,7 @@ public sealed record PlantControllerDetailItem(
 /// Headless-testable ViewModel for BessGridControlWindow (Switchyard &amp; Aux Power Console)
 /// and BessControlsWindow (dedicated BESS Energy Storage &amp; Arbitrage Console).
 /// </summary>
-public sealed partial class BessGridControlViewModel : ObservableBase
+public sealed partial class BessGridControlViewModel : ObservableBase, IDisposable
 {
     private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
     private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
@@ -167,6 +167,8 @@ public sealed partial class BessGridControlViewModel : ObservableBase
 
         RefreshFromSnapshot(session.CurrentSnapshot);
     }
+
+    public void Dispose() => Cleanup();
 
     public void Cleanup()
     {

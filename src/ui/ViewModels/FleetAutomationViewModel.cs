@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
@@ -141,11 +142,13 @@ public sealed record FleetAutomationHistoryRow
 /// Programs (1. Wind, 2. Schedule, 3. Default), Fleet Status, and History.
 /// Enforces modal confirmation for immediate fleet-wide changes and canonical Rev 7 ACTION_BTN lifecycle.
 /// </summary>
-public sealed class FleetAutomationViewModel : ObservableBase
+public sealed class FleetAutomationViewModel : ObservableBase, IDisposable
 {
     private readonly ISimulationSessionHost _session;
+    private readonly Dispatcher? _ownerDispatcher;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly HashSet<string> _pendingImmediateTransitionMutexes = new(StringComparer.OrdinalIgnoreCase);
+    private volatile bool _isCleanedUp;
     private long _commandSeq;
     private ScadaSnapshot? _lastSnapshot;
     private bool _suppressPitchDispatch;
@@ -284,36 +287,28 @@ public sealed class FleetAutomationViewModel : ObservableBase
         _selectedDefaultPitch = AvailablePitchAlgorithms.FirstOrDefault(static s => s.Algorithm == PitchFeatherAlgorithm.BALANCED_NOMINAL)
             ?? AvailablePitchAlgorithms.FirstOrDefault();
 
+        _ownerDispatcher = UiDispatcher.CaptureOwner();
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         ApplySnapshot(session.CurrentSnapshot);
     }
 
+    public void Dispose() => Cleanup();
+
     public void Cleanup()
     {
+        _isCleanedUp = true;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
     }
 
-    private void OnActionButtonStatesChanged()
-    {
-        if (Application.Current?.Dispatcher is { } disp && !disp.CheckAccess())
+    private void OnActionButtonStatesChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
-            if (!disp.HasShutdownStarted && !disp.HasShutdownFinished)
-            {
-                disp.BeginInvoke(() =>
-                {
-                    PrunePendingImmediateTransitions();
-                    RaiseActionButtonStates();
-                    RaiseLockoutProperties();
-                    RebuildStatusRows();
-                });
-            }
-            return;
-        }
-        PrunePendingImmediateTransitions();
-        RaiseActionButtonStates();
-        RaiseLockoutProperties();
-        RebuildStatusRows();
-    }
+            if (_isCleanedUp) return;
+            PrunePendingImmediateTransitions();
+            RaiseActionButtonStates();
+            RaiseLockoutProperties();
+            RebuildStatusRows();
+        }, () => _isCleanedUp);
 
     public int SelectedTabIndex { get => _selectedTabIndex; set => SetProperty(ref _selectedTabIndex, value); }
     public string Subtitle { get => _subtitle; private set => SetProperty(ref _subtitle, value); }
