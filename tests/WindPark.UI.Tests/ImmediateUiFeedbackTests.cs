@@ -455,7 +455,21 @@ public sealed class ImmediateUiFeedbackTests
 
         Assert.Equal("TUR-002", vm.SelectedTurbineId);
         Assert.Equal("DERATED", vm.SelectedStateDisplay);
+        Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentNominal, vm.SelectedStateBrush);
         Assert.Equal("TUR-002", openedDetailTurbineId);
+
+        // Verify thermal derate surfaces amber "THERMAL ALERT" instead of amber "DERATED".
+        var thermalSnap = snap with
+        {
+            TurbineFleet = snap.TurbineFleet with
+            {
+                Turbines = [tur1, tur2 with { ThermalDerateActive = true, AmbientThermalDeratePct = 15.0 }]
+            }
+        };
+        session.CurrentSnapshot = thermalSnap;
+        vm.ApplySnapshot(thermalSnap);
+        Assert.Equal("THERMAL ALERT", vm.SelectedStateDisplay);
+        Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentWarn, vm.SelectedStateBrush);
     }
 
     [Fact]

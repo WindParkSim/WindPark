@@ -201,7 +201,7 @@ public static class PlantOverviewMetricsCalculator
             or TurbineOperationalState.HIGH_WIND_WARN
             or TurbineOperationalState.DERATED
             or TurbineOperationalState.CURTAILMENT);
-        int curtailedUnits = turbines.Count(static t => t.OperationalState is TurbineOperationalState.CURTAILMENT or TurbineOperationalState.DERATED);
+        int thermalAlertUnits = turbines.Count(static t => t.ThermalDerateActive);
         int lotoUnits = turbines.Count(static t => t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE);
         int faultUnits = turbines.Count(static t =>
             t.OperationalState == TurbineOperationalState.FAULT_TRIP
@@ -228,7 +228,7 @@ public static class PlantOverviewMetricsCalculator
         // Fleet online badge reflects ONLY fleet/grid health (stays calm teal during negative market price!).
         OverviewStatusSeverity fleetSeverity = (plant.PlantEmergencyActive || plant.UtilityBlackoutActive || faultUnits > 0 || fireAssetIds.Count > 0)
             ? OverviewStatusSeverity.CRITICAL
-            : ((lotoUnits > 0 || curtailedUnits > 0) ? OverviewStatusSeverity.WARNING : OverviewStatusSeverity.NOMINAL);
+            : ((lotoUnits > 0 || thermalAlertUnits > 0) ? OverviewStatusSeverity.WARNING : OverviewStatusSeverity.NOMINAL);
 
         string auxShort = plant.AuxBusSource switch
         {

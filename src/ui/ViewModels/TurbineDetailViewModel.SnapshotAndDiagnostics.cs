@@ -297,9 +297,9 @@ public sealed partial class TurbineDetailViewModel
         CurveThermalDerateActive = unit.ThermalDerateActive;
         CurveOperatingDotBrush = isLoto
             ? LotoBorderBrush
-            : (unit.OperationalState == TurbineOperationalState.FAULT_TRIP ? CriticalBrush
-                : (unit.OperationalState is TurbineOperationalState.DERATED or TurbineOperationalState.HIGH_WIND_WARN ? WarningBrush
-                    : (unit.OperationalState is TurbineOperationalState.STANDBY or TurbineOperationalState.CURTAILMENT or TurbineOperationalState.PITCH_TO_FEATHER ? InfoBrush : NominalBrush)));
+            : (unit.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN ? CriticalBrush
+                : (unit.ThermalDerateActive ? WarningBrush
+                    : (unit.OperationalState is TurbineOperationalState.STANDBY or TurbineOperationalState.PITCH_TO_FEATHER ? InfoBrush : NominalBrush)));
 
         double expectedCurveMw = modelPreset is not null
             ? modelPreset.InterpolatePowerMw(localWindMps)
@@ -435,7 +435,7 @@ public sealed partial class TurbineDetailViewModel
                     ? _pendingUnitAction.BadgeText
                     : (unit.IsYawUntwistSequenceActive
                         ? "YAW UNTWIST"
-                        : unit.OperationalState.ToString())
+                        : TurbineStatusFormatter.GetUnitStateLabel(unit))
             });
         StateBrush = isLoto
             ? LotoBorderBrush
@@ -443,7 +443,7 @@ public sealed partial class TurbineDetailViewModel
                 ? (unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING ? CriticalBrush : NominalBrush)
                 : (_pendingUnitAction is not null
                     ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
-                    : ScadaMainViewModel.GetStateBrush(unit.OperationalState)));
+                    : ScadaMainViewModel.GetUnitStateBrush(unit)));
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
 
@@ -636,7 +636,7 @@ public sealed partial class TurbineDetailViewModel
         else
         {
             var banner = TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm, snapshot.PlantBessGrid.PlantEmergencyActive);
-            if (progRemoteLocked && unit.OperationalState is TurbineOperationalState.NOMINAL or TurbineOperationalState.POWER_MAX or TurbineOperationalState.DERATED)
+            if (progRemoteLocked && !unit.ThermalDerateActive && unit.OperationalState is TurbineOperationalState.NOMINAL or TurbineOperationalState.POWER_MAX or TurbineOperationalState.DERATED)
             {
                 string extra = unit.SafeEnvironmentalOverrides.NightLowNoiseEnabled ? " • Low-Noise" : string.Empty;
                 banner = banner with

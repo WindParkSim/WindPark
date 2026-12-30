@@ -1972,7 +1972,7 @@ public sealed class PlantGridDiagramRenderer
         if (metrics.IsBlackout) return;
 
         double matchedW = Math.Round(metrics.MatchedRatio * w);
-        Brush genFill = metrics.IsCurtailed ? AmberBrush : TealBrush;
+        Brush genFill = TealBrush;
         if (matchedW > 1.0)
         {
             var matched = AddRect(root, x, y, matchedW, h, 3, genFill, null, 0);

@@ -116,7 +116,7 @@ public static class PlantOverviewVisualRenderer
 
         Brush genFillBrush = metrics.IsBlackout
             ? CrimsonBrush
-            : (metrics.IsCurtailed ? AmberBrush : TealBrush);
+            : TealBrush;
         Brush supplyPipBrush = metrics.ZoneKind == PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS
             ? CrimsonBrush
             : genFillBrush;

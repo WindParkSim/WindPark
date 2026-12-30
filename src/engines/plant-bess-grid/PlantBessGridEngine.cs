@@ -1802,13 +1802,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             {
                 lostMaintMwh += gapMw * tickHours;
             }
-            else if (turbine.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.DERATED
+            else if (turbine.OperationalState == TurbineOperationalState.FAULT_TRIP
+                || turbine.ThermalDerateActive
                 || turbine.CatastrophicFailure
                 || turbine.EmergencyStopLockout)
             {
                 lostFaultMwh += gapMw * tickHours;
             }
-            else
+            else if (turbine.OperationalState == TurbineOperationalState.CURTAILMENT
+                || prev.ActiveCurtailmentCause != CurtailmentCause.NONE)
             {
                 // Turbine-level PPC curtailment attributed cleanly to binding cause (never double-counted with plant spill).
                 switch (prev.ActiveCurtailmentCause)
@@ -1824,6 +1826,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         break;
                 }
             }
+            // Voluntary manual/scheduled operator derate (DERATED with !ThermalDerateActive and no grid curtailment)
+            // is intentionally excluded from both lostFaultMwh and grid curtailment loss buckets.
         }
 
         // BL-047: Continuous 24-hour seasonal diurnal demand, multi-month secular growth & regional wholesale spot price.

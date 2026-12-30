@@ -359,6 +359,121 @@ public sealed class ScadaStatusBarTests
         Assert.Contains("SMOKE", vm.TopPlantStatusMessageText, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void TurbineStatusFormatter_DistinguishesManualAndCurtailedGreen_FromThermalAlertAmber()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+        var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+
+        // Manual / scheduled / operator DERATED -> Nominal Green with badge "DERATED"
+        var manualDerate = TurbineStatusFormatter.Evaluate(
+            baseUnit with
+            {
+                OperationalState = TurbineOperationalState.DERATED,
+                DerateCapPct = 70.0,
+                ThermalDerateActive = false,
+                BreakerClosed = true,
+                ParkedByOperator = false,
+                ActivePowerMw = baseUnit.RatedPowerMw * 0.70
+            },
+            11.0);
+        Assert.Equal("DERATED", manualDerate.BadgeText);
+        Assert.Equal(pal.AccentNominal, manualDerate.AccentBrush);
+        Assert.Contains("70%", manualDerate.StatusText, StringComparison.Ordinal);
+
+        // Grid CURTAILMENT -> Nominal Green with badge "CURTAILED"
+        var curtailed = TurbineStatusFormatter.Evaluate(
+            baseUnit with
+            {
+                OperationalState = TurbineOperationalState.CURTAILMENT,
+                ThermalDerateActive = false,
+                BreakerClosed = true,
+                ParkedByOperator = false,
+                ActivePowerMw = baseUnit.RatedPowerMw * 0.50
+            },
+            11.0);
+        Assert.Equal("CURTAILED", curtailed.BadgeText);
+        Assert.Equal(pal.AccentNominal, curtailed.AccentBrush);
+
+        // Stator thermal derate -> Amber "THERMAL ALERT" citing THERM-202 (never amber "DERATED")
+        var statorAlert = TurbineStatusFormatter.Evaluate(
+            baseUnit with
+            {
+                OperationalState = TurbineOperationalState.DERATED,
+                ThermalDerateActive = true,
+                BreakerClosed = true,
+                ParkedByOperator = false,
+                Telemetry = baseUnit.SafeTelemetry with { StatorWindingTempC = TurbineSensorDescriptors.StatorTempDerateC + 1.5, ConverterTempC = 65.0 }
+            },
+            11.0);
+        Assert.Equal("THERMAL ALERT", statorAlert.BadgeText);
+        Assert.Equal(pal.AccentWarn, statorAlert.AccentBrush);
+        Assert.Contains("THERM-202", statorAlert.StatusText, StringComparison.Ordinal);
+
+        // Converter thermal derate takes precedence even during CURTAILMENT
+        var convAlert = TurbineStatusFormatter.Evaluate(
+            baseUnit with
+            {
+                OperationalState = TurbineOperationalState.CURTAILMENT,
+                ThermalDerateActive = true,
+                BreakerClosed = true,
+                ParkedByOperator = false,
+                Telemetry = baseUnit.SafeTelemetry with { StatorWindingTempC = 80.0, ConverterTempC = TurbineSensorDescriptors.ConverterTempDerateC + 2.0 }
+            },
+            11.0);
+        Assert.Equal("THERMAL ALERT", convAlert.BadgeText);
+        Assert.Equal(pal.AccentWarn, convAlert.AccentBrush);
+        Assert.Contains("CONV-203", convAlert.StatusText, StringComparison.Ordinal);
+
+        // Ambient thermal derate -> Amber "THERMAL ALERT" citing THERM-203
+        var ambAlert = TurbineStatusFormatter.Evaluate(
+            baseUnit with
+            {
+                OperationalState = TurbineOperationalState.DERATED,
+                ThermalDerateActive = true,
+                AmbientThermalDeratePct = 18.0,
+                BreakerClosed = true,
+                ParkedByOperator = false,
+                Telemetry = baseUnit.SafeTelemetry with { StatorWindingTempC = 75.0, ConverterTempC = 65.0 }
+            },
+            11.0);
+        Assert.Equal("THERMAL ALERT", ambAlert.BadgeText);
+        Assert.Equal(pal.AccentWarn, ambAlert.AccentBrush);
+        Assert.Contains("THERM-203", ambAlert.StatusText, StringComparison.Ordinal);
+
+        // Overview status strip stays NOMINAL on manual DERATED and CURTAILMENT, escalates to WARNING on ThermalDerateActive
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var snapBase = WindPark.Adapters.SnapshotProjector.ScadaSnapshotProjector.Project(world, [], []);
+        var manualSnap = snapBase with
+        {
+            TurbineFleet = snapBase.TurbineFleet with
+            {
+                Turbines = [baseUnit with { OperationalState = TurbineOperationalState.DERATED, DerateCapPct = 70.0, ThermalDerateActive = false }]
+            }
+        };
+        Assert.Equal(OverviewStatusSeverity.NOMINAL, PlantOverviewMetricsCalculator.ComputeStatusStrip(manualSnap).FleetBadgeSeverity);
+
+        var curtSnap = snapBase with
+        {
+            TurbineFleet = snapBase.TurbineFleet with
+            {
+                Turbines = [baseUnit with { OperationalState = TurbineOperationalState.CURTAILMENT, ThermalDerateActive = false }]
+            }
+        };
+        Assert.Equal(OverviewStatusSeverity.NOMINAL, PlantOverviewMetricsCalculator.ComputeStatusStrip(curtSnap).FleetBadgeSeverity);
+
+        var thermSnap = snapBase with
+        {
+            TurbineFleet = snapBase.TurbineFleet with
+            {
+                Turbines = [baseUnit with { OperationalState = TurbineOperationalState.DERATED, ThermalDerateActive = true }]
+            }
+        };
+        Assert.Equal(OverviewStatusSeverity.WARNING, PlantOverviewMetricsCalculator.ComputeStatusStrip(thermSnap).FleetBadgeSeverity);
+    }
+
     private static string LocateRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

@@ -152,7 +152,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         var cutInPen = FreezePen(pal.TextMuted.Color, 1.0, DashStyles.Dot);
         var cutOutPen = FreezePen(pal.AccentCrit.Color, 1.2, DashStyles.Dash);
         var reCutInPen = FreezePen(pal.AccentWarn.Color, 1.0, DashStyles.Dot);
-        var capLinePen = FreezePen(pal.AccentWarn.Color, 1.3, DashStyles.Dash);
+        var capLinePen = FreezePen(pal.AccentNominal.Color, 1.3, DashStyles.Dash);
         var boostLinePen = FreezePen(pal.AccentInfo.Color, 1.3, DashStyles.Dash);
         var crosshairPen = FreezePen(Color.FromArgb(145, pal.TextPrimary.Color.R, pal.TextPrimary.Color.G, pal.TextPrimary.Color.B), 1.0, DashStyles.Dot);
         var dotOutlinePen = FreezePen(pal.BgWell.Color, 1.5);
@@ -281,7 +281,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
             var capLbl = MakeText(
                 isBoost ? $"BOOST {DerateCapPct:F0}% ({capMw:F2} MW)" : $"CAP {DerateCapPct:F0}% ({capMw:F2} MW)",
                 9,
-                isBoost ? skyBlueBrush : warningBrush,
+                isBoost ? skyBlueBrush : nominalBrush,
                 dpi,
                 bold: true);
             dc.DrawText(capLbl, new Point(padLeft + 6, Math.Max(padTop + 1, yCap - capLbl.Height - 2)));

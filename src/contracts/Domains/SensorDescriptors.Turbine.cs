@@ -103,10 +103,13 @@ public static class TurbineSensorDescriptors
     public const double TowerVibWarningMmS = 2.5;
     public const double TowerVibCriticalMmS = 4.5;
     public const double StatorTempWarningC = 92.0;
+    public const double StatorTempDerateC = 102.0;
     public const double StatorTempCriticalC = 105.0;
     public const double ConverterTempWarningC = 78.0;
+    public const double ConverterTempDerateC = 88.0;
     public const double ConverterTempCriticalC = 95.0;
     public const double ConverterTempTripC = 96.0;
+    public const double DefaultAmbientDerateStartC = 30.0;
     public const double NacelleAmbientTempWarningC = 45.0;
     public const double NacelleAmbientTempCriticalC = 65.0;
     public const double NacelleHumidityWarnPct = 78.0;
@@ -598,6 +601,7 @@ public static class TurbineSensorDescriptors
             OemAlerts =
             [
                 new("THERM-201", AlarmSeverity.WARNING, "Stator Temp High", ">= 95.0 °C", "Generator stator winding temperature elevated"),
+                new("THERM-202", AlarmSeverity.WARNING, "Stator Thermal Derate", $">= {StatorTempDerateC:F1} °C", "Generator stator winding temperature exceeded thermal derate threshold. Protective output derate active."),
                 new("THERM-401", AlarmSeverity.CRITICAL, "Stator Temp Crit", ">= 112.0 °C", "Generator stator winding temperature critical limit exceeded")
             ]
         },
@@ -696,6 +700,7 @@ public static class TurbineSensorDescriptors
             OemAlerts =
             [
                 new("CONV-201", AlarmSeverity.WARNING, "IGBT Temp High", ">= 82.0 °C", "Converter IGBT junction temperature elevated"),
+                new("CONV-203", AlarmSeverity.WARNING, "IGBT Thermal Derate", $">= {ConverterTempDerateC:F1} °C", "Converter IGBT junction temperature exceeded thermal derate threshold. Protective output derate active."),
                 new("CONV-401", AlarmSeverity.CRITICAL, "IGBT Temp Crit", $">= {ConverterTempTripC:F1} °C", "Converter IGBT junction temperature critical limit exceeded")
             ]
         },
@@ -814,7 +819,8 @@ public static class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleAmbientTempC,
             OemAlerts =
             [
-                new("YAW-201", AlarmSeverity.WARNING, "Nacelle Temp High", $">= {NacelleAmbientTempWarningC:F1} °C", "Elevated nacelle ambient thermal load & yaw-bay heat rise")
+                new("YAW-201", AlarmSeverity.WARNING, "Nacelle Temp High", $">= {NacelleAmbientTempWarningC:F1} °C", "Elevated nacelle ambient thermal load & yaw-bay heat rise"),
+                new("THERM-203", AlarmSeverity.WARNING, "Ambient Thermal Derate", $"> {DefaultAmbientDerateStartC:F1} °C (OEM default)", "Ambient temperature exceeded OEM thermal derate threshold. Protective output derate active.")
             ]
         },
 

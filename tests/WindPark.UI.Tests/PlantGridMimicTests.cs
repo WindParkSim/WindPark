@@ -878,6 +878,64 @@ public sealed class PlantGridMimicTests
         Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, hwSlot.VisualState);
         Assert.True(hwSlot.RotorSpeedMultiplier > 0.25);
         Assert.Equal(0.0, hwSlot.ActivePowerMw);
+
+        // 6. Manual DERATED & grid CURTAILMENT (no thermal alert) stay NOMINAL (green/teal) with scaled spinning speed;
+        //    ThermalDerateActive escalates to DERATED_CURTAILED (amber).
+        var manualDerateSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.DERATED,
+                        DerateCapPct = 70.0,
+                        ThermalDerateActive = false,
+                        BreakerClosed = true,
+                        ParkedByOperator = false,
+                        ActivePowerMw = 2.8,
+                        RatedPowerMw = 4.0
+                    },
+                    u0 with
+                    {
+                        TurbineId = baseSnap.TurbineFleet.Turbines[1].TurbineId,
+                        OperationalState = TurbineOperationalState.CURTAILMENT,
+                        ThermalDerateActive = false,
+                        BreakerClosed = true,
+                        ParkedByOperator = false,
+                        ActivePowerMw = 2.0,
+                        RatedPowerMw = 4.0
+                    }
+                ]
+            }
+        };
+        var mdModel = PlantGridMimicModelBuilder.Build(manualDerateSnap);
+        Assert.Equal(MimicTurbineVisualState.NOMINAL, mdModel.VisibleFeeders[0].Slots[0].VisualState);
+        Assert.True(mdModel.VisibleFeeders[0].Slots[0].RotorSpeedMultiplier > 0.35);
+        Assert.Equal(MimicTurbineVisualState.NOMINAL, mdModel.VisibleFeeders[0].Slots[1].VisualState);
+
+        var thermalMimicSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.DERATED,
+                        ThermalDerateActive = true,
+                        BreakerClosed = true,
+                        ParkedByOperator = false,
+                        ActivePowerMw = 2.8,
+                        RatedPowerMw = 4.0
+                    },
+                    baseSnap.TurbineFleet.Turbines[1]
+                ]
+            }
+        };
+        var thermModel = PlantGridMimicModelBuilder.Build(thermalMimicSnap);
+        Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, thermModel.VisibleFeeders[0].Slots[0].VisualState);
     }
 
     [Fact]

@@ -9,6 +9,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Debug;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
@@ -455,18 +456,25 @@ internal sealed class SiteWakeMapRenderer
             {
                 Width = innerRadius * 2.0,
                 Height = innerRadius * 2.0,
-                Fill = isCommsLoss ? pal.BladeIdleBrush : ScadaMainViewModel.GetStateBrush(t.OperationalState),
+                Fill = isCommsLoss ? pal.BladeIdleBrush : ScadaMainViewModel.GetUnitStateBrush(t),
                 Stroke = isLoto ? pal.LotoStrokeBrush : (isCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.NodeBorderBrush),
                 StrokeThickness = isCommsLoss ? 1.8 : innerStroke,
                 StrokeDashArray = isCommsLoss ? new DoubleCollection([2.5, 2.0]) : null,
                 Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
             };
+            string tipState = isLoto
+                ? "LOTO LOCKED OUT"
+                : (TurbineStatusFormatter.IsThermalAlertDerate(t)
+                    ? "THERMAL ALERT"
+                    : (t.OperationalState == TurbineOperationalState.DERATED
+                        ? $"DERATED {t.DerateCapPct:F0}%"
+                        : (t.OperationalState == TurbineOperationalState.CURTAILMENT ? "CURTAILED" : t.OperationalState.ToString())));
             DebugTag.ApplyDynamicTooltip(
                 node,
                 $"WP-MAP-NODE-{t.TurbineId}",
                 isCommsLoss
                     ? $"Turbine {t.TurbineId} (COMMS LOSS): --- | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}"
-                    : $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}",
+                    : $"Turbine {t.TurbineId} ({tipState}): {t.ActivePowerMw:F2} MW | Rotor {rotorDiamM:F0} m | Feeder: {t.FeederId}",
                 showPlayerTipWhenNormal: true);
             if (onTurbineClick is not null)
             {
