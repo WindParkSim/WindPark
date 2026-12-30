@@ -156,6 +156,21 @@
                                Margin="0,3,0,0"
                                TextTrimming="CharacterEllipsis"
                                debug:DebugTag.Info="[WP-CREWDET-SUBTITLE] Default Designation, Station, Live ETA &amp; Wind Limit" />
+                    <StackPanel x:Name="WP_CREWDET_TIER_META"
+                                Orientation="Horizontal"
+                                Visibility="{Binding TierMetaVisibility}"
+                                Margin="0,5,0,0"
+                                debug:DebugTag.Info="[WP-CREWDET-TIER-META] Job Title, Hourly Payroll &amp; Qualitative Readiness">
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2" Margin="0,0,6,0">
+                            <TextBlock Text="{Binding JobTitleDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
+                        </Border>
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2" Margin="0,0,6,0">
+                            <TextBlock Text="{Binding ReadinessDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                        </Border>
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2">
+                            <TextBlock Text="{Binding HourlyPayrollDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" />
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Right Status & Resource Type Badges -->

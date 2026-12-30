@@ -1058,11 +1058,22 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
         foreach (var c in roster
             .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
-            .OrderBy(static c => c.DisplayName, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase))
         {
+            string shortTitle = CrewExperiencePolicy.GetShortTitle(c.ExperienceTier);
             AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
                 CrewId: c.CrewId,
-                DisplayLabel: $"{c.DisplayName} ({c.Status} • {c.FatiguePct:F0}%)",
+                DisplayLabel: $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} [{shortTitle}] ({c.Status}, {c.FatiguePct:F0}%)",
+                IsAutoAssigned: false));
+        }
+
+        // BL-110: Global EXT-04 Wind Technician Contractor (Tier III, 2.25x, $1,250 min) selectable on field pw-* jobs.
+        var ext04 = roster.FirstOrDefault(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
+        if (ext04 is not null)
+        {
+            AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
+                CrewId: ext04.CrewId,
+                DisplayLabel: $"{ext04.EffectiveUnitCode} - Wind Technician Contractor [Tier III, 2.25x] ({ext04.Status}, {ext04.FatiguePct:F0}%)",
                 IsAutoAssigned: false));
         }
 

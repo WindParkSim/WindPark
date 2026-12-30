@@ -451,6 +451,16 @@ public static class ActionButtonCatalog
                 ActionButtonKind.ONE_SHOT,
                 "PLANT:CREW_HIRE"),
 
+            CommandType.POST_OPEN_POSITION => new(
+                "ACTION_BTN:CREW:POST_POSITION",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:CREW_POST_POSITION"),
+
+            CommandType.CANCEL_OPEN_POSITION => new(
+                "ACTION_BTN:CREW:CANCEL_POSTING",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:CREW_CANCEL_POSTING"),
+
             CommandType.DISMISS_PLANT_CREW => new(
                 "ACTION_BTN:CREW:DISMISS",
                 ActionButtonKind.ONE_SHOT,

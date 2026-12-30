@@ -1,0 +1,236 @@
+<Window x:Class="WindPark.UI.PostOpenPositionDialog"
+        x:Name="WP_POST_POS_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - Post Open Position"
+        Width="760"
+        MinWidth="680"
+        SizeToContent="Height"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-POST-POS-WINDOW] Unified 4-Tier Plant Crew Recruitment Dialog (BL-110)">
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ROW 0: HEADER CARD -->
+        <Border x:Name="WP_POST_POS_HEADER"
+                Grid.Row="0"
+                Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                Margin="0,0,0,10"
+                debug:DebugTag.Info="[WP-POST-POS-HEADER] Workforce Slot Summary, Cash &amp; Training Bay Status">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="POST OPEN POSITION (PLANT WORKFORCE)"
+                               Style="{StaticResource ScadaWindowTitleTextStyle}" />
+                    <TextBlock Text="Select a technician tier to recruit. 100% of onboarding funds are deducted into escrow on submit. Cancelling before arrival refunds 80%."
+                               FontSize="11"
+                               Foreground="{DynamicResource ScadaMutedBrush}"
+                               Margin="0,3,0,0"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="WP_POST_POS_TRAINING_NOTE"
+                               Text="{Binding TrainingBaySummary}"
+                               Visibility="{Binding TrainingBayVisibility}"
+                               FontFamily="Consolas"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource ScadaNominalBrush}"
+                               Margin="0,4,0,0"
+                               debug:DebugTag.Info="[WP-POST-POS-TRAINING-NOTE] Active Training Bay Lead-Time Modifier" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="WORKFORCE SLOTS"
+                               Style="{StaticResource ScadaFieldLabelTextStyle}"
+                               HorizontalAlignment="Right" />
+                    <TextBlock x:Name="WP_POST_POS_SLOTS"
+                               Text="{Binding SlotsDisplay}"
+                               FontFamily="Consolas"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource ScadaTextBrush}"
+                               Typography.NumeralAlignment="Tabular"
+                               HorizontalAlignment="Right"
+                               Margin="0,2,0,6" />
+                    <TextBlock Text="AVAILABLE CASH"
+                               Style="{StaticResource ScadaFieldLabelTextStyle}"
+                               HorizontalAlignment="Right" />
+                    <TextBlock x:Name="WP_POST_POS_CASH"
+                               Text="{Binding AvailableCashDisplay}"
+                               FontFamily="Consolas"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource ScadaTextBrush}"
+                               Typography.NumeralAlignment="Tabular"
+                               HorizontalAlignment="Right"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ROW 1: 4 SELECTABLE TIER CARDS + FACTUAL INLINE NOTICE -->
+        <StackPanel Grid.Row="1">
+            <ItemsControl x:Name="WP_POST_POS_TIER_LIST"
+                          ItemsSource="{Binding TierOptions}"
+                          debug:DebugTag.Info="[WP-POST-POS-TIER-LIST] Four Technician Tier Recruitment Options">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,0,7"
+                                Background="{Binding CardBgBrush}"
+                                BorderBrush="{Binding CardBorderBrush}"
+                                BorderThickness="{Binding CardBorderThickness}"
+                                CornerRadius="0"
+                                Padding="12,9"
+                                Cursor="Hand"
+                                MouseLeftButtonDown="TierCard_MouseLeftButtonDown"
+                                Tag="{Binding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="118" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="92" />
+                                </Grid.ColumnDefinitions>
+
+                                <RadioButton Grid.Column="0"
+                                             IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                             GroupName="RecruitTier"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,10,0"
+                                             Click="TierRadio_Click"
+                                             Tag="{Binding}" />
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayTitle}"
+                                               FontSize="12.5"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource ScadaTextBrush}" />
+                                    <TextBlock Text="{Binding CapabilitySummary}"
+                                               FontFamily="Consolas"
+                                               FontSize="10.5"
+                                               Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                               Margin="0,2,0,0"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                    <TextBlock Text="LEAD TIME"
+                                               Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                                    <TextBlock Text="{Binding LeadTimeDisplay}"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ScadaTextBrush}"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="5" VerticalAlignment="Center">
+                                    <TextBlock Text="ESCROW (100%)"
+                                               Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                                    <TextBlock Text="{Binding EscrowDisplay}"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               FontWeight="Bold"
+                                               Foreground="{Binding AffordabilityBrush}"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="7" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <TextBlock Text="PAYROLL"
+                                               Style="{StaticResource ScadaFieldLabelTextStyle}"
+                                               HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding PayrollDisplay}"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ScadaTextBrush}"
+                                               Typography.NumeralAlignment="Tabular"
+                                               HorizontalAlignment="Right"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border x:Name="WP_POST_POS_NOTICE"
+                    Background="{DynamicResource ScadaWellBrush}"
+                    BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
+                    BorderThickness="1"
+                    CornerRadius="0"
+                    Padding="10,7"
+                    Margin="0,2,0,10"
+                    debug:DebugTag.Info="[WP-POST-POS-NOTICE] Escrow Terms &amp; Eligibility Status">
+                <TextBlock Text="{Binding NoticeText}"
+                           FontFamily="Consolas"
+                           FontSize="10.5"
+                           Foreground="{Binding NoticeBrush}"
+                           TextWrapping="Wrap"
+                           Typography.NumeralAlignment="Tabular" />
+            </Border>
+        </StackPanel>
+
+        <!-- ROW 2: PINNED FOOTER -->
+        <Border Grid.Row="2"
+                BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="{Binding FooterHint}"
+                           FontSize="10.5"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,0,12,0" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="WP_POST_POS_CANCEL_BTN"
+                            Content="CANCEL"
+                            IsCancel="True"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            Width="96"
+                            Height="28"
+                            Margin="0,0,8,0"
+                            Click="CancelButton_Click"
+                            debug:DebugTag.Info="[WP-POST-POS-CANCEL-BTN] Cancel Open Position Dialog" />
+                    <Button x:Name="WP_POST_POS_PROCEED_BTN"
+                            Content="PROCEED"
+                            IsEnabled="{Binding CanProceed}"
+                            Style="{StaticResource ScadaProceedButtonStyle}"
+                            Width="108"
+                            Height="28"
+                            Click="ProceedButton_Click"
+                            debug:DebugTag.Info="[WP-POST-POS-PROCEED-BTN] Submit Open Position Posting With 100% Escrow" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+    </DockPanel>
+</Window>

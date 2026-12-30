@@ -105,6 +105,10 @@ public sealed class CrewDetailViewModel : ObservableBase
     private string _historyShowingDisplay = "Showing 0 / 0";
     private Visibility _historyEmptyVisibility = Visibility.Visible;
     private string _footerStatusMessage = string.Empty;
+    private string _jobTitleDisplay = string.Empty;
+    private string _hourlyPayrollDisplay = string.Empty;
+    private string _readinessDisplay = string.Empty;
+    private Visibility _tierMetaVisibility = Visibility.Collapsed;
 
     public CrewDetailViewModel(ISimulationSessionHost session, string crewId)
     {
@@ -208,6 +212,10 @@ public sealed class CrewDetailViewModel : ObservableBase
     public string HistoryShowingDisplay { get => _historyShowingDisplay; private set => SetProperty(ref _historyShowingDisplay, value); }
     public Visibility HistoryEmptyVisibility { get => _historyEmptyVisibility; private set => SetProperty(ref _historyEmptyVisibility, value); }
     public string FooterStatusMessage { get => _footerStatusMessage; set => SetProperty(ref _footerStatusMessage, value); }
+    public string JobTitleDisplay { get => _jobTitleDisplay; private set => SetProperty(ref _jobTitleDisplay, value); }
+    public string HourlyPayrollDisplay { get => _hourlyPayrollDisplay; private set => SetProperty(ref _hourlyPayrollDisplay, value); }
+    public string ReadinessDisplay { get => _readinessDisplay; private set => SetProperty(ref _readinessDisplay, value); }
+    public Visibility TierMetaVisibility { get => _tierMetaVisibility; private set => SetProperty(ref _tierMetaVisibility, value); }
 
     public void BeginRename()
     {
@@ -312,6 +320,32 @@ public sealed class CrewDetailViewModel : ObservableBase
                 ? crew.BaseEtaMin
                 : Math.Max(5, (int)Math.Round(crew.BaseEtaMin * Math.Max(1.0, roadMult))));
 
+        bool isContractWindTech = CrewExperiencePolicy.IsContractWindTech(crew.CrewId);
+        if (isPlant)
+        {
+            double rate = crew.HourlyPayrollUsd > 0.0
+                ? crew.HourlyPayrollUsd
+                : CrewExperiencePolicy.GetBaseHourlyPayrollUsd(crew.ExperienceTier);
+            JobTitleDisplay = CrewExperiencePolicy.GetDisplayTitle(crew.ExperienceTier);
+            HourlyPayrollDisplay = $"${rate:N0}/hr";
+            ReadinessDisplay = CrewExperiencePolicy.GetReadinessLabel(crew.ReadinessStage);
+            TierMetaVisibility = Visibility.Visible;
+        }
+        else if (isContractWindTech)
+        {
+            JobTitleDisplay = "Contract Wind Technician (Tier III)";
+            HourlyPayrollDisplay = "Per-Job Billing (2.25x, $1,250 min)";
+            ReadinessDisplay = "Fixed Specialist";
+            TierMetaVisibility = Visibility.Visible;
+        }
+        else
+        {
+            JobTitleDisplay = string.Empty;
+            HourlyPayrollDisplay = string.Empty;
+            ReadinessDisplay = string.Empty;
+            TierMetaVisibility = Visibility.Collapsed;
+        }
+
         string defaultPrefix = isPlant && !string.IsNullOrWhiteSpace(effectiveCustomName)
             ? $"Default: {crew.DisplayName}  •  "
             : string.Empty;
@@ -415,8 +449,10 @@ public sealed class CrewDetailViewModel : ObservableBase
                 ? GreyBrush
                 : (stam < 20.0 ? EmergencyBrush : (stam < 50.0 ? WarningBrush : NominalBrush));
             StaminaRuleDisplay = isPlant
-                ? "Auto 24h Rest < 10%  •  Standby Recovery: +50% / 5 days  •  Mandatory 24h Rest: 5x (+50% / 24h)"
-                : "Auto 12h Rest <= 10%  •  Standby Recovery: +50% / 2 days (2.5x)  •  Contractor Auto Rest: 10x (+50% / 12h)";
+                ? (crew.ExperienceTier == CrewExperienceTier.WIND_TECH_4
+                    ? "Sr. Wind Technician low-stamina zone: <= 10%  •  Auto 24h Rest < 10%  •  Standby: +50% / 5 days  •  Rest: 5x"
+                    : "Low-stamina zone: <= 20%  •  Auto 24h Rest < 10%  •  Standby: +50% / 5 days  •  Rest: 5x")
+                : "Low-stamina zone: <= 20%  •  Auto 12h Rest <= 10%  •  Standby: +50% / 2 days (2.5x)  •  Contractor Rest: 10x";
         }
 
         // Performance summary, 7-day bars, financial spend, and 50-job history
@@ -459,16 +495,14 @@ public sealed class CrewDetailViewModel : ObservableBase
         SpendCardBorderBrush = NeutralBorder;
         if (isPlant)
         {
-            bool isStarter = string.Equals(crew.CrewId, "plant-crew-alpha", StringComparison.OrdinalIgnoreCase);
+            double hourlyRate = crew.HourlyPayrollUsd > 0.0
+                ? crew.HourlyPayrollUsd
+                : CrewExperiencePolicy.GetBaseHourlyPayrollUsd(crew.ExperienceTier);
             SpendCardLabel = "CUMULATIVE CREW FINANCIAL SPEND (CAREER)";
             SpendTotalDisplay = $"${sp.TotalSpendUsd:N0}";
             SpendTotalBrush = PrimaryTextBrush;
-            SpendSubDisplay = isStarter
-                ? "Base crew payroll included in Plant O&M"
-                : "Onboarding + $145/hr shift payroll + work orders";
-            SpendBreakdownDisplay = isStarter
-                ? $"Shift Payroll: Included in Base Plant O&M  •  Work Order Dispatches: ${sp.WorkOrderSpendUsd:N0} ({perf.CompletedJobsCount} completed)"
-                : $"Onboarding: ${sp.OnboardingUsd:N0}  •  Shift Payroll ($145/hr): ${sp.ShiftPayrollUsd:N0}  •  Work Orders: ${sp.WorkOrderSpendUsd:N0}";
+            SpendSubDisplay = $"Onboarding + ${hourlyRate:N0}/hr shift payroll + work orders";
+            SpendBreakdownDisplay = $"Onboarding: ${sp.OnboardingUsd:N0}  •  Shift Payroll (${hourlyRate:N0}/hr): ${sp.ShiftPayrollUsd:N0}  •  Work Orders: ${sp.WorkOrderSpendUsd:N0}";
         }
         else if (isContractor)
         {

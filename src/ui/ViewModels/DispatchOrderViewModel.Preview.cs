@@ -109,8 +109,31 @@ public sealed partial class DispatchOrderViewModel
             : new List<string>();
         int multiplier = expandsPlantWideChildren ? Math.Max(1, plantChildTargets.Count) : 1;
 
-        // Cost computation
-        double perUnitCost = ComputeTemplateCostUsd(SelectedTemplate, SelectedLocation, snap, SelectedPriority, ScheduledLeadDays);
+        // Cost computation (BL-110: honor EXT-04 Wind Technician Contractor pricing on pw-* field jobs)
+        bool isExt04Selected = SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE
+            && SelectedCrewAssignee is { IsAutoAssigned: false } pinnedForCost
+            && CrewExperiencePolicy.IsContractWindTech(pinnedForCost.CrewId)
+            && !string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(SelectedTemplate.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+            && SelectedTemplate.MappedWorkType != WorkOrderType.EMERGENCY_SAFETY_INSPECTION;
+
+        double perUnitCost;
+        if (isExt04Selected)
+        {
+            double contractorMult = ResolveContractorDispatchMultiplier(_session.MapId);
+            double contractBase = CrewExperiencePolicy.ComputeContractWindTechJobCostUsd(SelectedTemplate.BaseCostUsd, contractorMult);
+            double priMult = SelectedPriority switch
+            {
+                DispatchPriority.SCHEDULE => DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(ScheduledLeadDays)),
+                DispatchPriority.EMERGENCY => DispatchPricingPolicy.EmergencyCostMultiplier,
+                _ => DispatchPricingPolicy.NormalCostMultiplier
+            };
+            perUnitCost = Math.Round(contractBase * priMult, 2);
+        }
+        else
+        {
+            perUnitCost = ComputeTemplateCostUsd(SelectedTemplate, SelectedLocation, snap, SelectedPriority, ScheduledLeadDays);
+        }
         double estCost = perUnitCost * multiplier;
         string scaleSuffix = expandsPlantWideChildren ? $" ({multiplier} child tickets)" : string.Empty;
         if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
@@ -216,7 +239,9 @@ public sealed partial class DispatchOrderViewModel
         }
         else
         {
-            var underlyingPool = SelectedTemplate.ResourceType;
+            var underlyingPool = isExt04Selected
+                ? DispatchResourceType.EXTERNAL_CONTRACTOR
+                : SelectedTemplate.ResourceType;
             bool isDeskCall = string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase);
             bool keepFixedDur = SelectedTemplate.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
                 || string.Equals(SelectedTemplate.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
@@ -491,6 +516,21 @@ public sealed partial class DispatchOrderViewModel
         OnPropertyChanged(nameof(PriorityReadOnlyBadge));
         OnPropertyChanged(nameof(PriorityReadOnlyBrush));
         OnPropertyChanged(nameof(PriorityReadOnlyBg));
+    }
+
+    private static double ResolveContractorDispatchMultiplier(string? mapId)
+    {
+        if (string.IsNullOrWhiteSpace(mapId)) return 1.0;
+        try
+        {
+            return WindPark.Core.Presets.MapPresetLoader
+                .LoadMap(WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory(), mapId)
+                .Map.EconomyProfile.ContractorDispatchMultiplier;
+        }
+        catch
+        {
+            return 1.0;
+        }
     }
 
     private double ResolveRefStamina(

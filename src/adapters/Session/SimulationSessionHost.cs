@@ -2191,7 +2191,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 $"Sent remote SCADA reboot command to sensor {(cmd.Payload.TryGetValue("sensorId", out var rsid) ? rsid : target)}."),
             CommandType.HIRE_PLANT_CREW => (
                 OperationalLogCategory.WORK_ORDER,
-                "Ordered hiring of an additional on-site Plant Field Crew ($35,000 onboarding, +$145/hr payroll)."),
+                "Ordered hiring of an additional on-site Plant Field Crew."),
+            CommandType.POST_OPEN_POSITION => (
+                OperationalLogCategory.WORK_ORDER,
+                $"Posted open position for {(cmd.Payload.TryGetValue("targetTier", out var pt) && CrewExperiencePolicy.TryParseTier(pt, out var parsedTier) ? CrewExperiencePolicy.GetDisplayTitle(parsedTier) : "Plant Field Crew")} (100% onboarding escrow)."),
+            CommandType.CANCEL_OPEN_POSITION => (
+                OperationalLogCategory.WORK_ORDER,
+                $"Cancelled open position posting {(cmd.Payload.TryGetValue("postingId", out var pid) ? pid : target)} (80% escrow refund)."),
             CommandType.DISMISS_PLANT_CREW => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Ordered dismissal of idle on-site Plant Field Crew ({target})."),
@@ -2249,6 +2255,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "CREW_FATIGUED_LOCKOUT" or
         "CREW_COOLDOWN_COMPLETE" or
         "PLANT_CREW_HIRED" or
+        "CREW_POSITION_POSTED" or
+        "CREW_POSITION_CANCELLED" or
+        "CREW_PROMOTED" or
         "PLANT_CREW_DISMISSED" or
         "PLANT_CREW_RENAMED" or
         "AUTHORITY_FALSE_DISPATCH_WARNING" or
