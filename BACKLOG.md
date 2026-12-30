@@ -20,9 +20,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (1)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-176`](docs/backlog/BL-176.md) | 🟠 High | High | **Four-Wave C# / .NET Code-Smell Remediation, Concurrency/Lifecycle Bug Fixes, Performance Hardening & Guardrails** | — |
 
 ---
 
