@@ -310,6 +310,8 @@ else {
 New-Item -ItemType Directory -Force -Path $ReportDir | Out-Null
 
 $launchedProc = $null
+$launchStopwatch = $null
+$effectiveWarmup = $WarmupSeconds
 $stressReportDir = Join-Path $ReportDir "stress-report"
 
 Write-Host ""
@@ -398,6 +400,7 @@ try {
 
         $joinedArgs = $launchArgParts -join " "
         Write-Host "==> Launching WindPark.exe $joinedArgs" -ForegroundColor Cyan
+        $launchStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
         if ([string]::IsNullOrWhiteSpace($joinedArgs)) {
             $launchedProc = Start-Process -FilePath $AppExe -PassThru
         }
@@ -429,6 +432,13 @@ try {
         Capture-GcDump -GcDumpTool $GcDumpTool -ProcessId $TargetPid `
             -DumpPath (Join-Path $ReportDir "mem-before.gcdump") `
             -TextPath (Join-Path $ReportDir "mem-before.gcdump.txt")
+    }
+
+    if (($Mode -eq "Stress") -and (-not $WaitForEnter) -and ($null -ne $launchStopwatch)) {
+        $remainingWarmupSec = $effectiveWarmup - $launchStopwatch.Elapsed.TotalSeconds
+        if ($remainingWarmupSec -gt 0.05) {
+            Start-Sleep -Milliseconds ([int][Math]::Ceiling($remainingWarmupSec * 1000))
+        }
     }
 
     $durationFormatted = Format-TraceDuration -Seconds $DurationSeconds
