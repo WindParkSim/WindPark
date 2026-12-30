@@ -538,7 +538,8 @@ public sealed class CrewDetailViewModel : ObservableBase
         _allHistoryRows.Clear();
         foreach (var h in perf.JobHistory)
         {
-            string timeText = $"Day {h.CompletedDay} {h.CompletedMinuteOfDay / 60:D2}:{h.CompletedMinuteOfDay % 60:D2}";
+            string dayLabel = h.CompletedDay <= 0 ? $"Day {h.CompletedDay - 1}" : $"Day {h.CompletedDay}";
+            string timeText = $"{dayLabel} {h.CompletedMinuteOfDay / 60:D2}:{h.CompletedMinuteOfDay % 60:D2}";
             var prioBrush = h.Priority switch
             {
                 DispatchPriority.EMERGENCY => EmergencyBrush,

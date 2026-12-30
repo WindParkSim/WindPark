@@ -30,9 +30,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
     public const double FatigueRecoveryTargetPct = 75.0;    // Legacy FATIGUED save fallback recovery target (>= 75%)
     public const int MandatoryCrewRestMinutes = 1440;       // 24 simulated hours mandatory plant crew rest
     public const int ContractorCrewRestMinutes = 720;       // 12 simulated hours automatic external contractor crew rest
-    public const double StandbyFatigueRecoveryPerMin = 50.0 / (5.0 * 1440.0);              // 1x: +50% over 5 days on standby (plant crews)
+    public const double StandbyFatigueRecoveryPerMin = CrewWorkloadModel.StandbyStaminaRecoveryPerMin;              // 1x: +50% over 5 days on standby (plant crews)
     public const double ContractorStandbyFatigueRecoveryPerMin = StandbyFatigueRecoveryPerMin * 2.5; // 2.5x: +50% over 2 days on standby (contractors)
-    public const double CrewRestFatigueRecoveryPerMin = StandbyFatigueRecoveryPerMin * 5.0;          // 5x: +50% over 24h mandatory plant rest
+    public const double CrewRestFatigueRecoveryPerMin = CrewWorkloadModel.CrewRestStaminaRecoveryPerMin;          // 5x: +50% over 24h mandatory plant rest
     public const double ContractorCrewRestFatigueRecoveryPerMin = StandbyFatigueRecoveryPerMin * 10.0; // 10x: +50% over 12h contractor rest
     public const int TwoHourHeadsUpTicks = 120;
     public const int FalseDispatchRollingWindowDays = 30;

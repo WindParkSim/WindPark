@@ -2,6 +2,8 @@ using System.Globalization;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Rng;
 
 namespace WindPark.Adapters.Session;
 
@@ -84,7 +86,7 @@ public sealed class CrewAnalyticsStore
                 {
                     var bucket = new MutableDayBucket
                     {
-                        DayNumber = Math.Max(1, rec.DayNumber),
+                        DayNumber = rec.DayNumber,
                         PlantActiveMinutes = Math.Max(0, rec.PlantActiveMinutes),
                         PlantCapacityMinutes = Math.Max(0, rec.PlantCapacityMinutes)
                     };
@@ -390,7 +392,7 @@ public sealed class CrewAnalyticsStore
         lock (_lock)
         {
             int anchorDay = Math.Max(1, currentDay);
-            int minDay = Math.Max(1, anchorDay - (RollingUtilizationDays - 1));
+            int minDay = anchorDay - (RollingUtilizationDays - 1);
             var active = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var tracked = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -416,6 +418,354 @@ public sealed class CrewAnalyticsStore
             }
             return result;
         }
+    }
+
+    /// <summary>
+    /// Deterministically synthesizes realistic pre-start career job history, payroll, work order spend,
+    /// and rolling 7-day utilization (Days -5..0 = D-6..D-1, plus Day 1 00:00..06:00) for preexisting
+    /// plant field crews on new games using the live CrewWorkloadModel and DispatchPricingPolicy equations.
+    /// </summary>
+    public void InitializePreexistingCrewHistory(SimulationWorldState world, ulong masterSeed)
+    {
+        var roster = world.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>();
+        var plantCrews = roster
+            .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
+            .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (plantCrews.Count == 0)
+        {
+            return;
+        }
+
+        var catalog = DispatchCatalog.LoadDefault();
+        bool isOffshore = world.WeatherSite.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        double roadMult = Math.Max(1.0, world.WeatherSite.RoadTransitMultiplier);
+        var (buildupScale, restRecoveryScale, isoScale) =
+            CrewWorkloadModel.ComputeWorkforceBurnoutUpgradeScales(world.PlantBessGrid.SafeInstalledPlantUpgrades);
+
+        var turbines = world.TurbineFleet.Turbines;
+        var allLocations = DispatchCatalog.BuildAllLocations(
+            turbines,
+            catalog,
+            world.WeatherSite.SiteAccessMode,
+            world.PlantBessGrid.SafeSubstationTelemetry.SafeRacks,
+            world.PlantBessGrid);
+
+        var eligibleTemplates = DispatchCatalog.GetTemplatesForSiteMode(world.WeatherSite.SiteAccessMode, catalog)
+            .Where(static t => t.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                && string.IsNullOrWhiteSpace(t.PlantWideChildTemplateId)
+                && !t.EffectiveAllowedTiers.All(static tier => tier == DispatchTargetTier.PLANT_WIDE)
+                && t.MappedWorkType != WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+                && !string.Equals(t.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(t.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(t.TemplateId, "pw-plant-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(t.TemplateId, "pw-gearbox-bearing-overhaul", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(t.TemplateId, "pw-generator-bearing-swap", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (eligibleTemplates.Count == 0 || allLocations.Count == 0)
+        {
+            return;
+        }
+
+        var validPairsByComplexity = new Dictionary<TaskComplexityTier, List<(DispatchOrderTemplate Template, SiteLocationDefinition Location)>>
+        {
+            [TaskComplexityTier.ROUTINE] = new(),
+            [TaskComplexityTier.INTERMEDIATE] = new(),
+            [TaskComplexityTier.COMPLEX] = new()
+        };
+        foreach (var tpl in eligibleTemplates)
+        {
+            foreach (var loc in allLocations)
+            {
+                if (!tpl.AllowedLocationCategories.Contains(loc.Category)) continue;
+                if (!tpl.MatchesLocationId(loc.LocationId)) continue;
+                if (tpl.MappedSubsystem == WorkOrderSubsystem.DRIVETRAIN_GEARBOX)
+                {
+                    var turb = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, loc.LocationId, StringComparison.OrdinalIgnoreCase));
+                    if (turb is { Archetype: DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS }) continue;
+                }
+                validPairsByComplexity[tpl.TaskComplexityTier].Add((tpl, loc));
+            }
+        }
+
+        var allValidPairs = validPairsByComplexity.Values.SelectMany(static l => l).ToList();
+        if (allValidPairs.Count == 0)
+        {
+            return;
+        }
+
+        string mapScope = string.IsNullOrWhiteSpace(world.WeatherSite.MapId) ? "default" : world.WeatherSite.MapId;
+        var baseRng = new DeterministicRng(masterSeed, $"prestart-crew-history/{mapScope}", 0);
+
+        lock (_lock)
+        {
+            for (int day = -5; day <= 1; day++)
+            {
+                GetOrCreateDayBucketLocked(day);
+            }
+
+            foreach (var crew in plantCrews)
+            {
+                double targetStamina = Math.Clamp(crew.FatiguePct, 0.0, 100.0);
+                double targetBurnout = Math.Clamp(world.SafeDomainInternal.SafeWorkEmergency.GetCrewBurnout(crew.CrewId).BurnoutPct, 0.0, 100.0);
+                if (crew.ExperienceTier < CrewExperienceTier.WIND_TECH_2 && targetStamina >= 99.5 && targetBurnout <= 0.5)
+                {
+                    continue;
+                }
+
+                var rng = baseRng.DeriveSubstream(crew.CrewId);
+                double hourlyPayroll = crew.HourlyPayrollUsd > 0.0
+                    ? crew.HourlyPayrollUsd
+                    : CrewExperiencePolicy.GetBaseHourlyPayrollUsd(crew.ExperienceTier);
+
+                var entries = new List<CrewJobHistoryEntry>();
+                int seq = 1;
+                double totalWoSpendUsd = 0.0;
+
+                // Phase 1: Prior career progression jobs (Day -35 .. Day -6) using real XP thresholds.
+                var careerSpanDays = crew.ExperienceTier switch
+                {
+                    CrewExperienceTier.WIND_TECH_4 => 28,
+                    CrewExperienceTier.WIND_TECH_3 => 22,
+                    _ => 14
+                };
+                var simTier = CrewExperienceTier.WIND_TECH_1;
+                double simXp = 0.0;
+                int priorDay = -34;
+                int phase1Count = 0;
+                int maxPhase1Jobs = crew.ExperienceTier switch
+                {
+                    CrewExperienceTier.WIND_TECH_4 => 34,
+                    CrewExperienceTier.WIND_TECH_3 => 24,
+                    _ => 10
+                };
+                while ((simTier < crew.ExperienceTier || phase1Count < (crew.ExperienceTier >= CrewExperienceTier.WIND_TECH_4 ? 30 : 8))
+                       && phase1Count < maxPhase1Jobs)
+                {
+                    var complexity = PickCareerComplexity(simTier, rng);
+                    var (tpl, loc) = PickJobPair(validPairsByComplexity, allValidPairs, complexity, rng);
+                    var pri = PickPriorityForCareer(simTier, targetBurnout, isPreDawn: false, rng);
+                    bool keepFixed = tpl.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+                        || string.Equals(tpl.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+                    int workMin = CrewWorkloadModel.ComputeEffectiveWorkDurationMinutes(tpl.WorkDurationTicks, pri, simTier, keepFixed);
+                    double cost = DispatchPricingPolicy.ComputeEstimatedCostUsd(tpl, pri, scheduledLeadDays: 3);
+                    int compDay = Math.Min(-6, priorDay + (int)Math.Floor((phase1Count / (double)Math.Max(1, maxPhase1Jobs)) * 28.0));
+                    int compMin = (int)Math.Clamp(rng.NextRange(450, 1180), 360, 1380);
+                    string woId = $"{tpl.EffectiveWorkOrderTypeCode}-{tpl.EffectiveWorkOrderRoleCode}-{loc.LocationId}-H{seq++:D2}";
+
+                    entries.Add(new CrewJobHistoryEntry(
+                        WorkOrderId: woId,
+                        CrewId: crew.CrewId,
+                        TargetEntityId: loc.LocationId,
+                        Description: tpl.DisplayName,
+                        Priority: pri,
+                        CompletedDay: compDay,
+                        CompletedMinuteOfDay: compMin,
+                        DurationMinutes: workMin,
+                        BilledCostUsd: Math.Round(cost, 2),
+                        Outcome: CrewJobOutcome.COMPLETED,
+                        IsEmergency: pri == DispatchPriority.EMERGENCY));
+                    totalWoSpendUsd += cost;
+                    phase1Count++;
+
+                    double xpGain = CrewExperiencePolicy.GetBaseXpForComplexity(tpl.TaskComplexityTier)
+                        * CrewExperiencePolicy.ComputeOverqualifiedXpMultiplier(simTier, tpl.TaskComplexityTier);
+                    simXp += xpGain;
+                    while (simTier < crew.ExperienceTier)
+                    {
+                        double threshold = CrewExperiencePolicy.GetPromotionXpThreshold(simTier);
+                        if (threshold <= 0.0 || simXp < threshold) break;
+                        simXp -= threshold;
+                        simTier = (CrewExperienceTier)((int)simTier + 1);
+                    }
+                }
+
+                // Accrue realistic prior-career payroll (capped span before the 7-day window).
+                AddSpendLocked(crew.CrewId, shiftPayrollUsd: Math.Round(careerSpanDays * 24.0 * hourlyPayroll, 2));
+
+                // Phase 2: Formula-coupled 7-day pre-handover simulation (Day -5..0 = D-6..D-1, plus Day 1 00:00..06:00).
+                bool isHeavyWorkload = targetBurnout >= 60.0 || targetStamina <= 50.0;
+                bool isModerateWorkload = !isHeavyWorkload && (targetBurnout >= 20.0 || targetStamina <= 85.0);
+                double simStamina = isHeavyWorkload
+                    ? Math.Min(85.0, targetStamina + 28.0)
+                    : (isModerateWorkload ? Math.Min(94.0, targetStamina + 13.0) : Math.Min(100.0, targetStamina + 4.0));
+                double simBurnout = isHeavyWorkload
+                    ? Math.Max(18.0, targetBurnout - 32.0)
+                    : (isModerateWorkload ? Math.Max(6.0, targetBurnout - 17.0) : 3.0);
+
+                for (int d = -5; d <= 0; d++)
+                {
+                    var bucket = GetOrCreateDayBucketLocked(d);
+                    int targetJobsToday = isHeavyWorkload
+                        ? 2 + (int)(rng.NextUnitDouble() * 3.0) // 2..4 jobs/day
+                        : (isModerateWorkload
+                            ? 1 + (int)(rng.NextUnitDouble() * 3.0) // 1..3 jobs/day
+                            : (d == 0 ? (rng.NextUnitDouble() < 0.35 ? 1 : 0) : (rng.NextUnitDouble() < 0.7 ? 1 : 0)));
+
+                    int dayActiveMin = 0;
+                    int nextSlotMin = (int)rng.NextRange(375, 480);
+                    for (int ji = 0; ji < targetJobsToday; ji++)
+                    {
+                        var complexity = PickCareerComplexity(crew.ExperienceTier, rng);
+                        var (tpl, loc) = PickJobPair(validPairsByComplexity, allValidPairs, complexity, rng);
+                        var pri = PickPriorityForCareer(crew.ExperienceTier, targetBurnout, isPreDawn: false, rng);
+                        if (isHeavyWorkload && d >= -2 && ji == 0 && entries.Count(e => e.IsEmergency) < 4)
+                        {
+                            pri = DispatchPriority.EMERGENCY;
+                        }
+
+                        bool keepFixed = tpl.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+                            || string.Equals(tpl.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+                        int workMin = CrewWorkloadModel.ComputeEffectiveWorkDurationMinutes(tpl.WorkDurationTicks, pri, crew.ExperienceTier, keepFixed);
+                        int activeMin = CrewWorkloadModel.ComputeJobActiveMinutes(tpl, pri, crew.ExperienceTier, simStamina, roadMult);
+                        if (dayActiveMin + activeMin > 1260)
+                        {
+                            break;
+                        }
+
+                        double bDelta = CrewWorkloadModel.ComputeWorkBurnoutDelta(activeMin, simStamina, pri, isOffshore, buildupScale, isoScale);
+                        double sDrain = CrewWorkloadModel.ComputeCompletedJobStaminaDrain(pri, tpl.TemplateId);
+                        if (simStamina - sDrain < Math.Max(12.0, targetStamina - 22.0) && !isHeavyWorkload)
+                        {
+                            break;
+                        }
+
+                        simBurnout = Math.Clamp(simBurnout + bDelta, 0.0, 100.0);
+                        simStamina = Math.Clamp(simStamina - sDrain, 10.0, 100.0);
+                        dayActiveMin += activeMin;
+
+                        int compMin = Math.Clamp(nextSlotMin + activeMin, 420, 1410);
+                        nextSlotMin = Math.Min(1350, compMin + (int)rng.NextRange(35, 110));
+                        double cost = DispatchPricingPolicy.ComputeEstimatedCostUsd(tpl, pri, scheduledLeadDays: 3);
+                        string woId = $"{tpl.EffectiveWorkOrderTypeCode}-{tpl.EffectiveWorkOrderRoleCode}-{loc.LocationId}-H{seq++:D2}";
+
+                        entries.Add(new CrewJobHistoryEntry(
+                            WorkOrderId: woId,
+                            CrewId: crew.CrewId,
+                            TargetEntityId: loc.LocationId,
+                            Description: tpl.DisplayName,
+                            Priority: pri,
+                            CompletedDay: d,
+                            CompletedMinuteOfDay: compMin,
+                            DurationMinutes: workMin,
+                            BilledCostUsd: Math.Round(cost, 2),
+                            Outcome: CrewJobOutcome.COMPLETED,
+                            IsEmergency: pri == DispatchPriority.EMERGENCY));
+                        totalWoSpendUsd += cost;
+                    }
+
+                    int standbyMin = Math.Max(0, 1440 - dayActiveMin);
+                    simStamina = Math.Clamp(simStamina + (CrewWorkloadModel.StandbyStaminaRecoveryPerMin * standbyMin), 0.0, 100.0);
+                    simBurnout = Math.Clamp(simBurnout + CrewWorkloadModel.ComputeStandbyBurnoutDelta(standbyMin, isOffshore, restRecoveryScale, isoScale), 0.0, 100.0);
+
+                    bucket.ActiveMinutesByCrewId[crew.CrewId] = bucket.ActiveMinutesByCrewId.GetValueOrDefault(crew.CrewId) + dayActiveMin;
+                    bucket.TrackedMinutesByCrewId[crew.CrewId] = bucket.TrackedMinutesByCrewId.GetValueOrDefault(crew.CrewId) + 1440;
+                    bucket.PlantActiveMinutes += dayActiveMin;
+                    bucket.PlantCapacityMinutes += 1440;
+                    AddSpendLocked(crew.CrewId, shiftPayrollUsd: Math.Round(24.0 * hourlyPayroll, 2));
+                }
+
+                // Day 1 pre-handover window (00:00..06:00 = 360 min).
+                var day1Bucket = GetOrCreateDayBucketLocked(1);
+                int preDawnActiveMin = 0;
+                if (targetStamina < 65.0)
+                {
+                    int preDawnJobs = targetStamina < 48.0 ? 2 : 1;
+                    int slotStart = 45;
+                    for (int pi = 0; pi < preDawnJobs; pi++)
+                    {
+                        var complexity = pi == 0 ? TaskComplexityTier.COMPLEX : TaskComplexityTier.INTERMEDIATE;
+                        var (tpl, loc) = PickJobPair(validPairsByComplexity, allValidPairs, complexity, rng);
+                        var pri = pi == 0 ? DispatchPriority.EMERGENCY : DispatchPriority.NORMAL;
+                        bool keepFixed = tpl.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+                            || string.Equals(tpl.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+                        int workMin = CrewWorkloadModel.ComputeEffectiveWorkDurationMinutes(tpl.WorkDurationTicks, pri, crew.ExperienceTier, keepFixed);
+                        int activeMin = Math.Min(150, CrewWorkloadModel.ComputeJobActiveMinutes(tpl, pri, crew.ExperienceTier, simStamina, roadMult));
+                        if (preDawnActiveMin + activeMin > 315) break;
+
+                        simBurnout = Math.Clamp(simBurnout + CrewWorkloadModel.ComputeWorkBurnoutDelta(activeMin, simStamina, pri, isOffshore, buildupScale, isoScale), 0.0, 100.0);
+                        simStamina = Math.Clamp(simStamina - CrewWorkloadModel.ComputeCompletedJobStaminaDrain(pri, tpl.TemplateId), 10.0, 100.0);
+                        preDawnActiveMin += activeMin;
+
+                        int compMin = Math.Clamp(slotStart + activeMin, 60, 340);
+                        slotStart = compMin + 25;
+                        double cost = DispatchPricingPolicy.ComputeEstimatedCostUsd(tpl, pri, scheduledLeadDays: 2);
+                        string woId = $"{tpl.EffectiveWorkOrderTypeCode}-{tpl.EffectiveWorkOrderRoleCode}-{loc.LocationId}-H{seq++:D2}";
+
+                        entries.Add(new CrewJobHistoryEntry(
+                            WorkOrderId: woId,
+                            CrewId: crew.CrewId,
+                            TargetEntityId: loc.LocationId,
+                            Description: tpl.DisplayName,
+                            Priority: pri,
+                            CompletedDay: 1,
+                            CompletedMinuteOfDay: compMin,
+                            DurationMinutes: workMin,
+                            BilledCostUsd: Math.Round(cost, 2),
+                            Outcome: CrewJobOutcome.COMPLETED,
+                            IsEmergency: pri == DispatchPriority.EMERGENCY));
+                        totalWoSpendUsd += cost;
+                    }
+                }
+
+                day1Bucket.ActiveMinutesByCrewId[crew.CrewId] = day1Bucket.ActiveMinutesByCrewId.GetValueOrDefault(crew.CrewId) + preDawnActiveMin;
+                day1Bucket.TrackedMinutesByCrewId[crew.CrewId] = day1Bucket.TrackedMinutesByCrewId.GetValueOrDefault(crew.CrewId) + 360;
+                day1Bucket.PlantActiveMinutes += preDawnActiveMin;
+                day1Bucket.PlantCapacityMinutes += 360;
+                AddSpendLocked(crew.CrewId, shiftPayrollUsd: Math.Round(6.0 * hourlyPayroll, 2), workOrderSpendUsd: Math.Round(totalWoSpendUsd, 2));
+
+                var ordered = entries
+                    .OrderByDescending(static e => e.CompletedDay)
+                    .ThenByDescending(static e => e.CompletedMinuteOfDay)
+                    .Take(MaxJobHistoryPerCrew)
+                    .ToList();
+
+                _jobHistoryByCrewId[crew.CrewId] = ordered;
+                foreach (var entry in ordered)
+                {
+                    _recordedTerminalOrders.Add($"{entry.CrewId}::{entry.WorkOrderId}");
+                }
+            }
+        }
+    }
+
+    private static TaskComplexityTier PickCareerComplexity(CrewExperienceTier tier, ISeededRng rng)
+    {
+        double r = rng.NextUnitDouble();
+        return tier switch
+        {
+            CrewExperienceTier.WIND_TECH_1 => r < 0.70 ? TaskComplexityTier.ROUTINE : TaskComplexityTier.INTERMEDIATE,
+            CrewExperienceTier.WIND_TECH_2 => r < 0.35 ? TaskComplexityTier.ROUTINE : (r < 0.85 ? TaskComplexityTier.INTERMEDIATE : TaskComplexityTier.COMPLEX),
+            CrewExperienceTier.WIND_TECH_3 => r < 0.20 ? TaskComplexityTier.ROUTINE : (r < 0.55 ? TaskComplexityTier.INTERMEDIATE : TaskComplexityTier.COMPLEX),
+            _ => r < 0.10 ? TaskComplexityTier.ROUTINE : (r < 0.40 ? TaskComplexityTier.INTERMEDIATE : TaskComplexityTier.COMPLEX)
+        };
+    }
+
+    private static DispatchPriority PickPriorityForCareer(CrewExperienceTier tier, double targetBurnout, bool isPreDawn, ISeededRng rng)
+    {
+        double r = rng.NextUnitDouble();
+        if (isPreDawn)
+        {
+            return r < 0.55 ? DispatchPriority.EMERGENCY : DispatchPriority.NORMAL;
+        }
+        double emgChance = tier >= CrewExperienceTier.WIND_TECH_4 ? (targetBurnout >= 60.0 ? 0.28 : 0.18)
+            : (tier >= CrewExperienceTier.WIND_TECH_3 ? 0.15 : 0.08);
+        double normChance = targetBurnout >= 60.0 ? 0.52 : (targetBurnout >= 20.0 ? 0.40 : 0.25);
+        if (r < emgChance) return DispatchPriority.EMERGENCY;
+        if (r < emgChance + normChance) return DispatchPriority.NORMAL;
+        return DispatchPriority.SCHEDULE;
+    }
+
+    private static (DispatchOrderTemplate Template, SiteLocationDefinition Location) PickJobPair(
+        IReadOnlyDictionary<TaskComplexityTier, List<(DispatchOrderTemplate Template, SiteLocationDefinition Location)>> byComplexity,
+        IReadOnlyList<(DispatchOrderTemplate Template, SiteLocationDefinition Location)> fallback,
+        TaskComplexityTier preferred,
+        ISeededRng rng)
+    {
+        var list = byComplexity.TryGetValue(preferred, out var matched) && matched.Count > 0 ? matched : fallback;
+        int idx = Math.Min(list.Count - 1, (int)(rng.NextUnitDouble() * list.Count));
+        return list[idx];
     }
 
     public (
@@ -458,11 +808,6 @@ public sealed class CrewAnalyticsStore
         {
             int targetDay = anchorDay - offset;
             labels.Add(offset == 0 ? "NOW" : $"D-{offset}");
-            if (targetDay < 1)
-            {
-                pcts.Add(0.0);
-                continue;
-            }
 
             var bucket = _dailyBuckets.FirstOrDefault(b => b.DayNumber == targetDay);
             if (bucket is null)

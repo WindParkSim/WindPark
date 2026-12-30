@@ -327,6 +327,68 @@ public sealed class CrewExperienceAndRecruitmentTests
     }
 
     [Fact]
+    public async Task PreexistingCrewHistory_UsesRealWorkloadModel_MatchesRoleAnd7DayLoad_AndRoundTripsSaveLoad()
+    {
+        // 1. California: PLT-01 (Sr. Tech, 40% stamina, 78% burnout) vs PLT-02 (Tech II, 75% stamina, 35% burnout).
+        var (caOrch1, caBundle) = CreateOrchestrator("california-coastal-basin", seed: 110777UL);
+        await using var caSession1 = new SimulationSessionHost(caBundle.Map.DisplayName, caOrch1, mapId: caBundle.Map.MapId);
+        var plt1 = caSession1.GetCrewPerformanceSummary("plant-crew-alpha");
+        var plt2 = caSession1.GetCrewPerformanceSummary("plant-crew-2");
+
+        Assert.True(plt1.CompletedJobsCount >= 20, $"Expected Sr. Tech >= 20 completed jobs, got {plt1.CompletedJobsCount}.");
+        Assert.True(plt1.EmergencyResponseCount >= 3, $"Expected Sr. Tech >= 3 emergency responses, got {plt1.EmergencyResponseCount}.");
+        Assert.True(plt1.TotalFieldMinutes >= 2400, $"Expected Sr. Tech >= 40 field hours, got {plt1.TotalFieldMinutes / 60.0:F1}h.");
+        Assert.True(plt1.Rolling7DayLoadPct >= 45.0, $"Expected Sr. Tech 7-day load >= 45%, got {plt1.Rolling7DayLoadPct:F1}%.");
+        Assert.Contains(plt1.Daily7DayLoadPct.Take(6), static p => p > 0.0);
+        Assert.Equal(plt1.JobHistory.Count(static h => h.Outcome == CrewJobOutcome.COMPLETED), plt1.CompletedJobsCount);
+        Assert.Equal(plt1.JobHistory.Sum(static h => h.DurationMinutes), plt1.TotalFieldMinutes);
+        Assert.True(plt1.Spend.ShiftPayrollUsd > 0.0);
+        Assert.True(plt1.Spend.WorkOrderSpendUsd > 0.0);
+
+        Assert.True(plt2.CompletedJobsCount >= 8, $"Expected Tech II PLT-02 >= 8 completed jobs, got {plt2.CompletedJobsCount}.");
+        Assert.True(plt2.Rolling7DayLoadPct > 10.0 && plt2.Rolling7DayLoadPct < plt1.Rolling7DayLoadPct,
+            $"Expected PLT-02 load between 10% and PLT-01 ({plt1.Rolling7DayLoadPct:F1}%), got {plt2.Rolling7DayLoadPct:F1}%.");
+        Assert.True(plt1.CompletedJobsCount > plt2.CompletedJobsCount);
+        Assert.True(plt1.TotalFieldMinutes > plt2.TotalFieldMinutes);
+
+        // 2. Determinism check: identical seed produces identical history & 7-day load bars.
+        var (caOrch2, _) = CreateOrchestrator("california-coastal-basin", seed: 110777UL);
+        await using var caSession2 = new SimulationSessionHost(caBundle.Map.DisplayName, caOrch2, mapId: caBundle.Map.MapId);
+        var plt1Copy = caSession2.GetCrewPerformanceSummary("plant-crew-alpha");
+        Assert.Equal(plt1.Daily7DayLoadPct, plt1Copy.Daily7DayLoadPct);
+        Assert.Equal(plt1.JobHistory.Select(static h => h.WorkOrderId), plt1Copy.JobHistory.Select(static h => h.WorkOrderId));
+        Assert.Equal(plt1.Spend.WorkOrderSpendUsd, plt1Copy.Spend.WorkOrderSpendUsd);
+
+        // 3. Save/load round-trip preserves pre-start DayNumber <= 0 utilization buckets & JobHistory.
+        var saveDoc = caSession1.BuildSaveDocument("slot-prestart");
+        Assert.NotNull(saveDoc.SessionBuffers?.CrewDailyUtilization);
+        Assert.Contains(saveDoc.SessionBuffers!.CrewDailyUtilization!, static d => d.DayNumber <= 0);
+
+        var (caOrchRestored, _) = CreateOrchestrator("california-coastal-basin", seed: 110777UL);
+        await using var caRestored = new SimulationSessionHost(
+            caBundle.Map.DisplayName,
+            caOrchRestored,
+            mapId: caBundle.Map.MapId,
+            restoredBuffers: saveDoc.SessionBuffers);
+        var restoredPlt1 = caRestored.GetCrewPerformanceSummary("plant-crew-alpha");
+        Assert.Equal(plt1.Rolling7DayLoadPct, restoredPlt1.Rolling7DayLoadPct);
+        Assert.Equal(plt1.Daily7DayLoadPct, restoredPlt1.Daily7DayLoadPct);
+        Assert.Equal(plt1.CompletedJobsCount, restoredPlt1.CompletedJobsCount);
+
+        // 4. Texas (Tech II, 100% stamina, 0% burnout): modest career and light 7-day load.
+        var (txOrch, txBundle) = CreateOrchestrator("texas-high-plains", seed: 110778UL);
+        await using var txSession = new SimulationSessionHost(txBundle.Map.DisplayName, txOrch, mapId: txBundle.Map.MapId);
+        var txPlt1 = txSession.GetCrewPerformanceSummary("plant-crew-alpha");
+        Assert.True(txPlt1.CompletedJobsCount >= 6);
+        Assert.True(txPlt1.Rolling7DayLoadPct < 45.0, $"Expected rested Texas PLT-01 load < 45%, got {txPlt1.Rolling7DayLoadPct:F1}%.");
+
+        // 5. Nevada (0 plant crews): 0% load and empty history.
+        var (nvOrch, nvBundle) = CreateOrchestrator("nevada-mojave-desert", seed: 110779UL);
+        await using var nvSession = new SimulationSessionHost(nvBundle.Map.DisplayName, nvOrch, mapId: nvBundle.Map.MapId);
+        Assert.Equal(0.0, nvSession.GetPlantCrewLoadSummary().Rolling7DayLoadPct);
+    }
+
+    [Fact]
     public void UnifiedWorkQualityRisk_ModulatesByGradeXpStaminaBurnoutUrgencyAndUpgrades()
     {
         var weather = new WeatherSiteState("0.1.0", 0, 8.0, 10.0, 225.0, 1.225, 20.0, 0.0, true, 1.0, new Dictionary<string, TurbineWindSample>());

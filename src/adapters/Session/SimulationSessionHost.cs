@@ -209,6 +209,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 TargetEntityId: "PLANT-WIDE",
                 Summary: $"SCADA session initialized for map '{mapTitle}'."));
             _financialLedger.InitializeBaseline(orchestrator.CurrentState.PlantBessGrid);
+            if (orchestrator.CurrentState.Tick == 0)
+            {
+                _crewAnalytics.InitializePreexistingCrewHistory(orchestrator.CurrentState, orchestrator.MasterSeed);
+            }
         }
 
         if (_historian.Count == 0)

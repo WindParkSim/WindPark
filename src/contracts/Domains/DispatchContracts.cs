@@ -448,6 +448,202 @@ public static class CrewExperiencePolicy
         tier = CrewExperienceTier.WIND_TECH_2;
         return false;
     }
+
+    public static string? ResolveBestContractorCrewIdForTemplate(DispatchOrderTemplate? template)
+    {
+        if (template is null)
+        {
+            return null;
+        }
+
+        if (CanContractWindTechHandleTemplate(template))
+        {
+            return ContractWindTechCrewId;
+        }
+
+        if (template.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR)
+        {
+            return null;
+        }
+
+        return template.MappedSubsystem switch
+        {
+            WorkOrderSubsystem.MV_FEEDER_SUBSTATION
+                or WorkOrderSubsystem.BESS_PCS
+                or WorkOrderSubsystem.CONVERTER_ELECTRICAL => "contractor-hv-1",
+            WorkOrderSubsystem.CIVIL_ROAD_PAD => "contractor-civil-1",
+            _ => "contractor-crane-1"
+        };
+    }
+
+    public static string? MapToContractorCounterpartTemplateId(string? templateId)
+    {
+        if (string.IsNullOrWhiteSpace(templateId))
+        {
+            return null;
+        }
+
+        return templateId.Trim().ToLowerInvariant() switch
+        {
+            "pw-gearbox-bearing-overhaul" => "ec-gearbox-bearing-overhaul",
+            "pw-generator-bearing-swap" => "ec-generator-bearing-swap",
+            "pw-diesel-gen-service" => "ec-diesel-gen-service",
+            "pw-ups-battery-service" => "ec-ups-overhaul",
+            _ => templateId
+        };
+    }
+}
+
+/// <summary>
+/// Single-source-of-truth workload, stamina, burnout, and duration equations shared by
+/// WorkFleetEmergencyEngine (runtime ticks) and CrewAnalyticsStore (pre-start career history synthesis).
+/// </summary>
+public static class CrewWorkloadModel
+{
+    public const double StandbyStaminaRecoveryPerMin = 50.0 / (5.0 * 1440.0);
+    public const double CrewRestStaminaRecoveryPerMin = StandbyStaminaRecoveryPerMin * 5.0;
+    public const double BurnoutWorkRatePerMin = 0.012;
+    public const double BurnoutStandbyRecoveryPerMin = 0.0040;
+    public const double BurnoutCrewRestRecoveryPerMin = 0.025;
+    public const double OffshorePassiveIsolationDriftPerMin = 0.0045;
+
+    public static double ComputeCompletedJobStaminaDrain(DispatchPriority priority, string? templateId)
+    {
+        if (string.Equals(templateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase))
+        {
+            return 14.0;
+        }
+
+        return priority switch
+        {
+            DispatchPriority.EMERGENCY => 34.0,
+            DispatchPriority.NORMAL => 18.0,
+            _ => 10.0
+        };
+    }
+
+    public static int ComputeEffectiveWorkDurationMinutes(
+        int baseWorkTicks,
+        DispatchPriority priority,
+        CrewExperienceTier tier,
+        bool keepFixedDuration = false)
+    {
+        int scaledTicks = keepFixedDuration
+            ? Math.Max(1, baseWorkTicks)
+            : DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(baseWorkTicks, priority);
+        double speedMult = CrewExperiencePolicy.GetWorkSpeedMultiplier(tier);
+        return Math.Max(1, (int)Math.Round(scaledTicks / Math.Max(0.5, speedMult)));
+    }
+
+    public static int ComputeJobActiveMinutes(
+        DispatchOrderTemplate template,
+        DispatchPriority priority,
+        CrewExperienceTier tier,
+        double staminaPct = 80.0,
+        double roadMultiplier = 1.0)
+    {
+        bool keepFixed = template.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+            || string.Equals(template.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        int workMin = ComputeEffectiveWorkDurationMinutes(template.WorkDurationTicks, priority, tier, keepFixed);
+        var mob = DispatchPricingPolicy.ComputeMobilizationBounds(
+            DispatchResourceType.PLANT_WORKFORCE,
+            priority,
+            staminaPct,
+            roadMultiplier,
+            isRapidSecurity: template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2,
+            stagingDelayMultiplier: template.EffectiveStagingDelayMultiplier);
+        int mobMid = (int)Math.Round((mob.MinStagingMin + mob.MaxStagingMin) * 0.5)
+            + (int)Math.Round((mob.MinTravelMin + mob.MaxTravelMin) * 0.5);
+        var demob = DispatchPricingPolicy.ComputeDemobAndReturnBounds(
+            DispatchResourceType.PLANT_WORKFORCE,
+            template.RequiresVehicleExit,
+            template.EffectiveStagingDelayMultiplier,
+            template.EffectiveDemobilizationBaseMinutes,
+            roadMultiplier,
+            skipReturnTransit: string.Equals(template.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase));
+        int demobMid = (int)Math.Round((demob.MinDemobMin + demob.MaxDemobMin) * 0.5)
+            + (int)Math.Round((demob.MinReturnMin + demob.MaxReturnMin) * 0.5);
+        return Math.Max(15, mobMid + workMin + demobMid);
+    }
+
+    public static double ComputeWorkBurnoutDelta(
+        int activeMinutes,
+        double staminaPct,
+        DispatchPriority priority,
+        bool isOffshore,
+        double burnoutBuildupScale = 1.0,
+        double offshoreIsolationScale = 1.0)
+    {
+        double lowStaminaMult = staminaPct < 20.0
+            ? 2.25
+            : (staminaPct < 40.0 ? 1.75 : 1.0);
+        double emergencyMult = priority == DispatchPriority.EMERGENCY ? 1.35 : 1.0;
+        double offshoreWorkMult = isOffshore
+            ? 1.0 + (0.25 * offshoreIsolationScale)
+            : 1.0;
+        return BurnoutWorkRatePerMin
+            * Math.Max(0, activeMinutes)
+            * burnoutBuildupScale
+            * lowStaminaMult
+            * emergencyMult
+            * offshoreWorkMult;
+    }
+
+    public static double ComputeStandbyBurnoutDelta(
+        int standbyMinutes,
+        bool isOffshore,
+        double burnoutRestRecoveryScale = 1.0,
+        double offshoreIsolationScale = 1.0)
+    {
+        double delta = -BurnoutStandbyRecoveryPerMin
+            * Math.Max(0, standbyMinutes)
+            * Math.Sqrt(Math.Max(0.1, burnoutRestRecoveryScale));
+        if (isOffshore)
+        {
+            delta += OffshorePassiveIsolationDriftPerMin * Math.Max(0, standbyMinutes) * offshoreIsolationScale;
+        }
+        return delta;
+    }
+
+    public static double ComputeCrewRestBurnoutDelta(
+        int restMinutes,
+        double burnoutRestRecoveryScale = 1.0) =>
+        -BurnoutCrewRestRecoveryPerMin * Math.Max(0, restMinutes) * burnoutRestRecoveryScale;
+
+    public static (double BurnoutBuildupScale, double BurnoutRestRecoveryScale, double OffshoreIsolationScale)
+        ComputeWorkforceBurnoutUpgradeScales(IReadOnlyList<string>? installedUpgrades)
+    {
+        double burnoutBuildup = 1.0;
+        double burnoutRestRecovery = 1.0;
+        double offshoreIsolation = 1.0;
+        if (installedUpgrades is null || installedUpgrades.Count == 0)
+        {
+            return (burnoutBuildup, burnoutRestRecovery, offshoreIsolation);
+        }
+
+        bool Has(string id) => installedUpgrades.Any(u => string.Equals(u, id, StringComparison.OrdinalIgnoreCase));
+        if (Has("CREW_UTV_FLEET")) burnoutBuildup *= 0.92;
+        if (Has("CREW_HYDRAULIC_TORQUE")) burnoutBuildup *= 0.90;
+        if (Has("CREW_PPE_REST_TRAILER"))
+        {
+            burnoutBuildup *= 0.88;
+            burnoutRestRecovery *= 1.20;
+        }
+        if (Has("BAY_BREAKROOM_BUNKS"))
+        {
+            burnoutBuildup *= 0.85;
+            burnoutRestRecovery *= 1.35;
+            offshoreIsolation *= 0.85;
+        }
+        if (Has("BAY_CREW_REC_WELLNESS"))
+        {
+            burnoutBuildup *= 0.72;
+            burnoutRestRecovery *= 1.60;
+            offshoreIsolation *= 0.35;
+        }
+
+        return (burnoutBuildup, burnoutRestRecovery, offshoreIsolation);
+    }
 }
 
 public sealed record DispatchOrderTemplate(

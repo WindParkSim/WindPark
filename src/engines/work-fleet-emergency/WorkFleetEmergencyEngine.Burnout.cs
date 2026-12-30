@@ -10,10 +10,10 @@ public sealed partial class WorkFleetEmergencyEngine
     public const double BurnoutAdvisoryThresholdPct = 75.0;
     public const double BurnoutAdvisoryHysteresisResetPct = 50.0;
     public const double BurnoutResignationThresholdPct = 35.0;
-    public const double BurnoutWorkRatePerMin = 0.012;
-    public const double BurnoutStandbyRecoveryPerMin = 0.0040;
-    public const double BurnoutCrewRestRecoveryPerMin = 0.025;
-    public const double OffshorePassiveIsolationDriftPerMin = 0.0045;
+    public const double BurnoutWorkRatePerMin = CrewWorkloadModel.BurnoutWorkRatePerMin;
+    public const double BurnoutStandbyRecoveryPerMin = CrewWorkloadModel.BurnoutStandbyRecoveryPerMin;
+    public const double BurnoutCrewRestRecoveryPerMin = CrewWorkloadModel.BurnoutCrewRestRecoveryPerMin;
+    public const double OffshorePassiveIsolationDriftPerMin = CrewWorkloadModel.OffshorePassiveIsolationDriftPerMin;
     public const double ExhaustionBurnoutSpikePct = 8.0;
     public const double EmergencyPreemptionBurnoutSpikePct = 10.0;
 
@@ -202,31 +202,29 @@ public sealed partial class WorkFleetEmergencyEngine
 
             if (crew.Status is CrewOperationalStatus.WORKING or CrewOperationalStatus.EMERGENCY)
             {
-                double lowStaminaMult = crew.FatiguePct < 20.0
-                    ? 2.25
-                    : (crew.FatiguePct < 40.0 ? 1.75 : 1.0);
-                double emergencyMult = crew.Status == CrewOperationalStatus.EMERGENCY ? 1.35 : 1.0;
-                double offshoreWorkMult = isOffshore
-                    ? 1.0 + (0.25 * upgradeMods.OffshoreIsolationScale)
-                    : 1.0;
-                burnoutPct += BurnoutWorkRatePerMin
-                    * stepMinutes
-                    * upgradeMods.BurnoutBuildupScale
-                    * lowStaminaMult
-                    * emergencyMult
-                    * offshoreWorkMult;
+                burnoutPct += CrewWorkloadModel.ComputeWorkBurnoutDelta(
+                    stepMinutes,
+                    crew.FatiguePct,
+                    crew.Status == CrewOperationalStatus.EMERGENCY ? DispatchPriority.EMERGENCY : DispatchPriority.NORMAL,
+                    isOffshore,
+                    upgradeMods.BurnoutBuildupScale,
+                    upgradeMods.OffshoreIsolationScale);
             }
             else if (crew.Status == CrewOperationalStatus.CREW_REST)
             {
-                burnoutPct -= BurnoutCrewRestRecoveryPerMin
-                    * stepMinutes
-                    * upgradeMods.BurnoutRestRecoveryScale;
+                burnoutPct += CrewWorkloadModel.ComputeCrewRestBurnoutDelta(stepMinutes, upgradeMods.BurnoutRestRecoveryScale);
+                if (isOffshore)
+                {
+                    // Match runtime rule: offshore passive drift is suppressed during CREW_REST.
+                }
             }
             else if (crew.Status == CrewOperationalStatus.NOMINAL)
             {
-                burnoutPct -= BurnoutStandbyRecoveryPerMin
-                    * stepMinutes
-                    * Math.Sqrt(Math.Max(0.1, upgradeMods.BurnoutRestRecoveryScale));
+                burnoutPct += CrewWorkloadModel.ComputeStandbyBurnoutDelta(
+                    stepMinutes,
+                    isOffshore: false,
+                    upgradeMods.BurnoutRestRecoveryScale,
+                    upgradeMods.OffshoreIsolationScale);
             }
 
             if (isOffshore && crew.Status != CrewOperationalStatus.CREW_REST)

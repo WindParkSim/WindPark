@@ -136,20 +136,31 @@ public sealed class CrewExperienceUiTests
         var vm = new DispatchOrderViewModel(session);
         vm.SelectedLocation = vm.AvailableLocations.Single(static l => l.LocationId == "TUR-001");
 
-        // 1. PLANT_WORKFORCE shows only PLT-XX crews and NEVER EXT-04.
+        // 1. PLANT_WORKFORCE defaults to Auto Assigned, shows only PLT-XX crews, and NEVER EXT-04.
         vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
+        Assert.NotNull(vm.SelectedCrewAssignee);
+        Assert.True(vm.SelectedCrewAssignee!.IsAutoAssigned);
         var plantLabels = vm.AvailableCrewAssignees.Select(static c => c.DisplayLabel).ToList();
         Assert.Contains(plantLabels, static l => l.Contains("PLT-01", StringComparison.Ordinal) && l.Contains("Sr. Tech", StringComparison.Ordinal));
         Assert.Contains(plantLabels, static l => l.Contains("PLT-02", StringComparison.Ordinal) && l.Contains("Tech II", StringComparison.Ordinal));
         Assert.DoesNotContain(vm.AvailableCrewAssignees, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
 
-        // 2. EXTERNAL_CONTRACTOR enables Assignee picker and exposes EXT-04 with job lockouts.
+        // 2. EXTERNAL_CONTRACTOR omits Auto Assigned and auto-selects the best-fit contractor role for the job.
+        vm.SelectedTemplate = vm.AvailableTemplates.First(static t => t.TemplateId == "pw-nacelle-inspection");
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
         Assert.Equal(Visibility.Visible, vm.AssigneePickerVisibility);
         Assert.Equal(Visibility.Collapsed, vm.AssigneeReadOnlyVisibility);
+        Assert.DoesNotContain(vm.AvailableCrewAssignees, static c => c.IsAutoAssigned);
         var ext04Choice = Assert.Single(vm.AvailableCrewAssignees, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
         Assert.Contains("EXT-04", ext04Choice.DisplayLabel);
+        Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, vm.SelectedCrewAssignee?.CrewId);
+        Assert.Equal("pw-nacelle-inspection", vm.SelectedTemplate?.TemplateId);
 
+        // Picking an ec-* crane job while in Contractor auto-switches Assignee to EXT-01.
+        vm.SelectedTemplate = vm.AvailableTemplates.First(static t => t.TemplateId == "ec-blade-drone-inspect");
+        Assert.Equal("contractor-crane-1", vm.SelectedCrewAssignee?.CrewId);
+
+        // Explicit contractor selection filters & locks out non-matching templates.
         vm.SelectedCrewAssignee = ext04Choice;
         Assert.Contains(vm.AvailableTemplates, static t => t.TemplateId == "pw-nacelle-inspection");
         Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "ec-major-drivetrain-overhaul");
@@ -181,13 +192,26 @@ public sealed class CrewExperienceUiTests
         Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "ec-hv-electrical-contractor");
         Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "ec-civil-culvert-earthworks");
 
-        // 4. SENSR scope enables Contractor with EXT-04 as the sole contractor choice.
+        // 4. SUB-001 with ec-hv-electrical-contractor auto-selects EXT-02.
+        vm.SelectedLocation = vm.AvailableLocations.Single(static l => l.LocationId == "SUB-001");
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        vm.SelectedTemplate = vm.AvailableTemplates.First(static t => t.TemplateId == "ec-hv-electrical-contractor");
+        Assert.Equal("contractor-hv-1", vm.SelectedCrewAssignee?.CrewId);
+
+        // 5. ROD-001 (LOC scope) with ec-civil-culvert-earthworks auto-selects EXT-03.
+        vm.SelectedProjectScope = vm.ProjectScopeChoices.Single(static c => c.ProjectKey == "LOC");
+        vm.SelectedLocation = vm.AvailableLocations.Single(static l => l.LocationId == "ROD-001");
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        vm.SelectedTemplate = vm.AvailableTemplates.First(static t => t.TemplateId == "ec-civil-culvert-earthworks");
+        Assert.Equal("contractor-civil-1", vm.SelectedCrewAssignee?.CrewId);
+
+        // 6. SENSR scope enables Contractor with EXT-04 as the sole contractor choice (auto-selected).
         vm.SelectedProjectScope = vm.ProjectScopeChoices.Single(static c => c.ProjectKey == "SENSR");
         Assert.True(vm.CanSelectContractor);
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
-        var sensrContractors = vm.AvailableCrewAssignees.Where(static c => !c.IsAutoAssigned).ToList();
-        var soleExt04 = Assert.Single(sensrContractors);
+        var soleExt04 = Assert.Single(vm.AvailableCrewAssignees);
         Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, soleExt04.CrewId);
+        Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, vm.SelectedCrewAssignee?.CrewId);
     }
 
     [Fact]
@@ -261,15 +285,19 @@ public sealed class CrewExperienceUiTests
                     statusEmergency.Close();
 
                     var detailWin = new CrewDetailWindow(caSession, "plant-crew-alpha");
-                    var detailRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(detailWin, captures.Out($"crew-detail-{suffix}.png"));
+                    var detailRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(detailWin, captures.Out($"crew-detail-plt01-{suffix}.png"));
                     if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(detailRtb, "CrewDetailWindow");
                     detailWin.Close();
 
+                    var detailWin2 = new CrewDetailWindow(caSession, "plant-crew-2");
+                    WpfVisualCaptureHelper.ShowAndCaptureWindow(detailWin2, captures.Out($"crew-detail-plt02-{suffix}.png"));
+                    detailWin2.Close();
+
                     var dispatchWin = new DispatchOrderWindow(caSession);
                     var dispVm = (DispatchOrderViewModel)dispatchWin.DataContext;
+                    dispVm.SelectedLocation = dispVm.AvailableLocations.Single(static l => l.LocationId == "TUR-001");
+                    dispVm.SelectedTemplate = dispVm.AvailableTemplates.First(static t => t.TemplateId == "pw-nacelle-inspection");
                     dispVm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
-                    var ext04Pick = dispVm.AvailableCrewAssignees.FirstOrDefault(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
-                    if (ext04Pick is not null) dispVm.SelectedCrewAssignee = ext04Pick;
                     var dispRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(dispatchWin, captures.Out($"dispatch-order-ext04-{suffix}.png"));
                     if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(dispRtb, "DispatchOrderWindow");
                     dispatchWin.Close();

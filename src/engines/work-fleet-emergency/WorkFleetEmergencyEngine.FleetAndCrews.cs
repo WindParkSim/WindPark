@@ -434,16 +434,9 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         bool isCompletedSentry = completedWork && string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
-        double staminaDrain = isCompletedSentry
-            ? 14.0
-            : (completedWork
-                ? wo.Priority switch
-                {
-                    DispatchPriority.EMERGENCY => 34.0,
-                    DispatchPriority.NORMAL => 18.0,
-                    _ => 10.0
-                }
-                : 6.0);
+        double staminaDrain = completedWork
+            ? CrewWorkloadModel.ComputeCompletedJobStaminaDrain(wo.Priority, wo.TemplateId)
+            : 6.0;
 
         double nextStamina = Math.Clamp(c.FatiguePct - staminaDrain, 0.0, 100.0);
         if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && nextStamina < AutoCrewRestThresholdPct)
