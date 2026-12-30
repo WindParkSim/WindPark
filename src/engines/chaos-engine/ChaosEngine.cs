@@ -304,6 +304,49 @@ public sealed class ChaosEngine : ISimulationEngine
                     }
                 }
             }
+            else if (ev.EventType == "INTERNAL_SKILL_LATENT_DEFECT" && ev.Tick == input.Tick && ev.Metadata is not null)
+            {
+                ev.Metadata.TryGetValue("targetSubsystem", out string? defSubsystem);
+                ev.Metadata.TryGetValue("defectType", out string? rawDefType);
+                string defectType = string.IsNullOrWhiteSpace(rawDefType) ? "IMPROPER_TORQUE_ALIGNMENT" : rawDefType.Trim().ToUpperInvariant();
+                string defectKey = $"latent-defect:{defectType}:{ev.TargetEntityId}";
+                if (!activeRecords.Any(r => string.Equals(r.InstanceId, defectKey, StringComparison.OrdinalIgnoreCase)))
+                {
+                    string ruleId = defectType switch
+                    {
+                        "INCOMPLETE_SEAL" => "incomplete-hatch-reseal",
+                        "UNCALIBRATED_SENSOR" => "uncalibrated-sensor-drift",
+                        _ => "botched-bolt-torque-fatigue"
+                    };
+                    string alarmCode = defectType switch
+                    {
+                        "INCOMPLETE_SEAL" => "ELEC-402",
+                        "UNCALIBRATED_SENSOR" => "SENS-202",
+                        _ => "VIB-302"
+                    };
+                    string alarmText = defectType switch
+                    {
+                        "INCOMPLETE_SEAL" => "Moisture ingress fault following incomplete hatch reseal",
+                        "UNCALIBRATED_SENSOR" => "Sensor calibration drift following improper bench setup",
+                        _ => "High-load coupling vibration and cyclic bolt-torque fatigue"
+                    };
+                    activeRecords.Add(new ActiveHiddenRootCause(
+                        InstanceId: defectKey,
+                        RuleId: ruleId,
+                        TargetEntityId: ev.TargetEntityId,
+                        RequiredWorkOrderSubsystem: defSubsystem ?? nameof(WorkOrderSubsystem.YAW_TOWER_NACELLE),
+                        SurfaceAlarmCode: alarmCode,
+                        SurfaceAlarmText: alarmText,
+                        ClearedByControllerReboot: false,
+                        IngressProgress: 0.0));
+                    activeIds.Add(defectKey);
+                    UpsertHiddenProperty(hiddenProps, new HiddenPropertyRecord(
+                        EntityId: ev.TargetEntityId,
+                        PropertyKey: $"latent_defect_{defectType.ToLowerInvariant()}",
+                        Kind: HiddenPropertyKind.BOOL_FLAG,
+                        BoolValue: true));
+                }
+            }
             else if (ev.EventType == "TURBINE_CONTROLLER_REBOOTED")
             {
                 ResetSeepageProgress(activeRecords, ev.TargetEntityId);

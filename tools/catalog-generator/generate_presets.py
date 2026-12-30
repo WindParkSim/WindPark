@@ -556,6 +556,18 @@ def generate_maps() -> int:
                 "latestHour": int(d1.get("latestHour", 14)),
                 "excludeCatastrophic": bool(d1.get("excludeCatastrophic", True)),
             }
+        if "startingPlantCrews" in fm and fm["startingPlantCrews"] is not None:
+            doc["startingPlantCrews"] = [
+                {
+                    "unitCode": str(entry["unitCode"]),
+                    "tier": str(entry["tier"]),
+                    "initialStaminaPct": float(entry.get("initialStaminaPct", 100.0)),
+                    "initialBurnoutPct": float(entry.get("initialBurnoutPct", 0.0)),
+                }
+                for entry in fm["startingPlantCrews"]
+            ]
+        if fm.get("startingInstalledUpgrades"):
+            doc["startingInstalledUpgrades"] = [str(u) for u in fm["startingInstalledUpgrades"]]
         (out_dir / f"{fm['mapId']}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
         count += 1
     return count

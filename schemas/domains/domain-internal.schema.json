@@ -328,6 +328,23 @@
         }
       }
     },
+    "CrewExperienceInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["experienceXp", "completedQualifiedJobs"],
+      "properties": {
+        "experienceXp": {
+          "type": "number",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY raw within-tier experience XP (BL-110). Never exposed in ScadaSnapshot."
+        },
+        "completedQualifiedJobs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY count of clean XP-eligible jobs completed by this crew."
+        }
+      }
+    },
     "WorkEmergencyInternalState": {
       "type": "object",
       "additionalProperties": false,
@@ -337,6 +354,11 @@
           "type": "object",
           "description": "INTERNAL_ONLY map of PLANT_WORKFORCE crewId -> hidden chronic-overwork burnout state (BL-112).",
           "additionalProperties": { "$ref": "#/$defs/CrewBurnoutInternalState" }
+        },
+        "crewExperience": {
+          "type": "object",
+          "description": "INTERNAL_ONLY map of PLANT_WORKFORCE crewId -> hidden within-tier XP state (BL-110).",
+          "additionalProperties": { "$ref": "#/$defs/CrewExperienceInternalState" }
         }
       }
     }

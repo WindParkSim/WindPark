@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
+  <!-- End Google Tag Manager -->
+  <title>Workforce Management &amp; Hiring | WindPark Guide</title>
+  <meta name="description" content="New-operator guide to technician grades, hourly payroll, escrow hiring, Grade Progress, burnout rest, 7-day load, and EXT-04 contractor staffing.">
+  <meta name="theme-color" content="#121519">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:url" content="https://windparksim.com/guide/workforce-hiring.html">
+  <meta property="og:title" content="Workforce Management &amp; Hiring | WindPark Guide">
+  <meta property="og:description" content="New-operator guide to technician grades, hourly payroll, escrow hiring, Grade Progress, burnout rest, 7-day load, and EXT-04 contractor staffing.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Workforce Management &amp; Hiring | WindPark Guide">
+  <meta name="twitter:description" content="New-operator guide to technician grades, hourly payroll, escrow hiring, Grade Progress, burnout rest, 7-day load, and EXT-04 contractor staffing.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/images/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/guide/workforce-hiring.html">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://windparksim.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "WindPark Guide",
+      "item": "https://windparksim.com/guide/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Workforce Management & Hiring",
+      "item": "https://windparksim.com/guide/workforce-hiring.html"
+    }
+  ]
+}
+  </script>
+</head>
+<body data-docs-book="guide" data-docs-slug="workforce-hiring" data-docs-root="../">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M2J8LC6R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../" aria-label="WindPark Home">
+        <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA SIM</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn" data-dropdown-toggle aria-expanded="false" aria-controls="explore-menu">
+            <span>Explore</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="explore-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="../systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
+            <a class="nav-drop-item" href="../operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
+            <a class="nav-drop-item" href="../troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
+            <a class="nav-drop-item" href="../more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="../changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../regions.html">Regions</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-drop-btn is-active" data-dropdown-toggle aria-expanded="false" aria-controls="learn-menu">
+            <span>Learn</span>
+            <span aria-hidden="true" style="font-size:0.72em;">&#9662;</span>
+          </button>
+          <div id="learn-menu" class="nav-drop-panel" hidden>
+            <a class="nav-drop-item" href="index.html" aria-current="page"><strong>WindPark Guide</strong><span>17-Chapter Technical SCADA &amp; Operations Handbook</span></a>
+            <a class="nav-drop-item" href="../learn.html"><strong>Wind Energy Core Concepts</strong><span>The Basics &amp; 13 Wind Plant &amp; Grid Primers</span></a>
+            <a class="nav-drop-item" href="../glossary.html"><strong>Glossary</strong><span>Searchable Utility, Grid, BESS &amp; SCADA Terms</span></a>
+            <a class="nav-drop-item" href="../faq.html"><strong>FAQ</strong><span>Common Questions on Play, Realism, Saves &amp; Setup</span></a>
+          </div>
+        </div>
+        <a class="nav-link" href="../features.html">All Features</a>
+        <a class="nav-link" href="../about.html">About</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
+        <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <div class="container">
+        <div class="mobile-drawer-links">
+          <div class="mobile-drawer-label">Explore WindPark</div>
+          <a href="../systems.html">Systems Detail</a>
+          <a href="../operations.html">Resource Management</a>
+          <a href="../troubleshooting.html">Troubleshooting &amp; Events</a>
+          <a href="../more.html">Control Room &amp; More</a>
+          <div class="mobile-drawer-label">Learn</div>
+          <a href="index.html" aria-current="page">WindPark Guide (17 Chapters)</a>
+          <a href="../learn.html">Wind Energy Core Concepts</a>
+          <a href="../glossary.html">Utility &amp; SCADA Glossary</a>
+          <a href="../faq.html">FAQ</a>
+          <div class="mobile-drawer-label">More</div>
+          <a href="../regions.html">8 US Operating Regions</a>
+          <a href="../features.html">All Features</a>
+          <a href="../about.html">About &amp; Security</a>
+          <a href="../download.html">Install &amp; Verification Guide</a>
+          <a href="../changelog.html">Changelog &amp; Release Notes</a>
+          <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        </div>
+        <div class="mobile-drawer-cta">
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="docs-band">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" data-docs-sidebar aria-label="WindPark Guide chapters">
+        <noscript><a href="index.html">Browse all 17 WindPark Guide chapters</a></noscript>
+      </aside>
+      <div class="docs-main">
+        <div class="docs-mobile-toc" data-docs-mobile-toc></div>
+        <header class="docs-header">
+          <nav class="docs-crumb" aria-label="Breadcrumb">
+            <a href="../">WindPark</a><span aria-hidden="true">/</span><a href="index.html">WindPark Guide</a><span aria-hidden="true">/</span><span>Workforce Management &amp; Hiring</span>
+          </nav>
+          <span class="docs-kicker">Part III: Core Plant Operations &bull; Chapter 10 of 17</span>
+          <h1>Workforce Management &amp; Hiring</h1>
+          <p class="docs-lead">A utility-scale wind power plant runs on skilled technicians as much as turbines and switchgear. This chapter explains how to hire across four technician grades, manage escrow recruitment lead times, protect crews from burnout, read 7-day workload history, and balance salaried staff against external contractors.</p>
+        </header>
+        <article class="guide-article">
+
+<h2 id="technician-grades">The Four Technician Grades &amp; Hourly Payroll</h2>
+<p>Every on-site plant crew (designated <code>PLT-01</code>, <code>PLT-02</code>, and so on) holds one of four real-world technician grades. Higher grades complete field tasks faster, handle demanding technical maintenance with lower rework risk, and carry higher recruiting costs, longer hiring lead times, and higher hourly shift payroll.</p>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Grade Title</th><th>Work Speed</th><th>Base Escrow</th><th>Base Payroll</th><th>Lead Time</th><th>Low-Stamina Zone</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Wind Technician I</strong></td><td class="mono-cell">0.85x</td><td class="mono-cell">$20,000</td><td class="mono-cell">$105/hr</td><td>3 to 5 days</td><td class="mono-cell">&le; 20%</td></tr>
+      <tr><td><strong>Wind Technician II</strong></td><td class="mono-cell">1.00x</td><td class="mono-cell">$35,000</td><td class="mono-cell">$145/hr</td><td>10 to 14 days</td><td class="mono-cell">&le; 20%</td></tr>
+      <tr><td><strong>Wind Technician III</strong></td><td class="mono-cell">1.15x</td><td class="mono-cell">$60,000</td><td class="mono-cell">$205/hr</td><td>18 to 22 days</td><td class="mono-cell">&le; 20%</td></tr>
+      <tr><td><strong>Sr. Wind Technician</strong></td><td class="mono-cell">1.30x</td><td class="mono-cell">$95,000</td><td class="mono-cell">$285/hr</td><td>25 to 30 days</td><td class="mono-cell">&le; 10%</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>There are no artificial headquarters gates or fleet-size caps blocking you from recruiting any tier. Once your substation reaches Tier 1, you can post an open position for any grade up to your substation's total crew slot limit. Every active plant crew bills its hourly shift payroll continuously from arrival onward, scaled by your operating region's local labor economy multiplier. Track live total payroll inside the top-right header of <code>Operations &rarr; Crew Status Report...</code> and in your <strong>Financial Ledger</strong> (accessible by clicking your cash balance).</p>
+
+<h2 id="posting-positions">Posting Open Positions, Escrow &amp; Cancellations</h2>
+<p>Experienced wind technicians do not appear at the gate instantly. Recruiting follows a realistic hiring pipeline with upfront onboarding escrow so you must plan staffing ahead of expansion or storm seasons.</p>
+<p><strong>How to Post an Open Position:</strong></p>
+<ol>
+  <li>Open <code>Operations &rarr; Crew Status Report...</code> and click <strong>Post Open Position...</strong> (you can also launch the same dialog from <code>Construction &rarr; Workforce &rarr; Hire Crew</code>).</li>
+  <li>Verify available workforce slots (active crews plus open postings cannot exceed your current substation tier limit) and available cash balance.</li>
+  <li>Select the technician grade you want to hire. Review the lead time, upfront onboarding escrow amount, and hourly payroll that will start on arrival.</li>
+  <li>Click <strong>PROCEED</strong>. One hundred percent of the onboarding escrow is deducted immediately, your target <code>PLT-XX</code> slot is reserved, and a <code>CREW-107</code> notification confirms the posting right away.</li>
+  <li>Monitor the live countdown in the <strong>Open Positions Recruiting</strong> strip inside the Crew Status Report. When the lead time completes, the new crew arrives automatically (<code>CREW-101</code>) with zero additional onboarding fee, and hourly shift payroll begins.</li>
+</ol>
+<p><strong>Cancelling Before Arrival:</strong> If your cash reserves tighten or plant priorities shift, click <strong>Cancel Posting</strong> in the Open Positions Recruiting strip before the crew arrives. Confirming cancellation refunds <strong>80%</strong> of the escrowed funds back to your plant balance, retains a <strong>20%</strong> non-refundable posting fee, frees the reserved <code>PLT-XX</code> slot immediately, and logs <code>CREW-108</code>.</p>
+
+<figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-post-open-position.webp" data-lightbox-title="Post Open Position Recruitment Dialog" data-lightbox-caption="Compare all four technician grades, work speed multipliers, recruitment lead times, 100% upfront onboarding escrow, and hourly payroll before posting." aria-label="Enlarge image: Post Open Position Recruitment Dialog"><img src="../assets/images/dialog-post-open-position.webp" alt="WindPark Post Open Position dialog displaying four technician grades, lead times, escrow costs, and hourly payroll rates." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Post Open Position:</strong> All four grades are available once Substation Tier 1 is commissioned. Check your cash buffer before committing 100% upfront escrow.</figcaption></figure>
+
+<h2 id="progression-training">On-the-Job Progression, Grade Progress &amp; Training</h2>
+<p>Plant crews develop through field work. Rather than showing game-like point bars, the Crew Status Report and Crew Detail views display each crew's qualitative <strong>Grade Progress</strong> stage:</p>
+<ul>
+  <li><strong>Early in Grade.</strong> Recently hired or promoted into this title and still building field familiarity.</li>
+  <li><strong>Experienced.</strong> Comfortable across routine plant maintenance and steadily advancing toward the next grade.</li>
+  <li><strong>Near Promotion.</strong> Closing in on the next technician grade with strong familiarity across daily field duties.</li>
+  <li><strong>Max Grade.</strong> Holds the top <strong>Sr. Wind Technician</strong> title, delivering <code>1.30x</code> work speed and a narrower <code>&le; 10%</code> low-stamina danger zone.</li>
+</ul>
+<p>When a crew completes enough qualifying work orders to advance, promotion happens immediately upon close-out. The console logs <code>CREW-106</code> and steps the crew's hourly payroll to the new grade's regional rate automatically. Safety inspections and control-room weather briefing calls do not advance grade progression, and sending a team on failed or aborted work produces no progress toward promotion.</p>
+<p><strong>Matching Seniority to Demanding Work:</strong> You are free to send any plant crew to any eligible task, but matching crew seniority to demanding technical repairs matters. Assigning a junior crew under heavy time pressure, low stamina, high cumulative workload, or harsh weather raises the risk of rework failures, visible equipment damage, or subtle hidden defects that surface later as faults. Hover over any crew's <strong>Grade Progress</strong> cell to read its current standing without leaving the report.</p>
+<p><strong>Wind Technician Training &amp; Certification Bay:</strong> Found under <code>Construction &rarr; Workforce</code> (<code>$48,000</code>, <code>1.5 Days</code>, Substation Tier 1), this optional upgrade delivers three permanent workforce benefits across your entire plant: <strong>faster on-the-job grade progression</strong>, <strong>15% shorter recruitment lead times</strong> on every new open position, and <strong>lower skill-mismatch rework risk</strong> on field tasks.</p>
+
+<h2 id="stamina-burnout-rest">Stamina, Chronic Burnout, 7-Day Load &amp; Retention</h2>
+<p>Every dispatch consumes crew stamina and contributes to cumulative fatigue. Open <code>Operations &rarr; Crew Status Report...</code> regularly to review the four-tile KPI strip (<code>Plant Readiness</code>, <code>7-Day Crew Load</code>, <code>Active Dispatches</code>, and <code>30-Day 911 &amp; OSHA</code>) and double-click any crew row to open <strong>Crew Detail</strong>.</p>
+<ul>
+  <li><strong>Reading 7-Day Load &amp; Job History.</strong> Both the fleet-level report and each individual Crew Detail view display a rolling 7-day utilization sparkline alongside up to 50 recent jobs, total field hours, emergency response count, and career financial spend. Preexisting teams on established plants begin with a realistic career log and prior 7-day shift load explaining their handover stamina and workload.</li>
+  <li><strong>Ordering Proactive 24-Hour Crew Rest.</strong> Click <strong>CREW REST</strong> on any idle plant crew row (or <strong>Order 24h Crew Rest</strong> inside Crew Detail) to place them off duty for 24 hours. Resting crews recover stamina at <code>5x</code> the standby rate and shed chronic stress quickly, but they cannot be dispatched even during emergencies. Any plant crew dropping below <code>10%</code> stamina enters mandatory 24-hour rest automatically after finishing its job.</li>
+  <li><strong>Watching for Time-Off Requests (<code>CREW-208</code>).</strong> Sustained heavy workload paired with low stamina triggers a <code>CREW-208</code> time-off advisory. Treat that alert seriously. Ignoring prolonged overwork and fatigue raises the daily risk that a frustrated crew resigns permanently (<code>CREW-209</code>), unpinning active jobs and forcing you to hire and wait through a full recruitment lead time for a replacement.</li>
+  <li><strong>Investing in Crew Rest &amp; Wellness Bays.</strong> Installing workforce facility upgrades such as <strong>Breakroom Bunks</strong> or <strong>Crew Rec &amp; Wellness</strong> slows burnout buildup during busy shifts and accelerates recovery during rest periods. On offshore sites, habitat lounge upgrades also reduce passive isolation strain.</li>
+</ul>
+
+<div class="guide-figure-grid">
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-status.webp" data-lightbox-title="Crew & Emergency Resource Status Report" data-lightbox-caption="Monitor Plant Field Crews, External Contractors (EXT-01 to EXT-04), and 911/USCG responders with Job Titles, Grade Progress, hourly payroll, Open Positions, and 7-day load sparklines." aria-label="Enlarge image: Crew & Emergency Resource Status Report"><img src="../assets/images/dialog-crew-status.webp" alt="WindPark Crew Resource Status Report displaying plant crew job titles, Grade Progress, hourly payroll, stamina bars, and 7-day load sparklines." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Crew Status Report:</strong> Compare technician grades, Grade Progress, payroll, 7-day load, and active Open Positions in one view.</figcaption></figure>
+  <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/dialog-crew-detail.webp" data-lightbox-title="Crew Detail & 50-Job History" data-lightbox-caption="Inspect individual crew Grade Progress, hourly payroll, stamina rules, 7-day individual load sparkline, career spend, and 50-job completed history." aria-label="Enlarge image: Crew Detail & 50-Job History"><img src="../assets/images/dialog-crew-detail.webp" alt="WindPark Crew Detail dialog showing Grade Progress, career spend breakdown, 7-day load sparkline, and completed job history table." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Crew Detail:</strong> Verify field hours, emergency response count, cumulative payroll, and recent shift history before assigning demanding jobs.</figcaption></figure>
+</div>
+
+<h2 id="plant-vs-contractors">Plant Crews vs. External Contractors (<code>EXT-01</code> to <code>EXT-04</code>)</h2>
+<p>In the CMMS Dispatch Console (<code>Ctrl+D</code>), the <strong>Team</strong> toggle separates salaried on-site staff from bill-per-job external specialists:</p>
+<ul>
+  <li><strong>Plant Crew (<code>Auto Assigned</code> Default).</strong> Always defaults to <code>Auto Assigned</code>, selecting the highest-stamina available <code>PLT-XX</code> crew automatically. It never silently selects an external contractor, so you will not incur unexpected vendor invoices by mistake. You can also pin a specific <code>PLT-XX</code> crew whenever you want a particular grade on a job.</li>
+  <li><strong>Contractor (Best-Fit Role Auto-Selection).</strong> Switching Team to <strong>Contractor</strong> automatically selects the best-fit specialist role for the active job template and locks out incompatible templates when you filter by a specific vendor:
+    <ul>
+      <li><code>EXT-01</code> Heavy Crane &amp; Drivetrain Contractor (major gearbox, blade, generator, and crane overhauls).</li>
+      <li><code>EXT-02</code> HV Substation &amp; BESS Specialist Crew (high-voltage switchgear, collector feeders, converters, and battery racks).</li>
+      <li><code>EXT-03</code> Civil Earthworks &amp; Road Contractor (haul roads, culverts, and pad reconstruction).</li>
+      <li><strong><code>EXT-04</code> Wind Technician Contractor (Tier III).</strong> Available across every operating region for standard plant field inspections, sensor work, and turbine servicing at <code>2.25x</code> base cost (<code>$1,250</code> minimum callout, scaled by region) and <code>1.15x</code> work speed. <code>EXT-04</code> carries zero skill-mismatch risk and is ideal for peak surges, crew rest windows, or greenfield sites with zero salaried staff. Security patrols, NWS desk calls, post-incident safety inspections, and dedicated OEM heavy-crane overhauls remain locked out of <code>EXT-04</code>.</li>
+    </ul>
+  </li>
+</ul>
+<p><strong>Dismissing Idle Staff:</strong> If you over-hire and need to trim recurring hourly payroll, click <strong>Dismiss Idle Crew</strong> in the Crew Status Report header to release one idle plant crew (minimum one active crew applies once staffed).</p>
+
+<h2 id="regional-rosters">Regional Starting Rosters &amp; Staffing Strategy</h2>
+<p>Every operating region opens with a starting workforce matched to its site challenge:</p>
+<div class="table-wrap">
+  <table class="spec-table">
+    <thead><tr><th>Operating Profile</th><th>Starting Plant Crews</th><th>Early Staffing Reality</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Nevada Mojave (From Scratch)</strong></td><td class="mono-cell">0 crews</td><td>No payroll burn before buildout. Build Substation Tier 1 before posting open positions; <code>EXT-04</code> covers early field work.</td></tr>
+      <tr><td><strong>California Coastal Basin (Legacy)</strong></td><td class="mono-cell">2 crews</td><td>Starts with an overworked <strong>Sr. Wind Technician</strong> (<code>PLT-01</code>, low stamina, time-off risk) and a <strong>Wind Technician II</strong> (<code>PLT-02</code>), with Breakroom Bunks pre-installed. Rotate <code>PLT-01</code> into rest promptly and recruit backup.</td></tr>
+      <tr><td><strong>All Other 6 Regions</strong></td><td class="mono-cell">1 crew</td><td>Balanced start with one rested <strong>Wind Technician II</strong> (<code>PLT-01</code>). Post additional positions before fleet expansions drive 7-day load above 70%.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Hiring lead times before expansion:</strong> Senior Wind Technicians take 25 to 30 days to arrive (slightly less with the Training &amp; Certification Bay). Post open positions well before commissioning extra turbines or entering storm season.</li><li><strong>Payroll creep versus speed:</strong> Recruiting all senior staff accelerates repairs but stacks fixed hourly payroll even during calm wind weeks. A blended roster (for example, one Tech III or Sr. Tech paired with Tech I or II staff) often delivers the strongest operating margin.</li><li><strong>Ignoring <code>CREW-208</code> warnings:</strong> Pushing a tired, stressed crew past repeated time-off requests risks losing a veteran technician permanently. Use proactive 24-hour <strong>CREW REST</strong> and lean on <code>EXT-04</code> briefly to cover essential jobs while your salaried team recovers.</li><li><strong>Cash tied up in escrow:</strong> Posting requires 100% upfront cash, and cancelling forfeits 20%. Always keep an operating reserve for unexpected equipment faults before submitting multiple open positions at once.</li></ul></section>
+
+        </article>
+        <div class="guide-pager" data-docs-pager></div>
+      </div>
+      <aside class="docs-toc-right" data-docs-toc-right aria-label="On this page"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../">
+            <img class="brand-icon" src="../assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+            <span class="brand-title">WINDPARK</span>
+            <span class="brand-tag">SCADA SIM</span>
+          </a>
+          <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+        </div>
+        <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
+        <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
+        <div class="footer-col"><h3>Project &amp; Safety</h3><ul><li><a href="../about.html">About WindPark</a></li><li><a href="../about.html#security">Safety &amp; Security</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a></li><li><a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li></ul></div>
+        <div class="footer-col"><h3>Community</h3><ul><li><a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li><li><a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">All Releases</a></li><li><a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a></li></ul></div>
+      </div>
+      <div class="footer-bottom">
+        <div>Copyright &copy; 2026 WindParkSim Contributors. Open source under the MIT License.</div>
+        <div class="footer-badges"><span class="footer-badge">Windows 11 x64</span><span class="footer-badge">100% Offline App</span><span class="footer-badge">Defender Scanned</span><span class="footer-badge">SLSA Provenance</span></div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div><div id="lightbox-title" class="lightbox-title" role="heading" aria-level="2">WindPark Screenshot</div><p id="lightbox-caption" class="lightbox-caption"></p></div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body"><img id="lightbox-img" alt=""></div>
+    </div>
+  </div>
+  <script src="../assets/app.js" defer></script>
+  <script src="../assets/docs-nav.js" defer></script>
+  <script src="../assets/glossary-popups.js" defer></script>
+</body>
+</html>

@@ -2760,7 +2760,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 or "SUBSTATION_UPGRADE_CAPEX"
                 or "BESS_CONSTRUCTION_CAPEX"
                 or "PLANT_UPGRADE_CAPEX"
-                or "PLANT_CREW_HIRED")
+                or "PLANT_CREW_HIRED"
+                or "CREW_POSITION_POSTED")
             {
                 capexEventCostUsd += cost;
             }
@@ -2779,11 +2780,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType is "SECURITY_FORENSIC_RECOVERY" or "WORK_ORDER_UPFRONT_REFUND"))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType is "SECURITY_FORENSIC_RECOVERY" or "WORK_ORDER_UPFRONT_REFUND" or "CREW_POSITION_CANCELLED"))
         {
             if (ev.Metadata is not null)
             {
-                string key = ev.EventType == "WORK_ORDER_UPFRONT_REFUND" ? "refundUsd" : "recoveryUsd";
+                string key = ev.EventType is "WORK_ORDER_UPFRONT_REFUND" or "CREW_POSITION_CANCELLED" ? "refundUsd" : "recoveryUsd";
                 if (ev.Metadata.TryGetValue(key, out string? rawRec)
                     && double.TryParse(rawRec, CultureInfo.InvariantCulture, out double rec))
                 {
@@ -2869,12 +2870,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             + hqDailyTourRevUsd);
         double baseOpexUsd = (commissionedTurbines * 14.0 * _economy.CrewPayrollMultiplier * tickHours * ComputeBaseFixedOpexMultiplier(currentUpgrades))
             + hqHourlyStaffOpexUsd;
-        int extraPlantCrews = Math.Max(0,
-            (input.ReadOnlyWorld.WorkEmergency.CrewRoster?.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE) ?? 1) - 1);
-        // BL-008/BL-041: 0-Turbine "From Scratch" careers waive fixed starter crew payroll until Turbine #1 is commissioned!
-        double extraCrewPayrollUsd = commissionedTurbines == 0
+        // BL-110: Universal tiered hourly payroll for ALL active plant field crews (including PLT-01 and 0-turbine Nevada once arrived).
+        double extraCrewPayrollUsd = _economy.CrewPayrollMultiplier <= 0.0
             ? 0.0
-            : extraPlantCrews * 145.0 * _economy.CrewPayrollMultiplier * tickHours;
+            : (input.ReadOnlyWorld.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>())
+                .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
+                .Sum(c => (c.HourlyPayrollUsd > 0.0
+                    ? c.HourlyPayrollUsd
+                    : CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, _economy.CrewPayrollMultiplier)) * tickHours);
         double settledRevenueUsd = Math.Round(tickRevenueUsd, 2);
         double settledBaseAndPayrollOpexUsd = Math.Round(baseOpexUsd + extraCrewPayrollUsd + gridImportOpexUsd, 2);
         double settledMaintenanceUsd = Math.Round(maintenanceEventCostUsd, 2);

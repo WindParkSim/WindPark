@@ -719,7 +719,8 @@ public sealed record WorkOrderRecord(
     int FireOverhaulTicksRemaining = 0,
     bool FireSuppressionCompleted = false,
     string? InspectionReportSummary = null,
-    bool UpfrontCostSettled = false);
+    bool UpfrontCostSettled = false,
+    bool IsContractWindTechDispatch = false);
 
 public enum CraneBookingStatus
 {
@@ -1859,11 +1860,13 @@ public sealed record WorkEmergencyState(
     BessConstructionProjectRecord? ActiveBessConstructionProject = null,
     IReadOnlyList<int>? OshaProceduralViolationDays = null,
     IReadOnlyList<PlantUpgradeProjectRecord>? ActivePlantUpgrades = null,
-    CrewResignationNotice? PendingCrewResignation = null)
+    CrewResignationNotice? PendingCrewResignation = null,
+    IReadOnlyList<OpenPositionPosting>? OpenPositionPostings = null)
 {
     public IReadOnlyList<PartsShipmentRecord> SafePartsShipments => PartsShipments ?? Array.Empty<PartsShipmentRecord>();
     public IReadOnlyList<CraneBookingRecord> SafeCraneBookings => CraneBookings ?? Array.Empty<CraneBookingRecord>();
     public IReadOnlyList<PlantUpgradeProjectRecord> SafeActivePlantUpgrades => ActivePlantUpgrades ?? Array.Empty<PlantUpgradeProjectRecord>();
+    public IReadOnlyList<OpenPositionPosting> SafeOpenPositionPostings => OpenPositionPostings ?? Array.Empty<OpenPositionPosting>();
 }
 
 public sealed record ActiveHiddenRootCause(
@@ -2085,18 +2088,59 @@ public sealed record CrewBurnoutInternalState(
 }
 
 /// <summary>
+/// INTERNAL_ONLY: Hidden per-crew within-tier XP progression state (BL-110).
+/// Never projected into ScadaSnapshot or exposed numerically in UI.
+/// </summary>
+public sealed record CrewExperienceInternalState(
+    double ExperienceXp = 0.0,
+    int CompletedQualifiedJobs = 0)
+{
+    public static readonly CrewExperienceInternalState Default = new();
+}
+
+/// <summary>
 /// INTERNAL_ONLY: Hidden WORK_FLEET_EMERGENCY internal state persisted in save-game.schema.json.
 /// </summary>
 public sealed record WorkEmergencyInternalState(
-    IReadOnlyDictionary<string, CrewBurnoutInternalState>? CrewBurnout = null)
+    IReadOnlyDictionary<string, CrewBurnoutInternalState>? CrewBurnout = null,
+    IReadOnlyDictionary<string, CrewExperienceInternalState>? CrewExperience = null)
 {
     private static readonly IReadOnlyDictionary<string, CrewBurnoutInternalState> EmptyCrewBurnout =
         new Dictionary<string, CrewBurnoutInternalState>(0, StringComparer.OrdinalIgnoreCase);
 
-    public static readonly WorkEmergencyInternalState Default = new(EmptyCrewBurnout);
+    private static readonly IReadOnlyDictionary<string, CrewExperienceInternalState> EmptyCrewExperience =
+        new Dictionary<string, CrewExperienceInternalState>(0, StringComparer.OrdinalIgnoreCase);
+
+    public static readonly WorkEmergencyInternalState Default = new(EmptyCrewBurnout, EmptyCrewExperience);
 
     [JsonIgnore]
     public IReadOnlyDictionary<string, CrewBurnoutInternalState> SafeCrewBurnout => CrewBurnout ?? EmptyCrewBurnout;
+
+    [JsonIgnore]
+    public IReadOnlyDictionary<string, CrewExperienceInternalState> SafeCrewExperience => CrewExperience ?? EmptyCrewExperience;
+
+    public CrewExperienceInternalState GetCrewExperience(string crewId)
+    {
+        if (string.IsNullOrWhiteSpace(crewId) || CrewExperience is null)
+        {
+            return CrewExperienceInternalState.Default;
+        }
+
+        if (CrewExperience.TryGetValue(crewId, out var found))
+        {
+            return found;
+        }
+
+        foreach (var kv in CrewExperience)
+        {
+            if (string.Equals(kv.Key, crewId, StringComparison.OrdinalIgnoreCase))
+            {
+                return kv.Value;
+            }
+        }
+
+        return CrewExperienceInternalState.Default;
+    }
 
     public CrewBurnoutInternalState GetCrewBurnout(string crewId)
     {

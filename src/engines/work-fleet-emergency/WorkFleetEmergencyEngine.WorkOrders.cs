@@ -30,6 +30,30 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("templateId", out string? templateId);
         var template = DispatchCatalog.FindTemplate(templateId, _catalog);
 
+        bool requestedExt04Early = cmd.Payload.TryGetValue("requestedCrewId", out string? rawReqCrewPre)
+            && CrewExperiencePolicy.IsContractWindTech(rawReqCrewPre?.Trim());
+        DispatchResponderGroup? parsedEarlyResponder = cmd.Payload.TryGetValue("responderGroup", out var rawGrpEarly)
+            && Enum.TryParse<DispatchResponderGroup>(rawGrpEarly, true, out var earlyGrp)
+            ? earlyGrp
+            : null;
+        if ((requestedExt04Early
+                || (parsedEarlyResponder == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                    && template is { ResourceType: DispatchResourceType.PLANT_WORKFORCE }))
+            && !CrewExperiencePolicy.CanContractWindTechHandleTemplate(template))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-ext04-lockout-{rawTargetId.ToLowerInvariant()}-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: rawTargetId.ToUpperInvariant(),
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-202",
+                Summary: $"{rawTargetId.ToUpperInvariant()}: Dispatch '{template?.DisplayName ?? templateId}' rejected. EXT-04 Wind Technician Contractor is not authorized for this work order template."));
+            return;
+        }
+
         // BL-114: Multi-day sequential shift Master/Child WOs for Gearbox & Generator Bearing Overhauls/Swaps.
         int multiDayShifts = templateId?.ToLowerInvariant() switch
         {
@@ -260,6 +284,28 @@ public sealed partial class WorkFleetEmergencyEngine
                         : WorkOrderType.CORRECTIVE)));
 
         bool isPostIncidentSafety = IsPostIncidentSafetyInspection(templateId, workType);
+        bool isContractWindTechDispatch = false;
+        if (resourceType == DispatchResourceType.PLANT_WORKFORCE
+            && (requestedExt04Early || parsedEarlyResponder == DispatchResponderGroup.EXTERNAL_CONTRACTOR))
+        {
+            if (isPostIncidentSafety || !CrewExperiencePolicy.CanContractWindTechHandleTemplate(template))
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wo-ext04-lockout-{targetId.ToLowerInvariant()}-{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: targetId,
+                    EventType: "WORK_ORDER_REJECTED",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WO-202",
+                    Summary: $"{targetId}: Dispatch '{template?.DisplayName ?? templateId}' rejected. EXT-04 Wind Technician Contractor is not authorized for this work order template."));
+                return;
+            }
+
+            isContractWindTechDispatch = true;
+            resourceType = DispatchResourceType.EXTERNAL_CONTRACTOR;
+        }
 
         var priority = resourceType == DispatchResourceType.EMERGENCY_SERVICES || isPostIncidentSafety
             ? DispatchPriority.EMERGENCY
@@ -416,6 +462,19 @@ public sealed partial class WorkFleetEmergencyEngine
                 : RoutineComplianceBaseCostUsd;
             if (orderedEarly) costNote = " [+20% Early Order]";
         }
+        else if (isContractWindTechDispatch)
+        {
+            double contractorMult = _activeMap?.EconomyProfile.ContractorDispatchMultiplier ?? 1.0;
+            double contractBase = CrewExperiencePolicy.ComputeContractWindTechJobCostUsd(baseCostForRecord, contractorMult);
+            double priMult = priority switch
+            {
+                DispatchPriority.SCHEDULE => DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(scheduledLeadDays)),
+                DispatchPriority.EMERGENCY => DispatchPricingPolicy.EmergencyCostMultiplier,
+                _ => DispatchPricingPolicy.NormalCostMultiplier
+            };
+            finalCost = Math.Round(contractBase * priMult, 2);
+            costNote = " [EXT-04 Contract Tech III]";
+        }
         else if (template is not null && hasExplicitPriority)
         {
             finalCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(template, priority, scheduledLeadDays);
@@ -444,7 +503,7 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("targetControllerModuleId", out string? targetControllerId);
         cmd.Payload.TryGetValue("parentWorkOrderId", out string? requestedParentWorkOrderId);
         cmd.Payload.TryGetValue("linkedChildWorkOrderIds", out string? rawLinkedChildIds);
-        string? requestedCrewId = ResolveValidatedRequestedCrewId(resourceType, cmd.Payload, roster);
+        string? requestedCrewId = ResolveValidatedRequestedCrewId(resourceType, cmd.Payload, roster, isContractWindTechDispatch: isContractWindTechDispatch);
         DispatchTargetTier targetTier = cmd.Payload.TryGetValue("targetTier", out var rawTier)
             && Enum.TryParse<DispatchTargetTier>(rawTier, true, out var parsedTier)
             ? parsedTier
@@ -555,7 +614,7 @@ public sealed partial class WorkFleetEmergencyEngine
 
             // Emergency maintenance tries a NOMINAL crew first, otherwise preempts a WORKING (non-emergency) crew with abort penalty!
             // Strictly NEVER overrides FATIGUED or UNAVAILABLE crews!
-            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks, RequestedCrewId: requestedCrewId);
+            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks, RequestedCrewId: requestedCrewId, IsContractWindTechDispatch: isContractWindTechDispatch);
             var assigned = TryAssignAvailableCrew(roster, tempWo, weather);
             if (assigned is null)
             {
@@ -761,7 +820,8 @@ public sealed partial class WorkFleetEmergencyEngine
             RequestedCrewId: requestedCrewId,
             PhaseIndex: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 1 : null,
             PhaseTotalCount: string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase) ? 2 : null,
-            UpfrontCostSettled: upfrontFunded);
+            UpfrontCostSettled: upfrontFunded,
+            IsContractWindTechDispatch: isContractWindTechDispatch);
 
         bool isSafetyInspectionCreated = IsPlantEmergencySafetyInspection(created);
         bool allowSafetyInspectionNow = isSafetyInspectionCreated
@@ -1025,7 +1085,7 @@ public sealed partial class WorkFleetEmergencyEngine
         string? nextNotes = cmd.Payload.TryGetValue("operatorNotes", out var updatedNotes)
             ? (string.IsNullOrWhiteSpace(updatedNotes) ? null : updatedNotes.Trim())
             : wo.OperatorNotes;
-        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId);
+        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId, isContractWindTechDispatch: wo.IsContractWindTechDispatch);
 
         var template = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
         double baseCost = template?.BaseCostUsd ?? (wo.BaseCostUsd > 0.0 ? wo.BaseCostUsd : wo.EstimatedCostUsd);
@@ -1279,7 +1339,7 @@ public sealed partial class WorkFleetEmergencyEngine
         string? nextNotes = cmd.Payload.TryGetValue("operatorNotes", out var updatedNotes)
             ? (string.IsNullOrWhiteSpace(updatedNotes) ? null : updatedNotes.Trim())
             : wo.OperatorNotes;
-        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId);
+        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId, isContractWindTechDispatch: wo.IsContractWindTechDispatch);
         bool expeditedFreight = cmd.Payload.TryGetValue("expeditedFreight", out string? rawExp)
             && string.Equals(rawExp, "true", StringComparison.OrdinalIgnoreCase);
 

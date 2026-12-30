@@ -23,10 +23,19 @@ public sealed partial class WorkFleetEmergencyEngine
         double EmergencyEtaScale,
         double BurnoutBuildupScale = 1.0,
         double BurnoutRestRecoveryScale = 1.0,
-        double OffshoreIsolationScale = 1.0)
+        double OffshoreIsolationScale = 1.0,
+        bool HasTrainingCenter = false,
+        bool HasChiefEngineer = false,
+        bool HasDiagToolkit = false,
+        bool HasCalibrationBench = false,
+        bool HasHydraulicTorque = false,
+        bool HasPpeRestTrailer = false,
+        double XpGainScale = 1.0,
+        double RecruitmentLeadTimeScale = 1.0)
     {
         public static readonly WorkforceUpgradeModifiers Default = new(
-            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+            false, false, false, false, false, false, 1.0, 1.0);
     }
 
     public static WorkforceUpgradeModifiers ComputeWorkforceUpgradeModifiers(
@@ -65,28 +74,15 @@ public sealed partial class WorkFleetEmergencyEngine
         double emergEta = plant.HasPlantUpgrade("HQ_SECURITY_CENTER") ? 0.65 : 1.0;
 
         // BL-112: Workforce upgrades reduce chronic-overwork burnout buildup, boost rest recovery, and mitigate offshore isolation drift.
-        double burnoutBuildup = 1.0;
-        double burnoutRestRecovery = 1.0;
-        double offshoreIsolation = 1.0;
-        if (plant.HasPlantUpgrade("CREW_UTV_FLEET")) burnoutBuildup *= 0.92;
-        if (plant.HasPlantUpgrade("CREW_HYDRAULIC_TORQUE")) burnoutBuildup *= 0.90;
-        if (plant.HasPlantUpgrade("CREW_PPE_REST_TRAILER"))
-        {
-            burnoutBuildup *= 0.88;
-            burnoutRestRecovery *= 1.20;
-        }
-        if (plant.HasPlantUpgrade("BAY_BREAKROOM_BUNKS"))
-        {
-            burnoutBuildup *= 0.85;
-            burnoutRestRecovery *= 1.35;
-            offshoreIsolation *= 0.85;
-        }
-        if (plant.HasPlantUpgrade("BAY_CREW_REC_WELLNESS"))
-        {
-            burnoutBuildup *= 0.72;
-            burnoutRestRecovery *= 1.60;
-            offshoreIsolation *= 0.35;
-        }
+        var (burnoutBuildup, burnoutRestRecovery, offshoreIsolation) =
+            CrewWorkloadModel.ComputeWorkforceBurnoutUpgradeScales(plant.SafeInstalledPlantUpgrades);
+
+        bool hasTrainingCenter = plant.HasPlantUpgrade(CrewExperiencePolicy.TrainingCenterUpgradeId);
+        bool hasChiefEngineer = plant.HasPlantUpgrade("HQ_CHIEF_ENGINEER");
+        bool hasDiagToolkit = plant.HasPlantUpgrade("CREW_DIAG_TOOLKIT");
+        bool hasCalibrationBench = plant.HasPlantUpgrade("BAY_CALIBRATION_BENCH");
+        bool hasHydraulicTorque = plant.HasPlantUpgrade("CREW_HYDRAULIC_TORQUE");
+        bool hasPpeRestTrailer = plant.HasPlantUpgrade("CREW_PPE_REST_TRAILER");
 
         return new WorkforceUpgradeModifiers(
             TravelTimeScale: travel,
@@ -103,7 +99,15 @@ public sealed partial class WorkFleetEmergencyEngine
             EmergencyEtaScale: emergEta,
             BurnoutBuildupScale: burnoutBuildup,
             BurnoutRestRecoveryScale: burnoutRestRecovery,
-            OffshoreIsolationScale: offshoreIsolation);
+            OffshoreIsolationScale: offshoreIsolation,
+            HasTrainingCenter: hasTrainingCenter,
+            HasChiefEngineer: hasChiefEngineer,
+            HasDiagToolkit: hasDiagToolkit,
+            HasCalibrationBench: hasCalibrationBench,
+            HasHydraulicTorque: hasHydraulicTorque,
+            HasPpeRestTrailer: hasPpeRestTrailer,
+            XpGainScale: hasTrainingCenter ? CrewExperiencePolicy.TrainingCenterXpBonusMultiplier : 1.0,
+            RecruitmentLeadTimeScale: hasTrainingCenter ? CrewExperiencePolicy.TrainingCenterLeadTimeMultiplier : 1.0);
     }
 
     private void HandleOrderPlantUpgrade(

@@ -1150,5 +1150,13 @@
     }
   ],
   "engineReadiness": "SHIPPED_READY",
-  "backlogDependencies": []
+  "backlogDependencies": [],
+  "startingPlantCrews": [
+    {
+      "unitCode": "PLT-01",
+      "tier": "WIND_TECH_2",
+      "initialStaminaPct": 100.0,
+      "initialBurnoutPct": 0.0
+    }
+  ]
 }

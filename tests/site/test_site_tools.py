@@ -30,8 +30,8 @@ class SiteToolsTests(unittest.TestCase):
     def test_live_site_passes_seo_check(self) -> None:
         result = check_mod.check_site(REPO_ROOT)
         self.assertTrue(result["ok"], f"Unexpected SEO findings: {result['findings']}")
-        self.assertEqual(result["htmlCount"], 51)
-        self.assertEqual(result["indexableCount"], 50)
+        self.assertEqual(result["htmlCount"], 52)
+        self.assertEqual(result["indexableCount"], 51)
         self.assertEqual(result["releaseVersion"], "v0.8.1-playtest")
 
     def test_live_site_passes_sync_check(self) -> None:
@@ -113,7 +113,7 @@ class SiteToolsTests(unittest.TestCase):
                 touch_changelog=True,
                 dry_run=True,
             )
-            self.assertEqual(len(dry_changed), 53)  # 51 HTML + app.js + sitemap.xml
+            self.assertEqual(len(dry_changed), 54)  # 52 HTML + app.js + sitemap.xml
             self.assertIn("v0.8.1-playtest", (root / "site" / "assets" / "app.js").read_text(encoding="utf-8"))
 
             # Real sync
@@ -125,7 +125,7 @@ class SiteToolsTests(unittest.TestCase):
                 lastmod=new_date,
                 touch_changelog=True,
             )
-            self.assertEqual(len(changed), 53)
+            self.assertEqual(len(changed), 54)
 
             # changelog.html <main> history must be untouched byte-for-byte
             cl_after = cl_path.read_text(encoding="utf-8")

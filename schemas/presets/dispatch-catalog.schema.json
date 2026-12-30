@@ -74,6 +74,7 @@
           "normalPlanningHoursMax",
           "emergencyStagingMin",
           "workDurationTicks",
+          "taskComplexityTier",
           "description"
         ],
         "properties": {
@@ -172,6 +173,11 @@
           "normalPlanningHoursMax": { "type": "integer", "minimum": 0, "maximum": 48 },
           "emergencyStagingMin": { "type": "integer", "minimum": 5, "maximum": 90 },
           "workDurationTicks": { "type": "integer", "minimum": 1, "maximum": 10080 },
+          "taskComplexityTier": {
+            "type": "string",
+            "enum": ["ROUTINE", "INTERMEDIATE", "COMPLEX"],
+            "description": "INTERNAL_ONLY hidden task complexity tier (BL-110). Never projected into WorkOrderRecord or UI."
+          },
           "description": { "type": "string", "minLength": 4 },
           "workOrderGroup": {
             "type": "string",
@@ -291,7 +297,12 @@
           "homeStation": { "type": "string", "minLength": 2 },
           "baseEtaMin": { "type": "integer", "minimum": 1, "maximum": 240 },
           "isRemoteMutualAid": { "type": "boolean" },
-          "weatherWindLimitMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+          "weatherWindLimitMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "experienceTier": {
+            "type": "string",
+            "enum": ["WIND_TECH_1", "WIND_TECH_2", "WIND_TECH_3", "WIND_TECH_4"],
+            "description": "Optional starting experience tier (defaults to WIND_TECH_2 for plant crews, WIND_TECH_3 for EXT-04)."
+          }
         }
       }
     }

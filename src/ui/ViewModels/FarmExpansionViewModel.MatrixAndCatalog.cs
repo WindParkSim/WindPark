@@ -1132,13 +1132,15 @@ public sealed partial class FarmExpansionViewModel
             int maxCrews = ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(tier, map.MaxPads);
             int activeCrews = (work.CrewRoster ?? Array.Empty<CrewUnitState>())
                 .Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid);
-            if (activeCrews >= maxCrews)
-                return new("INSTALLED", $"Cap ({activeCrews}/{maxCrews})", TealBrush, TealBadgeBgBrush, TealBrush, false, "Tier crew cap reached.");
-            if (HasPendingCrewHire(pendingActions))
-                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Crew hire request queued.");
-            if (plant.CashBalanceUsd < item.CapexUsd)
-                return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
-            return new("READY", $"Slots {activeCrews}/{maxCrews}", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+            int openPostings = work.SafeOpenPositionPostings.Count;
+            int occupied = activeCrews + openPostings;
+            if (occupied >= maxCrews)
+                return new("INSTALLED", $"Cap ({occupied}/{maxCrews})", TealBrush, TealBadgeBgBrush, TealBrush, false, "Tier crew cap reached.");
+            double minEscrow = CrewExperiencePolicy.ComputeScaledOnboardingUsd(CrewExperienceTier.WIND_TECH_1, map.EconomyProfile.CrewHiringCostMultiplier);
+            if (plant.CashBalanceUsd < minEscrow)
+                return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires ${minEscrow:N0} minimum escrow.");
+            string label = openPostings > 0 ? $"Slots {occupied}/{maxCrews} (+{openPostings})" : $"Slots {activeCrews}/{maxCrews}";
+            return new("READY", label, SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
         if (item.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT)

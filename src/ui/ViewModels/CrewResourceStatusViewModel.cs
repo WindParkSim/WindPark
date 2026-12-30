@@ -61,9 +61,33 @@ public sealed record CrewResourceCardItem(
     Brush? AssignmentTextBrush = null,
     string CrewRestTooltip = "",
     bool IsPendingCrewRest = false,
-    Brush? UnitCodeBrush = null)
+    Brush? UnitCodeBrush = null,
+    // BL-110 Tiered Experience Fields (Zero raw numeric XP)
+    string JobTitleDisplay = "Wind Technician II",
+    string ShortTitleDisplay = "Tech II",
+    string HourlyPayrollDisplay = "$145/hr",
+    string ReadinessDisplay = "Early in Grade",
+    string ReadinessToolTip = "")
 {
     public ActionButtonLifecycleState CrewRestActionState => IsPendingCrewRest
+        ? ActionButtonLifecycleState.EXECUTING
+        : ActionButtonLifecycleState.IDLE;
+}
+
+public sealed record OpenPositionCardItem(
+    string PostingId,
+    string ReservedUnitCode,
+    string TargetTitleDisplay,
+    double EscrowedOnboardingUsd,
+    double RefundUsd,
+    double ForfeitUsd,
+    string EscrowDisplay,
+    string PayrollDisplay,
+    string EtaDisplay,
+    bool IsPendingCancel,
+    bool CanCancelPosting = true)
+{
+    public ActionButtonLifecycleState CancelPostingActionState => IsPendingCancel
         ? ActionButtonLifecycleState.EXECUTING
         : ActionButtonLifecycleState.IDLE;
 }
@@ -89,13 +113,27 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
 
     private readonly ISimulationSessionHost? _session;
     private readonly Dictionary<string, long> _pendingCrewRestOrders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _pendingCancelPostings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<PendingOpenPosition> _pendingOpenPositions = new();
+
+    private sealed record PendingOpenPosition(
+        string ReservedUnitCode,
+        CrewExperienceTier TargetTier,
+        double EscrowedOnboardingUsd,
+        double HourlyPayrollUsd,
+        string LeadTimeDisplay,
+        long SubmittedTick);
 
     private string _headerSummary = string.Empty;
     private string _plantCapacityNote = string.Empty;
     private string _emergencyFalseCallSummary = string.Empty;
     private bool _canHirePlantCrew;
+    private bool _canOpenPostPositionDialog;
     private bool _canDismissPlantCrew;
-    private string _hireButtonLabel = "+ Hire Plant Crew ($35,000)";
+    private string _hireButtonLabel = "Post Open Position...";
+    private string _hireButtonToolTip = "Open recruitment dialog to post a Wind Technician I through Sr. Wind Technician position (100% upfront escrow).";
+    private Visibility _openPositionsVisibility = Visibility.Collapsed;
+    private string _openPositionsHeader = "OPEN POSITIONS (RECRUITING)";
     private string _actionStatusMessage = "Status Key: NOMINAL (Available) • WORKING (Assigned) • EMERGENCY (Active) • CREW REST (Plant 24h 5x / Contractor 12h 10x) • FATIGUED";
 
     // Variant A 4-Tile KPI Strip
@@ -176,14 +214,52 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
     public ObservableCollection<CrewResourceCardItem> FilteredContractors { get; } = new();
     public ObservableCollection<CrewResourceCardItem> FilteredEmergencyUnits { get; } = new();
     public ObservableCollection<SevenDayBarItem> SevenDayLoadBars { get; } = new();
+    public ObservableCollection<OpenPositionCardItem> OpenPositions { get; } = new();
 
     public string HeaderSummary { get => _headerSummary; private set => SetProperty(ref _headerSummary, value); }
     public string PlantCapacityNote { get => _plantCapacityNote; private set => SetProperty(ref _plantCapacityNote, value); }
     public string EmergencyFalseCallSummary { get => _emergencyFalseCallSummary; private set => SetProperty(ref _emergencyFalseCallSummary, value); }
     public bool CanHirePlantCrew { get => _canHirePlantCrew; private set => SetProperty(ref _canHirePlantCrew, value); }
+    public bool CanOpenPostPositionDialog { get => _canOpenPostPositionDialog; private set => SetProperty(ref _canOpenPostPositionDialog, value); }
     public bool CanDismissPlantCrew { get => _canDismissPlantCrew; private set => SetProperty(ref _canDismissPlantCrew, value); }
     public string HireButtonLabel { get => _hireButtonLabel; private set => SetProperty(ref _hireButtonLabel, value); }
+    public string HireButtonToolTip { get => _hireButtonToolTip; private set => SetProperty(ref _hireButtonToolTip, value); }
+    public Visibility OpenPositionsVisibility { get => _openPositionsVisibility; private set => SetProperty(ref _openPositionsVisibility, value); }
+    public string OpenPositionsHeader { get => _openPositionsHeader; private set => SetProperty(ref _openPositionsHeader, value); }
     public string ActionStatusMessage { get => _actionStatusMessage; set => SetProperty(ref _actionStatusMessage, value); }
+
+    public void MarkPostingCancelled(string postingId)
+    {
+        if (!string.IsNullOrWhiteSpace(postingId))
+        {
+            _pendingCancelPostings.Add(postingId);
+            if (_session is not null)
+            {
+                ApplySnapshot(_session.CurrentSnapshot);
+            }
+        }
+    }
+
+    public void MarkPositionPosted(
+        CrewExperienceTier tier,
+        double escrowUsd,
+        double hourlyPayrollUsd,
+        string leadTimeDisplay,
+        ScadaSnapshot currentSnapshot)
+    {
+        var roster = currentSnapshot.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>();
+        var postings = currentSnapshot.WorkEmergency.SafeOpenPositionPostings;
+        var reservedPending = _pendingOpenPositions.Select(static p => p.ReservedUnitCode).ToList();
+        string nextCode = CrewExperiencePolicy.PredictNextPlantUnitCode(roster, postings, reservedPending);
+        _pendingOpenPositions.Add(new PendingOpenPosition(
+            ReservedUnitCode: nextCode,
+            TargetTier: tier,
+            EscrowedOnboardingUsd: escrowUsd,
+            HourlyPayrollUsd: hourlyPayrollUsd,
+            LeadTimeDisplay: string.IsNullOrWhiteSpace(leadTimeDisplay) ? "pending" : leadTimeDisplay,
+            SubmittedTick: currentSnapshot.Tick));
+        ApplySnapshot(currentSnapshot);
+    }
 
     public string PlantReadyHeroDisplay { get => _plantReadyHeroDisplay; private set => SetProperty(ref _plantReadyHeroDisplay, value); }
     public string PlantReadySubDisplay { get => _plantReadySubDisplay; private set => SetProperty(ref _plantReadySubDisplay, value); }
@@ -385,17 +461,79 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             && !c.IsRemoteMutualAid
             && c.Status == CrewOperationalStatus.EMERGENCY) + work.RemoteEmergencyActiveCount;
 
-        // Legacy summary properties preserved for existing ViewModel tests + payroll line
+        // Legacy summary properties preserved for existing ViewModel tests + tiered universal payroll line
         HeaderSummary = $"Plant Crews Ready: {plantNominal}/{plantTotal}  •  Local Emergency Units Ready: {localEmgNominal}/{localEmgTotal}  •  Remote Mutual Aid Deployed: {work.RemoteEmergencyActiveCount}";
-        int extraCrews = Math.Max(0, plantTotal - 1);
-        PlantCapacityNote = $"Slots: {plantTotal}/{work.MaxHireablePlantCrews}  •  Extra Shift Payroll: +${extraCrews * 145:N0}/hr  •  Cash: ${snapshot.PlantBessGrid.CashBalanceUsd:N0}";
-        CanHirePlantCrew = plantTotal < work.MaxHireablePlantCrews && snapshot.PlantBessGrid.CashBalanceUsd >= 35_000.0;
+        var postings = work.SafeOpenPositionPostings;
+        int postingCount = postings.Count;
+        int occupiedSlots = plantTotal + postingCount;
+        double totalHourlyPayroll = plantUnits.Sum(static c => c.HourlyPayrollUsd > 0.0 ? c.HourlyPayrollUsd : CrewExperiencePolicy.GetBaseHourlyPayrollUsd(c.ExperienceTier));
+        string recruitingSuffix = postingCount > 0 ? $" (+{postingCount} recruiting)" : string.Empty;
+        PlantCapacityNote = $"Slots: {plantTotal}{recruitingSuffix}/{work.MaxHireablePlantCrews}  •  Payroll: ${totalHourlyPayroll:N0}/hr  •  Cash: ${snapshot.PlantBessGrid.CashBalanceUsd:N0}";
+        CanHirePlantCrew = occupiedSlots < work.MaxHireablePlantCrews && work.MaxHireablePlantCrews > 0 && snapshot.PlantBessGrid.CashBalanceUsd >= 20_000.0;
+        CanOpenPostPositionDialog = work.MaxHireablePlantCrews > 0 && occupiedSlots < work.MaxHireablePlantCrews;
+        HireButtonToolTip = work.MaxHireablePlantCrews <= 0
+            ? "Substation Tier 1 must be built before posting plant crew positions."
+            : (occupiedSlots >= work.MaxHireablePlantCrews
+                ? $"Workforce capacity reached ({plantTotal} active, {postingCount} recruiting / {work.MaxHireablePlantCrews} max)."
+                : "Post an open position for Wind Technician I through Sr. Wind Technician (100% upfront escrow; 80% refund if cancelled before arrival).");
         CanDismissPlantCrew = plantTotal > 1 && plantUnits.Any(c =>
             c.Status is CrewOperationalStatus.NOMINAL or CrewOperationalStatus.FATIGUED
             && !_pendingCrewRestOrders.ContainsKey(c.CrewId));
-        HireButtonLabel = plantTotal >= work.MaxHireablePlantCrews
-            ? $"Max Plant Crews ({plantTotal}/{work.MaxHireablePlantCrews})"
-            : "+ Hire Plant Crew ($35,000)";
+        HireButtonLabel = occupiedSlots >= work.MaxHireablePlantCrews && work.MaxHireablePlantCrews > 0
+            ? $"Slots Full ({occupiedSlots}/{work.MaxHireablePlantCrews})"
+            : "Post Open Position...";
+
+        // Reconcile pending post/cancel flags & build active Open Positions strip
+        var activePostingIds = postings.Select(static p => p.PostingId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var activePostingUnitCodes = postings.Select(static p => p.ReservedUnitCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _pendingCancelPostings.RemoveWhere(id => !activePostingIds.Contains(id));
+        _pendingOpenPositions.RemoveAll(p =>
+            activePostingUnitCodes.Contains(p.ReservedUnitCode)
+            || snapshot.Tick >= p.SubmittedTick + 3);
+
+        var nextPostings = new List<OpenPositionCardItem>(postings.Count + _pendingOpenPositions.Count);
+        foreach (var p in postings)
+        {
+            long remTicks = Math.Max(0, p.ArrivalTick - snapshot.Tick);
+            int remDays = (int)(remTicks / 1440);
+            int remHours = (int)((remTicks % 1440) / 60);
+            string etaText = remDays > 0 ? $"{remDays}d {remHours}h" : $"{Math.Max(1, remHours)}h";
+            double refund = CrewExperiencePolicy.ComputeCancelRefundUsd(p.EscrowedOnboardingUsd);
+            double forfeit = Math.Round(p.EscrowedOnboardingUsd - refund, 2);
+            bool pendingCancel = _pendingCancelPostings.Contains(p.PostingId);
+            nextPostings.Add(new OpenPositionCardItem(
+                PostingId: p.PostingId,
+                ReservedUnitCode: p.ReservedUnitCode,
+                TargetTitleDisplay: CrewExperiencePolicy.GetDisplayTitle(p.TargetTier),
+                EscrowedOnboardingUsd: p.EscrowedOnboardingUsd,
+                RefundUsd: refund,
+                ForfeitUsd: forfeit,
+                EscrowDisplay: $"Escrow: ${p.EscrowedOnboardingUsd:N0}",
+                PayrollDisplay: $"${p.HourlyPayrollUsd:N0}/hr on arrival",
+                EtaDisplay: $"ETA: {etaText}",
+                IsPendingCancel: pendingCancel,
+                CanCancelPosting: !pendingCancel));
+        }
+        foreach (var pending in _pendingOpenPositions)
+        {
+            double refund = CrewExperiencePolicy.ComputeCancelRefundUsd(pending.EscrowedOnboardingUsd);
+            double forfeit = Math.Round(pending.EscrowedOnboardingUsd - refund, 2);
+            nextPostings.Add(new OpenPositionCardItem(
+                PostingId: $"PENDING-{pending.ReservedUnitCode}",
+                ReservedUnitCode: pending.ReservedUnitCode,
+                TargetTitleDisplay: CrewExperiencePolicy.GetDisplayTitle(pending.TargetTier),
+                EscrowedOnboardingUsd: pending.EscrowedOnboardingUsd,
+                RefundUsd: refund,
+                ForfeitUsd: forfeit,
+                EscrowDisplay: $"Escrow: ${pending.EscrowedOnboardingUsd:N0}",
+                PayrollDisplay: $"${pending.HourlyPayrollUsd:N0}/hr on arrival",
+                EtaDisplay: $"ETA: {pending.LeadTimeDisplay} (Posting...)",
+                IsPendingCancel: false,
+                CanCancelPosting: false));
+        }
+        SyncInPlace(OpenPositions, nextPostings);
+        OpenPositionsVisibility = OpenPositions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        OpenPositionsHeader = $"OPEN POSITIONS RECRUITING ({OpenPositions.Count})";
 
         int falseCalls = work.FalseEmergencyDispatchDays?.Count ?? 0;
         int oshaViolations = work.OshaProceduralViolationDays?.Count ?? 0;
@@ -822,6 +960,22 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
         string loadDisplay = sevenDayLoad.HasValue ? $"{Math.Round(sevenDayLoad.Value):F0}%" : "--";
         Brush loadBrush = sevenDayLoad.HasValue ? ClassifyLoad(sevenDayLoad.Value).TextBrush : MutedTextBrush;
 
+        string jobTitleDisplay = isPlantCrew
+            ? CrewExperiencePolicy.GetDisplayTitle(crew.ExperienceTier)
+            : (CrewExperiencePolicy.IsContractWindTech(crew.CrewId) ? "Tier III Contractor" : string.Empty);
+        string shortTitleDisplay = isPlantCrew
+            ? CrewExperiencePolicy.GetShortTitle(crew.ExperienceTier)
+            : (CrewExperiencePolicy.IsContractWindTech(crew.CrewId) ? "Tech III" : string.Empty);
+        string hourlyPayrollDisplay = isPlantCrew
+            ? $"${(crew.HourlyPayrollUsd > 0.0 ? crew.HourlyPayrollUsd : CrewExperiencePolicy.GetBaseHourlyPayrollUsd(crew.ExperienceTier)):N0}/hr"
+            : string.Empty;
+        string readinessDisplay = isPlantCrew
+            ? CrewExperiencePolicy.GetReadinessLabel(crew.ReadinessStage)
+            : string.Empty;
+        string readinessToolTip = isPlantCrew
+            ? CrewExperiencePolicy.GetReadinessToolTip(crew.ExperienceTier, crew.ReadinessStage)
+            : string.Empty;
+
         return new CrewResourceCardItem(
             CrewId: crew.CrewId,
             DisplayName: crew.EffectiveDisplayName,
@@ -865,7 +1019,12 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             AssignmentTextBrush: assignmentBrush,
             CrewRestTooltip: restTooltip,
             IsPendingCrewRest: isPendingRest,
-            UnitCodeBrush: unitCodeBrush);
+            UnitCodeBrush: unitCodeBrush,
+            JobTitleDisplay: jobTitleDisplay,
+            ShortTitleDisplay: shortTitleDisplay,
+            HourlyPayrollDisplay: hourlyPayrollDisplay,
+            ReadinessDisplay: readinessDisplay,
+            ReadinessToolTip: readinessToolTip);
     }
 
     private static string StripWoPrefix(string summary, string? woId)

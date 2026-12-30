@@ -30,9 +30,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
     public const double FatigueRecoveryTargetPct = 75.0;    // Legacy FATIGUED save fallback recovery target (>= 75%)
     public const int MandatoryCrewRestMinutes = 1440;       // 24 simulated hours mandatory plant crew rest
     public const int ContractorCrewRestMinutes = 720;       // 12 simulated hours automatic external contractor crew rest
-    public const double StandbyFatigueRecoveryPerMin = 50.0 / (5.0 * 1440.0);              // 1x: +50% over 5 days on standby (plant crews)
+    public const double StandbyFatigueRecoveryPerMin = CrewWorkloadModel.StandbyStaminaRecoveryPerMin;              // 1x: +50% over 5 days on standby (plant crews)
     public const double ContractorStandbyFatigueRecoveryPerMin = StandbyFatigueRecoveryPerMin * 2.5; // 2.5x: +50% over 2 days on standby (contractors)
-    public const double CrewRestFatigueRecoveryPerMin = StandbyFatigueRecoveryPerMin * 5.0;          // 5x: +50% over 24h mandatory plant rest
+    public const double CrewRestFatigueRecoveryPerMin = CrewWorkloadModel.CrewRestStaminaRecoveryPerMin;          // 5x: +50% over 24h mandatory plant rest
     public const double ContractorCrewRestFatigueRecoveryPerMin = StandbyFatigueRecoveryPerMin * 10.0; // 10x: +50% over 12h contractor rest
     public const int TwoHourHeadsUpTicks = 120;
     public const int FalseDispatchRollingWindowDays = 30;
@@ -90,6 +90,10 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         var pendingFine = prev.PendingAuthorityFine;
         var pendingCrewResignation = prev.PendingCrewResignation;
         var crewBurnoutMap = CloneCrewBurnoutMap(world);
+        var crewExperienceMap = CloneCrewExperienceMap(world);
+        var openPostings = prev.SafeOpenPositionPostings.ToList();
+        double hiringCostMult = _activeMap?.EconomyProfile.CrewHiringCostMultiplier ?? 1.0;
+        double payrollMult = _activeMap?.EconomyProfile.CrewPayrollMultiplier ?? 1.0;
         var commissionedUpgradeIds = new List<string>();
         bool debugForceCompleteAll = false;
         var shipments = prev.SafePartsShipments.ToList();
@@ -121,8 +125,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
-        // Advance per-crew cool-downs, passive rest recovery, and weather-hold availability.
+        // Advance per-crew cool-downs, passive rest recovery, weather-hold availability, and open recruitment postings.
         AdvanceCrewRosterStates(roster, weather, injuredCrewCount, stepMinutes, input.Tick, emitted, upgradeMods.RestRecoveryScale);
+        AdvanceOpenPositionPostings(openPostings, roster, crewBurnoutMap, crewExperienceMap, currentDay, input.Tick, emitted);
 
         bool clearWeather = IsClearWeatherForRoutineInspection(weather);
         bool otherWarningOrCriticalActive = HasOtherWarningOrCriticalSystemAlert(world, input.IncomingEvents);
@@ -225,7 +230,19 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
 
             if (cmd.CommandType == CommandType.HIRE_PLANT_CREW)
             {
-                HandleHirePlantCrew(input, world, effectiveMaxPlantCrews, roster, emitted);
+                HandleHirePlantCrew(cmd, input, world, effectiveMaxPlantCrews, hiringCostMult, payrollMult, currentDay, roster, openPostings, crewBurnoutMap, crewExperienceMap, emitted);
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.POST_OPEN_POSITION)
+            {
+                HandlePostOpenPosition(cmd, input, world, effectiveMaxPlantCrews, hiringCostMult, payrollMult, upgradeMods, roster, openPostings, emitted);
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.CANCEL_OPEN_POSITION)
+            {
+                HandleCancelOpenPosition(cmd, input, openPostings, emitted);
                 continue;
             }
 
@@ -1214,9 +1231,14 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 else
                 {
                     bool isFireStart = wo.EmergencyAgency == EmergencyAgencyType.FIRE;
+                    var assignedStartCrew = roster.FirstOrDefault(c => string.Equals(c.CrewId, wo.AssignedCrewId, StringComparison.OrdinalIgnoreCase));
+                    int scaledWorkTicks = isFireStart
+                        ? wo.RemainingWorkTicks
+                        : ScaleWorkTicksForCrew(wo.RemainingWorkTicks, assignedStartCrew);
                     orders[i] = wo with
                     {
                         Status = WorkOrderStatus.IN_PROGRESS,
+                        RemainingWorkTicks = scaledWorkTicks,
                         FireSuppressionCompleted = isFireStart ? false : wo.FireSuppressionCompleted,
                         FireOverhaulTicksRemaining = isFireStart ? 0 : wo.FireOverhaulTicksRemaining,
                         StatusReasonCode = isFireStart
@@ -1246,7 +1268,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     continue;
                 }
-                orders[i] = wo with { Status = WorkOrderStatus.IN_PROGRESS };
+                var assignedLotoCrew = roster.FirstOrDefault(c => string.Equals(c.CrewId, wo.AssignedCrewId, StringComparison.OrdinalIgnoreCase));
+                orders[i] = wo with
+                {
+                    Status = WorkOrderStatus.IN_PROGRESS,
+                    RemainingWorkTicks = ScaleWorkTicksForCrew(wo.RemainingWorkTicks, assignedLotoCrew)
+                };
                 UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Working: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}");
                 continue;
             }
@@ -1457,84 +1484,156 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                             fatigueRoll01: input.Rng.DeriveSubstream($"crew-pacs-{wo.WorkOrderId}").NextUnitDouble());
                     }
 
-                    // BL-044: Low-stamina task failure & accidental equipment damage risk curve (identical for Plant Crews & External Contractors).
-                    // Strictly 0% risk when crew stamina > 20% or for mandatory Post-Incident Safety & Service Inspections.
+                    // BL-110 unified multi-factor field work quality risk (complexity, grade, XP, stamina, burnout, urgency, upgrades, weather).
+                    bool skipXp = false;
+                    var woTemplate = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
+                    var assignedUnit = roster.FirstOrDefault(c => string.Equals(c.CrewId, wo.AssignedCrewId, StringComparison.OrdinalIgnoreCase));
                     if (wo.ResourceType is DispatchResourceType.PLANT_WORKFORCE or DispatchResourceType.EXTERNAL_CONTRACTOR
-                        && assignedFatigue <= 20.0
+                        && assignedUnit is not null
                         && !IsWeatherBureauForecastTemplate(wo.TemplateId)
                         && !IsPostIncidentSafetyInspection(wo.TemplateId, wo.WorkType))
                     {
-                        double failProb = ComputeLowStaminaFailureProbability(assignedFatigue);
-                        var staminaRng = input.Rng.DeriveSubstream($"crew-stamina-fail-{wo.WorkOrderId}");
-                        if (staminaRng.NextUnitDouble() < failProb)
+                        double crewXp = crewExperienceMap.TryGetValue(assignedUnit.CrewId, out var xpRec) ? xpRec.ExperienceXp : 0.0;
+                        double crewBurnout = crewBurnoutMap.TryGetValue(assignedUnit.CrewId, out var brRec) ? brRec.BurnoutPct : 0.0;
+                        var quality = EvaluateWorkQualityRisk(wo, woTemplate, assignedUnit, crewXp, crewBurnout, weather, upgradeMods);
+                        var qualityRng = input.Rng.DeriveSubstream($"crew-quality-{wo.WorkOrderId}");
+                        if (quality.CombinedRiskProb > 0.0 && qualityRng.NextUnitDouble() < quality.CombinedRiskProb)
                         {
-                            bool equipDamage = staminaRng.NextUnitDouble() >= 0.50;
-                            orders[i] = wo with
+                            skipXp = true;
+                            bool isYawBrakeTpl = string.Equals(wo.TemplateId, "pw-yaw-brake-service", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(wo.TemplateId, "pw-fleet-yaw-brake-service", StringComparison.OrdinalIgnoreCase);
+
+                            if (quality.Complexity == TaskComplexityTier.COMPLEX && isYawBrakeTpl)
                             {
-                                Status = WorkOrderStatus.ABORTED_FAILED,
-                                RemainingWorkTicks = 0,
-                                StatusReasonCode = equipDamage
-                                    ? WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
-                                    : WorkOrderStatusReason.FAILED_CREW_FATIGUE,
-                                StatusReasonMetric = null
-                            };
-                            ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
-                            if (equipDamage)
-                            {
+                                // Deferred BL-111 hook: appears completed, silently leaves caliper drag active with 0 XP.
                                 emitted.Add(new EventEnvelope(
-                                    EventId: $"wo-fat-dmg-{wo.WorkOrderId}-t{input.Tick}",
+                                    EventId: $"int-yaw-botch-{wo.WorkOrderId}-t{input.Tick}",
                                     Tick: input.Tick,
                                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                                     TargetEntityId: wo.TargetEntityId,
-                                    EventType: "CREW_FATIGUE_EQUIPMENT_DAMAGE",
-                                    Severity: AlarmSeverity.WARNING,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "WO-302",
-                                    Summary: $"{wo.TargetEntityId}: Fatigue incident. {wo.AssignedCrewName ?? wo.ResourceType.ToString()} ({assignedFatigue:F0}% stamina) damaged equipment during {wo.DisplayTitle ?? wo.WorkType.ToString()}. Order aborted.",
-                                    Metadata: new Dictionary<string, string>
-                                    {
-                                        ["sensorSource"] = "Field Operations Safety & Quality Audit",
-                                        ["workOrderId"] = wo.WorkOrderId,
-                                        ["targetSubsystem"] = wo.TargetSubsystem.ToString(),
-                                        ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
-                                    }));
-                                emitted.Add(new EventEnvelope(
-                                    EventId: $"int-fat-dmg-{wo.WorkOrderId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                                    TargetEntityId: wo.TargetEntityId,
-                                    EventType: "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE",
+                                    EventType: "INTERNAL_YAW_BRAKE_BOTCH",
                                     Severity: AlarmSeverity.INFO,
                                     Visibility: EventVisibility.INTERNAL_BUS_ONLY,
                                     AlarmCode: null,
-                                    Summary: "Internal fatigue equipment damage handoff.",
+                                    Summary: "Internal yaw brake caliper drag defect handoff.",
                                     Metadata: new Dictionary<string, string>
                                     {
+                                        ["workOrderId"] = wo.WorkOrderId,
+                                        ["templateId"] = wo.TemplateId ?? string.Empty
+                                    }));
+                            }
+                            else if (quality.Complexity == TaskComplexityTier.COMPLEX
+                                && qualityRng.NextUnitDouble() < 0.55
+                                && wo.TargetEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string defectType = wo.TargetSubsystem == WorkOrderSubsystem.NACELLE_HOUSING_SEAL
+                                    ? "INCOMPLETE_SEAL"
+                                    : (IsSensorOrControllerTemplate(wo.TemplateId)
+                                        ? "UNCALIBRATED_SENSOR"
+                                        : "IMPROPER_TORQUE_ALIGNMENT");
+                                emitted.Add(new EventEnvelope(
+                                    EventId: $"int-skill-def-{wo.WorkOrderId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                    TargetEntityId: wo.TargetEntityId,
+                                    EventType: "INTERNAL_SKILL_LATENT_DEFECT",
+                                    Severity: AlarmSeverity.INFO,
+                                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                    AlarmCode: null,
+                                    Summary: "Internal latent maintenance defect handoff.",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["workOrderId"] = wo.WorkOrderId,
                                         ["targetSubsystem"] = wo.TargetSubsystem.ToString(),
-                                        ["healthPenaltyPct"] = "10.0"
+                                        ["defectType"] = defectType
                                     }));
                             }
                             else
                             {
-                                emitted.Add(new EventEnvelope(
-                                    EventId: $"wo-fat-fail-{wo.WorkOrderId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                                    TargetEntityId: wo.TargetEntityId,
-                                    EventType: "WORK_ORDER_FAILED_FATIGUE",
-                                    Severity: AlarmSeverity.WARNING,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "WO-301",
-                                    Summary: $"{wo.TargetEntityId}: Failed dispatch. {wo.AssignedCrewName ?? wo.ResourceType.ToString()} ({assignedFatigue:F0}% stamina) unable to complete {wo.DisplayTitle ?? wo.WorkType.ToString()}.",
-                                    Metadata: new Dictionary<string, string>
-                                    {
-                                        ["sensorSource"] = "Field Operations Safety & Quality Audit",
-                                        ["workOrderId"] = wo.WorkOrderId,
-                                        ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
-                                    }));
+                                bool equipDamage = (quality.Complexity == TaskComplexityTier.COMPLEX && quality.SkillGap > 0)
+                                    || (quality.LowStaminaZoneActive && qualityRng.NextUnitDouble() >= 0.50);
+                                orders[i] = wo with
+                                {
+                                    Status = WorkOrderStatus.ABORTED_FAILED,
+                                    RemainingWorkTicks = 0,
+                                    StatusReasonCode = equipDamage
+                                        ? WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
+                                        : WorkOrderStatusReason.FAILED_CREW_FATIGUE,
+                                    StatusReasonMetric = null
+                                };
+                                ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                                if (equipDamage)
+                                {
+                                    emitted.Add(new EventEnvelope(
+                                        EventId: $"wo-fat-dmg-{wo.WorkOrderId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                        TargetEntityId: wo.TargetEntityId,
+                                        EventType: "CREW_FATIGUE_EQUIPMENT_DAMAGE",
+                                        Severity: AlarmSeverity.WARNING,
+                                        Visibility: EventVisibility.PLAYER_SCADA,
+                                        AlarmCode: "WO-302",
+                                        Summary: $"{wo.TargetEntityId}: Workmanship incident. {wo.AssignedCrewName ?? wo.ResourceType.ToString()} damaged equipment during {wo.DisplayTitle ?? wo.WorkType.ToString()}. Order aborted.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["sensorSource"] = "Field Operations Safety & Quality Audit",
+                                            ["workOrderId"] = wo.WorkOrderId,
+                                            ["targetSubsystem"] = wo.TargetSubsystem.ToString(),
+                                            ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
+                                        }));
+                                    emitted.Add(new EventEnvelope(
+                                        EventId: $"int-fat-dmg-{wo.WorkOrderId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                        TargetEntityId: wo.TargetEntityId,
+                                        EventType: "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE",
+                                        Severity: AlarmSeverity.INFO,
+                                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                        AlarmCode: null,
+                                        Summary: "Internal equipment damage handoff.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["targetSubsystem"] = wo.TargetSubsystem.ToString(),
+                                            ["healthPenaltyPct"] = "10.0"
+                                        }));
+                                }
+                                else
+                                {
+                                    string alarmCode = quality.LowStaminaZoneActive && quality.SkillGap == 0 ? "WO-301" : "WO-303";
+                                    string eventType = alarmCode == "WO-301" ? "WORK_ORDER_FAILED_FATIGUE" : "WORK_ORDER_FAILED_QUALITY";
+                                    emitted.Add(new EventEnvelope(
+                                        EventId: $"wo-qual-fail-{wo.WorkOrderId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                        TargetEntityId: wo.TargetEntityId,
+                                        EventType: eventType,
+                                        Severity: AlarmSeverity.WARNING,
+                                        Visibility: EventVisibility.PLAYER_SCADA,
+                                        AlarmCode: alarmCode,
+                                        Summary: $"{wo.TargetEntityId}: Incomplete work. {wo.AssignedCrewName ?? wo.ResourceType.ToString()} unable to complete {wo.DisplayTitle ?? wo.WorkType.ToString()}; rework required.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["sensorSource"] = "Field Operations Safety & Quality Audit",
+                                            ["workOrderId"] = wo.WorkOrderId,
+                                            ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
+                                        }));
+                                }
+                                continue;
                             }
-                            continue;
                         }
+                    }
+
+                    if (!skipXp)
+                    {
+                        AwardCrewExperienceAndCheckPromotion(
+                            roster,
+                            crewExperienceMap,
+                            wo,
+                            woTemplate?.TaskComplexityTier ?? TaskComplexityTier.INTERMEDIATE,
+                            upgradeMods,
+                            payrollMult,
+                            input.Tick,
+                            emitted);
                     }
 
                     bool isDeskCall = IsWeatherBureauForecastTemplate(wo.TemplateId);
@@ -1941,6 +2040,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             roster,
             orders,
             crewBurnoutMap,
+            crewExperienceMap,
             weather,
             upgradeMods,
             stepMinutes,
@@ -1984,10 +2084,11 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             ActiveBessConstructionProject = activeBessConstruction,
             OshaProceduralViolationDays = oshaViolationDays,
             ActivePlantUpgrades = activePlantUpgrades,
-            PendingCrewResignation = pendingCrewResignation
+            PendingCrewResignation = pendingCrewResignation,
+            OpenPositionPostings = openPostings
         };
 
-        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap);
+        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap, crewExperienceMap);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,

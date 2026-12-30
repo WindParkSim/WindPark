@@ -4,6 +4,7 @@ using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Diagnostics;
+using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
@@ -56,38 +57,87 @@ public partial class CrewResourceStatusWindow : Window
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
-    private void HireCrewButton_Click(object sender, RoutedEventArgs e)
+    private void PostOpenPositionButton_Click(object sender, RoutedEventArgs e)
     {
+        var dialog = new PostOpenPositionDialog(_session)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            if (dialog.PostedTier is CrewExperienceTier postedTier)
+            {
+                _viewModel.MarkPositionPosted(
+                    postedTier,
+                    dialog.PostedEscrowUsd,
+                    dialog.PostedHourlyPayrollUsd,
+                    dialog.PostedLeadTimeDisplay ?? "pending",
+                    _session.CurrentSnapshot);
+            }
+            if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+            {
+                _viewModel.ActionStatusMessage = dialog.LastActionStatus;
+            }
+        }
+        else
+        {
+            _viewModel.ApplySnapshot(_session.CurrentSnapshot);
+        }
+    }
+
+    private void CancelPostingButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not Button { Tag: OpenPositionCardItem posting })
+        {
+            return;
+        }
+
         var confirm = new ConfirmActionDialog(
-            title: "CONFIRM PLANT CREW HIRE",
-            targetLine: "ONBOARD PLANT FIELD CREW",
-            impactSummary: "Add 1 on-site Plant Field Crew. Onboarding cost: $35,000. Recurring shift payroll: +$145/hr.",
-            isHighRisk: false)
+            title: "CONFIRM OPEN POSITION CANCELLATION",
+            targetLine: $"{posting.ReservedUnitCode} {posting.TargetTitleDisplay.ToUpperInvariant()}",
+            impactSummary: $"Cancel open position posting. Escrow refunded: ${posting.RefundUsd:N0} (80%). Non-refundable fee retained: ${posting.ForfeitUsd:N0} (20%). Reserved slot released immediately.",
+            isHighRisk: true)
         {
             Owner = this
         };
 
-        if (confirm.ShowDialog() != true) return;
+        if (confirm.ShowDialog() != true)
+        {
+            return;
+        }
 
+        var snap = _session.CurrentSnapshot;
         var res = _session.SubmitCommand(new CommandEnvelope(
-            CommandId: $"hire-crew-{_session.CurrentSnapshot.Tick}-{Guid.NewGuid():N}"[..24],
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            CommandId: $"cnl-pos-{snap.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: null,
-            CommandType: CommandType.HIRE_PLANT_CREW,
-            Payload: new Dictionary<string, string>()));
-        _viewModel.ActionStatusMessage = res.IsValid
-            ? "Command queued: Plant Field Crew hire ($35,000)."
-            : (res.RejectionReason ?? "Hiring command rejected.");
+            TargetEntityId: posting.PostingId,
+            CommandType: CommandType.CANCEL_OPEN_POSITION,
+            Payload: new Dictionary<string, string> { ["postingId"] = posting.PostingId }));
+
+        if (res.IsValid)
+        {
+            _viewModel.MarkPostingCancelled(posting.PostingId);
+            _viewModel.ActionStatusMessage = $"Command queued: Cancelled {posting.ReservedUnitCode} posting (refund ${posting.RefundUsd:N0}).";
+        }
+        else
+        {
+            _viewModel.ActionStatusMessage = res.RejectionReason ?? "Cancellation command rejected.";
+        }
     }
 
     private void DismissCrewButton_Click(object sender, RoutedEventArgs e)
     {
+        var idleTarget = _viewModel.PlantCrews.LastOrDefault(static c => c.StatusLabel is "NOMINAL" or "FATIGUED");
+        string payrollNote = idleTarget is not null
+            ? $"Reduce recurring shift payroll by {idleTarget.HourlyPayrollDisplay}."
+            : "Reduce recurring shift payroll by the dismissed crew's hourly rate.";
         var confirm = new ConfirmActionDialog(
             title: "CONFIRM PLANT CREW DISMISSAL",
             targetLine: "REDUCE ON-SITE PLANT WORKFORCE BY 1 CREW",
-            impactSummary: "Dismiss 1 idle extra Plant Field Crew. Reduce recurring shift payroll by $145/hr.",
+            impactSummary: $"Dismiss 1 idle plant field crew. {payrollNote}",
             isHighRisk: true)
         {
             Owner = this

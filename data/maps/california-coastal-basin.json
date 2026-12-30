@@ -690,5 +690,22 @@
     "earliestHour": 8,
     "latestHour": 14,
     "excludeCatastrophic": true
-  }
+  },
+  "startingPlantCrews": [
+    {
+      "unitCode": "PLT-01",
+      "tier": "WIND_TECH_4",
+      "initialStaminaPct": 40.0,
+      "initialBurnoutPct": 78.0
+    },
+    {
+      "unitCode": "PLT-02",
+      "tier": "WIND_TECH_2",
+      "initialStaminaPct": 75.0,
+      "initialBurnoutPct": 35.0
+    }
+  ],
+  "startingInstalledUpgrades": [
+    "BAY_BREAKROOM_BUNKS"
+  ]
 }

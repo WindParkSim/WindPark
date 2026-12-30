@@ -147,6 +147,19 @@ public partial class FarmExpansionWindow : Window
 
     private void OpenWalkthrough(string? upgradeId, string? unitId = null, bool selectAllEligible = false)
     {
+        if (string.Equals(upgradeId, "WORK-HIRE-CREW", StringComparison.OrdinalIgnoreCase))
+        {
+            var postDialog = new PostOpenPositionDialog(_session)
+            {
+                Owner = this
+            };
+            if (postDialog.ShowDialog() == true)
+            {
+                _vm.RefreshFromSnapshot(_session.CurrentSnapshot);
+            }
+            return;
+        }
+
         var dialog = new NewProjectWalkthroughWindow(
             _session,
             _vm.MapBundle,

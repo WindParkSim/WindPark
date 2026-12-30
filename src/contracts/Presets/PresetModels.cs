@@ -737,6 +737,12 @@ public sealed record MapDayOneTriggerConfig(
     int LatestHour = 14,
     bool ExcludeCatastrophic = true);
 
+public sealed record StartingPlantCrewPreset(
+    string UnitCode,
+    CrewExperienceTier Tier,
+    double InitialStaminaPct = 100.0,
+    double InitialBurnoutPct = 0.0);
+
 /// <summary>
 /// Canonical US-State Map preset validated by schemas/presets/map.schema.json (BL-046).
 /// </summary>
@@ -775,11 +781,15 @@ public sealed record MapPreset(
     double StartingDieselFuelPct = 80.0,
     WindRegimeProfile? WindRegimeProfile = null,
     int ChaosHoldDays = 0,
-    MapDayOneTriggerConfig? DayOneTrigger = null)
+    MapDayOneTriggerConfig? DayOneTrigger = null,
+    IReadOnlyList<StartingPlantCrewPreset>? StartingPlantCrews = null,
+    IReadOnlyList<string>? StartingInstalledUpgrades = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
+    public IReadOnlyList<StartingPlantCrewPreset> SafeStartingPlantCrews => StartingPlantCrews ?? Array.Empty<StartingPlantCrewPreset>();
+    public IReadOnlyList<string> SafeStartingInstalledUpgrades => StartingInstalledUpgrades ?? Array.Empty<string>();
 }
 
 public sealed record LoadedMapBundle(

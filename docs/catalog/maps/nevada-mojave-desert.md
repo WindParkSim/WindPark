@@ -100,6 +100,7 @@ backlogDependencies:
   - "BL-032"
   - "BL-045"
   - "BL-047"
+startingPlantCrews: []
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 

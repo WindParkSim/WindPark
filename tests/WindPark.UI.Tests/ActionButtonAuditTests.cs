@@ -362,7 +362,6 @@ public sealed class ActionButtonAuditTests
         var legacyExceptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "CrewDetailWindow.xaml|ACTION_BTN:CREW:RENAME",
-            "CrewResourceStatusWindow.xaml|ACTION_BTN:CREW:HIRE",
             "CrewResourceStatusWindow.xaml|ACTION_BTN:CREW:DISMISS",
             "DispatchOrderWindow.xaml|ACTION_BTN:DISPATCH:ORDER:SUBMIT",
             "FarmExpansionWindow.xaml|ACTION_BTN:EXPANSION:ORDER_TURBINE",

@@ -128,6 +128,7 @@ public sealed partial class WorkFleetEmergencyEngine
     {
         bool hasPinnedPlantCrew = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
             && !string.IsNullOrWhiteSpace(wo.RequestedCrewId);
+        bool hasPinnedContractWindTech = wo.IsContractWindTechDispatch;
         int bestIdx = -1;
         double bestStamina = -1.0;
         for (int i = 0; i < roster.Count; i++)
@@ -135,6 +136,7 @@ public sealed partial class WorkFleetEmergencyEngine
             var c = roster[i];
             if (c.ResourceType != wo.ResourceType || c.IsRemoteMutualAid) continue;
             if (hasPinnedPlantCrew && !string.Equals(c.CrewId, wo.RequestedCrewId, StringComparison.OrdinalIgnoreCase)) continue;
+            if (hasPinnedContractWindTech && !CrewExperiencePolicy.IsContractWindTech(c.CrewId)) continue;
             if (c.Status != CrewOperationalStatus.NOMINAL) continue;
             if (!ContractorMatchesSubsystem(c, wo)) continue;
             if (weather.GustWindSpeedMps > c.WeatherWindLimitMps) continue;
@@ -373,6 +375,14 @@ public sealed partial class WorkFleetEmergencyEngine
     private static bool ContractorMatchesSubsystem(CrewUnitState crew, WorkOrderRecord wo)
     {
         if (crew.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR) return true;
+        if (CrewExperiencePolicy.IsContractWindTech(crew.CrewId))
+        {
+            return wo.IsContractWindTechDispatch;
+        }
+        if (wo.IsContractWindTechDispatch)
+        {
+            return false;
+        }
         return crew.CrewId switch
         {
             "contractor-crane-1" => wo.TargetSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX or WorkOrderSubsystem.ROTOR_BLADES_PITCH or WorkOrderSubsystem.GENERATOR_STATOR or WorkOrderSubsystem.CMS_ANCILLARY,
@@ -424,16 +434,9 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         bool isCompletedSentry = completedWork && string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
-        double staminaDrain = isCompletedSentry
-            ? 14.0
-            : (completedWork
-                ? wo.Priority switch
-                {
-                    DispatchPriority.EMERGENCY => 34.0,
-                    DispatchPriority.NORMAL => 18.0,
-                    _ => 10.0
-                }
-                : 6.0);
+        double staminaDrain = completedWork
+            ? CrewWorkloadModel.ComputeCompletedJobStaminaDrain(wo.Priority, wo.TemplateId)
+            : 6.0;
 
         double nextStamina = Math.Clamp(c.FatiguePct - staminaDrain, 0.0, 100.0);
         if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && nextStamina < AutoCrewRestThresholdPct)
@@ -706,12 +709,17 @@ public sealed partial class WorkFleetEmergencyEngine
 
     /// <summary>
     /// Canonical BL-044 Low-Stamina Failure Risk Curve (identical for Plant Field Crews &amp; External Contractors):
-    /// strictly 0% above 20% stamina; 2% at 20%, 4% at 10%, 10% at 5%, 12% at 4%, 15% at 3%, 18% at 2%, 20% at 1%, 25% at 0%.
+    /// strictly 0% above 20% stamina (or above 10% for Sr. Wind Technicians per BL-110);
+    /// 2% at 20%, 4% at 10%, 10% at 5%, 12% at 4%, 15% at 3%, 18% at 2%, 20% at 1%, 25% at 0%.
     /// </summary>
-    public static double ComputeLowStaminaFailureProbability(double staminaPct)
+    public static double ComputeLowStaminaFailureProbability(double staminaPct) =>
+        ComputeLowStaminaFailureProbability(staminaPct, CrewExperienceTier.WIND_TECH_2);
+
+    public static double ComputeLowStaminaFailureProbability(double staminaPct, CrewExperienceTier tier)
     {
-        if (staminaPct > 20.0) return 0.0;
-        double s = Math.Clamp(staminaPct, 0.0, 20.0);
+        double threshold = CrewExperiencePolicy.GetLowStaminaDangerThresholdPct(tier);
+        if (staminaPct > threshold) return 0.0;
+        double s = Math.Clamp(staminaPct, 0.0, threshold);
         if (s >= 10.0) return 0.04 - ((s - 10.0) / 10.0) * 0.02;
         if (s >= 5.0) return 0.10 - ((s - 5.0) / 5.0) * 0.06;
         if (s >= 4.0) return 0.12 - (s - 4.0) * 0.02;
@@ -721,52 +729,134 @@ public sealed partial class WorkFleetEmergencyEngine
         return 0.25 - s * 0.05;
     }
 
-    private static void HandleHirePlantCrew(
-        EngineTickInput input,
-        SimulationWorldState world,
-        int maxHireable,
-        List<CrewUnitState> roster,
-        List<EventEnvelope> emitted)
+    public readonly record struct WorkQualityRiskAssessment(
+        double CombinedRiskProb,
+        int SkillGap,
+        bool LowStaminaZoneActive,
+        TaskComplexityTier Complexity);
+
+    /// <summary>
+    /// BL-110 unified multi-factor field work quality risk model combining hidden task complexity,
+    /// crew grade, within-tier XP mastery, stamina, burnout, job urgency, workforce/HQ upgrades,
+    /// and harsh site weather. Returns 0.0 for safety inspections and control-room desk calls.
+    /// </summary>
+    public static WorkQualityRiskAssessment EvaluateWorkQualityRisk(
+        WorkOrderRecord wo,
+        DispatchOrderTemplate? template,
+        CrewUnitState crew,
+        double crewXp,
+        double crewBurnoutPct,
+        WeatherSiteState weather,
+        WorkforceUpgradeModifiers upgradeMods)
     {
-        var plantCrews = roster.Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE).ToList();
-        if (plantCrews.Count >= Math.Max(1, maxHireable))
+        var complexity = template?.TaskComplexityTier ?? TaskComplexityTier.INTERMEDIATE;
+        if (IsWeatherBureauForecastTemplate(wo.TemplateId) || IsPostIncidentSafetyInspection(wo.TemplateId, wo.WorkType))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-hire-cap-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: Crew hire rejected. Workforce at maximum capacity ({plantCrews.Count}/{maxHireable}).",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
-            return;
+            return new WorkQualityRiskAssessment(0.0, 0, false, complexity);
         }
 
-        if (world.PlantBessGrid.CashBalanceUsd < PlantCrewHiringCostUsd)
+        bool isContractTech = CrewExperiencePolicy.IsContractWindTech(crew.CrewId);
+        var crewTier = isContractTech ? CrewExperienceTier.WIND_TECH_3 : crew.ExperienceTier;
+        var requiredTier = CrewExperiencePolicy.GetRequiredTierForComplexity(complexity);
+        int skillGap = crew.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+            ? Math.Max(0, (int)requiredTier - (int)crewTier)
+            : 0;
+
+        double dangerThreshold = CrewExperiencePolicy.GetLowStaminaDangerThresholdPct(crewTier);
+        bool lowStaminaZone = crew.FatiguePct <= dangerThreshold;
+
+        double skillRisk = skillGap switch
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-hire-funds-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: Crew hire rejected. Insufficient funds (Required: ${PlantCrewHiringCostUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
-            return;
+            0 => 0.0,
+            1 => 0.18,
+            _ => 0.42
+        };
+
+        if (skillRisk > 0.0)
+        {
+            double xpThreshold = CrewExperiencePolicy.GetPromotionXpThreshold(crewTier);
+            double xpRatio = xpThreshold > 0.0 ? Math.Clamp(crewXp / xpThreshold, 0.0, 1.0) : 0.0;
+            skillRisk *= 1.0 - (0.30 * xpRatio);
+
+            double staminaMult = crew.FatiguePct >= 80.0
+                ? 0.80
+                : (lowStaminaZone ? 1.35 : (crew.FatiguePct < 40.0 ? 1.20 : 1.00));
+            skillRisk *= staminaMult;
+
+            double burnoutMult = crewBurnoutPct < 25.0
+                ? 0.90
+                : (crewBurnoutPct >= 60.0 ? 1.00 + (((Math.Clamp(crewBurnoutPct, 60.0, 100.0) - 60.0) / 40.0) * 0.40) : 1.00);
+            skillRisk *= burnoutMult;
+
+            double urgencyMult = wo.Priority switch
+            {
+                DispatchPriority.SCHEDULE => 0.85,
+                DispatchPriority.EMERGENCY => 1.35,
+                _ => 1.00
+            };
+            skillRisk *= urgencyMult;
+
+            if (upgradeMods.HasTrainingCenter) skillRisk *= 0.85;
+            if (upgradeMods.HasChiefEngineer && complexity == TaskComplexityTier.COMPLEX) skillRisk *= 0.85;
+            if (upgradeMods.HasDiagToolkit && wo.JobActionType is DispatchJobActionType.INSP or DispatchJobActionType.TEST) skillRisk *= 0.90;
+            if (upgradeMods.HasCalibrationBench && IsSensorOrControllerTemplate(wo.TemplateId)) skillRisk *= 0.85;
+            if (upgradeMods.HasHydraulicTorque && wo.TargetSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX
+                or WorkOrderSubsystem.YAW_TOWER_NACELLE
+                or WorkOrderSubsystem.ROTOR_BLADES_PITCH
+                or WorkOrderSubsystem.BRAKING_SPEED)
+            {
+                skillRisk *= 0.90;
+            }
+
+            bool harshWeather = weather.FreeStreamWindSpeedMps >= 14.0
+                || weather.AmbientTempC <= -5.0
+                || weather.AmbientTempC >= 38.0;
+            if (harshWeather)
+            {
+                skillRisk *= upgradeMods.HasPpeRestTrailer ? 1.03 : 1.10;
+            }
         }
 
-        // Allocate next unused PLT-XX slot (re-uses PLT-01 if starter plant-crew-alpha resigned).
+        double lowStaminaRisk = ComputeLowStaminaFailureProbability(crew.FatiguePct, crewTier);
+        double burnoutFloor = crew.ResourceType == DispatchResourceType.PLANT_WORKFORCE && crewBurnoutPct >= 70.0
+            ? ((Math.Clamp(crewBurnoutPct, 70.0, 100.0) - 70.0) / 30.0) * (crewTier == CrewExperienceTier.WIND_TECH_4 ? 0.03 : 0.06)
+            : 0.0;
+        double rushFloor = wo.Priority == DispatchPriority.EMERGENCY && complexity == TaskComplexityTier.COMPLEX && crew.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+            ? (crewTier == CrewExperienceTier.WIND_TECH_4 ? 0.02 : 0.04)
+            : 0.0;
+
+        double combined = Math.Clamp(skillRisk + lowStaminaRisk + burnoutFloor + rushFloor, 0.0, 0.85);
+        return new WorkQualityRiskAssessment(combined, skillGap, lowStaminaZone, complexity);
+    }
+
+    private static bool IsSensorOrControllerTemplate(string? templateId) =>
+        !string.IsNullOrWhiteSpace(templateId)
+        && (templateId.StartsWith("pw-sensor-", StringComparison.OrdinalIgnoreCase)
+            || templateId.StartsWith("pw-cms-", StringComparison.OrdinalIgnoreCase)
+            || templateId.StartsWith("pw-ot-controller-", StringComparison.OrdinalIgnoreCase));
+
+    private static int ScaleWorkTicksForCrew(int rawWorkTicks, CrewUnitState? crew)
+    {
+        if (crew is null || rawWorkTicks <= 1) return Math.Max(1, rawWorkTicks);
+        if (crew.ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return rawWorkTicks;
+        double speedMult = CrewExperiencePolicy.IsContractWindTech(crew.CrewId)
+            ? CrewExperiencePolicy.GetWorkSpeedMultiplier(CrewExperienceTier.WIND_TECH_3)
+            : (crew.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                ? CrewExperiencePolicy.GetWorkSpeedMultiplier(crew.ExperienceTier)
+                : 1.0);
+        return Math.Max(1, (int)Math.Round(rawWorkTicks / Math.Max(0.5, speedMult)));
+    }
+
+    private static (int SlotNumber, string CrewId, string UnitCode, string DisplayName) AllocateNextPlantSlot(
+        IReadOnlyList<CrewUnitState> roster,
+        IReadOnlyList<OpenPositionPosting> postings)
+    {
         int nextSlot = 1;
         while (roster.Any(c =>
-            string.Equals(c.CrewId, nextSlot == 1 ? "plant-crew-alpha" : $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(c.CrewId, $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(c.EffectiveUnitCode, $"PLT-{nextSlot:D2}", StringComparison.OrdinalIgnoreCase)))
+                   string.Equals(c.CrewId, nextSlot == 1 ? "plant-crew-alpha" : $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(c.CrewId, $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(c.EffectiveUnitCode, $"PLT-{nextSlot:D2}", StringComparison.OrdinalIgnoreCase))
+               || postings.Any(p => string.Equals(p.ReservedUnitCode, $"PLT-{nextSlot:D2}", StringComparison.OrdinalIgnoreCase)))
         {
             nextSlot++;
         }
@@ -777,7 +867,387 @@ public sealed partial class WorkFleetEmergencyEngine
         string crewId = nextSlot == 1 ? "plant-crew-alpha" : $"plant-crew-{nextSlot}";
         string unitCode = $"PLT-{nextSlot:D2}";
         string displayName = $"Plant Field Crew {phonetic}";
+        return (nextSlot, crewId, unitCode, displayName);
+    }
 
+    private static void HandlePostOpenPosition(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        SimulationWorldState world,
+        int maxHireable,
+        double hiringCostMultiplier,
+        double payrollMultiplier,
+        WorkforceUpgradeModifiers upgradeMods,
+        List<CrewUnitState> roster,
+        List<OpenPositionPosting> postings,
+        List<EventEnvelope> emitted)
+    {
+        cmd.Payload.TryGetValue("targetTier", out string? rawTier);
+        CrewExperienceTier targetTier = CrewExperiencePolicy.TryParseTier(rawTier, out var parsed)
+            ? parsed
+            : CrewExperienceTier.WIND_TECH_2;
+        string tierTitle = CrewExperiencePolicy.GetDisplayTitle(targetTier);
+
+        int activePlantCrews = roster.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid);
+        int occupiedSlots = activePlantCrews + postings.Count;
+        if (maxHireable <= 0)
+        {
+            string msg = "Open position rejected. Substation Tier 1 must be built before posting plant crew positions.";
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-post-tier0-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: null,
+                EventType: "PLANT_CREW_HIRE_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-205",
+                Summary: $"OPS: {msg}",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
+            return;
+        }
+
+        if (occupiedSlots >= maxHireable)
+        {
+            string msg = $"Open position rejected. Workforce slots full ({activePlantCrews} active, {postings.Count} recruiting / {maxHireable} max).";
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-post-cap-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: null,
+                EventType: "PLANT_CREW_HIRE_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-205",
+                Summary: $"OPS: {msg}",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
+            return;
+        }
+
+        double escrowedUsd = CrewExperiencePolicy.ComputeScaledOnboardingUsd(targetTier, hiringCostMultiplier);
+        double hourlyPayrollUsd = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(targetTier, payrollMultiplier);
+        if (world.PlantBessGrid.CashBalanceUsd < escrowedUsd)
+        {
+            string msg = $"Open position rejected. Insufficient funds for 100% onboarding escrow (Required: ${escrowedUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).";
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-post-funds-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: null,
+                EventType: "PLANT_CREW_HIRE_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-205",
+                Summary: $"OPS: {msg}",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
+            return;
+        }
+
+        var (_, _, unitCode, _) = AllocateNextPlantSlot(roster, postings);
+        string postingId = $"POS-{unitCode}-{input.Tick}";
+        var (minDays, maxDays) = CrewExperiencePolicy.GetLeadTimeDayBounds(targetTier);
+        var leadRng = input.Rng.DeriveSubstream($"crew-recruit-{postingId}");
+        double baseDays = minDays + (leadRng.NextUnitDouble() * (maxDays - minDays));
+        double scaledDays = Math.Max(1.0, baseDays * upgradeMods.RecruitmentLeadTimeScale);
+        int leadTicks = Math.Max(1440, (int)Math.Round(scaledDays * 1440.0));
+        long arrivalTick = input.Tick + leadTicks;
+
+        postings.Add(new OpenPositionPosting(
+            PostingId: postingId,
+            TargetTier: targetTier,
+            ReservedUnitCode: unitCode,
+            PostedTick: input.Tick,
+            ArrivalTick: arrivalTick,
+            EscrowedOnboardingUsd: escrowedUsd,
+            HourlyPayrollUsd: hourlyPayrollUsd));
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"crew-posted-{postingId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: unitCode,
+            EventType: "CREW_POSITION_POSTED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "CREW-107",
+            Summary: $"OPS: Open position posted for {tierTitle} ({unitCode}). Escrow deducted: ${escrowedUsd:N0}. Estimated arrival: {scaledDays:F1} days. Payroll on arrival: ${hourlyPayrollUsd:F0}/hr.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Site Operations HR & Shift Desk",
+                ["postingId"] = postingId,
+                ["unitCode"] = unitCode,
+                ["targetTier"] = targetTier.ToString(),
+                ["costUsd"] = escrowedUsd.ToString(CultureInfo.InvariantCulture)
+            }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+            input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.COMPLETED,
+            $"Posted {tierTitle} ({unitCode}), ETA {scaledDays:F1}d."));
+    }
+
+    private static void HandleCancelOpenPosition(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        List<OpenPositionPosting> postings,
+        List<EventEnvelope> emitted)
+    {
+        string? postingId = cmd.Payload.TryGetValue("postingId", out var pid) && !string.IsNullOrWhiteSpace(pid)
+            ? pid.Trim()
+            : cmd.TargetEntityId?.Trim();
+        int idx = !string.IsNullOrWhiteSpace(postingId)
+            ? postings.FindIndex(p => string.Equals(p.PostingId, postingId, StringComparison.OrdinalIgnoreCase)
+                                      || string.Equals(p.ReservedUnitCode, postingId, StringComparison.OrdinalIgnoreCase))
+            : -1;
+        if (idx < 0)
+        {
+            const string msg = "Open position cancellation rejected. Posting not found.";
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
+            return;
+        }
+
+        var posting = postings[idx];
+        postings.RemoveAt(idx);
+
+        double refundUsd = CrewExperiencePolicy.ComputeCancelRefundUsd(posting.EscrowedOnboardingUsd);
+        double forfeitUsd = Math.Round(posting.EscrowedOnboardingUsd - refundUsd, 2);
+        string tierTitle = CrewExperiencePolicy.GetDisplayTitle(posting.TargetTier);
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"crew-pos-cancel-{posting.PostingId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: posting.ReservedUnitCode,
+            EventType: "CREW_POSITION_CANCELLED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "CREW-108",
+            Summary: $"OPS: Cancelled {tierTitle} posting ({posting.ReservedUnitCode}). Escrow refunded: ${refundUsd:N0} (80%). Non-refundable fee retained: ${forfeitUsd:N0} (20%). Slot released.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Site Operations HR & Shift Desk",
+                ["postingId"] = posting.PostingId,
+                ["unitCode"] = posting.ReservedUnitCode,
+                ["refundUsd"] = refundUsd.ToString(CultureInfo.InvariantCulture),
+                ["forfeitUsd"] = forfeitUsd.ToString(CultureInfo.InvariantCulture)
+            }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+            input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.COMPLETED,
+            $"Cancelled {posting.ReservedUnitCode}; refunded ${refundUsd:N0}."));
+    }
+
+    private static void AdvanceOpenPositionPostings(
+        List<OpenPositionPosting> postings,
+        List<CrewUnitState> roster,
+        Dictionary<string, CrewBurnoutInternalState> burnoutMap,
+        Dictionary<string, CrewExperienceInternalState> experienceMap,
+        int currentDay,
+        long tick,
+        List<EventEnvelope> emitted)
+    {
+        for (int i = postings.Count - 1; i >= 0; i--)
+        {
+            var posting = postings[i];
+            if (tick < posting.ArrivalTick) continue;
+
+            postings.RemoveAt(i);
+            string unitCode = posting.ReservedUnitCode;
+            int slotDigits = int.TryParse(unitCode.AsSpan(Math.Min(4, unitCode.Length)), out int parsedSlot) ? parsedSlot : 1;
+            string crewId = slotDigits == 1 ? "plant-crew-alpha" : $"plant-crew-{slotDigits}";
+            if (roster.Any(c => string.Equals(c.CrewId, crewId, StringComparison.OrdinalIgnoreCase)))
+            {
+                (_, crewId, unitCode, _) = AllocateNextPlantSlot(roster, postings);
+                slotDigits = int.TryParse(unitCode.AsSpan(Math.Min(4, unitCode.Length)), out parsedSlot) ? parsedSlot : 1;
+            }
+            string phonetic = slotDigits <= PlantCrewDesignations.Length && slotDigits >= 1
+                ? PlantCrewDesignations[slotDigits - 1]
+                : $"Unit {slotDigits}";
+            string displayName = $"Plant Field Crew {phonetic}";
+            var readiness = CrewExperiencePolicy.ComputeReadinessStage(posting.TargetTier, 0.0);
+
+            var newCrew = new CrewUnitState(
+                CrewId: crewId,
+                DisplayName: displayName,
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                EmergencyAgency: EmergencyAgencyType.NONE,
+                EmergencyRole: EmergencyUnitRole.NONE,
+                HomeStation: "On-Site Maintenance Bay (Admin HQ)",
+                BaseEtaMin: 10,
+                Status: CrewOperationalStatus.NOMINAL,
+                FatiguePct: 100.0,
+                CooldownTicksRemaining: 0,
+                AssignedWorkOrderId: null,
+                CurrentTaskSummary: "Standby: Ready for dispatch",
+                WeatherWindLimitMps: 24.0,
+                IsRemoteMutualAid: false,
+                UnitCode: unitCode,
+                CustomName: null,
+                ExperienceTier: posting.TargetTier,
+                ReadinessStage: readiness,
+                HourlyPayrollUsd: posting.HourlyPayrollUsd);
+
+            int insertIdx = roster.FindLastIndex(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
+            if (insertIdx >= 0) roster.Insert(insertIdx + 1, newCrew);
+            else roster.Insert(0, newCrew);
+
+            burnoutMap[crewId] = new CrewBurnoutInternalState(0.0, false, Math.Max(1, currentDay));
+            experienceMap[crewId] = CrewExperienceInternalState.Default;
+
+            string tierTitle = CrewExperiencePolicy.GetDisplayTitle(posting.TargetTier);
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-arrived-{crewId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: crewId,
+                EventType: "PLANT_CREW_HIRED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-101",
+                Summary: $"OPS: {unitCode} {displayName} ({tierTitle}) arrived and entered service. Escrow settled: ${posting.EscrowedOnboardingUsd:N0}. Payroll: ${posting.HourlyPayrollUsd:F0}/hr.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Site Operations HR & Shift Desk",
+                    ["costUsd"] = "0",
+                    ["escrowedUsd"] = posting.EscrowedOnboardingUsd.ToString(CultureInfo.InvariantCulture),
+                    ["crewId"] = crewId,
+                    ["unitCode"] = unitCode,
+                    ["experienceTier"] = posting.TargetTier.ToString()
+                }));
+        }
+    }
+
+    private static void AwardCrewExperienceAndCheckPromotion(
+        List<CrewUnitState> roster,
+        Dictionary<string, CrewExperienceInternalState> experienceMap,
+        WorkOrderRecord wo,
+        TaskComplexityTier complexity,
+        WorkforceUpgradeModifiers upgradeMods,
+        double payrollMultiplier,
+        long tick,
+        List<EventEnvelope> emitted)
+    {
+        if (wo.ResourceType != DispatchResourceType.PLANT_WORKFORCE
+            || string.IsNullOrWhiteSpace(wo.AssignedCrewId)
+            || IsWeatherBureauForecastTemplate(wo.TemplateId)
+            || IsPostIncidentSafetyInspection(wo.TemplateId, wo.WorkType))
+        {
+            return;
+        }
+
+        int idx = roster.FindIndex(c => string.Equals(c.CrewId, wo.AssignedCrewId, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0 || roster[idx].ResourceType != DispatchResourceType.PLANT_WORKFORCE || roster[idx].IsRemoteMutualAid)
+        {
+            return;
+        }
+
+        var crew = roster[idx];
+        var xpState = experienceMap.TryGetValue(crew.CrewId, out var existing)
+            ? existing
+            : CrewExperienceInternalState.Default;
+
+        double gain = CrewExperiencePolicy.GetBaseXpForComplexity(complexity)
+            * CrewExperiencePolicy.ComputeOverqualifiedXpMultiplier(crew.ExperienceTier, complexity)
+            * upgradeMods.XpGainScale;
+        double nextXp = xpState.ExperienceXp + gain;
+        int nextJobs = xpState.CompletedQualifiedJobs + 1;
+        var nextTier = crew.ExperienceTier;
+        double nextPayroll = crew.HourlyPayrollUsd;
+
+        while (nextTier < CrewExperienceTier.WIND_TECH_4)
+        {
+            double threshold = CrewExperiencePolicy.GetPromotionXpThreshold(nextTier);
+            if (threshold <= 0.0 || nextXp < threshold) break;
+            nextXp -= threshold;
+            nextTier = (CrewExperienceTier)((int)nextTier + 1);
+            nextPayroll = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(nextTier, payrollMultiplier);
+            string newTitle = CrewExperiencePolicy.GetDisplayTitle(nextTier);
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-promo-{crew.CrewId}-{(int)nextTier}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: crew.CrewId,
+                EventType: "CREW_PROMOTED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-106",
+                Summary: $"OPS: {crew.EffectiveUnitCode} ({crew.EffectiveDisplayName}) promoted to {newTitle}. Hourly payroll updated to ${nextPayroll:F0}/hr.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Site Operations HR & Shift Desk",
+                    ["crewId"] = crew.CrewId,
+                    ["unitCode"] = crew.EffectiveUnitCode,
+                    ["newTier"] = nextTier.ToString(),
+                    ["newHourlyPayrollUsd"] = nextPayroll.ToString(CultureInfo.InvariantCulture)
+                }));
+        }
+
+        var nextReadiness = CrewExperiencePolicy.ComputeReadinessStage(nextTier, nextXp);
+        experienceMap[crew.CrewId] = new CrewExperienceInternalState(nextXp, nextJobs);
+        roster[idx] = crew with
+        {
+            ExperienceTier = nextTier,
+            ReadinessStage = nextReadiness,
+            HourlyPayrollUsd = nextPayroll
+        };
+    }
+
+    private static void HandleHirePlantCrew(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        SimulationWorldState world,
+        int maxHireable,
+        double hiringCostMultiplier,
+        double payrollMultiplier,
+        int currentDay,
+        List<CrewUnitState> roster,
+        List<OpenPositionPosting> postings,
+        Dictionary<string, CrewBurnoutInternalState> burnoutMap,
+        Dictionary<string, CrewExperienceInternalState> experienceMap,
+        List<EventEnvelope> emitted)
+    {
+        cmd.Payload.TryGetValue("targetTier", out string? rawTier);
+        var tier = CrewExperiencePolicy.TryParseTier(rawTier, out var parsed)
+            ? parsed
+            : CrewExperienceTier.WIND_TECH_2;
+        double onboardingUsd = CrewExperiencePolicy.ComputeScaledOnboardingUsd(tier, hiringCostMultiplier);
+        double hourlyPayrollUsd = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(tier, payrollMultiplier);
+
+        var plantCrews = roster.Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE).ToList();
+        int occupied = plantCrews.Count + postings.Count;
+        if (maxHireable <= 0 || occupied >= maxHireable)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-hire-cap-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: null,
+                EventType: "PLANT_CREW_HIRE_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-205",
+                Summary: $"OPS: Crew hire rejected. Workforce at maximum capacity ({occupied}/{maxHireable}).",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            return;
+        }
+
+        if (world.PlantBessGrid.CashBalanceUsd < onboardingUsd)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-hire-funds-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: null,
+                EventType: "PLANT_CREW_HIRE_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-205",
+                Summary: $"OPS: Crew hire rejected. Insufficient funds (Required: ${onboardingUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).",
+                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            return;
+        }
+
+        var (_, crewId, unitCode, displayName) = AllocateNextPlantSlot(roster, postings);
         int insertIdx = roster.FindLastIndex(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
         var newCrew = new CrewUnitState(
             CrewId: crewId,
@@ -786,20 +1256,27 @@ public sealed partial class WorkFleetEmergencyEngine
             EmergencyAgency: EmergencyAgencyType.NONE,
             EmergencyRole: EmergencyUnitRole.NONE,
             HomeStation: "On-Site Maintenance Bay (Admin HQ)",
-            BaseEtaMin: 15,
+            BaseEtaMin: 10,
             Status: CrewOperationalStatus.NOMINAL,
             FatiguePct: 100.0,
             CooldownTicksRemaining: 0,
             AssignedWorkOrderId: null,
             CurrentTaskSummary: "Standby: Ready for dispatch",
-            WeatherWindLimitMps: 15.0,
+            WeatherWindLimitMps: 24.0,
             IsRemoteMutualAid: false,
             UnitCode: unitCode,
-            CustomName: null);
+            CustomName: null,
+            ExperienceTier: tier,
+            ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(tier, 0.0),
+            HourlyPayrollUsd: hourlyPayrollUsd);
 
         if (insertIdx >= 0) roster.Insert(insertIdx + 1, newCrew);
         else roster.Insert(0, newCrew);
 
+        burnoutMap[crewId] = new CrewBurnoutInternalState(0.0, false, Math.Max(1, currentDay));
+        experienceMap[crewId] = CrewExperienceInternalState.Default;
+
+        string tierTitle = CrewExperiencePolicy.GetDisplayTitle(tier);
         emitted.Add(new EventEnvelope(
             EventId: $"crew-hired-{crewId}-t{input.Tick}",
             Tick: input.Tick,
@@ -809,12 +1286,14 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "CREW-101",
-            Summary: $"OPS: Onboarded {displayName} ({plantCrews.Count + 1}/{maxHireable} plant crews). Onboarding: ${PlantCrewHiringCostUsd:N0}. Payroll: +${ExtraPlantCrewHourlyPayrollUsd:N0}/hr.",
+            Summary: $"OPS: Onboarded {displayName} ({tierTitle}, {plantCrews.Count + 1}/{maxHireable} plant crews). Onboarding: ${onboardingUsd:N0}. Payroll: ${hourlyPayrollUsd:F0}/hr.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site Operations HR & Shift Desk",
-                ["costUsd"] = PlantCrewHiringCostUsd.ToString(CultureInfo.InvariantCulture),
-                ["crewId"] = crewId
+                ["costUsd"] = onboardingUsd.ToString(CultureInfo.InvariantCulture),
+                ["crewId"] = crewId,
+                ["unitCode"] = unitCode,
+                ["experienceTier"] = tier.ToString()
             }));
     }
 

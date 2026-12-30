@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.6.0";
+    public const string CurrentSchemaVersion = "0.7.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
@@ -207,11 +207,26 @@ public static class SaveGameMigrator
                 }
 
                 string? sanitizedCrewName = c.CanRename ? CrewUnitState.SanitizeCustomName(c.CustomName) : null;
+                double resolvedPayroll = c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && c.HourlyPayrollUsd <= 0.0
+                    ? CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, 1.0)
+                    : c.HourlyPayrollUsd;
+                var crewXp = nextState.SafeDomainInternal.SafeWorkEmergency.GetCrewExperience(c.CrewId);
+                var resolvedReadiness = c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                    ? CrewExperiencePolicy.ComputeReadinessStage(c.ExperienceTier, crewXp.ExperienceXp)
+                    : c.ReadinessStage;
                 if (!string.Equals(c.UnitCode, resolvedCode, StringComparison.Ordinal)
-                    || !string.Equals(c.CustomName, sanitizedCrewName, StringComparison.Ordinal))
+                    || !string.Equals(c.CustomName, sanitizedCrewName, StringComparison.Ordinal)
+                    || Math.Abs(c.HourlyPayrollUsd - resolvedPayroll) > 0.001
+                    || c.ReadinessStage != resolvedReadiness)
                 {
                     rosterChanged = true;
-                    normalizedRoster.Add(c with { UnitCode = resolvedCode, CustomName = sanitizedCrewName });
+                    normalizedRoster.Add(c with
+                    {
+                        UnitCode = resolvedCode,
+                        CustomName = sanitizedCrewName,
+                        HourlyPayrollUsd = resolvedPayroll,
+                        ReadinessStage = resolvedReadiness
+                    });
                 }
                 else
                 {
@@ -219,10 +234,55 @@ public static class SaveGameMigrator
                 }
             }
 
+            // BL-110: Backfill global EXT-04 Wind Technician Contractor on legacy saves.
+            if (!normalizedRoster.Any(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId)))
+            {
+                rosterChanged = true;
+                normalizedRoster.Add(new CrewUnitState(
+                    CrewId: CrewExperiencePolicy.ContractWindTechCrewId,
+                    DisplayName: "Wind Technician Contractor (Tier III)",
+                    ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                    EmergencyAgency: EmergencyAgencyType.NONE,
+                    EmergencyRole: EmergencyUnitRole.NONE,
+                    HomeStation: "Regional Wind O&M Services Depot (36 km)",
+                    BaseEtaMin: 35,
+                    IsRemoteMutualAid: false,
+                    WeatherWindLimitMps: 24.0,
+                    Status: CrewOperationalStatus.NOMINAL,
+                    FatiguePct: 100.0,
+                    CooldownTicksRemaining: 0,
+                    UnitCode: CrewExperiencePolicy.ContractWindTechUnitCode,
+                    ExperienceTier: CrewExperienceTier.WIND_TECH_3,
+                    ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(CrewExperienceTier.WIND_TECH_3, 0.0),
+                    HourlyPayrollUsd: 0.0));
+            }
+
             if (rosterChanged)
             {
                 nextState = nextState with { WorkEmergency = work with { CrewRoster = normalizedRoster } };
             }
+        }
+
+        if (nextState.WorkEmergency.OpenPositionPostings is null)
+        {
+            nextState = nextState with
+            {
+                WorkEmergency = nextState.WorkEmergency with { OpenPositionPostings = Array.Empty<OpenPositionPosting>() }
+            };
+        }
+
+        if (nextState.SafeDomainInternal.SafeWorkEmergency.CrewExperience is null)
+        {
+            nextState = nextState with
+            {
+                DomainInternal = nextState.SafeDomainInternal with
+                {
+                    WorkEmergency = nextState.SafeDomainInternal.SafeWorkEmergency with
+                    {
+                        CrewExperience = new Dictionary<string, CrewExperienceInternalState>(StringComparer.OrdinalIgnoreCase)
+                    }
+                }
+            };
         }
 
         // BL-100: Normalize InstalledPlantUpgrades (deduplicate) and ensure ActivePlantUpgrades is never null.
@@ -401,15 +461,31 @@ public static class SaveGameMigrator
             }
         }
 
+        var normalizedCrewExperience = new Dictionary<string, CrewExperienceInternalState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in nextState.SafeDomainInternal.SafeWorkEmergency.SafeCrewExperience)
+        {
+            if (!string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+            {
+                normalizedCrewExperience[kv.Key] = new CrewExperienceInternalState(
+                    ExperienceXp: Math.Max(0.0, kv.Value.ExperienceXp),
+                    CompletedQualifiedJobs: Math.Max(0, kv.Value.CompletedQualifiedJobs));
+            }
+        }
+
         if (nextState.WorkEmergency.CrewRoster is { Count: > 0 } migRoster)
         {
             foreach (var c in migRoster)
             {
-                if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
-                    && !c.IsRemoteMutualAid
-                    && !normalizedCrewBurnout.ContainsKey(c.CrewId))
+                if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
                 {
-                    normalizedCrewBurnout[c.CrewId] = CrewBurnoutInternalState.Default;
+                    if (!normalizedCrewBurnout.ContainsKey(c.CrewId))
+                    {
+                        normalizedCrewBurnout[c.CrewId] = CrewBurnoutInternalState.Default;
+                    }
+                    if (!normalizedCrewExperience.ContainsKey(c.CrewId))
+                    {
+                        normalizedCrewExperience[c.CrewId] = CrewExperienceInternalState.Default;
+                    }
                 }
             }
         }
@@ -423,7 +499,7 @@ public static class SaveGameMigrator
                 Weather: normalizedWxInternal,
                 PlantBessGrid: normalizedPlantInternal,
                 Turbines: normalizedTurbineInternal,
-                WorkEmergency: new WorkEmergencyInternalState(normalizedCrewBurnout))
+                WorkEmergency: new WorkEmergencyInternalState(normalizedCrewBurnout, normalizedCrewExperience))
         };
 
         // BL-115: Reconcile plant sensor 4-tier linkage (migrating legacy SUB-001 diesel sensors to GEN-001 / GEN-001-RTU-AUX).

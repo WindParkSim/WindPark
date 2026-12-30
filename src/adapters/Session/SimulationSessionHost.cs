@@ -68,6 +68,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private long _logSequence;
     private bool _pendingImmediatePlantEmergencyAlarm;
     private readonly HashSet<string> _pendingImmediateUnitEmergencyAlarms = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _pendingImmediateOpenPositionUnitCodes = new(StringComparer.OrdinalIgnoreCase);
+    private Contracts.Presets.MapEconomyProfile? _cachedEconomyProfile;
 
     private Task? _backgroundLoopTask;
     private IDisposable? _perfGaugeRegistration;
@@ -207,6 +209,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 TargetEntityId: "PLANT-WIDE",
                 Summary: $"SCADA session initialized for map '{mapTitle}'."));
             _financialLedger.InitializeBaseline(orchestrator.CurrentState.PlantBessGrid);
+            if (orchestrator.CurrentState.Tick == 0)
+            {
+                _crewAnalytics.InitializePreexistingCrewHistory(orchestrator.CurrentState, orchestrator.MasterSeed);
+            }
         }
 
         if (_historian.Count == 0)
@@ -1322,6 +1328,65 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     }
                 }
             }
+            else if (command.CommandType == CommandType.POST_OPEN_POSITION)
+            {
+                var snap = _currentSnapshot;
+                var work = snap.WorkEmergency;
+                var plant = snap.PlantBessGrid;
+                var roster = work.CrewRoster ?? Array.Empty<CrewUnitState>();
+                var postings = work.SafeOpenPositionPostings;
+                int maxHireable = work.MaxHireablePlantCrews;
+                int activePlantCrews = roster.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid);
+                int occupied = activePlantCrews + postings.Count + _pendingImmediateOpenPositionUnitCodes.Count;
+
+                command.Payload.TryGetValue("targetTier", out string? rawTier);
+                var targetTier = CrewExperiencePolicy.TryParseTier(rawTier, out var parsedTier)
+                    ? parsedTier
+                    : CrewExperienceTier.WIND_TECH_2;
+                var economy = ResolveMapEconomyProfile();
+                double escrowedUsd = CrewExperiencePolicy.ComputeScaledOnboardingUsd(targetTier, economy.CrewHiringCostMultiplier);
+                double hourlyPayrollUsd = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(targetTier, economy.CrewPayrollMultiplier);
+
+                if (maxHireable > 0 && occupied < maxHireable && plant.CashBalanceUsd >= escrowedUsd)
+                {
+                    string unitCode = CrewExperiencePolicy.PredictNextPlantUnitCode(roster, postings, _pendingImmediateOpenPositionUnitCodes);
+                    string tierTitle = CrewExperiencePolicy.GetDisplayTitle(targetTier);
+                    bool hasTrainingBay = plant.HasPlantUpgrade(CrewExperiencePolicy.TrainingCenterUpgradeId);
+                    var (minD, maxD) = CrewExperiencePolicy.GetLeadTimeDayBounds(targetTier);
+                    double leadScale = hasTrainingBay ? CrewExperiencePolicy.TrainingCenterLeadTimeMultiplier : 1.0;
+                    string leadText = hasTrainingBay
+                        ? $"{Math.Max(1.0, minD * leadScale):F1}-{Math.Max(Math.Max(1.0, minD * leadScale), maxD * leadScale):F1}"
+                        : $"{minD}-{maxD}";
+
+                    immediateEmergencyAlarm = new EventEnvelope(
+                        EventId: $"crew-posted-init-{unitCode}-t{snap.Tick}",
+                        Tick: snap.Tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: unitCode,
+                        EventType: "CREW_POSITION_POSTED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "CREW-107",
+                        Summary: $"OPS: Open position posted for {tierTitle} ({unitCode}). Escrow: ${escrowedUsd:N0}. Estimated arrival: {leadText} days. Payroll on arrival: ${hourlyPayrollUsd:F0}/hr.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Site Operations HR & Shift Desk",
+                            ["unitCode"] = unitCode,
+                            ["targetTier"] = targetTier.ToString(),
+                            ["costUsd"] = escrowedUsd.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        });
+                    _activeAlarms.Insert(0, immediateEmergencyAlarm);
+                    if (_activeAlarms.Count > MaxRetainedAlarms)
+                    {
+                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+                    }
+                    _sensorAlertHistory.RecordEvent(
+                        immediateEmergencyAlarm,
+                        snap.WeatherSite.DayNumber,
+                        snap.WeatherSite.MinuteOfDay);
+                    _pendingImmediateOpenPositionUnitCodes.Add(unitCode);
+                }
+            }
 
             _currentSnapshot = immediateEmergencyAlarm is not null
                 ? _currentSnapshot with
@@ -1479,11 +1544,17 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
                     if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
                         && receipt is not null
-                        && receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
-                        && receipt.ProgressState == ActuatorProgressState.REJECTED
-                        && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+                        && receipt.ProgressState == ActuatorProgressState.REJECTED)
                     {
-                        _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+                        if (receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+                            && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+                        {
+                            _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+                        }
+                        else if (receipt.CommandType == CommandType.POST_OPEN_POSITION)
+                        {
+                            _pendingImmediateOpenPositionUnitCodes.Clear();
+                        }
                     }
 
                     if (ev.Visibility == EventVisibility.PLAYER_SCADA)
@@ -1501,6 +1572,24 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
                         {
                             continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
+                        }
+                        if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                            && string.Equals(ev.EventType, "CREW_POSITION_POSTED", StringComparison.Ordinal)
+                            && string.Equals(ev.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                            && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
+                        {
+                            int existingIdx = _activeAlarms.FindIndex(a =>
+                                string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                                && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                            if (existingIdx >= 0)
+                            {
+                                _activeAlarms[existingIdx] = _activeAlarms[existingIdx] with
+                                {
+                                    Summary = ev.Summary,
+                                    Metadata = ev.Metadata
+                                };
+                            }
+                            continue; // Already raised instantaneously at t = 0 ms; updated in place with exact rolled arrival days.
                         }
                         if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
                             && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
@@ -1718,11 +1807,17 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
                         if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
                             && receipt is not null
-                            && receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
-                            && receipt.ProgressState == ActuatorProgressState.REJECTED
-                            && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+                            && receipt.ProgressState == ActuatorProgressState.REJECTED)
                         {
-                            _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+                            if (receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+                                && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+                            {
+                                _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+                            }
+                            else if (receipt.CommandType == CommandType.POST_OPEN_POSITION)
+                            {
+                                _pendingImmediateOpenPositionUnitCodes.Clear();
+                            }
                         }
 
                         if (ev.Visibility == EventVisibility.PLAYER_SCADA)
@@ -1740,6 +1835,24 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                                 && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
                             {
                                 continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
+                            }
+                            if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                                && string.Equals(ev.EventType, "CREW_POSITION_POSTED", StringComparison.Ordinal)
+                                && string.Equals(ev.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                                && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
+                            {
+                                int existingIdx = _activeAlarms.FindIndex(a =>
+                                    string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                                    && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                                if (existingIdx >= 0)
+                                {
+                                    _activeAlarms[existingIdx] = _activeAlarms[existingIdx] with
+                                    {
+                                        Summary = ev.Summary,
+                                        Metadata = ev.Metadata
+                                    };
+                                }
+                                continue; // Already raised instantaneously at t = 0 ms; updated in place with exact rolled arrival days.
                             }
                             if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
                                 && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
@@ -2000,6 +2113,31 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     /// Computes the real-time wall-clock delay between 1-minute simulation ticks.
     /// At 1x speed: 10,000 ms/tick -> 60 ticks (1 game hour) = 600,000 ms (10 real minutes).
     /// </summary>
+    private Contracts.Presets.MapEconomyProfile ResolveMapEconomyProfile()
+    {
+        if (_cachedEconomyProfile is not null)
+        {
+            return _cachedEconomyProfile;
+        }
+
+        if (string.IsNullOrWhiteSpace(MapId))
+        {
+            return _cachedEconomyProfile = Contracts.Presets.MapEconomyProfile.Default;
+        }
+
+        try
+        {
+            string dataDir = Core.Presets.MapPresetLoader.LocateDataDirectory();
+            _cachedEconomyProfile = Core.Presets.MapPresetLoader.LoadMap(dataDir, MapId).Map.EconomyProfile;
+        }
+        catch
+        {
+            _cachedEconomyProfile = Contracts.Presets.MapEconomyProfile.Default;
+        }
+
+        return _cachedEconomyProfile;
+    }
+
     public static int GetTickIntervalMs(int speedMultiplier) =>
         speedMultiplier <= 0 ? 0 : Math.Max(50, BaseTickIntervalMsAt1x / speedMultiplier);
 
@@ -2191,7 +2329,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 $"Sent remote SCADA reboot command to sensor {(cmd.Payload.TryGetValue("sensorId", out var rsid) ? rsid : target)}."),
             CommandType.HIRE_PLANT_CREW => (
                 OperationalLogCategory.WORK_ORDER,
-                "Ordered hiring of an additional on-site Plant Field Crew ($35,000 onboarding, +$145/hr payroll)."),
+                "Ordered hiring of an additional on-site Plant Field Crew."),
+            CommandType.POST_OPEN_POSITION => (
+                OperationalLogCategory.WORK_ORDER,
+                $"Posted open position for {(cmd.Payload.TryGetValue("targetTier", out var pt) && CrewExperiencePolicy.TryParseTier(pt, out var parsedTier) ? CrewExperiencePolicy.GetDisplayTitle(parsedTier) : "Plant Field Crew")} (100% onboarding escrow)."),
+            CommandType.CANCEL_OPEN_POSITION => (
+                OperationalLogCategory.WORK_ORDER,
+                $"Cancelled open position posting {(cmd.Payload.TryGetValue("postingId", out var pid) ? pid : target)} (80% escrow refund)."),
             CommandType.DISMISS_PLANT_CREW => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Ordered dismissal of idle on-site Plant Field Crew ({target})."),
@@ -2249,6 +2393,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "CREW_FATIGUED_LOCKOUT" or
         "CREW_COOLDOWN_COMPLETE" or
         "PLANT_CREW_HIRED" or
+        "CREW_POSITION_POSTED" or
+        "CREW_POSITION_CANCELLED" or
+        "CREW_PROMOTED" or
         "PLANT_CREW_DISMISSED" or
         "PLANT_CREW_RENAMED" or
         "AUTHORITY_FALSE_DISPATCH_WARNING" or
