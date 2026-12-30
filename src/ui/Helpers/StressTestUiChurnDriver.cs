@@ -30,7 +30,7 @@ public sealed class StressTestUiChurnDriver : IDisposable
         "FarmExpansion",
         "FinancialReport",
         "PlantDashboards",
-        "GlobalFeathering"
+        "PlantPolicies"
     ];
 
     private static readonly PlantDashboardTab[] DashboardTabCycle =

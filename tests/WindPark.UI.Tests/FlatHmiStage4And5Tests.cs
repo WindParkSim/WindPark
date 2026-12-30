@@ -452,33 +452,29 @@ public sealed class FlatHmiStage4And5Tests
             {
                 string turId = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
 
-                // BL-146: GlobalFeatheringWindow 3-tab refactor & matrix width parity
+                // BL-160: PlantPoliciesWindow 2-tab layout
                 ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
-                var gf = new GlobalFeatheringWindow(session, new WindPark.Adapters.Presets.FeatheringProfileStore());
+                var pp = new PlantPoliciesWindow(session);
                 try
                 {
-                    var tabs = Assert.IsType<TabControl>(gf.FindName("WP_GFEATH_TABS"));
-                    Assert.Equal(3, tabs.Items.Count);
-                    var rtb0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(gf, Out("stage5-gfeath-tab0-dark.png"));
-                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb0, "BL-146 Tab 0 Dark");
+                    var tabs = Assert.IsType<TabControl>(pp.FindName("WP_PPOL_TABS"));
+                    Assert.Equal(2, tabs.Items.Count);
+                    var rtb0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(pp, Out("stage5-ppol-tab0-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb0, "BL-160 Tab 0 Dark");
 
-                    gf.SelectTab(2);
-                    var rtb2 = WpfVisualCaptureHelper.CaptureRenderedWindow(gf, Out("stage5-gfeath-tab2-dark.png"));
-                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb2, "BL-146 Tab 2 Dark");
-
-                    var masterRow = Assert.IsType<ContentControl>(gf.FindName("WP_GFEATH_MASTER_ROW"));
-                    var turbineList = Assert.IsType<ItemsControl>(gf.FindName("WP_GFEATH_TURBINE_LIST"));
-                    Assert.InRange(Math.Abs(masterRow.ActualWidth - turbineList.ActualWidth), 0.0, 2.0);
+                    pp.SelectTab(1);
+                    var rtb1 = WpfVisualCaptureHelper.CaptureRenderedWindow(pp, Out("stage5-ppol-tab1-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb1, "BL-160 Tab 1 Dark");
 
                     if (!string.IsNullOrWhiteSpace(captureDir))
                     {
                         ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
-                        WpfVisualCaptureHelper.CaptureRenderedWindow(gf, Out("stage5-gfeath-tab2-light.png"));
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(pp, Out("stage5-ppol-tab1-light.png"));
                     }
                 }
                 finally
                 {
-                    gf.Close();
+                    pp.Close();
                 }
 
                 // BL-094: SensorDetailWindow 3-tab refactor

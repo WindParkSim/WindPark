@@ -122,20 +122,20 @@
       "siteOutputPath": "site/assets/images/dialog-turbine-repowering.webp"
     },
     {
-      "id": "dialog-fleet-supervisory-feathering",
+      "id": "dialog-plant-policies",
       "demoScenarioId": "texas-day-shift-nominal",
       "categoryFolder": "promo/dialogs",
-      "filename": "fleet-supervisory-and-feathering.png",
+      "filename": "plant-policies-and-compliance.png",
       "targetKind": "DIALOG",
-      "dialogKey": "GLOBAL_FEATHERING",
+      "dialogKey": "PLANT_POLICIES",
       "windowSetup": {
         "width": 1920,
         "height": 1080
       },
-      "description": "Fleet Policies & Prop Feathering console featuring the 8-button Fleet Supervisory Commands card (Derate, Park, Engage/Remove Fleet LOTO, Restart, PLC Reboot, Fleet Emergency) alongside fleet-wide pitch feathering algorithms.",
+      "description": "Plant Policies & Site Compliance console housing Manual POI Export Cap, Economic Curtailment Floor, Ice-Throw Exclusion, discrete Avian/Bat curtailment, and read-only Shadow Flicker status.",
       "featuredControls": [
-        "Fleet Supervisory Commands Card (8 Interlocked Controls)",
-        "Global Prop Feathering Profile & Actuation Matrix"
+        "Grid & Export Policies (POI Cap & Economic Floor)",
+        "Site Safety & Wildlife Compliance"
       ],
       "tags": [
         "promo",

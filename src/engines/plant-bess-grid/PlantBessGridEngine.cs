@@ -1653,6 +1653,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     nextEconCurtailFloor = Math.Clamp(parsedFl, -100.0, 150.0);
                 }
+                string econSummary = nextEconCurtailEnabled
+                    ? $"[SUB-001] PPC Economic Curtailment ENABLED (Floor: ${nextEconCurtailFloor:F0}/MWh)."
+                    : "[SUB-001] PPC Economic Curtailment DISABLED.";
                 emitted.Add(new EventEnvelope(
                     EventId: $"econ-curt-t{input.Tick}",
                     Tick: input.Tick,
@@ -1662,10 +1665,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-105",
-                    Summary: nextEconCurtailEnabled
-                        ? $"[SUB-001] PPC Economic Curtailment ENABLED (Floor: ${nextEconCurtailFloor:F0}/MWh)."
-                        : "[SUB-001] PPC Economic Curtailment DISABLED.",
+                    Summary: econSummary,
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, econSummary));
             }
             else if (cmd.CommandType == CommandType.SET_MANUAL_POI_CAP)
             {
@@ -1681,6 +1684,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     nextManualPoiCap = null;
                 }
+                string poiSummary = nextManualPoiCap.HasValue
+                    ? $"Manual POI export ceiling set to {nextManualPoiCap.Value:F1} MW."
+                    : "Manual POI export ceiling cleared.";
                 emitted.Add(new EventEnvelope(
                     EventId: $"manual-poi-cap-t{input.Tick}",
                     Tick: input.Tick,
@@ -1690,14 +1696,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-106",
-                    Summary: nextManualPoiCap.HasValue
-                        ? $"Manual POI export ceiling set to {nextManualPoiCap.Value:F1} MW."
-                        : "Manual POI export ceiling cleared.",
+                    Summary: poiSummary,
                     Metadata: new Dictionary<string, string>
                     {
                         ["commandSource"] = "SET_MANUAL_POI_CAP",
                         ["sensorSource"] = "CMD: SET_MANUAL_POI_CAP"
                     }));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, poiSummary));
             }
             else if (cmd.CommandType == CommandType.EXPAND_BESS_BLOCK)
             {

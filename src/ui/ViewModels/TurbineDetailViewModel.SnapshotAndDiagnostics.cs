@@ -269,10 +269,8 @@ public sealed partial class TurbineDetailViewModel
 
         // Bidirectional _Settings menu IsChecked sync flags
         var envOv = unit.SafeEnvironmentalOverrides;
-        IsEnvInheritSelected = envOv.InheritFleet;
-        IsEnvNightLowNoiseSelected = envOv.NightLowNoiseEnabled;
-        IsEnvShadowSelected = envOv.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON;
-        IsEnvBatSelected = envOv.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON;
+        IsAcousticStandardSelected = !envOv.LowNoiseEnabled;
+        IsAcousticLowNoiseSelected = envOv.LowNoiseEnabled;
         IsBladeHeaterAutoSelected = modelCaps.HasBladeHeaterSystem && unit.BladeHeaterMode == BladeHeaterMode.AUTO;
         IsBladeHeaterForceOnSelected = modelCaps.HasBladeHeaterSystem && unit.BladeHeaterMode == BladeHeaterMode.MANUAL_ON;
         IsBladeHeaterOffSelected = modelCaps.HasBladeHeaterSystem && unit.BladeHeaterMode == BladeHeaterMode.OFF;
@@ -393,24 +391,17 @@ public sealed partial class TurbineDetailViewModel
             : (SupportsStoppedRotorStatcom
                 ? $"WindFREE™ Stopped-Rotor STATCOM: supply up to ±{modelCaps.MaxReactiveMvar:F1} MVAr even during calm wind lulls or storm cut-outs to earn ancillary revenue and stabilize 138 kV POI voltage."
                 : $"Stopped-Rotor STATCOM unsupported on {modelDisplayName} (requires full-converter or WindFREE-capable OEM model).");
-        CanControlBladeHeaters = eval.CanControlThermalAux && HasBladeHeaterHardware;
-        CanControlIntakeDamper = eval.CanControlThermalAux && SupportsIntakeDamper;
-        CanControlActiveChiller = eval.CanControlThermalAux && HasActiveHvacHardware;
-        BladeHeaterControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : BladeHeaterHardwareNote;
-        IntakeDamperControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
-        ActiveChillerControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
+        CanControlBladeHeaters = eval.CanControlThermalAux && !progRemoteLocked && HasBladeHeaterHardware;
+        CanControlIntakeDamper = eval.CanControlThermalAux && !progRemoteLocked && SupportsIntakeDamper;
+        CanControlActiveChiller = eval.CanControlThermalAux && !progRemoteLocked && HasActiveHvacHardware;
+        BladeHeaterControlToolTip = progRemoteLocked ? progRemoteTip : (!eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : BladeHeaterHardwareNote);
+        IntakeDamperControlToolTip = progRemoteLocked ? progRemoteTip : (!eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote);
+        ActiveChillerControlToolTip = progRemoteLocked ? progRemoteTip : (!eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote);
         CanChangeEnvOverrides = eval.CanChangeEnvOverrides && !progRemoteLocked;
-        CanChangeEnvCustomOverrides = eval.CanChangeEnvOverrides && !progRemoteLocked && !unit.SafeEnvironmentalOverrides.InheritFleet;
-        CanChangeShadowOverrides = eval.CanChangeEnvOverrides && !unit.SafeEnvironmentalOverrides.InheritFleet;
         EnvOverridesToolTip = progRemoteLocked ? progRemoteTip
             : (eval.CanChangeEnvOverrides
-                ? "Update per-unit environmental and acoustic compliance overrides."
+                ? "Select unit acoustic compliance mode (Standard or Low-Noise)."
                 : eval.EnvOverridesDisabledReason);
-        ShadowOverridesToolTip = eval.CanChangeEnvOverrides
-            ? (unit.SafeEnvironmentalOverrides.InheritFleet
-                ? "Switch off Inherit Fleet to configure per-unit shadow flicker override."
-                : "Update per-unit shadow flicker compliance override.")
-            : eval.EnvOverridesDisabledReason;
         bool statcomActiveNow = unit.ActivePowerMw <= 0.01 && Math.Abs(unit.ReactivePowerMvar) >= 0.05;
         string poiVStr = $"POI {snapshot.PlantBessGrid.PoiVoltagePu:F3} p.u. (Req {snapshot.PlantBessGrid.PoiReactiveTargetMvar:+0.0;-0.0;0.0} MVAr)";
         ReactiveStatusText = $"Mode: {shownQMode}  •  Live Q: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr (Cap ±{modelCaps.MaxReactiveMvar:F1})  •  {poiVStr}{(statcomActiveNow ? "  •  WindFREE™ ACTIVE" : string.Empty)}";
@@ -643,7 +634,7 @@ public sealed partial class TurbineDetailViewModel
             var banner = TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm, snapshot.PlantBessGrid.PlantEmergencyActive);
             if (progRemoteLocked && !unit.ThermalDerateActive && unit.OperationalState is TurbineOperationalState.NOMINAL or TurbineOperationalState.POWER_MAX or TurbineOperationalState.DERATED)
             {
-                string extra = unit.SafeEnvironmentalOverrides.NightLowNoiseEnabled ? " • Low-Noise" : string.Empty;
+                string extra = unit.SafeEnvironmentalOverrides.LowNoiseEnabled ? " • Low-Noise" : string.Empty;
                 banner = banner with
                 {
                     StatusText = $"Unit online. Running Program: {RunningProgramName} ({unit.DerateCapPct:F0}%{extra})."
@@ -802,7 +793,7 @@ public sealed partial class TurbineDetailViewModel
             (FeatherBrush, FeatherBadgeBackground) = unit.PitchAlgorithm switch
             {
                 PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => (WarningBrush, WarningBgBrush),
-                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => (InfoBrush, InfoBgBrush),
+                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED => (InfoBrush, InfoBgBrush),
                 _ => (NominalBrush, NominalBgBrush)
             };
             FeatherActuationStatusText = $"ACTIVE: {algoSpec.DisplayName}";

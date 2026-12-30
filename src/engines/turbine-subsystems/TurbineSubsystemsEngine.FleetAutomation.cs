@@ -134,10 +134,6 @@ public sealed partial class TurbineSubsystemsEngine
                 {
                     s = s with { PowerLimitPct = Math.Clamp(powerPct, 0, 115) };
                 }
-                if (cmd.Payload.TryGetValue("batSmartCurtailment", out var bm) && bool.TryParse(bm, out bool batSmart))
-                {
-                    s = s with { BatSmartCurtailment = batSmart };
-                }
 
                 bool stagedScheduleAcoustic = false;
                 if (requestedAcoustic.HasValue)
@@ -259,10 +255,6 @@ public sealed partial class TurbineSubsystemsEngine
                 {
                     requestedAcoustic = acMode;
                 }
-                if (cmd.Payload.TryGetValue("batSmartCurtailment", out var bm) && bool.TryParse(bm, out bool batSmart))
-                {
-                    d = d with { BatSmartCurtailment = batSmart };
-                }
 
                 bool stagedDefaultAcoustic = false;
                 FleetAcousticMode? nextTargetDefaultAcoustic = next.TargetDefaultAcousticMode;
@@ -332,6 +324,41 @@ public sealed partial class TurbineSubsystemsEngine
                         $"Transitioning Default acoustic mode to {requestedAcoustic!.Value}...",
                         estimatedTicksRemaining: FleetAutomationState.AcousticTransitionTicks - 1));
                     return next;
+                }
+                break;
+            }
+
+            case "AUX_SYSTEMS":
+            {
+                var aux = next.SafeAuxSystems;
+                var orig = aux;
+                if (cmd.Payload.TryGetValue("bladeHeaterMode", out var bhRaw)
+                    && Enum.TryParse<BladeHeaterMode>(bhRaw, true, out var parsedBh))
+                {
+                    aux = aux with { BladeHeaterMode = parsedBh };
+                }
+                if (cmd.Payload.TryGetValue("hvacIntakeMode", out var hiRaw)
+                    && Enum.TryParse<HvacRecirculationMode>(hiRaw, true, out var parsedHi))
+                {
+                    aux = aux with { HvacIntakeMode = parsedHi };
+                }
+                if (cmd.Payload.TryGetValue("hvacCoolingMode", out var hcRaw)
+                    && Enum.TryParse<HvacCoolingMode>(hcRaw, true, out var parsedHc))
+                {
+                    aux = aux with { HvacCoolingMode = parsedHc };
+                }
+
+                if (aux != orig)
+                {
+                    next = next with { AuxSystems = aux };
+                    var parts = new List<string>(3);
+                    if (aux.BladeHeaterMode != orig.BladeHeaterMode) parts.Add($"Blade Heaters: {aux.BladeHeaterMode}");
+                    if (aux.HvacIntakeMode != orig.HvacIntakeMode) parts.Add($"Intake Damper: {aux.HvacIntakeMode}");
+                    if (aux.HvacCoolingMode != orig.HvacCoolingMode) parts.Add($"Active Chiller: {aux.HvacCoolingMode}");
+                    next = next.AppendHistory(day, min, FleetAutomationHistoryCategory.EDITS,
+                        "Settings Changed",
+                        "Aux Systems",
+                        string.Join(" | ", parts));
                 }
                 break;
             }
@@ -644,8 +671,7 @@ public sealed partial class TurbineSubsystemsEngine
         double desiredPowerPct;
         PitchFeatherAlgorithm desiredPitch;
         HighWindOperationMode desiredHwrt;
-        bool desiredNightNoise;
-        bool desiredBat;
+        bool desiredLowNoise;
 
         switch (fleetAuto.ActiveProgram)
         {
@@ -681,8 +707,7 @@ public sealed partial class TurbineSubsystemsEngine
                         desiredPowerPct = Math.Clamp(targetPct, flexMin, flexMax);
                     }
                 }
-                desiredNightNoise = fleetAuto.DefaultProgram.AcousticMode == FleetAcousticMode.LOW_NOISE;
-                desiredBat = fleetAuto.DefaultProgram.BatSmartCurtailment;
+                desiredLowNoise = fleetAuto.DefaultProgram.AcousticMode == FleetAcousticMode.LOW_NOISE;
                 break;
 
             case FleetAutomationProgramId.SCHEDULE:
@@ -700,8 +725,7 @@ public sealed partial class TurbineSubsystemsEngine
                     desiredPark = false;
                     desiredPowerPct = Math.Clamp(fleetAuto.Schedule.PowerLimitPct, flexMin, flexMax);
                 }
-                desiredNightNoise = fleetAuto.Schedule.AcousticMode == FleetAcousticMode.LOW_NOISE;
-                desiredBat = fleetAuto.Schedule.BatSmartCurtailment;
+                desiredLowNoise = fleetAuto.Schedule.AcousticMode == FleetAcousticMode.LOW_NOISE;
                 break;
 
             default:
@@ -711,27 +735,32 @@ public sealed partial class TurbineSubsystemsEngine
                     : HighWindOperationMode.STANDARD_CUTOUT;
                 desiredPark = fleetAuto.DefaultProgram.RunPosture == FleetDefaultRunPosture.PARKED;
                 desiredPowerPct = Math.Clamp(fleetAuto.DefaultProgram.PowerLimitPct, flexMin, flexMax);
-                desiredNightNoise = fleetAuto.DefaultProgram.AcousticMode == FleetAcousticMode.LOW_NOISE;
-                desiredBat = fleetAuto.DefaultProgram.BatSmartCurtailment;
+                desiredLowNoise = fleetAuto.DefaultProgram.AcousticMode == FleetAcousticMode.LOW_NOISE;
                 break;
         }
 
         var next = unit;
         var prevEnv = next.SafeEnvironmentalOverrides;
-        var desiredBatOverride = desiredBat ? ComplianceOverrideSetting.FORCE_ON : ComplianceOverrideSetting.FORCE_OFF;
-        if (prevEnv.InheritFleet
-            || prevEnv.NightLowNoiseEnabled != desiredNightNoise
-            || prevEnv.BatCurtailmentOverride != desiredBatOverride)
+        if (prevEnv.LowNoiseEnabled != desiredLowNoise)
         {
             next = next with
             {
-                EnvironmentalOverrides = prevEnv with
-                {
-                    InheritFleet = false,
-                    NightLowNoiseEnabled = desiredNightNoise,
-                    BatCurtailmentOverride = desiredBatOverride
-                }
+                EnvironmentalOverrides = new TurbineEnvironmentalOverrides(LowNoiseEnabled: desiredLowNoise)
             };
+        }
+
+        var aux = fleetAuto.SafeAuxSystems;
+        if (caps.HasBladeHeaterSystem && !next.BladeHeaterFaulted && next.BladeHeaterMode != aux.BladeHeaterMode)
+        {
+            next = next with { BladeHeaterMode = aux.BladeHeaterMode };
+        }
+        if (caps.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT && !next.HvacDamperJammed && next.HvacRecirculationMode != aux.HvacIntakeMode)
+        {
+            next = next with { HvacRecirculationMode = aux.HvacIntakeMode };
+        }
+        if (caps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !next.HvacCoolingFaulted && next.HvacCoolingMode != aux.HvacCoolingMode)
+        {
+            next = next with { HvacCoolingMode = aux.HvacCoolingMode };
         }
 
         if (next.PitchAlgorithm != desiredPitch && next.TargetPitchAlgorithm != desiredPitch)

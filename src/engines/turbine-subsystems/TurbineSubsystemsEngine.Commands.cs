@@ -1904,36 +1904,24 @@ public sealed partial class TurbineSubsystemsEngine
                 case CommandType.SET_TURBINE_ENV_OVERRIDES:
                     {
                         var ov = current.SafeEnvironmentalOverrides;
-                        bool nextInherit = ov.InheritFleet;
-                        bool nextNightQuiet = ov.NightLowNoiseEnabled;
-                        var nextShadow = ov.ShadowFlickerOverride;
-                        var nextBat = ov.BatCurtailmentOverride;
+                        bool nextLowNoise = ov.LowNoiseEnabled;
 
-                        if (cmd.Payload.TryGetValue("inheritFleet", out string? rawInh) && bool.TryParse(rawInh, out bool parsedInh))
+                        if (cmd.Payload.TryGetValue("lowNoiseEnabled", out string? rawQuiet) && bool.TryParse(rawQuiet, out bool parsedQuiet))
                         {
-                            nextInherit = parsedInh;
+                            nextLowNoise = parsedQuiet;
                         }
-                        if (cmd.Payload.TryGetValue("nightLowNoiseEnabled", out string? rawQuiet) && bool.TryParse(rawQuiet, out bool parsedQuiet))
+                        else if (cmd.Payload.TryGetValue("nightLowNoiseEnabled", out string? rawLegacy) && bool.TryParse(rawLegacy, out bool parsedLegacy))
                         {
-                            nextNightQuiet = parsedQuiet;
-                        }
-                        if (cmd.Payload.TryGetValue("shadowFlickerOverride", out string? rawShad) && Enum.TryParse<ComplianceOverrideSetting>(rawShad, true, out var parsedShad))
-                        {
-                            nextShadow = parsedShad;
-                        }
-                        if (cmd.Payload.TryGetValue("batCurtailmentOverride", out string? rawBat) && Enum.TryParse<ComplianceOverrideSetting>(rawBat, true, out var parsedBat))
-                        {
-                            nextBat = parsedBat;
+                            nextLowNoise = parsedLegacy;
                         }
 
                         current = current with
                         {
-                            EnvironmentalOverrides = new TurbineEnvironmentalOverrides(
-                                InheritFleet: nextInherit,
-                                NightLowNoiseEnabled: nextNightQuiet,
-                                ShadowFlickerOverride: nextShadow,
-                                BatCurtailmentOverride: nextBat)
+                            EnvironmentalOverrides = new TurbineEnvironmentalOverrides(LowNoiseEnabled: nextLowNoise)
                         };
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED,
+                            $"{current.TurbineId}: Acoustic mode set to {(nextLowNoise ? "Low-Noise" : "Standard")}."));
                     }
                     break;
 
@@ -3029,9 +3017,8 @@ public sealed partial class TurbineSubsystemsEngine
                 bool safetyRevert = (cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO && current.LotoLocked)
                     || (cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE && current.EmergencyStopLockout);
                 bool isEnvProgramOverride = cmd.CommandType == CommandType.SET_TURBINE_ENV_OVERRIDES
-                    && (cmd.Payload.ContainsKey("inheritFleet")
-                        || cmd.Payload.ContainsKey("nightLowNoiseEnabled")
-                        || cmd.Payload.ContainsKey("batCurtailmentOverride"));
+                    && (cmd.Payload.ContainsKey("lowNoiseEnabled")
+                        || cmd.Payload.ContainsKey("nightLowNoiseEnabled"));
                 bool directManualProgramOverride = cmd.TargetEntityId is not null
                     && cmd.Issuer is CommandIssuer.PLAYER_OPERATOR or CommandIssuer.SCENARIO_SCRIPT
                     && (isEnvProgramOverride
@@ -3040,7 +3027,10 @@ public sealed partial class TurbineSubsystemsEngine
                             or CommandType.COMMAND_TURBINE_RESTART
                             or CommandType.SET_TURBINE_PITCH_ALGORITHM
                             or CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER
-                            or CommandType.SET_TURBINE_HIGH_WIND_MODE);
+                            or CommandType.SET_TURBINE_HIGH_WIND_MODE
+                            or CommandType.SET_TURBINE_BLADE_HEATER_MODE
+                            or CommandType.SET_TURBINE_HVAC_MODE
+                            or CommandType.SET_TURBINE_HVAC_COOLING_MODE);
                 if (safetyRevert || directManualProgramOverride)
                 {
                     current = current with { RemoteFleetControl = false };

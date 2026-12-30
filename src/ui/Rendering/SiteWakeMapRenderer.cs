@@ -337,7 +337,7 @@ internal sealed class SiteWakeMapRenderer
                 Color baseWakeColor = t.PitchAlgorithm switch
                 {
                     PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => pal.WakeAggressiveRgb,
-                    PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => pal.WakeQuietRgb,
+                    PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED => pal.WakeQuietRgb,
                     _ => pal.WakeNominalRgb
                 };
 

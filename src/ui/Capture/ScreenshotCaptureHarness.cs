@@ -4,7 +4,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WindPark.Adapters.Demo;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
@@ -42,7 +41,6 @@ public static class ScreenshotCaptureHarness
 
         var captured = new List<CapturedAssetRecord>(shots.Count);
         var expectedRelPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var featheringStore = new FeatheringProfileStore();
 
         bool prevSuspended = DialogSizeMemory.IsSuspended;
         DialogSizeMemory.IsSuspended = true;
@@ -114,7 +112,6 @@ public static class ScreenshotCaptureHarness
                                     mainWindow: mainWindow,
                                     mainViewModel: mainWindow.CaptureViewModel,
                                     audioService: audioService,
-                                    featheringStore: featheringStore,
                                     saveRepo: null,
                                     dataDir: dataDir,
                                     setup: setup);

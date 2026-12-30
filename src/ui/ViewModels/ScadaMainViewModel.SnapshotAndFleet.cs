@@ -1309,8 +1309,8 @@ public sealed partial class ScadaMainViewModel
             CurtailmentCause.TRANSMISSION_CONGESTION => "CONG",
             CurtailmentCause.ECONOMIC_FLOOR => "ECON",
             CurtailmentCause.MANUAL_POI_CAP => "MANUAL",
-            _ => (wx.WildlifeCurtailmentActive ? "WILDLIFE"
-                : (wx.ShadowFlickerWindowActive && wx.ShadowFlickerCurtailmentEnabled ? "FLICKER" : "NONE"))
+            _ => (wx.AvianCurtailmentActive || wx.BatCurtailmentActive ? "WILDLIFE"
+                : (wx.ShadowFlickerWindowActive && wx.SafeShadowFlickerAffectedTurbineIds.Count > 0 ? "FLICKER" : "NONE"))
         };
         PlantStatWeatherValue = $"{wx.AmbientTempC:F1}°C • {wx.FreeStreamWindSpeedMps:F1} m/s";
         PlantStatWeatherSub = $"WO {snapshot.WorkEmergency.ActiveWorkOrderCount} • Curt: {curtShort}";

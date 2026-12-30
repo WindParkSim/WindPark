@@ -40,8 +40,9 @@ public partial class FleetAutomationWindow : Window
 
         var tabsMenu = new MenuItem { Header = "_Tabs" };
         tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Programs", () => SelectTab(0), "ScadaIconPitch", "Ctrl+1"));
-        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Fleet Status", () => SelectTab(1), "ScadaIconMatrix", "Ctrl+2"));
-        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("History", () => SelectTab(2), "ScadaIconHistory", "Ctrl+3"));
+        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Aux Systems", () => SelectTab(1), "ScadaIconSettings", "Ctrl+2"));
+        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("Fleet Status", () => SelectTab(2), "ScadaIconMatrix", "Ctrl+3"));
+        tabsMenu.Items.Add(ScadaWindowMenuBar.CreateActionItem("History", () => SelectTab(3), "ScadaIconHistory", "Ctrl+4"));
         WP_FAUTO_MENUBAR.AddMiddleMenu(tabsMenu);
         WP_FAUTO_MENUBAR.ReplayWalkthroughRequested = StartWalkthrough;
 
@@ -118,11 +119,14 @@ public partial class FleetAutomationWindow : Window
             case UiWalkthroughCatalog.ActionShowFleetAutoProgramsTab:
                 SelectTab(0);
                 break;
-            case UiWalkthroughCatalog.ActionShowFleetAutoStatusTab:
+            case UiWalkthroughCatalog.ActionShowFleetAutoAuxTab:
                 SelectTab(1);
                 break;
-            case UiWalkthroughCatalog.ActionShowFleetAutoHistoryTab:
+            case UiWalkthroughCatalog.ActionShowFleetAutoStatusTab:
                 SelectTab(2);
+                break;
+            case UiWalkthroughCatalog.ActionShowFleetAutoHistoryTab:
+                SelectTab(3);
                 break;
         }
     }

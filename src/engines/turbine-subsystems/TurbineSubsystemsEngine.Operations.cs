@@ -1388,24 +1388,13 @@ public sealed partial class TurbineSubsystemsEngine
             };
         }
 
-        // BL-075: Per-turbine environmental overrides & Ultrasonic Bat Deterrent retrofit evaluation
-        var envOv = turbine.SafeEnvironmentalOverrides;
-        bool unitShadowEnabled = !envOv.InheritFleet && envOv.ShadowFlickerOverride != ComplianceOverrideSetting.INHERIT
-            ? envOv.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON
-            : weather.ShadowFlickerCurtailmentEnabled;
-        bool unitShadowCurtail = weather.ShadowFlickerWindowActive && unitShadowEnabled;
-
-        bool batOnlyWindow = weather.WildlifeCurtailmentActive && weather.AvianFlockActivityRatio < 0.35 && weather.BatActivityRatio >= 0.30;
-        bool unitWildlifeCurtail = weather.WildlifeCurtailmentActive;
-        if (batOnlyWindow && turbine.HasRetrofit("ULTRASONIC_BAT"))
-        {
-            // Ultrasonic bat deterrent array keeps unit online during bat-only curtailment windows!
-            unitWildlifeCurtail = false;
-        }
-        else if (!envOv.InheritFleet && envOv.BatCurtailmentOverride != ComplianceOverrideSetting.INHERIT && batOnlyWindow)
-        {
-            unitWildlifeCurtail = envOv.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON;
-        }
+        // BL-160: Discrete plant-wide Avian/Bat curtailment (Ultrasonic Bat retrofit bypasses bat-only curtailment)
+        // and fixed automatic onshore perimeter Shadow Flicker service.
+        bool unitAvianCurtail = weather.AvianCurtailmentActive;
+        bool unitBatCurtail = weather.BatCurtailmentActive && !turbine.HasRetrofit("ULTRASONIC_BAT");
+        bool unitWildlifeCurtail = unitAvianCurtail || unitBatCurtail;
+        bool unitShadowCurtail = weather.ShadowFlickerWindowActive
+            && weather.SafeShadowFlickerAffectedTurbineIds.Contains(turbine.TurbineId, StringComparer.OrdinalIgnoreCase);
 
         if (unitWildlifeCurtail || unitShadowCurtail)
         {
@@ -1609,15 +1598,15 @@ public sealed partial class TurbineSubsystemsEngine
         double maxPowerCeiling = ratedRef * Math.Max(
             turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
             derateFactor);
-        // BL-075 + BL-100: Per-turbine Nighttime Low-Noise compliance mode, Serrated Blades, and Aero Vortex Generators
+        // BL-160: Unified Low-Noise acoustic mode (applies immediately in both Local and Remote modes), Serrated Blades, and Aero Vortex Generators.
         bool isNightWindow = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
-        bool nightLowNoiseActive = (turbine.RemoteFleetControl || isNightWindow) && turbine.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
+        bool lowNoiseActive = turbine.SafeEnvironmentalOverrides.LowNoiseEnabled;
         double vortexGenFactor = (turbine.HasRetrofit("AERO_VORTEX_GEN") && wind.EffectiveWindSpeedMps is >= 5.0 and <= 11.0)
             ? 1.025
             : 1.0;
         double retrofitAeroFactor = (turbine.HasRetrofit("SERRATED_BLADES") ? 0.996 : 1.0)
             * vortexGenFactor
-            * (nightLowNoiseActive ? 0.92 : 1.0);
+            * (lowNoiseActive ? 0.92 : 1.0);
         double scaledAeroMw = rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor * retrofitAeroFactor;
         double desiredPostDerateMw = derateFactor > 1.0
             ? Math.Min(maxPowerCeiling, scaledAeroMw * derateFactor) * postureFactor * startupRampFactor
@@ -2049,7 +2038,7 @@ public sealed partial class TurbineSubsystemsEngine
         {
             acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 5.2), 1);
         }
-        if (nightLowNoiseActive)
+        if (lowNoiseActive)
         {
             acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 8.0), 1);
         }
@@ -2070,7 +2059,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "NOISE-201",
-                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit. Enable Night Low-Noise mode or install Serrated Blades retrofit.",
+                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit. Enable Low-Noise mode or install Serrated Blades retrofit.",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).RotorAcoust, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype)));
         }
         double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear + (turbine.YawBrakeDragActive ? 0.12 * stepMinutes : 0.0), 0.0, 100.0), 2);

@@ -211,6 +211,10 @@
                           Click="ToggleDebugTagsMenuItem_Click" />
             </MenuItem>
             <MenuItem Header="_Plant">
+                <MenuItem Header="Plant Policies..."
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconSettings}"
+                          Click="OpenPlantPoliciesButton_Click" />
+                <Separator />
                 <MenuItem Header="Plant Dashboards..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconDashboard}"
                           Click="OpenPlantDashboardsButton_Click" />
@@ -255,12 +259,9 @@
                 <MenuItem Header="Selected Unit Details..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconTurbine}"
                           Click="ViewDetailsButton_Click" />
-                <MenuItem Header="Fleet Automation &amp; Programs..."
+                <MenuItem Header="Fleet Automation &amp; Aux Systems..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconPitch}"
                           Click="OpenFleetAutomationMenuItem_Click" />
-                <MenuItem Header="Fleet Policies &amp; Blade Pitch..."
-                          theme:ScadaMenu.IconData="{StaticResource ScadaIconPitch}"
-                          Click="GlobalFeatheringButton_Click" />
             </MenuItem>
             <MenuItem Header="_Systems">
                 <MenuItem Header="Switchyard &amp; Auxiliary Power..."
@@ -1098,10 +1099,10 @@
                                                    FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Name="WP_MARKET_OPEN_CURT_BTN" Content="Curtailment &amp; POI Cap..." Click="GlobalFeatheringButton_Click"
+                                        <Button x:Name="WP_MARKET_OPEN_CURT_BTN" Content="Plant Policies / POI Cap..." Click="OpenPlantPoliciesButton_Click"
                                                 Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4" Margin="0,0,6,0"
-                                                debug:DebugTag.PlayerTip="Open Fleet Policies to configure Economic Curtailment Floor and Manual POI Export Cap"
-                                                debug:DebugTag.Info="[WP-MARKET-OPEN-CURT-BTN] Open Fleet Policies For Economic Curtailment &amp; Manual POI Cap" />
+                                                debug:DebugTag.PlayerTip="Open Plant Policies to configure Manual POI Export Cap and Economic Curtailment Floor"
+                                                debug:DebugTag.Info="[WP-MARKET-OPEN-CURT-BTN] Open Plant Policies (Grid &amp; Export Tab) For POI Cap And Economic Curtailment" />
                                         <Button x:Name="WP_MARKET_OPEN_BESS_BTN" Content="BESS Controls..." Click="OpenBessControlsButton_Click"
                                                 Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="9,4"
                                                 debug:DebugTag.PlayerTip="Open dedicated BESS Energy Storage &amp; EMS Auto-Arbitrage Console"

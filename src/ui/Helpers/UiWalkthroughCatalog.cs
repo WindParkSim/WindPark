@@ -29,7 +29,7 @@ public static class UiWalkthroughCatalog
     public const string DispatchConsoleSurfaceId = "dispatch-console";
     public const string FarmExpansionSurfaceId = "farm-expansion";
     public const string FleetAutomationSurfaceId = "fleet-automation";
-    public const string FleetPoliciesSurfaceId = "fleet-policies";
+    public const string PlantPoliciesSurfaceId = "plant-policies";
     public const string FinancialReportSurfaceId = "financial-report";
     public const string AlertsManagementSurfaceId = "alerts-management";
     public const string CrewStatusSurfaceId = "crew-status";
@@ -40,13 +40,13 @@ public static class UiWalkthroughCatalog
     public const string ActionShowSiteOverviewTab = "SHOW_SITE_OVERVIEW_TAB";
     public const string ActionShowPlantMimicTab = "SHOW_PLANT_MIMIC_TAB";
     public const string ActionShowDispatchTab = "SHOW_DISPATCH_TAB";
-    public const string ActionShowFeatherPoliciesTab = "SHOW_GFEATH_POLICIES_TAB";
-    public const string ActionShowFeatherProfilesTab = "SHOW_GFEATH_PROFILES_TAB";
-    public const string ActionShowFeatherMatrixTab = "SHOW_GFEATH_MATRIX_TAB";
+    public const string ActionShowPlantPoliciesGridTab = "SHOW_PPOL_GRID_TAB";
+    public const string ActionShowPlantPoliciesSiteTab = "SHOW_PPOL_SITE_TAB";
     public const string ActionShowBessChargeControlTab = "SHOW_BESS_CHARGE_CONTROL_TAB";
     public const string ActionShowBessThermalTab = "SHOW_BESS_THERMAL_TAB";
     public const string ActionShowBessControllersTab = "SHOW_BESS_CONTROLLERS_TAB";
     public const string ActionShowFleetAutoProgramsTab = "SHOW_FAUTO_PROGRAMS_TAB";
+    public const string ActionShowFleetAutoAuxTab = "SHOW_FAUTO_AUX_TAB";
     public const string ActionShowFleetAutoStatusTab = "SHOW_FAUTO_STATUS_TAB";
     public const string ActionShowFleetAutoHistoryTab = "SHOW_FAUTO_HISTORY_TAB";
 
@@ -231,15 +231,20 @@ public static class UiWalkthroughCatalog
 
         new(
             SurfaceId: FleetAutomationSurfaceId,
-            DisplayName: "Fleet Automation & Operating Policies",
+            DisplayName: "Fleet Automation & Aux Systems",
             TargetXamlFile: "FleetAutomationWindow.xaml",
             Steps:
             [
                 new(
                     "WP_FAUTO_PROGRAMS_LIST",
                     "Priority Programs: Wind, Schedule & Default",
-                    "Configure fleet-wide automation in fixed priority order: Wind first, Schedule second with a midnight-centered draggable 24-hour bar, and Default last. Texas High Plains starts preconfigured with Wind and overnight Schedule enabled.",
+                    "Configure fleet-wide automation in fixed priority order: Wind first, Schedule second with a midnight-centered draggable 24-hour bar (showing shaded automatic onshore shadow flicker bands), and Default last.",
                     StepActionId: ActionShowFleetAutoProgramsTab),
+                new(
+                    "WP_FAUTO_AUX_PANEL",
+                    "Fleet Auxiliary Systems",
+                    "Manage fleet-wide blade anti-ice heaters, nacelle HVAC intake dampers, and active chillers for all Remote / Fleet turbines using capability-gated Remote control.",
+                    StepActionId: ActionShowFleetAutoAuxTab),
                 new(
                     "WP_FAUTO_STATUS_GRID",
                     "Fleet Status & Commandability",
@@ -248,31 +253,26 @@ public static class UiWalkthroughCatalog
                 new(
                     "WP_FAUTO_HISTORY_GRID",
                     "Program & Control Mode History",
-                    "Audit program activations, enable or disable toggles, setpoint edits, and unit Remote/Local transitions newest first. Filter by All, Triggers, Edits, or Units to verify why a fleet mode changed.",
+                    "Audit program activations, enable or disable toggles, setpoint edits, auxiliary system changes, and unit Remote/Local transitions newest first.",
                     StepActionId: ActionShowFleetAutoHistoryTab)
             ]),
 
         new(
-            SurfaceId: FleetPoliciesSurfaceId,
-            DisplayName: "Fleet Policies & Pitch Manager",
-            TargetXamlFile: "GlobalFeatheringWindow.xaml",
+            SurfaceId: PlantPoliciesSurfaceId,
+            DisplayName: "Plant Policies & Site Compliance",
+            TargetXamlFile: "PlantPoliciesWindow.xaml",
             Steps:
             [
                 new(
-                    "WP_GFEATH_POLICIES_CARD",
-                    "Operating & Grid Policies",
-                    "Manage fleet blade heaters, ice-throw zones, nacelle ventilation, active cooling, wildlife curtailment, shadow flicker, and POI export caps from Tab 1.",
-                    StepActionId: ActionShowFeatherPoliciesTab),
+                    "WP_PPOL_GRID_PANEL",
+                    "Grid & Export Policies",
+                    "Configure the Manual POI Export Cap and Economic Curtailment price floor for the plant interconnection (SUB-001) while reviewing live wind generation, demand, BESS headroom, and curtailment impacts.",
+                    StepActionId: ActionShowPlantPoliciesGridTab),
                 new(
-                    "WP_GFEATH_PROFILES_CARD",
-                    "Pitch & Yaw Profiles",
-                    "Select, save, and apply fleet blade-pitch and wake-steering profiles to balance energy yield against drivetrain wear, noise, and storm loads.",
-                    StepActionId: ActionShowFeatherProfilesTab),
-                new(
-                    "WP_GFEATH_SUPERVISORY_CARD",
-                    "Fleet Supervisory & Unit Matrix",
-                    "Issue coordinated fleet commands (Derate 70%, Full 100%, Park, Run, LOTO, PLC Reboot) and adjust individual turbines in the virtualized matrix below.",
-                    StepActionId: ActionShowFeatherMatrixTab)
+                    "WP_PPOL_SITE_PANEL",
+                    "Site Safety & Wildlife Policies",
+                    "Control the site-wide Ice-Throw Exclusion Zone, discrete Avian Radar Auto-Curtailment, and Bat Corridor Smart Curtailment. Automatic onshore Shadow Flicker service status is shown read-only below.",
+                    StepActionId: ActionShowPlantPoliciesSiteTab)
             ]),
 
         new(

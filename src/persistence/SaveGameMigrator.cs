@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.7.0";
+    public const string CurrentSchemaVersion = "0.8.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
@@ -686,6 +686,30 @@ public static class SaveGameMigrator
                 // BL-135 Wave 3B & 3C: Lift legacy 0.4.0/0.5.0 top-level lockout booleans and competing transition timers.
                 LiftLegacyTurbineLockoutBooleans(tObj);
                 LiftLegacyTurbineTransitionTimers(tObj);
+
+                // BL-160 (0.8.0): Normalize retired NOISE_SUPPRESSION_TIP_TURBULENCE and legacy environmentalOverrides keys.
+                if (TryGetString(tObj, "pitchAlgorithm", out string? pAlgo)
+                    && string.Equals(pAlgo, "NOISE_SUPPRESSION_TIP_TURBULENCE", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["pitchAlgorithm"] = "BALANCED_NOMINAL";
+                }
+                if (TryGetString(tObj, "targetPitchAlgorithm", out string? tpAlgo)
+                    && string.Equals(tpAlgo, "NOISE_SUPPRESSION_TIP_TURBULENCE", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["targetPitchAlgorithm"] = null;
+                }
+                if (TryGetObject(tObj, "environmentalOverrides", out var envOvObj))
+                {
+                    if (!ContainsKeyIgnoreCase(envOvObj, "lowNoiseEnabled")
+                        && TryGetBool(envOvObj, "nightLowNoiseEnabled", out bool legacyNightNoise))
+                    {
+                        envOvObj["lowNoiseEnabled"] = legacyNightNoise;
+                    }
+                    RemoveCaseInsensitive(envOvObj, "inheritFleet");
+                    RemoveCaseInsensitive(envOvObj, "nightLowNoiseEnabled");
+                    RemoveCaseInsensitive(envOvObj, "shadowFlickerOverride");
+                    RemoveCaseInsensitive(envOvObj, "batCurtailmentOverride");
+                }
 
                 // BL-111 Step 2A: Populate ambient-anchored defaults for legacy saves missing yaw brake/motor telemetry.
                 if (TryGetObject(tObj, "telemetry", out var telObj))

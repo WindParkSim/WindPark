@@ -123,7 +123,7 @@ public sealed class ScreenshotCaptureTests
         Assert.Contains("CREW_RESOURCE_STATUS", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("POST_OPEN_POSITION", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("CREW_DETAIL", CaptureDialogFactory.SupportedDialogKeys);
-        Assert.Contains("GLOBAL_FEATHERING", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("PLANT_POLICIES", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("ALERTS_MANAGEMENT", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("MAP_SELECTOR", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("OT_CONTROLLERS", CaptureDialogFactory.SupportedDialogKeys);

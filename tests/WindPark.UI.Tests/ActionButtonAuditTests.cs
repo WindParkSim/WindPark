@@ -107,7 +107,7 @@ public sealed class ActionButtonAuditTests
         Assert.Contains("TurbineDetailWindow.xaml", windowsWithTags);
         Assert.Contains("BessGridControlWindow.xaml", windowsWithTags);
         Assert.Contains("MainWindow.xaml", windowsWithTags);
-        Assert.Contains("GlobalFeatheringWindow.xaml", windowsWithTags);
+        Assert.Contains("PlantPoliciesWindow.xaml", windowsWithTags);
         Assert.Contains("FleetAutomationWindow.xaml", windowsWithTags);
         Assert.Contains("CrewResourceStatusWindow.xaml", windowsWithTags);
         Assert.Contains("CrewDetailWindow.xaml", windowsWithTags);
@@ -366,7 +366,6 @@ public sealed class ActionButtonAuditTests
             "DispatchOrderWindow.xaml|ACTION_BTN:DISPATCH:ORDER:SUBMIT",
             "FarmExpansionWindow.xaml|ACTION_BTN:EXPANSION:ORDER_TURBINE",
             "FarmExpansionWindow.xaml|ACTION_BTN:EXPANSION:REPOWER_TURBINE",
-            "GlobalFeatheringWindow.xaml|ACTION_BTN:FLEET:APPLY_PROFILE",
             "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:LOG_DONE",
             "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:TYPE:SAFETY",
             "InspectionTrackerDialog.xaml|ACTION_BTN:INSPECTION:TYPE:MAINT",

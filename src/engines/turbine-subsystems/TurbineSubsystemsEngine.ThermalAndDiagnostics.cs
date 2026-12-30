@@ -239,8 +239,6 @@ public sealed partial class TurbineSubsystemsEngine
 
         PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR => (0.74, 0.65, 6.5),
 
-        PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => (0.97, 0.94, 1.8),
-
         _ => (1.00, 1.00, 0.0)    // BALANCED_NOMINAL
     };
 
@@ -1000,7 +998,6 @@ public sealed partial class TurbineSubsystemsEngine
             PitchFeatherAlgorithm.WAKE_SHADOW_RECOVERY => 0.8,
             PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED => -2.8,
             PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR => -5.2,
-            PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => -15.0,
             _ => 0.0
         };
 

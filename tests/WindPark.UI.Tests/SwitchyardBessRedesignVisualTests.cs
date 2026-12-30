@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Line = System.Windows.Shapes.Line;
 using Polygon = System.Windows.Shapes.Polygon;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -181,16 +180,16 @@ public sealed class SwitchyardBessRedesignVisualTests
                     bessLoto.Close();
                 }
 
-                // 07: GlobalFeatheringWindow showing moved POI Export Cap & Economic Curtailment card
-                var gf = new GlobalFeatheringWindow(fullSession, new FeatheringProfileStore(tempProfile));
+                // 07: PlantPoliciesWindow showing POI Export Cap & Economic Curtailment card
+                var pp = new PlantPoliciesWindow(fullSession);
                 try
                 {
-                    var rtb07 = WpfVisualCaptureHelper.ShowAndCaptureWindow(gf, Out(captureDir, "07-fleet-policies-poi-curtailment.png"));
-                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb07, "07 Fleet Policies POI Cap");
+                    var rtb07 = WpfVisualCaptureHelper.ShowAndCaptureWindow(pp, Out(captureDir, "07-plant-policies-poi-curtailment.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb07, "07 Plant Policies POI Cap");
                 }
                 finally
                 {
-                    gf.Close();
+                    pp.Close();
                 }
 
                     // 08: MainWindow flattened Switchyard band & pinned Dispatch/Emergency deck

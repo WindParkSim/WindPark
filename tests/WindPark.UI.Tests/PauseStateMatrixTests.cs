@@ -1,5 +1,4 @@
 using System.IO;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -261,14 +260,12 @@ public sealed class PauseStateMatrixTests
             using var audio = CreateAudioService(root, backend, () => now);
             using var mainVm = new ScadaMainViewModel(session, false, audio);
             var detailVm = new TurbineDetailViewModel(session, "TUR-001") { ConfirmRemoveLoto = _ => true };
-            var globalVm = new GlobalFeatheringViewModel(session, new FeatheringProfileStore(Path.Combine(root, "profiles.json")));
 
             session.SnapshotUpdated += snap =>
             {
                 if (Environment.CurrentManagedThreadId != staThreadId) return;
                 mainVm.ApplySnapshot(snap);
                 detailVm.ApplySnapshot(snap);
-                globalVm.ApplySnapshot(snap);
             };
 
             long initialTick = session.CurrentSnapshot.Tick;
@@ -289,7 +286,6 @@ public sealed class PauseStateMatrixTests
             var snapLocked = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
             mainVm.ApplySnapshot(snapLocked);
             detailVm.ApplySnapshot(snapLocked);
-            globalVm.ApplySnapshot(snapLocked);
             Assert.True(snapLocked.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").LotoLocked);
 
             // 3. Pause again & queue LOTO OFF while paused -> Spin-Up stays disabled across all 3 VMs until engine confirms OFF.
@@ -304,15 +300,12 @@ public sealed class PauseStateMatrixTests
             Assert.False(detailVm.CanRemoveLoto);
             Assert.False(mainVm.CanRestartSelectedUnit);
             Assert.False(mainVm.CanToggleLoto);
-            var globalRow = Assert.Single(globalVm.FleetRows, r => r.TurbineId == "TUR-001");
-            Assert.False(globalRow.IsEditable);
 
             // 4. Unpause & step 1 tick -> engine confirms LOTO OFF -> Spin-Up unlocks cleanly.
             session.SetPaused(false);
             var snapUnlocked = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
             mainVm.ApplySnapshot(snapUnlocked);
             detailVm.ApplySnapshot(snapUnlocked);
-            globalVm.ApplySnapshot(snapUnlocked);
             Assert.False(snapUnlocked.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").LotoLocked);
             Assert.True(detailVm.CanRestart);
             Assert.True(mainVm.CanRestartSelectedUnit);

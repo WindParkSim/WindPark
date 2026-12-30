@@ -27,15 +27,14 @@ public sealed class Wave4ShadowFlickerAndFaaBeaconsTests
         var nebraska = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
         var virginia = MapPresetLoader.LoadMap(dataDir, "virginia-atlantic-offshore");
 
-        // 1. Onshore clear sunrise (06:30 = minute 390) with Auto Shadow-Flicker Curtailment ON -> curtails cleanly!
+        // 1. Onshore clear sunrise (06:30 = minute 390) -> automatic shadow flicker curtails perimeter ~20% subset only, zero fines!
         var baseOnshore = MapPresetLoader.CreateInitialWorld(nebraska, initialWindSpeedMps: 9.0, initialPrecipitationMmph: 0.0);
         var autoWorld = baseOnshore with
         {
             WeatherSite = baseOnshore.WeatherSite with
             {
-                MinuteOfDay = 390,
-                PrecipitationMmph = 0.0,
-                ShadowFlickerCurtailmentEnabled = true
+                MinuteOfDay = 380,
+                PrecipitationMmph = 0.0
             }
         };
 
@@ -52,40 +51,37 @@ public sealed class Wave4ShadowFlickerAndFaaBeaconsTests
         {
             var r = await orchAuto.StepTickAsync();
             Assert.True(r.WorldState.WeatherSite.ShadowFlickerWindowActive);
-            Assert.Equal(0.0, r.WorldState.WeatherSite.AnnualShadowFlickerHours);
-            Assert.All(r.WorldState.TurbineFleet.Turbines, t => Assert.Equal(TurbineOperationalState.CURTAILMENT, t.OperationalState));
+            var affected = r.WorldState.WeatherSite.SafeShadowFlickerAffectedTurbineIds;
+            Assert.NotEmpty(affected);
+            Assert.True(affected.Count < r.WorldState.TurbineFleet.Turbines.Count);
+            foreach (var t in r.WorldState.TurbineFleet.Turbines)
+            {
+                if (affected.Contains(t.TurbineId, StringComparer.OrdinalIgnoreCase))
+                {
+                    Assert.Equal(TurbineOperationalState.CURTAILMENT, t.OperationalState);
+                }
+                else
+                {
+                    Assert.NotEqual(TurbineOperationalState.CURTAILMENT, t.OperationalState);
+                }
+            }
+            Assert.DoesNotContain(r.EmittedEvents, e => e.AlarmCode == "FLICK-301");
         }
 
-        // 2. Onshore clear sunrise with Auto Shadow-Flicker OFF & 29.8h already logged -> crosses 30.0h -> FLICK-301 fine + sentiment drop!
-        var permitWorld = baseOnshore with
+        // 2. Outside 06:15-06:45 window (07:00 = min 420) -> inactive!
+        var postSunriseWorld = baseOnshore with
         {
             WeatherSite = baseOnshore.WeatherSite with
             {
-                MinuteOfDay = 390,
-                PrecipitationMmph = 0.0,
-                ShadowFlickerCurtailmentEnabled = false,
-                AnnualShadowFlickerHours = 29.8
+                MinuteOfDay = 420,
+                PrecipitationMmph = 0.0
             }
         };
-        await using (var orchPermit = new SimulationOrchestrator(
-            750332UL, 20, permitWorld,
-            [
-                new WeatherSiteEngine(enableDynamicRainFronts: false),
-                new ChaosEngine(events: [], map: nebraska.Map),
-                new TurbineSubsystemsEngine(turbineModels: nebraska.TurbineModels, enforceSubmoduleWatchdog: false),
-                new WorkFleetEmergencyEngine(),
-                new PlantBessGridEngine(economyProfile: nebraska.Map.EconomyProfile, marketProfile: nebraska.Map.SafeMarketProfile)
-            ],
-            enforceWallClockWatchdog: false))
-        {
-            var r1 = await orchPermit.StepTickAsync();
-            var r2 = await orchPermit.StepTickAsync();
-            var r3 = await orchPermit.StepTickAsync();
-            var allEv = r1.EmittedEvents.Concat(r2.EmittedEvents).Concat(r3.EmittedEvents).ToList();
-            Assert.True(r3.WorldState.WeatherSite.AnnualShadowFlickerHours >= 30.0);
-            Assert.Contains(allEv, e => e.AlarmCode == "FLICK-301" && e.EventType == "SHADOW_FLICKER_PERMIT_FINE");
-            Assert.True(r3.WorldState.ChaosInternal.PublicSentimentScore < 100.0);
-        }
+        var wxOn = new WeatherSiteEngine(enableDynamicRainFronts: false);
+        var outOn = await wxOn.ExecuteTickAsync(
+            new EngineTickInput(1, 10, postSunriseWorld, [], [], new DeterministicRng(750332UL, "weather-site", 1)),
+            CancellationToken.None);
+        Assert.False(outOn.StatePatch!(postSunriseWorld).WeatherSite.ShadowFlickerWindowActive);
 
         // 3. Offshore (Virginia) at exact same clear sunrise -> ShadowFlickerWindowActive MUST remain false!
         var offshoreBase = MapPresetLoader.CreateInitialWorld(virginia, initialWindSpeedMps: 9.0, initialPrecipitationMmph: 0.0);
@@ -151,21 +147,22 @@ public sealed class Wave4ShadowFlickerAndFaaBeaconsTests
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var california = MapPresetLoader.LoadMap(dataDir, "california-coastal-basin");
 
-        // Start California (high-MW legacy onshore fleet > 15 MW) at clear sunrise (06:10 = min 370) at 1 min/tick!
+        // Start California (high-MW legacy onshore fleet > 15 MW) at noon with high avian activity at 1 min/tick!
         var baseWorld = MapPresetLoader.CreateInitialWorld(california, initialWindSpeedMps: 11.5, initialPrecipitationMmph: 0.0);
-        var sunriseWorld = baseWorld with
+        var wildlifeWorld = baseWorld with
         {
             WeatherSite = baseWorld.WeatherSite with
             {
-                MinuteOfDay = 370,
+                MinuteOfDay = 720,
                 PrecipitationMmph = 0.0,
-                ShadowFlickerCurtailmentEnabled = false,
-                WildlifeCurtailmentPolicy = WildlifeCurtailmentPolicy.MANUAL
+                AvianFlockActivityRatio = 0.85,
+                AvianCurtailmentEnabled = false,
+                BatCurtailmentEnabled = false
             }
         };
 
         await using var orch = new SimulationOrchestrator(
-            750339UL, 1, sunriseWorld,
+            750339UL, 1, wildlifeWorld,
             [
                 new WeatherSiteEngine(enableDynamicRainFronts: false),
                 new ChaosEngine(events: [], map: california.Map),
@@ -186,11 +183,11 @@ public sealed class Wave4ShadowFlickerAndFaaBeaconsTests
         double preCurtailExportMw = orch.CurrentState.PlantBessGrid.PoiExportMw;
         Assert.True(preCurtailExportMw > 10.0, $"Expected > 10 MW steady export before curtailment, got {preCurtailExportMw:F2} MW");
 
-        // 1. Toggle Shadow Flicker Auto-Curtailment ON during active sunrise -> must smoothly ramp down to 0 MW with ZERO GRID-208!
+        // 1. Toggle Avian Radar Auto-Curtailment ON during active flock corridor -> must smoothly ramp down to 0 MW with ZERO GRID-208!
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-flick-on", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR,
+            "cmd-avian-on", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR,
             EngineId.WEATHER_SITE, "MET-001", CommandType.SET_CURTAILMENT_MODE,
-            new Dictionary<string, string> { ["shadowFlickerEnabled"] = "true" }));
+            new Dictionary<string, string> { ["avianCurtailmentEnabled"] = "true" }));
 
         var firstCurtailStep = await orch.StepTickAsync();
         allEvents.AddRange(firstCurtailStep.EmittedEvents);
@@ -213,11 +210,11 @@ public sealed class Wave4ShadowFlickerAndFaaBeaconsTests
             }
         });
 
-        // 2. Toggle Shadow Flicker OFF -> must smoothly ramp back up within POI ramp cap with ZERO GRID-208!
+        // 2. Toggle Avian Radar Auto-Curtailment OFF -> must smoothly ramp back up within POI ramp cap with ZERO GRID-208!
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-flick-off", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR,
+            "cmd-avian-off", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR,
             EngineId.WEATHER_SITE, "MET-001", CommandType.SET_CURTAILMENT_MODE,
-            new Dictionary<string, string> { ["shadowFlickerEnabled"] = "false" }));
+            new Dictionary<string, string> { ["avianCurtailmentEnabled"] = "false" }));
 
         var firstResumeStep = await orch.StepTickAsync();
         allEvents.AddRange(firstResumeStep.EmittedEvents);

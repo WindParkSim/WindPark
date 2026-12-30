@@ -438,9 +438,10 @@ public sealed class ChaosEngine : ISimulationEngine
         double pendingStrikes = strikeProp?.NumericValue ?? 0.0;
         int discTimerTicks = discTimerProp?.TicksRemaining ?? 0;
 
+        bool wildlifeCurtailActive = weather.AvianCurtailmentActive || weather.BatCurtailmentActive;
         if (highWildlifeCorridor)
         {
-            if (exposedSpinningUnits > 0 && !weather.WildlifeCurtailmentActive)
+            if (exposedSpinningUnits > 0 && !wildlifeCurtailActive)
             {
                 double peakIntensity = Math.Max(weather.AvianFlockActivityRatio, weather.BatActivityRatio);
                 double wildlifeMitigation = (plant.HasPlantUpgrade("SITE_AVIAN_RADAR") ? 0.30 : 1.0)
@@ -455,7 +456,7 @@ public sealed class ChaosEngine : ISimulationEngine
                     }
                 }
             }
-            else if (weather.WildlifeCurtailmentActive && nextPublicSentiment < 100.0)
+            else if (wildlifeCurtailActive && nextPublicSentiment < 100.0)
             {
                 nextPublicSentiment = Math.Clamp(nextPublicSentiment + (0.8 * daysElapsed), 0.0, 100.0);
             }

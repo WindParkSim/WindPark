@@ -32,7 +32,7 @@ public sealed class Wave3WildlifeCurtailmentAndSentimentTests
         {
             WeatherSite = baseWorld.WeatherSite with
             {
-                WildlifeCurtailmentPolicy = WildlifeCurtailmentPolicy.AUTO_SMART,
+                AvianCurtailmentEnabled = true,
                 AvianFlockActivityRatio = 0.85
             }
         };
@@ -49,7 +49,7 @@ public sealed class Wave3WildlifeCurtailmentAndSentimentTests
             enforceWallClockWatchdog: false))
         {
             var r1 = await orchSmart.StepTickAsync();
-            Assert.True(r1.WorldState.WeatherSite.WildlifeCurtailmentActive);
+            Assert.True(r1.WorldState.WeatherSite.AvianCurtailmentActive);
             Assert.All(r1.WorldState.TurbineFleet.Turbines, t =>
             {
                 if (!t.LotoLocked && t.OperationalState != TurbineOperationalState.FAULT_TRIP)
@@ -75,7 +75,7 @@ public sealed class Wave3WildlifeCurtailmentAndSentimentTests
         {
             WeatherSite = baseWorld.WeatherSite with
             {
-                WildlifeCurtailmentPolicy = WildlifeCurtailmentPolicy.AUTO_SMART,
+                AvianCurtailmentEnabled = true,
                 AvianFlockActivityRatio = 0.90,
                 SensorHealth = wxSensors
             }
@@ -98,7 +98,7 @@ public sealed class Wave3WildlifeCurtailmentAndSentimentTests
         // Keep migratory flock active for several ticks so uncurtailed rotors hit latent strikes without immediate WILD-301!
         var rFirst = await orchFailOpen.StepTickAsync();
         allEvents.AddRange(rFirst.EmittedEvents);
-        Assert.False(rFirst.WorldState.WeatherSite.WildlifeCurtailmentActive, "Faulted Avian Radar must cause AUTO_SMART to fail open!");
+        Assert.False(rFirst.WorldState.WeatherSite.AvianCurtailmentActive, "Faulted Avian Radar must cause Avian auto-curtailment to fail open!");
         Assert.Contains(rFirst.WorldState.TurbineFleet.Turbines, t => t.ActivePowerMw > 0.1);
         Assert.DoesNotContain(rFirst.EmittedEvents, e => e.AlarmCode == "WILD-301");
 

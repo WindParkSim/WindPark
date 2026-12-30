@@ -1,6 +1,5 @@
 using System.IO;
 using System.Windows;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;

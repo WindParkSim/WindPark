@@ -149,7 +149,6 @@ public sealed partial class TurbineDetailViewModel
     private bool _isPitchAlgoHighWindShedSelected;
     private bool _isPitchAlgoAggressiveSelected;
     private bool _isPitchAlgoConservativeSelected;
-    private bool _isPitchAlgoNoiseSuppressSelected;
 
     public ObservableCollection<AnnunciatorLampPairRow> UnitAnnunciatorRows { get; } = new();
 
@@ -257,7 +256,6 @@ public sealed partial class TurbineDetailViewModel
     public bool IsPitchAlgoHighWindShedSelected { get => _isPitchAlgoHighWindShedSelected; private set => SetProperty(ref _isPitchAlgoHighWindShedSelected, value); }
     public bool IsPitchAlgoAggressiveSelected { get => _isPitchAlgoAggressiveSelected; private set => SetProperty(ref _isPitchAlgoAggressiveSelected, value); }
     public bool IsPitchAlgoConservativeSelected { get => _isPitchAlgoConservativeSelected; private set => SetProperty(ref _isPitchAlgoConservativeSelected, value); }
-    public bool IsPitchAlgoNoiseSuppressSelected { get => _isPitchAlgoNoiseSuppressSelected; private set => SetProperty(ref _isPitchAlgoNoiseSuppressSelected, value); }
 
     private void InitializeBl166Commands()
     {
@@ -401,7 +399,6 @@ public sealed partial class TurbineDetailViewModel
         IsPitchAlgoHighWindShedSelected = activeAlgo == PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED;
         IsPitchAlgoAggressiveSelected = activeAlgo == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT;
         IsPitchAlgoConservativeSelected = activeAlgo == PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR;
-        IsPitchAlgoNoiseSuppressSelected = activeAlgo == PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE;
         SetPitchProfileCommand?.RaiseCanExecuteChanged();
 
         // Position tab: Yaw hero stack (fixed-width '/' pinning handled in XAML)
@@ -527,7 +524,20 @@ public sealed partial class TurbineDetailViewModel
         int mins = Math.Clamp(snapshot.WeatherSite.MinuteOfDay, 0, 1439);
         bool isNight = mins < 360 || mins >= 1320;
         bool strobeFault = unit.AviationBeaconFaultTick.HasValue;
-        bool strobeOn = isNight || unit.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
+        bool strobeOn = isNight;
+        bool hasUltrasonicBat = unit.HasRetrofit("ULTRASONIC_BAT");
+        bool avianActive = snapshot.WeatherSite.AvianCurtailmentActive;
+        bool batActive = snapshot.WeatherSite.BatCurtailmentActive;
+        bool wildlifeCurtLit = avianActive || (batActive && !hasUltrasonicBat);
+        string wildlifeTip = avianActive && batActive
+            ? (hasUltrasonicBat ? "AVIAN CURTAIL (BAT BYPASSED)" : "AVIAN & BAT CURTAIL")
+            : (avianActive ? "AVIAN CURTAIL"
+                : (batActive ? (hasUltrasonicBat ? "BYPASSED (ULTRASONIC BAT)" : "BAT CURTAIL") : "CLEAR"));
+        bool isOffshore = snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        bool isShadowUnit = !isOffshore
+            && snapshot.WeatherSite.SafeShadowFlickerAffectedTurbineIds.Contains(unit.TurbineId, StringComparer.OrdinalIgnoreCase);
+        bool shadowCurtLit = snapshot.WeatherSite.ShadowFlickerWindowActive && isShadowUnit;
+        string shadowTip = isOffshore ? "OFFSHORE N/A" : (shadowCurtLit ? "ACTIVE (AUTO)" : "CLEAR");
         bool heaterActive = modelCaps.HasBladeHeaterSystem && tel.HeatersActive;
         bool hwrtActive = modelCaps.HighWindRideThroughSupported && unit.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH;
 
@@ -554,7 +564,7 @@ public sealed partial class TurbineDetailViewModel
             || unit.YawBrakeDepletedLockout
             || unit.CatastrophicFailure;
 
-        // Exact locked BL-166 Rev 13 row-major OT hierarchy + Row 11 electrical/protective trip (11 rows x 2 columns = 22 lamps).
+        // Exact locked BL-166 Rev 13 row-major OT hierarchy + Row 11 electrical/protective trip + Row 12 environmental curtailment (12 rows x 2 columns = 24 lamps).
         var pairs = new[]
         {
             (
@@ -595,7 +605,7 @@ public sealed partial class TurbineDetailViewModel
                 Make("HWRT Mode", IecLampColor.White, hwrtActive, IecLampColor.White, modelCaps.HighWindRideThroughSupported ? (hwrtActive ? "ENABLED" : "STANDARD") : "NOT EQUIPPED")
             ),
             (
-                Make("Low-Noise", IecLampColor.White, unit.SafeEnvironmentalOverrides.NightLowNoiseEnabled, IecLampColor.White, unit.SafeEnvironmentalOverrides.NightLowNoiseEnabled ? "ON" : "OFF"),
+                Make("Low-Noise", IecLampColor.White, unit.SafeEnvironmentalOverrides.LowNoiseEnabled, IecLampColor.White, unit.SafeEnvironmentalOverrides.LowNoiseEnabled ? "ON" : "OFF"),
                 Make("FAA Strobe", IecLampColor.White, strobeFault || strobeOn, strobeFault ? IecLampColor.Red : IecLampColor.White, strobeFault ? "FAULT" : (strobeOn ? "ON" : "OFF"))
             ),
             (
@@ -605,6 +615,10 @@ public sealed partial class TurbineDetailViewModel
             (
                 Make("Ground Fault", IecLampColor.Red, unit.GroundFaultAlarm, IecLampColor.Red, unit.GroundFaultAlarm ? "TRIPPED (ELEC-402)" : "CLEAR"),
                 Make("Prot. Trip", IecLampColor.Red, protTrip, IecLampColor.Red, protTrip ? (unit.GroundFaultAlarm ? "ELEC-402 TRIP" : "FAULT TRIP") : "CLEAR")
+            ),
+            (
+                Make("Wildlife Curt", IecLampColor.White, wildlifeCurtLit, IecLampColor.White, wildlifeTip),
+                Make("Shadow Curt", IecLampColor.White, shadowCurtLit, IecLampColor.White, shadowTip)
             )
         };
 

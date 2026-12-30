@@ -70,7 +70,9 @@ public sealed class WeatherAlarmsAndHistoryTests
     [Fact]
     public async Task HighWindCaution_IncreasesTurbineWearWithoutTakingStationOffline()
     {
-        var initial = TestWorldFactory.Create(precipitationMmph: 0.0);
+        var baseInitial = TestWorldFactory.Create(precipitationMmph: 0.0);
+        // Pin to noon (outside 06:15-06:45 / 18:00-18:30 automatic onshore shadow flicker windows)
+        var initial = baseInitial with { WeatherSite = baseInitial.WeatherSite with { MinuteOfDay = 720 } };
         ISimulationEngine[] engines =
         [
             new WeatherSiteEngine(enableDynamicRainFronts: false),
@@ -270,7 +272,9 @@ public sealed class WeatherAlarmsAndHistoryTests
     [Fact]
     public async Task DebugWatchdogCrashInjection_IsolatesSubsystemFaultAndCanBeCleared()
     {
-        var initial = TestWorldFactory.Create();
+        var baseInitial = TestWorldFactory.Create();
+        // Pin to noon (outside 06:15-06:45 / 18:00-18:30 automatic onshore shadow flicker windows)
+        var initial = baseInitial with { WeatherSite = baseInitial.WeatherSite with { MinuteOfDay = 720 } };
         ISimulationEngine[] engines =
         [
             new WeatherSiteEngine(),

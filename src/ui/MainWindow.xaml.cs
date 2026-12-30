@@ -6,7 +6,6 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using WindPark.Adapters.Demo;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Diagnostics;
@@ -32,7 +31,6 @@ public partial class MainWindow : Window
     private ScadaMainViewModel _viewModel;
     private readonly PlantGridDiagramRenderer _plantDiagramRenderer = new();
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
-    private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private StatusBarHintTracker? _hintTracker;
     private bool _diagramAnimHookAttached;
@@ -52,7 +50,7 @@ public partial class MainWindow : Window
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
     private TurbineDetailWindow? _detailWindow;
     private FleetAutomationWindow? _fleetAutomationWindow;
-    private GlobalFeatheringWindow? _globalFeatheringWindow;
+    private PlantPoliciesWindow? _plantPoliciesWindow;
     private BessGridControlWindow? _bessGridControlWindow;
     private BessControlsWindow? _bessControlsWindow;
     private LogisticsStatusWindow? _logisticsStatusWindow;
@@ -392,7 +390,7 @@ public partial class MainWindow : Window
     {
         _detailWindow?.Close();
         _fleetAutomationWindow?.Close();
-        _globalFeatheringWindow?.Close();
+        _plantPoliciesWindow?.Close();
         _bessGridControlWindow?.Close();
         _bessControlsWindow?.Close();
         _logisticsStatusWindow?.Close();
@@ -1200,22 +1198,33 @@ public partial class MainWindow : Window
         _fleetAutomationWindow.Show();
     }
 
-    private void GlobalFeatheringButton_Click(object sender, RoutedEventArgs e)
+    private void OpenPlantPoliciesButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_globalFeatheringWindow is not null && _globalFeatheringWindow.IsLoaded)
+        OpenPlantPoliciesWindow(initialTabIndex: 0);
+    }
+
+    private void OpenPlantPoliciesWindow(int initialTabIndex = 0)
+    {
+        if (_plantPoliciesWindow is not null && _plantPoliciesWindow.IsLoaded)
         {
-            _globalFeatheringWindow.Activate();
+            _plantPoliciesWindow.SelectTab(initialTabIndex);
+            _plantPoliciesWindow.Activate();
             return;
         }
 
-        _globalFeatheringWindow = new GlobalFeatheringWindow(_session, _featheringProfileStore)
+        _plantPoliciesWindow = new PlantPoliciesWindow(_session, initialTabIndex)
         {
             Owner = this
         };
-        ControlRoomKeyboardShortcuts.AttachToChildWindow(_globalFeatheringWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
-        UiWalkthroughCoordinator.AttachOnFirstOpen(_globalFeatheringWindow, UiWalkthroughCatalog.FleetPoliciesSurfaceId, _session, _audioService.SettingsStore);
-        _globalFeatheringWindow.Closed += (_, _) => _globalFeatheringWindow = null;
-        _globalFeatheringWindow.Show();
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_plantPoliciesWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        UiWalkthroughCoordinator.AttachOnFirstOpen(
+            _plantPoliciesWindow,
+            UiWalkthroughCatalog.PlantPoliciesSurfaceId,
+            _session,
+            _audioService.SettingsStore,
+            onBeforeStepDisplay: _plantPoliciesWindow.ApplyWalkthroughStepAction);
+        _plantPoliciesWindow.Closed += (_, _) => _plantPoliciesWindow = null;
+        _plantPoliciesWindow.Show();
     }
 
     private void AddLogNoteButton_Click(object sender, RoutedEventArgs e)
@@ -1838,7 +1847,7 @@ public partial class MainWindow : Window
         _plantDashboardsWindow = new PlantDashboardsWindow(
             _session,
             initialTab,
-            openFleetPolicies: () => GlobalFeatheringButton_Click(this, new RoutedEventArgs()),
+            openFleetPolicies: () => OpenPlantPoliciesWindow(initialTabIndex: 0),
             openBessSwitchyard: () => OpenBessGridControlButton_Click(this, new RoutedEventArgs()),
             openFinancialLedger: () => OpenFinancialReportButton_Click(this, new RoutedEventArgs()))
         {
@@ -2606,8 +2615,8 @@ public partial class MainWindow : Window
                 OpenPlantDashboards(dashboardTab);
                 break;
 
-            case "GlobalFeathering":
-                GlobalFeatheringButton_Click(this, new RoutedEventArgs());
+            case "PlantPolicies":
+                OpenPlantPoliciesWindow(initialTabIndex: 0);
                 break;
         }
     }

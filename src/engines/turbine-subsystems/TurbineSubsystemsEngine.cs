@@ -467,8 +467,9 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             ? plantSlice.PoiRampRateLimitMwPerMin
             : 8.0;
         double ppcSafeRampStepMw = Math.Max(0.5, poiRampLimitMwPerMin * 0.85) * Math.Max(1, input.SimulatedMinutesPerTick);
-        bool envCurtailmentActive = weather.WildlifeCurtailmentActive
-            || (weather.ShadowFlickerWindowActive && weather.ShadowFlickerCurtailmentEnabled);
+        bool envCurtailmentActive = weather.AvianCurtailmentActive
+            || weather.BatCurtailmentActive
+            || (weather.ShadowFlickerWindowActive && weather.SafeShadowFlickerAffectedTurbineIds.Count > 0);
 
         var prevFleet = input.ReadOnlyWorld.TurbineFleet;
         if (prevFleet.Tick > 0 && updatedTurbines.Count > 0)

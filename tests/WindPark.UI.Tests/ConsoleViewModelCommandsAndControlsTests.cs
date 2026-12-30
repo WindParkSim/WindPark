@@ -292,8 +292,7 @@ public sealed class ConsoleViewModelCommandsAndControlsTests
                 vm.SetHvacModeCommand.Execute(nameof(HvacRecirculationMode.SMOKE_RECIRC));
                 vm.SetHvacCoolingModeCommand.Execute(nameof(HvacCoolingMode.ECO_OFF));
                 vm.SetReactiveModeCommand.Execute(nameof(ReactivePowerMode.AUTO_VOLTAGE_Q));
-                vm.SetEnvInheritCommand.Execute("false");
-                vm.SetNightLowNoiseCommand.Execute("true");
+                vm.SetLowNoiseCommand.Execute("true");
                 vm.OrderRoutineComplianceCommand.Execute(null);
                 vm.OrderEmergencySafetyCommand.Execute(null);
 

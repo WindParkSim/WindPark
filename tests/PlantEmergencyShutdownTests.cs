@@ -71,8 +71,8 @@ public sealed class PlantEmergencyShutdownTests
             WeatherSite = world.WeatherSite with
             {
                 IceThrowExclusionActive = true,
-                WildlifeCurtailmentPolicy = WildlifeCurtailmentPolicy.AUTO_SMART,
-                ShadowFlickerCurtailmentEnabled = true
+                AvianCurtailmentEnabled = true,
+                BatCurtailmentEnabled = true
             },
             TurbineFleet = world.TurbineFleet with { Turbines = turbines },
             PlantBessGrid = world.PlantBessGrid with
@@ -255,8 +255,8 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(t1.LotoLocked);
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, t1.OperationalState);
         Assert.False(orch.CurrentState.WeatherSite.IceThrowExclusionActive);
-        Assert.Equal(WildlifeCurtailmentPolicy.MANUAL, orch.CurrentState.WeatherSite.WildlifeCurtailmentPolicy);
-        Assert.False(orch.CurrentState.WeatherSite.ShadowFlickerCurtailmentEnabled);
+        Assert.False(orch.CurrentState.WeatherSite.AvianCurtailmentEnabled);
+        Assert.False(orch.CurrentState.WeatherSite.BatCurtailmentEnabled);
 
         // Verify evacuated Plant Crew finished returning and finalized as ABORTED_FAILED!
         Assert.Equal(WorkOrderStatus.ABORTED_FAILED, orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == plantWoId).Status);

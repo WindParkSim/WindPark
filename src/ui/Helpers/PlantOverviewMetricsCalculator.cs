@@ -102,8 +102,9 @@ public static class PlantOverviewMetricsCalculator
 
         bool isBlackout = plant.UtilityBlackoutActive;
         bool isCurtailed = !isBlackout && (plant.ActiveCurtailmentCause != CurtailmentCause.NONE
-            || snapshot.WeatherSite.WildlifeCurtailmentActive
-            || (snapshot.WeatherSite.ShadowFlickerWindowActive && snapshot.WeatherSite.ShadowFlickerCurtailmentEnabled));
+            || snapshot.WeatherSite.AvianCurtailmentActive
+            || snapshot.WeatherSite.BatCurtailmentActive
+            || (snapshot.WeatherSite.ShadowFlickerWindowActive && snapshot.WeatherSite.SafeShadowFlickerAffectedTurbineIds.Count > 0));
 
         PowerBalanceZoneKind zoneKind;
         string badgeText;
@@ -253,8 +254,9 @@ public static class PlantOverviewMetricsCalculator
         bool bessCritical = hasBess && (plant.BessOffGasDetected || plant.BessThermalLockoutActive);
         bool bessLow = hasBess && plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct;
         bool isCurtailed = !plant.UtilityBlackoutActive && (plant.ActiveCurtailmentCause != CurtailmentCause.NONE
-            || wx.WildlifeCurtailmentActive
-            || (wx.ShadowFlickerWindowActive && wx.ShadowFlickerCurtailmentEnabled));
+            || wx.AvianCurtailmentActive
+            || wx.BatCurtailmentActive
+            || (wx.ShadowFlickerWindowActive && wx.SafeShadowFlickerAffectedTurbineIds.Count > 0));
 
         var exceptions = new List<string>();
         OverviewStatusSeverity stripSeverity = OverviewStatusSeverity.NOMINAL;
@@ -413,9 +415,9 @@ public static class PlantOverviewMetricsCalculator
             CurtailmentCause.TRANSMISSION_CONGESTION => "CONGESTION",
             CurtailmentCause.ECONOMIC_FLOOR => "ECONOMIC",
             CurtailmentCause.MANUAL_POI_CAP => "MANUAL CAP",
-            _ => wx.WildlifeCurtailmentActive
+            _ => (wx.AvianCurtailmentActive || wx.BatCurtailmentActive)
                 ? "WILDLIFE"
-                : (wx.ShadowFlickerWindowActive && wx.ShadowFlickerCurtailmentEnabled ? "FLICKER" : "NONE")
+                : (wx.ShadowFlickerWindowActive && wx.SafeShadowFlickerAffectedTurbineIds.Count > 0 ? "FLICKER" : "NONE")
         };
 
     /// <summary>

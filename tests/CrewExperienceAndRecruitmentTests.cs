@@ -465,7 +465,7 @@ public sealed class CrewExperienceAndRecruitmentTests
             State: legacyWorld,
             HistorianSummary: new SaveHistorianSummary(0, 0));
         var migrated = SaveGameMigrator.MigrateToCurrent(doc);
-        Assert.Equal("0.7.0", migrated.SchemaVersion);
+        Assert.Equal("0.8.0", migrated.SchemaVersion);
         Assert.Contains(migrated.State.WorkEmergency.CrewRoster!, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
         var migratedPlant = Assert.Single(migrated.State.WorkEmergency.CrewRoster!, static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
         Assert.Equal(145.0, migratedPlant.HourlyPayrollUsd, 2);

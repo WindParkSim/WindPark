@@ -36,6 +36,12 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         typeof(ScheduleWindowBarControl),
         new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty ShowShadowFlickerBandsProperty = DependencyProperty.Register(
+        nameof(ShowShadowFlickerBands),
+        typeof(bool),
+        typeof(ScheduleWindowBarControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private enum DragMode { None, Start, End, Move }
 
     private const double MetaRowHeight = 16.0;
@@ -72,6 +78,12 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
     {
         get => (bool)GetValue(IsScheduleEnabledProperty);
         set => SetValue(IsScheduleEnabledProperty, value);
+    }
+
+    public bool ShowShadowFlickerBands
+    {
+        get => (bool)GetValue(ShowShadowFlickerBandsProperty);
+        set => SetValue(ShowShadowFlickerBandsProperty, value);
     }
 
     /// <summary>
@@ -143,7 +155,9 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         int nowMin = NormalizeMinute(CurrentMinuteOfDay);
 
         string leftMeta = $"Start: {FmtTime(startMin)}  |  End: {FmtTime(endMin)}  |  Duration: {FmtDuration(startMin, endMin)}";
-        string rightMeta = $"Centered on 00:00 (midnight)  |  Drag handles or bar (15 min snap)  |  Plant Time: {FmtTime(nowMin)}";
+        string rightMeta = ShowShadowFlickerBands
+            ? $"Centered on 00:00  |  Shaded: Auto Shadow Flicker  |  Plant Time: {FmtTime(nowMin)}"
+            : $"Centered on 00:00 (midnight)  |  Drag handles or bar (15 min snap)  |  Plant Time: {FmtTime(nowMin)}";
 
         var leftFt = new FormattedText(leftMeta, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typefaceBold, 10.5, textBrush, dpi);
         dc.DrawText(leftFt, new Point(0, 0));
@@ -154,11 +168,32 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
             dc.DrawText(rightFt, new Point(w - rightFt.Width, 1));
         }
 
-        double trackOpacity = (IsScheduleEnabled && IsEnabled) ? 1.0 : 0.45;
-        dc.PushOpacity(trackOpacity);
-
+        // Fixed automatic onshore Shadow Flicker bands (06:15-06:45 and 18:00-18:30),
+        // drawn behind the draggable schedule span and visible even when Schedule is disabled.
         var trackRect = new Rect(0, TrackTop, w, TrackHeight);
         dc.DrawRectangle(wellBrush, new Pen(borderMajor, 1.0), trackRect);
+
+        if (ShowShadowFlickerBands)
+        {
+            var shadowFill = ResolveBrush("ScadaWarningBgBrush", Color.FromArgb(0x48, 0xE0, 0x9A, 0x2B)).Clone();
+            shadowFill.Opacity = 0.55;
+            shadowFill.Freeze();
+            var shadowEdge = new Pen(warnBrush, 1.0) { DashStyle = DashStyles.Dash };
+            shadowEdge.Freeze();
+
+            foreach (var (sMin, eMin) in new[] { (375, 405), (1080, 1110) })
+            {
+                double sx = (ToAxisMin(sMin) / 1440.0) * w;
+                double ex = (ToAxisMin(eMin) / 1440.0) * w;
+                double bw = Math.Max(3.0, ex - sx);
+                dc.DrawRectangle(shadowFill, null, new Rect(sx, TrackTop + 1.0, bw, TrackHeight - 2.0));
+                dc.DrawLine(shadowEdge, new Point(sx, TrackTop + 1.0), new Point(sx, TrackTop + TrackHeight - 1.0));
+                dc.DrawLine(shadowEdge, new Point(sx + bw, TrackTop + 1.0), new Point(sx + bw, TrackTop + TrackHeight - 1.0));
+            }
+        }
+
+        double trackOpacity = (IsScheduleEnabled && IsEnabled) ? 1.0 : 0.45;
+        dc.PushOpacity(trackOpacity);
 
         // 2-hour gridlines with emphasized 00:00 midnight center line.
         for (int ah = 2; ah < 24; ah += 2)

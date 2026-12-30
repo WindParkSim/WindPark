@@ -5,7 +5,7 @@
         xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
-        Title="WindPark SCADA - Fleet Automation &amp; Operating Policies"
+        Title="WindPark SCADA - Fleet Automation &amp; Aux Systems"
         Height="700"
         Width="1120"
         MinHeight="560"
@@ -29,7 +29,7 @@
             <Border x:Name="WP_FAUTO_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Margin="0,0,0,8" Padding="11,8"
                     debug:DebugTag.Info="[WP-FAUTO-HEADER] Fleet Automation Title, Summary Counts &amp; Single Canonical Status Bar">
                 <StackPanel>
-                    <TextBlock Text="FLEET AUTOMATION &amp; OPERATING POLICIES" Style="{StaticResource ScadaWindowTitleTextStyle}" />
+                    <TextBlock Text="FLEET AUTOMATION &amp; AUX SYSTEMS" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                     <TextBlock Text="{Binding Subtitle}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,2,0,6" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
                     <controls:ScadaStatusBar x:Name="WP_FAUTO_STATUS_BAR"
                                              Variant="TwoLineBanner"
@@ -137,6 +137,7 @@
                                                                                EndMinuteOfDay="{Binding ScheduleEndMin}"
                                                                                CurrentMinuteOfDay="{Binding CurrentMinuteOfDay}"
                                                                                IsScheduleEnabled="{Binding ScheduleEnabled}"
+                                                                               ShowShadowFlickerBands="{Binding ShowShadowFlickerBands}"
                                                                                IsEnabled="{Binding CanEditScheduleBar}"
                                                                                Margin="0,0,0,6"
                                                                                debug:DebugTag.Info="[WP-FAUTO-SCHED-BAR] Midnight-Centered Draggable 24h Schedule Bar" />
@@ -149,11 +150,7 @@
                                                 <Button Content="100%" Command="{Binding SetSchedulePowerCommand}" CommandParameter="100" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_100" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr100State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
                                                 <Button Content="85%" Command="{Binding SetSchedulePowerCommand}" CommandParameter="85" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_85" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr85State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
                                                 <Button Content="70%" Command="{Binding SetSchedulePowerCommand}" CommandParameter="70" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_70" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr70State}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
-                                                <Button Content="Parked" Command="{Binding SetSchedulePowerCommand}" CommandParameter="0" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr0State}" FontSize="10.5" Padding="7,2" Margin="0,0,10,0" />
-                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
-                                                <TextBlock Text="Bat Curtailment:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                                <Button Content="Off" Command="{Binding SetScheduleBatCommand}" CommandParameter="false" IsEnabled="{Binding CanEditScheduleBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleBatOffState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
-                                                <Button Content="Auto Smart" Command="{Binding SetScheduleBatCommand}" CommandParameter="true" IsEnabled="{Binding CanEditScheduleBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ScheduleBatOnState}" FontSize="10.5" Padding="7,2" />
+                                                <Button Content="Parked" Command="{Binding SetSchedulePowerCommand}" CommandParameter="0" IsEnabled="{Binding CanEditSchedulePower}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_SCHED_PARK" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding SchedulePwr0State}" FontSize="10.5" Padding="7,2" />
                                             </WrapPanel>
                                         </StackPanel>
                                     </Grid>
@@ -217,14 +214,120 @@
                                                 <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
                                                 <TextBlock Text="Acoustic:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
                                                 <Button Content="Standard" Command="{Binding SetDefaultAcousticCommand}" CommandParameter="STANDARD" IsEnabled="{Binding CanCommandDefaultAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_AC_STD" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultAcStdState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
-                                                <Button Content="Low-Noise" Command="{Binding SetDefaultAcousticCommand}" CommandParameter="LOW_NOISE" IsEnabled="{Binding CanCommandDefaultAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_AC_LOW" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultAcLowState}" FontSize="10.5" Padding="7,2" Margin="0,0,10,0" />
-                                                <Border Width="1" Height="18" Background="{DynamicResource ScadaBorderMinorBrush}" Margin="0,0,10,0" />
-                                                <TextBlock Text="Bat:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                                <Button Content="Off" Command="{Binding SetDefaultBatCommand}" CommandParameter="false" IsEnabled="{Binding CanCommandDefaultBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultBatOffState}" FontSize="10.5" Padding="7,2" Margin="0,0,4,0" />
-                                                <Button Content="Auto Smart" Command="{Binding SetDefaultBatCommand}" CommandParameter="true" IsEnabled="{Binding CanCommandDefaultBat}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_BAT_ON" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultBatOnState}" FontSize="10.5" Padding="7,2" />
+                                                <Button Content="Low-Noise" Command="{Binding SetDefaultAcousticCommand}" CommandParameter="LOW_NOISE" IsEnabled="{Binding CanCommandDefaultAcoustic}" ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_DEF_AC_LOW" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding DefaultAcLowState}" FontSize="10.5" Padding="7,2" />
                                             </WrapPanel>
                                         </StackPanel>
                                     </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 1: AUX SYSTEMS (BL-160 REMOTE/FLEET BLADE HEATERS & NACELLE HVAC) -->
+                <TabItem x:Name="WP_FAUTO_TAB_AUX" Header="Aux Systems"
+                         debug:DebugTag.Info="[WP-FAUTO-TAB-AUX] Fleet Auxiliary Systems (Blade Heaters, Nacelle HVAC &amp; Active Chiller)">
+                    <Grid Background="{DynamicResource ScadaCanvasBrush}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                            <StackPanel>
+                                <TextBlock Text="FLEET AUXILIARY SYSTEMS (REMOTE / FLEET)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                                <TextBlock Text="Continuously applied across all active programs (Wind, Schedule, Default) on capable Remote / Fleet turbines." FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                            <StackPanel x:Name="WP_FAUTO_AUX_PANEL">
+                                <!-- CARD 1: FLEET BLADE ANTI-ICE HEATERS -->
+                                <Border x:Name="WP_FAUTO_AUX_HEAT_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
+                                        debug:DebugTag.Info="[WP-FAUTO-AUX-HEAT-CARD] Fleet Blade Anti-Ice Heaters (Remote / Fleet)">
+                                    <StackPanel>
+                                        <TextBlock Text="FLEET BLADE ANTI-ICE HEATERS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,3" />
+                                        <TextBlock Text="{Binding AuxHeaterSummary}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,8" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Mode:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_HEAT_AUTO_BTN" Content="Auto (Thermostat)"
+                                                    Command="{Binding SetAuxBladeHeaterCommand}" CommandParameter="AUTO"
+                                                    IsEnabled="{Binding CanEditAuxBladeHeater}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_HEAT_AUTO"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxHeatAutoState}"
+                                                    FontSize="10.5" Padding="10,4" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_HEAT_ON_BTN" Content="Manual On (120 kW/unit)"
+                                                    Command="{Binding SetAuxBladeHeaterCommand}" CommandParameter="MANUAL_ON"
+                                                    IsEnabled="{Binding CanEditAuxBladeHeater}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_HEAT_ON"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxHeatOnState}"
+                                                    FontSize="10.5" Padding="10,4" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_HEAT_OFF_BTN" Content="Off (Save Aux Power)"
+                                                    Command="{Binding SetAuxBladeHeaterCommand}" CommandParameter="OFF"
+                                                    IsEnabled="{Binding CanEditAuxBladeHeater}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_HEAT_OFF"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxHeatOffState}"
+                                                    FontSize="10.5" Padding="10,4" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- CARD 2: FLEET NACELLE HVAC & ACTIVE COOLING -->
+                                <Border x:Name="WP_FAUTO_AUX_HVAC_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12"
+                                        debug:DebugTag.Info="[WP-FAUTO-AUX-HVAC-CARD] Fleet Nacelle HVAC Intake Damper &amp; Active Chiller (Remote / Fleet)">
+                                    <StackPanel>
+                                        <TextBlock Text="FLEET NACELLE HVAC &amp; ACTIVE COOLING" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,3" />
+                                        <TextBlock Text="{Binding AuxHvacSummary}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,8" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                                            <TextBlock Text="Intake Damper:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_HVAC_FRESH_BTN" Content="Fresh Air"
+                                                    Command="{Binding SetAuxHvacIntakeCommand}" CommandParameter="FRESH_AIR"
+                                                    IsEnabled="{Binding CanEditAuxHvacIntake}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_HVAC_FRESH"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxHvacFreshState}"
+                                                    FontSize="10.5" Padding="10,4" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_HVAC_RECIRC_BTN" Content="Smoke / Dust Recirc (-80% Fouling)"
+                                                    Command="{Binding SetAuxHvacIntakeCommand}" CommandParameter="SMOKE_RECIRC"
+                                                    IsEnabled="{Binding CanEditAuxHvacIntake}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_HVAC_RECIRC"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxHvacRecircState}"
+                                                    FontSize="10.5" Padding="10,4" />
+                                        </WrapPanel>
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Active Chiller:" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_COOL_AUTO_BTN" Content="Auto (&gt;=22°C)"
+                                                    Command="{Binding SetAuxHvacCoolingCommand}" CommandParameter="AUTO"
+                                                    IsEnabled="{Binding CanEditAuxHvacCooling}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_COOL_AUTO"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxCoolAutoState}"
+                                                    FontSize="10.5" Padding="10,4" Margin="0,0,6,0" />
+                                            <Button x:Name="WP_FAUTO_AUX_COOL_ECO_BTN" Content="Eco-Off (Save Wear)"
+                                                    Command="{Binding SetAuxHvacCoolingCommand}" CommandParameter="ECO_OFF"
+                                                    IsEnabled="{Binding CanEditAuxHvacCooling}"
+                                                    ToolTip="{Binding FleetLockoutReasonToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:FLEET:AUTO_AUX_COOL_ECO"
+                                                    theme:ActionButton.Kind="STATEFUL"
+                                                    theme:ActionButton.State="{Binding AuxCoolEcoState}"
+                                                    FontSize="10.5" Padding="10,4" />
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>

@@ -299,55 +299,6 @@ public sealed class TurbineSupervisoryEngineParityTests
         Assert.True(lEval.CanChangeEnvOverrides);
     }
 
-    [Fact]
-    public async Task GlobalFeatheringViewModel_SkipsIneligibleUnits_ReportsSkippedCounts_AndNeverSticksPending()
-    {
-        await using var session = CreateSession(out var orchestrator, world => world with
-        {
-            TurbineFleet = world.TurbineFleet with
-            {
-                Turbines = world.TurbineFleet.Turbines.Select((t, i) => i switch
-                {
-                    0 => MutateUnit(t, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true },
-                    1 => MutateUnit(t, lotoLocked: true, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true },
-                    _ => MutateUnit(t, parkedByOperator: false, breakerClosed: true) with { PlcHeartbeatOk = true }
-                }).ToList()
-            }
-        });
-        await using var _ = orchestrator;
-
-        WpfTestStaRunner.Run(() =>
-        {
-            var store = new WindPark.Adapters.Presets.FeatheringProfileStore(
-                Path.Combine(Path.GetTempPath(), $"wp-gfeath-test-{Guid.NewGuid():N}.json"));
-            var vm = new GlobalFeatheringViewModel(session, store);
-
-            Assert.True(vm.FleetRows[0].IsEditable, "Parked unit must allow Pitch Profile pre-staging.");
-            Assert.False(vm.FleetRows[0].IsYawEditable, "Parked unit must lock Yaw Wake-Steering Offset.");
-            Assert.False(vm.FleetRows[1].IsEditable, "LOTO unit must lock Pitch Profile.");
-            Assert.False(vm.FleetRows[1].IsYawEditable, "LOTO unit must lock Yaw Wake-Steering Offset.");
-
-            vm.SetFleetBladeHeaterModeCommand.Execute(nameof(BladeHeaterMode.MANUAL_ON));
-            Assert.Contains("skipped", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("LOTO-locked", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("PENDING", vm.FleetHeaterSummary, StringComparison.OrdinalIgnoreCase);
-
-            // Simulate next snapshot where eligible units switched to MANUAL_ON while LOTO unit (index 1) stayed AUTO.
-            var nextSnap = session.CurrentSnapshot with
-            {
-                Tick = session.CurrentSnapshot.Tick + 1,
-                TurbineFleet = session.CurrentSnapshot.TurbineFleet with
-                {
-                    Turbines = session.CurrentSnapshot.TurbineFleet.Turbines.Select((t, i) => i == 1
-                        ? t with { BladeHeaterMode = BladeHeaterMode.AUTO }
-                        : t with { BladeHeaterMode = BladeHeaterMode.MANUAL_ON }).ToList()
-                }
-            };
-            vm.ApplySnapshot(nextSnap);
-            Assert.DoesNotContain("PENDING", vm.FleetHeaterSummary, StringComparison.OrdinalIgnoreCase);
-        });
-    }
-
     [Theory]
     [InlineData(true, false, "LOTO OFF transition is pending")]
     [InlineData(false, true, "LOTO ON transition is pending")]

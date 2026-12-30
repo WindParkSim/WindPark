@@ -96,7 +96,7 @@ public sealed class TurbineDetailChromeAndRailTests
                     // All 7 1-level non-LOTO submenus inside _Settings (including Pitch Profile).
                     string[] expectedSubmenus =
                     [
-                        "Environmental & Acoustic",
+                        "Acoustic Compliance",
                         "Blade Anti-Icing",
                         "Nacelle Ventilation & HVAC",
                         "Reactive Power & STATCOM",
@@ -115,7 +115,7 @@ public sealed class TurbineDetailChromeAndRailTests
                     var wakeSub = settingsMenu.Items.OfType<MenuItem>().Single(m => (string)m.Header == "Wake Steering Offset");
                     Assert.Equal(7, wakeSub.Items.OfType<MenuItem>().Count());
                     var pitchSub = settingsMenu.Items.OfType<MenuItem>().Single(m => (string)m.Header == "Pitch Profile");
-                    Assert.Equal(7, pitchSub.Items.OfType<MenuItem>().Count());
+                    Assert.Equal(6, pitchSub.Items.OfType<MenuItem>().Count());
 
                     // All walkthrough targets resolve cleanly.
                     var wt = UiWalkthroughCatalog.FindBySurfaceId(UiWalkthroughCatalog.TurbineDetailSurfaceId);
@@ -214,7 +214,7 @@ public sealed class TurbineDetailChromeAndRailTests
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(hotRtb, "TurbineDetail 3C Overheat Dark");
 
                     // 4. ELEC-402 protective trip lamps (Row 3 52-WTG Bkr Red + Row 11 Ground Fault Red + Prot. Trip Red)
-                    Assert.Equal(11, vm.UnitAnnunciatorRows.Count);
+                    Assert.Equal(12, vm.UnitAnnunciatorRows.Count);
                     var gfUnit = baseUnit with
                     {
                         BreakerClosed = false,
@@ -238,7 +238,7 @@ public sealed class TurbineDetailChromeAndRailTests
                     Assert.Equal("Prot. Trip: ELEC-402 TRIP", gfRow.RightToolTip);
                     Assert.Equal(Color.FromRgb(0xEF, 0x44, 0x44), Assert.IsType<SolidColorBrush>(gfRow.RightFill).Color);
 
-                    // 4b. COMMS_LOSS neutral masking: all 22 IEC 60073 lamps OFF, '---' gauges; Lamp Test illuminates all 22.
+                    // 4b. COMMS_LOSS neutral masking: all 24 IEC 60073 lamps OFF, '---' gauges; Lamp Test illuminates all 24.
                     var clUnit = baseUnit with { PlcHeartbeatOk = false, HighWindOperationMode = HighWindOperationMode.HIGH_WIND_RIDE_THROUGH };
                     var clSnap = baseSnap with
                     {
