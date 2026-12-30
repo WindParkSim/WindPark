@@ -64,6 +64,7 @@ public partial class BessControlsWindow : Window
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
+            _viewModel.Cleanup();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
         };
     }

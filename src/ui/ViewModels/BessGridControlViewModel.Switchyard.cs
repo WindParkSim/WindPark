@@ -626,7 +626,6 @@ public sealed partial class BessGridControlViewModel
                     or PlantEmergencyPhase.STEP_9_SYS_ARMING;
             bool besAuxBlockedByBesLoto = string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase) && bes001Loto;
 
-            bool breakerRejected = breakerRejectReceipt is not null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
                 bool blockedByEmergency = plant.PlantEmergencyActive && !isBlackStartEmergencyReconnect;
@@ -643,7 +642,6 @@ public sealed partial class BessGridControlViewModel
                     _pendingBreakerTargets.Remove(a.AssetId);
                     if (breakerRejectReceipt is not null || blocked)
                     {
-                        breakerRejected = true;
                         StatusMessage = breakerRejectReceipt?.StatusMessage
                             ?? (blockedByEmergency
                                 ? $"{a.AssetId}: Breaker close failed. Plant Emergency isolation is active."
@@ -655,7 +653,6 @@ public sealed partial class BessGridControlViewModel
                 }
             }
 
-            bool lotoRejected = lotoRejectReceipt is not null;
             if (_pendingLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
                 bool blocked = pl.TargetLocked && (a.BreakerClosed || isGenRunning);
@@ -670,7 +667,6 @@ public sealed partial class BessGridControlViewModel
                     _pendingLotoTargets.Remove(a.AssetId);
                     if (lotoRejectReceipt is not null || blocked)
                     {
-                        lotoRejected = true;
                         StatusMessage = lotoRejectReceipt?.StatusMessage ?? $"{a.AssetId}: Electrical LOTO command rejected.";
                         StatusBrush = CriticalBrush;
                     }
@@ -746,14 +742,7 @@ public sealed partial class BessGridControlViewModel
             if (pendingBreakerTarget.HasValue)
             {
                 actionLabel = pendingBreakerTarget.Value ? "Closing..." : "Opening...";
-                breakerActionState = breakerRejected
-                    ? ActionButtonLifecycleState.REJECTED
-                    : ResolveSwitchyardActionState(breakerTag, a.AssetId, hasLocalPendingTarget: true);
-            }
-            else if (breakerRejected)
-            {
-                actionLabel = a.BreakerClosed ? "Open Breaker" : "Close Breaker";
-                breakerActionState = ActionButtonLifecycleState.REJECTED;
+                breakerActionState = ResolveSwitchyardActionState(breakerTag, a.AssetId, hasLocalPendingTarget: true);
             }
             else
             {
@@ -786,14 +775,7 @@ public sealed partial class BessGridControlViewModel
             if (pendingLotoTarget.HasValue)
             {
                 lotoBtnLabel = pendingLotoTarget.Value ? "Engaging LOTO..." : "Removing LOTO...";
-                lotoActionState = lotoRejected
-                    ? ActionButtonLifecycleState.REJECTED
-                    : ResolveSwitchyardActionState(lotoTag, a.AssetId, hasLocalPendingTarget: true);
-            }
-            else if (lotoRejected)
-            {
-                lotoBtnLabel = isLoto ? "LOTO OFF" : "LOTO ON";
-                lotoActionState = ActionButtonLifecycleState.REJECTED;
+                lotoActionState = ResolveSwitchyardActionState(lotoTag, a.AssetId, hasLocalPendingTarget: true);
             }
             else
             {
@@ -1088,7 +1070,10 @@ public sealed partial class BessGridControlViewModel
         bool hasLocalPendingTarget)
     {
         var tracked = _session.ResolveStateful(actionBtnTag, assetId, isConfirmedOnSnapshot: false);
-        if (tracked is ActionButtonLifecycleState.QUEUED_PAUSED or ActionButtonLifecycleState.EXECUTING)
+        if (tracked is ActionButtonLifecycleState.QUEUED_PAUSED
+            or ActionButtonLifecycleState.EXECUTING
+            or ActionButtonLifecycleState.REJECTED
+            or ActionButtonLifecycleState.CONFIRMED_COMPLETE)
         {
             return tracked;
         }

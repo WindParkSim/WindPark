@@ -41,6 +41,8 @@ public sealed class ScadaActionButtonTracker : IDisposable
     private readonly Dictionary<string, TrackedActionButtonEntry> _byMutexGroup = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TrackedActionButtonEntry> _completedOneShots = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TrackedActionButtonEntry> _rejectedButtons = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _consumedRejectedTicks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _consumedCompletedOneShotTicks = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Timer> _pendingResetTimers = new();
     private long _sequence;
     private bool _isPaused;
@@ -195,7 +197,8 @@ public sealed class ScadaActionButtonTracker : IDisposable
                     }
                     string btnKey = BuildButtonKey(rec.ActionBtnTag, rec.TargetEntityId);
                     long receiptTick = rec.CompletedTick ?? rec.StartedTick;
-                    if (_rejectedButtons.TryGetValue(btnKey, out var prevRej) && prevRej.IssuedAtTick == receiptTick)
+                    if ((_rejectedButtons.TryGetValue(btnKey, out var prevRej) && prevRej.IssuedAtTick == receiptTick)
+                        || (_consumedRejectedTicks.TryGetValue(btnKey, out long lastConsumedRejTick) && receiptTick <= lastConsumedRejTick))
                     {
                         continue;
                     }
@@ -204,6 +207,7 @@ public sealed class ScadaActionButtonTracker : IDisposable
                         changed = true;
                     }
                     long seq = Interlocked.Increment(ref _sequence);
+                    _consumedRejectedTicks[btnKey] = receiptTick;
                     _rejectedButtons[btnKey] = new TrackedActionButtonEntry(
                         ActionBtnTag: rec.ActionBtnTag,
                         CommandType: rec.CommandType,
@@ -239,11 +243,13 @@ public sealed class ScadaActionButtonTracker : IDisposable
                     if (rec.Kind == ActionButtonKind.ONE_SHOT)
                     {
                         long receiptTick = rec.CompletedTick ?? rec.StartedTick;
-                        if (_completedOneShots.TryGetValue(btnKey, out var prevDone) && prevDone.IssuedAtTick == receiptTick)
+                        if ((_completedOneShots.TryGetValue(btnKey, out var prevDone) && prevDone.IssuedAtTick == receiptTick)
+                            || (_consumedCompletedOneShotTicks.TryGetValue(btnKey, out long lastDoneTick) && receiptTick <= lastDoneTick))
                         {
                             continue;
                         }
                         long seq = Interlocked.Increment(ref _sequence);
+                        _consumedCompletedOneShotTicks[btnKey] = receiptTick;
                         _completedOneShots[btnKey] = new TrackedActionButtonEntry(
                             ActionBtnTag: rec.ActionBtnTag,
                             CommandType: rec.CommandType,
@@ -453,6 +459,8 @@ public sealed class ScadaActionButtonTracker : IDisposable
             changed = _completedOneShots.Count > 0 || _rejectedButtons.Count > 0;
             _completedOneShots.Clear();
             _rejectedButtons.Clear();
+            _consumedRejectedTicks.Clear();
+            _consumedCompletedOneShotTicks.Clear();
         }
         if (changed)
         {
@@ -469,6 +477,8 @@ public sealed class ScadaActionButtonTracker : IDisposable
             _byMutexGroup.Clear();
             _completedOneShots.Clear();
             _rejectedButtons.Clear();
+            _consumedRejectedTicks.Clear();
+            _consumedCompletedOneShotTicks.Clear();
         }
         if (changed)
         {

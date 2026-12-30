@@ -108,7 +108,7 @@ public static class ScadaAudioCatalog
             RepeatsWhenActive: true,
             RepeatIntervalMs: 4500,
             DefaultVolumePct: 90,
-            TriggersSummary: "GRID-401 138 kV blackout, ELEC-402 ground fault & protective relay trips",
+            TriggersSummary: "GRID-401 138 kV blackout & substation HV protective relay trips",
             AcousticDescription: "Heavy 138 kV SF₆ switchgear trip snap followed by two-stage substation relay buzz (440→330 Hz)."),
         new(
             SoundId: ScadaAudioSoundId.SECURITY_INTRUSION,
@@ -144,7 +144,7 @@ public static class ScadaAudioCatalog
             RepeatsWhenActive: true,
             RepeatIntervalMs: 4500,
             DefaultVolumePct: 85,
-            TriggersSummary: "GEAR-401/501, THRM-401/402, SYS-901/902, SENS-401, AUTH-401 & critical USR-* alerts",
+            TriggersSummary: "GEAR-401/501, THRM-401/402, SYS-901/902, SENS-401, AUTH-401, AUX-402, ELEC-402 (one-shot) & critical USR-* alerts",
             AcousticDescription: "Classic industrial alternating high/low pitch annunciator (880 ↔ 620 Hz, 3 cycles)."),
         new(
             SoundId: ScadaAudioSoundId.WARNING_ALARM,

@@ -196,7 +196,7 @@ public sealed class ScadaAudioTests
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e5", "GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG"))));
 
         Assert.Equal(
-            (ScadaAudioSoundId.HV_BREAKER_TRIP, true),
+            (ScadaAudioSoundId.CRITICAL_ALARM, false),
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e6", "ELEC-402", AlarmSeverity.CRITICAL, "TURBINE_GROUND_FAULT_TRIP"))));
 
         Assert.Equal(
@@ -751,7 +751,7 @@ public sealed class ScadaAudioTests
     [InlineData("EMS-910", AlarmSeverity.EMERGENCY, "LOTO_BREACH_EMERGENCY", ScadaAudioSoundId.EMS_LIFE_SAFETY, 9, true)]
     [InlineData("EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT", ScadaAudioSoundId.EMS_LIFE_SAFETY, 9, true)]
     [InlineData("GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG", ScadaAudioSoundId.HV_BREAKER_TRIP, 8, true)]
-    [InlineData("ELEC-402", AlarmSeverity.CRITICAL, "TURBINE_GROUND_FAULT_TRIP", ScadaAudioSoundId.HV_BREAKER_TRIP, 8, true)]
+    [InlineData("ELEC-402", AlarmSeverity.CRITICAL, "TURBINE_GROUND_FAULT_TRIP", ScadaAudioSoundId.CRITICAL_ALARM, 7, false)]
     [InlineData("SEC-408", AlarmSeverity.CRITICAL, "TURBINE_DOOR_FORCED_TAMPER", ScadaAudioSoundId.SECURITY_INTRUSION, 8, true)]
     [InlineData("CYB-402", AlarmSeverity.CRITICAL, "SUBSTATION_OT_CYBER_INTRUSION", ScadaAudioSoundId.SECURITY_INTRUSION, 8, true)]
     [InlineData("WX-403", AlarmSeverity.CRITICAL, "EXTREME_FLOODING_ALERT", ScadaAudioSoundId.SEVERE_WEATHER_EMERGENCY, 7, true)]

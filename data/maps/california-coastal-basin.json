@@ -181,6 +181,11 @@
         "housingSealIntegrityPct": 46.0,
         "leadingEdgeErosionPct": 24.0,
         "overallHealthPct": 84.7
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -198,6 +203,11 @@
         "housingSealIntegrityPct": 57.0,
         "leadingEdgeErosionPct": 33.0,
         "overallHealthPct": 78.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -215,6 +225,11 @@
         "housingSealIntegrityPct": 68.0,
         "leadingEdgeErosionPct": 42.0,
         "overallHealthPct": 72.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -232,6 +247,11 @@
         "housingSealIntegrityPct": 79.0,
         "leadingEdgeErosionPct": 51.0,
         "overallHealthPct": 66.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -249,6 +269,11 @@
         "housingSealIntegrityPct": 52.0,
         "leadingEdgeErosionPct": 30.0,
         "overallHealthPct": 84.7
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -266,6 +291,11 @@
         "housingSealIntegrityPct": 63.0,
         "leadingEdgeErosionPct": 39.0,
         "overallHealthPct": 78.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -283,6 +313,11 @@
         "housingSealIntegrityPct": 74.0,
         "leadingEdgeErosionPct": 48.0,
         "overallHealthPct": 72.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -300,6 +335,11 @@
         "housingSealIntegrityPct": 47.0,
         "leadingEdgeErosionPct": 27.0,
         "overallHealthPct": 66.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -317,6 +357,11 @@
         "housingSealIntegrityPct": 58.0,
         "leadingEdgeErosionPct": 36.0,
         "overallHealthPct": 84.7
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -334,6 +379,11 @@
         "housingSealIntegrityPct": 69.0,
         "leadingEdgeErosionPct": 45.0,
         "overallHealthPct": 78.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -351,6 +401,11 @@
         "housingSealIntegrityPct": 80.0,
         "leadingEdgeErosionPct": 24.0,
         "overallHealthPct": 72.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -368,6 +423,11 @@
         "housingSealIntegrityPct": 53.0,
         "leadingEdgeErosionPct": 33.0,
         "overallHealthPct": 66.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -385,6 +445,11 @@
         "housingSealIntegrityPct": 64.0,
         "leadingEdgeErosionPct": 42.0,
         "overallHealthPct": 84.7
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -402,6 +467,11 @@
         "housingSealIntegrityPct": 75.0,
         "leadingEdgeErosionPct": 51.0,
         "overallHealthPct": 78.8
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 1.0,
+        "complianceOverdueProbability": 0.28,
+        "inspectionAgeRatioMultiplier": 1.05
       }
     },
     {
@@ -419,6 +489,11 @@
         "housingSealIntegrityPct": 88.0,
         "leadingEdgeErosionPct": 12.0,
         "overallHealthPct": 87.2
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 0.35,
+        "complianceOverdueProbability": 0.05,
+        "inspectionAgeRatioMultiplier": 0.55
       }
     },
     {
@@ -436,6 +511,11 @@
         "housingSealIntegrityPct": 88.0,
         "leadingEdgeErosionPct": 12.0,
         "overallHealthPct": 85.1
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 0.35,
+        "complianceOverdueProbability": 0.05,
+        "inspectionAgeRatioMultiplier": 0.55
       }
     },
     {
@@ -453,6 +533,11 @@
         "housingSealIntegrityPct": 88.0,
         "leadingEdgeErosionPct": 12.0,
         "overallHealthPct": 91.5
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 0.35,
+        "complianceOverdueProbability": 0.05,
+        "inspectionAgeRatioMultiplier": 0.55
       }
     },
     {
@@ -470,6 +555,11 @@
         "housingSealIntegrityPct": 88.0,
         "leadingEdgeErosionPct": 12.0,
         "overallHealthPct": 89.4
+      },
+      "startupConditionOverrides": {
+        "cableTwistUrgentProbability": 0.35,
+        "complianceOverdueProbability": 0.05,
+        "inspectionAgeRatioMultiplier": 0.55
       }
     }
   ],
@@ -707,5 +797,87 @@
   ],
   "startingInstalledUpgrades": [
     "BAY_BREAKROOM_BUNKS"
-  ]
+  ],
+  "startupConditionProfile": {
+    "totalOverdueInspectionsRange": {
+      "min": 2,
+      "max": 4
+    },
+    "cableTwist": {
+      "normalAbsTurnsRange": {
+        "min": 0.25,
+        "max": 1.85
+      },
+      "urgentCountRange": {
+        "min": 2,
+        "max": 4
+      },
+      "urgentAbsTurnsRange": {
+        "min": 2.25,
+        "max": 2.55
+      }
+    },
+    "complianceWindows": {
+      "dueDayRange": {
+        "min": 2,
+        "max": 28
+      },
+      "overdueProbability": 0.0,
+      "overdueDaysRange": {
+        "min": 1,
+        "max": 5
+      },
+      "scriptedDueSoonCount": 0
+    },
+    "equipmentInspections": {
+      "yawBrakeAgeRatioRange": {
+        "min": 0.28,
+        "max": 0.92
+      },
+      "gearboxOilAgeRatioRange": {
+        "min": 0.25,
+        "max": 0.9
+      },
+      "bladeHeaterAgeRatioRange": {
+        "min": 0.28,
+        "max": 0.9
+      },
+      "hvacAgeRatioRange": {
+        "min": 0.28,
+        "max": 0.9
+      },
+      "yawBatteryAgeRatioRange": {
+        "min": 0.28,
+        "max": 0.9
+      },
+      "pitchExerciseAgeRatioRange": {
+        "min": 0.25,
+        "max": 0.92
+      },
+      "overdueProbability": 0.0,
+      "overdueMaxExtraRatio": 0.25
+    },
+    "dieselGenerator": {
+      "starterBatteryVoltageRange": {
+        "min": 20.0,
+        "max": 22.2
+      },
+      "lastTestAgeDaysRange": {
+        "min": 130,
+        "max": 240
+      },
+      "hoursSinceServiceRange": {
+        "min": 520.0,
+        "max": 700.0
+      },
+      "totalRuntimeHoursRange": {
+        "min": 180.0,
+        "max": 360.0
+      },
+      "lifespanPctRange": {
+        "min": 42.0,
+        "max": 70.0
+      }
+    }
+  }
 }

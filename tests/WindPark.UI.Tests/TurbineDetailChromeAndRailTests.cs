@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Domains;
 using WindPark.Core.Orchestrator;
@@ -212,8 +213,32 @@ public sealed class TurbineDetailChromeAndRailTests
                     var hotRtb = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("03-overheat-dark.png"));
                     WpfVisualCaptureHelper.AssertDarkScadaSurface(hotRtb, "TurbineDetail 3C Overheat Dark");
 
-                    // 4. COMMS_LOSS neutral masking: all 20 IEC 60073 lamps OFF, '---' gauges; Lamp Test illuminates all 20.
-                    Assert.Equal(10, vm.UnitAnnunciatorRows.Count);
+                    // 4. ELEC-402 protective trip lamps (Row 3 52-WTG Bkr Red + Row 11 Ground Fault Red + Prot. Trip Red)
+                    Assert.Equal(11, vm.UnitAnnunciatorRows.Count);
+                    var gfUnit = baseUnit with
+                    {
+                        BreakerClosed = false,
+                        GroundFaultAlarm = true,
+                        OperationalState = TurbineOperationalState.FAULT_TRIP
+                    };
+                    var gfSnap = baseSnap with
+                    {
+                        TurbineFleet = baseSnap.TurbineFleet with { Turbines = [gfUnit, .. baseSnap.TurbineFleet.Turbines.Skip(1)] }
+                    };
+                    vm.ApplySnapshot(gfSnap);
+                    var bkrRow = vm.UnitAnnunciatorRows[2];
+                    var gfRow = vm.UnitAnnunciatorRows[10];
+                    Assert.Equal("52-WTG Bkr", bkrRow.LeftLabel);
+                    Assert.Equal("52-WTG Bkr: TRIPPED (ELEC-402)", bkrRow.LeftToolTip);
+                    Assert.Equal(Color.FromRgb(0xEF, 0x44, 0x44), Assert.IsType<SolidColorBrush>(bkrRow.LeftFill).Color);
+                    Assert.Equal("Ground Fault", gfRow.LeftLabel);
+                    Assert.Equal("Ground Fault: TRIPPED (ELEC-402)", gfRow.LeftToolTip);
+                    Assert.Equal(Color.FromRgb(0xEF, 0x44, 0x44), Assert.IsType<SolidColorBrush>(gfRow.LeftFill).Color);
+                    Assert.Equal("Prot. Trip", gfRow.RightLabel);
+                    Assert.Equal("Prot. Trip: ELEC-402 TRIP", gfRow.RightToolTip);
+                    Assert.Equal(Color.FromRgb(0xEF, 0x44, 0x44), Assert.IsType<SolidColorBrush>(gfRow.RightFill).Color);
+
+                    // 4b. COMMS_LOSS neutral masking: all 22 IEC 60073 lamps OFF, '---' gauges; Lamp Test illuminates all 22.
                     var clUnit = baseUnit with { PlcHeartbeatOk = false, HighWindOperationMode = HighWindOperationMode.HIGH_WIND_RIDE_THROUGH };
                     var clSnap = baseSnap with
                     {

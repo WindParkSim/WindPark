@@ -1418,6 +1418,17 @@ public partial class MainWindow : Window
                     }
                     return false;
                 }
+                : null,
+            TryAcknowledgeSelectedAlarm: includeBootSkip
+                ? () =>
+                {
+                    bool handled = _viewModel.TryAcknowledgeSelectedAlarmAndAdvance();
+                    if (handled && _viewModel.SelectedAlarm is not null)
+                    {
+                        WP_ALARMS_LIST.ScrollIntoView(_viewModel.SelectedAlarm);
+                    }
+                    return handled;
+                }
                 : null);
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)

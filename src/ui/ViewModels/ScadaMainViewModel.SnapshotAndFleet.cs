@@ -696,8 +696,16 @@ public sealed partial class ScadaMainViewModel
         SelectedSealDisplay = $"Nacelle Structure: {structureInfo} • Moisture: {(unit.NacelleMoistureAlert ? "ALERT" : "NORMAL")}";
 
         int lastMin = Math.Clamp(unit.LastServiceMinuteOfDay, 0, 1439);
-        string compLabel = unit.LastComplianceInspectionDay == 0 ? "Day 0" : $"Day {unit.LastComplianceInspectionDay}";
-        SelectedLastServiceDisplay = $"Service: Day {unit.LastServiceDay} {lastMin / 60:D2}:{lastMin % 60:D2} • Comp: {compLabel} (Due D{unit.NextComplianceDueDay})";
+        int compCurrentDay = Math.Max(1, snapshot.WeatherSite.DayNumber);
+        string compLabel = unit.LastComplianceInspectionDay == 0
+            ? "Pre-Comm"
+            : (unit.LastComplianceInspectionDay < 0
+                ? $"{Math.Max(1, compCurrentDay - unit.LastComplianceInspectionDay)}d ago"
+                : $"Day {unit.LastComplianceInspectionDay}");
+        string dueLabel = unit.NextComplianceDueDay <= 0
+            ? $"Overdue {Math.Max(1, compCurrentDay - unit.NextComplianceDueDay)}d"
+            : $"Due D{unit.NextComplianceDueDay}";
+        SelectedLastServiceDisplay = $"Service: Day {unit.LastServiceDay} {lastMin / 60:D2}:{lastMin % 60:D2} • Comp: {compLabel} ({dueLabel})";
 
         if (unit.NacelleFireActive)
         {
@@ -838,6 +846,7 @@ public sealed partial class ScadaMainViewModel
         InfoAlarmCount = info;
         LotoAlarmCount = loto;
         AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unread} UNREAD";
+        RefreshAckVisibleButtonState();
     }
 
     private void RefreshOpenWorkOrderCounts(ScadaSnapshot snapshot)

@@ -471,13 +471,35 @@ public sealed partial class TurbineSubsystemsEngine
                 pitchHealth = Math.Max(15.0, Math.Round(turbine.OverallHealthPct - (0.25 * inertiaFactor), 2));
             }
 
-            var nextPhase = rem > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
+            TurbineTransitionPhase nextPhase;
+            int nextRem;
+            int nextTotal;
+            if (rem > 0)
+            {
+                nextPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH;
+                nextRem = rem;
+                nextTotal = totalPitch;
+            }
+            else if (!turbine.BreakerClosed)
+            {
+                int brakeTicksSkip = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, turbine.SpinDownEmergencyBraking);
+                nextPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+                nextRem = brakeTicksSkip;
+                nextTotal = brakeTicksSkip;
+            }
+            else
+            {
+                nextPhase = TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
+                nextRem = 1;
+                nextTotal = 1;
+            }
+
             return turbine with
             {
                 TransitionPhase = nextPhase,
-                TransitionTicksRemaining = rem > 0 ? rem : 1,
-                TransitionTotalTicks = rem > 0 ? totalPitch : 1,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                TransitionTicksRemaining = nextRem,
+                TransitionTotalTicks = nextTotal,
+                OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = nextMw,
                 OverallHealthPct = pitchHealth,
                 WindExposureTier = exposureTier,
@@ -519,7 +541,7 @@ public sealed partial class TurbineSubsystemsEngine
                 TransitionTicksRemaining = brakeTicks,
                 TransitionTotalTicks = brakeTicks,
                 BreakerClosed = false,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
                 Telemetry = tel with
@@ -576,7 +598,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = rem,
                     TransitionTotalTicks = totalBrake,
                     BreakerClosed = false,
-                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
                     OverallHealthPct = stopHealth,
                     WindExposureTier = exposureTier,
@@ -697,6 +719,71 @@ public sealed partial class TurbineSubsystemsEngine
                     PlcHeartbeatOk = !anySubsystemFaulted,
                     WindExposureTier = exposureTier,
                     Telemetry = emergTel
+                };
+            }
+
+            // Non-catastrophic ELEC-402 ground fault: breaker opens immediately and turbine auto-executes
+            // the standard staged aerodynamic spin-down -> park sequence instead of snapping instantly to 0 RPM.
+            if (!hasCatastrophicOrEmergencyLock
+                && turbine.GroundFaultAlarm
+                && !turbine.PitchLockoutActive
+                && !turbine.ParkedByOperator)
+            {
+                if (turbine.BreakerClosed || tel.RotorRpm > 0.1 || turbine.ActivePowerMw > 0.01)
+                {
+                    var (pitchTicks, _) = ComputeSpinDownStageTicks(turbine, wind.EffectiveWindSpeedMps, nominalSpinDownTicks, isEmergencyBraking: false);
+                    var (pitchVal, nextRpm, _) = ComputeAerodynamicFeatherStep(
+                        turbine,
+                        wind.EffectiveWindSpeedMps,
+                        weather.AirDensityKgM3,
+                        Math.Max(1, pitchTicks),
+                        Math.Max(0, pitchTicks - 1),
+                        isEmergencyBraking: false,
+                        breakerClosedAndHealthy: false);
+                    double nextGenRpm = nextRpm <= 0.01 ? 0.0 : Math.Round(isDirectDriveUnit ? nextRpm : nextRpm * 104.5, 0);
+                    int remPitch = Math.Max(0, pitchTicks - 1);
+                    int brakeTicks = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, isEmergencyBraking: false);
+
+                    return turbine with
+                    {
+                        TransitionPhase = remPitch > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                        TransitionTicksRemaining = remPitch > 0 ? remPitch : brakeTicks,
+                        TransitionTotalTicks = remPitch > 0 ? pitchTicks : brakeTicks,
+                        SpinDownEmergencyBraking = false,
+                        YawUntwistAfterSpinDown = false,
+                        YawUntwistRealigning = false,
+                        BreakerClosed = false,
+                        OperationalState = TurbineOperationalState.FAULT_TRIP,
+                        ActivePowerMw = 0.0,
+                        PlcHeartbeatOk = !anySubsystemFaulted,
+                        WindExposureTier = exposureTier,
+                        Telemetry = tel with
+                        {
+                            RotorRpm = nextRpm,
+                            GeneratorRpm = nextGenRpm,
+                            PitchAngleDeg = pitchVal,
+                            HoldingBrakeEngaged = false,
+                            YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                            YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
+                        }
+                    };
+                }
+
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    SpinDownEmergencyBraking = false,
+                    YawUntwistAfterSpinDown = false,
+                    YawUntwistRealigning = false,
+                    ParkedByOperator = true,
+                    BreakerClosed = false,
+                    OperationalState = TurbineOperationalState.FAULT_TRIP,
+                    ActivePowerMw = 0.0,
+                    PlcHeartbeatOk = !anySubsystemFaulted,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
                 };
             }
 
@@ -1513,12 +1600,11 @@ public sealed partial class TurbineSubsystemsEngine
         double airDensityFactor = weather.AirDensityKgM3 > 0.5
             ? Math.Clamp(weather.AirDensityKgM3 / 1.225, 0.82, 1.08)
             : 1.0;
-        // BL-030 / BL-111: Deliberate Yaw-Offset Wake Steering (or real yaw misalignment during motor thermal hold/failure) cosine-squared output trade-off!
-        double effectiveMisalignmentDeg = (turbine.YawMotorThermalLockout || turbine.YawMotorFailed)
-            ? Math.Clamp(Math.Abs(ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)), 0.0, 75.0)
-            : Math.Clamp(turbine.WakeSteeringOffsetDeg, -15.0, 15.0);
-        double yawSteeringRad = effectiveMisalignmentDeg * (Math.PI / 180.0);
-        double yawSteeringPowerFactor = Math.Pow(Math.Cos(yawSteeringRad), 2.0);
+        // BL-030 / BL-111: Compute aerodynamic yaw misalignment directly from nacelle heading vs. live wind direction.
+        // Severely misaligned units (>= 90 deg) extract zero aerodynamic capture and coast down to 0 RPM until active yaw realigns.
+        double actualYawErrorDeg = Math.Abs(ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg));
+        double aeroYawCos = Math.Max(0.0, Math.Cos(actualYawErrorDeg * (Math.PI / 180.0)));
+        double yawSteeringPowerFactor = aeroYawCos * aeroYawCos;
         double yawSteeringWearFactor = 1.0 + ((Math.Abs(turbine.WakeSteeringOffsetDeg) / 15.0) * 0.14);
         double maxPowerCeiling = ratedRef * Math.Max(
             turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
@@ -1829,12 +1915,31 @@ public sealed partial class TurbineSubsystemsEngine
 
         // Compute live component telemetry & per-component wear progression.
         bool isDirectDrive = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
-        double rotorRpm = nextCatastrophic ? 0.0 : Math.Round((isDirectDrive ? 5.2 + (loadRatio * 6.0) : 7.5 + (loadRatio * 7.8)), 2);
+        bool aerodynamicallyStalled = actualYawErrorDeg >= 85.0 || scaledAeroMw <= 0.01;
+        double rotorRpm;
+        if (nextCatastrophic || thermalTripOccurred)
+        {
+            rotorRpm = 0.0;
+        }
+        else if (aerodynamicallyStalled)
+        {
+            double coastDecelPerTick = Math.Max(1.8, ratedRpm / Math.Max(1.5, nominalSpinDownTicks));
+            rotorRpm = tel.RotorRpm <= coastDecelPerTick + 0.1
+                ? 0.0
+                : Math.Round(tel.RotorRpm - coastDecelPerTick, 2);
+        }
+        else
+        {
+            double rpmYawScale = Math.Sqrt(aeroYawCos);
+            rotorRpm = Math.Round((isDirectDrive ? 5.2 + (loadRatio * 6.0) : 7.5 + (loadRatio * 7.8)) * rpmYawScale, 2);
+        }
         double basePitch = wind.EffectiveWindSpeedMps > 11.5
             ? Math.Clamp((wind.EffectiveWindSpeedMps - 11.0) * 1.9, 2.0, 26.0)
             : 1.5 + (1.0 - derateFactor) * 14.0;
         double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg + hwrtPitchExtraDeg, 0.0, 72.0), 1);
-        double genRpm = nextCatastrophic ? 0.0 : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
+        double genRpm = (nextCatastrophic || thermalTripOccurred || aerodynamicallyStalled || rotorRpm <= 0.01)
+            ? 0.0
+            : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
         double gearOilTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85) + multiLoopEval.GearboxOilTempOffsetC), 1);
@@ -2048,7 +2153,12 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         // Authentic OEM threshold-crossing alerts tied 1:1 to their physical sensors & tracked PLC/I/O modules.
-        if (prevAbsTwist < 2.2 && nextAbsTwist >= 2.2 && nextAbsTwist < 3.0)
+        if ((prevAbsTwist < TurbineSensorDescriptors.YawTwistWarningTurns || tick == 1)
+            && nextAbsTwist >= TurbineSensorDescriptors.YawTwistWarningTurns
+            && nextAbsTwist < TurbineSensorDescriptors.YawTwistCriticalTurns
+            && !turbine.IsYawUntwistSequenceActive
+            && nextTransitionPhase != TurbineTransitionPhase.YAW_UNTWISTING
+            && !nextYawUntwistAfterSpinDown)
         {
             events.Add(new EventEnvelope(
                 EventId: $"yaw-202-{turbine.TurbineId}-t{tick}",

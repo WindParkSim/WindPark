@@ -545,7 +545,16 @@ public sealed partial class TurbineDetailViewModel
             return (label, baseColor, rawLit, activeColor ?? baseColor, $"{label}: {tipDetail}");
         }
 
-        // Exact locked BL-166 Rev 13 row-major OT hierarchy (10 rows x 2 columns = 20 lamps).
+        bool bkrTripped = !unit.BreakerClosed && (unit.GroundFaultAlarm || unit.OperationalState == TurbineOperationalState.FAULT_TRIP || unit.CatastrophicFailure || unit.EmergencyStopLockout);
+        bool protTrip = unit.OperationalState == TurbineOperationalState.FAULT_TRIP
+            || unit.GroundFaultAlarm
+            || unit.PitchLockoutActive
+            || unit.YawTwistHangFault
+            || unit.YawMotorThermalLockout
+            || unit.YawBrakeDepletedLockout
+            || unit.CatastrophicFailure;
+
+        // Exact locked BL-166 Rev 13 row-major OT hierarchy + Row 11 electrical/protective trip (11 rows x 2 columns = 22 lamps).
         var pairs = new[]
         {
             (
@@ -557,7 +566,7 @@ public sealed partial class TurbineDetailViewModel
                 Make("89G Earthing", IecLampColor.Yellow, isLoto, IecLampColor.Yellow, isLoto ? "GROUNDED" : "OPEN")
             ),
             (
-                Make("52-WTG Bkr", IecLampColor.Green, unit.BreakerClosed, IecLampColor.Green, unit.BreakerClosed ? "CLOSED" : "OPEN"),
+                Make("52-WTG Bkr", IecLampColor.Green, unit.BreakerClosed || bkrTripped, bkrTripped ? IecLampColor.Red : IecLampColor.Green, bkrTripped ? (unit.GroundFaultAlarm ? "TRIPPED (ELEC-402)" : "TRIPPED (FAULT)") : (unit.BreakerClosed ? "CLOSED" : "OPEN")),
                 Make("52-FDR Bkr", IecLampColor.Green, fdrClosed, IecLampColor.Green, fdrClosed ? "ENERGIZED" : "OPEN")
             ),
             (
@@ -592,6 +601,10 @@ public sealed partial class TurbineDetailViewModel
             (
                 Make("Tower Door", IecLampColor.Yellow, pacs.TowerBaseDoorOpen, pacs.SecurityStatus is SecuritySensorStatus.DOOR_FORCED or SecuritySensorStatus.TAMPER ? IecLampColor.Red : IecLampColor.Yellow, pacs.TowerBaseDoorOpen ? "OPEN" : "CLOSED"),
                 Make("Nacelle Hatch", IecLampColor.Yellow, pacs.NacelleHatchTamper, pacs.NacelleHatchTamper ? IecLampColor.Red : IecLampColor.Yellow, pacs.NacelleHatchTamper ? "TAMPER" : "CLOSED")
+            ),
+            (
+                Make("Ground Fault", IecLampColor.Red, unit.GroundFaultAlarm, IecLampColor.Red, unit.GroundFaultAlarm ? "TRIPPED (ELEC-402)" : "CLEAR"),
+                Make("Prot. Trip", IecLampColor.Red, protTrip, IecLampColor.Red, protTrip ? (unit.GroundFaultAlarm ? "ELEC-402 TRIP" : "FAULT TRIP") : "CLEAR")
             )
         };
 

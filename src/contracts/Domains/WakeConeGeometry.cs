@@ -90,6 +90,12 @@ public static class WakeConeGeometry
             return false;
         }
 
+        if (upstream.Telemetry is { } tel
+            && (Math.Abs(tel.YawErrorDeg) >= 85.0 || (tel.RotorRpm <= 0.1 && upstream.ActivePowerMw <= 0.01)))
+        {
+            return false;
+        }
+
         if (upstream.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.STARTING_GRID_SYNC
             && upstream.ActivePowerMw > 0.05)
         {

@@ -635,7 +635,7 @@ public sealed class ChaosEngine : ISimulationEngine
                         weather,
                         turbines,
                         prev.MaxAllowedStressScore,
-                        currentStress,
+                        ref currentStress,
                         nextCooldownTicks,
                         activeRecords,
                         activeIds,
@@ -1721,13 +1721,32 @@ public sealed class ChaosEngine : ISimulationEngine
         string.Equals(category, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase)
         || string.Equals(category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase);
 
+    private const int MaxConcurrentSeepageCausesPerRule = 2;
+
+    private static double ComputeDeterministicUnitFactor(string ruleId, string entityId, double min, double max)
+    {
+        unchecked
+        {
+            uint hash = 2166136261u;
+            string combined = string.Concat(ruleId, ":", entityId);
+            for (int i = 0; i < combined.Length; i++)
+            {
+                hash ^= combined[i];
+                hash *= 16777619u;
+            }
+
+            double t = (hash & 0x00FFFFFFu) / (double)0x01000000u;
+            return min + ((max - min) * t);
+        }
+    }
+
     private static void EvaluateSeepageEvent(
         EventDefinition evDef,
         EngineTickInput input,
         WeatherSiteState weather,
         IReadOnlyList<TurbineUnitState> turbines,
         double maxAllowedStress,
-        double currentStress,
+        ref double currentStress,
         int globalCooldownRemaining,
         List<ActiveHiddenRootCause> activeRecords,
         List<string> activeIds,
@@ -1736,12 +1755,21 @@ public sealed class ChaosEngine : ISimulationEngine
     {
         var cond = evDef.TriggerConditions!;
         double minPrecip = cond.MinPrecipitationMmph ?? 0.0;
+        double maxSeal = cond.MaxSealIntegrityPct ?? 72.0;
         bool windMet = cond.MinWindSpeedMps is null || weather.FreeStreamWindSpeedMps >= cond.MinWindSpeedMps.Value;
         bool precipMet = weather.PrecipitationMmph >= minPrecip;
         int delayTicks = Math.Max(1, cond.IngressDelayTicks ?? 40);
         double moistureSensorThreshold = cond.MoistureSensorThresholdMmph ?? 8.0;
 
-        foreach (var turbine in turbines)
+        int activeRuleSeepageCount = activeRecords.Count(r =>
+            string.Equals(r.RuleId, evDef.EventId, StringComparison.OrdinalIgnoreCase));
+
+        var orderedTurbines = turbines
+            .OrderBy(static t => t.HousingSealIntegrityPct)
+            .ThenBy(static t => t.TurbineId, StringComparer.Ordinal)
+            .ToList();
+
+        foreach (var turbine in orderedTurbines)
         {
             int existingIdx = activeRecords.FindIndex(r => r.RuleId == evDef.EventId && r.TargetEntityId == turbine.TurbineId);
 
@@ -1753,6 +1781,7 @@ public sealed class ChaosEngine : ISimulationEngine
                 {
                     activeRecords.RemoveAt(existingIdx);
                     activeIds.RemoveAll(id => id == $"{evDef.EventId}:{turbine.TurbineId}");
+                    activeRuleSeepageCount = Math.Max(0, activeRuleSeepageCount - 1);
                 }
                 continue;
             }
@@ -1775,7 +1804,9 @@ public sealed class ChaosEngine : ISimulationEngine
 
             if (existingIdx < 0)
             {
-                if (currentStress >= maxAllowedStress || globalCooldownRemaining > 0)
+                if (currentStress >= maxAllowedStress
+                    || globalCooldownRemaining > 0
+                    || activeRuleSeepageCount >= MaxConcurrentSeepageCausesPerRule)
                 {
                     continue;
                 }
@@ -1792,13 +1823,19 @@ public sealed class ChaosEngine : ISimulationEngine
                     ClearedByControllerReboot: evDef.SurfaceSymptom.ClearedByControllerReboot,
                     IngressProgress: 0.0));
                 existingIdx = activeRecords.Count - 1;
+                activeRuleSeepageCount++;
+                currentStress += Math.Max(0.5, evDef.StressWeight);
             }
 
             var currentCause = activeRecords[existingIdx];
             double intensityBoost = weather.PrecipitationMmph > 3.5
                 ? Math.Clamp(weather.PrecipitationMmph / 3.5, 1.0, 2.4)
                 : 1.0;
-            double nextProgress = Math.Min(1.0, Math.Round(currentCause.IngressProgress + ((1.0 / delayTicks) * intensityBoost), 4));
+            double sealDeficit = Math.Clamp((maxSeal - turbine.HousingSealIntegrityPct) / 30.0, 0.0, 1.0);
+            double sealSeverityFactor = 0.80 + (0.60 * sealDeficit);
+            double unitJitter = ComputeDeterministicUnitFactor(evDef.EventId, turbine.TurbineId, 0.85, 1.15);
+            double step = (1.0 / delayTicks) * intensityBoost * sealSeverityFactor * unitJitter;
+            double nextProgress = Math.Min(1.0, Math.Round(currentCause.IngressProgress + step, 4));
             activeRecords[existingIdx] = currentCause with { IngressProgress = nextProgress };
 
             if (nextProgress >= 1.0 && !turbine.GroundFaultAlarm)

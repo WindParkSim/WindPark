@@ -1644,7 +1644,7 @@
                                 BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                 BorderThickness="1"
                                 Padding="6,3"
-                                debug:DebugTag.Info="[WP-TDET-ANNUNCIATOR] IEC 60073 Flat 4-Color 20-Lamp Unit Annunciator Panel">
+                                debug:DebugTag.Info="[WP-TDET-ANNUNCIATOR] IEC 60073 Flat 4-Color 22-Lamp Unit Annunciator Panel">
                             <StackPanel>
                                 <ItemsControl x:Name="WP_TDET_ANNUNCIATOR_LIST" ItemsSource="{Binding UnitAnnunciatorRows}">
                                     <ItemsControl.ItemTemplate>
@@ -1674,7 +1674,7 @@
                                         Padding="8,2"
                                         FontSize="10.5"
                                         HorizontalAlignment="Stretch"
-                                        ToolTip="Hold to test all 20 unit annunciator lamps; release to restore live status"
+                                        ToolTip="Hold to test all 22 unit annunciator lamps; release to restore live status"
                                         PreviewMouseLeftButtonDown="LampTestButton_PreviewMouseLeftButtonDown"
                                         PreviewMouseLeftButtonUp="LampTestButton_PreviewMouseLeftButtonUp"
                                         LostMouseCapture="LampTestButton_LostMouseCapture"

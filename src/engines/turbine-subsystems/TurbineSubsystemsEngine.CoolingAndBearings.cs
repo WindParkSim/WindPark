@@ -340,7 +340,7 @@ public sealed partial class TurbineSubsystemsEngine
         double mainRate = (0.000045 + (localTurbulenceRatio * 0.00018) + (nextIcePct * 0.000003)) * (0.5 + 0.5 * loadRatio) * jitter;
 
         int oilChangeLimitDays = (modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS")) ? 540 : 360;
-        bool oilChangeOverdue = !isDirectDrive && (currentDay - Math.Max(1, turbine.LastGearboxOilChangeDay)) > oilChangeLimitDays;
+        bool oilChangeOverdue = !isDirectDrive && (currentDay - turbine.LastGearboxOilChangeDay) > oilChangeLimitDays;
         double gbxRate = isDirectDrive
             ? 0.0
             : ((0.000095 * (0.6 + 0.4 * loadRatio))
@@ -351,7 +351,7 @@ public sealed partial class TurbineSubsystemsEngine
         bool complianceOverdue = currentDay > turbine.NextComplianceDueDay + 7;
         double genRate = (0.000062 + (statorTempC >= 90.0 ? 0.00016 : 0.0) + (complianceOverdue ? 0.00014 : 0.0)) * (0.55 + 0.45 * loadRatio) * jitter;
 
-        bool pitchExerciseOverdue = (currentDay - Math.Max(1, turbine.LastPitchExerciseDay)) > 30;
+        bool pitchExerciseOverdue = (currentDay - turbine.LastPitchExerciseDay) > 30;
         double pitchRate = (0.000035 + (pitchExerciseOverdue ? 0.00018 : 0.0) + (localTurbulenceRatio < 0.08 ? 0.00004 : 0.0)) * jitter;
 
         double dragMult = Math.Max(1.0, internalState.YawBrakeDragMultiplier);

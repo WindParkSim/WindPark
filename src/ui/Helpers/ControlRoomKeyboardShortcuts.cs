@@ -14,7 +14,8 @@ public sealed record ControlRoomShortcutActions(
     Action OpenDispatch,
     Action SaveNow,
     Action ToggleAudioMute,
-    Func<bool>? TrySkipBootHydration = null);
+    Func<bool>? TrySkipBootHydration = null,
+    Func<bool>? TryAcknowledgeSelectedAlarm = null);
 
 /// <summary>
 /// Single source of truth for global control-room keyboard shortcuts across MainWindow and
@@ -81,6 +82,11 @@ public static class ControlRoomKeyboardShortcuts
             return actions.TrySkipBootHydration?.Invoke() == true;
         }
 
+        if (modifiers == ModifierKeys.None && key == Key.Back)
+        {
+            return actions.TryAcknowledgeSelectedAlarm?.Invoke() == true;
+        }
+
         if (modifiers == ModifierKeys.None && key == Key.F1)
         {
             actions.OpenHelp();
@@ -144,7 +150,7 @@ public static class ControlRoomKeyboardShortcuts
 
     public static void AttachToChildWindow(Window childWindow, ControlRoomShortcutActions actions)
     {
-        var childActions = actions with { TrySkipBootHydration = null };
+        var childActions = actions with { TrySkipBootHydration = null, TryAcknowledgeSelectedAlarm = null };
 
         void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {

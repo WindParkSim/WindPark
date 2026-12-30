@@ -584,9 +584,14 @@ public sealed partial class TurbineDetailViewModel
         LastOverallServiceDisplay = $"Day {unit.LastServiceDay} {lastMin / 60:D2}:{lastMin % 60:D2} ({Math.Max(0, currentDay - unit.LastServiceDay)}d ago)";
 
         string lastCompLabel = unit.LastComplianceInspectionDay == 0
-            ? "Pre-Commissioning (Day 0)"
-            : $"Day {unit.LastComplianceInspectionDay}";
-        LastComplianceHeaderDisplay = $"{lastCompLabel} • Due Day {unit.NextComplianceDueDay}";
+            ? "Pre-Commissioning"
+            : (unit.LastComplianceInspectionDay < 0
+                ? $"{Math.Max(1, currentDay - unit.LastComplianceInspectionDay)}d ago (Pre-Takeover)"
+                : $"Day {unit.LastComplianceInspectionDay}");
+        string compDueText = unit.NextComplianceDueDay <= 0
+            ? $"Overdue {Math.Max(1, currentDay - unit.NextComplianceDueDay)}d"
+            : $"Due Day {unit.NextComplianceDueDay}";
+        LastComplianceHeaderDisplay = $"{lastCompLabel} • {compDueText}";
 
         (WindExposureTitle, WindExposureNote, WindExposureBrush) = unit.WindExposureTier switch
         {
@@ -1062,7 +1067,7 @@ public sealed partial class TurbineDetailViewModel
             ComplianceStatusText = "DUE SOON";
             ComplianceBrush = InfoBrush;
             ComplianceBadgeBackground = InfoBgBrush;
-            ComplianceDatesSummary = $"Last Compliance: {lastCompLabel}  •  Next 30-Day Compliance Due: Day {unit.NextComplianceDueDay} (in {Math.Max(0, daysUntilDue)}d)";
+            ComplianceDatesSummary = $"Last Compliance: {lastCompLabel}  •  Next 30-Day Compliance Due: {(unit.NextComplianceDueDay <= 0 ? $"Overdue {Math.Max(1, currentDay - unit.NextComplianceDueDay)}d" : $"Day {unit.NextComplianceDueDay} (in {Math.Max(0, daysUntilDue)}d)")}";
             ComplianceGateSummary = "On-site crew handles routine inspection ($1,800) once due & parked in clear weather, or order early (+20% surcharge).";
         }
         else

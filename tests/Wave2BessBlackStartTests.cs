@@ -89,6 +89,20 @@ public sealed class Wave2BessBlackStartTests
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, "utah-redrock-canyon");
         var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+        // Set serviced GEN-001 preconditions so this black-start transfer test verifies aux bus sequencing rather than CA neglect.
+        world = world with
+        {
+            PlantBessGrid = world.PlantBessGrid with
+            {
+                DieselHoursSinceLastService = 0.0,
+                DieselLastTestDay = 1,
+                DieselStarterBatteryVoltageV = DispatchPricingPolicy.DieselStarterBatteryNominalV
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = PlantBessGridInternalState.Default
+            }
+        };
         double initialSoh = world.PlantBessGrid.BessSohPct;
 
         ISimulationEngine[] engines =
@@ -136,6 +150,20 @@ public sealed class Wave2BessBlackStartTests
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, "california-coastal-basin");
         var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+        // Set serviced GEN-001 preconditions so this black-start transfer test verifies aux bus sequencing rather than CA neglect.
+        world = world with
+        {
+            PlantBessGrid = world.PlantBessGrid with
+            {
+                DieselHoursSinceLastService = 0.0,
+                DieselLastTestDay = 1,
+                DieselStarterBatteryVoltageV = DispatchPricingPolicy.DieselStarterBatteryNominalV
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = PlantBessGridInternalState.Default
+            }
+        };
 
         // Verify California's 3 starter feeders (FDR-001..FDR-003) are dynamically created!
         Assert.Contains(world.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "FDR-003");

@@ -75,6 +75,7 @@ public partial class BessGridControlWindow : Window
             _flowTimer.Stop();
             _highlightClearTimer.Stop();
             _snapshotCoalescer.Cancel();
+            _viewModel.Cleanup();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
         };

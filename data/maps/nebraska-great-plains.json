@@ -1157,5 +1157,79 @@
       "initialStaminaPct": 100.0,
       "initialBurnoutPct": 0.0
     }
-  ]
+  ],
+  "startupConditionProfile": {
+    "cableTwist": {
+      "normalAbsTurnsRange": {
+        "min": 0.25,
+        "max": 1.75
+      },
+      "urgentCountRange": {
+        "min": 0,
+        "max": 0
+      }
+    },
+    "complianceWindows": {
+      "dueDayRange": {
+        "min": 8,
+        "max": 29
+      },
+      "overdueProbability": 0.0,
+      "scriptedDueSoonCount": 1,
+      "scriptedDueSoonDayRange": {
+        "min": 4,
+        "max": 7
+      }
+    },
+    "equipmentInspections": {
+      "yawBrakeAgeRatioRange": {
+        "min": 0.12,
+        "max": 0.58
+      },
+      "gearboxOilAgeRatioRange": {
+        "min": 0.12,
+        "max": 0.55
+      },
+      "bladeHeaterAgeRatioRange": {
+        "min": 0.12,
+        "max": 0.58
+      },
+      "hvacAgeRatioRange": {
+        "min": 0.12,
+        "max": 0.55
+      },
+      "yawBatteryAgeRatioRange": {
+        "min": 0.12,
+        "max": 0.55
+      },
+      "pitchExerciseAgeRatioRange": {
+        "min": 0.12,
+        "max": 0.62
+      },
+      "overdueProbability": 0.0,
+      "overdueMaxExtraRatio": 0.0
+    },
+    "dieselGenerator": {
+      "starterBatteryVoltageRange": {
+        "min": 25.0,
+        "max": 26.4
+      },
+      "lastTestAgeDaysRange": {
+        "min": 18,
+        "max": 68
+      },
+      "hoursSinceServiceRange": {
+        "min": 20.0,
+        "max": 160.0
+      },
+      "totalRuntimeHoursRange": {
+        "min": 18.0,
+        "max": 90.0
+      },
+      "lifespanPctRange": {
+        "min": 92.0,
+        "max": 99.0
+      }
+    }
+  }
 }

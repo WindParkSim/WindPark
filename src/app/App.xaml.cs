@@ -941,8 +941,8 @@ public partial class App : Application
             string mapId = doc?.MapId ?? selection.MapId;
             var bundle = MapCatalogAdapter.LoadMapBundle(mapId, dataDir);
             _ = UpgradeCatalog.LoadDefault();
-            var worldState = doc?.State ?? MapPresetLoader.CreateInitialWorld(bundle);
             ulong seed = doc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
+            var worldState = doc?.State ?? MapPresetLoader.CreateInitialWorld(bundle, startupSeed: seed);
             int minutesPerTick = doc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;
 
             var orchestrator = CreateOrchestrator(bundle, worldState, seed, minutesPerTick);

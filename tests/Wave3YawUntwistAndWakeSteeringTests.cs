@@ -27,8 +27,18 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
 
         // Place TUR-001 directly upwind of TUR-002 along wind from 270° (west -> blowing east, +X) at 420 m spacing!
         var twoTurbines = world.TurbineFleet.Turbines.Take(2).ToList();
-        twoTurbines[0] = twoTurbines[0] with { Position = new Point2D(0.0, 0.0), WakeSteeringOffsetDeg = 0.0 };
-        twoTurbines[1] = twoTurbines[1] with { Position = new Point2D(420.0, 0.0), WakeSteeringOffsetDeg = 0.0 };
+        twoTurbines[0] = twoTurbines[0] with
+        {
+            Position = new Point2D(0.0, 0.0),
+            WakeSteeringOffsetDeg = 0.0,
+            Telemetry = twoTurbines[0].SafeTelemetry with { YawAngleDeg = 270.0, YawErrorDeg = 0.0 }
+        };
+        twoTurbines[1] = twoTurbines[1] with
+        {
+            Position = new Point2D(420.0, 0.0),
+            WakeSteeringOffsetDeg = 0.0,
+            Telemetry = twoTurbines[1].SafeTelemetry with { YawAngleDeg = 270.0, YawErrorDeg = 0.0 }
+        };
 
         var alignedWorld = world with
         {

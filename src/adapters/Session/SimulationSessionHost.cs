@@ -1127,6 +1127,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             lock (_bufferLock)
             {
                 long ackTick = _currentSnapshot.Tick;
+                string opLogSummary;
                 if (command.Payload.TryGetValue("eventId", out string? eventId) && !string.IsNullOrWhiteSpace(eventId))
                 {
                     var match = _activeAlarms.FirstOrDefault(a => a.EventId == eventId);
@@ -1135,6 +1136,24 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         _activeAlarms.Remove(match);
                         _acknowledgedAlarms.Insert(0, new AcknowledgedAlarmRecord(match, ackTick));
                     }
+                    opLogSummary = $"Acknowledged SCADA alarm ({eventId}).";
+                }
+                else if (command.Payload.TryGetValue("eventIds", out string? rawEventIds) && !string.IsNullOrWhiteSpace(rawEventIds))
+                {
+                    var targetIds = rawEventIds
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .ToHashSet(StringComparer.Ordinal);
+                    int ackedCount = 0;
+                    for (int i = _activeAlarms.Count - 1; i >= 0; i--)
+                    {
+                        if (targetIds.Contains(_activeAlarms[i].EventId))
+                        {
+                            _acknowledgedAlarms.Insert(0, new AcknowledgedAlarmRecord(_activeAlarms[i], ackTick));
+                            _activeAlarms.RemoveAt(i);
+                            ackedCount++;
+                        }
+                    }
+                    opLogSummary = $"Acknowledged {ackedCount} visible SCADA alarm(s).";
                 }
                 else if (_activeAlarms.Count > 0)
                 {
@@ -1145,6 +1164,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     }
 
                     _activeAlarms.Clear();
+                    opLogSummary = "Acknowledged all active SCADA alarms.";
+                }
+                else
+                {
+                    opLogSummary = "Acknowledged all active SCADA alarms.";
                 }
 
                 if (_acknowledgedAlarms.Count > MaxRetainedAcknowledgedAlarms)
@@ -1159,9 +1183,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     category: OperationalLogCategory.COMMAND,
                     actor: "Operator",
                     targetEntityId: "SCADA-ALARMS",
-                    summary: command.Payload.TryGetValue("eventId", out string? ackId) && !string.IsNullOrWhiteSpace(ackId)
-                        ? $"Acknowledged SCADA alarm ({ackId})."
-                        : "Acknowledged all active SCADA alarms.");
+                    summary: opLogSummary);
 
                 _currentSnapshot = _currentSnapshot with
                 {

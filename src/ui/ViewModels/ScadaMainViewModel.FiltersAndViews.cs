@@ -606,9 +606,8 @@ public sealed partial class ScadaMainViewModel
 
         ActiveAlarmsView = UiDispatcher.CreateSynchronizedView(ActiveAlarms, _collectionSync, item =>
         {
-            if (_selectedAlarmBuckets.Count == 0) return true;
             if (item is not AlarmRowItem alarm) return true;
-            return _selectedAlarmBuckets.Contains(ClassifyAlarmCounterBucket(alarm));
+            return MatchesActiveAlarmBuckets(alarm);
         });
 
         ScadaSensorsView = UiDispatcher.CreateSynchronizedView(ScadaSensors, _collectionSync, item =>

@@ -389,6 +389,18 @@
               "leadingEdgeErosionPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
               "overallHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
             }
+          },
+          "startupConditionOverrides": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Optional per-unit probability and range overrides for seeded map-load randomization of cable twists, compliance windows, and equipment inspection ages.",
+            "properties": {
+              "cableTwistAbsRange": { "$ref": "#/$defs/NumericRange" },
+              "cableTwistUrgentProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+              "complianceDueDayRange": { "$ref": "#/$defs/IntRange" },
+              "complianceOverdueProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+              "inspectionAgeRatioMultiplier": { "type": "number", "minimum": 0.1, "maximum": 2.0 }
+            }
           }
         }
       }
@@ -472,6 +484,63 @@
       "description": "Optional plant upgrade IDs pre-installed on day 1 (e.g., BAY_BREAKROOM_BUNKS on California).",
       "items": { "type": "string", "minLength": 2 }
     },
+    "startupConditionProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Declarative seeded probability and range rules controlling initial fleet cable twists, compliance/inspection dates, and GEN-001 backup diesel neglect condition on map creation.",
+      "properties": {
+        "totalOverdueInspectionsRange": {
+          "$ref": "#/$defs/IntRange",
+          "description": "Optional plant-wide cap/target range for total overdue built-in calendar inspections at startup (including GEN-001 load test when overdue, plus turbine compliance and capability-gated equipment inspections)."
+        },
+        "cableTwist": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "normalAbsTurnsRange": { "$ref": "#/$defs/NumericRange" },
+            "urgentCountRange": { "$ref": "#/$defs/IntRange" },
+            "urgentAbsTurnsRange": { "$ref": "#/$defs/NumericRange" },
+            "urgentProbabilityPerUnit": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "complianceWindows": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dueDayRange": { "$ref": "#/$defs/IntRange" },
+            "overdueProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+            "overdueDaysRange": { "$ref": "#/$defs/IntRange" },
+            "scriptedDueSoonCount": { "type": "integer", "minimum": 0, "maximum": 64 },
+            "scriptedDueSoonDayRange": { "$ref": "#/$defs/IntRange" }
+          }
+        },
+        "equipmentInspections": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "yawBrakeAgeRatioRange": { "$ref": "#/$defs/NumericRange" },
+            "gearboxOilAgeRatioRange": { "$ref": "#/$defs/NumericRange" },
+            "bladeHeaterAgeRatioRange": { "$ref": "#/$defs/NumericRange" },
+            "hvacAgeRatioRange": { "$ref": "#/$defs/NumericRange" },
+            "yawBatteryAgeRatioRange": { "$ref": "#/$defs/NumericRange" },
+            "pitchExerciseAgeRatioRange": { "$ref": "#/$defs/NumericRange" },
+            "overdueProbability": { "type": "number", "minimum": 0, "maximum": 1 },
+            "overdueMaxExtraRatio": { "type": "number", "minimum": 0, "maximum": 1.5 }
+          }
+        },
+        "dieselGenerator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "starterBatteryVoltageRange": { "$ref": "#/$defs/NumericRange" },
+            "lastTestAgeDaysRange": { "$ref": "#/$defs/IntRange" },
+            "hoursSinceServiceRange": { "$ref": "#/$defs/NumericRange" },
+            "totalRuntimeHoursRange": { "$ref": "#/$defs/NumericRange" },
+            "lifespanPctRange": { "$ref": "#/$defs/NumericRange" }
+          }
+        }
+      }
+    },
     "engineReadiness": {
       "type": "string",
       "enum": ["SHIPPED_READY", "PARTIAL_SHIPPED", "PLANNED_GATE"]
@@ -479,6 +548,26 @@
     "backlogDependencies": {
       "type": "array",
       "items": { "type": "string", "pattern": "^BL-[0-9]{3}$" }
+    }
+  },
+  "$defs": {
+    "NumericRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "number" },
+        "max": { "type": "number" }
+      }
+    },
+    "IntRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer" },
+        "max": { "type": "integer" }
+      }
     }
   }
 }

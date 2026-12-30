@@ -539,17 +539,13 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         // BL-052: Map-specific wind direction anchored to PrevailingWindCorridorDeg + synoptic fronts / diurnal coastal swings / regional spread.
         if (!manualOverrideApplied)
         {
-            double baseBearing = nextSynopticBearing;
-            if (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE)
-            {
-                // Afternoon onshore sea breeze (~15:00) smoothly reversing toward overnight offshore drainage (~03:00)!
-                double onshoreWeight = 0.5 + (0.5 * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0)));
-                double swingDeg = NormalizeSignedAngle(regime.SecondaryWindDeg - prev.PrevailingWindCorridorDeg);
-                baseBearing = (prev.PrevailingWindCorridorDeg + ((1.0 - onshoreWeight) * swingDeg) + 360.0) % 360.0;
-            }
-            double offsetFromCorridor = NormalizeSignedAngle(prev.WindDirectionDeg - baseBearing);
-            double diurnalBreezeShift = (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE ? 4.0 : Math.Min(28.0, regime.DiurnalDirectionSwingDeg * 0.45))
-                * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0));
+            double baseBearing = WindRegimeMath.ComputeDiurnalBaseBearingDeg(
+                prev.PrevailingWindCorridorDeg,
+                nextSynopticBearing,
+                regime,
+                hourOfDay);
+            double offsetFromCorridor = WindRegimeMath.NormalizeSignedAngle(prev.WindDirectionDeg - baseBearing);
+            double diurnalBreezeShift = WindRegimeMath.ComputeDiurnalBreezeShiftDeg(regime, hourOfDay);
             double pullToCorridor = (diurnalBreezeShift - offsetFromCorridor) * (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE ? 0.25 : 0.12);
             double veerScale = Math.Clamp(regime.DirectionalSpreadDeg / 17.5, 0.55, 2.8);
             double veerJitter = input.Rng.NextRange(-1.15 * veerScale, 1.15 * veerScale);

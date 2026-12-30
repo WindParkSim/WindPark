@@ -681,6 +681,53 @@ public sealed record WindRegimeProfile(
     public static readonly WindRegimeProfile Default = new();
 }
 
+/// <summary>
+/// Shared diurnal wind-regime bearing math reused by both MapPresetLoader (Tick 0) and
+/// WeatherSiteEngine (Tick 1+) so startup wind directions and turbine headings match seamlessly.
+/// </summary>
+public static class WindRegimeMath
+{
+    public static double NormalizeSignedAngle(double deg)
+    {
+        double a = deg % 360.0;
+        if (a > 180.0) a -= 360.0;
+        if (a <= -180.0) a += 360.0;
+        return a;
+    }
+
+    public static double ComputeDiurnalBaseBearingDeg(
+        double prevailingWindDeg,
+        double synopticBearingDeg,
+        WindRegimeProfile regime,
+        double hourOfDay)
+    {
+        if (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE)
+        {
+            double onshoreWeight = 0.5 + (0.5 * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0)));
+            double swingDeg = NormalizeSignedAngle(regime.SecondaryWindDeg - prevailingWindDeg);
+            return (prevailingWindDeg + ((1.0 - onshoreWeight) * swingDeg) + 360.0) % 360.0;
+        }
+
+        return synopticBearingDeg;
+    }
+
+    public static double ComputeDiurnalBreezeShiftDeg(WindRegimeProfile regime, double hourOfDay) =>
+        (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE ? 4.0 : Math.Min(28.0, regime.DiurnalDirectionSwingDeg * 0.45))
+        * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0));
+
+    public static double ComputeStartupWindDirectionDeg(
+        double prevailingWindDeg,
+        WindRegimeProfile regime,
+        double hourOfDay = 6.0)
+    {
+        double baseBearing = ComputeDiurnalBaseBearingDeg(prevailingWindDeg, prevailingWindDeg, regime, hourOfDay);
+        double shift = ComputeDiurnalBreezeShiftDeg(regime, hourOfDay);
+        double clampedShift = Math.Clamp(shift, -regime.DirectionalSpreadDeg, regime.DirectionalSpreadDeg);
+        double rounded = Math.Round(((baseBearing + clampedShift) % 360.0 + 360.0) % 360.0, 1);
+        return rounded >= 360.0 ? 0.0 : rounded;
+    }
+}
+
 public sealed record MapSiteModifiers(
     double PrevailingWindDeg,
     string TerrainRoughnessClass,
@@ -704,12 +751,61 @@ public sealed record TurbineInitialConditionOverrides(
     double? LeadingEdgeErosionPct = null,
     double? OverallHealthPct = null);
 
+public sealed record StartupNumericRange(double Min, double Max);
+
+public sealed record StartupIntRange(int Min, int Max);
+
+public sealed record StartupCableTwistProfile(
+    StartupNumericRange? NormalAbsTurnsRange = null,
+    StartupIntRange? UrgentCountRange = null,
+    StartupNumericRange? UrgentAbsTurnsRange = null,
+    double? UrgentProbabilityPerUnit = null);
+
+public sealed record StartupComplianceProfile(
+    StartupIntRange? DueDayRange = null,
+    double OverdueProbability = 0.0,
+    StartupIntRange? OverdueDaysRange = null,
+    int ScriptedDueSoonCount = 0,
+    StartupIntRange? ScriptedDueSoonDayRange = null);
+
+public sealed record StartupEquipmentInspectionsProfile(
+    StartupNumericRange? YawBrakeAgeRatioRange = null,
+    StartupNumericRange? GearboxOilAgeRatioRange = null,
+    StartupNumericRange? BladeHeaterAgeRatioRange = null,
+    StartupNumericRange? HvacAgeRatioRange = null,
+    StartupNumericRange? YawBatteryAgeRatioRange = null,
+    StartupNumericRange? PitchExerciseAgeRatioRange = null,
+    double OverdueProbability = 0.0,
+    double OverdueMaxExtraRatio = 0.0);
+
+public sealed record StartupDieselConditionProfile(
+    StartupNumericRange? StarterBatteryVoltageRange = null,
+    StartupIntRange? LastTestAgeDaysRange = null,
+    StartupNumericRange? HoursSinceServiceRange = null,
+    StartupNumericRange? TotalRuntimeHoursRange = null,
+    StartupNumericRange? LifespanPctRange = null);
+
+public sealed record MapStartupConditionProfile(
+    StartupCableTwistProfile? CableTwist = null,
+    StartupComplianceProfile? ComplianceWindows = null,
+    StartupEquipmentInspectionsProfile? EquipmentInspections = null,
+    StartupDieselConditionProfile? DieselGenerator = null,
+    StartupIntRange? TotalOverdueInspectionsRange = null);
+
+public sealed record UnitStartupConditionOverrides(
+    StartupNumericRange? CableTwistAbsRange = null,
+    double? CableTwistUrgentProbability = null,
+    StartupIntRange? ComplianceDueDayRange = null,
+    double? ComplianceOverdueProbability = null,
+    double? InspectionAgeRatioMultiplier = null);
+
 public sealed record TurbinePlacementPreset(
     string TurbineId,
     string ModelId,
     string FeederId,
     Point2D Position,
-    TurbineInitialConditionOverrides? InitialConditionOverrides = null);
+    TurbineInitialConditionOverrides? InitialConditionOverrides = null,
+    UnitStartupConditionOverrides? StartupConditionOverrides = null);
 
 public sealed record ExpansionPadPreset(
     int PadIndex,
@@ -783,7 +879,8 @@ public sealed record MapPreset(
     int ChaosHoldDays = 0,
     MapDayOneTriggerConfig? DayOneTrigger = null,
     IReadOnlyList<StartingPlantCrewPreset>? StartingPlantCrews = null,
-    IReadOnlyList<string>? StartingInstalledUpgrades = null)
+    IReadOnlyList<string>? StartingInstalledUpgrades = null,
+    MapStartupConditionProfile? StartupConditionProfile = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();

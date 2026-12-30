@@ -68,8 +68,15 @@ public sealed class BackupDieselGeneratorTests
             PlantBessGrid = world.PlantBessGrid with
             {
                 DieselFuelReservePct = 100.0,
+                DieselHoursSinceLastService = 0.0,
+                DieselLastTestDay = 1,
+                DieselStarterBatteryVoltageV = DispatchPricingPolicy.DieselStarterBatteryNominalV,
                 UtilityBlackoutActive = true,
                 AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = PlantBessGridInternalState.Default
             }
         };
 
@@ -122,14 +129,21 @@ public sealed class BackupDieselGeneratorTests
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, "california-coastal-basin");
         var world = MapPresetLoader.CreateInitialWorld(bundle);
-        // Start in utility blackout on nearly empty diesel tank so it depletes into immediate DE_ENERGIZED lockout!
+        // Start in utility blackout on nearly empty diesel tank (with serviced GEN-001) so it depletes into immediate DE_ENERGIZED lockout!
         world = world with
         {
             PlantBessGrid = world.PlantBessGrid with
             {
                 DieselFuelReservePct = 0.20,
+                DieselHoursSinceLastService = 0.0,
+                DieselLastTestDay = 1,
+                DieselStarterBatteryVoltageV = DispatchPricingPolicy.DieselStarterBatteryNominalV,
                 UtilityBlackoutActive = true,
                 AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = PlantBessGridInternalState.Default
             }
         };
 
