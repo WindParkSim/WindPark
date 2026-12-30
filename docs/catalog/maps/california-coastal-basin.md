@@ -123,62 +123,65 @@ startingPlantCrews:
 startingInstalledUpgrades:
   - "BAY_BREAKROOM_BUNKS"
 startupConditionProfile:
+  totalOverdueInspectionsRange:
+    min: 2
+    max: 4
   cableTwist:
     normalAbsTurnsRange:
-      min: 0.30
-      max: 2.05
+      min: 0.25
+      max: 1.85
     urgentCountRange:
       min: 2
       max: 4
     urgentAbsTurnsRange:
       min: 2.25
-      max: 2.65
+      max: 2.55
   complianceWindows:
     dueDayRange:
       min: 2
       max: 28
-    overdueProbability: 0.25
+    overdueProbability: 0.0
     overdueDaysRange:
       min: 1
       max: 5
     scriptedDueSoonCount: 0
   equipmentInspections:
     yawBrakeAgeRatioRange:
-      min: 0.45
-      max: 1.05
+      min: 0.28
+      max: 0.92
     gearboxOilAgeRatioRange:
-      min: 0.40
-      max: 1.00
+      min: 0.25
+      max: 0.90
     bladeHeaterAgeRatioRange:
-      min: 0.45
-      max: 1.00
+      min: 0.28
+      max: 0.90
     hvacAgeRatioRange:
-      min: 0.45
-      max: 1.00
+      min: 0.28
+      max: 0.90
     yawBatteryAgeRatioRange:
-      min: 0.45
-      max: 1.00
+      min: 0.28
+      max: 0.90
     pitchExerciseAgeRatioRange:
-      min: 0.40
-      max: 1.05
-    overdueProbability: 0.25
-    overdueMaxExtraRatio: 0.35
+      min: 0.25
+      max: 0.92
+    overdueProbability: 0.0
+    overdueMaxExtraRatio: 0.25
   dieselGenerator:
     starterBatteryVoltageRange:
-      min: 20.4
-      max: 22.8
+      min: 20.0
+      max: 22.2
     lastTestAgeDaysRange:
-      min: 95
-      max: 185
+      min: 130
+      max: 240
     hoursSinceServiceRange:
-      min: 420.0
-      max: 680.0
+      min: 520.0
+      max: 700.0
     totalRuntimeHoursRange:
-      min: 130.0
-      max: 320.0
+      min: 180.0
+      max: 360.0
     lifespanPctRange:
-      min: 48.0
-      max: 78.0
+      min: 42.0
+      max: 70.0
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 

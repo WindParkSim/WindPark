@@ -108,6 +108,9 @@ startingPlantCrews:
     initialStaminaPct: 100.0
     initialBurnoutPct: 0.0
 startupConditionProfile:
+  totalOverdueInspectionsRange:
+    min: 1
+    max: 2
   cableTwist:
     normalAbsTurnsRange:
       min: 0.45
@@ -119,7 +122,7 @@ startupConditionProfile:
     dueDayRange:
       min: 5
       max: 28
-    overdueProbability: 0.08
+    overdueProbability: 0.0
     overdueDaysRange:
       min: 1
       max: 3
@@ -146,7 +149,7 @@ startupConditionProfile:
     pitchExerciseAgeRatioRange:
       min: 0.20
       max: 0.78
-    overdueProbability: 0.08
+    overdueProbability: 0.0
     overdueMaxExtraRatio: 0.20
   dieselGenerator:
     starterBatteryVoltageRange:

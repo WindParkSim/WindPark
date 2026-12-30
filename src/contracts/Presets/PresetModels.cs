@@ -789,7 +789,8 @@ public sealed record MapStartupConditionProfile(
     StartupCableTwistProfile? CableTwist = null,
     StartupComplianceProfile? ComplianceWindows = null,
     StartupEquipmentInspectionsProfile? EquipmentInspections = null,
-    StartupDieselConditionProfile? DieselGenerator = null);
+    StartupDieselConditionProfile? DieselGenerator = null,
+    StartupIntRange? TotalOverdueInspectionsRange = null);
 
 public sealed record UnitStartupConditionOverrides(
     StartupNumericRange? CableTwistAbsRange = null,

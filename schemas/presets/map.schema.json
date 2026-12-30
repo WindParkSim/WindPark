@@ -489,6 +489,10 @@
       "additionalProperties": false,
       "description": "Declarative seeded probability and range rules controlling initial fleet cable twists, compliance/inspection dates, and GEN-001 backup diesel neglect condition on map creation.",
       "properties": {
+        "totalOverdueInspectionsRange": {
+          "$ref": "#/$defs/IntRange",
+          "description": "Optional plant-wide cap/target range for total overdue built-in calendar inspections at startup (including GEN-001 load test when overdue, plus turbine compliance and capability-gated equipment inspections)."
+        },
         "cableTwist": {
           "type": "object",
           "additionalProperties": false,

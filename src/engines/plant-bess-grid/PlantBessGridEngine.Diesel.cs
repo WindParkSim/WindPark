@@ -25,19 +25,19 @@ public sealed partial class PlantBessGridEngine
         }
 
         double testRisk = daysSinceTest >= DispatchPricingPolicy.DieselTestIntervalDays
-            ? 0.25 + (Math.Clamp((daysSinceTest - DispatchPricingPolicy.DieselTestIntervalDays) / 180.0, 0.0, 1.0) * 0.25)
+            ? 0.30 + (Math.Clamp((daysSinceTest - DispatchPricingPolicy.DieselTestIntervalDays) / 150.0, 0.0, 1.0) * 0.25)
             : 0.0;
         double serviceRisk = serviceHours >= (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5)
-            ? Math.Clamp((serviceHours - (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5)) / (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5), 0.0, 1.0) * 0.20
+            ? Math.Clamp((serviceHours - (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5)) / (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5), 0.0, 1.0) * 0.22
             : 0.0;
         double batteryRisk = starterBatteryV < 23.0
-            ? Math.Clamp((23.0 - starterBatteryV) / 2.0, 0.0, 1.0) * 0.22
+            ? Math.Clamp((23.0 - starterBatteryV) / 2.0, 0.0, 1.0) * 0.26
             : 0.0;
         double lifespanRisk = lifespanPct < 50.0
             ? Math.Clamp((50.0 - lifespanPct) / 50.0, 0.0, 1.0) * 0.10
             : 0.0;
 
-        return Math.Clamp(testRisk + serviceRisk + batteryRisk + lifespanRisk, 0.0, 0.78);
+        return Math.Clamp(testRisk + serviceRisk + batteryRisk + lifespanRisk, 0.0, 0.88);
     }
 
     private static bool TryStartDieselGeneratorCore(

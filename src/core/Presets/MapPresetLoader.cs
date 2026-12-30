@@ -166,9 +166,32 @@ public static class MapPresetLoader
         bool isFromScratch = string.Equals(map.StartingArchetype, "FROM_SCRATCH", StringComparison.OrdinalIgnoreCase);
         bool isAgedLegacy = string.Equals(map.StartingArchetype, "AGED_LEGACY_FARM", StringComparison.OrdinalIgnoreCase);
 
+        bool useOverdueBudget = startupProfile?.TotalOverdueInspectionsRange is not null;
+        InitialDieselStartupState? preSampledDiesel = useOverdueBudget
+            ? SampleInitialDieselState(isFromScratch, isAgedLegacy, startupProfile?.DieselGenerator, startupRng)
+            : null;
+        HashSet<(int TurbineIndex, string SlotKey)>? budgetedOverdueSlots = null;
+        if (startupProfile?.TotalOverdueInspectionsRange is { } totalOverdueRange)
+        {
+            int plantOverdueCount = 0;
+            if (!isFromScratch && preSampledDiesel is { } pd)
+            {
+                if (pd.TestAgeDays > 90) plantOverdueCount++;
+                if (pd.ServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours) plantOverdueCount++;
+            }
+
+            int targetTotalOverdue = SampleIntRange(totalOverdueRange, startupRng);
+            int fleetOverdueBudget = Math.Max(0, targetTotalOverdue - plantOverdueCount);
+            budgetedOverdueSlots = BuildBudgetedOverdueSlots(bundle, fleetOverdueBudget, startupRng);
+        }
+
         int unitCount = map.TurbinePlacements.Count;
         double[] initialCableTwists = ComputeInitialCableTwistsForFleet(map, startupProfile?.CableTwist, startupRng);
-        (int LastDay, int NextDueDay)[] initialCompliance = ComputeInitialComplianceForFleet(map, startupProfile?.ComplianceWindows, startupRng);
+        (int LastDay, int NextDueDay)[] initialCompliance = ComputeInitialComplianceForFleet(
+            map,
+            startupProfile?.ComplianceWindows,
+            startupRng,
+            budgetedOverdueSlots);
 
         bool isTexasStarterFleet = string.Equals(map.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase);
         var turbines = new List<TurbineUnitState>(unitCount);
@@ -202,18 +225,60 @@ public static class MapPresetLoader
 
             var inspProfile = startupProfile?.EquipmentInspections;
             double ageMult = suOv?.InspectionAgeRatioMultiplier ?? 1.0;
-            int yawBrakeLastDay = SamplePreTakeoverLastDay(180, inspProfile?.YawBrakeAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
+            int yawBrakeLastDay = SamplePreTakeoverLastDay(
+                180,
+                inspProfile?.YawBrakeAgeRatioRange,
+                inspProfile,
+                ageMult,
+                startupRng,
+                fallbackDaysAgo: 0,
+                budgetMode: useOverdueBudget,
+                isBudgetedOverdue: budgetedOverdueSlots?.Contains((i, "yawBrake")) ?? false);
             int gearboxOilLastDay = SamplePreTakeoverLastDay(
                 (model.EffectiveCapabilities.HasOilDebrisMonitor ? 540 : 360),
                 inspProfile?.GearboxOilAgeRatioRange,
                 inspProfile,
                 ageMult,
                 startupRng,
-                fallbackDaysAgo: 0);
-            int bladeHeaterLastDay = SamplePreTakeoverLastDay(90, inspProfile?.BladeHeaterAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
-            int hvacLastDay = SamplePreTakeoverLastDay(90, inspProfile?.HvacAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
-            int yawBattLastDay = SamplePreTakeoverLastDay(90, inspProfile?.YawBatteryAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
-            int pitchExerciseLastDay = SamplePreTakeoverLastDay(30, inspProfile?.PitchExerciseAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
+                fallbackDaysAgo: 0,
+                budgetMode: useOverdueBudget,
+                isBudgetedOverdue: budgetedOverdueSlots?.Contains((i, "gearboxOil")) ?? false);
+            int bladeHeaterLastDay = SamplePreTakeoverLastDay(
+                90,
+                inspProfile?.BladeHeaterAgeRatioRange,
+                inspProfile,
+                ageMult,
+                startupRng,
+                fallbackDaysAgo: 0,
+                budgetMode: useOverdueBudget,
+                isBudgetedOverdue: budgetedOverdueSlots?.Contains((i, "bladeHeater")) ?? false);
+            int hvacLastDay = SamplePreTakeoverLastDay(
+                90,
+                inspProfile?.HvacAgeRatioRange,
+                inspProfile,
+                ageMult,
+                startupRng,
+                fallbackDaysAgo: 0,
+                budgetMode: useOverdueBudget,
+                isBudgetedOverdue: budgetedOverdueSlots?.Contains((i, "hvac")) ?? false);
+            int yawBattLastDay = SamplePreTakeoverLastDay(
+                90,
+                inspProfile?.YawBatteryAgeRatioRange,
+                inspProfile,
+                ageMult,
+                startupRng,
+                fallbackDaysAgo: 0,
+                budgetMode: useOverdueBudget,
+                isBudgetedOverdue: budgetedOverdueSlots?.Contains((i, "yawBattery")) ?? false);
+            int pitchExerciseLastDay = SamplePreTakeoverLastDay(
+                30,
+                inspProfile?.PitchExerciseAgeRatioRange,
+                inspProfile,
+                ageMult,
+                startupRng,
+                fallbackDaysAgo: 0,
+                budgetMode: useOverdueBudget,
+                isBudgetedOverdue: budgetedOverdueSlots?.Contains((i, "pitchExercise")) ?? false);
 
             var initialTelemetry = new TurbineComponentTelemetry(
                 RotorRpm: model.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 9.8 : 12.1,
@@ -550,38 +615,14 @@ public static class MapPresetLoader
         double initSysStoredKwh = Math.Round(initialRacks.Sum(static r => r.StoredEnergyKwh), 1);
         double initSysAvgVoltV = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
         double initDieselFuelPct = isFromScratch ? 0.0 : Math.Clamp(map.StartingDieselFuelPct, 0.0, 100.0);
-        var dieselProfile = startupProfile?.DieselGenerator;
-        double initDieselServiceHours = isFromScratch
-            ? 0.0
-            : (dieselProfile?.HoursSinceServiceRange is { } svcR
-                ? Math.Round(SampleRange(svcR, startupRng), 1)
-                : 0.0);
-        double initDieselHours = isFromScratch
-            ? 0.0
-            : Math.Max(
-                initDieselServiceHours,
-                dieselProfile?.TotalRuntimeHoursRange is { } totR
-                    ? Math.Round(SampleRange(totR, startupRng), 1)
-                    : (isAgedLegacy ? 142.0 : 12.0));
-        int initDieselTestAgeDays = isFromScratch
-            ? 0
-            : (dieselProfile?.LastTestAgeDaysRange is { } testR
-                ? Math.Max(0, SampleIntRange(testR, startupRng))
-                : 0);
-        int initDieselLastTestDay = 1 - initDieselTestAgeDays;
-        double initDieselStarterBattV = isFromScratch
-            ? DispatchPricingPolicy.DieselStarterBatteryNominalV
-            : (dieselProfile?.StarterBatteryVoltageRange is { } battR
-                ? Math.Round(Math.Clamp(SampleRange(battR, startupRng), 18.0, DispatchPricingPolicy.DieselStarterBatteryFullChargeV), 2)
-                : DispatchPricingPolicy.DieselStarterBatteryNominalV);
-        double initDieselLifespanPct = isFromScratch
-            ? 100.0
-            : (dieselProfile?.LifespanPctRange is { } lifeR
-                ? Math.Round(Math.Clamp(SampleRange(lifeR, startupRng), 5.0, 100.0), 1)
-                : 100.0);
-        double initDieselHealthPct = isFromScratch
-            ? 100.0
-            : Math.Max(0.0, Math.Round(100.0 * (1.0 - (initDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+        var dieselInit = preSampledDiesel
+            ?? SampleInitialDieselState(isFromScratch, isAgedLegacy, startupProfile?.DieselGenerator, startupRng);
+        double initDieselServiceHours = dieselInit.ServiceHours;
+        double initDieselHours = dieselInit.TotalHours;
+        int initDieselLastTestDay = dieselInit.LastTestDay;
+        double initDieselStarterBattV = dieselInit.StarterBatteryVoltageV;
+        double initDieselLifespanPct = dieselInit.LifespanPct;
+        double initDieselHealthPct = dieselInit.HealthPct;
         double initDieselTempC = Math.Round(Math.Max(18.0, initialAmbientTempC + 4.0), 1);
         var initialSubTel = PlantBessSubstationTelemetry.Default with
         {
@@ -812,26 +853,176 @@ public static class MapPresetLoader
         return lo + (int)Math.Floor(rng.NextUnitDouble() * ((hi - lo) + 1));
     }
 
+    private readonly record struct InitialDieselStartupState(
+        double ServiceHours,
+        double TotalHours,
+        int TestAgeDays,
+        int LastTestDay,
+        double StarterBatteryVoltageV,
+        double LifespanPct,
+        double HealthPct);
+
+    private static InitialDieselStartupState SampleInitialDieselState(
+        bool isFromScratch,
+        bool isAgedLegacy,
+        StartupDieselConditionProfile? dieselProfile,
+        ISeededRng startupRng)
+    {
+        double serviceHours = isFromScratch
+            ? 0.0
+            : (dieselProfile?.HoursSinceServiceRange is { } svcR
+                ? Math.Round(SampleRange(svcR, startupRng), 1)
+                : 0.0);
+        double totalHours = isFromScratch
+            ? 0.0
+            : Math.Max(
+                serviceHours,
+                dieselProfile?.TotalRuntimeHoursRange is { } totR
+                    ? Math.Round(SampleRange(totR, startupRng), 1)
+                    : (isAgedLegacy ? 142.0 : 12.0));
+        int testAgeDays = isFromScratch
+            ? 0
+            : (dieselProfile?.LastTestAgeDaysRange is { } testR
+                ? Math.Max(0, SampleIntRange(testR, startupRng))
+                : 0);
+        int lastTestDay = 1 - testAgeDays;
+        double starterBattV = isFromScratch
+            ? DispatchPricingPolicy.DieselStarterBatteryNominalV
+            : (dieselProfile?.StarterBatteryVoltageRange is { } battR
+                ? Math.Round(Math.Clamp(SampleRange(battR, startupRng), 18.0, DispatchPricingPolicy.DieselStarterBatteryFullChargeV), 2)
+                : DispatchPricingPolicy.DieselStarterBatteryNominalV);
+        double lifespanPct = isFromScratch
+            ? 100.0
+            : (dieselProfile?.LifespanPctRange is { } lifeR
+                ? Math.Round(Math.Clamp(SampleRange(lifeR, startupRng), 5.0, 100.0), 1)
+                : 100.0);
+        double healthPct = isFromScratch
+            ? 100.0
+            : Math.Max(0.0, Math.Round(100.0 * (1.0 - (serviceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+
+        return new InitialDieselStartupState(serviceHours, totalHours, testAgeDays, lastTestDay, starterBattV, lifespanPct, healthPct);
+    }
+
+    private static HashSet<(int TurbineIndex, string SlotKey)> BuildBudgetedOverdueSlots(
+        LoadedMapBundle bundle,
+        int fleetOverdueBudget,
+        ISeededRng rng)
+    {
+        var selected = new HashSet<(int TurbineIndex, string SlotKey)>();
+        if (fleetOverdueBudget <= 0 || bundle.Map.TurbinePlacements.Count == 0)
+        {
+            return selected;
+        }
+
+        var candidates = new List<(int TurbineIndex, string SlotKey, double Score)>();
+        for (int i = 0; i < bundle.Map.TurbinePlacements.Count; i++)
+        {
+            var placement = bundle.Map.TurbinePlacements[i];
+            var model = bundle.TurbineModels[placement.ModelId];
+            var caps = model.EffectiveCapabilities;
+            var suOv = placement.StartupConditionOverrides;
+
+            double compWeight = suOv?.ComplianceOverdueProbability is { } cp
+                ? (cp <= 0.0 ? 0.0 : Math.Max(0.1, cp))
+                : 1.0;
+            double equipWeight = suOv?.InspectionAgeRatioMultiplier ?? 1.0;
+
+            void AddSlot(string slotKey, double weight)
+            {
+                if (weight <= 0.0) return;
+                candidates.Add((i, slotKey, rng.NextUnitDouble() * weight));
+            }
+
+            AddSlot("compliance", compWeight);
+            AddSlot("yawBrake", equipWeight);
+            AddSlot("pitchExercise", equipWeight);
+            if (model.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+            {
+                AddSlot("gearboxOil", equipWeight);
+            }
+            if (caps.HasBladeHeaterSystem)
+            {
+                AddSlot("bladeHeater", equipWeight);
+            }
+            if (caps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER)
+            {
+                AddSlot("hvac", equipWeight);
+            }
+            if (caps.HasYawBackupBattery)
+            {
+                AddSlot("yawBattery", equipWeight);
+            }
+        }
+
+        var ordered = candidates.OrderByDescending(static c => c.Score).ToList();
+        var usedTurbines = new HashSet<int>();
+
+        // Pass 1: spread overdue items across distinct turbines first for realistic fleet diversity.
+        foreach (var c in ordered)
+        {
+            if (selected.Count >= fleetOverdueBudget) break;
+            if (usedTurbines.Add(c.TurbineIndex))
+            {
+                selected.Add((c.TurbineIndex, c.SlotKey));
+            }
+        }
+
+        // Pass 2: if budget exceeds distinct eligible turbines, fill remaining slots.
+        if (selected.Count < fleetOverdueBudget)
+        {
+            foreach (var c in ordered)
+            {
+                if (selected.Count >= fleetOverdueBudget) break;
+                selected.Add((c.TurbineIndex, c.SlotKey));
+            }
+        }
+
+        return selected;
+    }
+
     private static int SamplePreTakeoverLastDay(
         int cycleDays,
         StartupNumericRange? ratioRange,
         StartupEquipmentInspectionsProfile? profile,
         double unitMultiplier,
         ISeededRng rng,
-        int fallbackDaysAgo)
+        int fallbackDaysAgo,
+        bool budgetMode = false,
+        bool isBudgetedOverdue = false)
     {
+        if (budgetMode && isBudgetedOverdue)
+        {
+            double maxExtra = Math.Max(0.08, profile?.OverdueMaxExtraRatio ?? 0.25);
+            double extraRatio = rng.NextRange(0.04, maxExtra);
+            int overdueDaysAgo = cycleDays + Math.Max(1, (int)Math.Round(cycleDays * extraRatio));
+            return 1 - overdueDaysAgo;
+        }
+
         if (ratioRange is null)
         {
             return 1 - fallbackDaysAgo;
         }
 
         double ratio = SampleRange(ratioRange, rng) * Math.Clamp(unitMultiplier, 0.1, 2.0);
+        if (budgetMode)
+        {
+            double clamped = Math.Clamp(ratio, 0.0, 0.94);
+            int maxNonOverdueDaysAgo = Math.Max(0, cycleDays - 2);
+            int daysAgoNonOverdue = Math.Clamp((int)Math.Round(cycleDays * clamped), 0, maxNonOverdueDaysAgo);
+            return 1 - daysAgoNonOverdue;
+        }
+
         if (profile is not null && profile.OverdueProbability > 0.0 && profile.OverdueMaxExtraRatio > 0.0 && rng.NextUnitDouble() < profile.OverdueProbability)
         {
             ratio = Math.Max(ratio, 1.0 + (rng.NextUnitDouble() * profile.OverdueMaxExtraRatio));
         }
 
         int daysAgo = Math.Max(0, (int)Math.Round(cycleDays * Math.Clamp(ratio, 0.0, 2.2)));
+        if ((profile is null || profile.OverdueProbability <= 0.0) && daysAgo > Math.Max(0, cycleDays - 2))
+        {
+            daysAgo = Math.Max(0, cycleDays - 2);
+        }
+
         return 1 - daysAgo;
     }
 
@@ -921,7 +1112,8 @@ public static class MapPresetLoader
     private static (int LastDay, int NextDueDay)[] ComputeInitialComplianceForFleet(
         MapPreset map,
         StartupComplianceProfile? profile,
-        ISeededRng rng)
+        ISeededRng rng,
+        HashSet<(int TurbineIndex, string SlotKey)>? budgetedOverdueSlots = null)
     {
         int count = map.TurbinePlacements.Count;
         var result = new (int LastDay, int NextDueDay)[count];
@@ -943,6 +1135,7 @@ public static class MapPresetLoader
         var overdueDaysRange = profile.OverdueDaysRange ?? new StartupIntRange(1, 5);
         var dueSoonRange = profile.ScriptedDueSoonDayRange ?? new StartupIntRange(4, 6);
         int dueSoonCount = Math.Clamp(profile.ScriptedDueSoonCount, 0, count);
+        bool budgetMode = budgetedOverdueSlots is not null;
 
         var shuffled = Enumerable.Range(0, count).ToList();
         for (int i = shuffled.Count - 1; i > 0; i--)
@@ -956,9 +1149,19 @@ public static class MapPresetLoader
         {
             var suOv = map.TurbinePlacements[i].StartupConditionOverrides;
             int nextDue;
-            if (dueSoonIndices.Contains(i))
+            if (budgetMode && budgetedOverdueSlots!.Contains((i, "compliance")))
             {
-                nextDue = SampleIntRange(dueSoonRange, rng);
+                int overdueDays = Math.Max(1, SampleIntRange(overdueDaysRange, rng));
+                nextDue = 1 - overdueDays;
+            }
+            else if (dueSoonIndices.Contains(i))
+            {
+                nextDue = Math.Max(budgetMode ? 2 : 1, SampleIntRange(dueSoonRange, rng));
+            }
+            else if (budgetMode)
+            {
+                var effectiveRange = suOv?.ComplianceDueDayRange ?? dueRange;
+                nextDue = Math.Max(2, SampleIntRange(effectiveRange, rng));
             }
             else
             {

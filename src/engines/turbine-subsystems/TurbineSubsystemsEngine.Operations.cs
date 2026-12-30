@@ -2066,7 +2066,12 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         // Authentic OEM threshold-crossing alerts tied 1:1 to their physical sensors & tracked PLC/I/O modules.
-        if (prevAbsTwist < 2.2 && nextAbsTwist >= 2.2 && nextAbsTwist < 3.0)
+        if ((prevAbsTwist < TurbineSensorDescriptors.YawTwistWarningTurns || tick == 1)
+            && nextAbsTwist >= TurbineSensorDescriptors.YawTwistWarningTurns
+            && nextAbsTwist < TurbineSensorDescriptors.YawTwistCriticalTurns
+            && !turbine.IsYawUntwistSequenceActive
+            && nextTransitionPhase != TurbineTransitionPhase.YAW_UNTWISTING
+            && !nextYawUntwistAfterSpinDown)
         {
             events.Add(new EventEnvelope(
                 EventId: $"yaw-202-{turbine.TurbineId}-t{tick}",
