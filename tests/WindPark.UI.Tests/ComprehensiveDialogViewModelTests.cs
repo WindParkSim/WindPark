@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using WindPark.Adapters.CommandRouter;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -149,139 +148,44 @@ public sealed class ComprehensiveDialogViewModelTests
     }
 
     [Fact]
-    public async Task GlobalFeatheringViewModel_ConsolidatedPolicies_Profiles_AndOffshoreShadowFlickerDisable()
+    public async Task PlantPoliciesViewModel_DiscretePolicies_AndOffshoreShadowFlickerReadOnly()
     {
-        string tempRoot = Path.Combine(Path.GetTempPath(), $"wp-bl013-gf-{Guid.NewGuid():N}");
+        await using var onshoreSession = CreateSession("nebraska-great-plains", 91013UL);
+        var vm = new PlantPoliciesViewModel(onshoreSession);
         try
         {
-            Directory.CreateDirectory(tempRoot);
-            await using var onshoreSession = CreateSession("nebraska-great-plains", 91013UL);
-            var store = new FeatheringProfileStore(Path.Combine(tempRoot, "profiles.json"));
-            var vm = new GlobalFeatheringViewModel(onshoreSession, store);
-
-            Assert.True(vm.FleetRows.Count >= 4);
-            Assert.Single(vm.SavedProfiles);
-            Assert.Equal(FeatheringProfileStore.OemDefaultProfileName, vm.SavedProfiles[0].ProfileName);
-            Assert.True(vm.SavedProfiles[0].IsBuiltIn);
-            Assert.False(vm.CanDeleteSelectedProfile);
-            Assert.False(vm.DeleteSelectedProfileCommand.CanExecute(null));
-            Assert.True(vm.ShadowFlickerToggleEnabled);
-            Assert.True(vm.ToggleShadowFlickerCommand.CanExecute(null));
-
-            // 1. Consolidated fleet policies trigger immediate pending UI states & typed commands
-            vm.SetFleetBladeHeaterModeCommand.Execute("MANUAL_ON");
-            Assert.Contains("PENDING", vm.FleetHeaterSummary);
-            Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                c.CommandType == CommandType.SET_TURBINE_BLADE_HEATER_MODE && c.Payload["mode"] == "MANUAL_ON");
-
-            vm.ToggleIceExclusionCommand.Execute(null);
-            Assert.Contains("Engaging Ice-Throw Exclusion", vm.IceExclusionButtonLabel);
+            vm.SetIceExclusionCommand.Execute("true");
             Assert.Contains(onshoreSession.SubmittedCommands, c =>
                 c.CommandType == CommandType.ENFORCE_EXCLUSION_LOCKOUT && c.Payload["active"] == "true");
 
-            vm.SetFleetHvacModeCommand.Execute("SMOKE_RECIRC");
-            Assert.Contains("PENDING", vm.FleetHvacSummary);
-            Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                c.CommandType == CommandType.SET_TURBINE_HVAC_MODE && c.Payload["mode"] == "SMOKE_RECIRC");
-
-            vm.SetWildlifePolicyCommand.Execute("AUTO_SMART");
-            Assert.Contains("PENDING", vm.WildlifePolicySummary);
+            vm.SetAvianCurtailmentCommand.Execute("true");
             Assert.Contains(onshoreSession.SubmittedCommands, c =>
                 c.CommandType == CommandType.SET_CURTAILMENT_MODE
-                && c.Payload.TryGetValue("wildlifeMode", out var wm) && wm == "AUTO_SMART");
+                && c.Payload.TryGetValue("avianCurtailmentEnabled", out var av) && av == "true");
 
-            vm.ToggleShadowFlickerCommand.Execute(null);
-            Assert.Contains("Enabling Shadow Flicker", vm.ShadowFlickerButtonLabel);
+            vm.SetBatCurtailmentCommand.Execute("true");
             Assert.Contains(onshoreSession.SubmittedCommands, c =>
                 c.CommandType == CommandType.SET_CURTAILMENT_MODE
-                && c.Payload.TryGetValue("shadowFlickerEnabled", out var sf) && sf == "true");
+                && c.Payload.TryGetValue("batCurtailmentEnabled", out var bt) && bt == "true");
 
-            // 2. TUR-000 fleet-wide master row sets pitch program and yaw steer across all active turbines
-            Assert.Equal("TUR-000", vm.FleetMasterRow.TurbineId);
-            Assert.True(vm.FleetMasterRow.IsFleetMaster);
-            onshoreSession.SubmittedCommands.Clear();
+            Assert.Contains("06:15-06:45", vm.ShadowWindowsDisplay, StringComparison.Ordinal);
+            Assert.DoesNotContain("Offshore", vm.ShadowStatusBadgeText, StringComparison.OrdinalIgnoreCase);
 
-            vm.FleetMasterRow.SelectedAlgorithmSpec = PitchAlgorithmCatalog.Get(PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR);
-            vm.FleetMasterRow.SelectedYawOption = vm.FleetMasterRow.AvailableYawOptions.First(o => Math.Abs(o.OffsetDeg - 10.0) < 0.01);
-            foreach (var row in vm.FleetRows)
-            {
-                Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                    c.CommandType == CommandType.SET_TURBINE_PITCH_ALGORITHM
-                    && c.TargetEntityId == row.TurbineId
-                    && c.Payload["algorithm"] == "CONSERVATIVE_LOW_WEAR");
-                Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                    c.CommandType == CommandType.SET_WAKE_STEERING_OFFSET
-                    && c.TargetEntityId == row.TurbineId
-                    && c.Payload["offsetDeg"] == "10.0");
-            }
-
-            // 3. Per-turbine override switches TUR-000 to Mixed state; OEM Default recalls nominal + 0° across all units
-            var firstRow = vm.FleetRows[0];
-            firstRow.SelectedAlgorithmSpec = PitchAlgorithmCatalog.Get(PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED);
-            firstRow.SelectedYawOffsetDeg = 15.0;
-            Assert.True(firstRow.IsTransitioning);
-            Assert.Equal(15.0, firstRow.CurrentIntendedYawOffsetDeg, 2);
-            Assert.Equal("MIXED FLEET PROGRAMS", vm.FleetMasterRow.ActiveAlgoDisplayName);
-            Assert.Null(vm.FleetMasterRow.SelectedAlgorithmSpec);
-
-            // Attempt to overwrite built-in OEM Default is cleanly rejected
-            vm.NewProfileName = "OEM Default";
-            vm.SaveCurrentProfileCommand.Execute(null);
-            Assert.Contains("built-in", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
-
-            vm.NewProfileName = "Storm Wake Split";
-            vm.SaveCurrentProfileCommand.Execute(null);
-            Assert.Contains(vm.SavedProfiles, p => p.ProfileName == "Storm Wake Split");
-            Assert.True(vm.CanDeleteSelectedProfile);
-            Assert.True(vm.DeleteSelectedProfileCommand.CanExecute(null));
-
-            // Recall built-in OEM Default -> resets EVERY turbine to BALANCED_NOMINAL + 0° neutral yaw
-            onshoreSession.SubmittedCommands.Clear();
-            vm.SelectedProfile = vm.SavedProfiles.First(p => p.ProfileName == FeatheringProfileStore.OemDefaultProfileName);
-            Assert.False(vm.CanDeleteSelectedProfile);
-            vm.ApplySelectedProfileCommand.Execute(null);
-            foreach (var row in vm.FleetRows)
-            {
-                Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                    c.CommandType == CommandType.SET_TURBINE_PITCH_ALGORITHM
-                    && c.TargetEntityId == row.TurbineId
-                    && c.Payload["algorithm"] == "BALANCED_NOMINAL");
-                Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                    c.CommandType == CommandType.SET_WAKE_STEERING_OFFSET
-                    && c.TargetEntityId == row.TurbineId
-                    && c.Payload["offsetDeg"] == "0.0");
-            }
-
-            // Recall custom saved profile -> restores per-turbine mix & yaw offsets
-            onshoreSession.SubmittedCommands.Clear();
-            vm.SelectedProfile = vm.SavedProfiles.First(p => p.ProfileName == "Storm Wake Split");
-            vm.ApplySelectedProfileCommand.Execute(null);
-            Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                c.CommandType == CommandType.SET_TURBINE_PITCH_ALGORITHM
-                && c.TargetEntityId == firstRow.TurbineId
-                && c.Payload["algorithm"] == "HIGH_WIND_LOAD_SHED");
-            Assert.Contains(onshoreSession.SubmittedCommands, c =>
-                c.CommandType == CommandType.SET_WAKE_STEERING_OFFSET
-                && c.TargetEntityId == firstRow.TurbineId
-                && c.Payload["offsetDeg"] == "15.0");
-
-            // Delete custom profile succeeds, leaving OEM Default intact & non-deletable
-            vm.DeleteSelectedProfileCommand.Execute(null);
-            Assert.Single(vm.SavedProfiles);
-            Assert.Equal(FeatheringProfileStore.OemDefaultProfileName, vm.SavedProfiles[0].ProfileName);
-
-            // 4. Offshore map disables residential shadow flicker compliance
             await using var offshoreSession = CreateSession("virginia-atlantic-offshore", 91014UL);
-            var offshoreStore = new FeatheringProfileStore(Path.Combine(tempRoot, "offshore-profiles.json"));
-            var offshoreVm = new GlobalFeatheringViewModel(offshoreSession, offshoreStore);
-
-            Assert.False(offshoreVm.ShadowFlickerToggleEnabled);
-            Assert.False(offshoreVm.ToggleShadowFlickerCommand.CanExecute(null));
-            Assert.Contains("Offshore", offshoreVm.ShadowFlickerButtonLabel, StringComparison.OrdinalIgnoreCase);
+            var offshoreVm = new PlantPoliciesViewModel(offshoreSession);
+            try
+            {
+                Assert.Contains("OFFSHORE", offshoreVm.ShadowStatusBadgeText, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal("None", offshoreVm.ShadowPerimeterDisplay);
+            }
+            finally
+            {
+                offshoreVm.Cleanup();
+            }
         }
         finally
         {
-            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+            vm.Cleanup();
         }
     }
 

@@ -33,7 +33,7 @@ public sealed class AmbientThermalAndHvacReliabilityTests
         var tPassive = template with { TurbineId = "TUR-001", ModelId = v52Model.ModelId, RatedPowerMw = v52Model.RatedPowerMw, HvacLastCheckedDay = 10 };
         var tDesert = template with { TurbineId = "TUR-002", ModelId = desertModel.ModelId, RatedPowerMw = desertModel.RatedPowerMw, HvacCoolingMode = HvacCoolingMode.AUTO, HvacLastCheckedDay = 10 };
         var tMegaAuto = template with { TurbineId = "TUR-003", ModelId = megaModel.ModelId, RatedPowerMw = megaModel.RatedPowerMw, HvacCoolingMode = HvacCoolingMode.AUTO, HvacLastCheckedDay = 10 };
-        var tMegaEco = template with { TurbineId = "TUR-004", ModelId = megaModel.ModelId, RatedPowerMw = megaModel.RatedPowerMw, HvacCoolingMode = HvacCoolingMode.ECO_OFF, HvacLastCheckedDay = 10 };
+        var tMegaEco = template with { TurbineId = "TUR-004", ModelId = megaModel.ModelId, RatedPowerMw = megaModel.RatedPowerMw, RemoteFleetControl = false, HvacCoolingMode = HvacCoolingMode.ECO_OFF, HvacLastCheckedDay = 10 };
 
         // 38 C summer heatwave
         var hotWorld = baseWorld with
@@ -92,6 +92,7 @@ public sealed class AmbientThermalAndHvacReliabilityTests
         var t2 = t1 with
         {
             TurbineId = "TUR-002",
+            RemoteFleetControl = false,
             HvacCoolingMode = HvacCoolingMode.ECO_OFF,
             Sensors = SensorCatalog.CreateDefaultTurbineSensors("TUR-002", megaModel.Archetype, 1, megaModel.EffectiveCapabilities).ToList()
         };

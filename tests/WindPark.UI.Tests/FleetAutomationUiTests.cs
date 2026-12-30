@@ -105,11 +105,7 @@ public sealed class FleetAutomationUiTests
                                             {
                                                 turbines[i] = turbines[i] with
                                                 {
-                                                    EnvironmentalOverrides = turbines[i].SafeEnvironmentalOverrides with
-                                                    {
-                                                        InheritFleet = false,
-                                                        NightLowNoiseEnabled = quiet
-                                                    }
+                                                    EnvironmentalOverrides = new TurbineEnvironmentalOverrides(LowNoiseEnabled: quiet)
                                                 };
                                             }
                                         }
@@ -229,7 +225,7 @@ public sealed class FleetAutomationUiTests
             var turbines = world.TurbineFleet.Turbines.ToList();
             turbines[0] = turbines[0] with
             {
-                EnvironmentalOverrides = new TurbineEnvironmentalOverrides(InheritFleet: false, NightLowNoiseEnabled: false)
+                EnvironmentalOverrides = new TurbineEnvironmentalOverrides(LowNoiseEnabled: false)
             };
             return world with { TurbineFleet = world.TurbineFleet with { Turbines = turbines } };
         });
@@ -255,9 +251,11 @@ public sealed class FleetAutomationUiTests
                 Assert.False(vm.CanChangePitchProfile);
                 Assert.False(vm.CanToggleManualFeather);
                 Assert.False(vm.CanChangeEnvOverrides);
+                Assert.False(vm.CanControlBladeHeaters);
+                Assert.False(vm.CanControlIntakeDamper);
+                Assert.False(vm.CanControlActiveChiller);
 
                 // Non-program controls remain operable!
-                Assert.True(vm.CanChangeShadowOverrides);
                 Assert.True(vm.CanSetReactiveUnity);
 
                 // Clickable Running Program jump link fires callback
@@ -483,7 +481,7 @@ public sealed class FleetAutomationUiTests
                 var snapLow = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
                 vm.ApplySnapshot(snapLow);
                 Assert.Equal(FleetAcousticMode.LOW_NOISE, snapLow.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
-                Assert.All(snapLow.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+                Assert.All(snapLow.TurbineFleet.Turbines, t => Assert.True(t.SafeEnvironmentalOverrides.LowNoiseEnabled));
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultAcLowState);
                 Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcStdState);
                 Assert.True(vm.CanCommandDefaultAcoustic);
@@ -501,7 +499,7 @@ public sealed class FleetAutomationUiTests
                 var snapStd = Task.Run(() => session.StepOnceAsync()).GetAwaiter().GetResult();
                 vm.ApplySnapshot(snapStd);
                 Assert.Equal(FleetAcousticMode.STANDARD, snapStd.TurbineFleet.SafeFleetAutomation.DefaultProgram.AcousticMode);
-                Assert.All(snapStd.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.NightLowNoiseEnabled));
+                Assert.All(snapStd.TurbineFleet.Turbines, t => Assert.False(t.SafeEnvironmentalOverrides.LowNoiseEnabled));
                 Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.DefaultAcStdState);
                 Assert.Equal(ActionButtonLifecycleState.IDLE, vm.DefaultAcLowState);
                 Assert.True(vm.CanCommandDefaultAcoustic);

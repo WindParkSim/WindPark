@@ -35,7 +35,7 @@ public sealed class UnitComplianceAndRetrofitsTests
         var tQuiet = template with
         {
             TurbineId = "TUR-002",
-            EnvironmentalOverrides = new TurbineEnvironmentalOverrides(InheritFleet: false, NightLowNoiseEnabled: true)
+            EnvironmentalOverrides = new TurbineEnvironmentalOverrides(LowNoiseEnabled: true)
         };
         var tSerrated = template with
         {

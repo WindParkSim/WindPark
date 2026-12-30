@@ -37,29 +37,9 @@ public sealed class FeatheringAndUserAlarmTests
     }
 
     [Fact]
-    public async Task NoiseSuppressionTipTurbulence_ReducesGeneratingCapacityBy3Pct_AndAcousticNoiseBy15Db()
+    public async Task LowNoiseMode_ReducesGeneratingCapacityBy8Pct_AndAcousticNoiseBy8Db_Immediately()
     {
-        // 1. Catalog metadata & direct acoustic physics assertion (-15.0 dBA delta)
-        var spec = PitchAlgorithmCatalog.Get(PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE);
-        Assert.Equal("Noise Suppression / Reduce Tip Turbulence", spec.DisplayName);
-
-        double nominalDba = TurbineSubsystemsEngine.ComputeAcousticNoiseDba(
-            rotorRpm: 12.0,
-            localWindMps: 9.5,
-            leadingEdgeErosionPct: 6.0,
-            gearboxVibrationMmS: 1.4,
-            pitchAlgorithm: PitchFeatherAlgorithm.BALANCED_NOMINAL,
-            isDirectDrive: false);
-        double quietDba = TurbineSubsystemsEngine.ComputeAcousticNoiseDba(
-            rotorRpm: 12.0,
-            localWindMps: 9.5,
-            leadingEdgeErosionPct: 6.0,
-            gearboxVibrationMmS: 1.4,
-            pitchAlgorithm: PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE,
-            isDirectDrive: false);
-        Assert.Equal(15.0, Math.Round(nominalDba - quietDba, 1));
-
-        // 2. End-to-end deterministic comparison at identical sub-rated wind speed (9.5 m/s)
+        // End-to-end deterministic comparison at identical sub-rated wind speed (9.5 m/s) during daytime (Local mode)
         var baseWorld = TestWorldFactory.Create(precipitationMmph: 0.0);
         await using var nominalOrch = CreateOrchestrator(73001UL, baseWorld);
         await using var quietOrch = CreateOrchestrator(73001UL, baseWorld);
@@ -72,8 +52,8 @@ public sealed class FeatheringAndUserAlarmTests
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: "TUR-001",
-            CommandType: CommandType.SET_TURBINE_PITCH_ALGORITHM,
-            Payload: new Dictionary<string, string> { ["algorithm"] = nameof(PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE) }));
+            CommandType: CommandType.SET_TURBINE_ENV_OVERRIDES,
+            Payload: new Dictionary<string, string> { ["lowNoiseEnabled"] = "true" }));
 
         ScadaSnapshot nomSnap = nominalSession.CurrentSnapshot;
         ScadaSnapshot quietSnap = quietSession.CurrentSnapshot;
@@ -86,13 +66,13 @@ public sealed class FeatheringAndUserAlarmTests
         var tNom = nomSnap.TurbineFleet.Turbines.First(t => t.TurbineId == "TUR-001");
         var tQuiet = quietSnap.TurbineFleet.Turbines.First(t => t.TurbineId == "TUR-001");
 
-        Assert.Equal(PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE, tQuiet.PitchAlgorithm);
+        Assert.True(tQuiet.SafeEnvironmentalOverrides.LowNoiseEnabled);
         Assert.True(tNom.ActivePowerMw > 0.5);
         double powerRatio = tQuiet.ActivePowerMw / tNom.ActivePowerMw;
-        Assert.InRange(powerRatio, 0.96, 0.98); // Exact 3% generating capacity reduction (0.97x)
+        Assert.InRange(powerRatio, 0.90, 0.94); // Unified 8% yield trade-off (0.92x)
 
         double noiseDropDb = tNom.SafeTelemetry.AcousticNoiseDba - tQuiet.SafeTelemetry.AcousticNoiseDba;
-        Assert.InRange(noiseDropDb, 14.5, 16.0); // ~15 dB acoustic noise reduction!
+        Assert.InRange(noiseDropDb, 7.5, 9.5); // -8.0 dBA direct + ~0.7 dBA secondary RPM drop from 8% yield reduction
     }
 
     [Fact]

@@ -387,10 +387,26 @@ public static class ActionButtonCatalog
                 ActionButtonKind.ONE_SHOT,
                 "PLANT:BESS_EMS_RULES"),
 
-            CommandType.SET_ECONOMIC_CURTAILMENT_RULE => new(
-                $"ACTION_BTN:GRID:ECON_CURTAIL:{(string.Equals(GetParam("enabled"), "true", StringComparison.OrdinalIgnoreCase) ? "ENABLE" : "DISABLE")}",
+            CommandType.SET_CURTAILMENT_MODE => ResolvePlantCurtailmentAction(payload),
+
+            CommandType.ENFORCE_EXCLUSION_LOCKOUT => new(
+                string.Equals(GetParam("active"), "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:PLANT:ICE_EXCLUSION:ENABLE"
+                    : "ACTION_BTN:PLANT:ICE_EXCLUSION:DISABLE",
                 ActionButtonKind.STATEFUL,
-                "PLANT:ECON_CURTAIL"),
+                "PLANT:ICE_EXCLUSION"),
+
+            CommandType.SET_ECONOMIC_CURTAILMENT_RULE =>
+                string.Equals(explicitTag, "ACTION_BTN:GRID:ECON_CURTAIL:APPLY", StringComparison.Ordinal)
+                || string.Equals(GetParam("applyFloor"), "true", StringComparison.OrdinalIgnoreCase)
+                    ? new(
+                        "ACTION_BTN:GRID:ECON_CURTAIL:APPLY",
+                        ActionButtonKind.ONE_SHOT,
+                        "PLANT:ECON_CURTAIL_FLOOR")
+                    : new(
+                        $"ACTION_BTN:GRID:ECON_CURTAIL:{(string.Equals(GetParam("enabled"), "true", StringComparison.OrdinalIgnoreCase) ? "ENABLE" : "DISABLE")}",
+                        ActionButtonKind.STATEFUL,
+                        "PLANT:ECON_CURTAIL"),
 
             CommandType.SET_MANUAL_POI_CAP => new(
                 string.IsNullOrWhiteSpace(GetParam("capMw", "manualPoiCapMw")) || string.Equals(GetParam("clear"), "true", StringComparison.OrdinalIgnoreCase)
@@ -565,49 +581,50 @@ public static class ActionButtonCatalog
         return resolved;
     }
 
+    private static ActionButtonDescriptor ResolvePlantCurtailmentAction(IReadOnlyDictionary<string, string>? payload)
+    {
+        string? Get(string key) => payload is not null && payload.TryGetValue(key, out var val) ? val : null;
+        if (Get("avianCurtailmentEnabled") is { } avian)
+        {
+            return new(
+                string.Equals(avian, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:PLANT:AVIAN_CURTAIL:ENABLE"
+                    : "ACTION_BTN:PLANT:AVIAN_CURTAIL:DISABLE",
+                ActionButtonKind.STATEFUL,
+                "PLANT:AVIAN_CURTAIL");
+        }
+        if (Get("batCurtailmentEnabled") is { } bat)
+        {
+            return new(
+                string.Equals(bat, "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:PLANT:BAT_CURTAIL:ENABLE"
+                    : "ACTION_BTN:PLANT:BAT_CURTAIL:DISABLE",
+                ActionButtonKind.STATEFUL,
+                "PLANT:BAT_CURTAIL");
+        }
+        return new(
+            "ACTION_BTN:PLANT:CURTAILMENT",
+            ActionButtonKind.STATEFUL,
+            "PLANT:CURTAILMENT");
+    }
+
     private static ActionButtonDescriptor ResolveEnvOverrideAction(string scope, IReadOnlyDictionary<string, string>? payload)
     {
         string? Get(string key) => payload is not null && payload.TryGetValue(key, out var val) ? val : null;
-        if (Get("inheritFleet") is { } inh)
-        {
-            return new(
-                string.Equals(inh, "true", StringComparison.OrdinalIgnoreCase)
-                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT"
-                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM",
-                ActionButtonKind.STATEFUL,
-                $"{scope}:ENV_INHERIT");
-        }
-        if (Get("nightLowNoiseEnabled") is { } quiet)
+        string? quiet = Get("lowNoiseEnabled") ?? Get("nightLowNoiseEnabled");
+        if (quiet is not null)
         {
             return new(
                 string.Equals(quiet, "true", StringComparison.OrdinalIgnoreCase)
-                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON"
-                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF",
+                    ? "ACTION_BTN:TURBINE:ACOUSTIC:LOW_NOISE"
+                    : "ACTION_BTN:TURBINE:ACOUSTIC:STANDARD",
                 ActionButtonKind.STATEFUL,
-                $"{scope}:ENV_NIGHT");
-        }
-        if (Get("shadowFlickerOverride") is { } shadow)
-        {
-            return new(
-                string.Equals(shadow, "FORCE_ON", StringComparison.OrdinalIgnoreCase)
-                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON"
-                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF",
-                ActionButtonKind.STATEFUL,
-                $"{scope}:ENV_SHADOW");
-        }
-        if (Get("batCurtailmentOverride") is { } bat)
-        {
-            return new(
-                string.Equals(bat, "FORCE_ON", StringComparison.OrdinalIgnoreCase)
-                    ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON"
-                    : "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF",
-                ActionButtonKind.STATEFUL,
-                $"{scope}:ENV_BAT");
+                $"{scope}:ACOUSTIC");
         }
         return new(
-            "ACTION_BTN:TURBINE:ENV_OVERRIDE",
+            "ACTION_BTN:TURBINE:ACOUSTIC",
             ActionButtonKind.STATEFUL,
-            $"{scope}:ENV_OVERRIDE");
+            $"{scope}:ACOUSTIC");
     }
 
     private static ActionButtonDescriptor ResolveFleetAutomationAction(IReadOnlyDictionary<string, string>? payload)
@@ -669,12 +686,6 @@ public static class ActionButtonCatalog
                 },
                 ActionButtonKind.STATEFUL,
                 "PLANT:FLEET_AUTO:SCHED_PWR"),
-            "SCHEDULE" when Get("batSmartCurtailment") is { } bm => new(
-                string.Equals(bm, "true", StringComparison.OrdinalIgnoreCase)
-                    ? "ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON"
-                    : "ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF",
-                ActionButtonKind.STATEFUL,
-                "PLANT:FLEET_AUTO:SCHED_BAT"),
             "SCHEDULE" when Get("startMinuteOfDay") is not null || Get("endMinuteOfDay") is not null => new(
                 "ACTION_BTN:FLEET:AUTO_SCHED_WIN",
                 ActionButtonKind.STATEFUL,
@@ -713,16 +724,32 @@ public static class ActionButtonCatalog
                     : "ACTION_BTN:FLEET:AUTO_DEF_AC_STD",
                 ActionButtonKind.STATEFUL,
                 "PLANT:FLEET_AUTO:DEF_AC"),
-            "DEFAULT" when Get("batSmartCurtailment") is { } bm => new(
-                string.Equals(bm, "true", StringComparison.OrdinalIgnoreCase)
-                    ? "ACTION_BTN:FLEET:AUTO_DEF_BAT_ON"
-                    : "ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF",
-                ActionButtonKind.STATEFUL,
-                "PLANT:FLEET_AUTO:DEF_BAT"),
             "DEFAULT" when Get("pitchAlgorithm") is not null => new(
                 "ACTION_BTN:FLEET:AUTO_DEF_PITCH",
                 ActionButtonKind.STATEFUL,
                 "PLANT:FLEET_AUTO:DEF_PITCH"),
+
+            "AUX_SYSTEMS" when Get("bladeHeaterMode") is { } bh => new(
+                bh.Trim().ToUpperInvariant() switch
+                {
+                    "MANUAL_ON" => "ACTION_BTN:FLEET:AUTO_AUX_HEAT_ON",
+                    "OFF" => "ACTION_BTN:FLEET:AUTO_AUX_HEAT_OFF",
+                    _ => "ACTION_BTN:FLEET:AUTO_AUX_HEAT_AUTO"
+                },
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:AUX_HEAT"),
+            "AUX_SYSTEMS" when Get("hvacIntakeMode") is { } hi => new(
+                string.Equals(hi, "SMOKE_RECIRC", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_AUX_HVAC_RECIRC"
+                    : "ACTION_BTN:FLEET:AUTO_AUX_HVAC_FRESH",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:AUX_HVAC"),
+            "AUX_SYSTEMS" when Get("hvacCoolingMode") is { } hc => new(
+                string.Equals(hc, "ECO_OFF", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:FLEET:AUTO_AUX_COOL_ECO"
+                    : "ACTION_BTN:FLEET:AUTO_AUX_COOL_AUTO",
+                ActionButtonKind.STATEFUL,
+                "PLANT:FLEET_AUTO:AUX_COOL"),
 
             _ => new(
                 $"ACTION_BTN:FLEET:AUTO_{(string.IsNullOrWhiteSpace(program) ? "UPDATE" : program)}",

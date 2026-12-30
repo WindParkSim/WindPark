@@ -93,7 +93,6 @@ public sealed class FleetAutomationViewModel : ObservableBase
     private FleetAcousticMode _scheduleAcoustic = FleetAcousticMode.LOW_NOISE;
     private FleetAcousticMode? _targetScheduleAcoustic;
     private int _schedulePowerPct = 85;
-    private bool _scheduleBatSmart = true;
 
     private FleetDefaultRunPosture _defaultPosture = FleetDefaultRunPosture.RUN;
     private int _defaultPowerPct = 100;
@@ -101,7 +100,13 @@ public sealed class FleetAutomationViewModel : ObservableBase
     private HighWindOperationMode _defaultHighWindMode = HighWindOperationMode.STANDARD_CUTOUT;
     private FleetAcousticMode _defaultAcoustic = FleetAcousticMode.STANDARD;
     private FleetAcousticMode? _targetDefaultAcoustic;
-    private bool _defaultBatSmart;
+
+    private BladeHeaterMode _auxBladeHeaterMode = BladeHeaterMode.AUTO;
+    private HvacRecirculationMode _auxHvacIntakeMode = HvacRecirculationMode.FRESH_AIR;
+    private HvacCoolingMode _auxHvacCoolingMode = HvacCoolingMode.AUTO;
+    private string _auxHeaterSummary = string.Empty;
+    private string _auxHvacSummary = string.Empty;
+    private bool _showShadowFlickerBands;
 
     private FleetAutomationProgramId _activeProgram = FleetAutomationProgramId.DEFAULT;
     private bool _manualOverrideHold;
@@ -124,9 +129,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
     public ObservableCollection<FleetAutomationStatusRow> FilteredStatusRows { get; } = new();
     public ObservableCollection<FleetAutomationHistoryRow> FilteredHistoryRows { get; } = new();
-    public IReadOnlyList<PitchAlgorithmSpec> AvailablePitchAlgorithms { get; } = PitchAlgorithmCatalog.All
-        .Where(static s => s.Algorithm != PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE)
-        .ToList();
+    public IReadOnlyList<PitchAlgorithmSpec> AvailablePitchAlgorithms { get; } = PitchAlgorithmCatalog.All.ToList();
 
     public Action<string>? OpenTurbineDetailRequested { get; set; }
     public Func<FleetAutomationConfirmRequest, bool>? ConfirmFleetAction { get; set; }
@@ -139,14 +142,16 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public RelayCommand SetScheduleEnabledCommand { get; }
     public RelayCommand SetScheduleAcousticCommand { get; }
     public RelayCommand SetSchedulePowerCommand { get; }
-    public RelayCommand SetScheduleBatCommand { get; }
 
     public RelayCommand SetDefaultPostureCommand { get; }
     public RelayCommand SetDefaultPowerCommand { get; }
     public RelayCommand SetDefaultHighWindCommand { get; }
     public RelayCommand SetDefaultAcousticCommand { get; }
-    public RelayCommand SetDefaultBatCommand { get; }
     public RelayCommand RunProgramCommand { get; }
+
+    public RelayCommand SetAuxBladeHeaterCommand { get; }
+    public RelayCommand SetAuxHvacIntakeCommand { get; }
+    public RelayCommand SetAuxHvacCoolingCommand { get; }
 
     public RelayCommand SetStatusFilterCommand { get; }
     public RelayCommand ClearStatusSearchCommand { get; }
@@ -166,14 +171,16 @@ public sealed class FleetAutomationViewModel : ObservableBase
         SetScheduleEnabledCommand = new RelayCommand(p => ExecuteSetScheduleEnabled(ParseBool(p)), _ => CanToggleScheduleEnabled);
         SetScheduleAcousticCommand = new RelayCommand(p => ExecuteSetScheduleAcoustic(p?.ToString() ?? "LOW_NOISE"), _ => CanEditScheduleAcoustic);
         SetSchedulePowerCommand = new RelayCommand(p => ExecuteSetSchedulePower(p?.ToString() ?? "85"), _ => CanEditSchedulePower);
-        SetScheduleBatCommand = new RelayCommand(p => ExecuteSetScheduleBat(ParseBool(p)), _ => CanEditScheduleBat);
 
         SetDefaultPostureCommand = new RelayCommand(p => ExecuteSetDefaultPosture(p?.ToString() ?? "RUN"), _ => CanCommandDefaultPosture);
         SetDefaultPowerCommand = new RelayCommand(p => ExecuteSetDefaultPower(p?.ToString() ?? "100"), _ => CanCommandDefaultPower);
         SetDefaultHighWindCommand = new RelayCommand(p => ExecuteSetDefaultHighWind(p?.ToString() ?? "STANDARD_CUTOUT"), _ => CanCommandDefaultHighWind);
         SetDefaultAcousticCommand = new RelayCommand(p => ExecuteSetDefaultAcoustic(p?.ToString() ?? "STANDARD"), _ => CanCommandDefaultAcoustic);
-        SetDefaultBatCommand = new RelayCommand(p => ExecuteSetDefaultBat(ParseBool(p)), _ => CanCommandDefaultBat);
         RunProgramCommand = new RelayCommand(_ => ExecuteRunProgram(), _ => CanRunProgram);
+
+        SetAuxBladeHeaterCommand = new RelayCommand(p => ExecuteSetAuxBladeHeater(p?.ToString() ?? "AUTO"), _ => CanEditAuxBladeHeater);
+        SetAuxHvacIntakeCommand = new RelayCommand(p => ExecuteSetAuxHvacIntake(p?.ToString() ?? "FRESH_AIR"), _ => CanEditAuxHvacIntake);
+        SetAuxHvacCoolingCommand = new RelayCommand(p => ExecuteSetAuxHvacCooling(p?.ToString() ?? "AUTO"), _ => CanEditAuxHvacCooling);
 
         SetStatusFilterCommand = new RelayCommand(p =>
         {
@@ -379,7 +386,6 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public bool CanEditScheduleBar => _scheduleEnabled && CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:SCHED_WIN");
     public bool CanEditScheduleAcoustic => _scheduleEnabled && CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:SCHED_AC");
     public bool CanEditSchedulePower => _scheduleEnabled && CanCommandFleet && !IsFleetPowerRamping && !IsMutexPending("PLANT:FLEET_AUTO:SCHED_PWR");
-    public bool CanEditScheduleBat => _scheduleEnabled && CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:SCHED_BAT");
 
     public bool CanCommandDefaultPosture => CanCommandFleet && !IsFleetPowerRamping;
     // Matches TurbineDetailWindow: allow pre-staging Default power limit while steady-state PARKED;
@@ -388,8 +394,25 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public bool CanCommandDefaultPitch => CanCommandFleet && !_anyRemotePitchActuating && !IsMutexPending("PLANT:FLEET_AUTO:DEF_PITCH");
     public bool CanCommandDefaultHighWind => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:DEF_HW");
     public bool CanCommandDefaultAcoustic => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:DEF_AC");
-    public bool CanCommandDefaultBat => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:DEF_BAT");
     public bool CanRunProgram => _manualOverrideHold && CanCommandFleet && !IsFleetPowerRamping;
+
+    public bool CanEditAuxBladeHeater => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:AUX_HEAT");
+    public bool CanEditAuxHvacIntake => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:AUX_HVAC");
+    public bool CanEditAuxHvacCooling => CanCommandFleet && !IsMutexPending("PLANT:FLEET_AUTO:AUX_COOL");
+    public bool ShowShadowFlickerBands
+    {
+        get => _showShadowFlickerBands;
+        private set
+        {
+            if (SetProperty(ref _showShadowFlickerBands, value))
+            {
+                OnPropertyChanged(nameof(ShadowFlickerKeyVisibility));
+            }
+        }
+    }
+    public Visibility ShadowFlickerKeyVisibility => ShowShadowFlickerBands ? Visibility.Visible : Visibility.Collapsed;
+    public string AuxHeaterSummary { get => _auxHeaterSummary; private set => SetProperty(ref _auxHeaterSummary, value); }
+    public string AuxHvacSummary { get => _auxHvacSummary; private set => SetProperty(ref _auxHvacSummary, value); }
 
     public string FleetLockoutReasonToolTip =>
         _stationBlackout ? "Locked: station auxiliary bus de-energized (Station Blackout)."
@@ -471,8 +494,6 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public ActionButtonLifecycleState SchedulePwr85State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_85", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 85);
     public ActionButtonLifecycleState SchedulePwr70State => ResolveActivePowerStateful("ACTION_BTN:FLEET:AUTO_SCHED_70", "PLANT:FLEET_AUTO:SCHED_PWR", FleetAutomationProgramId.SCHEDULE, _schedulePowerPct == 70);
     public ActionButtonLifecycleState SchedulePwr0State => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_PARK", "PLANT:FLEET_AUTO:SCHED_PWR", _schedulePowerPct == 0);
-    public ActionButtonLifecycleState ScheduleBatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_ON", "PLANT:FLEET_AUTO:SCHED_BAT", _scheduleBatSmart);
-    public ActionButtonLifecycleState ScheduleBatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_SCHED_BAT_OFF", "PLANT:FLEET_AUTO:SCHED_BAT", !_scheduleBatSmart);
 
     public ActionButtonLifecycleState DefaultRunState
     {
@@ -509,8 +530,13 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public ActionButtonLifecycleState DefaultHwrtOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_HW_ON", "PLANT:FLEET_AUTO:DEF_HW", _defaultHighWindMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH);
     public ActionButtonLifecycleState DefaultAcStdState => ResolveAcousticStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_STD", "PLANT:FLEET_AUTO:DEF_AC", FleetAcousticMode.STANDARD, _defaultAcoustic, _targetDefaultAcoustic);
     public ActionButtonLifecycleState DefaultAcLowState => ResolveAcousticStateful("ACTION_BTN:FLEET:AUTO_DEF_AC_LOW", "PLANT:FLEET_AUTO:DEF_AC", FleetAcousticMode.LOW_NOISE, _defaultAcoustic, _targetDefaultAcoustic);
-    public ActionButtonLifecycleState DefaultBatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_OFF", "PLANT:FLEET_AUTO:DEF_BAT", !_defaultBatSmart);
-    public ActionButtonLifecycleState DefaultBatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_DEF_BAT_ON", "PLANT:FLEET_AUTO:DEF_BAT", _defaultBatSmart);
+    public ActionButtonLifecycleState AuxHeatAutoState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_HEAT_AUTO", "PLANT:FLEET_AUTO:AUX_HEAT", _auxBladeHeaterMode == BladeHeaterMode.AUTO);
+    public ActionButtonLifecycleState AuxHeatOnState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_HEAT_ON", "PLANT:FLEET_AUTO:AUX_HEAT", _auxBladeHeaterMode == BladeHeaterMode.MANUAL_ON);
+    public ActionButtonLifecycleState AuxHeatOffState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_HEAT_OFF", "PLANT:FLEET_AUTO:AUX_HEAT", _auxBladeHeaterMode == BladeHeaterMode.OFF);
+    public ActionButtonLifecycleState AuxHvacFreshState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_HVAC_FRESH", "PLANT:FLEET_AUTO:AUX_HVAC", _auxHvacIntakeMode == HvacRecirculationMode.FRESH_AIR);
+    public ActionButtonLifecycleState AuxHvacRecircState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_HVAC_RECIRC", "PLANT:FLEET_AUTO:AUX_HVAC", _auxHvacIntakeMode == HvacRecirculationMode.SMOKE_RECIRC);
+    public ActionButtonLifecycleState AuxCoolAutoState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_COOL_AUTO", "PLANT:FLEET_AUTO:AUX_COOL", _auxHvacCoolingMode == HvacCoolingMode.AUTO);
+    public ActionButtonLifecycleState AuxCoolEcoState => ResolveGroupStateful("ACTION_BTN:FLEET:AUTO_AUX_COOL_ECO", "PLANT:FLEET_AUTO:AUX_COOL", _auxHvacCoolingMode == HvacCoolingMode.ECO_OFF);
     public ActionButtonLifecycleState RunProgramActionState => IsRunProgramPending
         ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
         : _session.ResolveOneShot("ACTION_BTN:FLEET:AUTO_RUN_PROGRAM", null);
@@ -754,22 +780,46 @@ public sealed class FleetAutomationViewModel : ObservableBase
         SendProgramUpdate("SCHEDULE", new() { ["powerLimitPct"] = pct.ToString(CultureInfo.InvariantCulture) }, causesImmediate);
     }
 
-    private void ExecuteSetScheduleBat(bool enabled)
+    private void ExecuteSetAuxBladeHeater(string raw)
     {
-        if (enabled == _scheduleBatSmart) return;
-        bool causesImmediate = _scheduleEnabled && !_manualOverrideHold && _activeProgram == FleetAutomationProgramId.SCHEDULE && _remoteApplyingCount > 0;
-        if (causesImmediate)
+        if (!Enum.TryParse<BladeHeaterMode>(raw, true, out var mode) || mode == _auxBladeHeaterMode) return;
+        bool causesImmediate = _remoteApplyingCount > 0;
+        if (causesImmediate && !RequestConfirmation(
+            "CONFIRM FLEET BLADE HEATER MODE",
+            $"AUX SYSTEMS BLADE HEATERS  ->  {mode}",
+            $"Immediately sets blade anti-ice heaters to {mode} on equipped Remote / Fleet turbines."))
         {
-            string label = enabled ? "Auto Smart" : "Off";
-            if (!RequestConfirmation(
-                "CONFIRM SCHEDULE BAT CURTAILMENT",
-                $"ACTIVE SCHEDULE BAT CURTAILMENT  ->  {label.ToUpperInvariant()}",
-                $"Immediately sets Bat Smart Curtailment to {label} across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}."))
-            {
-                return;
-            }
+            return;
         }
-        SendProgramUpdate("SCHEDULE", new() { ["batSmartCurtailment"] = enabled ? "true" : "false" }, causesImmediate);
+        SendProgramUpdate("AUX_SYSTEMS", new() { ["bladeHeaterMode"] = mode.ToString() }, causesImmediate);
+    }
+
+    private void ExecuteSetAuxHvacIntake(string raw)
+    {
+        if (!Enum.TryParse<HvacRecirculationMode>(raw, true, out var mode) || mode == _auxHvacIntakeMode) return;
+        bool causesImmediate = _remoteApplyingCount > 0;
+        if (causesImmediate && !RequestConfirmation(
+            "CONFIRM FLEET HVAC INTAKE MODE",
+            $"AUX SYSTEMS INTAKE DAMPER  ->  {mode}",
+            $"Immediately sets nacelle intake damper to {mode} on equipped Remote / Fleet turbines."))
+        {
+            return;
+        }
+        SendProgramUpdate("AUX_SYSTEMS", new() { ["hvacIntakeMode"] = mode.ToString() }, causesImmediate);
+    }
+
+    private void ExecuteSetAuxHvacCooling(string raw)
+    {
+        if (!Enum.TryParse<HvacCoolingMode>(raw, true, out var mode) || mode == _auxHvacCoolingMode) return;
+        bool causesImmediate = _remoteApplyingCount > 0;
+        if (causesImmediate && !RequestConfirmation(
+            "CONFIRM FLEET ACTIVE CHILLER MODE",
+            $"AUX SYSTEMS ACTIVE CHILLER  ->  {mode}",
+            $"Immediately sets active nacelle chiller to {mode} on equipped Remote / Fleet turbines."))
+        {
+            return;
+        }
+        SendProgramUpdate("AUX_SYSTEMS", new() { ["hvacCoolingMode"] = mode.ToString() }, causesImmediate);
     }
 
     private void ExecuteSetDefaultPosture(string raw)
@@ -859,21 +909,6 @@ public sealed class FleetAutomationViewModel : ObservableBase
             return;
         }
         SendProgramUpdate("DEFAULT", new() { ["acousticMode"] = mode.ToString() }, causesImmediate);
-    }
-
-    private void ExecuteSetDefaultBat(bool enabled)
-    {
-        if (enabled == _defaultBatSmart) return;
-        string label = enabled ? "Auto Smart" : "Off";
-        if (!ConfirmIfActiveDefaultChange(
-            "CONFIRM FLEET BAT CURTAILMENT",
-            $"DEFAULT BAT CURTAILMENT  ->  {label.ToUpperInvariant()}",
-            $"Immediately sets Bat Smart Curtailment to {label} across {_remoteApplyingCount} Remote / Fleet turbine{Plural(_remoteApplyingCount)}.",
-            out bool causesImmediate))
-        {
-            return;
-        }
-        SendProgramUpdate("DEFAULT", new() { ["batSmartCurtailment"] = enabled ? "true" : "false" }, causesImmediate);
     }
 
     private void ExecuteRunProgram()
@@ -1018,14 +1053,33 @@ public sealed class FleetAutomationViewModel : ObservableBase
         _scheduleAcoustic = auto.Schedule.AcousticMode;
         _targetScheduleAcoustic = auto.ScheduleAcousticTransitionTicks > 0 ? auto.TargetScheduleAcousticMode : null;
         _schedulePowerPct = auto.Schedule.PowerLimitPct;
-        _scheduleBatSmart = auto.Schedule.BatSmartCurtailment;
 
         _defaultPosture = auto.DefaultProgram.RunPosture;
         _defaultPowerPct = auto.DefaultProgram.PowerLimitPct;
         _defaultHighWindMode = auto.DefaultProgram.HighWindMode;
         _defaultAcoustic = auto.DefaultProgram.AcousticMode;
         _targetDefaultAcoustic = auto.DefaultAcousticTransitionTicks > 0 ? auto.TargetDefaultAcousticMode : null;
-        _defaultBatSmart = auto.DefaultProgram.BatSmartCurtailment;
+
+        var aux = auto.SafeAuxSystems;
+        _auxBladeHeaterMode = aux.BladeHeaterMode;
+        _auxHvacIntakeMode = aux.HvacIntakeMode;
+        _auxHvacCoolingMode = aux.HvacCoolingMode;
+        ShowShadowFlickerBands = wx.SiteAccessMode == SiteAccessMode.ONSHORE;
+
+        int heaterEquipped = 0, heatersActive = 0, damperEquipped = 0, chillerEquipped = 0;
+        double maxIce = 0.0, maxFouling = 0.0;
+        foreach (var u in turbines)
+        {
+            var caps = ResolveCapabilities(u);
+            if (caps.HasBladeHeaterSystem) { heaterEquipped++; if (u.SafeTelemetry.HeatersActive) heatersActive++; }
+            if (caps.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT) damperEquipped++;
+            if (caps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER) chillerEquipped++;
+            if (u.BladeIceAccumulationPct > maxIce) maxIce = u.BladeIceAccumulationPct;
+            if (u.IntakeFilterFoulingPct > maxFouling) maxFouling = u.IntakeFilterFoulingPct;
+        }
+        AuxHeaterSummary = $"Policy: {aux.BladeHeaterMode}  |  Equipped: {heaterEquipped}/{turbines.Count}  |  Actively De-Icing: {heatersActive}  |  Max Blade Ice: {maxIce:F0}%  |  Ambient: {wx.AmbientTempC:F1} C";
+        string airQual = wx.SmokePlumeDensityRatio >= 0.15 ? "Smoke" : (wx.DustStormIntensityRatio >= 0.15 ? "Dust" : "Clear");
+        AuxHvacSummary = $"Damper: {aux.HvacIntakeMode} ({damperEquipped}/{turbines.Count})  |  Chiller: {aux.HvacCoolingMode} ({chillerEquipped}/{turbines.Count})  |  Max Filter Fouling: {maxFouling:F0}%  |  Air Quality: {airQual}";
 
         _suppressPitchDispatch = true;
         try
@@ -1230,13 +1284,9 @@ public sealed class FleetAutomationViewModel : ObservableBase
         {
             parts.Add("HWRT");
         }
-        if (u.SafeEnvironmentalOverrides.NightLowNoiseEnabled)
+        if (u.SafeEnvironmentalOverrides.LowNoiseEnabled)
         {
             parts.Add("Low-Noise");
-        }
-        if (u.SafeEnvironmentalOverrides.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON)
-        {
-            parts.Add("Bat Smart");
         }
         string summary = string.Join(" • ", parts);
         return u.RemoteFleetControl
@@ -1388,15 +1438,16 @@ public sealed class FleetAutomationViewModel : ObservableBase
         OnPropertyChanged(nameof(CanEditScheduleBar));
         OnPropertyChanged(nameof(CanEditScheduleAcoustic));
         OnPropertyChanged(nameof(CanEditSchedulePower));
-        OnPropertyChanged(nameof(CanEditScheduleBat));
 
         OnPropertyChanged(nameof(CanCommandDefaultPosture));
         OnPropertyChanged(nameof(CanCommandDefaultPower));
         OnPropertyChanged(nameof(CanCommandDefaultPitch));
         OnPropertyChanged(nameof(CanCommandDefaultHighWind));
         OnPropertyChanged(nameof(CanCommandDefaultAcoustic));
-        OnPropertyChanged(nameof(CanCommandDefaultBat));
         OnPropertyChanged(nameof(CanRunProgram));
+        OnPropertyChanged(nameof(CanEditAuxBladeHeater));
+        OnPropertyChanged(nameof(CanEditAuxHvacIntake));
+        OnPropertyChanged(nameof(CanEditAuxHvacCooling));
         OnPropertyChanged(nameof(CanReturnAllEligible));
 
         OnPropertyChanged(nameof(FleetLockoutReasonToolTip));
@@ -1412,13 +1463,14 @@ public sealed class FleetAutomationViewModel : ObservableBase
         SetScheduleEnabledCommand.RaiseCanExecuteChanged();
         SetScheduleAcousticCommand.RaiseCanExecuteChanged();
         SetSchedulePowerCommand.RaiseCanExecuteChanged();
-        SetScheduleBatCommand.RaiseCanExecuteChanged();
         SetDefaultPostureCommand.RaiseCanExecuteChanged();
         SetDefaultPowerCommand.RaiseCanExecuteChanged();
         SetDefaultHighWindCommand.RaiseCanExecuteChanged();
         SetDefaultAcousticCommand.RaiseCanExecuteChanged();
-        SetDefaultBatCommand.RaiseCanExecuteChanged();
         RunProgramCommand.RaiseCanExecuteChanged();
+        SetAuxBladeHeaterCommand.RaiseCanExecuteChanged();
+        SetAuxHvacIntakeCommand.RaiseCanExecuteChanged();
+        SetAuxHvacCoolingCommand.RaiseCanExecuteChanged();
         ReturnEligibleToRemoteCommand.RaiseCanExecuteChanged();
     }
 
@@ -1441,8 +1493,6 @@ public sealed class FleetAutomationViewModel : ObservableBase
         OnPropertyChanged(nameof(SchedulePwr85State));
         OnPropertyChanged(nameof(SchedulePwr70State));
         OnPropertyChanged(nameof(SchedulePwr0State));
-        OnPropertyChanged(nameof(ScheduleBatOnState));
-        OnPropertyChanged(nameof(ScheduleBatOffState));
 
         OnPropertyChanged(nameof(DefaultRunState));
         OnPropertyChanged(nameof(DefaultParkState));
@@ -1455,8 +1505,13 @@ public sealed class FleetAutomationViewModel : ObservableBase
         OnPropertyChanged(nameof(DefaultHwrtOnState));
         OnPropertyChanged(nameof(DefaultAcStdState));
         OnPropertyChanged(nameof(DefaultAcLowState));
-        OnPropertyChanged(nameof(DefaultBatOffState));
-        OnPropertyChanged(nameof(DefaultBatOnState));
+        OnPropertyChanged(nameof(AuxHeatAutoState));
+        OnPropertyChanged(nameof(AuxHeatOnState));
+        OnPropertyChanged(nameof(AuxHeatOffState));
+        OnPropertyChanged(nameof(AuxHvacFreshState));
+        OnPropertyChanged(nameof(AuxHvacRecircState));
+        OnPropertyChanged(nameof(AuxCoolAutoState));
+        OnPropertyChanged(nameof(AuxCoolEcoState));
         OnPropertyChanged(nameof(RunProgramActionState));
         OnPropertyChanged(nameof(ReturnAllEligibleActionState));
     }

@@ -394,37 +394,18 @@ public sealed partial class TurbineDetailViewModel
         TurbineModelCapabilities modelCaps)
     {
         var ov = unit.SafeEnvironmentalOverrides;
-        EnvOverrideCustomEnabled = !ov.InheritFleet;
-        CanChangeEnvCustomOverrides = CanChangeEnvOverrides && EnvOverrideCustomEnabled;
-        CanChangeShadowOverrides = (CanChangeEnvOverrides || ShowRemoteLockoutScrim) && EnvOverrideCustomEnabled;
         string unitScope = _turbineId.ToUpperInvariant();
-        bool inheritPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_INHERIT", out _);
-        bool nightPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_NIGHT", out _);
-        bool shadowPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_SHADOW", out _);
-        bool batPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ENV_BAT", out _);
-        EnvInheritActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT", _turbineId, !inheritPending && ov.InheritFleet);
-        EnvCustomActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM", _turbineId, !inheritPending && !ov.InheritFleet);
-        NightNoiseOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON", _turbineId, !nightPending && ov.NightLowNoiseEnabled);
-        NightNoiseOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF", _turbineId, !nightPending && !ov.NightLowNoiseEnabled);
-        ShadowOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON", _turbineId, !shadowPending && !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON);
-        ShadowOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF", _turbineId, !shadowPending && !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_OFF);
-        BatOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON", _turbineId, !batPending && !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON);
-        BatOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF", _turbineId, !batPending && !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_OFF);
-        OnPropertyChanged(nameof(EnvInheritActionState));
-        OnPropertyChanged(nameof(EnvCustomActionState));
-        OnPropertyChanged(nameof(NightNoiseOnActionState));
-        OnPropertyChanged(nameof(NightNoiseOffActionState));
-        OnPropertyChanged(nameof(ShadowOnActionState));
-        OnPropertyChanged(nameof(ShadowOffActionState));
-        OnPropertyChanged(nameof(BatOnActionState));
-        OnPropertyChanged(nameof(BatOffActionState));
-
+        bool acousticPending = _session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ACOUSTIC", out _);
+        AcousticStandardActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ACOUSTIC:STANDARD", _turbineId, !acousticPending && !ov.LowNoiseEnabled);
+        AcousticLowNoiseActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ACOUSTIC:LOW_NOISE", _turbineId, !acousticPending && ov.LowNoiseEnabled);
+        OnPropertyChanged(nameof(AcousticStandardActionState));
+        OnPropertyChanged(nameof(AcousticLowNoiseActionState));
 
         bool isNight = snapshot.WeatherSite.MinuteOfDay < 360 || snapshot.WeatherSite.MinuteOfDay >= 1320;
         bool onshoreLoud = isNight && snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.ONSHORE && unit.ActivePowerMw > 0.1 && tel.AcousticNoiseDba > 100.0;
-        string policyTxt = ov.InheritFleet ? "Inherit Fleet Policy" : $"Unit Override (Shadow: {ov.ShadowFlickerOverride}, Bat: {ov.BatCurtailmentOverride})";
-        EnvOverrideStatusText = $"Policy: {policyTxt}  •  Night Low-Noise: {(ov.NightLowNoiseEnabled ? "ON" : "OFF")}  •  Live Acoustic: {tel.AcousticNoiseDba:F1} dBA (Night Limit 100.0 dBA)";
-        EnvOverrideStatusBrush = onshoreLoud ? WarningBrush : (ov.NightLowNoiseEnabled ? InfoBrush : NominalBrush);
+        string serratedTag = unit.HasRetrofit("SERRATED_BLADES") ? "  •  Serrated Blades (-5.2 dBA)" : string.Empty;
+        EnvOverrideStatusText = $"Mode: {(ov.LowNoiseEnabled ? "Low-Noise" : "Standard")}  •  Live Acoustic: {tel.AcousticNoiseDba:F1} dBA (Night Limit 100.0 dBA){serratedTag}";
+        EnvOverrideStatusBrush = onshoreLoud ? WarningBrush : (ov.LowNoiseEnabled ? InfoBrush : NominalBrush);
 
         var openRetrofitWos = (snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
             .Where(w => string.Equals(w.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)
@@ -495,38 +476,32 @@ public sealed partial class TurbineDetailViewModel
         EstimatedRepowerSalvageDisplay = $"${salvageUsd:N0}";
     }
 
-    private void SetEnvOverride(bool? inheritFleet = null, bool? nightLowNoise = null, string? shadowOverride = null, string? batOverride = null)
+    private void SetLowNoiseMode(bool lowNoise)
     {
-        bool isShadowOnly = inheritFleet is null && nightLowNoise is null && batOverride is null && !string.IsNullOrWhiteSpace(shadowOverride);
-        if (!isShadowOnly && !CanChangeEnvOverrides) return;
-        if (!string.IsNullOrWhiteSpace(shadowOverride) && !CanChangeShadowOverrides) return;
-        if (!string.IsNullOrWhiteSpace(batOverride) && !CanChangeEnvCustomOverrides) return;
-        var payload = new Dictionary<string, string>();
-        if (inheritFleet.HasValue) payload["inheritFleet"] = inheritFleet.Value ? "true" : "false";
-        if (nightLowNoise.HasValue) payload["nightLowNoiseEnabled"] = nightLowNoise.Value ? "true" : "false";
-        if (!string.IsNullOrWhiteSpace(shadowOverride)) payload["shadowFlickerOverride"] = shadowOverride;
-        if (!string.IsNullOrWhiteSpace(batOverride)) payload["batCurtailmentOverride"] = batOverride;
+        if (!CanChangeEnvOverrides) return;
+        string unitScope = _turbineId.ToUpperInvariant();
+        var unit = _session.CurrentSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
+        if (unit is not null
+            && !_session.ActionButtons.TryGetPendingByMutex($"{unitScope}:ACOUSTIC", out _)
+            && unit.SafeEnvironmentalOverrides.LowNoiseEnabled == lowNoise)
+        {
+            return;
+        }
 
-        string envTag = inheritFleet.HasValue
-            ? (inheritFleet.Value ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM")
-            : (nightLowNoise.HasValue
-                ? (nightLowNoise.Value ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF")
-                : (!string.IsNullOrWhiteSpace(shadowOverride)
-                    ? (string.Equals(shadowOverride, "FORCE_ON", StringComparison.OrdinalIgnoreCase) ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF")
-                    : (string.Equals(batOverride, "FORCE_ON", StringComparison.OrdinalIgnoreCase) ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF")));
+        string tag = lowNoise ? "ACTION_BTN:TURBINE:ACOUSTIC:LOW_NOISE" : "ACTION_BTN:TURBINE:ACOUSTIC:STANDARD";
         var res = _session.SubmitAction(new CommandEnvelope(
-            CommandId: $"tdet-envov-{Interlocked.Increment(ref _commandSeq)}",
+            CommandId: $"tdet-acoust-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: _turbineId,
             CommandType: CommandType.SET_TURBINE_ENV_OVERRIDES,
-            Payload: payload,
-            ActionBtnTag: envTag));
+            Payload: new Dictionary<string, string> { ["lowNoiseEnabled"] = lowNoise ? "true" : "false" },
+            ActionBtnTag: tag));
 
         DispatchStatus = res.IsValid
-            ? $"[{_turbineId}] Environmental compliance override updated."
-            : (res.RejectionReason ?? "Environmental override command rejected.");
+            ? $"[{_turbineId}] Acoustic mode set to {(lowNoise ? "Low-Noise" : "Standard")}."
+            : (res.RejectionReason ?? "Acoustic mode command rejected.");
         if (res.IsValid) ApplySnapshot(_session.CurrentSnapshot);
     }
 

@@ -223,8 +223,7 @@ public enum PitchFeatherAlgorithm
     LEADING_LOW_WIND_BOOST,
     HIGH_WIND_LOAD_SHED,
     AGGRESSIVE_MAX_OUTPUT,
-    CONSERVATIVE_LOW_WEAR,
-    NOISE_SUPPRESSION_TIP_TURBULENCE
+    CONSERVATIVE_LOW_WEAR
 }
 
     public enum BladeHeaterMode
@@ -260,26 +259,10 @@ public enum PitchFeatherAlgorithm
         STOPPED_ROTOR_STATCOM
     }
 
-    public enum ComplianceOverrideSetting
-    {
-        INHERIT,
-        FORCE_ON,
-        FORCE_OFF
-    }
-
     public sealed record TurbineEnvironmentalOverrides(
-        bool InheritFleet = true,
-        bool NightLowNoiseEnabled = false,
-        ComplianceOverrideSetting ShadowFlickerOverride = ComplianceOverrideSetting.INHERIT,
-        ComplianceOverrideSetting BatCurtailmentOverride = ComplianceOverrideSetting.INHERIT)
+        bool LowNoiseEnabled = false)
     {
         public static readonly TurbineEnvironmentalOverrides Default = new();
-    }
-
-    public enum WildlifeCurtailmentPolicy
-    {
-        MANUAL,
-        AUTO_SMART
     }
 
     public enum FleetAutomationProgramId
@@ -333,16 +316,22 @@ public enum PitchFeatherAlgorithm
         int StartMinuteOfDay = 1320,
         int EndMinuteOfDay = 360,
         FleetAcousticMode AcousticMode = FleetAcousticMode.LOW_NOISE,
-        int PowerLimitPct = 85,
-        bool BatSmartCurtailment = true);
+        int PowerLimitPct = 85);
 
     public sealed record FleetDefaultProgramConfig(
         FleetDefaultRunPosture RunPosture = FleetDefaultRunPosture.RUN,
         int PowerLimitPct = 100,
         PitchFeatherAlgorithm PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
         HighWindOperationMode HighWindMode = HighWindOperationMode.STANDARD_CUTOUT,
-        FleetAcousticMode AcousticMode = FleetAcousticMode.STANDARD,
-        bool BatSmartCurtailment = false);
+        FleetAcousticMode AcousticMode = FleetAcousticMode.STANDARD);
+
+    public sealed record FleetAuxSystemsConfig(
+        BladeHeaterMode BladeHeaterMode = BladeHeaterMode.AUTO,
+        HvacRecirculationMode HvacIntakeMode = HvacRecirculationMode.FRESH_AIR,
+        HvacCoolingMode HvacCoolingMode = HvacCoolingMode.AUTO)
+    {
+        public static readonly FleetAuxSystemsConfig Default = new();
+    }
 
     public sealed record FleetAutomationHistoryEntry(
         int DayNumber,
@@ -370,7 +359,8 @@ public enum PitchFeatherAlgorithm
         FleetAcousticMode? TargetDefaultAcousticMode = null,
         int DefaultAcousticTransitionTicks = 0,
         FleetAcousticMode? TargetScheduleAcousticMode = null,
-        int ScheduleAcousticTransitionTicks = 0)
+        int ScheduleAcousticTransitionTicks = 0,
+        FleetAuxSystemsConfig? AuxSystems = null)
     {
         public const int MaxHistoryEntries = 80;
         public const double WindReleaseDeadbandMps = 2.0;
@@ -378,6 +368,9 @@ public enum PitchFeatherAlgorithm
         public const int AcousticTransitionTicks = 2;
 
         public static readonly FleetAutomationState Default = CreateDefault(preconfigureTexasBaseline: false);
+
+        [JsonIgnore]
+        public FleetAuxSystemsConfig SafeAuxSystems => AuxSystems ?? FleetAuxSystemsConfig.Default;
 
         [JsonIgnore]
         public IReadOnlyList<FleetAutomationHistoryEntry> SafeHistory => History ?? Array.Empty<FleetAutomationHistoryEntry>();
@@ -415,15 +408,13 @@ public enum PitchFeatherAlgorithm
                     StartMinuteOfDay: 1320,
                     EndMinuteOfDay: 360,
                     AcousticMode: FleetAcousticMode.LOW_NOISE,
-                    PowerLimitPct: 85,
-                    BatSmartCurtailment: true),
+                    PowerLimitPct: 85),
                 DefaultProgram: new FleetDefaultProgramConfig(
                     RunPosture: FleetDefaultRunPosture.RUN,
                     PowerLimitPct: 100,
                     PitchAlgorithm: PitchFeatherAlgorithm.BALANCED_NOMINAL,
                     HighWindMode: HighWindOperationMode.STANDARD_CUTOUT,
-                    AcousticMode: FleetAcousticMode.STANDARD,
-                    BatSmartCurtailment: false),
+                    AcousticMode: FleetAcousticMode.STANDARD),
                 History:
                 [
                     new FleetAutomationHistoryEntry(
@@ -433,7 +424,8 @@ public enum PitchFeatherAlgorithm
                         EventLabel: "Baseline Started",
                         Target: "Default",
                         Details: "Baseline program started (Wind >= 22.0 m/s, Schedule 22:00 to 06:00, Default 100%).")
-                ]);
+                ],
+                AuxSystems: FleetAuxSystemsConfig.Default);
 
         public static bool IsMinuteInWindow(int minuteOfDay, int startMinuteOfDay, int endMinuteOfDay)
         {
@@ -563,14 +555,7 @@ public static class PitchAlgorithmCatalog
                 "Conservative Low-Demand / Low-Wear",
                 "LOW-PWR",
                 "Feathered conservation mode: reduces output to ~74% while remaining NOMINAL, slashes mechanical wear & oil burn (0.65x), and shrinks downstream wake (0.72x width, 0.78x range).",
-                WakeWidthScale: 0.72, WakeDepthScale: 0.70, WakeRangeScale: 0.78, BaseWearScale: 0.65),
-
-            [PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE] = new(
-                PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE,
-                "Noise Suppression / Reduce Tip Turbulence",
-                "QUIET",
-                "Acoustic tip-vortex suppression pitch schedule: 3% generating capacity reduction (0.97x yield) for a -15 dBA acoustic noise reduction and smoother tip wake (0.92x wake, 0.94x wear).",
-                WakeWidthScale: 0.92, WakeDepthScale: 0.92, WakeRangeScale: 0.95, BaseWearScale: 0.94)
+                WakeWidthScale: 0.72, WakeDepthScale: 0.70, WakeRangeScale: 0.78, BaseWearScale: 0.65)
         };
 
     public static IReadOnlyList<PitchAlgorithmSpec> All { get; } = Enum.GetValues<PitchFeatherAlgorithm>().Select(a => Specs[a]).ToList();
@@ -950,15 +935,15 @@ public sealed record WeatherSiteState(
     bool IceThrowExclusionActive = false,
     double SmokePlumeDensityRatio = 0.0,
     double DustStormIntensityRatio = 0.0,
-    WildlifeCurtailmentPolicy WildlifeCurtailmentPolicy = WildlifeCurtailmentPolicy.MANUAL,
+    bool AvianCurtailmentEnabled = false,
+    bool AvianCurtailmentActive = false,
+    bool BatCurtailmentEnabled = false,
+    bool BatCurtailmentActive = false,
     double AvianFlockActivityRatio = 0.0,
     double BatActivityRatio = 0.0,
-    bool WildlifeCurtailmentActive = false,
     bool ActiveWildfireFront = false,
-    bool ShadowFlickerCurtailmentEnabled = false,
     bool ShadowFlickerWindowActive = false,
-    double AnnualShadowFlickerHours = 0.0,
-    bool ShadowFlickerFineLevied = false,
+    IReadOnlyList<string>? ShadowFlickerAffectedTurbineIds = null,
     double RelativeHumidityPct = 48.0,
     double CloudCoverPct = 25.0,
     string MapId = "texas-high-plains",
@@ -975,6 +960,8 @@ public sealed record WeatherSiteState(
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
+    [JsonIgnore]
+    public IReadOnlyList<string> SafeShadowFlickerAffectedTurbineIds => ShadowFlickerAffectedTurbineIds ?? Array.Empty<string>();
     [JsonIgnore]
     public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
 }

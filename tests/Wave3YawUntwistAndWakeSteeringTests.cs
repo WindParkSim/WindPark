@@ -1,4 +1,3 @@
-using WindPark.Adapters.Presets;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -107,27 +106,6 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
             $"Expected cos²(15°) upstream trade-off ({upstreamMw0} MW -> {upstreamMwSteered} MW)");
         Assert.True(downwindMwSteered > downwindMw0,
             $"Expected downwind turbine output to rise once wake deflected ({downwindMw0} MW -> {downwindMwSteered} MW)");
-
-        // 3. Verify FeatheringProfileStore persists & recalls TurbineYawOffsetsDeg alongside TurbineAlgorithms!
-        string tempPath = Path.Combine(Path.GetTempPath(), $"wp-yaw-profile-{Guid.NewGuid():N}.json");
-        try
-        {
-            var store = new FeatheringProfileStore(tempPath);
-            store.SaveProfile(
-                "West Wake Steer",
-                "BL-030 test profile",
-                new Dictionary<string, PitchFeatherAlgorithm> { ["TUR-001"] = PitchFeatherAlgorithm.LEADING_LOW_WIND_BOOST },
-                new Dictionary<string, double> { ["TUR-001"] = 15.0, ["TUR-002"] = 0.0 });
-
-            var reloaded = new FeatheringProfileStore(tempPath).Find("West Wake Steer");
-            Assert.NotNull(reloaded);
-            Assert.NotNull(reloaded!.TurbineYawOffsetsDeg);
-            Assert.Equal(15.0, reloaded.TurbineYawOffsetsDeg!["TUR-001"]);
-        }
-        finally
-        {
-            if (File.Exists(tempPath)) File.Delete(tempPath);
-        }
     }
 
     [Fact]

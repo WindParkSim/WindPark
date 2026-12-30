@@ -424,7 +424,7 @@ public static class WeatherAndSecuritySensorDescriptors
                 var sev = pct >= WildlifeActivityCriticalPct
                     ? SensorThresholdSeverity.CRITICAL
                     : (pct >= WildlifeActivityWarningPct ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
-                string lbl = wx.WildlifeCurtailmentActive && pct >= WildlifeActivityWarningPct
+                string lbl = wx.AvianCurtailmentActive && pct >= WildlifeActivityWarningPct
                     ? "CURTAILING"
                     : SensorDescriptor<WeatherSiteState, WeatherSensorContext>.FormatDefaultStatusLabel(sev);
                 return new SensorEvaluationResult(sev, lbl);
@@ -462,7 +462,7 @@ public static class WeatherAndSecuritySensorDescriptors
                 var sev = pct >= WildlifeActivityCriticalPct
                     ? SensorThresholdSeverity.CRITICAL
                     : (pct >= WildlifeActivityWarningPct ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
-                string lbl = wx.WildlifeCurtailmentActive && pct >= WildlifeActivityWarningPct
+                string lbl = wx.BatCurtailmentActive && pct >= WildlifeActivityWarningPct
                     ? "CURTAILING"
                     : SensorDescriptor<WeatherSiteState, WeatherSensorContext>.FormatDefaultStatusLabel(sev);
                 return new SensorEvaluationResult(sev, lbl);

@@ -153,7 +153,7 @@ public sealed record FleetSupervisoryPlan(
 
 /// <summary>
 /// Centralized per-turbine and fleet-wide supervisory interlock evaluator (BL-058).
-/// Consumed identically by TurbineDetailViewModel, ScadaMainViewModel, and GlobalFeatheringViewModel
+/// Consumed identically by TurbineDetailViewModel and ScadaMainViewModel
 /// so individual and fleet command eligibility never drifts.
 /// </summary>
 public static class TurbineSupervisoryEligibility

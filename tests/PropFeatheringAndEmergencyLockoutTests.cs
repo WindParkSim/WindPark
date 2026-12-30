@@ -1,4 +1,3 @@
-using WindPark.Adapters.Presets;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -103,62 +102,6 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         var rRec = await orch.StepTickAsync();
         double trailRecMw = rRec.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "t-trail").ActivePowerMw;
         Assert.True(trailRecMw > trailNomMw * 1.05, $"Expected wake recovery output ({trailRecMw:F2} MW) > nominal ({trailNomMw:F2} MW).");
-    }
-
-    [Fact]
-    public void FeatheringProfileStore_ProvidesNonDeletableOemDefault_AndSavesReloadsDeletesCustomProfiles()
-    {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"windpark-profiles-{Guid.NewGuid():N}.json");
-        try
-        {
-            var store = new FeatheringProfileStore(tempPath);
-            store.EnsureDefaultProfiles(["TUR-001", "TUR-002", "TUR-003"]);
-
-            // Only built-in OEM Default exists initially; legacy seeded defaults are removed.
-            Assert.Single(store.Profiles);
-            var oem = store.Find("OEM Default");
-            Assert.NotNull(oem);
-            Assert.True(oem.IsBuiltIn);
-            Assert.Null(store.Find("High Wind Advisory"));
-            Assert.Null(store.Find("Low Demand"));
-            Assert.Null(store.Find("Wake-Balanced Fleet"));
-            Assert.Null(store.Find("Peak Demand Over-Boost"));
-            Assert.All(oem.TurbineAlgorithms.Values, a => Assert.Equal(PitchFeatherAlgorithm.BALANCED_NOMINAL, a));
-            Assert.NotNull(oem.TurbineYawOffsetsDeg);
-            Assert.All(oem.TurbineYawOffsetsDeg.Values, y => Assert.Equal(0.0, y, 2));
-
-            // Built-in OEM Default cannot be deleted or overwritten.
-            Assert.False(store.DeleteProfile("OEM Default"));
-            Assert.NotNull(store.Find("OEM Default"));
-            Assert.Throws<InvalidOperationException>(() =>
-                store.SaveProfile("OEM Default", "Attempted overwrite", new Dictionary<string, PitchFeatherAlgorithm>()));
-
-            var customMix = new Dictionary<string, PitchFeatherAlgorithm>
-            {
-                ["TUR-001"] = PitchFeatherAlgorithm.LEADING_LOW_WIND_BOOST,
-                ["TUR-002"] = PitchFeatherAlgorithm.WAKE_SHADOW_RECOVERY,
-                ["TUR-003"] = PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR
-            };
-            store.SaveProfile("Night Shift Custom", "Custom operator mix", customMix);
-
-            // Reload from disk in a fresh store instance -> verifies persistence + built-in OEM Default intact!
-            var reloaded = new FeatheringProfileStore(tempPath);
-            Assert.NotNull(reloaded.Find("OEM Default"));
-            var recalled = reloaded.Find("Night Shift Custom");
-            Assert.NotNull(recalled);
-            Assert.False(recalled.IsBuiltIn);
-            Assert.Equal(PitchFeatherAlgorithm.LEADING_LOW_WIND_BOOST, recalled.TurbineAlgorithms["TUR-001"]);
-            Assert.Equal(PitchFeatherAlgorithm.WAKE_SHADOW_RECOVERY, recalled.TurbineAlgorithms["TUR-002"]);
-            Assert.Equal(PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR, recalled.TurbineAlgorithms["TUR-003"]);
-
-            Assert.True(reloaded.DeleteProfile("Night Shift Custom"));
-            Assert.Null(reloaded.Find("Night Shift Custom"));
-            Assert.NotNull(reloaded.Find("OEM Default"));
-        }
-        finally
-        {
-            if (File.Exists(tempPath)) File.Delete(tempPath);
-        }
     }
 
     [Fact]

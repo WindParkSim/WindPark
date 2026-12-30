@@ -91,7 +91,7 @@ public sealed class StressTestUiChurnTests
                         "FarmExpansion",
                         "FinancialReport",
                         "PlantDashboards",
-                        "GlobalFeathering"
+                        "PlantPolicies"
                     ];
 
                     foreach (string consoleKey in consoles)

@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Demo;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Domains;
@@ -34,7 +33,7 @@ public static class CaptureDialogFactory
         "PLANT_DASHBOARDS",
         "PLANT_MIMIC_POPOUT",
         "CREW_DETAIL",
-        "GLOBAL_FEATHERING",
+        "PLANT_POLICIES",
         "ALERTS_MANAGEMENT",
         "SENSOR_DETAIL",
         "WORK_ORDER_DETAIL",
@@ -63,7 +62,6 @@ public static class CaptureDialogFactory
         MainWindow mainWindow,
         ScadaMainViewModel mainViewModel,
         ScadaAudioService audioService,
-        FeatheringProfileStore featheringStore,
         SaveSlotRepository? saveRepo,
         string dataDir,
         ScreenshotWindowSetup? setup)
@@ -90,7 +88,7 @@ public static class CaptureDialogFactory
             "PLANT_DASHBOARDS" => new PlantDashboardsWindow(session),
             "PLANT_MIMIC_POPOUT" => new PlantMimicWindow(session),
             "CREW_DETAIL" => new CrewDetailWindow(session, ResolveCrewId(snap, setup?.DialogTargetId)),
-            "GLOBAL_FEATHERING" => new GlobalFeatheringWindow(session, featheringStore),
+            "PLANT_POLICIES" => new PlantPoliciesWindow(session),
             "ALERTS_MANAGEMENT" => new AlertsManagementWindow(session, debugUiEnabled: setup?.EnableDebugTags == true),
             "SENSOR_DETAIL" => new SensorDetailWindow(session, ResolveSensorId(snap, setup?.DialogTargetId), debugUiEnabled: setup?.EnableDebugTags == true),
             "WORK_ORDER_DETAIL" => new WorkOrderDetailWindow(session, ResolveWorkOrderId(snap, setup?.DialogTargetId)),

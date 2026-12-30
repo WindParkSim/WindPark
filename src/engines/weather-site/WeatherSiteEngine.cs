@@ -172,18 +172,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         bool nextIceExclusion = prev.IceThrowExclusionActive;
         double nextSmokePlume = Math.Max(0.0, Math.Round(prev.SmokePlumeDensityRatio - (0.0025 * stepMinutes), 4));
         double nextDustStorm = Math.Max(0.0, Math.Round(prev.DustStormIntensityRatio - (0.0080 * stepMinutes), 4));
-        var nextWildlifePolicy = prev.WildlifeCurtailmentPolicy;
+        bool nextAvianEnabled = prev.AvianCurtailmentEnabled;
+        bool nextBatEnabled = prev.BatCurtailmentEnabled;
         double nextAvianActivity = Math.Max(0.0, Math.Round(prev.AvianFlockActivityRatio - (0.0015 * stepMinutes), 4));
         double nextBatActivity = Math.Max(0.0, Math.Round(prev.BatActivityRatio - (0.0020 * stepMinutes), 4));
-        bool nextShadowFlickerEnabled = prev.SiteAccessMode == SiteAccessMode.ONSHORE && prev.ShadowFlickerCurtailmentEnabled;
-        double nextAnnualFlickerHours = prev.AnnualShadowFlickerHours;
-        bool nextFlickerFineLevied = prev.ShadowFlickerFineLevied;
-        if (nextDay > prev.DayNumber && ((nextDay - 1) % 365) == 0)
-        {
-            nextAnnualFlickerHours = 0.0;
-            nextFlickerFineLevied = false;
-        }
-        bool nextWildlifeCurtailActive = false;
+        bool nextAvianCurtailActive = false;
+        bool nextBatCurtailActive = false;
         bool nextWildfireFront = prev.ActiveWildfireFront;
         if (input.IncomingEvents.Any(static e =>
             e.EventType == "EMERGENCY_RESCUE_COMPLETED"
@@ -200,49 +194,48 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         foreach (var cmd in input.Commands.Where(static c => c.CommandType == CommandType.SET_CURTAILMENT_MODE))
         {
-            if (cmd.Payload.TryGetValue("shadowFlickerEnabled", out var rawFlick)
-                && bool.TryParse(rawFlick, out bool parsedFlick))
+            if (cmd.Payload.TryGetValue("avianCurtailmentEnabled", out var rawAvian)
+                && bool.TryParse(rawAvian, out bool parsedAvian))
             {
-                nextShadowFlickerEnabled = prev.SiteAccessMode == SiteAccessMode.ONSHORE && parsedFlick;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"flick-101-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "SHADOW_FLICKER_POLICY_UPDATED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "FLICK-101",
-                    Summary: prev.SiteAccessMode == SiteAccessMode.OFFSHORE
-                        ? "MET-001: Shadow flicker curtailment is N/A for offshore marine sites."
-                        : (nextShadowFlickerEnabled
-                            ? "MET-001: Auto shadow-flicker curtailment enabled."
-                            : "MET-001: Auto shadow-flicker curtailment disabled."),
-                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
-            }
-
-            string? rawWild = null;
-            if (!cmd.Payload.TryGetValue("wildlifeMode", out rawWild))
-            {
-                cmd.Payload.TryGetValue("mode", out rawWild);
-            }
-            if (!string.IsNullOrWhiteSpace(rawWild)
-                && Enum.TryParse<WildlifeCurtailmentPolicy>(rawWild, true, out var parsedWild))
-            {
-                nextWildlifePolicy = parsedWild;
+                nextAvianEnabled = parsedAvian;
+                string summary = nextAvianEnabled
+                    ? "MET-001: Avian radar auto-curtailment enabled."
+                    : "MET-001: Avian radar auto-curtailment disabled.";
                 emitted.Add(new EventEnvelope(
                     EventId: $"wild-101-t{input.Tick}",
                     Tick: input.Tick,
                     SourceEngine: EngineId.WEATHER_SITE,
                     TargetEntityId: "MET-001",
-                    EventType: "WILDLIFE_CURTAILMENT_POLICY_UPDATED",
+                    EventType: "AVIAN_CURTAILMENT_POLICY_UPDATED",
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "WILD-101",
-                    Summary: parsedWild == WildlifeCurtailmentPolicy.AUTO_SMART
-                        ? "MET-001: Wildlife smart curtailment set to AUTO_SMART."
-                        : "MET-001: Wildlife curtailment set to MANUAL.",
+                    Summary: summary,
                     Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, summary));
+            }
+
+            if (cmd.Payload.TryGetValue("batCurtailmentEnabled", out var rawBat)
+                && bool.TryParse(rawBat, out bool parsedBat))
+            {
+                nextBatEnabled = parsedBat;
+                string summary = nextBatEnabled
+                    ? "MET-001: Bat corridor smart curtailment enabled."
+                    : "MET-001: Bat corridor smart curtailment disabled.";
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wild-103-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "BAT_CURTAILMENT_POLICY_UPDATED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WILD-103",
+                    Summary: summary,
+                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, summary));
             }
         }
 
@@ -256,6 +249,9 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             {
                 nextIceExclusion = !nextIceExclusion;
             }
+            string iceSummary = nextIceExclusion
+                ? "SITE: Ice-throw safety exclusion zone engaged. Field crews held clear of iced rotors."
+                : "SITE: Ice-throw safety exclusion zone cleared. Normal site crew access restored.";
             emitted.Add(new EventEnvelope(
                 EventId: $"ice-excl-t{input.Tick}",
                 Tick: input.Tick,
@@ -265,19 +261,20 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Severity: AlarmSeverity.INFO,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "ICE-102",
-                Summary: nextIceExclusion
-                    ? "SITE: Ice-throw safety exclusion zone engaged. Field crews held clear of iced rotors."
-                    : "SITE: Ice-throw safety exclusion zone cleared. Normal site crew access restored.",
+                Summary: iceSummary,
                 Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, iceSummary));
         }
 
-        // 0a-2. BL-081 Step 7: Plant Emergency Shutdown compliance normalization (disable ice-throw, wildlife manual, shadow flicker off).
+        // 0a-2. BL-081 Step 7: Plant Emergency Shutdown compliance normalization (disable ice-throw and discrete wildlife policies).
         if (input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS"))
         {
             nextIceExclusion = false;
-            nextWildlifePolicy = WildlifeCurtailmentPolicy.MANUAL;
-            nextWildlifeCurtailActive = false;
-            nextShadowFlickerEnabled = false;
+            nextAvianEnabled = false;
+            nextBatEnabled = false;
+            nextAvianCurtailActive = false;
+            nextBatCurtailActive = false;
         }
 
         // 0b. Forward DEBUG_TOOLS Chaos Event/Wrench injection commands via INTERNAL_BUS_ONLY handoff
@@ -1852,40 +1849,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1BatDet, WeatherControllerIds.Met1Rtu)));
         }
 
-        nextWildlifeCurtailActive = nextWildlifePolicy == WildlifeCurtailmentPolicy.AUTO_SMART
-            && ((avianSensorOnline && nextAvianActivity >= 0.55)
-                || (batSensorOnline && nextBatActivity >= 0.55 && nextWind < 6.5));
+        nextAvianCurtailActive = nextAvianEnabled && avianSensorOnline && nextAvianActivity >= 0.55;
+        nextBatCurtailActive = nextBatEnabled && batSensorOnline && nextBatActivity >= 0.55 && nextWind < 6.5;
 
-        // BL-033: Onshore clear-sky low-angle sunrise/sunset shadow flicker envelope (strictly disabled OFFSHORE!)
+        // BL-160: Fixed automatic onshore clear-sky sunrise/sunset shadow flicker service (no operator toggle, zero fine).
+        // Windows: 06:15-06:45 (375..405) and 18:00-18:30 (1080..1110), perimeter ~20% subset (min 1).
         bool nextShadowFlickerWindow = prev.SiteAccessMode == SiteAccessMode.ONSHORE
             && nextPrecip < 0.2
-            && ((hourOfDay >= 6.0 && hourOfDay <= 7.5) || (hourOfDay >= 17.5 && hourOfDay <= 19.0));
-
-        if (nextShadowFlickerWindow
-            && !nextShadowFlickerEnabled
-            && turbines.Any(static t => t.ActivePowerMw > 0.1))
-        {
-            nextAnnualFlickerHours = Math.Round(nextAnnualFlickerHours + (stepMinutes / 60.0), 3);
-            if (!nextFlickerFineLevied && nextAnnualFlickerHours >= 30.0)
-            {
-                nextFlickerFineLevied = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"flick-301-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "SHADOW_FLICKER_PERMIT_FINE",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "FLICK-301",
-                    Summary: $"SITE: Annual residential shadow flicker permit ceiling exceeded ({nextAnnualFlickerHours:F1} / 30.0 hr). County permit fine levied ($12,000).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "County Environmental Zoning & Shadow Flicker Permit Registry",
-                        ["costUsd"] = "12000.00"
-                    }));
-            }
-        }
+            && ((nextMinuteOfDay >= 375 && nextMinuteOfDay < 405) || (nextMinuteOfDay >= 1080 && nextMinuteOfDay < 1110));
+        var nextShadowAffectedIds = ComputeShadowFlickerPerimeterTurbineIds(turbines, prev.SiteAccessMode == SiteAccessMode.ONSHORE);
 
         var nextWeather = prev with
         {
@@ -1903,15 +1875,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             TurbineWindSamples = samples,
             SmokePlumeDensityRatio = nextSmokePlume,
             DustStormIntensityRatio = nextDustStorm,
-            WildlifeCurtailmentPolicy = nextWildlifePolicy,
+            AvianCurtailmentEnabled = nextAvianEnabled,
+            AvianCurtailmentActive = nextAvianCurtailActive,
+            BatCurtailmentEnabled = nextBatEnabled,
+            BatCurtailmentActive = nextBatCurtailActive,
             AvianFlockActivityRatio = nextAvianActivity,
             BatActivityRatio = nextBatActivity,
-            WildlifeCurtailmentActive = nextWildlifeCurtailActive,
             ActiveWildfireFront = nextWildfireFront,
-            ShadowFlickerCurtailmentEnabled = nextShadowFlickerEnabled,
             ShadowFlickerWindowActive = nextShadowFlickerWindow,
-            AnnualShadowFlickerHours = nextAnnualFlickerHours,
-            ShadowFlickerFineLevied = nextFlickerFineLevied,
+            ShadowFlickerAffectedTurbineIds = nextShadowAffectedIds,
             WeatherSensors = projectedReadings,
             SensorHealth = wxSensorHealth,
             SiteSecurity = nextSiteSecurity,
@@ -2185,6 +2157,40 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 ["sensorSource"] = $"OT Controller Supervisor ({controllerModuleId})"
             }));
         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, reason));
+    }
+
+    public static IReadOnlyList<string> ComputeShadowFlickerPerimeterTurbineIds(
+        IReadOnlyList<TurbineUnitState> turbines,
+        bool isOnshore)
+    {
+        if (!isOnshore || turbines is null || turbines.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        double cx = 0.0;
+        double cy = 0.0;
+        for (int i = 0; i < turbines.Count; i++)
+        {
+            cx += turbines[i].Position.XM;
+            cy += turbines[i].Position.YM;
+        }
+        cx /= turbines.Count;
+        cy /= turbines.Count;
+
+        int takeCount = Math.Max(1, (int)Math.Round(turbines.Count * 0.20, MidpointRounding.AwayFromZero));
+        return turbines
+            .OrderByDescending(t =>
+            {
+                double dx = t.Position.XM - cx;
+                double dy = t.Position.YM - cy;
+                return (dx * dx) + (dy * dy);
+            })
+            .ThenBy(static t => t.TurbineId, StringComparer.OrdinalIgnoreCase)
+            .Take(takeCount)
+            .Select(static t => t.TurbineId)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
 }

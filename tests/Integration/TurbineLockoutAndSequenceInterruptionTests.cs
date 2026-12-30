@@ -283,8 +283,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
             "cmd-env-ov", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
             CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string>
             {
-                ["inheritFleet"] = "false",
-                ["nightLowNoiseEnabled"] = "true"
+                ["lowNoiseEnabled"] = "true"
             }));
 
         // 3. SET_TURBINE_REACTIVE_MODE
@@ -303,8 +302,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
 
         var r1 = await orch.StepTickAsync();
         var u1 = r1.WorldState.TurbineFleet.Turbines[0];
-        Assert.False(u1.SafeEnvironmentalOverrides.InheritFleet);
-        Assert.True(u1.SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        Assert.True(u1.SafeEnvironmentalOverrides.LowNoiseEnabled);
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "BESS-203" && e.EventType == "BESS_EXPANSION_DEPRECATED");
 
         // 5. OPEN_ELECTRICAL_BREAKER -> opens breaker cleanly; CLOSE_ELECTRICAL_BREAKER -> recloses when unlocked
@@ -453,7 +451,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
             orch.EnqueueCommand(new CommandEnvelope("park-heat", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
                 CommandType.SET_TURBINE_BLADE_HEATER_MODE, new Dictionary<string, string> { ["mode"] = nameof(BladeHeaterMode.MANUAL_ON) }));
             orch.EnqueueCommand(new CommandEnvelope("park-env", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
-                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["inheritFleet"] = "false", ["nightLowNoiseEnabled"] = "true" }));
+                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["lowNoiseEnabled"] = "true" }));
 
             var r = await orch.StepTickAsync();
             var u = r.WorldState.TurbineFleet.Turbines[0];
@@ -463,8 +461,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
             Assert.Equal(0.0, u.WakeSteeringOffsetDeg, 1);
             Assert.Contains(r.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
                 && e.EventId.Contains("SET_WAKE_STEERING_OFFSET-REJECTED", StringComparison.OrdinalIgnoreCase));
-            Assert.False(u.SafeEnvironmentalOverrides.InheritFleet);
-            Assert.True(u.SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+            Assert.True(u.SafeEnvironmentalOverrides.LowNoiseEnabled);
         }
 
         // 2. Spin-Down / Incomplete Spin-Up / Yaw Untwist: lock all PLC/actuator controls + Reboot PLC;
@@ -529,7 +526,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
                 orch.EnqueueCommand(new CommandEnvelope($"blk-{phase}-{seq++}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid, cmdType, payload));
             }
             orch.EnqueueCommand(new CommandEnvelope($"env-{phase}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
-                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["inheritFleet"] = "false", ["nightLowNoiseEnabled"] = "true" }));
+                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["lowNoiseEnabled"] = "true" }));
 
             var r = await orch.StepTickAsync();
             foreach (var cmdType in blockedCommands)
@@ -538,7 +535,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
                     e.EventType == "ACTUATOR_RECEIPT"
                     && e.EventId.Contains($"{cmdType}-REJECTED", StringComparison.OrdinalIgnoreCase));
             }
-            Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+            Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.LowNoiseEnabled);
         }
 
         // 3. PLC Comms Loss (!PlcHeartbeatOk) during Spin-Down: Reboot PLC MUST remain allowed for recovery.
@@ -576,13 +573,13 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
             orch.EnqueueCommand(new CommandEnvelope("loto-react", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
                 CommandType.SET_TURBINE_REACTIVE_MODE, new Dictionary<string, string> { ["mode"] = nameof(ReactivePowerMode.AUTO_VOLTAGE_Q) }));
             orch.EnqueueCommand(new CommandEnvelope("loto-env", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
-                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["inheritFleet"] = "false", ["nightLowNoiseEnabled"] = "true" }));
+                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["lowNoiseEnabled"] = "true" }));
 
             var r = await orch.StepTickAsync();
             Assert.Contains(r.EmittedEvents, e => e.EventId.Contains("SET_TURBINE_BLADE_HEATER_MODE-REJECTED", StringComparison.OrdinalIgnoreCase));
             Assert.Contains(r.EmittedEvents, e => e.EventId.Contains("SET_TURBINE_HVAC_MODE-REJECTED", StringComparison.OrdinalIgnoreCase));
             Assert.Contains(r.EmittedEvents, e => e.EventId.Contains("SET_TURBINE_REACTIVE_MODE-REJECTED", StringComparison.OrdinalIgnoreCase));
-            Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+            Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.LowNoiseEnabled);
         }
     }
 }

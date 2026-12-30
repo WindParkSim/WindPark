@@ -61,27 +61,35 @@
     "FleetScheduleProgramConfig": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "startMinuteOfDay", "endMinuteOfDay", "acousticMode", "powerLimitPct", "batSmartCurtailment"],
+      "required": ["enabled", "startMinuteOfDay", "endMinuteOfDay", "acousticMode", "powerLimitPct"],
       "properties": {
         "enabled": { "type": "boolean" },
         "startMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
         "endMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
         "acousticMode": { "$ref": "#/$defs/FleetAcousticMode" },
-        "powerLimitPct": { "type": "integer", "minimum": 0, "maximum": 115 },
-        "batSmartCurtailment": { "type": "boolean" }
+        "powerLimitPct": { "type": "integer", "minimum": 0, "maximum": 115 }
       }
     },
     "FleetDefaultProgramConfig": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["runPosture", "powerLimitPct", "pitchAlgorithm", "highWindMode", "acousticMode", "batSmartCurtailment"],
+      "required": ["runPosture", "powerLimitPct", "pitchAlgorithm", "highWindMode", "acousticMode"],
       "properties": {
         "runPosture": { "$ref": "#/$defs/FleetDefaultRunPosture" },
         "powerLimitPct": { "type": "integer", "minimum": 50, "maximum": 115 },
         "pitchAlgorithm": { "$ref": "#/$defs/PitchFeatherAlgorithm" },
         "highWindMode": { "type": "string", "enum": ["STANDARD_CUTOUT", "HIGH_WIND_RIDE_THROUGH"] },
-        "acousticMode": { "$ref": "#/$defs/FleetAcousticMode" },
-        "batSmartCurtailment": { "type": "boolean" }
+        "acousticMode": { "$ref": "#/$defs/FleetAcousticMode" }
+      }
+    },
+    "FleetAuxSystemsConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bladeHeaterMode", "hvacIntakeMode", "hvacCoolingMode"],
+      "properties": {
+        "bladeHeaterMode": { "type": "string", "enum": ["AUTO", "MANUAL_ON", "OFF"] },
+        "hvacIntakeMode": { "type": "string", "enum": ["FRESH_AIR", "SMOKE_RECIRC"] },
+        "hvacCoolingMode": { "type": "string", "enum": ["AUTO", "ECO_OFF"] }
       }
     },
     "FleetAutomationHistoryEntry": {
@@ -144,6 +152,13 @@
         "wind": { "$ref": "#/$defs/FleetWindProgramConfig" },
         "schedule": { "$ref": "#/$defs/FleetScheduleProgramConfig" },
         "defaultProgram": { "$ref": "#/$defs/FleetDefaultProgramConfig" },
+        "auxSystems": {
+          "oneOf": [
+            { "$ref": "#/$defs/FleetAuxSystemsConfig" },
+            { "type": "null" }
+          ],
+          "description": "Fleet-wide auxiliary system policies (blade heaters, nacelle HVAC intake damper, active chiller) continuously applied to Remote / Fleet turbines across all active programs (BL-160)."
+        },
         "history": {
           "type": "array",
           "items": { "$ref": "#/$defs/FleetAutomationHistoryEntry" }
@@ -187,8 +202,7 @@
         "LEADING_LOW_WIND_BOOST",
         "HIGH_WIND_LOAD_SHED",
         "AGGRESSIVE_MAX_OUTPUT",
-        "CONSERVATIVE_LOW_WEAR",
-        "NOISE_SUPPRESSION_TIP_TURBULENCE"
+        "CONSERVATIVE_LOW_WEAR"
       ],
       "description": "Selectable blade pitch / feathering control algorithm trading power capture, downstream wake size/depth, and mechanical component wear."
     },
@@ -357,12 +371,9 @@
         "environmentalOverrides": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Per-turbine environmental & acoustic compliance overrides allowing unit-level low-noise, shadow-flicker, and bat-curtailment control (BL-075).",
+          "description": "Per-turbine acoustic compliance mode (Standard vs. Low-Noise, BL-160).",
           "properties": {
-            "inheritFleet": { "type": "boolean" },
-            "nightLowNoiseEnabled": { "type": "boolean" },
-            "shadowFlickerOverride": { "type": "string", "enum": ["INHERIT", "FORCE_ON", "FORCE_OFF"] },
-            "batCurtailmentOverride": { "type": "string", "enum": ["INHERIT", "FORCE_ON", "FORCE_OFF"] }
+            "lowNoiseEnabled": { "type": "boolean" }
           }
         },
         "installedRetrofits": {

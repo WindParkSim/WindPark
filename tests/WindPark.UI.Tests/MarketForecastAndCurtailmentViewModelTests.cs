@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using WindPark.Adapters.CommandRouter;
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -19,41 +18,36 @@ namespace WindPark.UI.Tests;
 public sealed class MarketForecastAndCurtailmentViewModelTests
 {
     [Fact]
-    public void GlobalFeatheringViewModel_SubmitsEconomicCurtailmentAndManualPoiCapWithImmediateFeedback()
+    public void PlantPoliciesViewModel_SubmitsEconomicCurtailmentAndManualPoiCapWithImmediateFeedback()
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"wp-curtail-{Guid.NewGuid():N}.json");
-        try
-        {
-            var session = new StubMarketSessionHost();
-            var vm = new GlobalFeatheringViewModel(session, new FeatheringProfileStore(tempPath));
+        var session = new StubMarketSessionHost();
+        var vm = new PlantPoliciesViewModel(session);
 
-            vm.EconomicCurtailmentEnabled = true;
-            vm.EconomicCurtailmentFloorUsdPerMwh = -5.0;
-            vm.ApplyEconomicCurtailmentCommand.Execute(null);
+        vm.EconFloorText = "-5";
+        vm.SetEconomicCurtailmentEnabledCommand.Execute("true");
+        Assert.Contains(session.Commands, c =>
+            c.CommandType == CommandType.SET_ECONOMIC_CURTAILMENT_RULE
+            && c.Payload["enabled"] == "true"
+            && c.Payload["floorUsdPerMwh"] == "-5");
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.EconEnableActionState);
 
-            Assert.Contains(session.Commands, c =>
-                c.CommandType == CommandType.SET_ECONOMIC_CURTAILMENT_RULE
-                && c.Payload["enabled"] == "true"
-                && c.Payload["floorUsdPerMwh"] == "-5");
-            Assert.Contains("PENDING", vm.CurtailmentSummary, StringComparison.OrdinalIgnoreCase);
+        vm.ApplyEconomicFloorCommand.Execute(null);
+        Assert.Contains(session.Commands, c =>
+            c.CommandType == CommandType.SET_ECONOMIC_CURTAILMENT_RULE
+            && c.Payload.TryGetValue("applyFloor", out var af) && af == "true");
 
-            vm.ManualPoiCapText = "12.5";
-            vm.ApplyManualPoiCapCommand.Execute(null);
-            Assert.Contains(session.Commands, c =>
-                c.CommandType == CommandType.SET_MANUAL_POI_CAP
-                && c.Payload["capMw"] == "12.5");
-            Assert.Contains("12.5 MW", vm.CurtailmentSummary, StringComparison.OrdinalIgnoreCase);
+        vm.ManualPoiCapText = "12.5";
+        vm.ApplyManualPoiCapCommand.Execute(null);
+        Assert.Contains(session.Commands, c =>
+            c.CommandType == CommandType.SET_MANUAL_POI_CAP
+            && c.Payload["capMw"] == "12.5");
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.SetPoiCapActionState);
 
-            vm.ClearManualPoiCapCommand.Execute(null);
-            Assert.Contains(session.Commands, c =>
-                c.CommandType == CommandType.SET_MANUAL_POI_CAP
-                && c.Payload["capMw"] == "CLEAR");
-            Assert.Equal(string.Empty, vm.ManualPoiCapText);
-        }
-        finally
-        {
-            if (File.Exists(tempPath)) File.Delete(tempPath);
-        }
+        vm.ClearManualPoiCapCommand.Execute(null);
+        Assert.Contains(session.Commands, c =>
+            c.CommandType == CommandType.SET_MANUAL_POI_CAP
+            && c.Payload["capMw"] == "CLEAR");
+        Assert.Equal(string.Empty, vm.ManualPoiCapText);
     }
 
     [Fact]

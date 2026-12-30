@@ -176,7 +176,7 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
 
                 ChartTitle = $"PLANT GENERATION & CURTAILMENT ({rangeTag})";
                 ChartSubtitle = "Actual fleet output compared against installed rated capacity and active POI export ceilings.";
-                ContextActionLabel = "Open Fleet Policies & Pitch...";
+                ContextActionLabel = "Open Plant Policies...";
 
                 LegendItems.Add(new("●", $"Actual Output ({kpis.TotalOutputMw:F1} MW)", NominalBrush));
                 LegendItems.Add(new("--", $"Rated Capacity ({ratedMw:F1} MW)", MutedBrush));

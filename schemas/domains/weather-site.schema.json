@@ -92,13 +92,19 @@
         "icingRiskRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "smokePlumeDensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "dustStormIntensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
-        "wildlifeCurtailmentPolicy": { "type": "string", "enum": ["MANUAL", "AUTO_SMART"] },
+        "avianCurtailmentEnabled": { "type": "boolean" },
+        "avianCurtailmentActive": { "type": "boolean" },
+        "batCurtailmentEnabled": { "type": "boolean" },
+        "batCurtailmentActive": { "type": "boolean" },
         "avianFlockActivityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "batActivityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
-        "wildlifeCurtailmentActive": { "type": "boolean" },
-        "shadowFlickerCurtailmentEnabled": { "type": "boolean" },
         "shadowFlickerWindowActive": { "type": "boolean" },
-        "annualShadowFlickerHours": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+        "shadowFlickerAffectedTurbineIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "description": "Deterministic onshore perimeter turbine subset subject to automatic clear-sky sunrise/sunset shadow flicker curtailment (empty offshore, BL-160)."
+        }
       }
     },
     "forecast": {

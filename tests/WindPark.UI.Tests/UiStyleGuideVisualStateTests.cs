@@ -98,18 +98,10 @@ public sealed class UiStyleGuideVisualStateTests
         vm.SetAutoArbitrageEnabledCommand.Execute("true");
         Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.AutoArbitrageEnableActionState);
 
-        var tempStorePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"wp-style-{Guid.NewGuid():N}.json");
-        try
-        {
-            var gfVm = new GlobalFeatheringViewModel(session, new WindPark.Adapters.Presets.FeatheringProfileStore(tempStorePath));
-            Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, gfVm.EconCurtailDisableActionState);
-            gfVm.SetEconomicCurtailmentEnabledCommand.Execute("true");
-            Assert.Equal(ActionButtonLifecycleState.EXECUTING, gfVm.EconCurtailEnableActionState);
-        }
-        finally
-        {
-            if (System.IO.File.Exists(tempStorePath)) System.IO.File.Delete(tempStorePath);
-        }
+        var ppVm = new PlantPoliciesViewModel(session);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, ppVm.EconDisableActionState);
+        ppVm.SetEconomicCurtailmentEnabledCommand.Execute("true");
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, ppVm.EconEnableActionState);
 
         // Aux Bus 3-way selector transitions from CONFIRMED_SELECTED -> EXECUTING on transfer
         Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, vm.AuxGridActionState);

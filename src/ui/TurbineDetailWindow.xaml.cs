@@ -427,11 +427,9 @@ public partial class TurbineDetailWindow : Window
     {
         var settings = new MenuItem { Header = "_Settings" };
 
-        var envMenu = CreateSubmenu("Environmental & Acoustic", "ScadaIconWake");
-        envMenu.Items.Add(CreateBoundSettingItem("Inherit Plant Policy", "SetEnvInheritCommand", "true", "IsEnvInheritSelected", "CanChangeEnvOverrides", ScadaMenuSelectionKind.Check));
-        envMenu.Items.Add(CreateBoundSettingItem("Night Low-Noise", "SetNightLowNoiseCommand", "true", "IsEnvNightLowNoiseSelected", "CanChangeEnvOverrides", ScadaMenuSelectionKind.Check));
-        envMenu.Items.Add(CreateBoundSettingItem("Shadow Flicker Curtailment", "SetShadowOverrideCommand", "FORCE_ON", "IsEnvShadowSelected", "CanChangeEnvCustomOverrides", ScadaMenuSelectionKind.Check));
-        envMenu.Items.Add(CreateBoundSettingItem("Bat Curtailment", "SetBatOverrideCommand", "FORCE_ON", "IsEnvBatSelected", "CanChangeEnvCustomOverrides", ScadaMenuSelectionKind.Check));
+        var envMenu = CreateSubmenu("Acoustic Compliance", "ScadaIconWake");
+        envMenu.Items.Add(CreateBoundSettingItem("Standard", "SetLowNoiseCommand", "false", "IsAcousticStandardSelected", "CanChangeEnvOverrides", ScadaMenuSelectionKind.RadioDot));
+        envMenu.Items.Add(CreateBoundSettingItem("Low-Noise (-8 dBA)", "SetLowNoiseCommand", "true", "IsAcousticLowNoiseSelected", "CanChangeEnvOverrides", ScadaMenuSelectionKind.RadioDot));
         settings.Items.Add(envMenu);
 
         var heaterMenu = CreateSubmenu("Blade Anti-Icing", "ScadaIconSettings");
@@ -486,7 +484,6 @@ public partial class TurbineDetailWindow : Window
         pitchMenu.Items.Add(CreateBoundSettingItem("High-Wind Load Shedding", "SetPitchProfileCommand", "HIGH_WIND_LOAD_SHED", "IsPitchAlgoHighWindShedSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
         pitchMenu.Items.Add(CreateBoundSettingItem("Aggressive Over-Boost (Max Yield)", "SetPitchProfileCommand", "AGGRESSIVE_MAX_OUTPUT", "IsPitchAlgoAggressiveSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
         pitchMenu.Items.Add(CreateBoundSettingItem("Conservative Low-Demand / Low-Wear", "SetPitchProfileCommand", "CONSERVATIVE_LOW_WEAR", "IsPitchAlgoConservativeSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
-        pitchMenu.Items.Add(CreateBoundSettingItem("Noise Suppression / Reduce Tip Turbulence", "SetPitchProfileCommand", "NOISE_SUPPRESSION_TIP_TURBULENCE", "IsPitchAlgoNoiseSuppressSelected", "CanChangePitchProfile", ScadaMenuSelectionKind.RadioDot));
         settings.Items.Add(pitchMenu);
 
         settings.Items.Add(new Separator());

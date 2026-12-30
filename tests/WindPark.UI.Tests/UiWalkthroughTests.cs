@@ -63,7 +63,7 @@ public sealed class UiWalkthroughTests
             }
             else
             {
-                Assert.InRange(surface.Steps.Count, 2, 3);
+                Assert.InRange(surface.Steps.Count, 2, 4);
             }
 
             string xamlPath = Path.Combine(uiDir, surface.TargetXamlFile);
