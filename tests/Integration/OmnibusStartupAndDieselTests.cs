@@ -406,6 +406,97 @@ public sealed class OmnibusStartupAndDieselTests
         Assert.True(failures >= 12, $"Expected manual GEN-001 START_RUN on neglected California seeds to fail majority of the time (got {failures}/25 failures).");
     }
 
+    [Fact]
+    public async Task GroundFaultTrip_AutoTriggersStagedSpinDownAndParksTurbine()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0, startupSeed: 424242UL);
+        string targetId = world.TurbineFleet.Turbines[0].TurbineId;
+
+        var runningUnit = world.TurbineFleet.Turbines[0] with
+        {
+            OperationalState = TurbineOperationalState.NOMINAL,
+            BreakerClosed = true,
+            ParkedByOperator = false,
+            ActivePowerMw = 2.0,
+            Telemetry = world.TurbineFleet.Turbines[0].SafeTelemetry with
+            {
+                RotorRpm = 12.1,
+                GeneratorRpm = 1264.0,
+                PitchAngleDeg = 2.0,
+                HoldingBrakeEngaged = false
+            }
+        };
+
+        var state = world with
+        {
+            WeatherSite = world.WeatherSite with
+            {
+                FreeStreamWindSpeedMps = 10.0,
+                TurbineWindSamples = new Dictionary<string, TurbineWindSample>
+                {
+                    [targetId] = new TurbineWindSample(10.0, 0.0, 0.08, 0.0)
+                }
+            },
+            TurbineFleet = world.TurbineFleet with { Turbines = [runningUnit] }
+        };
+
+        var gfTrigger = new EventEnvelope(
+            EventId: $"test-gf-{targetId}-t1",
+            Tick: 1,
+            SourceEngine: EngineId.CHAOS_ENGINE,
+            TargetEntityId: targetId,
+            EventType: "INTERNAL_GROUND_FAULT_TRIGGER",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: "Test ground fault trigger.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["alarmCode"] = "ELEC-402",
+                ["scadaAlarmText"] = "ELECTRICAL GROUND/INSULATION FAULT: PROTECTIVE TRIP",
+                ["triggerMoistureSensor"] = "false"
+            });
+
+        var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
+        var r1 = await turEngine.ExecuteTickAsync(
+            new EngineTickInput(1, 1, state, [], [gfTrigger], new DeterministicRng(100UL, "turbine-subsystems", 1)),
+            CancellationToken.None);
+        state = r1.StatePatch!(state);
+        var t1 = state.TurbineFleet.Turbines[0];
+
+        Assert.Contains(r1.EmittedEvents, static e => e.AlarmCode == "ELEC-402");
+        Assert.True(t1.GroundFaultAlarm);
+        Assert.False(t1.BreakerClosed);
+        Assert.Equal(0.0, t1.ActivePowerMw);
+        Assert.Equal(TurbineOperationalState.FAULT_TRIP, t1.OperationalState);
+        Assert.False(t1.ParkedByOperator);
+        Assert.True(
+            t1.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+            $"Expected staged aerodynamic spin-down on ELEC-402 trip, got {t1.TransitionPhase}.");
+        Assert.True(t1.SafeTelemetry.RotorRpm > 0.1, $"Expected rotor RPM to coast down rather than snap to 0 instantly (got {t1.SafeTelemetry.RotorRpm}).");
+
+        for (int tick = 2; tick <= 12; tick++)
+        {
+            var r = await turEngine.ExecuteTickAsync(
+                new EngineTickInput(tick, 1, state, [], [], new DeterministicRng(100UL, "turbine-subsystems", tick)),
+                CancellationToken.None);
+            state = r.StatePatch!(state);
+            if (state.TurbineFleet.Turbines[0].ParkedByOperator)
+            {
+                break;
+            }
+        }
+
+        var parked = state.TurbineFleet.Turbines[0];
+        Assert.Equal(TurbineTransitionPhase.NONE, parked.TransitionPhase);
+        Assert.Equal(0.0, parked.SafeTelemetry.RotorRpm);
+        Assert.True(parked.SafeTelemetry.HoldingBrakeEngaged);
+        Assert.True(parked.ParkedByOperator);
+        Assert.Equal(TurbineOperationalState.FAULT_TRIP, parked.OperationalState);
+    }
+
     private static int CountBuiltInOverdueInspections(SimulationWorldState world, LoadedMapBundle bundle)
     {
         const int currentDay = 1;

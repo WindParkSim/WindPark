@@ -50,11 +50,11 @@ public static class ScadaAlarmAudioClassifier
             return FromDef(ScadaAudioSoundId.EMS_LIFE_SAFETY, repeats: true);
         }
 
-        // 4. [P8] HV Circuit Breaker Trip / 138 kV Grid Blackout / Ground Fault Trip
-        if (code is "GRID-401" or "ELEC-402"
+        // 4. [P8] HV Circuit Breaker Trip / 138 kV Grid Blackout
+        if (code == "GRID-401"
             || code.StartsWith("GRID-4", StringComparison.Ordinal)
             || code.StartsWith("GRID-5", StringComparison.Ordinal)
-            || eventType is "TURBINE_GROUND_FAULT_TRIP" or "GRID_POI_BLACKOUT_DEBUG")
+            || eventType == "GRID_POI_BLACKOUT_DEBUG")
         {
             return FromDef(ScadaAudioSoundId.HV_BREAKER_TRIP, repeats: true);
         }
@@ -88,6 +88,12 @@ public static class ScadaAlarmAudioClassifier
             || eventType is "SEVERE_HIGH_WIND_ALERT" or "SEVERE_RAINFALL_ALERT" or "EXTREME_FLOODING_ALERT")
         {
             return FromDef(ScadaAudioSoundId.SEVERE_WEATHER_EMERGENCY, repeats: true);
+        }
+
+        // 6b. [P7] Turbine Ground Fault Trip (ELEC-402): same alert sound as AUX-402, one-shot.
+        if (code == "ELEC-402" || eventType == "TURBINE_GROUND_FAULT_TRIP")
+        {
+            return FromDef(ScadaAudioSoundId.CRITICAL_ALARM, repeats: false);
         }
 
         // 7. [P7] General Critical Equipment, Drivetrain, Thermal, Sensor & System Faults

@@ -135,7 +135,7 @@ public static class UiWalkthroughCatalog
                 new(
                     "WP_TDET_STATUS_RAIL",
                     "Status Readout & Unit Annunciator",
-                    "Check live run mode, RPM, wind speed, yaw, pitch, active power, and the 20-lamp IEC 60073 Unit Annunciator in the pinned right rail. Hold Lamp Test to check all lamps; use Previous and Next in the header to step through turbines."),
+                    "Check live run mode, RPM, wind speed, yaw, pitch, active power, and the 22-lamp IEC 60073 Unit Annunciator in the pinned right rail. Hold Lamp Test to check all lamps; use Previous and Next in the header to step through turbines."),
                 new(
                     "WP_TDET_UNIT_ACTIONS_CARD",
                     "Supervisory Controls, LOTO & Remote Control",

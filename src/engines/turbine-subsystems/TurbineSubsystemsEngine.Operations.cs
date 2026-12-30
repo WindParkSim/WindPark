@@ -471,13 +471,35 @@ public sealed partial class TurbineSubsystemsEngine
                 pitchHealth = Math.Max(15.0, Math.Round(turbine.OverallHealthPct - (0.25 * inertiaFactor), 2));
             }
 
-            var nextPhase = rem > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
+            TurbineTransitionPhase nextPhase;
+            int nextRem;
+            int nextTotal;
+            if (rem > 0)
+            {
+                nextPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH;
+                nextRem = rem;
+                nextTotal = totalPitch;
+            }
+            else if (!turbine.BreakerClosed)
+            {
+                int brakeTicksSkip = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, turbine.SpinDownEmergencyBraking);
+                nextPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+                nextRem = brakeTicksSkip;
+                nextTotal = brakeTicksSkip;
+            }
+            else
+            {
+                nextPhase = TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
+                nextRem = 1;
+                nextTotal = 1;
+            }
+
             return turbine with
             {
                 TransitionPhase = nextPhase,
-                TransitionTicksRemaining = rem > 0 ? rem : 1,
-                TransitionTotalTicks = rem > 0 ? totalPitch : 1,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                TransitionTicksRemaining = nextRem,
+                TransitionTotalTicks = nextTotal,
+                OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = nextMw,
                 OverallHealthPct = pitchHealth,
                 WindExposureTier = exposureTier,
@@ -519,7 +541,7 @@ public sealed partial class TurbineSubsystemsEngine
                 TransitionTicksRemaining = brakeTicks,
                 TransitionTotalTicks = brakeTicks,
                 BreakerClosed = false,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
                 Telemetry = tel with
@@ -576,7 +598,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = rem,
                     TransitionTotalTicks = totalBrake,
                     BreakerClosed = false,
-                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
                     OverallHealthPct = stopHealth,
                     WindExposureTier = exposureTier,
@@ -697,6 +719,71 @@ public sealed partial class TurbineSubsystemsEngine
                     PlcHeartbeatOk = !anySubsystemFaulted,
                     WindExposureTier = exposureTier,
                     Telemetry = emergTel
+                };
+            }
+
+            // Non-catastrophic ELEC-402 ground fault: breaker opens immediately and turbine auto-executes
+            // the standard staged aerodynamic spin-down -> park sequence instead of snapping instantly to 0 RPM.
+            if (!hasCatastrophicOrEmergencyLock
+                && turbine.GroundFaultAlarm
+                && !turbine.PitchLockoutActive
+                && !turbine.ParkedByOperator)
+            {
+                if (turbine.BreakerClosed || tel.RotorRpm > 0.1 || turbine.ActivePowerMw > 0.01)
+                {
+                    var (pitchTicks, _) = ComputeSpinDownStageTicks(turbine, wind.EffectiveWindSpeedMps, nominalSpinDownTicks, isEmergencyBraking: false);
+                    var (pitchVal, nextRpm, _) = ComputeAerodynamicFeatherStep(
+                        turbine,
+                        wind.EffectiveWindSpeedMps,
+                        weather.AirDensityKgM3,
+                        Math.Max(1, pitchTicks),
+                        Math.Max(0, pitchTicks - 1),
+                        isEmergencyBraking: false,
+                        breakerClosedAndHealthy: false);
+                    double nextGenRpm = nextRpm <= 0.01 ? 0.0 : Math.Round(isDirectDriveUnit ? nextRpm : nextRpm * 104.5, 0);
+                    int remPitch = Math.Max(0, pitchTicks - 1);
+                    int brakeTicks = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, isEmergencyBraking: false);
+
+                    return turbine with
+                    {
+                        TransitionPhase = remPitch > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                        TransitionTicksRemaining = remPitch > 0 ? remPitch : brakeTicks,
+                        TransitionTotalTicks = remPitch > 0 ? pitchTicks : brakeTicks,
+                        SpinDownEmergencyBraking = false,
+                        YawUntwistAfterSpinDown = false,
+                        YawUntwistRealigning = false,
+                        BreakerClosed = false,
+                        OperationalState = TurbineOperationalState.FAULT_TRIP,
+                        ActivePowerMw = 0.0,
+                        PlcHeartbeatOk = !anySubsystemFaulted,
+                        WindExposureTier = exposureTier,
+                        Telemetry = tel with
+                        {
+                            RotorRpm = nextRpm,
+                            GeneratorRpm = nextGenRpm,
+                            PitchAngleDeg = pitchVal,
+                            HoldingBrakeEngaged = false,
+                            YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
+                            YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
+                        }
+                    };
+                }
+
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    SpinDownEmergencyBraking = false,
+                    YawUntwistAfterSpinDown = false,
+                    YawUntwistRealigning = false,
+                    ParkedByOperator = true,
+                    BreakerClosed = false,
+                    OperationalState = TurbineOperationalState.FAULT_TRIP,
+                    ActivePowerMw = 0.0,
+                    PlcHeartbeatOk = !anySubsystemFaulted,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
                 };
             }
 

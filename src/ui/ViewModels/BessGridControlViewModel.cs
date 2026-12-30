@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -105,6 +106,8 @@ public sealed partial class BessGridControlViewModel : ObservableBase
     }
 
     private readonly ISimulationSessionHost _session;
+    private readonly Dispatcher? _ownerDispatcher;
+    private bool _isCleanedUp;
     private readonly Dictionary<string, (bool TargetClosed, long IssuedTick)> _pendingBreakerTargets = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (bool TargetLocked, long IssuedTick)> _pendingLotoTargets = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (AuxUnitOperatingMode TargetMode, long IssuedTick)> _pendingUnitModes = new(StringComparer.OrdinalIgnoreCase);
@@ -159,9 +162,26 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         ToggleFeederBreakerCommand = new RelayCommand(p => ToggleFeederBreaker(p?.ToString()));
         ToggleElectricalLotoCommand = new RelayCommand(p => ToggleElectricalLoto(p?.ToString()));
         InitializeThermalAndModeControls(plant);
+        _ownerDispatcher = UiDispatcher.CaptureOwner();
+        _session.ActionButtons.StatesChanged += OnActionButtonsStatesChanged;
 
         RefreshFromSnapshot(session.CurrentSnapshot);
     }
+
+    public void Cleanup()
+    {
+        _isCleanedUp = true;
+        _session.ActionButtons.StatesChanged -= OnActionButtonsStatesChanged;
+    }
+
+    private void OnActionButtonsStatesChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            if (!_isCleanedUp)
+            {
+                RefreshFromSnapshot(_session.CurrentSnapshot);
+            }
+        });
 
     public Func<string, bool>? ConfirmRemoveElectricalLoto { get; set; }
 

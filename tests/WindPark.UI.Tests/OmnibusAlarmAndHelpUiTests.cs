@@ -5,6 +5,7 @@ using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Persistence;
@@ -197,5 +198,51 @@ public sealed class OmnibusAlarmAndHelpUiTests
             string siteFile = Path.Combine(repoRoot, "site", relPath);
             Assert.True(File.Exists(siteFile), $"Help link '{url}' missing backing file '{siteFile}'.");
         }
+    }
+
+    [Fact]
+    public async Task BessGridControlViewModel_RejectedDieselStart_RevertsAfterHoldWithoutNewTick_AndDoesNotRetrigger()
+    {
+        await using var session = await CreateSessionWithAlarmsAsync();
+        var baseSnap = session.CurrentSnapshot;
+        var rejectedReceipt = new ActiveActuatorRecord(
+            ActionBtnTag: "ACTION_BTN:AUX:UNIT_MODE:START_RUN",
+            CommandType: CommandType.SET_AUX_UNIT_MODE,
+            Kind: ActionButtonKind.STATEFUL,
+            TargetEntityId: "GEN-001",
+            MutexGroupKey: "GEN-001:UNIT_MODE",
+            ProgressState: ActuatorProgressState.REJECTED,
+            StartedTick: baseSnap.Tick,
+            CompletedTick: baseSnap.Tick,
+            StatusMessage: "GEN-001 failed to start.");
+        var rejectedSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                IsDieselBuilt = true,
+                DieselOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY
+            },
+            ActiveActuators = [rejectedReceipt]
+        };
+
+        var vm = new BessGridControlViewModel(session);
+        vm.RefreshFromSnapshot(rejectedSnap);
+
+        var genRow = vm.Feeders.Single(f => string.Equals(f.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ActionButtonLifecycleState.REJECTED, genRow.ModeStartActionState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, genRow.ModeAutoActionState);
+
+        // Wait past the 1.0s IEC 60073 rejection hold with NO new simulation tick.
+        await Task.Delay(ScadaActionButtonTracker.RejectionHoldDuration + TimeSpan.FromMilliseconds(200));
+
+        // StatesChanged refreshes automatically (in headless unit tests with no message pump, also verify explicit RefreshFromSnapshot does not re-insert!).
+        vm.RefreshFromSnapshot(rejectedSnap);
+        genRow = vm.Feeders.Single(f => string.Equals(f.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ActionButtonLifecycleState.IDLE, genRow.ModeStartActionState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, genRow.ModeAutoActionState);
+
+        // Verify Cleanup() unsubscribes cleanly without throwing.
+        vm.Cleanup();
+        session.ActionButtons.Reset();
     }
 }

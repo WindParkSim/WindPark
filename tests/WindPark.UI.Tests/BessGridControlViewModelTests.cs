@@ -320,13 +320,18 @@ public sealed class BessGridControlViewModelTests
         Assert.True(sub.CanToggleBreaker);
         Assert.Contains("Plant Emergency", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
 
-        // Subsequent tick without rejection receipt settles cleanly to IDLE
+        // Subsequent tick without rejection receipt keeps the 1.0s REJECTED hold, then settles cleanly to IDLE once cleared
         var idleSnap = rejectedSnap with
         {
             Tick = 12,
             PlantBessGrid = rejectedSnap.PlantBessGrid with { Tick = 12 },
             ActiveActuators = Array.Empty<ActiveActuatorRecord>()
         };
+        vm.RefreshFromSnapshot(idleSnap);
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal(ActionButtonLifecycleState.REJECTED, sub.BreakerActionState);
+
+        ((ISimulationSessionHost)session).ActionButtons.ClearCompletedOneShots();
         vm.RefreshFromSnapshot(idleSnap);
         sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
         Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
