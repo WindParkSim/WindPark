@@ -114,7 +114,7 @@ public static class InspectionTrackerCatalog
             var caps = preset?.EffectiveCapabilities ?? TurbineModelCapabilities.DefaultFor(unit.Archetype);
 
             // 1a. 30-Day Routine Compliance & Safety Inspection
-            int? lastCompDay = unit.LastComplianceInspectionDay > 0 ? unit.LastComplianceInspectionDay : null;
+            int? lastCompDay = unit.LastComplianceInspectionDay != 0 ? unit.LastComplianceInspectionDay : null;
             int compDueRemaining = unit.NextComplianceDueDay - currentDay;
             individualRows.Add(BuildCalendarRow(
                 rowKey: $"builtin:{unit.TurbineId}:compliance",
@@ -145,7 +145,7 @@ public static class InspectionTrackerCatalog
                     type: InspectionTrackerType.MAINTENANCE,
                     cycleDays: StandardTestCycleDays,
                     cycleWindowDisplay: "90-Day Load Test Cycle",
-                    lastCompletedDay: Math.Max(1, unit.BladeHeaterLastCheckedDay),
+                    lastCompletedDay: unit.BladeHeaterLastCheckedDay,
                     daysUntilDueOverride: null,
                     currentDay: currentDay,
                     isCustom: false,
@@ -182,7 +182,7 @@ public static class InspectionTrackerCatalog
                     type: InspectionTrackerType.MAINTENANCE,
                     cycleDays: StandardTestCycleDays,
                     cycleWindowDisplay: "90-Day Functional Test Cycle",
-                    lastCompletedDay: Math.Max(1, unit.HvacLastCheckedDay),
+                    lastCompletedDay: unit.HvacLastCheckedDay,
                     daysUntilDueOverride: null,
                     currentDay: currentDay,
                     isCustom: false,
@@ -219,7 +219,7 @@ public static class InspectionTrackerCatalog
                     type: InspectionTrackerType.SAFETY,
                     cycleDays: StandardTestCycleDays,
                     cycleWindowDisplay: "90-Day Load Test Cycle",
-                    lastCompletedDay: Math.Max(1, unit.YawBackupBatteryLastTestedDay),
+                    lastCompletedDay: unit.YawBackupBatteryLastTestedDay,
                     daysUntilDueOverride: null,
                     currentDay: currentDay,
                     isCustom: false,
@@ -240,7 +240,7 @@ public static class InspectionTrackerCatalog
                 type: InspectionTrackerType.MAINTENANCE,
                 cycleDays: YawBrakeServiceCycleDays,
                 cycleWindowDisplay: "180-Day Maintenance Cycle",
-                lastCompletedDay: Math.Max(1, unit.SafeTelemetry.YawBrakeLastServicedDay),
+                lastCompletedDay: unit.SafeTelemetry.YawBrakeLastServicedDay,
                 daysUntilDueOverride: null,
                 currentDay: currentDay,
                 isCustom: false,
@@ -264,7 +264,7 @@ public static class InspectionTrackerCatalog
                     type: InspectionTrackerType.MAINTENANCE,
                     cycleDays: oilCycleDays,
                     cycleWindowDisplay: hasOilCms ? "18-Month Cycle (CMS Extended)" : "12-Month Service Cycle",
-                    lastCompletedDay: Math.Max(1, unit.LastGearboxOilChangeDay),
+                    lastCompletedDay: unit.LastGearboxOilChangeDay,
                     daysUntilDueOverride: null,
                     currentDay: currentDay,
                     isCustom: false,
@@ -285,7 +285,7 @@ public static class InspectionTrackerCatalog
                 type: InspectionTrackerType.MAINTENANCE,
                 cycleDays: 30,
                 cycleWindowDisplay: "30-Day Exercise Cycle (Remote SCADA)",
-                lastCompletedDay: Math.Max(1, unit.LastPitchExerciseDay),
+                lastCompletedDay: unit.LastPitchExerciseDay,
                 daysUntilDueOverride: null,
                 currentDay: currentDay,
                 isCustom: false,
@@ -309,7 +309,7 @@ public static class InspectionTrackerCatalog
                 type: InspectionTrackerType.SAFETY,
                 cycleDays: StandardTestCycleDays,
                 cycleWindowDisplay: "90-Day Exercise & Load Test Cycle",
-                lastCompletedDay: Math.Max(1, plant.DieselLastTestDay),
+                lastCompletedDay: plant.DieselLastTestDay,
                 daysUntilDueOverride: null,
                 currentDay: currentDay,
                 isCustom: false,
@@ -491,7 +491,7 @@ public static class InspectionTrackerCatalog
         double lastTestSortKey;
         int daysUntilDue;
 
-        if (!lastCompletedDay.HasValue || lastCompletedDay.Value <= 0)
+        if (!lastCompletedDay.HasValue)
         {
             lastTestDisplay = "Never";
             lastTestSortKey = 999_999.0;

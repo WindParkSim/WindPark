@@ -353,6 +353,11 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
                     "leadingEdgeErosionPct": lee_pct,
                     "overallHealthPct": health_pct,
                 }
+                entry["startupConditionOverrides"] = {
+                    "cableTwistUrgentProbability": 1.0 if is_legacy else 0.35,
+                    "complianceOverdueProbability": 0.28 if is_legacy else 0.05,
+                    "inspectionAgeRatioMultiplier": 1.05 if is_legacy else 0.55,
+                }
             placements.append(entry)
         else:
             tier_req = 1 if idx < 15 else (2 if idx < 31 else 3)
@@ -568,6 +573,8 @@ def generate_maps() -> int:
             ]
         if fm.get("startingInstalledUpgrades"):
             doc["startingInstalledUpgrades"] = [str(u) for u in fm["startingInstalledUpgrades"]]
+        if fm.get("startupConditionProfile"):
+            doc["startupConditionProfile"] = fm["startupConditionProfile"]
         (out_dir / f"{fm['mapId']}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
         count += 1
     return count

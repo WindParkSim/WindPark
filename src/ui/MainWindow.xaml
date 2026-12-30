@@ -895,11 +895,11 @@
                     <!-- ROW 4: PINNED ALARM FOOTER (Mute moved exclusively to Alarms menu) -->
                     <Border Grid.Row="4" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,1,0,0" Padding="7,6">
                         <StackPanel>
-                            <Button x:Name="WP_ALARMS_ACK_ALL" Content="ACK ALL ALARMS" Style="{StaticResource ScadaButtonStyle}" Command="{Binding AcknowledgeAllAlarmsCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,5" FontWeight="Bold" FontSize="11.5" Padding="6,5"
+                            <Button x:Name="WP_ALARMS_ACK_ALL" Content="{Binding AckVisibleAlarmsButtonLabel}" Style="{StaticResource ScadaButtonStyle}" Command="{Binding AcknowledgeVisibleAlarmsCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,5" FontWeight="Bold" FontSize="11.5" Padding="6,5"
                                     theme:ActionButton.Tag="ACTION_BTN:ALARMS:ACK"
                                     theme:ActionButton.Kind="ONE_SHOT"
-                                    debug:DebugTag.PlayerTip="Acknowledge and clear all active alarms"
-                                    debug:DebugTag.Info="[WP-ALARMS-ACK-ALL] Acknowledge &amp; Clear All Active SCADA Alarms" />
+                                    debug:DebugTag.PlayerTip="Acknowledge and clear all currently visible alarms matching active severity filters (use Alarms menu to clear all)"
+                                    debug:DebugTag.Info="[WP-ALARMS-ACK-ALL] Acknowledge &amp; Clear Visible Filtered SCADA Alarms" />
                             <Button x:Name="WP_ALARMS_SILENCE_BTN"
                                     Content="{Binding SilenceHornButtonLabel}"
                                     Style="{StaticResource ScadaButtonStyle}"

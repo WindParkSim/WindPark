@@ -122,6 +122,63 @@ startingPlantCrews:
     initialBurnoutPct: 35.0
 startingInstalledUpgrades:
   - "BAY_BREAKROOM_BUNKS"
+startupConditionProfile:
+  cableTwist:
+    normalAbsTurnsRange:
+      min: 0.30
+      max: 2.05
+    urgentCountRange:
+      min: 2
+      max: 4
+    urgentAbsTurnsRange:
+      min: 2.25
+      max: 2.65
+  complianceWindows:
+    dueDayRange:
+      min: 2
+      max: 28
+    overdueProbability: 0.25
+    overdueDaysRange:
+      min: 1
+      max: 5
+    scriptedDueSoonCount: 0
+  equipmentInspections:
+    yawBrakeAgeRatioRange:
+      min: 0.45
+      max: 1.05
+    gearboxOilAgeRatioRange:
+      min: 0.40
+      max: 1.00
+    bladeHeaterAgeRatioRange:
+      min: 0.45
+      max: 1.00
+    hvacAgeRatioRange:
+      min: 0.45
+      max: 1.00
+    yawBatteryAgeRatioRange:
+      min: 0.45
+      max: 1.00
+    pitchExerciseAgeRatioRange:
+      min: 0.40
+      max: 1.05
+    overdueProbability: 0.25
+    overdueMaxExtraRatio: 0.35
+  dieselGenerator:
+    starterBatteryVoltageRange:
+      min: 20.4
+      max: 22.8
+    lastTestAgeDaysRange:
+      min: 95
+      max: 185
+    hoursSinceServiceRange:
+      min: 420.0
+      max: 680.0
+    totalRuntimeHoursRange:
+      min: 130.0
+      max: 320.0
+    lifespanPctRange:
+      min: 48.0
+      max: 78.0
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 

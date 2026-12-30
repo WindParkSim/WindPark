@@ -105,6 +105,63 @@ startingPlantCrews:
     tier: "WIND_TECH_2"
     initialStaminaPct: 100.0
     initialBurnoutPct: 0.0
+startupConditionProfile:
+  cableTwist:
+    normalAbsTurnsRange:
+      min: 0.40
+      max: 2.05
+    urgentCountRange:
+      min: 0
+      max: 0
+  complianceWindows:
+    dueDayRange:
+      min: 5
+      max: 28
+    overdueProbability: 0.05
+    overdueDaysRange:
+      min: 1
+      max: 3
+    scriptedDueSoonCount: 1
+    scriptedDueSoonDayRange:
+      min: 3
+      max: 6
+  equipmentInspections:
+    yawBrakeAgeRatioRange:
+      min: 0.20
+      max: 0.72
+    gearboxOilAgeRatioRange:
+      min: 0.18
+      max: 0.68
+    bladeHeaterAgeRatioRange:
+      min: 0.18
+      max: 0.68
+    hvacAgeRatioRange:
+      min: 0.20
+      max: 0.74
+    yawBatteryAgeRatioRange:
+      min: 0.18
+      max: 0.68
+    pitchExerciseAgeRatioRange:
+      min: 0.18
+      max: 0.70
+    overdueProbability: 0.05
+    overdueMaxExtraRatio: 0.18
+  dieselGenerator:
+    starterBatteryVoltageRange:
+      min: 23.8
+      max: 25.8
+    lastTestAgeDaysRange:
+      min: 30
+      max: 88
+    hoursSinceServiceRange:
+      min: 60.0
+      max: 260.0
+    totalRuntimeHoursRange:
+      min: 45.0
+      max: 140.0
+    lifespanPctRange:
+      min: 85.0
+      max: 96.5
 engineReadiness: "PARTIAL_SHIPPED"
 ---
 

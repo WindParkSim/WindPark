@@ -792,6 +792,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private int _infoAlarmCount;
     private int _lotoAlarmCount;
     private string _alarmsHeaderCountDisplay = "0 ACT / 0 UNREAD";
+    private string _ackVisibleAlarmsButtonLabel = "ACK VISIBLE ALARMS";
     private string _crewReadyDisplay = "—";
     private string _crewStaminaSubDisplay = "No active crews";
     private string _openWorkOrderCountDisplay = "0 OPEN WOs";
@@ -1021,6 +1022,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             LastCommandStatus = res.IsValid ? "All active alarms acknowledged and moved to Alarms History." : (res.RejectionReason ?? "Command rejected.");
         });
 
+        AcknowledgeVisibleAlarmsCommand = new RelayCommand(
+            _ => ExecuteAcknowledgeVisibleAlarms(),
+            _ => GetVisibleAlarmItems().Count > 0);
+
         AcknowledgeSelectedAlarmCommand = new RelayCommand(_ =>
         {
             if (SelectedAlarm is null) return;
@@ -1237,6 +1242,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public RelayCommand DispatchWorkOrderCommand { get; }
     public RelayCommand BookInspectionCommand { get; }
     public RelayCommand AcknowledgeAllAlarmsCommand { get; }
+    public RelayCommand AcknowledgeVisibleAlarmsCommand { get; }
     public RelayCommand AcknowledgeSelectedAlarmCommand { get; }
     public RelayCommand SilenceAlarmsCommand { get; }
     public RelayCommand ToggleAudioMuteCommand { get; }
@@ -1383,6 +1389,133 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public int InfoAlarmCount { get => _infoAlarmCount; private set => SetProperty(ref _infoAlarmCount, value); }
     public int LotoAlarmCount { get => _lotoAlarmCount; private set => SetProperty(ref _lotoAlarmCount, value); }
     public string AlarmsHeaderCountDisplay { get => _alarmsHeaderCountDisplay; private set => SetProperty(ref _alarmsHeaderCountDisplay, value); }
+    public string AckVisibleAlarmsButtonLabel { get => _ackVisibleAlarmsButtonLabel; private set => SetProperty(ref _ackVisibleAlarmsButtonLabel, value); }
+
+    private bool MatchesActiveAlarmBuckets(AlarmRowItem alarm) =>
+        _selectedAlarmBuckets.Count == 0 || _selectedAlarmBuckets.Contains(ClassifyAlarmCounterBucket(alarm));
+
+    private List<AlarmRowItem> GetVisibleAlarmItems()
+    {
+        lock (_collectionSync)
+        {
+            return ActiveAlarms.Where(MatchesActiveAlarmBuckets).ToList();
+        }
+    }
+
+    private void RefreshAckVisibleButtonState()
+    {
+        int visibleCount = GetVisibleAlarmItems().Count;
+        AckVisibleAlarmsButtonLabel = visibleCount > 0
+            ? $"ACK VISIBLE ALARMS ({visibleCount})"
+            : "ACK VISIBLE ALARMS";
+        if (UiDispatcher.IsOnOwnerThread(_ownerDispatcher))
+        {
+            AcknowledgeVisibleAlarmsCommand?.RaiseCanExecuteChanged();
+        }
+        else
+        {
+            UiDispatcher.Marshal(
+                _ownerDispatcher,
+                () => AcknowledgeVisibleAlarmsCommand?.RaiseCanExecuteChanged(),
+                () => _disposed);
+        }
+    }
+
+    private void ExecuteAcknowledgeVisibleAlarms()
+    {
+        var visible = GetVisibleAlarmItems();
+        if (visible.Count == 0)
+        {
+            return;
+        }
+
+        var visibleIds = visible.Select(static a => a.EventId).ToList();
+        int totalActive = ActiveAlarms.Count;
+        bool clearingAll = visibleIds.Count >= totalActive && _selectedAlarmBuckets.Count == 0;
+        var payload = clearingAll
+            ? new Dictionary<string, string>()
+            : new Dictionary<string, string> { ["eventIds"] = string.Join(",", visibleIds) };
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: NextCommandId(),
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: null,
+            CommandType: CommandType.ACKNOWLEDGE_ALARM,
+            Payload: payload));
+        if (!res.IsValid)
+        {
+            LastCommandStatus = res.RejectionReason ?? "Command rejected.";
+            return;
+        }
+
+        var ackSet = visibleIds.ToHashSet(StringComparer.Ordinal);
+        if (SelectedAlarm is not null && ackSet.Contains(SelectedAlarm.EventId))
+        {
+            SelectedAlarm = null;
+        }
+
+        _audioService?.NotifyAlarmsAcknowledged(clearingAll ? null : visibleIds);
+        int hiddenRemaining = Math.Max(0, totalActive - visibleIds.Count);
+        LastCommandStatus = hiddenRemaining > 0
+            ? $"Acknowledged {visibleIds.Count} visible alarm(s) ({hiddenRemaining} hidden active alarm(s) remain)."
+            : $"Acknowledged {visibleIds.Count} visible alarm(s) (moved to Alarms History).";
+    }
+
+    /// <summary>
+    /// Acknowledges the currently selected SCADA alarm and advances selection to the next visible
+    /// alarm below it (or the new bottom row if acknowledging the last visible alarm).
+    /// </summary>
+    public bool TryAcknowledgeSelectedAlarmAndAdvance()
+    {
+        var current = SelectedAlarm;
+        if (current is null)
+        {
+            return false;
+        }
+
+        var visible = GetVisibleAlarmItems();
+        int idx = visible.IndexOf(current);
+        string? nextEventId = null;
+        if (idx >= 0 && idx + 1 < visible.Count)
+        {
+            nextEventId = visible[idx + 1].EventId;
+        }
+        else if (idx > 0)
+        {
+            nextEventId = visible[idx - 1].EventId;
+        }
+
+        string code = current.AlarmCodeDisplay;
+        string eventId = current.EventId;
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: NextCommandId(),
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: null,
+            CommandType: CommandType.ACKNOWLEDGE_ALARM,
+            Payload: new Dictionary<string, string> { ["eventId"] = eventId }));
+        if (!res.IsValid)
+        {
+            LastCommandStatus = res.RejectionReason ?? "Command rejected.";
+            return false;
+        }
+
+        _audioService?.NotifyAlarmsAcknowledged([eventId]);
+
+        AlarmRowItem? nextSelection = null;
+        if (nextEventId is not null)
+        {
+            nextSelection = GetVisibleAlarmItems()
+                .FirstOrDefault(a => string.Equals(a.EventId, nextEventId, StringComparison.Ordinal));
+        }
+
+        SelectedAlarm = nextSelection;
+        LastCommandStatus = $"Acknowledged alarm {code} (moved to Alarms History).";
+        return true;
+    }
 
     public bool IsCritAlarmFilterActive => _selectedAlarmBuckets.Contains("CRIT");
     public bool IsWarnAlarmFilterActive => _selectedAlarmBuckets.Contains("WARN");
@@ -1435,6 +1568,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             {
                 ActiveAlarmsView?.Refresh();
             }
+            RefreshAckVisibleButtonState();
         }, () => _disposed);
     }
 

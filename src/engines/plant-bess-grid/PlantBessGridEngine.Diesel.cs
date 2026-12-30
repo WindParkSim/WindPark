@@ -6,6 +6,40 @@ namespace WindPark.Engines.PlantBessGrid;
 
 public sealed partial class PlantBessGridEngine
 {
+    /// <summary>
+    /// Computes the continuous neglect-scaled fail-to-start probability for GEN-001 on crank.
+    /// Returns 0.0 when maintained (tested within 90d, &lt; 360 service hrs, battery &gt;= 23.0 V, lifespan &gt;= 50%).
+    /// </summary>
+    public static double ComputeDieselFailToStartProbability(
+        int daysSinceTest,
+        double serviceHours,
+        double starterBatteryV,
+        double lifespanPct)
+    {
+        if (daysSinceTest < DispatchPricingPolicy.DieselTestIntervalDays
+            && serviceHours < (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5)
+            && starterBatteryV >= 23.0
+            && lifespanPct >= 50.0)
+        {
+            return 0.0;
+        }
+
+        double testRisk = daysSinceTest >= DispatchPricingPolicy.DieselTestIntervalDays
+            ? 0.25 + (Math.Clamp((daysSinceTest - DispatchPricingPolicy.DieselTestIntervalDays) / 180.0, 0.0, 1.0) * 0.25)
+            : 0.0;
+        double serviceRisk = serviceHours >= (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5)
+            ? Math.Clamp((serviceHours - (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5)) / (DispatchPricingPolicy.DieselServiceIntervalHours * 0.5), 0.0, 1.0) * 0.20
+            : 0.0;
+        double batteryRisk = starterBatteryV < 23.0
+            ? Math.Clamp((23.0 - starterBatteryV) / 2.0, 0.0, 1.0) * 0.22
+            : 0.0;
+        double lifespanRisk = lifespanPct < 50.0
+            ? Math.Clamp((50.0 - lifespanPct) / 50.0, 0.0, 1.0) * 0.10
+            : 0.0;
+
+        return Math.Clamp(testRisk + serviceRisk + batteryRisk + lifespanRisk, 0.0, 0.78);
+    }
+
     private static bool TryStartDieselGeneratorCore(
         string contextLabel,
         long tick,
@@ -131,8 +165,12 @@ public sealed partial class PlantBessGridEngine
         }
 
         int daysSinceTest = Math.Max(0, dieselCurrentDay - nextDieselLastTestDay);
-        if (daysSinceTest >= DispatchPricingPolicy.DieselTestIntervalDays
-            && nextRoll01() < DispatchPricingPolicy.DieselUntestedFailToStartProbability)
+        double neglectFailProb = ComputeDieselFailToStartProbability(
+            daysSinceTest,
+            nextDieselServiceHours,
+            nextDieselStarterBattV,
+            nextDieselLifespanPct);
+        if (neglectFailProb > 0.0 && nextRoll01() < neglectFailProb)
         {
             nextDieselStarterBattV = Math.Max(16.0, Math.Round(nextDieselStarterBattV - DispatchPricingPolicy.DieselStarterBatteryCrankDropV, 2));
             nextDieselLocked = true;
@@ -145,7 +183,7 @@ public sealed partial class PlantBessGridEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-402",
-                Summary: $"Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test). Start fault interlock engaged.",
+                Summary: $"Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test, {nextDieselServiceHours:F0}/720 service hr, starter battery {nextDieselStarterBattV:F1} V DC). Start fault interlock engaged.",
                 Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux, readingDisplay: "FAILED TO START")));
             return false;
         }
@@ -195,7 +233,9 @@ public sealed partial class PlantBessGridEngine
                 double gallonsRem = Math.Round((nextDieselFuelPct / 100.0) * dieselTankCapGal, 0);
                 double daysFuelRem = Math.Round((nextDieselFuelPct / DispatchPricingPolicy.DieselFuelBurnPctPerHour) / 24.0, 1);
                 double serviceRemHrs = Math.Max(0.0, Math.Round(DispatchPricingPolicy.DieselServiceIntervalHours - nextDieselServiceHours, 1));
-                string testTimeStr = $"Day {nextDieselLastTestDay} {nextDieselLastTestMin / 60:D2}:{nextDieselLastTestMin % 60:D2}";
+                string testTimeStr = nextDieselLastTestDay <= 0
+                    ? $"{Math.Max(1, dieselCurrentDay - nextDieselLastTestDay)}d ago (Pre-Takeover)"
+                    : $"Day {nextDieselLastTestDay} {nextDieselLastTestMin / 60:D2}:{nextDieselLastTestMin % 60:D2}";
                 string lockStr = nextDieselLocked
                     ? (nextDieselLifespanPct <= 0.0 ? "LOCKED OUT (major overhaul required)" : "LOCKED OUT (service required)")
                     : "READY";

@@ -1513,12 +1513,11 @@ public sealed partial class TurbineSubsystemsEngine
         double airDensityFactor = weather.AirDensityKgM3 > 0.5
             ? Math.Clamp(weather.AirDensityKgM3 / 1.225, 0.82, 1.08)
             : 1.0;
-        // BL-030 / BL-111: Deliberate Yaw-Offset Wake Steering (or real yaw misalignment during motor thermal hold/failure) cosine-squared output trade-off!
-        double effectiveMisalignmentDeg = (turbine.YawMotorThermalLockout || turbine.YawMotorFailed)
-            ? Math.Clamp(Math.Abs(ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)), 0.0, 75.0)
-            : Math.Clamp(turbine.WakeSteeringOffsetDeg, -15.0, 15.0);
-        double yawSteeringRad = effectiveMisalignmentDeg * (Math.PI / 180.0);
-        double yawSteeringPowerFactor = Math.Pow(Math.Cos(yawSteeringRad), 2.0);
+        // BL-030 / BL-111: Compute aerodynamic yaw misalignment directly from nacelle heading vs. live wind direction.
+        // Severely misaligned units (>= 90 deg) extract zero aerodynamic capture and coast down to 0 RPM until active yaw realigns.
+        double actualYawErrorDeg = Math.Abs(ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg));
+        double aeroYawCos = Math.Max(0.0, Math.Cos(actualYawErrorDeg * (Math.PI / 180.0)));
+        double yawSteeringPowerFactor = aeroYawCos * aeroYawCos;
         double yawSteeringWearFactor = 1.0 + ((Math.Abs(turbine.WakeSteeringOffsetDeg) / 15.0) * 0.14);
         double maxPowerCeiling = ratedRef * Math.Max(
             turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
@@ -1829,12 +1828,31 @@ public sealed partial class TurbineSubsystemsEngine
 
         // Compute live component telemetry & per-component wear progression.
         bool isDirectDrive = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
-        double rotorRpm = nextCatastrophic ? 0.0 : Math.Round((isDirectDrive ? 5.2 + (loadRatio * 6.0) : 7.5 + (loadRatio * 7.8)), 2);
+        bool aerodynamicallyStalled = actualYawErrorDeg >= 85.0 || scaledAeroMw <= 0.01;
+        double rotorRpm;
+        if (nextCatastrophic || thermalTripOccurred)
+        {
+            rotorRpm = 0.0;
+        }
+        else if (aerodynamicallyStalled)
+        {
+            double coastDecelPerTick = Math.Max(1.8, ratedRpm / Math.Max(1.5, nominalSpinDownTicks));
+            rotorRpm = tel.RotorRpm <= coastDecelPerTick + 0.1
+                ? 0.0
+                : Math.Round(tel.RotorRpm - coastDecelPerTick, 2);
+        }
+        else
+        {
+            double rpmYawScale = Math.Sqrt(aeroYawCos);
+            rotorRpm = Math.Round((isDirectDrive ? 5.2 + (loadRatio * 6.0) : 7.5 + (loadRatio * 7.8)) * rpmYawScale, 2);
+        }
         double basePitch = wind.EffectiveWindSpeedMps > 11.5
             ? Math.Clamp((wind.EffectiveWindSpeedMps - 11.0) * 1.9, 2.0, 26.0)
             : 1.5 + (1.0 - derateFactor) * 14.0;
         double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg + hwrtPitchExtraDeg, 0.0, 72.0), 1);
-        double genRpm = nextCatastrophic ? 0.0 : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
+        double genRpm = (nextCatastrophic || thermalTripOccurred || aerodynamicallyStalled || rotorRpm <= 0.01)
+            ? 0.0
+            : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
         double gearOilTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85) + multiLoopEval.GearboxOilTempOffsetC), 1);

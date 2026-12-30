@@ -393,19 +393,19 @@ public sealed class YawUntwistStagedSequenceTests
             Assert.NotEmpty(twists);
             Assert.All(twists, tw =>
             {
-                Assert.True(Math.Abs(tw) >= 0.50, $"{mapId}: expected visible starter twist (got {tw}).");
+                Assert.True(Math.Abs(tw) >= 0.20, $"{mapId}: expected visible starter twist (got {tw}).");
                 Assert.True(Math.Abs(tw) < 2.20, $"{mapId}: starter twist must stay below YAW-202 warning (got {tw}).");
             });
             Assert.Contains(twists, tw => tw > 0.0);
             Assert.Contains(twists, tw => tw < 0.0);
         }
 
-        // California Legacy (Extreme, 18 units): 3 aging units start in YAW-202 warning (+/-2.20..2.50), none at critical >= 3.00
+        // California Legacy (Extreme, 18 units): 2..4 aging units start in YAW-202 warning (+/-2.20..2.75), none at auto-untwist >= 2.80
         var caBundle = MapPresetLoader.LoadMap(dataDir, "california-coastal-basin");
         var caWorld = MapPresetLoader.CreateInitialWorld(caBundle);
         var caTwists = caWorld.TurbineFleet.Turbines.Select(t => t.SafeTelemetry.CableTwistTurns).ToList();
         Assert.Equal(18, caTwists.Count);
-        Assert.Equal(3, caTwists.Count(tw => Math.Abs(tw) >= 2.20 && Math.Abs(tw) < 2.60));
+        Assert.InRange(caTwists.Count(tw => Math.Abs(tw) >= 2.20 && Math.Abs(tw) < 2.75), 2, 4);
         Assert.All(caTwists, tw => Assert.True(Math.Abs(tw) < 2.80));
 
         // Nevada Greenfield: 0 starter turbines, and commissioning a brand-new turbine yields exact 0.00 twist

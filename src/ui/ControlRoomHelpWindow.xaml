@@ -33,6 +33,18 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
             <StackPanel>
+                <!-- ONLINE HANDBOOK & GUIDES (WINDPARKSIM.COM) -->
+                <Border x:Name="WP_HELP_ONLINE_BAR" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-ONLINE-BAR] Quick Links to Online Documentation on windparksim.com">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="ONLINE GUIDES (WINDPARKSIM.COM):" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Button Content="Full 17-Chapter Guide ↗" Tag="https://windparksim.com/guide/index.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                        <Button Content="Wind Energy Core Concepts ↗" Tag="https://windparksim.com/learn.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                        <Button Content="Utility &amp; SCADA Glossary ↗" Tag="https://windparksim.com/glossary.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                        <Button Content="FAQ ↗" Tag="https://windparksim.com/faq.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Click="OpenHelpLink_Click" />
+                    </WrapPanel>
+                </Border>
+
                 <!-- 1. KEYBOARD SHORTCUTS -->
                 <Border x:Name="WP_HELP_SHORTCUTS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-HELP-SHORTCUTS-CARD] Keyboard Shortcuts Reference">
@@ -41,6 +53,7 @@
                         <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" LineHeight="20">
                             • Spacebar: Pause or resume the console (works even after clicking buttons, checkboxes, or dropdowns; disabled while typing in a text field).<LineBreak />
                             • 1 / 2 / 3 / 4 (or NumPad 1 to 4): Switch time speed between 1X, 10X, 50X, and 100X (drops automatically to 1X on warning or higher alarms).<LineBreak />
+                            • Backspace: Acknowledge the selected SCADA alarm and advance selection to the next visible alarm below it.<LineBreak />
                             • Ctrl + D: Open the Dispatch Console.<LineBreak />
                             • Ctrl + S: Save your active career slot immediately (autosave intervals are configurable under MENU then Settings...).<LineBreak />
                             • F9: Silence the active alarm horn without clearing alarms (new alarms will still sound).<LineBreak />
@@ -50,6 +63,9 @@
                             • Shortcuts work from both the main console and open non-modal operational consoles (except while typing in a text field).<LineBreak />
                             • Double-Click Any Row: Open detailed diagnostics in Turbine Matrix, Sensors, Watchlist, Work Orders, or Financial Ledger.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Open Main Screen Overview on windparksim.com ↗" Tag="https://windparksim.com/guide/main-screen.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -68,6 +84,10 @@
                             Electrical Assets (Battery Yard, Collector Feeders, 138 kV Switchyard): Open BESS &amp; Switchyard... on the right rail. Open the target breaker, confirm isolated status, and engage LOTO Lock.<LineBreak /><LineBreak />
                             Important: Never remove a LOTO lock while a crew is actively working inside the equipment. Re-energizing live equipment with technicians on-site can cause severe injuries, fires, equipment damage, and major regulatory penalties. Wait until the work order finishes and the crew clears the site in the Operational Log before removing LOTO and returning the unit to service.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Dispatch &amp; LOTO Guide on windparksim.com ↗" Tag="https://windparksim.com/guide/dispatch-work-orders.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="The Switchyard Guide ↗" Tag="https://windparksim.com/guide/switchyard.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -85,6 +105,10 @@
                             • Be aware of physical proximity and connections. PLCs and RTUs rarely fail just on their own. Repeated failures tell a story, and it is up to the operator to gather information that will help them correctly diagnose a system-wide problem.<LineBreak /><LineBreak />
                             Tip: Active alarms stay bold until you click them to inspect them. Clicking an alarm marks it as seen so you can track your triage progress without clearing the underlying fault. Historical alarms are always available in the Alarms History tab.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="The OT 4-Tier Hierarchy on windparksim.com ↗" Tag="https://windparksim.com/guide/ot-hierarchy.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Managing Alarms &amp; Pop-Outs ↗" Tag="https://windparksim.com/guide/alarms.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -100,6 +124,10 @@
                             • Respond thoughtfully to grid curtailment and negative pricing. During oversupply or transmission congestion, the utility may cap your export limit at the Point of Interconnection (POI), or spot prices may dip below zero. Running uncurtailed into negative prices costs money and adds mechanical wear to your turbines for no return. Consider feathering, derating, or parking units until conditions improve.<LineBreak /><LineBreak />
                             Tip: Excess energy that cannot be exported to the grid or stored in a full BESS generates zero revenue. Review your Lost-MWh breakdown in the Financial Ledger (accessible by clicking Cash Balance in Plant-Wide Operations) to spot patterns where better storage timing or curtailment could protect your margins.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Demand, LMP &amp; Finance on windparksim.com ↗" Tag="https://windparksim.com/guide/demand-finance.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Leveraging the BESS ↗" Tag="https://windparksim.com/guide/bess.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -113,6 +141,10 @@
                             • Balance yield against wear, wake depth, and noise. Aggressive Over-Boost maximizes output while increasing wear, acoustic noise, and wake turbulence downstream. Conservative Low-Demand and High-Wind Load Shed reduce stress and noise without placing units into a derated fault posture.<LineBreak />
                             • Manage fleet-wide environmental policies centrally. Open Fleet Policies &amp; Pitch... on the right rail to save custom feathering profiles and toggle winter blade heaters, ice-throw exclusion rules, smoke or dust recirculation, wildlife smart curtailment, and shadow flicker controls. Per-unit overrides remain available inside each Turbine Detail dialog.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Overview, Mimic &amp; Forecast on windparksim.com ↗" Tag="https://windparksim.com/guide/overview-mimic-forecast.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Turbine Management ↗" Tag="https://windparksim.com/guide/turbines.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -127,6 +159,11 @@
                             • Protect crew stamina and schedule rest proactively. Open Crew Status Report... on the right rail to track live stamina. Pushing exhausted crews below 20% stamina increases the risk of service mistakes and equipment damage. Order proactive 24-hour Mandatory Crew Rest for faster recovery, or crews will enter automatic rest once stamina falls below 10%.<LineBreak />
                             • Expand generation, storage, and workforce capacity. Open Construction... to commission new turbines, add modular BESS capacity, and upgrade substation tiers (which also expands your maximum on-site crew limit). Track major parts, heavy cranes, and offshore jack-up vessels in Logistics &amp; Cranes..., and monitor multi-phase capital tickets in the Work Orders tab.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Dispatch &amp; Work Orders on windparksim.com ↗" Tag="https://windparksim.com/guide/dispatch-work-orders.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Workforce &amp; Hiring ↗" Tag="https://windparksim.com/guide/workforce-hiring.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Construction ↗" Tag="https://windparksim.com/guide/construction.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -140,6 +177,10 @@
                             • Distinguish communication glitches from hardware wear. A remote Sensor Reboot can clear transient communication timeouts, while physically degraded or uncalibrated sensors require a field inspection or replacement work order.<LineBreak />
                             • Build custom alerts and pin critical instruments. Create custom threshold rules (USR-1, USR-2, and beyond) inside any Sensor Detail window and manage all rules centrally via Alerts Management... on the alarms rail. Pin key sensors to track them side by side in the Watchlist tab.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Reports, Sensors &amp; Logs on windparksim.com ↗" Tag="https://windparksim.com/guide/reports.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Watchlists &amp; User Alarms ↗" Tag="https://windparksim.com/guide/alerts.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -152,6 +193,10 @@
                             • Request public emergency responders without hesitation during real incidents. Dispatching local or regional Police, Fire, Emergency Medical Services (EMS), Search and Rescue (SAR), or United States Coast Guard (USCG) marine support carries no dispatch fee for genuine emergencies such as fires, worker rescues, perimeter breaches, or maritime hazards.<LineBreak />
                             • Avoid repeated false alarms. Standing down an emergency unit is free, but repeated needless dispatches within a rolling 30-day window result in significant municipal authority fines.
                         </TextBlock>
+                        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Police, Fire, EMS &amp; SAR on windparksim.com ↗" Tag="https://windparksim.com/guide/emergencies.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Catastrophic Response &amp; ESD ↗" Tag="https://windparksim.com/guide/catastrophic-response.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>

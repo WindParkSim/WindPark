@@ -1,7 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Rng;
 
 namespace WindPark.Core.Presets;
 
@@ -148,19 +151,33 @@ public static class MapPresetLoader
         LoadedMapBundle bundle,
         double? initialWindSpeedMps = null,
         double initialPrecipitationMmph = 0.0,
-        IReadOnlyDictionary<string, double>? initialCrewBurnoutOverrides = null)
+        IReadOnlyDictionary<string, double>? initialCrewBurnoutOverrides = null,
+        ulong? startupSeed = null)
     {
         var map = bundle.Map;
         double startWind = initialWindSpeedMps ?? Math.Max(6.5, map.EnvironmentProfile.MeanWindSpeedMps);
         bool hasRainSealEvent = bundle.Events.ContainsKey("rain-nacelle-seal-ground-fault");
+        double initialWindDirDeg = WindRegimeMath.ComputeStartupWindDirectionDeg(
+            map.SiteModifiers.PrevailingWindDeg,
+            map.SafeWindRegimeProfile,
+            hourOfDay: 6.0);
+        var startupRng = new DeterministicRng(startupSeed ?? map.DefaultSeed, "map-startup", tick: 0);
+        var startupProfile = map.StartupConditionProfile;
+        bool isFromScratch = string.Equals(map.StartingArchetype, "FROM_SCRATCH", StringComparison.OrdinalIgnoreCase);
+        bool isAgedLegacy = string.Equals(map.StartingArchetype, "AGED_LEGACY_FARM", StringComparison.OrdinalIgnoreCase);
+
+        int unitCount = map.TurbinePlacements.Count;
+        double[] initialCableTwists = ComputeInitialCableTwistsForFleet(map, startupProfile?.CableTwist, startupRng);
+        (int LastDay, int NextDueDay)[] initialCompliance = ComputeInitialComplianceForFleet(map, startupProfile?.ComplianceWindows, startupRng);
 
         bool isTexasStarterFleet = string.Equals(map.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase);
-        var turbines = new List<TurbineUnitState>(map.TurbinePlacements.Count);
-        for (int i = 0; i < map.TurbinePlacements.Count; i++)
+        var turbines = new List<TurbineUnitState>(unitCount);
+        for (int i = 0; i < unitCount; i++)
         {
             var placement = map.TurbinePlacements[i];
             var model = bundle.TurbineModels[placement.ModelId];
             var ov = placement.InitialConditionOverrides;
+            var suOv = placement.StartupConditionOverrides;
 
             double initialSealPct = ov?.HousingSealIntegrityPct
                 ?? ((i == 0 && hasRainSealEvent) ? 64.0 : 96.0);
@@ -178,6 +195,25 @@ public static class MapPresetLoader
             double initialLeePct = ov?.LeadingEdgeErosionPct ?? (4.0 + (i * 1.4));
             double overallHealth = ov?.OverallHealthPct
                 ?? Math.Round(100.0 - (initialGearWear * 0.25), 2);
+
+            double yawJitterDeg = startupRng.NextRange(-2.0, 2.0);
+            double initialYawDeg = NormalizeRoundedCompassDeg(initialWindDirDeg + yawJitterDeg);
+            double initialYawErrDeg = Math.Round(WindRegimeMath.NormalizeSignedAngle(initialYawDeg - initialWindDirDeg), 2);
+
+            var inspProfile = startupProfile?.EquipmentInspections;
+            double ageMult = suOv?.InspectionAgeRatioMultiplier ?? 1.0;
+            int yawBrakeLastDay = SamplePreTakeoverLastDay(180, inspProfile?.YawBrakeAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
+            int gearboxOilLastDay = SamplePreTakeoverLastDay(
+                (model.EffectiveCapabilities.HasOilDebrisMonitor ? 540 : 360),
+                inspProfile?.GearboxOilAgeRatioRange,
+                inspProfile,
+                ageMult,
+                startupRng,
+                fallbackDaysAgo: 0);
+            int bladeHeaterLastDay = SamplePreTakeoverLastDay(90, inspProfile?.BladeHeaterAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
+            int hvacLastDay = SamplePreTakeoverLastDay(90, inspProfile?.HvacAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
+            int yawBattLastDay = SamplePreTakeoverLastDay(90, inspProfile?.YawBatteryAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
+            int pitchExerciseLastDay = SamplePreTakeoverLastDay(30, inspProfile?.PitchExerciseAgeRatioRange, inspProfile, ageMult, startupRng, fallbackDaysAgo: 0);
 
             var initialTelemetry = new TurbineComponentTelemetry(
                 RotorRpm: model.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 9.8 : 12.1,
@@ -200,9 +236,9 @@ public static class MapPresetLoader
                 BrakePadWearPct: 8.5 + (i % 6 * 1.1),
                 BrakeDiscTempC: 32.0,
                 BrakeLastServiceDay: 1,
-                YawAngleDeg: map.SiteModifiers.PrevailingWindDeg,
-                YawErrorDeg: 0.6,
-                CableTwistTurns: ComputeInitialCableTwistTurns(map.MapId, i),
+                YawAngleDeg: initialYawDeg,
+                YawErrorDeg: initialYawErrDeg,
+                CableTwistTurns: initialCableTwists[i],
                 TowerVibrationMmS: 0.85,
                 YawWearPct: 5.0 + (i % 6 * 0.6),
                 YawLastServiceDay: 1,
@@ -218,11 +254,11 @@ public static class MapPresetLoader
                 HeatersActive: false,
                 LpsIntact: true,
                 CmsLastServiceDay: 1,
-                YawBrakePadDepthMm: string.Equals(map.MapId, "california-coastal-basin", StringComparison.OrdinalIgnoreCase)
+                YawBrakePadDepthMm: isAgedLegacy
                     ? Math.Round(Math.Clamp(11.5 - ((i % 7) * 0.9), 5.5, 11.5), 1)
                     : Math.Round(18.0 - ((i % 5) * 0.4), 1),
                 YawMotorTempC: Math.Round(Math.Max(18.0, map.EnvironmentProfile.BaselineAmbientTempC + 6.0), 1),
-                YawBrakeLastServicedDay: 1);
+                YawBrakeLastServicedDay: yawBrakeLastDay);
 
             turbines.Add(new TurbineUnitState(
                 TurbineId: placement.TurbineId,
@@ -247,14 +283,19 @@ public static class MapPresetLoader
                 LastServiceDay: 1,
                 LastServiceMinuteOfDay: 360,
                 Telemetry: initialTelemetry,
-                LastComplianceInspectionDay: (i % 6) == 5 ? 1 : 0,
-                NextComplianceDueDay: Math.Min(31, 5 + ((i % 6) * 5)),
+                LastComplianceInspectionDay: initialCompliance[i].LastDay,
+                NextComplianceDueDay: initialCompliance[i].NextDueDay,
                 Sensors: SensorCatalog.CreateDefaultTurbineSensors(
                     placement.TurbineId,
                     model.Archetype,
                     startDay: 1,
                     capabilities: model.EffectiveCapabilities),
                 BladeHeaterMode: model.EffectiveCapabilities.HasBladeHeaterSystem ? BladeHeaterMode.AUTO : BladeHeaterMode.OFF,
+                BladeHeaterLastCheckedDay: bladeHeaterLastDay,
+                HvacLastCheckedDay: hvacLastDay,
+                YawBackupBatteryLastTestedDay: yawBattLastDay,
+                LastGearboxOilChangeDay: gearboxOilLastDay,
+                LastPitchExerciseDay: pitchExerciseLastDay,
                 RemoteFleetControl: isTexasStarterFleet));
         }
 
@@ -292,7 +333,7 @@ public static class MapPresetLoader
             Tick: 0,
             FreeStreamWindSpeedMps: startWind,
             GustWindSpeedMps: startWind + 1.5,
-            WindDirectionDeg: map.SiteModifiers.PrevailingWindDeg,
+            WindDirectionDeg: initialWindDirDeg,
             AirDensityKgM3: elevationAirDensity,
             AmbientTempC: initialAmbientTempC,
             PrecipitationMmph: initialPrecipitationMmph,
@@ -319,8 +360,6 @@ public static class MapPresetLoader
             turbines,
             FleetAutomation: FleetAutomationState.CreateDefault(preconfigureTexasBaseline: isTexasStarterFleet));
 
-        bool isFromScratch = string.Equals(map.StartingArchetype, "FROM_SCRATCH", StringComparison.OrdinalIgnoreCase);
-        bool isAgedLegacy = string.Equals(map.StartingArchetype, "AGED_LEGACY_FARM", StringComparison.OrdinalIgnoreCase);
         int initialSubstationTier = isFromScratch ? 0 : (isAgedLegacy ? 3 : 1);
         int initialMaxPlantCrews = ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(initialSubstationTier, map.MaxPads);
 
@@ -511,7 +550,38 @@ public static class MapPresetLoader
         double initSysStoredKwh = Math.Round(initialRacks.Sum(static r => r.StoredEnergyKwh), 1);
         double initSysAvgVoltV = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
         double initDieselFuelPct = isFromScratch ? 0.0 : Math.Clamp(map.StartingDieselFuelPct, 0.0, 100.0);
-        double initDieselHours = isFromScratch ? 0.0 : (isAgedLegacy ? 142.0 : 12.0);
+        var dieselProfile = startupProfile?.DieselGenerator;
+        double initDieselServiceHours = isFromScratch
+            ? 0.0
+            : (dieselProfile?.HoursSinceServiceRange is { } svcR
+                ? Math.Round(SampleRange(svcR, startupRng), 1)
+                : 0.0);
+        double initDieselHours = isFromScratch
+            ? 0.0
+            : Math.Max(
+                initDieselServiceHours,
+                dieselProfile?.TotalRuntimeHoursRange is { } totR
+                    ? Math.Round(SampleRange(totR, startupRng), 1)
+                    : (isAgedLegacy ? 142.0 : 12.0));
+        int initDieselTestAgeDays = isFromScratch
+            ? 0
+            : (dieselProfile?.LastTestAgeDaysRange is { } testR
+                ? Math.Max(0, SampleIntRange(testR, startupRng))
+                : 0);
+        int initDieselLastTestDay = 1 - initDieselTestAgeDays;
+        double initDieselStarterBattV = isFromScratch
+            ? DispatchPricingPolicy.DieselStarterBatteryNominalV
+            : (dieselProfile?.StarterBatteryVoltageRange is { } battR
+                ? Math.Round(Math.Clamp(SampleRange(battR, startupRng), 18.0, DispatchPricingPolicy.DieselStarterBatteryFullChargeV), 2)
+                : DispatchPricingPolicy.DieselStarterBatteryNominalV);
+        double initDieselLifespanPct = isFromScratch
+            ? 100.0
+            : (dieselProfile?.LifespanPctRange is { } lifeR
+                ? Math.Round(Math.Clamp(SampleRange(lifeR, startupRng), 5.0, 100.0), 1)
+                : 100.0);
+        double initDieselHealthPct = isFromScratch
+            ? 100.0
+            : Math.Max(0.0, Math.Round(100.0 * (1.0 - (initDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
         double initDieselTempC = Math.Round(Math.Max(18.0, initialAmbientTempC + 4.0), 1);
         var initialSubTel = PlantBessSubstationTelemetry.Default with
         {
@@ -584,11 +654,12 @@ public static class MapPresetLoader
             SystemAvgVoltageV: initSysAvgVoltV,
             DieselTankCapacityGal: DispatchPricingPolicy.DieselTankCapacityGal,
             DieselTotalRuntimeHours: initDieselHours,
-            DieselHoursSinceLastService: 0.0,
-            DieselLastTestDay: 1,
+            DieselHoursSinceLastService: initDieselServiceHours,
+            DieselLastTestDay: initDieselLastTestDay,
             DieselLastTestMinuteOfDay: 360,
             DieselFailedToStartLocked: false,
-            DieselTestRunTicksRemaining: 0);
+            DieselTestRunTicksRemaining: 0,
+            DieselStarterBatteryVoltageV: initDieselStarterBattV);
 
         double initAvgStamina = initialPlantCrews.Count > 0
             ? Math.Round(initialPlantCrews.Average(static c => c.FatiguePct), 1)
@@ -692,7 +763,9 @@ public static class MapPresetLoader
             Tick: 0,
             VisibilityClassification: "INTERNAL_ONLY",
             Weather: WeatherInternalState.Default,
-            PlantBessGrid: PlantBessGridInternalState.Default,
+            PlantBessGrid: new PlantBessGridInternalState(
+                DieselHealthPct: initDieselHealthPct,
+                DieselLifespanPct: initDieselLifespanPct),
             Turbines: initialTurbinesInternal,
             WorkEmergency: new WorkEmergencyInternalState(initialCrewBurnout, initialCrewExperience));
 
@@ -714,6 +787,201 @@ public static class MapPresetLoader
         }
 
         throw new DirectoryNotFoundException("Unable to locate WindPark 'data/maps' directory from application base path.");
+    }
+
+    private static double NormalizeRoundedCompassDeg(double deg)
+    {
+        double m = deg % 360.0;
+        if (m < 0.0) m += 360.0;
+        double rounded = Math.Round(m, 1);
+        return rounded >= 360.0 ? 0.0 : rounded;
+    }
+
+    private static double SampleRange(StartupNumericRange range, ISeededRng rng)
+    {
+        double lo = Math.Min(range.Min, range.Max);
+        double hi = Math.Max(range.Min, range.Max);
+        return hi <= lo ? lo : rng.NextRange(lo, hi);
+    }
+
+    private static int SampleIntRange(StartupIntRange range, ISeededRng rng)
+    {
+        int lo = Math.Min(range.Min, range.Max);
+        int hi = Math.Max(range.Min, range.Max);
+        if (hi <= lo) return lo;
+        return lo + (int)Math.Floor(rng.NextUnitDouble() * ((hi - lo) + 1));
+    }
+
+    private static int SamplePreTakeoverLastDay(
+        int cycleDays,
+        StartupNumericRange? ratioRange,
+        StartupEquipmentInspectionsProfile? profile,
+        double unitMultiplier,
+        ISeededRng rng,
+        int fallbackDaysAgo)
+    {
+        if (ratioRange is null)
+        {
+            return 1 - fallbackDaysAgo;
+        }
+
+        double ratio = SampleRange(ratioRange, rng) * Math.Clamp(unitMultiplier, 0.1, 2.0);
+        if (profile is not null && profile.OverdueProbability > 0.0 && profile.OverdueMaxExtraRatio > 0.0 && rng.NextUnitDouble() < profile.OverdueProbability)
+        {
+            ratio = Math.Max(ratio, 1.0 + (rng.NextUnitDouble() * profile.OverdueMaxExtraRatio));
+        }
+
+        int daysAgo = Math.Max(0, (int)Math.Round(cycleDays * Math.Clamp(ratio, 0.0, 2.2)));
+        return 1 - daysAgo;
+    }
+
+    private static double[] ComputeInitialCableTwistsForFleet(
+        MapPreset map,
+        StartupCableTwistProfile? profile,
+        ISeededRng rng)
+    {
+        int count = map.TurbinePlacements.Count;
+        var result = new double[count];
+        if (count == 0)
+        {
+            return result;
+        }
+
+        if (profile is null)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                result[i] = ComputeInitialCableTwistTurns(map.MapId, i);
+            }
+            return result;
+        }
+
+        var normalRange = profile.NormalAbsTurnsRange ?? new StartupNumericRange(0.25, 1.85);
+        var urgentRange = profile.UrgentAbsTurnsRange ?? new StartupNumericRange(2.25, 2.65);
+
+        int urgentCount = 0;
+        if (profile.UrgentCountRange is { } uCountRange)
+        {
+            urgentCount = Math.Clamp(SampleIntRange(uCountRange, rng), 0, count);
+        }
+
+        // Order eligible units randomly, biasing toward units with higher per-unit urgent probability overrides.
+        var weighted = new List<(int Index, double Score)>(count);
+        for (int i = 0; i < count; i++)
+        {
+            double weight = map.TurbinePlacements[i].StartupConditionOverrides?.CableTwistUrgentProbability
+                ?? profile.UrgentProbabilityPerUnit
+                ?? 1.0;
+            double score = weight <= 0.0 ? -1.0 : rng.NextUnitDouble() * weight;
+            weighted.Add((i, score));
+        }
+
+        var urgentIndices = new HashSet<int>();
+        foreach (var candidate in weighted.Where(static w => w.Score >= 0.0).OrderByDescending(static w => w.Score))
+        {
+            if (urgentIndices.Count >= urgentCount) break;
+            urgentIndices.Add(candidate.Index);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            var suOv = map.TurbinePlacements[i].StartupConditionOverrides;
+            double mag;
+            if (urgentIndices.Contains(i))
+            {
+                mag = SampleRange(urgentRange, rng);
+            }
+            else if (suOv?.CableTwistAbsRange is { } unitRange)
+            {
+                mag = SampleRange(unitRange, rng);
+            }
+            else
+            {
+                mag = SampleRange(normalRange, rng);
+            }
+
+            double sign = rng.NextUnitDouble() < 0.5 ? -1.0 : 1.0;
+            result[i] = Math.Round(Math.Clamp(mag * sign, -2.75, 2.75), 2);
+        }
+
+        // Guarantee mixed CW/CCW cable twist directions across multi-unit fleets so fields feel natural.
+        if (count >= 2 && (result.All(static t => t >= 0.0) || result.All(static t => t <= 0.0)))
+        {
+            int flipIdx = Enumerable.Range(0, count).FirstOrDefault(i => !urgentIndices.Contains(i), count - 1);
+            result[flipIdx] = -result[flipIdx];
+            if (Math.Abs(result[flipIdx]) < 0.05)
+            {
+                result[flipIdx] = result.Any(static t => t > 0.0) ? -0.35 : 0.35;
+            }
+        }
+
+        return result;
+    }
+
+    private static (int LastDay, int NextDueDay)[] ComputeInitialComplianceForFleet(
+        MapPreset map,
+        StartupComplianceProfile? profile,
+        ISeededRng rng)
+    {
+        int count = map.TurbinePlacements.Count;
+        var result = new (int LastDay, int NextDueDay)[count];
+        if (count == 0)
+        {
+            return result;
+        }
+
+        if (profile is null)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                result[i] = ((i % 6) == 5 ? 1 : 0, Math.Min(31, 5 + ((i % 6) * 5)));
+            }
+            return result;
+        }
+
+        var dueRange = profile.DueDayRange ?? new StartupIntRange(10, 30);
+        var overdueDaysRange = profile.OverdueDaysRange ?? new StartupIntRange(1, 5);
+        var dueSoonRange = profile.ScriptedDueSoonDayRange ?? new StartupIntRange(4, 6);
+        int dueSoonCount = Math.Clamp(profile.ScriptedDueSoonCount, 0, count);
+
+        var shuffled = Enumerable.Range(0, count).ToList();
+        for (int i = shuffled.Count - 1; i > 0; i--)
+        {
+            int j = (int)Math.Floor(rng.NextUnitDouble() * (i + 1));
+            (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]);
+        }
+
+        var dueSoonIndices = new HashSet<int>(shuffled.Take(dueSoonCount));
+        for (int i = 0; i < count; i++)
+        {
+            var suOv = map.TurbinePlacements[i].StartupConditionOverrides;
+            int nextDue;
+            if (dueSoonIndices.Contains(i))
+            {
+                nextDue = SampleIntRange(dueSoonRange, rng);
+            }
+            else
+            {
+                double overdueProb = suOv?.ComplianceOverdueProbability ?? profile.OverdueProbability;
+                if (overdueProb > 0.0 && rng.NextUnitDouble() < overdueProb)
+                {
+                    int overdueDays = Math.Max(1, SampleIntRange(overdueDaysRange, rng));
+                    nextDue = 1 - overdueDays;
+                }
+                else
+                {
+                    var effectiveRange = suOv?.ComplianceDueDayRange ?? dueRange;
+                    nextDue = SampleIntRange(effectiveRange, rng);
+                }
+            }
+
+            // Encode pre-takeover date directly (avoiding sentinel 0 which means "Never").
+            int lastDay = nextDue - 30;
+            if (lastDay == 0) lastDay = -1;
+            result[i] = (lastDay, nextDue);
+        }
+
+        return result;
     }
 
     private static double ComputeInitialCableTwistTurns(string mapId, int turbineIndex)
