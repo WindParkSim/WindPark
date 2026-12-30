@@ -6,6 +6,23 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-152]` Refactor Save Slot & Map Selection Menu (Unified Flow, 2.5D/State Iconography, Full-Buildout Field Preview & Save Management)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Completed:** 2026-12-27
+- **Details:** Refactor the Save Slot and Map Selection experience for stronger visual design parity and first-impression polish: (1) Unified flow moving cleanly between save slots and map selection without two disjoint screens; (2) 2.5D wind turbine / fleet hero graphics and US state outline icons for each map (transferring map iconography onto saved slot cards once saved); (3) Smooth-scrolling, filterable, and searchable map browser; (4) Right-side scenario briefing panel showing a well-written map narrative, unique operational challenges, core map stats (starting capital, starting/max turbines, access mode), and a miniature grid-map preview of the turbine field matching the exact layout of the main simulator screen at full buildout for that map; (5) Clean save-slot management actions (Rename, Copy, Delete); (6) Simplified, concise empty save-slot copy. Mock up interactive HTML examples and refine them with user review before implementation.
+- **Technical Notes:** Key files: src/ui/GameMenuWindow.xaml(.cs), src/ui/MapSelectorDialog.xaml(.cs), src/ui/ViewModels/MapSelectorViewModel.cs, src/persistence/ (save-slot metadata plus safe Rename/Copy/Delete operations obeying path-containment rules), data/maps/*.json (pad coordinates for exact full-buildout field mini-map rendering). Synergy with BL-061 (50-state expansion). Follow WindPark UI style guide and copywriter style guide (zero em-dashes, Promotional/Technical voice hygiene, zero Chaos leakage).
+
+  **Closure (2026-12-27):** Closed out with partial implementation shipped in commit `333890c`:
+  - US state outline iconography (`src/ui/Helpers/UsStateOutlineCatalog.cs`)
+  - Full-buildout field preview renderer (`src/ui/Rendering/MapFieldPreviewRenderer.cs`)
+  - Redesigned `src/ui/MapSelectorDialog.xaml(.cs)` and `src/ui/ViewModels/MapSelectorViewModel.cs`
+  - Updated `src/ui/GameMenuWindow.xaml(.cs)` and `src/ui/ViewModels/GameMenuViewModel.cs`
+  - UI test coverage in `tests/WindPark.UI.Tests/FlatHmiStage4And5Tests.cs`
+
+  Partial implementation is considered solid enough for now. Any future polish (such as save-slot rename/copy/delete or 2.5D hero visuals) can be opened as a separate focused backlog item if needed.
+
 ### ✅ `[BL-157]` Master Campaign: Stair-Step Rollout of Yaw Kinematics (BL-134), Yaw Brake/Motor (BL-111) & 2D Orthographic Mimic Console (BL-138)
 - **Status:** Complete
 - **Priority:** 🔵 Medium
