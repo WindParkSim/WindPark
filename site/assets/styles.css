@@ -4622,6 +4622,66 @@ table.spec-table {
   margin-bottom: 5px;
 }
 
+.basics-try-steps {
+  margin: 14px 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #c5d6e6;
+  border-left: 4px solid var(--light-accent);
+  background: #f4f8fc;
+  max-width: 74ch;
+}
+
+.basics-try-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--light-accent);
+}
+
+.basics-try-steps ol,
+.basics-try-steps ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--light-text);
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+
+.basics-try-steps li {
+  margin-bottom: 4px;
+}
+
+.basics-overlay-figure {
+  margin: 20px 0 22px;
+  border: 1px solid var(--dark-border-major);
+  border-radius: var(--radius-sm);
+  background: var(--dark-well);
+  overflow: hidden;
+}
+
+.basics-overlay-stage {
+  position: relative;
+  width: 100%;
+  line-height: 0;
+}
+
+.basics-overlay-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.basics-overlay-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* Basics Cards Grid on Core Concepts Overview (learn.html) */
 .basics-index-box {
   margin: 22px 0 28px;
