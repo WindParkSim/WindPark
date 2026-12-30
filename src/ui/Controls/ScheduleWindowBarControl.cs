@@ -2,6 +2,9 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.Controls;
 
@@ -86,6 +89,36 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         set => SetValue(ShowShadowFlickerBandsProperty, value);
     }
 
+    private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+
+    private sealed record ScheduleBarThemeCache(
+        Pen TrackBorderPen,
+        Pen MidnightGridPen,
+        Pen SixHourGridPen,
+        Pen TwoHourGridPen,
+        Pen SpanBorderPen,
+        Pen ClockHaloPen,
+        Pen ClockLinePen,
+        Pen ClockPipOutlinePen)
+    {
+        public static ScheduleBarThemeCache Create(ScadaThemePalette p) => new(
+            TrackBorderPen: ScadaThemePalette.FreezePen(p.BorderMajor, 1.0),
+            MidnightGridPen: ScadaThemePalette.FreezePen(p.BorderMajor, 1.5),
+            SixHourGridPen: ScadaThemePalette.FreezePen(p.BorderMinor, 1.0),
+            TwoHourGridPen: ScadaThemePalette.FreezePen(p.BorderGrid, 1.0),
+            SpanBorderPen: ScadaThemePalette.FreezePen(p.AccentSteel, 1.5),
+            ClockHaloPen: ScadaThemePalette.FreezePen(p.BgWell, 4.0),
+            ClockLinePen: ScadaThemePalette.FreezePen(p.AccentWarn, 2.0),
+            ClockPipOutlinePen: ScadaThemePalette.FreezePen(p.BgWell, 0.8));
+    }
+
+    private static readonly ScheduleBarThemeCache DarkCache = ScheduleBarThemeCache.Create(ScadaThemePalette.GraphiteDark);
+    private static readonly ScheduleBarThemeCache LightCache = ScheduleBarThemeCache.Create(ScadaThemePalette.WinCcLight);
+
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
+
     /// <summary>
     /// Raised once when the operator releases a drag gesture (15-minute snapped).
     /// </summary>
@@ -97,7 +130,46 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         MinWidth = 300;
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+    }
+
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, InvalidateVisual);
 
     private int ActiveStart => _dragMode != DragMode.None ? _previewStart : NormalizeMinute(StartMinuteOfDay);
     private int ActiveEnd => _dragMode != DragMode.None ? _previewEnd : NormalizeMinute(EndMinuteOfDay);
@@ -125,29 +197,24 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         return d == 0 ? "24h 00m" : $"{d / 60}h {d % 60:D2}m";
     }
 
-    private Brush ResolveBrush(string key, Color fallback) =>
-        TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
-
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         double w = ActualWidth;
         if (w < 40) return;
 
-        var wellBrush = ResolveBrush("ScadaWellBrush", Color.FromRgb(0x0E, 0x11, 0x14));
-        var borderMajor = ResolveBrush("ScadaBorderMajorBrush", Color.FromRgb(0x41, 0x4B, 0x56));
-        var borderMinor = ResolveBrush("ScadaBorderMinorBrush", Color.FromRgb(0x2C, 0x34, 0x3D));
-        var borderGrid = ResolveBrush("ScadaBorderGridBrush", Color.FromRgb(0x22, 0x28, 0x30));
-        var steelBrush = ResolveBrush("ScadaSteelAccentBrush", Color.FromRgb(0x58, 0xA4, 0xD6));
-        var steelBg = ResolveBrush("ScadaSteelAccentBgBrush", Color.FromRgb(0x18, 0x30, 0x44));
-        var warnBrush = ResolveBrush("ScadaWarningBrush", Color.FromRgb(0xE0, 0x9A, 0x2B));
-        var textBrush = ResolveBrush("ScadaTextBrush", Color.FromRgb(0xD5, 0xDC, 0xE3));
-        var secBrush = ResolveBrush("ScadaSecondaryTextBrush", Color.FromRgb(0x94, 0xA1, 0xAE));
-        var mutedBrush = ResolveBrush("ScadaMutedBrush", Color.FromRgb(0x70, 0x7E, 0x8C));
-        var headerBrush = ResolveBrush("ScadaHeaderTextBrush", Color.FromRgb(0xC8, 0xD2, 0xDC));
+        var pal = ScadaThemeManager.CurrentPalette;
+        var cache = ScadaThemeManager.IsLightMode ? LightCache : DarkCache;
+        var wellBrush = pal.BgWell;
+        var borderMinor = pal.BorderMinor;
+        var steelBrush = pal.AccentSteel;
+        var steelBg = pal.AccentSteelBg;
+        var warnBrush = pal.AccentWarn;
+        var textBrush = pal.TextPrimary;
+        var secBrush = pal.TextSecondary;
+        var mutedBrush = pal.TextMuted;
+        var headerBrush = pal.TextHdr;
 
-        var typeface = new Typeface(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-        var typefaceBold = new Typeface(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         int startMin = ActiveStart;
@@ -157,10 +224,10 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         string leftMeta = $"Start: {FmtTime(startMin)}  |  End: {FmtTime(endMin)}  |  Duration: {FmtDuration(startMin, endMin)}";
         string rightMeta = $"Centered on 00:00 (midnight)  |  Drag handles or bar (15 min snap)  |  Plant Time: {FmtTime(nowMin)}";
 
-        var leftFt = new FormattedText(leftMeta, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typefaceBold, 10.5, textBrush, dpi);
+        var leftFt = new FormattedText(leftMeta, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, ConsolasBold, 10.5, textBrush, dpi);
         dc.DrawText(leftFt, new Point(0, 0));
 
-        var rightFt = new FormattedText(rightMeta, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 9.5, mutedBrush, dpi);
+        var rightFt = new FormattedText(rightMeta, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, ConsolasNormal, 9.5, mutedBrush, dpi);
         if (rightFt.Width + leftFt.Width + 16 < w)
         {
             dc.DrawText(rightFt, new Point(w - rightFt.Width, 1));
@@ -169,7 +236,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         // Fixed automatic onshore Shadow Flicker bands (06:15-06:45 and 18:00-18:30),
         // drawn behind the draggable schedule span and visible even when Schedule is disabled.
         var trackRect = new Rect(0, TrackTop, w, TrackHeight);
-        dc.DrawRectangle(wellBrush, new Pen(borderMajor, 1.0), trackRect);
+        dc.DrawRectangle(wellBrush, cache.TrackBorderPen, trackRect);
 
         if (ShowShadowFlickerBands)
         {
@@ -191,14 +258,14 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
             int clockH = (ah + 12) % 24;
             double gx = (ah / 24.0) * w;
             var pen = clockH == 0
-                ? new Pen(borderMajor, 1.5)
-                : (clockH % 6 == 0 ? new Pen(borderMinor, 1.0) : new Pen(borderGrid, 1.0));
+                ? cache.MidnightGridPen
+                : (clockH % 6 == 0 ? cache.SixHourGridPen : cache.TwoHourGridPen);
             dc.DrawLine(pen, new Point(gx, TrackTop + 1), new Point(gx, TrackTop + TrackHeight - 1));
         }
 
         double sp = (ToAxisMin(startMin) / 1440.0) * w;
         double ep = (ToAxisMin(endMin) / 1440.0) * w;
-        var spanPen = new Pen(steelBrush, 1.5);
+        var spanPen = cache.SpanBorderPen;
         double spanTop = TrackTop + 3.0;
         double spanH = TrackHeight - 6.0;
 
@@ -233,8 +300,8 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
 
         // Amber live plant clock marker (always full opacity & highest Z-order above handles)
         double nowX = (ToAxisMin(nowMin) / 1440.0) * w;
-        dc.DrawLine(new Pen(wellBrush, 4.0), new Point(nowX, TrackTop - 2.0), new Point(nowX, TrackTop + TrackHeight + 2.0));
-        dc.DrawLine(new Pen(warnBrush, 2.0), new Point(nowX, TrackTop - 2.0), new Point(nowX, TrackTop + TrackHeight + 2.0));
+        dc.DrawLine(cache.ClockHaloPen, new Point(nowX, TrackTop - 2.0), new Point(nowX, TrackTop + TrackHeight + 2.0));
+        dc.DrawLine(cache.ClockLinePen, new Point(nowX, TrackTop - 2.0), new Point(nowX, TrackTop + TrackHeight + 2.0));
 
         var pipGeo = new StreamGeometry();
         using (var ctx = pipGeo.Open())
@@ -244,7 +311,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
             ctx.LineTo(new Point(nowX, TrackTop - 1.0), isStroked: true, isSmoothJoin: false);
         }
         pipGeo.Freeze();
-        dc.DrawGeometry(warnBrush, new Pen(wellBrush, 0.8), pipGeo);
+        dc.DrawGeometry(warnBrush, cache.ClockPipOutlinePen, pipGeo);
 
         // Axis ticks (12:00 -> 00:00 -> 12:00)
         double tickY = TrackTop + TrackHeight + 3.0;
@@ -257,7 +324,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
                 lbl,
                 CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight,
-                isMidnight ? typefaceBold : typeface,
+                isMidnight ? ConsolasBold : ConsolasNormal,
                 9.5,
                 isMidnight ? headerBrush : secBrush,
                 dpi);

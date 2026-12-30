@@ -5,6 +5,7 @@ using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -13,36 +14,45 @@ public sealed class PartsShipmentRowViewModel : ObservableBase
 {
     private readonly Action<PartsShipmentRowViewModel> _expediteAction;
     private bool _pendingExpedite;
+    private int _deliveryTicksRemaining;
+    private bool _expedited;
+    private double _expediteFeeUsd;
+    private bool _arrived;
 
-    public PartsShipmentRowViewModel(PartsShipmentRecord record, Action<PartsShipmentRowViewModel> expediteAction)
+    public PartsShipmentRowViewModel(
+        PartsShipmentRecord record,
+        Action<PartsShipmentRowViewModel> expediteAction,
+        bool pendingExpedite = false)
     {
         _expediteAction = expediteAction;
         ShipmentId = record.ShipmentId;
         WorkOrderId = record.WorkOrderId;
         TargetEntityId = record.TargetEntityId;
         ComponentName = record.ComponentName;
-        DeliveryTicksRemaining = record.DeliveryTicksRemaining;
-        Expedited = record.Expedited;
-        ExpediteFeeUsd = record.ExpediteFeeUsd;
-        Arrived = record.Arrived;
+        _deliveryTicksRemaining = record.DeliveryTicksRemaining;
+        _expedited = record.Expedited;
+        _expediteFeeUsd = record.ExpediteFeeUsd;
+        _arrived = record.Arrived;
+        _pendingExpedite = pendingExpedite && !record.Expedited && !record.Arrived;
         ExpediteCommand = new RelayCommand(_ =>
         {
             if (!CanExpedite) return;
             _pendingExpedite = true;
             OnPropertyChanged(nameof(CanExpedite));
             OnPropertyChanged(nameof(ExpediteButtonLabel));
+            ExpediteCommand?.RaiseCanExecuteChanged();
             _expediteAction(this);
-        });
+        }, _ => CanExpedite);
     }
 
     public string ShipmentId { get; }
     public string WorkOrderId { get; }
     public string TargetEntityId { get; }
     public string ComponentName { get; }
-    public int DeliveryTicksRemaining { get; }
-    public bool Expedited { get; }
-    public double ExpediteFeeUsd { get; }
-    public bool Arrived { get; }
+    public int DeliveryTicksRemaining => _deliveryTicksRemaining;
+    public bool Expedited => _expedited;
+    public double ExpediteFeeUsd => _expediteFeeUsd;
+    public bool Arrived => _arrived;
 
     public RelayCommand ExpediteCommand { get; }
 
@@ -64,21 +74,48 @@ public sealed class PartsShipmentRowViewModel : ObservableBase
             ? "Expediting..."
             : (Expedited ? "Expedited ✓" : $"Expedite (+${ExpediteFeeUsd:N0})"));
 
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    public void UpdateFrom(PartsShipmentRecord record, bool pendingExpedite)
+    {
+        bool nextPending = (pendingExpedite || _pendingExpedite) && !record.Expedited && !record.Arrived;
+        bool changed = false;
+        if (_deliveryTicksRemaining != record.DeliveryTicksRemaining) { _deliveryTicksRemaining = record.DeliveryTicksRemaining; changed = true; }
+        if (_expedited != record.Expedited) { _expedited = record.Expedited; changed = true; }
+        if (!_expediteFeeUsd.Equals(record.ExpediteFeeUsd)) { _expediteFeeUsd = record.ExpediteFeeUsd; changed = true; }
+        if (_arrived != record.Arrived) { _arrived = record.Arrived; changed = true; }
+        if (_pendingExpedite != nextPending) { _pendingExpedite = nextPending; changed = true; }
+
+        OnPropertyChanged(nameof(StatusBrush));
+        if (changed)
+        {
+            OnPropertyChanged(nameof(DeliveryTicksRemaining));
+            OnPropertyChanged(nameof(Expedited));
+            OnPropertyChanged(nameof(ExpediteFeeUsd));
+            OnPropertyChanged(nameof(Arrived));
+            OnPropertyChanged(nameof(CanExpedite));
+            OnPropertyChanged(nameof(StatusDisplay));
+            OnPropertyChanged(nameof(ExpediteButtonLabel));
+            ExpediteCommand.RaiseCanExecuteChanged();
+        }
+    }
 }
 
-public sealed class CraneBookingRowViewModel
+public sealed class CraneBookingRowViewModel : ObservableBase
 {
+    private CraneBookingStatus _status;
+    private int _mobilizationTicksRemaining;
+    private double _dailyStandbyRateUsd;
+    private double _accruedStandbyFeesUsd;
+
     public CraneBookingRowViewModel(CraneBookingRecord record)
     {
         BookingId = record.BookingId;
         WorkOrderId = record.WorkOrderId;
         TargetEntityId = record.TargetEntityId;
         AssetLabel = record.AssetLabel;
-        Status = record.Status;
-        MobilizationTicksRemaining = record.MobilizationTicksRemaining;
-        DailyStandbyRateUsd = record.DailyStandbyRateUsd;
-        AccruedStandbyFeesUsd = record.AccruedStandbyFeesUsd;
+        _status = record.Status;
+        _mobilizationTicksRemaining = record.MobilizationTicksRemaining;
+        _dailyStandbyRateUsd = record.DailyStandbyRateUsd;
+        _accruedStandbyFeesUsd = record.AccruedStandbyFeesUsd;
         IsOffshoreJackUp = record.IsOffshoreJackUp;
     }
 
@@ -86,10 +123,10 @@ public sealed class CraneBookingRowViewModel
     public string WorkOrderId { get; }
     public string TargetEntityId { get; }
     public string AssetLabel { get; }
-    public CraneBookingStatus Status { get; }
-    public int MobilizationTicksRemaining { get; }
-    public double DailyStandbyRateUsd { get; }
-    public double AccruedStandbyFeesUsd { get; }
+    public CraneBookingStatus Status => _status;
+    public int MobilizationTicksRemaining => _mobilizationTicksRemaining;
+    public double DailyStandbyRateUsd => _dailyStandbyRateUsd;
+    public double AccruedStandbyFeesUsd => _accruedStandbyFeesUsd;
     public bool IsOffshoreJackUp { get; }
 
     public string StatusDisplay => Status switch
@@ -112,7 +149,26 @@ public sealed class CraneBookingRowViewModel
     public string StandbyRateDisplay => $"${DailyStandbyRateUsd:N0}/day";
     public string AccruedFeesDisplay => $"${AccruedStandbyFeesUsd:N0}";
 
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    public void UpdateFrom(CraneBookingRecord record)
+    {
+        bool changed = false;
+        if (_status != record.Status) { _status = record.Status; changed = true; }
+        if (_mobilizationTicksRemaining != record.MobilizationTicksRemaining) { _mobilizationTicksRemaining = record.MobilizationTicksRemaining; changed = true; }
+        if (!_dailyStandbyRateUsd.Equals(record.DailyStandbyRateUsd)) { _dailyStandbyRateUsd = record.DailyStandbyRateUsd; changed = true; }
+        if (!_accruedStandbyFeesUsd.Equals(record.AccruedStandbyFeesUsd)) { _accruedStandbyFeesUsd = record.AccruedStandbyFeesUsd; changed = true; }
+
+        OnPropertyChanged(nameof(StatusBrush));
+        if (changed)
+        {
+            OnPropertyChanged(nameof(Status));
+            OnPropertyChanged(nameof(MobilizationTicksRemaining));
+            OnPropertyChanged(nameof(DailyStandbyRateUsd));
+            OnPropertyChanged(nameof(AccruedStandbyFeesUsd));
+            OnPropertyChanged(nameof(StatusDisplay));
+            OnPropertyChanged(nameof(StandbyRateDisplay));
+            OnPropertyChanged(nameof(AccruedFeesDisplay));
+        }
+    }
 }
 
 public sealed class LogisticsStatusViewModel : ObservableBase
@@ -174,17 +230,31 @@ public sealed class LogisticsStatusViewModel : ObservableBase
             }
         }
 
-        Shipments.Clear();
-        foreach (var s in shipments.OrderBy(static x => x.Arrived).ThenBy(static x => x.DeliveryTicksRemaining))
-        {
-            Shipments.Add(new PartsShipmentRowViewModel(s, RequestExpedite));
-        }
+        var orderedShipments = shipments
+            .OrderBy(static x => x.Arrived)
+            .ThenBy(static x => x.DeliveryTicksRemaining)
+            .ToList();
+        ObservableCollectionSync.SyncByKey(
+            Shipments,
+            orderedShipments,
+            sourceKey: static s => s.ShipmentId,
+            rowKey: static r => r.ShipmentId,
+            createRow: s => new PartsShipmentRowViewModel(s, RequestExpedite, _pendingExpediteWorkOrderIds.Contains(s.WorkOrderId)),
+            updateRow: (row, s) => row.UpdateFrom(s, _pendingExpediteWorkOrderIds.Contains(s.WorkOrderId)),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
 
-        Cranes.Clear();
-        foreach (var c in cranes.OrderBy(static x => x.Status == CraneBookingStatus.RELEASED).ThenBy(static x => x.BookingId))
-        {
-            Cranes.Add(new CraneBookingRowViewModel(c));
-        }
+        var orderedCranes = cranes
+            .OrderBy(static x => x.Status == CraneBookingStatus.RELEASED)
+            .ThenBy(static x => x.BookingId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        ObservableCollectionSync.SyncByKey(
+            Cranes,
+            orderedCranes,
+            sourceKey: static c => c.BookingId,
+            rowKey: static r => r.BookingId,
+            createRow: static c => new CraneBookingRowViewModel(c),
+            updateRow: static (row, c) => row.UpdateFrom(c),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
 
         int inTransit = shipments.Count(static s => !s.Arrived);
         int activeCranes = cranes.Count(static c => c.Status != CraneBookingStatus.RELEASED);
@@ -215,10 +285,13 @@ public sealed class LogisticsStatusViewModel : ObservableBase
             CommandType: CommandType.EXPEDITE_WORK_ORDER,
             Payload: new Dictionary<string, string> { ["workOrderId"] = row.WorkOrderId }));
 
+        if (!result.IsValid)
+        {
+            _pendingExpediteWorkOrderIds.Remove(row.WorkOrderId);
+        }
+
         StatusMessage = result.IsValid
             ? $"Command queued: Expedited freight ordered for {row.ComponentName} ({row.WorkOrderId})."
             : $"Expedite rejected: {result.RejectionReason}";
     }
-
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 }

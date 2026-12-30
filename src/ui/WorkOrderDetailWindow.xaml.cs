@@ -2,7 +2,9 @@ using System.Windows;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -35,11 +37,20 @@ public partial class WorkOrderDetailWindow : Window
             trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            DataContext = null;
         };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot));
     }
 
     public string? LastActionStatus { get; private set; }

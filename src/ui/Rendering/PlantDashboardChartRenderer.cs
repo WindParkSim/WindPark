@@ -410,10 +410,5 @@ public static class PlantDashboardChartRenderer
         return $"{sign}${abs:F0}";
     }
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

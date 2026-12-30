@@ -16,13 +16,32 @@ namespace WindPark.UI.Controls;
 public sealed class TurbineYawCompassControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-    private static readonly Brush WindPipDarkBrush = Freeze(Color.FromRgb(234, 179, 8));   // #EAB308
-    private static readonly Brush WindPipLightBrush = Freeze(Color.FromRgb(202, 138, 4));  // #CA8A04
+    private static readonly Brush WindPipDarkBrush = ScadaThemePalette.Freeze(234, 179, 8);   // #EAB308
+    private static readonly Brush WindPipLightBrush = ScadaThemePalette.Freeze(202, 138, 4);  // #CA8A04
+    private static readonly DashStyle InnerRingDashStyle = ScadaThemePalette.FreezeDashStyle(3.0, 3.0);
+    private static readonly DashStyle TrailArrowDashStyle = ScadaThemePalette.FreezeDashStyle(3.5, 2.5);
+    private static readonly Geometry NacelleTrapezoidGeometry = BuildNacelleGeometry();
+
+    private static Geometry BuildNacelleGeometry()
+    {
+        var body = new StreamGeometry();
+        using (var ctx = body.Open())
+        {
+            ctx.BeginFigure(new Point(-9.0, -34.0), true, true);
+            ctx.LineTo(new Point(9.0, -34.0), true, false);
+            ctx.LineTo(new Point(7.0, 12.0), true, false);
+            ctx.LineTo(new Point(-7.0, 12.0), true, false);
+        }
+        body.Freeze();
+        return body;
+    }
 
     private LinearSlewChannel _yawChannel;
     private LinearSlewChannel _windChannel;
     private LinearSlewChannel _cmdYawChannel;
     private readonly GaugeAnimationDriver _driver;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineYawCompassControl),
@@ -69,12 +88,43 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, StepAnimation);
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-            _driver.Stop();
-        };
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        _driver.Stop();
     }
 
     public string? UnitKey
@@ -258,7 +308,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         // Outer faint ring + recessed main dial + inner dashed ring + crosshairs
         var faintPen = MakePen(p.BorderMinor, 1.0);
         var bezelPen = MakePen(p.BorderMajor, 1.4);
-        var dashedPen = MakePen(p.BorderMinor, 0.9, new DashStyle([3.0, 3.0], 0.0));
+        var dashedPen = MakePen(p.BorderMinor, 0.9, InnerRingDashStyle);
         var gridPen = MakePen(p.BorderGrid, 0.8);
 
         dc.DrawEllipse(null, faintPen, new Point(cx, cy), r + 2.0, r + 2.0);
@@ -406,7 +456,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         }
 
         var sweep = clockwise ? SweepDirection.Clockwise : SweepDirection.Counterclockwise;
-        var trailPen = MakePen(brush, 1.8, new DashStyle([3.5, 2.5], 0.0));
+        var trailPen = MakePen(brush, 1.8, TrailArrowDashStyle);
         var leadPen = MakePen(brush, 2.4);
 
         dc.PushTransform(new TranslateTransform(cx, cy));
@@ -460,16 +510,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         dc.PushTransform(new RotateTransform(yawAzDeg));
 
         // Nacelle trapezoid
-        var body = new StreamGeometry();
-        using (var ctx = body.Open())
-        {
-            ctx.BeginFigure(new Point(-9.0, -34.0), true, true);
-            ctx.LineTo(new Point(9.0, -34.0), true, false);
-            ctx.LineTo(new Point(7.0, 12.0), true, false);
-            ctx.LineTo(new Point(-7.0, 12.0), true, false);
-        }
-        body.Freeze();
-        dc.DrawGeometry(fill, outlinePen, body);
+        dc.DrawGeometry(fill, outlinePen, NacelleTrapezoidGeometry);
 
         // Rotor bar & nose cone
         dc.DrawLine(bladePen, new Point(-26.0, -34.0), new Point(26.0, -34.0));
@@ -500,17 +541,6 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         dc.DrawGeometry(brush, null, tri);
     }
 
-    private static Pen MakePen(Brush brush, double thickness, DashStyle? dash = null)
-    {
-        var pen = new Pen(brush, thickness) { DashStyle = dash ?? DashStyles.Solid };
-        pen.Freeze();
-        return pen;
-    }
-
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static Pen MakePen(Brush brush, double thickness, DashStyle? dash = null) =>
+        ScadaThemePalette.FreezePen(brush, thickness, dash);
 }

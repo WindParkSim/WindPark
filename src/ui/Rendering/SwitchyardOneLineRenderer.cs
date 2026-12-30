@@ -745,17 +745,8 @@ public sealed class SwitchyardOneLineRenderer
     private static Brush SwitchColor(ElectricalAssetState a) =>
         IsFaulted(a) ? Red : (a.LotoLocked ? LotoGrey : (!a.BreakerClosed ? Amber : Teal));
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 
-    private static DoubleCollection FreezeDash(params double[] values)
-    {
-        var col = new DoubleCollection(values);
-        col.Freeze();
-        return col;
-    }
+    private static DoubleCollection FreezeDash(params double[] values) =>
+        Theme.ScadaThemePalette.FreezeDash(values);
 }

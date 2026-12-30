@@ -1308,13 +1308,13 @@ public sealed partial class ScadaMainViewModel
                 unit.GroundFaultAlarm || !unit.PlcHeartbeatOk ? "ELEC FAULT" : "NOMINAL",
                 unit.GroundFaultAlarm || !unit.PlcHeartbeatOk ? CriticalBrush : NominalBrush),
             _ => (
-                $"Health {unit.OverallHealthPct:F1}% • LPS {(tel.LpsIntact ? "OK" : "CHECK")}",
+                $"Tower Vib {tel.TowerVibrationMmS:F2} mm/s • LPS {(tel.LpsIntact ? "OK" : "CHECK")}",
                 !tel.LpsIntact ? "LPS FAULT" : "NOMINAL",
                 !tel.LpsIntact ? WarningBrush : NominalBrush)
         };
     }
 
-    private static readonly Brush InspectionOtherBrush = Freeze(Color.FromRgb(203, 213, 225));
+    private static Brush InspectionOtherBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
 
     public void RefreshInspectionsFromCurrentSnapshot()
     {
@@ -1472,34 +1472,8 @@ public sealed partial class ScadaMainViewModel
         RefreshInspectionsViewAndCount();
     }
 
-    private static bool SyncCollectionInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-    {
-        bool changed = false;
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < target.Count)
-            {
-                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
-                {
-                    target[i] = next[i];
-                    changed = true;
-                }
-            }
-            else
-            {
-                target.Add(next[i]);
-                changed = true;
-            }
-        }
-
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
-            changed = true;
-        }
-
-        return changed;
-    }
+    private static bool SyncCollectionInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
+        ObservableCollectionSync.SyncInPlace(target, next);
 
     private static bool SyncNewestFirstInPlace<TSource, TRow>(
         ObservableCollection<TRow> target,

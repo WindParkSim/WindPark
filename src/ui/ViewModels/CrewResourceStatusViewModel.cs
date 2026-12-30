@@ -382,6 +382,35 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
         ApplySnapshot(currentSnapshot);
     }
 
+    public bool TryOrderCrewRest(CrewResourceCardItem card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        if (_session is null || !card.CanOrderCrewRest)
+        {
+            return false;
+        }
+
+        var snap = _session.CurrentSnapshot;
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"rest-crew-{snap.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: card.CrewId,
+            CommandType: CommandType.ORDER_CREW_REST,
+            Payload: new Dictionary<string, string> { ["crewId"] = card.CrewId }));
+
+        if (res.IsValid)
+        {
+            MarkCrewRestOrdered(card.CrewId, snap);
+            ActionStatusMessage = $"Command queued: Mandatory 24-hour rest ordered for {card.UnitCode} ({card.DisplayName}).";
+            return true;
+        }
+
+        ActionStatusMessage = res.RejectionReason ?? "Crew rest command rejected.";
+        return false;
+    }
+
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
         var work = snapshot.WorkEmergency;
@@ -544,23 +573,23 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             ? "Public Emergency Services Record (30d): Clean (0 needless calls)"
             : $"Public Emergency Services Record (30d): {falseCalls} needless call(s) logged. Repeat false dispatches incur municipal fines.") + oshaSuffix;
 
-        // Variant A Tile 1: Plant Readiness & Avg Stamina
+        // Variant A Tile 1: Plant Readiness & Avg Stamina (ui-style-guide §4.2: neutral outer card borders)
         PlantReadyHeroDisplay = $"{plantNominal} / {plantTotal} READY";
         PlantReadySubDisplay = $"{plantWorking} Working • {plantResting} Resting • {plantFatigued} Fatigued";
         AvgStaminaBadgeText = $"AVG {Math.Round(avgStamina):F0}%";
         (AvgStaminaBadgeBrush, AvgStaminaBadgeBg) = avgStamina < 35.0
             ? (EmergencyBrush, EmergencyBg)
             : (avgStamina < 60.0 ? (FatiguedBrush, FatiguedBg) : (NominalBrush, NominalBg));
-        ReadinessCardBorderBrush = plantFatigued > 0 ? FatiguedBrush : NeutralBorder;
+        ReadinessCardBorderBrush = NeutralBorder;
 
         // Variant A Tile 2: Rolling 7-Day Crew Load
         double rollingLoad = plantSummary.Rolling7DayLoadPct;
-        var (loadLabel, loadBrush, loadBg, loadCardBorder) = ClassifyLoad(rollingLoad);
+        var (loadLabel, loadBrush, loadBg, _) = ClassifyLoad(rollingLoad);
         Load7DayHeroDisplay = $"{Math.Round(rollingLoad):F0}%";
         Load7DayBadgeText = loadLabel;
         Load7DayBadgeBrush = loadBrush;
         Load7DayBadgeBg = loadBg;
-        Load7DayCardBorderBrush = loadCardBorder;
+        Load7DayCardBorderBrush = NeutralBorder;
 
         var nextBars = new List<SevenDayBarItem>(7);
         for (int i = 0; i < plantSummary.Daily7DayLoadPct.Count; i++)
@@ -582,34 +611,30 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
         (QueuedBadgeBrush, QueuedBadgeBg) = queuedCount > 0
             ? (FatiguedBrush, FatiguedBg)
             : (UnavailableBrush, UnavailableBg);
-        DispatchesCardBorderBrush = activeEmergency > 0
-            ? EmergencyBrush
-            : (queuedCount > 0 ? FatiguedBrush : NeutralBorder);
+        DispatchesCardBorderBrush = NeutralBorder;
 
         // Variant A Tile 4: 30-Day 911, OSHA & Fines Total
         int totalCitations = falseCalls + oshaViolations;
         RecordHeroDisplay = totalCitations == 0 ? "0 CITATIONS" : $"{totalCitations} LOGGED";
         RecordSubDisplay = $"{falseCalls} False 911 • {oshaViolations} OSHA LOTO";
+        RecordCardBorderBrush = NeutralBorder;
         if (oshaViolations > 0)
         {
             RecordBadgeText = "OSHA ALERT";
             RecordBadgeBrush = EmergencyBrush;
             RecordBadgeBg = EmergencyBg;
-            RecordCardBorderBrush = EmergencyBrush;
         }
         else if (falseCalls > 0)
         {
             RecordBadgeText = "WARNING";
             RecordBadgeBrush = FatiguedBrush;
             RecordBadgeBg = FatiguedBg;
-            RecordCardBorderBrush = FatiguedBrush;
         }
         else
         {
             RecordBadgeText = "CLEAN";
             RecordBadgeBrush = NominalBrush;
             RecordBadgeBg = NominalBg;
-            RecordCardBorderBrush = NeutralBorder;
         }
 
         double finesUsd = plantSummary.AuthorityFinesTotalUsd;
@@ -1046,33 +1071,8 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
         return $"{hours:D2}h {mins:D2}m";
     }
 
-    private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < target.Count)
-            {
-                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
-                {
-                    target[i] = next[i];
-                }
-            }
-            else
-            {
-                target.Add(next[i]);
-            }
-        }
+    private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
+        Helpers.ObservableCollectionSync.SyncInPlace(target, next);
 
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
-        }
-    }
-
-    private static SolidColorBrush Freeze(Color color)
-    {
-        var b = new SolidColorBrush(color);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color color) => ScadaThemePalette.Freeze(color);
 }

@@ -29,8 +29,8 @@ public sealed partial class TurbineMimicRenderer
     private static readonly DoubleCollection DashCenter = FreezeDash(8, 3, 1.5, 3);
     private static readonly DoubleCollection DashTurret = FreezeDash(6, 3, 1.5, 3);
 
-    private static readonly CadBrushSet DarkCad = BuildDarkCad();
-    private static readonly CadBrushSet LightCad = BuildLightCad();
+    internal static readonly CadBrushSet DarkCad = BuildDarkCad();
+    internal static readonly CadBrushSet LightCad = BuildLightCad();
 
     private TurbineMimicRenderKey? _lastKey;
 
@@ -195,26 +195,14 @@ public sealed partial class TurbineMimicRenderer
         AccentDanger: FreezeBrush(0xC9, 0x24, 0x2D),
         AccentDangerBg: FreezeBrush(0xF7, 0xDF, 0xE1));
 
-    private static SolidColorBrush FreezeBrush(byte r, byte g, byte b)
-    {
-        var br = new SolidColorBrush(Color.FromRgb(r, g, b));
-        br.Freeze();
-        return br;
-    }
+    private static SolidColorBrush FreezeBrush(byte r, byte g, byte b) =>
+        ScadaThemePalette.Freeze(r, g, b);
 
-    private static SolidColorBrush FreezeBrush(byte a, byte r, byte g, byte b)
-    {
-        var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
-        br.Freeze();
-        return br;
-    }
+    private static SolidColorBrush FreezeBrush(byte a, byte r, byte g, byte b) =>
+        ScadaThemePalette.Freeze(a, r, g, b);
 
-    private static DoubleCollection FreezeDash(params double[] values)
-    {
-        var dc = new DoubleCollection(values);
-        dc.Freeze();
-        return dc;
-    }
+    private static DoubleCollection FreezeDash(params double[] values) =>
+        ScadaThemePalette.FreezeDash(values);
 
     private static void DrawEngineeringGrid(Canvas c, CadBrushSet cad)
     {

@@ -6,7 +6,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
-
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -31,15 +31,35 @@ public sealed record TurbineMatrixPinViewModel(
     bool IsClickable,
     bool IsNa);
 
-public sealed class TurbineMatrixRowViewModel
+public sealed class TurbineMatrixRowViewModel : ObservableBase
 {
+    private string _modelName = string.Empty;
+    private string _modelToolTip = string.Empty;
+    private string _coverageCoveredText = string.Empty;
+    private string _coverageTotalText = string.Empty;
+    private bool _isHighlighted;
+    private IReadOnlyList<TurbineMatrixPinViewModel> _pins = Array.Empty<TurbineMatrixPinViewModel>();
+
     public required string TurbineId { get; init; }
-    public required string ModelName { get; init; }
-    public required string ModelToolTip { get; init; }
-    public required string CoverageCoveredText { get; init; }
-    public required string CoverageTotalText { get; init; }
-    public required bool IsHighlighted { get; init; }
-    public required IReadOnlyList<TurbineMatrixPinViewModel> Pins { get; init; }
+    public required string ModelName { get => _modelName; set => SetProperty(ref _modelName, value); }
+    public required string ModelToolTip { get => _modelToolTip; set => SetProperty(ref _modelToolTip, value); }
+    public required string CoverageCoveredText { get => _coverageCoveredText; set => SetProperty(ref _coverageCoveredText, value); }
+    public required string CoverageTotalText { get => _coverageTotalText; set => SetProperty(ref _coverageTotalText, value); }
+    public required bool IsHighlighted { get => _isHighlighted; set => SetProperty(ref _isHighlighted, value); }
+    public required IReadOnlyList<TurbineMatrixPinViewModel> Pins { get => _pins; set => SetProperty(ref _pins, value); }
+
+    public void UpdateFrom(TurbineMatrixRowViewModel next)
+    {
+        ModelName = next.ModelName;
+        ModelToolTip = next.ModelToolTip;
+        CoverageCoveredText = next.CoverageCoveredText;
+        CoverageTotalText = next.CoverageTotalText;
+        IsHighlighted = next.IsHighlighted;
+        if (!_pins.SequenceEqual(next.Pins))
+        {
+            Pins = next.Pins;
+        }
+    }
 }
 
 public sealed record RetrofitColumnHeaderViewModel(
@@ -48,28 +68,82 @@ public sealed record RetrofitColumnHeaderViewModel(
     string ToolTipText,
     int EligibleCount);
 
-public sealed class UpgradeCardViewModel
+public sealed class UpgradeCardViewModel : ObservableBase
 {
+    private string _code = string.Empty;
+    private string _scope = string.Empty;
+    private string _displayName = string.Empty;
+    private string _effect = string.Empty;
+    private IReadOnlyList<string> _perks = Array.Empty<string>();
+    private string? _otSensorNote;
+    private string _capexLabel = string.Empty;
+    private string _capexDisplay = string.Empty;
+    private string _durationDisplay = string.Empty;
+    private string _statusBadge = string.Empty;
+    private Brush _statusFg = Brushes.Gray;
+    private Brush _statusBg = Brushes.Transparent;
+    private Brush _statusBorder = Brushes.Gray;
+    private Brush _cardBg = Brushes.Transparent;
+    private Brush _cardBorder = Brushes.Gray;
+    private string _buttonLabel = string.Empty;
+    private bool _canOrder;
+    private string _buttonToolTip = string.Empty;
+
     public required string UpgradeId { get; init; }
-    public required string Code { get; init; }
-    public required string Scope { get; init; }
-    public required string DisplayName { get; init; }
-    public required string Effect { get; init; }
-    public required IReadOnlyList<string> Perks { get; init; }
-    public required string? OtSensorNote { get; init; }
+    public required string Code { get => _code; set => SetProperty(ref _code, value); }
+    public required string Scope { get => _scope; set => SetProperty(ref _scope, value); }
+    public required string DisplayName { get => _displayName; set => SetProperty(ref _displayName, value); }
+    public required string Effect { get => _effect; set => SetProperty(ref _effect, value); }
+    public required IReadOnlyList<string> Perks { get => _perks; set => SetProperty(ref _perks, value); }
+    public required string? OtSensorNote
+    {
+        get => _otSensorNote;
+        set
+        {
+            if (SetProperty(ref _otSensorNote, value))
+            {
+                OnPropertyChanged(nameof(OtSensorVisibility));
+            }
+        }
+    }
     public Visibility OtSensorVisibility => string.IsNullOrWhiteSpace(OtSensorNote) ? Visibility.Collapsed : Visibility.Visible;
-    public required string CapexLabel { get; init; }
-    public required string CapexDisplay { get; init; }
-    public required string DurationDisplay { get; init; }
-    public required string StatusBadge { get; init; }
-    public required Brush StatusFg { get; init; }
-    public required Brush StatusBg { get; init; }
-    public required Brush StatusBorder { get; init; }
-    public required Brush CardBg { get; init; }
-    public required Brush CardBorder { get; init; }
-    public required string ButtonLabel { get; init; }
-    public required bool CanOrder { get; init; }
-    public required string ButtonToolTip { get; init; }
+    public required string CapexLabel { get => _capexLabel; set => SetProperty(ref _capexLabel, value); }
+    public required string CapexDisplay { get => _capexDisplay; set => SetProperty(ref _capexDisplay, value); }
+    public required string DurationDisplay { get => _durationDisplay; set => SetProperty(ref _durationDisplay, value); }
+    public required string StatusBadge { get => _statusBadge; set => SetProperty(ref _statusBadge, value); }
+    public required Brush StatusFg { get => _statusFg; set => SetProperty(ref _statusFg, value); }
+    public required Brush StatusBg { get => _statusBg; set => SetProperty(ref _statusBg, value); }
+    public required Brush StatusBorder { get => _statusBorder; set => SetProperty(ref _statusBorder, value); }
+    public required Brush CardBg { get => _cardBg; set => SetProperty(ref _cardBg, value); }
+    public required Brush CardBorder { get => _cardBorder; set => SetProperty(ref _cardBorder, value); }
+    public required string ButtonLabel { get => _buttonLabel; set => SetProperty(ref _buttonLabel, value); }
+    public required bool CanOrder { get => _canOrder; set => SetProperty(ref _canOrder, value); }
+    public required string ButtonToolTip { get => _buttonToolTip; set => SetProperty(ref _buttonToolTip, value); }
+
+    public void UpdateFrom(UpgradeCardViewModel next)
+    {
+        Code = next.Code;
+        Scope = next.Scope;
+        DisplayName = next.DisplayName;
+        Effect = next.Effect;
+        if (!_perks.SequenceEqual(next.Perks, StringComparer.Ordinal))
+        {
+            Perks = next.Perks;
+        }
+        OtSensorNote = next.OtSensorNote;
+        CapexLabel = next.CapexLabel;
+        CapexDisplay = next.CapexDisplay;
+        DurationDisplay = next.DurationDisplay;
+        StatusBadge = next.StatusBadge;
+        StatusFg = next.StatusFg;
+        StatusBg = next.StatusBg;
+        StatusBorder = next.StatusBorder;
+        CardBg = next.CardBg;
+        CardBorder = next.CardBorder;
+        ButtonLabel = next.ButtonLabel;
+        CanOrder = next.CanOrder;
+        ButtonToolTip = next.ButtonToolTip;
+    }
 }
 
 public sealed record BessRackRibbonChipViewModel(
@@ -493,16 +567,17 @@ public sealed partial class FarmExpansionViewModel
             _activeSubGroup = "ALL";
         }
 
-        SubGroupChips.Clear();
+        var nextChips = new List<SubGroupChipViewModel>();
         if (subGroups.Count > 1)
         {
-            SubGroupChips.Add(new SubGroupChipViewModel("ALL", $"All ({tabItems.Count})", _activeSubGroup == "ALL"));
+            nextChips.Add(new SubGroupChipViewModel("ALL", $"All ({tabItems.Count})", _activeSubGroup == "ALL"));
             foreach (string g in subGroups)
             {
                 int cnt = tabItems.Count(i => string.Equals(i.SubGroup, g, StringComparison.OrdinalIgnoreCase));
-                SubGroupChips.Add(new SubGroupChipViewModel(g, $"{g} ({cnt})", string.Equals(_activeSubGroup, g, StringComparison.OrdinalIgnoreCase)));
+                nextChips.Add(new SubGroupChipViewModel(g, $"{g} ({cnt})", string.Equals(_activeSubGroup, g, StringComparison.OrdinalIgnoreCase)));
             }
         }
+        ObservableCollectionSync.SyncInPlace(SubGroupChips, nextChips);
         OnPropertyChanged(nameof(SubGroupStripVisibility));
 
         int installedCount = tabItems.Count(i => EvaluateItemStatus(i, snap, _bundle, pending).Code == "INSTALLED");
@@ -514,7 +589,7 @@ public sealed partial class FarmExpansionViewModel
             ? tabItems
             : tabItems.Where(i => string.Equals(i.SubGroup, _activeSubGroup, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        CurrentSystemCards.Clear();
+        var nextCards = new List<UpgradeCardViewModel>(visibleItems.Count);
         foreach (var item in visibleItems)
         {
             var st = EvaluateItemStatus(item, snap, _bundle, pending);
@@ -529,7 +604,7 @@ public sealed partial class FarmExpansionViewModel
                 ? (sysTab == UpgradeSysTab.HQ ? "Commissioned" : "Installed")
                 : (isQueued ? "Queued" : (isAct ? "In Progress" : (st.CanOrder ? (sysTab == UpgradeSysTab.HQ ? "Build Office..." : "Order...") : st.Label)));
 
-            CurrentSystemCards.Add(new UpgradeCardViewModel
+            nextCards.Add(new UpgradeCardViewModel
             {
                 UpgradeId = item.Id,
                 Code = item.Code,
@@ -552,6 +627,14 @@ public sealed partial class FarmExpansionViewModel
                 ButtonToolTip = string.IsNullOrWhiteSpace(st.Reason) ? "Configure and order in New Project walkthrough" : st.Reason
             });
         }
+        ObservableCollectionSync.SyncByKey(
+            CurrentSystemCards,
+            nextCards,
+            sourceKey: static s => s.UpgradeId,
+            rowKey: static r => r.UpgradeId,
+            createRow: static s => s,
+            updateRow: static (row, src) => row.UpdateFrom(src),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
     }
 
     private void RebuildTurbinesMatrix(ScadaSnapshot snap, SiteAccessMode access)
@@ -604,18 +687,19 @@ public sealed partial class FarmExpansionViewModel
         }
         _lastTurbineMatrixFingerprint = matrixFingerprint;
 
-        RetrofitColumns.Clear();
+        var nextColumns = new List<RetrofitColumnHeaderViewModel>(retrofits.Count);
         foreach (var r in retrofits)
         {
             int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, r, snap, _bundle, pending));
-            RetrofitColumns.Add(new RetrofitColumnHeaderViewModel(
+            nextColumns.Add(new RetrofitColumnHeaderViewModel(
                 r.Id,
                 r.ShortCode,
                 $"{r.GetDisplayName(access)} (${r.CapexUsd:N0}) - Click header to batch-equip {elig} eligible unit(s)",
                 elig));
         }
+        ObservableCollectionSync.SyncInPlace(RetrofitColumns, nextColumns);
 
-        TurbineMatrixRows.Clear();
+        var nextMatrixRows = new List<TurbineMatrixRowViewModel>(turbines.Count);
         foreach (var t in turbines)
         {
             _bundle.TurbineModels.TryGetValue(t.ModelId, out var model);
@@ -678,7 +762,7 @@ public sealed partial class FarmExpansionViewModel
                 }
             }
 
-            TurbineMatrixRows.Add(new TurbineMatrixRowViewModel
+            nextMatrixRows.Add(new TurbineMatrixRowViewModel
             {
                 TurbineId = t.TurbineId,
                 ModelName = modelName,
@@ -689,6 +773,14 @@ public sealed partial class FarmExpansionViewModel
                 Pins = pins
             });
         }
+        ObservableCollectionSync.SyncByKey(
+            TurbineMatrixRows,
+            nextMatrixRows,
+            sourceKey: static s => s.TurbineId,
+            rowKey: static r => r.TurbineId,
+            createRow: static s => s,
+            updateRow: static (row, src) => row.UpdateFrom(src),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
 
         TurbinesDimensionsSummary = $"{turbines.Count}/{Math.Max(_bundle.Map.MaxPads, turbines.Count)} Pads × {retrofits.Count} Retrofit Columns";
         OnPropertyChanged(nameof(RetrofitColumns));
@@ -710,7 +802,7 @@ public sealed partial class FarmExpansionViewModel
         }
         _lastBessRibbonFingerprint = ribbonFingerprint;
 
-        BessRackChips.Clear();
+        var nextRackChips = new List<BessRackRibbonChipViewModel>(specs.Count);
         for (int i = 0; i < specs.Count; i++)
         {
             var s = specs[i];
@@ -718,32 +810,33 @@ public sealed partial class FarmExpansionViewModel
             double capex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(s, _bundle.Map);
             if (num <= built.Count)
             {
-                BessRackChips.Add(new(s.RackId, "● ON", "12 BMS Sensors", TealBrush, MutedBrush, BayOnlineBgBrush, InstalledCardBorderBrush, 1.0, false));
+                nextRackChips.Add(new(s.RackId, "● ON", "12 BMS Sensors", TealBrush, MutedBrush, BayOnlineBgBrush, InstalledCardBorderBrush, 1.0, false));
             }
             else if (num == built.Count + 1 && active is not null)
             {
-                BessRackChips.Add(new(s.RackId, "◐ BUILD", $"{active.TicksRemaining} min left", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
+                nextRackChips.Add(new(s.RackId, "◐ BUILD", $"{active.TicksRemaining} min left", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
             }
             else if (num == built.Count + 1 && nextSt.Code == "QUEUED")
             {
-                BessRackChips.Add(new(s.RackId, "◐ QUEUED", "Job queued", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
+                nextRackChips.Add(new(s.RackId, "◐ QUEUED", "Job queued", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
             }
             else if (num == built.Count + 1 && nextSt.CanOrder)
             {
-                BessRackChips.Add(new(s.RackId, "ORDER", $"${capex:N0}", SkyBrush, SkyBrush, StandardCardBgBrush, SkyBrush, 1.0, true));
+                nextRackChips.Add(new(s.RackId, "ORDER", $"${capex:N0}", SkyBrush, SkyBrush, StandardCardBgBrush, SkyBrush, 1.0, true));
             }
             else
             {
                 bool locked = tier == 0 || s.RequiredSubstationTier > tier;
-                BessRackChips.Add(new(s.RackId, locked ? "LOCK" : "NEXT", locked ? $"Requires T{s.RequiredSubstationTier}" : "Sequential", MutedBrush, MutedBrush, StandardCardBgBrush, NeutralBorderBrush, 0.50, false));
+                nextRackChips.Add(new(s.RackId, locked ? "LOCK" : "NEXT", locked ? $"Requires T{s.RequiredSubstationTier}" : "Sequential", MutedBrush, MutedBrush, StandardCardBgBrush, NeutralBorderBrush, 0.50, false));
             }
         }
+        ObservableCollectionSync.SyncInPlace(BessRackChips, nextRackChips);
     }
 
     private void RebuildActiveProjectRows(ScadaSnapshot snap)
     {
         var work = snap.WorkEmergency;
-        ActiveProjectRows.Clear();
+        var nextProjects = new List<ActiveConstructionRowViewModel>();
 
         if (work.ActiveConstructionProject is { } cp)
         {
@@ -765,7 +858,7 @@ public sealed partial class FarmExpansionViewModel
                 ConstructionProjectKind.REPLACE_YAW_BEARING => $"Replace Yaw Bearing ({cp.TurbineId})",
                 _ => $"Build {cp.TurbineId} ({cp.ModelId}, Pad #{cp.PadIndex})"
             };
-            ActiveProjectRows.Add(new(
+            nextProjects.Add(new(
                 cp.ProjectId, title, cp.TurbineId,
                 $"Stage {stageNum}/4: {cp.Stage}", pct, $"${cp.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
@@ -793,7 +886,7 @@ public sealed partial class FarmExpansionViewModel
             string eta = sub.TicksRemaining >= 60
                 ? $"~{sub.TicksRemaining / 60.0:F1} hr remaining (Ext. HV Contractor)"
                 : $"~{sub.TicksRemaining} min remaining (Ext. HV Contractor)";
-            ActiveProjectRows.Add(new(
+            nextProjects.Add(new(
                 sub.UpgradeId, title, "SUB-001",
                 phaseLabel, pct, $"${sub.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
@@ -807,7 +900,7 @@ public sealed partial class FarmExpansionViewModel
         {
             bool held = !string.IsNullOrWhiteSpace(bes.GateBlockedReason);
             double pct = bes.TotalTicks > 0 ? Math.Clamp((1.0 - (bes.TicksRemaining / (double)bes.TotalTicks)) * 100.0, 5.0, 98.0) : 25.0;
-            ActiveProjectRows.Add(new(
+            nextProjects.Add(new(
                 bes.ProjectId, $"Commission BESS Rack {bes.TargetRackId} ({bes.NominalCapacityKwh:N0} kWh / {bes.NominalPowerMw:F1} MW)", "BES-001",
                 "3-Day External BESS Specialist Install", pct, $"${bes.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
@@ -821,7 +914,7 @@ public sealed partial class FarmExpansionViewModel
         {
             bool held = !string.IsNullOrWhiteSpace(up.GateBlockedReason);
             double pct = up.TotalTicks > 0 ? Math.Clamp((1.0 - (up.TicksRemaining / (double)up.TotalTicks)) * 100.0, 5.0, 98.0) : 25.0;
-            ActiveProjectRows.Add(new(
+            nextProjects.Add(new(
                 up.ProjectId, up.DisplayName, up.TargetScope,
                 held ? "Awaiting Safety Gate" : "Construction / Commissioning", pct, $"${up.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
@@ -838,7 +931,7 @@ public sealed partial class FarmExpansionViewModel
             if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED) continue;
 
             bool held = wo.Status is WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.EMERGENCY_HOLD;
-            ActiveProjectRows.Add(new(
+            nextProjects.Add(new(
                 wo.WorkOrderId, wo.DisplayTitle ?? $"OEM Retrofit ({wo.MajorComponentName})", wo.TargetEntityId,
                 wo.Status.ToString(), held ? 15.0 : 55.0, $"${wo.EstimatedCostUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
@@ -866,7 +959,7 @@ public sealed partial class FarmExpansionViewModel
                         string.Equals(ResolveUpgradeMutexKey(i), entry.MutexGroupKey, StringComparison.OrdinalIgnoreCase));
                     if (matchItem is null) break;
                     if (work.SafeActivePlantUpgrades.Any(u => string.Equals(u.UpgradeId, matchItem.Id, StringComparison.OrdinalIgnoreCase))) break;
-                    ActiveProjectRows.Add(new(
+                    nextProjects.Add(new(
                         "QUEUED", matchItem.GetDisplayName(snap.WeatherSite.SiteAccessMode), matchItem.Scope,
                         "Job queued", 2.0, $"${ResolveDynamicCapex(matchItem, snap, _bundle):N0}",
                         false, "QUEUED", queuedEta,
@@ -878,7 +971,7 @@ public sealed partial class FarmExpansionViewModel
                     if (work.ActiveSubstationUpgrade is not null) break;
                     int nextTier = Math.Min(ExpansionPricingPolicy.MaxSubstationTier, snap.PlantBessGrid.SubstationTier + 1);
                     double capex = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(nextTier, _bundle.Map);
-                    ActiveProjectRows.Add(new(
+                    nextProjects.Add(new(
                         "QUEUED", $"Build Tier {nextTier} Substation (SUB-001)", "SUB-001",
                         "Job queued", 2.0, $"${capex:N0}",
                         false, "QUEUED", queuedEta,
@@ -891,7 +984,7 @@ public sealed partial class FarmExpansionViewModel
                     if (work.ActiveBessConstructionProject is not null) break;
                     var bessItem = UpgradeCatalog.Find("BESS-RACK-NEXT");
                     double capex = bessItem is not null ? ResolveDynamicCapex(bessItem, snap, _bundle) : 0.0;
-                    ActiveProjectRows.Add(new(
+                    nextProjects.Add(new(
                         "QUEUED", "Commission Next BESS Rack Bay", "BES-001",
                         "Job queued", 2.0, $"${capex:N0}",
                         false, "QUEUED", queuedEta,
@@ -905,7 +998,7 @@ public sealed partial class FarmExpansionViewModel
                     string label = entry.CommandType == CommandType.ORDER_TURBINE_REPOWER
                         ? $"Repower {entry.TargetEntityId ?? "Turbine"}"
                         : "Build New Wind Turbine Pad";
-                    ActiveProjectRows.Add(new(
+                    nextProjects.Add(new(
                         "QUEUED", label, entry.TargetEntityId ?? "SITE",
                         "Job queued", 2.0, "Pending",
                         false, "QUEUED", queuedEta,
@@ -920,7 +1013,7 @@ public sealed partial class FarmExpansionViewModel
                         && string.Equals(ResolveRetrofitActionTag(i.Id), entry.ActionBtnTag, StringComparison.OrdinalIgnoreCase));
                     string rtrName = matchRtr?.GetDisplayName(snap.WeatherSite.SiteAccessMode) ?? "Turbine Retrofit";
                     double capex = matchRtr?.CapexUsd ?? 0.0;
-                    ActiveProjectRows.Add(new(
+                    nextProjects.Add(new(
                         "QUEUED", rtrName, target,
                         "Job queued", 2.0, capex > 0.0 ? $"${capex:N0}" : "Pending",
                         false, "QUEUED", queuedEta,
@@ -929,6 +1022,8 @@ public sealed partial class FarmExpansionViewModel
                 }
             }
         }
+
+        ObservableCollectionSync.SyncInPlace(ActiveProjectRows, nextProjects);
     }
 
     private static bool IsPendingConstructionState(ActionButtonLifecycleState state) =>

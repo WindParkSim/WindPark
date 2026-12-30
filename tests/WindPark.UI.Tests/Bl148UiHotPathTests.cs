@@ -91,17 +91,22 @@ public sealed class Bl148UiHotPathTests
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
         var vm = new FarmExpansionViewModel(session);
 
-        // 1. Turbines Matrix: unchanged snapshot preserves exact row instance (zero Clear/rebuild).
+        // 1. Turbines Matrix: unchanged snapshot skips rebuild (zero Clear/PropertyChanged),
+        // and fingerprint change updates surviving row in place without tearing down item containers.
         vm.SelectTabCommand.Execute("TURBINES");
         Assert.NotEmpty(vm.TurbineMatrixRows);
         var firstRow = vm.TurbineMatrixRows[0];
+        int rowPropChanges = 0;
+        firstRow.PropertyChanged += (_, _) => rowPropChanges++;
         var nextTickSnap = session.CurrentSnapshot with { Tick = session.CurrentSnapshot.Tick + 1 };
         vm.RefreshFromSnapshot(nextTickSnap);
         Assert.Same(firstRow, vm.TurbineMatrixRows[0]);
+        Assert.Equal(0, rowPropChanges);
 
-        // Structural change (highlighted turbine) triggers immediate rebuild.
+        // Structural change (highlighted turbine) invalidates fingerprint and updates row in place.
         vm.HighlightedTurbineId = firstRow.TurbineId;
-        Assert.NotSame(firstRow, vm.TurbineMatrixRows[0]);
+        Assert.Same(firstRow, vm.TurbineMatrixRows[0]);
+        Assert.True(rowPropChanges > 0);
         Assert.True(vm.TurbineMatrixRows[0].IsHighlighted);
 
         // 2. BESS Rack Ribbon: unchanged snapshot preserves chip count & no rebuild; tier change rebuilds.

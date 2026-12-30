@@ -938,32 +938,8 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         StatusBrush = res.IsValid ? NominalBrush : WarningBrush;
     }
 
-    private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < target.Count)
-            {
-                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
-                {
-                    target[i] = next[i];
-                }
-            }
-            else
-            {
-                target.Add(next[i]);
-            }
-        }
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
-        }
-    }
+    private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
+        ObservableCollectionSync.SyncInPlace(target, next);
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => ScadaThemePalette.Freeze(c);
 }

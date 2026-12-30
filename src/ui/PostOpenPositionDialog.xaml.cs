@@ -8,6 +8,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -253,6 +254,18 @@ public partial class PostOpenPositionDialog : Window
         _session = session;
         _viewModel = new PostOpenPositionViewModel(session);
         DataContext = _viewModel;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
+        };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) _viewModel.Refresh(_session.CurrentSnapshot, pickDefaultTier: false);
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(() => _viewModel.Refresh(_session.CurrentSnapshot, pickDefaultTier: false));
     }
 
     public PostOpenPositionViewModel ViewModel => _viewModel;

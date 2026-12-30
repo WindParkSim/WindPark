@@ -14,20 +14,77 @@ namespace WindPark.UI.ViewModels;
 
 public sealed class OtControllerRowItem : ObservableBase
 {
+    private string _displayName = string.Empty;
+    private string _kindDisplay = string.Empty;
+    private ControllerModuleKind _kind;
+    private string _domainDisplay = string.Empty;
+    private string _hostEntityId = string.Empty;
+    private string _componentKey = string.Empty;
+    private SupervisionHealthState _healthState;
+    private string _statusDisplay = string.Empty;
+    private Brush _statusBrush = Brushes.Gray;
+    private Brush _rowBorderBrush = Brushes.Gray;
+    private int _totalChildSensors;
+    private int _faultChildSensors;
+    private bool _hasActiveOverride;
+
     public required string ControllerModuleId { get; init; }
-    public required string DisplayName { get; init; }
-    public required string KindDisplay { get; init; }
-    public required ControllerModuleKind Kind { get; init; }
-    public required string DomainDisplay { get; init; }
-    public required string HostEntityId { get; init; }
-    public required string ComponentKey { get; init; }
-    public required SupervisionHealthState HealthState { get; init; }
-    public required string StatusDisplay { get; init; }
-    public required Brush StatusBrush { get; init; }
-    public required Brush RowBorderBrush { get; init; }
-    public required int TotalChildSensors { get; init; }
-    public required int FaultChildSensors { get; init; }
-    public bool HasActiveOverride { get; init; }
+    public required string DisplayName { get => _displayName; set => SetProperty(ref _displayName, value); }
+    public required string KindDisplay { get => _kindDisplay; set => SetProperty(ref _kindDisplay, value); }
+    public required ControllerModuleKind Kind { get => _kind; set => SetProperty(ref _kind, value); }
+    public required string DomainDisplay { get => _domainDisplay; set => SetProperty(ref _domainDisplay, value); }
+    public required string HostEntityId { get => _hostEntityId; set => SetProperty(ref _hostEntityId, value); }
+    public required string ComponentKey { get => _componentKey; set => SetProperty(ref _componentKey, value); }
+    public required SupervisionHealthState HealthState
+    {
+        get => _healthState;
+        set
+        {
+            if (SetProperty(ref _healthState, value))
+            {
+                OnPropertyChanged(nameof(IsAbnormal));
+                OnPropertyChanged(nameof(IsFaultOrOffline));
+            }
+        }
+    }
+    public required string StatusDisplay { get => _statusDisplay; set => SetProperty(ref _statusDisplay, value); }
+    public required Brush StatusBrush { get => _statusBrush; set => SetProperty(ref _statusBrush, value); }
+    public required Brush RowBorderBrush { get => _rowBorderBrush; set => SetProperty(ref _rowBorderBrush, value); }
+    public required int TotalChildSensors
+    {
+        get => _totalChildSensors;
+        set
+        {
+            if (SetProperty(ref _totalChildSensors, value))
+            {
+                OnPropertyChanged(nameof(ChildSensorsDisplay));
+            }
+        }
+    }
+    public required int FaultChildSensors
+    {
+        get => _faultChildSensors;
+        set
+        {
+            if (SetProperty(ref _faultChildSensors, value))
+            {
+                OnPropertyChanged(nameof(ChildSensorsDisplay));
+                OnPropertyChanged(nameof(ChildSensorsBrush));
+                OnPropertyChanged(nameof(IsAbnormal));
+            }
+        }
+    }
+    public bool HasActiveOverride
+    {
+        get => _hasActiveOverride;
+        set
+        {
+            if (SetProperty(ref _hasActiveOverride, value))
+            {
+                OnPropertyChanged(nameof(IsAbnormal));
+            }
+        }
+    }
     public string ChildSensorsDisplay => FaultChildSensors > 0
         ? $"{TotalChildSensors - FaultChildSensors}/{TotalChildSensors} OK ({FaultChildSensors} ALM)"
         : $"{TotalChildSensors}/{TotalChildSensors} OK";
@@ -36,6 +93,24 @@ public sealed class OtControllerRowItem : ObservableBase
         : ScadaThemeManager.CurrentPalette.TextSecondary;
     public bool IsAbnormal => HealthState != SupervisionHealthState.ONLINE || FaultChildSensors > 0 || HasActiveOverride;
     public bool IsFaultOrOffline => OtDisplayNaming.IsOfflineOrFaulted(HealthState);
+
+    public void UpdateFrom(OtControllerRowItem next)
+    {
+        DisplayName = next.DisplayName;
+        KindDisplay = next.KindDisplay;
+        Kind = next.Kind;
+        DomainDisplay = next.DomainDisplay;
+        HostEntityId = next.HostEntityId;
+        ComponentKey = next.ComponentKey;
+        HealthState = next.HealthState;
+        StatusDisplay = next.StatusDisplay;
+        StatusBrush = next.StatusBrush;
+        RowBorderBrush = next.RowBorderBrush;
+        TotalChildSensors = next.TotalChildSensors;
+        FaultChildSensors = next.FaultChildSensors;
+        HasActiveOverride = next.HasActiveOverride;
+        OnPropertyChanged(nameof(ChildSensorsBrush));
+    }
 }
 
 /// <summary>
@@ -352,18 +427,21 @@ public sealed class OtControllersViewModel : ObservableBase, IDisposable
             });
         }
 
-        Controllers.Clear();
-        foreach (var row in rows)
-        {
-            Controllers.Add(row);
-        }
+        ObservableCollectionSync.SyncByKey(
+            Controllers,
+            rows,
+            sourceKey: static s => s.ControllerModuleId,
+            rowKey: static r => r.ControllerModuleId,
+            createRow: static s => s,
+            updateRow: static (row, src) => row.UpdateFrom(src),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
 
         TotalCount = rows.Count;
         OnlineCount = online;
         FaultOfflineCount = faultOffline;
         ChildAlertSensorCount = childAlerts;
 
-        if (!string.IsNullOrWhiteSpace(prevSelectedId))
+        if (!string.IsNullOrWhiteSpace(prevSelectedId) && _selectedRow is null)
         {
             SelectedRow = Controllers.FirstOrDefault(c =>
                 string.Equals(c.ControllerModuleId, prevSelectedId, StringComparison.OrdinalIgnoreCase));

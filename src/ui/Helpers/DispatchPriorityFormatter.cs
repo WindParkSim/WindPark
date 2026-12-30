@@ -140,10 +140,5 @@ public static class DispatchPriorityFormatter
         return "Select a target scope and work order template";
     }
 
-    private static SolidColorBrush Freeze(Color color)
-    {
-        var b = new SolidColorBrush(color);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color color) => Theme.ScadaThemePalette.Freeze(color);
 }

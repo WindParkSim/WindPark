@@ -212,10 +212,5 @@ public sealed class FinancialReportViewModel : ObservableBase
             $"Lost MWh: Wind {d.LostMwhWindDeficit:F2} / AGC {d.LostMwhAgcCurtailment:F2} / TX {d.LostMwhTransmissionCongestion:F2} / Econ {d.LostMwhEconomicCurtailment:F2} / Fault {d.LostMwhFaultDerate:F2} / LOTO {d.LostMwhMaintenanceLoto:F2}";
     }
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

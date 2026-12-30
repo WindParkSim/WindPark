@@ -45,7 +45,52 @@ public sealed record InspectionTrackerRowData(
     string? OperatorNotes,
     DispatchPrepopulateRequest DispatchRequest,
     string? EquipmentDetailTargetId,
-    IReadOnlyList<InspectionFleetUnitBreakdown> FleetBreakdown);
+    IReadOnlyList<InspectionFleetUnitBreakdown> FleetBreakdown)
+{
+    public bool Equals(InspectionTrackerRowData? other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        if (other is null) return false;
+        return string.Equals(RowKey, other.RowKey, StringComparison.Ordinal)
+            && string.Equals(LocationDisplay, other.LocationDisplay, StringComparison.Ordinal)
+            && string.Equals(RawLocationId, other.RawLocationId, StringComparison.Ordinal)
+            && string.Equals(Description, other.Description, StringComparison.Ordinal)
+            && TrackerType == other.TrackerType
+            && string.Equals(TypeDisplay, other.TypeDisplay, StringComparison.Ordinal)
+            && string.Equals(LastTestDisplay, other.LastTestDisplay, StringComparison.Ordinal)
+            && string.Equals(DueDisplay, other.DueDisplay, StringComparison.Ordinal)
+            && Urgency == other.Urgency
+            && UrgencySortKey.Equals(other.UrgencySortKey)
+            && LastTestSortKey.Equals(other.LastTestSortKey)
+            && IsCustom == other.IsCustom
+            && IsFleetGrouped == other.IsFleetGrouped
+            && IsRuntimeCycle == other.IsRuntimeCycle
+            && string.Equals(CustomTrackerId, other.CustomTrackerId, StringComparison.Ordinal)
+            && EqualityComparer<CustomInspectionTracker?>.Default.Equals(CustomTracker, other.CustomTracker)
+            && string.Equals(CycleWindowDisplay, other.CycleWindowDisplay, StringComparison.Ordinal)
+            && string.Equals(LinkedTemplateId, other.LinkedTemplateId, StringComparison.Ordinal)
+            && string.Equals(LinkedTemplateDisplay, other.LinkedTemplateDisplay, StringComparison.Ordinal)
+            && string.Equals(ActiveWorkOrderSummary, other.ActiveWorkOrderSummary, StringComparison.Ordinal)
+            && string.Equals(OperatorNotes, other.OperatorNotes, StringComparison.Ordinal)
+            && EqualityComparer<DispatchPrepopulateRequest>.Default.Equals(DispatchRequest, other.DispatchRequest)
+            && string.Equals(EquipmentDetailTargetId, other.EquipmentDetailTargetId, StringComparison.Ordinal)
+            && (ReferenceEquals(FleetBreakdown, other.FleetBreakdown)
+                || (FleetBreakdown.Count == other.FleetBreakdown.Count && FleetBreakdown.SequenceEqual(other.FleetBreakdown)));
+    }
+
+    public override int GetHashCode()
+    {
+        var hc = new HashCode();
+        hc.Add(RowKey, StringComparer.Ordinal);
+        hc.Add(LocationDisplay, StringComparer.Ordinal);
+        hc.Add(LastTestDisplay, StringComparer.Ordinal);
+        hc.Add(DueDisplay, StringComparer.Ordinal);
+        hc.Add(Urgency);
+        hc.Add(ActiveWorkOrderSummary, StringComparer.Ordinal);
+        hc.Add(FleetBreakdown.Count);
+        return hc.ToHashCode();
+    }
+}
 
 /// <summary>
 /// Projects strictly player-observable, capability-gated plant inspection &amp; test cycles alongside

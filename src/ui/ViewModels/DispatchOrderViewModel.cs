@@ -1101,26 +1101,23 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         try
         {
             string? previousCrewId = _selectedCrewAssignee is { IsAutoAssigned: false } prev ? prev.CrewId : null;
-            AvailableCrewAssignees.Clear();
-
             var roster = _session.CurrentSnapshot.WorkEmergency.CrewRoster
                 ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
+            var desired = new List<(string CrewId, string DisplayLabel, bool IsAuto)>();
 
             if (_selectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE)
             {
-                AvailableCrewAssignees.Add(TicketCrewAssigneeChoice.AutoAssigned);
+                desired.Add((TicketCrewAssigneeChoice.AutoAssigned.CrewId, TicketCrewAssigneeChoice.AutoAssigned.DisplayLabel, true));
                 foreach (var c in roster
                     .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
                     .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase))
                 {
                     string shortTitle = CrewExperiencePolicy.GetShortTitle(c.ExperienceTier);
-                    AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
-                        CrewId: c.CrewId,
-                        DisplayLabel: $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} [{shortTitle}] ({c.Status}, {c.FatiguePct:F0}%)",
-                        IsAutoAssigned: false));
+                    desired.Add((
+                        c.CrewId,
+                        $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} [{shortTitle}] ({c.Status}, {c.FatiguePct:F0}%)",
+                        false));
                 }
-
-                _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
             }
             else if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
             {
@@ -1137,12 +1134,40 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                     string label = CrewExperiencePolicy.IsContractWindTech(c.CrewId)
                         ? $"{c.EffectiveUnitCode} - Wind Tech Contractor [Tier III] ({c.Status}, {c.FatiguePct:F0}%)"
                         : $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} ({c.Status}, {c.FatiguePct:F0}%)";
-                    AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
-                        CrewId: c.CrewId,
-                        DisplayLabel: label,
-                        IsAutoAssigned: false));
+                    desired.Add((c.CrewId, label, false));
                 }
+            }
+            else
+            {
+                desired.Add((TicketCrewAssigneeChoice.AutoAssigned.CrewId, TicketCrewAssigneeChoice.AutoAssigned.DisplayLabel, true));
+            }
 
+            ObservableCollectionSync.SyncByKey(
+                AvailableCrewAssignees,
+                desired,
+                sourceKey: static s => s.CrewId,
+                rowKey: static r => r.CrewId,
+                createRow: static s => s.IsAuto
+                    ? TicketCrewAssigneeChoice.AutoAssigned
+                    : new TicketCrewAssigneeChoice(s.CrewId, s.DisplayLabel, isAutoAssigned: false),
+                updateRow: static (row, src) =>
+                {
+                    if (!row.IsAutoAssigned)
+                    {
+                        row.UpdateLabel(src.DisplayLabel);
+                    }
+                },
+                keyComparer: StringComparer.OrdinalIgnoreCase);
+
+            if (_selectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE)
+            {
+                _selectedCrewAssignee = !string.IsNullOrWhiteSpace(previousCrewId)
+                    ? AvailableCrewAssignees.FirstOrDefault(c => string.Equals(c.CrewId, previousCrewId, StringComparison.OrdinalIgnoreCase))
+                        ?? TicketCrewAssigneeChoice.AutoAssigned
+                    : TicketCrewAssigneeChoice.AutoAssigned;
+            }
+            else if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
+            {
                 _selectedCrewAssignee = !string.IsNullOrWhiteSpace(previousCrewId)
                     ? AvailableCrewAssignees.FirstOrDefault(c => string.Equals(c.CrewId, previousCrewId, StringComparison.OrdinalIgnoreCase))
                         ?? AvailableCrewAssignees.FirstOrDefault()
@@ -1151,7 +1176,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             }
             else
             {
-                AvailableCrewAssignees.Add(TicketCrewAssigneeChoice.AutoAssigned);
                 _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
             }
 
@@ -1777,10 +1801,11 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         OnPropertyChanged(nameof(CanDispatch));
     }
 
-    private static SolidColorBrush Freeze(Color color)
+    public void RefreshTheme()
     {
-        var b = new SolidColorBrush(color);
-        b.Freeze();
-        return b;
+        NotifySelectionVisuals();
+        RefreshPreview();
     }
+
+    private static SolidColorBrush Freeze(Color color) => ScadaThemePalette.Freeze(color);
 }

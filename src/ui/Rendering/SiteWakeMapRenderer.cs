@@ -181,12 +181,8 @@ internal sealed class SiteWakeMapRenderer
         return b;
     }
 
-    private static DoubleCollection FreezeDash(double on, double off)
-    {
-        var d = new DoubleCollection { on, off };
-        d.Freeze();
-        return d;
-    }
+    private static DoubleCollection FreezeDash(double on, double off) =>
+        Theme.ScadaThemePalette.FreezeDash(on, off);
 
     private static SolidColorBrush GetCachedWakeBrush(byte a, byte r, byte g, byte b)
     {

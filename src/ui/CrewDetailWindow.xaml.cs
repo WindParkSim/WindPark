@@ -136,26 +136,9 @@ public partial class CrewDetailWindow : Window
             return;
         }
 
-        var snap = _session.CurrentSnapshot;
-        var res = _session.SubmitCommand(new CommandEnvelope(
-            CommandId: $"rest-crew-{snap.Tick}-{Guid.NewGuid():N}"[..24],
-            IssuedAtTick: snap.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: _viewModel.CrewId,
-            CommandType: CommandType.ORDER_CREW_REST,
-            Payload: new Dictionary<string, string> { ["crewId"] = _viewModel.CrewId }));
-
-        if (res.IsValid)
+        if (_viewModel.TryOrderCrewRest())
         {
-            _viewModel.MarkCrewRestOrdered();
-            string msg = $"Command queued: Mandatory 24-hour rest ordered for {_viewModel.CustomNameDisplay}.";
-            _viewModel.FooterStatusMessage = msg;
-            LastActionStatus = msg;
-        }
-        else
-        {
-            _viewModel.FooterStatusMessage = res.RejectionReason ?? "Crew rest command rejected.";
+            LastActionStatus = _viewModel.FooterStatusMessage;
         }
     }
 

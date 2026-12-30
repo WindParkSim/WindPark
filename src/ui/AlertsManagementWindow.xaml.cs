@@ -3,7 +3,9 @@ using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -33,14 +35,20 @@ public partial class AlertsManagementWindow : Window
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
             _isClosed = true;
             _snapshotCoalescer.Cancel();
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
+            DataContext = null;
         };
     }
+
+    private void OnThemeChanged(UiThemeMode _) =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.RefreshRules(_session.CurrentSnapshot), () => _isClosed);
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
         _snapshotCoalescer.Post(snapshot);

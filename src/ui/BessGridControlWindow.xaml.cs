@@ -67,8 +67,10 @@ public partial class BessGridControlWindow : Window
             trackOpenConsoleWindow: true);
 
         RenderOneLine(_session.CurrentSnapshot);
-        Loaded += (_, _) => _flowTimer.Start();
+        Loaded += (_, _) => SyncFlowTimer();
+        StateChanged += (_, _) => SyncFlowTimer();
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.PlaybackStateChanged += OnPlaybackStateChanged;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) =>
         {
@@ -78,13 +80,38 @@ public partial class BessGridControlWindow : Window
             _viewModel.Cleanup();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.PlaybackStateChanged -= OnPlaybackStateChanged;
+            DataContext = null;
         };
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        if (Dispatcher.CheckAccess()) SyncFlowTimer();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(SyncFlowTimer);
+    }
+
+    public void SyncFlowTimer()
+    {
+        bool shouldRun = IsLoaded
+            && WindowState != WindowState.Minimized
+            && !_session.IsStandbyMode
+            && !_session.IsPaused;
+        if (shouldRun && !_flowTimer.IsEnabled) _flowTimer.Start();
+        else if (!shouldRun && _flowTimer.IsEnabled) _flowTimer.Stop();
     }
 
     private void OnThemeChanged(UiThemeMode _)
     {
-        if (Dispatcher.CheckAccess()) RenderOneLine(_session.CurrentSnapshot);
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(() => RenderOneLine(_session.CurrentSnapshot));
+        void RefreshTheme()
+        {
+            var snap = _session.CurrentSnapshot;
+            _viewModel.RefreshFromSnapshot(snap);
+            RenderOneLine(snap);
+        }
+
+        if (Dispatcher.CheckAccess()) RefreshTheme();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(RefreshTheme);
     }
 
     private void RenderOneLine(ScadaSnapshot snapshot) =>

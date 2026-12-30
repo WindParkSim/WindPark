@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
@@ -10,13 +11,46 @@ using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
-public sealed record OtControllerChildSensorRow(
-    int ChannelSlot,
-    string SensorId,
-    string DisplayName,
-    string ValueDisplay,
-    string StatusLabel,
-    Brush StatusBrush);
+public sealed class OtControllerChildSensorRow : ObservableBase
+{
+    private int _channelSlot;
+    private string _displayName;
+    private string _valueDisplay;
+    private string _statusLabel;
+    private Brush _statusBrush;
+
+    public OtControllerChildSensorRow(
+        int channelSlot,
+        string sensorId,
+        string displayName,
+        string valueDisplay,
+        string statusLabel,
+        Brush statusBrush)
+    {
+        _channelSlot = channelSlot;
+        SensorId = sensorId;
+        _displayName = displayName;
+        _valueDisplay = valueDisplay;
+        _statusLabel = statusLabel;
+        _statusBrush = statusBrush;
+    }
+
+    public int ChannelSlot { get => _channelSlot; private set => SetProperty(ref _channelSlot, value); }
+    public string SensorId { get; }
+    public string DisplayName { get => _displayName; private set => SetProperty(ref _displayName, value); }
+    public string ValueDisplay { get => _valueDisplay; private set => SetProperty(ref _valueDisplay, value); }
+    public string StatusLabel { get => _statusLabel; private set => SetProperty(ref _statusLabel, value); }
+    public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
+
+    public void UpdateFrom(int channelSlot, string displayName, string valueDisplay, string statusLabel, Brush statusBrush)
+    {
+        ChannelSlot = channelSlot;
+        DisplayName = displayName;
+        ValueDisplay = valueDisplay;
+        StatusLabel = statusLabel;
+        StatusBrush = statusBrush;
+    }
+}
 
 public sealed record OtControllerLogRow(
     string TickDisplay,
@@ -89,8 +123,6 @@ public sealed class OtControllerDetailViewModel : ObservableBase
     private ActionButtonLifecycleState _idsMonitorButtonState = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     private ActionButtonLifecycleState _idsIsolateButtonState = ActionButtonLifecycleState.IDLE;
 
-    private IReadOnlyList<OtControllerChildSensorRow> _childSensors = Array.Empty<OtControllerChildSensorRow>();
-    private IReadOnlyList<OtControllerLogRow> _eventLogEntries = Array.Empty<OtControllerLogRow>();
     private string _statusMessage = "Controller diagnostics loaded.";
 
     public OtControllerDetailViewModel(ISimulationSessionHost session, string controllerModuleId)
@@ -199,8 +231,8 @@ public sealed class OtControllerDetailViewModel : ObservableBase
     public ActionButtonLifecycleState IdsMonitorButtonState { get => _idsMonitorButtonState; private set => SetProperty(ref _idsMonitorButtonState, value); }
     public ActionButtonLifecycleState IdsIsolateButtonState { get => _idsIsolateButtonState; private set => SetProperty(ref _idsIsolateButtonState, value); }
 
-    public IReadOnlyList<OtControllerChildSensorRow> ChildSensors { get => _childSensors; private set => SetProperty(ref _childSensors, value); }
-    public IReadOnlyList<OtControllerLogRow> EventLogEntries { get => _eventLogEntries; private set => SetProperty(ref _eventLogEntries, value); }
+    public ObservableCollection<OtControllerChildSensorRow> ChildSensors { get; } = new();
+    public ObservableCollection<OtControllerLogRow> EventLogEntries { get; } = new();
     public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
 
     public void RefreshFromSnapshot(ScadaSnapshot snapshot)
@@ -269,7 +301,7 @@ public sealed class OtControllerDetailViewModel : ObservableBase
             : $"{allSensors.Count}/{allSensors.Count} OK";
         IoChannelSummaryDisplay = $"{allSensors.Count} wired channel(s), {faults} abnormal";
 
-        var sensorRows = new List<OtControllerChildSensorRow>(allSensors.Count);
+        var sensorSpecs = new List<(int Slot, string SensorId, string DisplayName, string ValueDisplay, string StatusLabel, Brush StatusBrush)>(allSensors.Count);
         for (int i = 0; i < allSensors.Count; i++)
         {
             var s = allSensors[i];
@@ -280,15 +312,22 @@ public sealed class OtControllerDetailViewModel : ObservableBase
                 ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => pal.AccentCrit,
                 _ => pal.TextSecondary
             };
-            sensorRows.Add(new OtControllerChildSensorRow(
-                ChannelSlot: i + 1,
+            sensorSpecs.Add((
+                Slot: i + 1,
                 SensorId: s.SensorId,
                 DisplayName: s.SensorName,
                 ValueDisplay: s.CurrentValueDisplay,
                 StatusLabel: s.StatusLabel,
                 StatusBrush: sBrush));
         }
-        ChildSensors = sensorRows;
+        ObservableCollectionSync.SyncByKey(
+            ChildSensors,
+            sensorSpecs,
+            sourceKey: static s => s.SensorId,
+            rowKey: static r => r.SensorId,
+            createRow: static s => new OtControllerChildSensorRow(s.Slot, s.SensorId, s.DisplayName, s.ValueDisplay, s.StatusLabel, s.StatusBrush),
+            updateRow: static (row, s) => row.UpdateFrom(s.Slot, s.DisplayName, s.ValueDisplay, s.StatusLabel, s.StatusBrush),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
 
         // PLC diagnostics
         PlcOperatingModeDisplay = _state.RebootTicksRemaining > 0
@@ -358,7 +397,7 @@ public sealed class OtControllerDetailViewModel : ObservableBase
             var e = rawLog[i];
             logRows.Add(new OtControllerLogRow($"T{e.Tick}", e.Code, e.Category, e.Summary));
         }
-        EventLogEntries = logRows;
+        ObservableCollectionSync.SyncInPlace(EventLogEntries, logRows);
 
         RefreshActionButtonStates();
     }

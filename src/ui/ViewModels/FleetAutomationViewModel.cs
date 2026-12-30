@@ -21,30 +21,112 @@ public sealed record FleetAutomationConfirmRequest(
 
 public sealed class FleetAutomationStatusRow : ObservableBase
 {
-    public string TurbineId { get; init; } = string.Empty;
-    public string ModelName { get; init; } = string.Empty;
-    public string ModeDisplay { get; init; } = string.Empty;
-    public Brush ModeBrush { get; init; } = Brushes.Gray;
-    public string StateDisplay { get; init; } = string.Empty;
-    public Brush StateBrush { get; init; } = Brushes.Gray;
-    public string EffectiveTargetDisplay { get; init; } = string.Empty;
-    public string CommandabilityNote { get; init; } = string.Empty;
-    public Brush NoteBrush { get; init; } = Brushes.Gray;
-    public bool IsNonCommandable { get; init; }
-    public bool IsRemoteFleet { get; init; }
+    private readonly Action<string, bool> _toggleCallback;
+    private string _modelName = string.Empty;
+    private string _modeDisplay = string.Empty;
+    private Brush _modeBrush = Brushes.Gray;
+    private string _stateDisplay = string.Empty;
+    private Brush _stateBrush = Brushes.Gray;
+    private string _effectiveTargetDisplay = string.Empty;
+    private string _commandabilityNote = string.Empty;
+    private Brush _noteBrush = Brushes.Gray;
+    private bool _isNonCommandable;
+    private bool _isRemoteFleet;
+    private string _actionBtnTag = "ACTION_BTN:TURBINE:REMOTE_CONTROL:REMOTE";
+    private ActionButtonLifecycleState _actionBtnState = ActionButtonLifecycleState.IDLE;
+
+    public FleetAutomationStatusRow(string turbineId, Action<string, bool> toggleCallback)
+    {
+        TurbineId = turbineId;
+        _toggleCallback = toggleCallback;
+        ToggleModeCommand = new RelayCommand(_ => _toggleCallback(TurbineId, !_isRemoteFleet), _ => !_isNonCommandable);
+    }
+
+    public string TurbineId { get; }
+    public string ModelName { get => _modelName; private set => SetProperty(ref _modelName, value); }
+    public string ModeDisplay { get => _modeDisplay; private set => SetProperty(ref _modeDisplay, value); }
+    public Brush ModeBrush { get => _modeBrush; private set => SetProperty(ref _modeBrush, value); }
+    public string StateDisplay
+    {
+        get => _stateDisplay;
+        private set
+        {
+            if (SetProperty(ref _stateDisplay, value))
+            {
+                OnPropertyChanged(nameof(ActionToolTip));
+            }
+        }
+    }
+    public Brush StateBrush { get => _stateBrush; private set => SetProperty(ref _stateBrush, value); }
+    public string EffectiveTargetDisplay { get => _effectiveTargetDisplay; private set => SetProperty(ref _effectiveTargetDisplay, value); }
+    public string CommandabilityNote { get => _commandabilityNote; private set => SetProperty(ref _commandabilityNote, value); }
+    public Brush NoteBrush { get => _noteBrush; private set => SetProperty(ref _noteBrush, value); }
+    public bool IsNonCommandable
+    {
+        get => _isNonCommandable;
+        private set
+        {
+            if (SetProperty(ref _isNonCommandable, value))
+            {
+                OnPropertyChanged(nameof(CanToggleMode));
+                OnPropertyChanged(nameof(ActionToolTip));
+                ToggleModeCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public bool IsRemoteFleet
+    {
+        get => _isRemoteFleet;
+        private set
+        {
+            if (SetProperty(ref _isRemoteFleet, value))
+            {
+                OnPropertyChanged(nameof(ActionLabel));
+                OnPropertyChanged(nameof(ActionToolTip));
+            }
+        }
+    }
     public bool CanToggleMode => !IsNonCommandable;
     public string ActionLabel => IsRemoteFleet ? "Set Local" : "Set Remote / Fleet";
-    public string ActionBtnTag { get; init; } = "ACTION_BTN:TURBINE:REMOTE_CONTROL:REMOTE";
-    public ActionButtonLifecycleState ActionBtnState { get; init; } = ActionButtonLifecycleState.IDLE;
+    public string ActionBtnTag { get => _actionBtnTag; private set => SetProperty(ref _actionBtnTag, value); }
+    public ActionButtonLifecycleState ActionBtnState { get => _actionBtnState; private set => SetProperty(ref _actionBtnState, value); }
     public string ActionToolTip => IsNonCommandable
         ? $"Cannot switch mode while {StateDisplay} is active."
         : (IsRemoteFleet
             ? "Switch to Local (bumpless transfer preserves current active setpoints)."
             : "Return unit to Remote / Fleet active program.");
-    public RelayCommand ToggleModeCommand { get; init; } = null!;
+    public RelayCommand ToggleModeCommand { get; }
+
+    public void UpdateFrom(
+        string modelName,
+        string modeDisplay,
+        Brush modeBrush,
+        string stateDisplay,
+        Brush stateBrush,
+        string effectiveTargetDisplay,
+        string commandabilityNote,
+        Brush noteBrush,
+        bool isNonCommandable,
+        bool isRemoteFleet,
+        string actionBtnTag,
+        ActionButtonLifecycleState actionBtnState)
+    {
+        ModelName = modelName;
+        ModeDisplay = modeDisplay;
+        ModeBrush = modeBrush;
+        StateDisplay = stateDisplay;
+        StateBrush = stateBrush;
+        EffectiveTargetDisplay = effectiveTargetDisplay;
+        CommandabilityNote = commandabilityNote;
+        NoteBrush = noteBrush;
+        IsNonCommandable = isNonCommandable;
+        IsRemoteFleet = isRemoteFleet;
+        ActionBtnTag = actionBtnTag;
+        ActionBtnState = actionBtnState;
+    }
 }
 
-public sealed class FleetAutomationHistoryRow
+public sealed record FleetAutomationHistoryRow
 {
     public string TimeDisplay { get; init; } = string.Empty;
     public string EventLabel { get; init; } = string.Empty;
@@ -1148,12 +1230,29 @@ public sealed class FleetAutomationViewModel : ObservableBase
 
     private void RebuildStatusRows()
     {
-        FilteredStatusRows.Clear();
-        if (_lastSnapshot is null) return;
+        if (_lastSnapshot is null)
+        {
+            ObservableCollectionSync.SyncInPlace(FilteredStatusRows, Array.Empty<FleetAutomationStatusRow>());
+            return;
+        }
 
         var auto = _lastSnapshot.TurbineFleet.SafeFleetAutomation;
         var pal = ScadaThemeManager.CurrentPalette;
         string q = (_statusSearchText ?? string.Empty).Trim();
+        var desired = new List<(
+            string UnitId,
+            string ModelName,
+            string ModeDisplay,
+            Brush ModeBrush,
+            string StateText,
+            Brush StateBrush,
+            string TargetText,
+            string NoteText,
+            Brush NoteBrush,
+            bool RowLocked,
+            bool IsRemote,
+            string ActionTag,
+            ActionButtonLifecycleState ActionState)>(_lastSnapshot.TurbineFleet.Turbines.Count);
 
         foreach (var u in _lastSnapshot.TurbineFleet.Turbines)
         {
@@ -1180,36 +1279,49 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 ? "ACTION_BTN:TURBINE:REMOTE_CONTROL:REMOTE"
                 : "ACTION_BTN:TURBINE:REMOTE_CONTROL:LOCAL";
             bool rowLocked = blocked || !CanCommandFleet || IsMutexPending($"{unitId.ToUpperInvariant()}:REMOTE_CONTROL");
-            FilteredStatusRows.Add(new FleetAutomationStatusRow
-            {
-                TurbineId = unitId,
-                ModelName = modelName,
-                ModeDisplay = u.RemoteFleetControl ? "Remote / Fleet" : "Local",
-                ModeBrush = u.RemoteFleetControl ? pal.AccentSteel : pal.TextSecondary,
-                StateDisplay = stateText,
-                StateBrush = stateBrush,
-                EffectiveTargetDisplay = targetText,
-                CommandabilityNote = noteText,
-                NoteBrush = noteBrush,
-                IsNonCommandable = rowLocked,
-                IsRemoteFleet = u.RemoteFleetControl,
-                ActionBtnTag = actionTag,
-                ActionBtnState = _session.ResolveStateful(actionTag, unitId, false),
-                ToggleModeCommand = new RelayCommand(_ => ExecuteSetUnitRemote(unitId, nextRemote), _ => !rowLocked)
-            });
+            desired.Add((
+                unitId,
+                modelName,
+                u.RemoteFleetControl ? "Remote / Fleet" : "Local",
+                u.RemoteFleetControl ? pal.AccentSteel : pal.TextSecondary,
+                stateText,
+                stateBrush,
+                targetText,
+                noteText,
+                noteBrush,
+                rowLocked,
+                u.RemoteFleetControl,
+                actionTag,
+                _session.ResolveStateful(actionTag, unitId, false)));
         }
+
+        ObservableCollectionSync.SyncByKey(
+            FilteredStatusRows,
+            desired,
+            sourceKey: static s => s.UnitId,
+            rowKey: static r => r.TurbineId,
+            createRow: s =>
+            {
+                var row = new FleetAutomationStatusRow(s.UnitId, ExecuteSetUnitRemote);
+                row.UpdateFrom(s.ModelName, s.ModeDisplay, s.ModeBrush, s.StateText, s.StateBrush, s.TargetText, s.NoteText, s.NoteBrush, s.RowLocked, s.IsRemote, s.ActionTag, s.ActionState);
+                return row;
+            },
+            updateRow: static (row, s) => row.UpdateFrom(
+                s.ModelName, s.ModeDisplay, s.ModeBrush, s.StateText, s.StateBrush, s.TargetText, s.NoteText, s.NoteBrush, s.RowLocked, s.IsRemote, s.ActionTag, s.ActionState),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
     }
 
     private void RebuildHistoryRows()
     {
-        FilteredHistoryRows.Clear();
         if (_lastSnapshot is null)
         {
+            ObservableCollectionSync.SyncInPlace(FilteredHistoryRows, Array.Empty<FleetAutomationHistoryRow>());
             OnPropertyChanged(nameof(HistoryCountDisplay));
             return;
         }
 
         var pal = ScadaThemeManager.CurrentPalette;
+        var nextRows = new List<FleetAutomationHistoryRow>();
         foreach (var entry in _lastSnapshot.TurbineFleet.SafeFleetAutomation.SafeHistory)
         {
             if (_historyFilter == "TRIGGERS" && entry.Category != FleetAutomationHistoryCategory.TRIGGERS) continue;
@@ -1231,7 +1343,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 evtBrush = pal.TextMuted;
             }
 
-            FilteredHistoryRows.Add(new FleetAutomationHistoryRow
+            nextRows.Add(new FleetAutomationHistoryRow
             {
                 TimeDisplay = $"Day {entry.DayNumber} {FleetAutomationState.FormatMinuteOfDay(entry.MinuteOfDay)}:00",
                 EventLabel = entry.EventLabel,
@@ -1241,6 +1353,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
                 Category = entry.Category
             });
         }
+        ObservableCollectionSync.SyncInPlace(FilteredHistoryRows, nextRows);
         OnPropertyChanged(nameof(HistoryCountDisplay));
     }
 

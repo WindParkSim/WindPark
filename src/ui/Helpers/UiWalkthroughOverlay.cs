@@ -847,10 +847,5 @@ internal sealed class UiWalkthroughAdorner : Adorner
         return btn;
     }
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

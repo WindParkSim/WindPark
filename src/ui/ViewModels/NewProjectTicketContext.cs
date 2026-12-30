@@ -282,5 +282,5 @@ public sealed class NewProjectTicketContext : ObservableBase, IWorkTicketContext
     public string OperatorNotesStatusTag => "Saved on ticket";
     public Brush OperatorNotesStatusBrush => TealBrush;
 
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

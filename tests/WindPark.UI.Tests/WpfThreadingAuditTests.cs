@@ -650,7 +650,7 @@ public sealed class WpfThreadingAuditTests
                 session = CreateSession(seed: 73012UL);
                 string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
                 vm = new TurbineDetailViewModel(session, tid);
-                string sensorId = vm.TurbineSensors[0].SensorId;
+                string sensorId = WindPark.Contracts.Domains.TurbineSensorIds.For(tid).NacAnem;
 
                 Assert.NotNull(Dispatcher.FromThread(Thread.CurrentThread));
 

@@ -274,10 +274,5 @@ public static class ScadaAlarmPalette
     public static Brush ResolveAccentBrush(AlarmSeverity severity, bool isLoto = false) =>
         Resolve(severity, isLoto).UnreadBorder;
 
-    private static SolidColorBrush Freeze(Color color)
-    {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
-    }
+    private static SolidColorBrush Freeze(Color color) => ScadaThemePalette.Freeze(color);
 }

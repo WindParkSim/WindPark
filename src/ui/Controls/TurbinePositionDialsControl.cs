@@ -15,10 +15,13 @@ namespace WindPark.UI.Controls;
 public sealed class TurbineRotorHubDialControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+    private static readonly DashStyle PinDashStyle = ScadaThemePalette.FreezeDashStyle(2.0, 2.0);
 
     private SmoothedChannel _azimuthChannel;
     private SmoothedChannel _rpmChannel;
     private readonly GaugeAnimationDriver _driver;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineRotorHubDialControl),
@@ -49,16 +52,44 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, StepAnimation);
-        Loaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged += OnThemeChanged;
-            UpdateDriver();
-        };
-        Unloaded += (_, _) =>
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+        UpdateDriver();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-            _driver.Stop();
-        };
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        _driver.Stop();
     }
 
     public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
@@ -256,7 +287,7 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
         Brush pinFill = IsCommsLoss ? Brushes.Transparent : (IsLockPinEngaged ? p.AccentLotoBg : p.BgWell);
         double pinX = IsLockPinEngaged ? cx + 10.0 : cx + 20.0;
         dc.DrawRectangle(pinFill, TurbineMiniRadialGaugeControl.MakePen(pinStroke, 1.2), new Rect(pinX, cy - 4.0, 16.0, 8.0));
-        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(pinStroke, 1.0, dash: new DashStyle([2.0, 2.0], 0.0)), new Point(pinX + 16.0, cy), new Point(cx + 46.0, cy));
+        dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(pinStroke, 1.0, dash: PinDashStyle), new Point(pinX + 16.0, cy), new Point(cx + 46.0, cy));
 
         dc.Pop();
         dc.Pop();
@@ -267,9 +298,28 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly DashStyle PitchRefDashStyle = ScadaThemePalette.FreezeDashStyle(2.5, 2.5);
+    private static readonly Geometry AirfoilGeometry = BuildAirfoilGeometry();
+
+    private static Geometry BuildAirfoilGeometry()
+    {
+        var geo = new StreamGeometry();
+        using (var ctx = geo.Open())
+        {
+            ctx.BeginFigure(new Point(0.0, -34.0), isFilled: true, isClosed: true);
+            ctx.BezierTo(new Point(11.4, -31.0), new Point(12.6, -8.5), new Point(6.8, 13.0), isStroked: true, isSmoothJoin: true);
+            ctx.LineTo(new Point(0.0, 36.0), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(-3.6, 13.0), isStroked: true, isSmoothJoin: true);
+            ctx.BezierTo(new Point(-6.0, -8.5), new Point(-6.8, -31.0), new Point(0.0, -34.0), isStroked: true, isSmoothJoin: true);
+        }
+        geo.Freeze();
+        return geo;
+    }
 
     private LinearSlewChannel _pitchChannel;
     private readonly GaugeAnimationDriver _driver;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineBladePitchDialControl),
@@ -301,12 +351,43 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, dt =>
             !IsCommsLoss && !IsSimulationPaused && _pitchChannel.Step(dt, isCircularAngle: false));
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-            _driver.Stop();
-        };
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        _driver.Stop();
     }
 
     public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
@@ -409,7 +490,7 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
         arcGeo.Freeze();
         dc.DrawGeometry(null, TurbineMiniRadialGaugeControl.MakePen(p.BorderMajor, 1.2), arcGeo);
 
-        var dashPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 0.9, dash: new DashStyle([2.5, 2.5], 0.0));
+        var dashPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 0.9, dash: PitchRefDashStyle);
         dc.DrawLine(dashPen, new Point(px, py), new Point(px, py - r - 4.0));
         dc.DrawLine(dashPen, new Point(px, py), new Point(px - r - 4.0, py));
 
@@ -455,9 +536,8 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
 
             dc.PushTransform(new TranslateTransform(px, py));
             dc.PushTransform(new RotateTransform(-deg));
-            var airfoil = Geometry.Parse("M 0,-34 C 11.4,-31 12.6,-8.5 6.8,13 L 0,36 L -3.6,13 C -6.0,-8.5 -6.8,-31 0,-34 Z");
-            dc.DrawGeometry(fillCol, TurbineMiniRadialGaugeControl.MakePen(strokeCol, 1.8), airfoil);
-            dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(strokeCol, 0.7, dash: new DashStyle([2.5, 2.5], 0.0)), new Point(0, -32.0), new Point(0, 32.0));
+            dc.DrawGeometry(fillCol, TurbineMiniRadialGaugeControl.MakePen(strokeCol, 1.8), AirfoilGeometry);
+            dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(strokeCol, 0.7, dash: PitchRefDashStyle), new Point(0, -32.0), new Point(0, 32.0));
             dc.DrawEllipse(strokeCol, null, new Point(0, -25.5), 2.2, 2.2);
             dc.Pop();
             dc.Pop();

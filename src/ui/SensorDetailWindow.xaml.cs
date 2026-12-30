@@ -18,6 +18,18 @@ namespace WindPark.UI;
 
 public partial class SensorDetailWindow : Window
 {
+    private static readonly SolidColorBrush BandNomFillBrush = ScadaThemePalette.Freeze(30, 34, 197, 94);
+    private static readonly SolidColorBrush BandWarnFillBrush = ScadaThemePalette.Freeze(38, 245, 158, 11);
+    private static readonly SolidColorBrush BandCritFillBrush = ScadaThemePalette.Freeze(44, 244, 63, 94);
+    private static readonly SolidColorBrush GapFillBrush = ScadaThemePalette.Freeze(28, 56, 189, 248);
+    private static readonly SolidColorBrush GapStrokeBrush = ScadaThemePalette.Freeze(115, 56, 189, 248);
+    private static readonly SolidColorBrush GapTextBrush = ScadaThemePalette.Freeze(165, 56, 189, 248);
+    private static readonly DoubleCollection Dash22 = ScadaThemePalette.FreezeDash(2, 2);
+    private static readonly DoubleCollection Dash23 = ScadaThemePalette.FreezeDash(2, 3);
+    private static readonly DoubleCollection Dash33 = ScadaThemePalette.FreezeDash(3, 3);
+    private static readonly DoubleCollection Dash34 = ScadaThemePalette.FreezeDash(3, 4);
+    private static readonly DoubleCollection Dash64 = ScadaThemePalette.FreezeDash(6, 4);
+
     private readonly ISimulationSessionHost _session;
     private readonly SensorDetailViewModel _viewModel;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
@@ -100,6 +112,7 @@ public partial class SensorDetailWindow : Window
             _session.SilencedSensorAlertsChanged -= OnSilencedSensorAlertsChanged;
             _session.SensorSampleIntervalChanged -= OnSensorHistoryChanged;
             _session.SensorHistoryReset -= OnSensorHistoryReset;
+            DataContext = null;
         };
     }
 
@@ -444,29 +457,25 @@ public partial class SensorDetailWindow : Window
         // 1. Shaded Factory Status Bands
         if (_viewModel.ShowFactoryBands && sensor is not null && !isDiscrete)
         {
-            var nomFill = Color.FromArgb(30, 34, 197, 94);
-            var warnFill = Color.FromArgb(38, 245, 158, 11);
-            var critFill = Color.FromArgb(44, 244, 63, 94);
-
             if (sensor.ThresholdMode == SensorThresholdMode.LOWER_BOUND)
             {
-                DrawBand(canvas, _plotPadL, MapY(maxY), _plotW, MapY(sensor.WarningThreshold), nomFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.WarningThreshold), _plotW, MapY(sensor.CriticalThreshold), warnFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalThreshold), _plotW, MapY(minY), critFill);
+                DrawBand(canvas, _plotPadL, MapY(maxY), _plotW, MapY(sensor.WarningThreshold), BandNomFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.WarningThreshold), _plotW, MapY(sensor.CriticalThreshold), BandWarnFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalThreshold), _plotW, MapY(minY), BandCritFillBrush);
             }
             else if (sensor.ThresholdMode == SensorThresholdMode.UPPER_BOUND)
             {
-                DrawBand(canvas, _plotPadL, MapY(maxY), _plotW, MapY(sensor.CriticalThreshold), critFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalThreshold), _plotW, MapY(sensor.WarningThreshold), warnFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.WarningThreshold), _plotW, MapY(minY), nomFill);
+                DrawBand(canvas, _plotPadL, MapY(maxY), _plotW, MapY(sensor.CriticalThreshold), BandCritFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalThreshold), _plotW, MapY(sensor.WarningThreshold), BandWarnFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.WarningThreshold), _plotW, MapY(minY), BandNomFillBrush);
             }
             else if (sensor.ThresholdMode == SensorThresholdMode.TWO_SIDED_BAND)
             {
-                DrawBand(canvas, _plotPadL, MapY(maxY), _plotW, MapY(sensor.CriticalThreshold), critFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalThreshold), _plotW, MapY(sensor.WarningThreshold), warnFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.WarningThreshold), _plotW, MapY(sensor.WarningLowThreshold), nomFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.WarningLowThreshold), _plotW, MapY(sensor.CriticalLowThreshold), warnFill);
-                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalLowThreshold), _plotW, MapY(minY), critFill);
+                DrawBand(canvas, _plotPadL, MapY(maxY), _plotW, MapY(sensor.CriticalThreshold), BandCritFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalThreshold), _plotW, MapY(sensor.WarningThreshold), BandWarnFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.WarningThreshold), _plotW, MapY(sensor.WarningLowThreshold), BandNomFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.WarningLowThreshold), _plotW, MapY(sensor.CriticalLowThreshold), BandWarnFillBrush);
+                DrawBand(canvas, _plotPadL, MapY(sensor.CriticalLowThreshold), _plotW, MapY(minY), BandCritFillBrush);
             }
         }
 
@@ -495,15 +504,15 @@ public partial class SensorDetailWindow : Window
         {
             if (sensor.ThresholdMode is SensorThresholdMode.LOWER_BOUND or SensorThresholdMode.UPPER_BOUND)
             {
-                markers.Add((sensor.WarningThreshold, pal.AccentWarn, $"WARN {sensor.WarningThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 3 }));
-                markers.Add((sensor.CriticalThreshold, pal.AccentCrit, $"CRIT {sensor.CriticalThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 3 }));
+                markers.Add((sensor.WarningThreshold, pal.AccentWarn, $"WARN {sensor.WarningThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash23));
+                markers.Add((sensor.CriticalThreshold, pal.AccentCrit, $"CRIT {sensor.CriticalThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash23));
             }
             else if (sensor.ThresholdMode == SensorThresholdMode.TWO_SIDED_BAND)
             {
-                markers.Add((sensor.WarningLowThreshold, pal.AccentWarn, $"WARN {sensor.WarningLowThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 3 }));
-                markers.Add((sensor.CriticalLowThreshold, pal.AccentCrit, $"CRIT {sensor.CriticalLowThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 3 }));
-                markers.Add((sensor.WarningThreshold, pal.AccentWarn, $"WARN {sensor.WarningThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 3 }));
-                markers.Add((sensor.CriticalThreshold, pal.AccentCrit, $"CRIT {sensor.CriticalThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 3 }));
+                markers.Add((sensor.WarningLowThreshold, pal.AccentWarn, $"WARN {sensor.WarningLowThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash23));
+                markers.Add((sensor.CriticalLowThreshold, pal.AccentCrit, $"CRIT {sensor.CriticalLowThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash23));
+                markers.Add((sensor.WarningThreshold, pal.AccentWarn, $"WARN {sensor.WarningThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash23));
+                markers.Add((sensor.CriticalThreshold, pal.AccentCrit, $"CRIT {sensor.CriticalThreshold.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash23));
             }
         }
         if (_viewModel.ShowOemOverlays && !isDiscrete)
@@ -514,7 +523,7 @@ public partial class SensorDetailWindow : Window
                 if (TryParseConditionNumeric(oem.ConditionDisplay, out double ov))
                 {
                     Brush col = oem.Severity == Contracts.Common.AlarmSeverity.CRITICAL ? pal.AccentCrit : pal.AccentWarn;
-                    markers.Add((ov, col, oem.AlarmCode, new DoubleCollection { 6, 4 }));
+                    markers.Add((ov, col, oem.AlarmCode, Dash64));
                 }
             }
         }
@@ -523,7 +532,7 @@ public partial class SensorDetailWindow : Window
             foreach (var usr in _viewModel.UserAlarmRules)
             {
                 if (!usr.Enabled) continue;
-                markers.Add((usr.RawRule.ThresholdValue, pal.AccentInfo, $"{usr.AlarmCode} {usr.RawRule.ThresholdValue.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", new DoubleCollection { 2, 2 }));
+                markers.Add((usr.RawRule.ThresholdValue, pal.AccentInfo, $"{usr.AlarmCode} {usr.RawRule.ThresholdValue.ToString($"F{dec}", System.Globalization.CultureInfo.InvariantCulture)}", Dash22));
             }
         }
 
@@ -667,8 +676,8 @@ public partial class SensorDetailWindow : Window
         AddAxisText(canvas, _plotPadL + (_plotW * 0.5) - 56, h - 16, $"{points.Count}/64 points ({SensorDetailViewModel.FormatIntervalLabel(_viewModel.ActiveSampleIntervalTicks)})", pal.TextSecondary, mono);
 
         // 7. Dual-metric hover crosshair layer
-        _hoverLineV = new Line { Y1 = _plotPadT, Y2 = _plotPadT + _plotH, Stroke = pal.TextSecondary, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 2, 2 }, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
-        _hoverLineH = new Line { X1 = _plotPadL, X2 = _plotPadL + _plotW, Stroke = pal.AccentInfo, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 3, 3 }, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        _hoverLineV = new Line { Y1 = _plotPadT, Y2 = _plotPadT + _plotH, Stroke = pal.TextSecondary, StrokeThickness = 1, StrokeDashArray = Dash22, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        _hoverLineH = new Line { X1 = _plotPadL, X2 = _plotPadL + _plotW, Stroke = pal.AccentInfo, StrokeThickness = 1, StrokeDashArray = Dash33, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
         _hoverDot = new Ellipse { Width = 7, Height = 7, Fill = pal.TextPrimary, Stroke = lineBrush, StrokeThickness = 1.5, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
         canvas.Children.Add(_hoverLineV);
         canvas.Children.Add(_hoverLineH);
@@ -707,10 +716,10 @@ public partial class SensorDetailWindow : Window
         {
             Width = gw,
             Height = _plotH,
-            Fill = new SolidColorBrush(Color.FromArgb(28, 56, 189, 248)),
-            Stroke = new SolidColorBrush(Color.FromArgb(115, 56, 189, 248)),
+            Fill = GapFillBrush,
+            Stroke = GapStrokeBrush,
             StrokeThickness = 0.8,
-            StrokeDashArray = new DoubleCollection { 2, 3 },
+            StrokeDashArray = Dash23,
             IsHitTestVisible = false
         };
         Canvas.SetLeft(rect, x1);
@@ -725,7 +734,7 @@ public partial class SensorDetailWindow : Window
                 FontFamily = mono,
                 FontSize = 9.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromArgb(165, 56, 189, 248)),
+                Foreground = GapTextBrush,
                 IsHitTestVisible = false
             };
             Canvas.SetLeft(tb, x1 + (gw * 0.5) - 22);
@@ -935,7 +944,7 @@ public partial class SensorDetailWindow : Window
             Y2 = gy,
             Stroke = gridBrush,
             StrokeThickness = 1,
-            StrokeDashArray = new DoubleCollection { 3, 4 },
+            StrokeDashArray = Dash34,
             IsHitTestVisible = false
         });
         var tb = new TextBlock
@@ -961,13 +970,13 @@ public partial class SensorDetailWindow : Window
         canvas.Children.Add(tb);
     }
 
-    private static void DrawBand(Canvas canvas, double x, double yTop, double width, double yBottom, Color color)
+    private static void DrawBand(Canvas canvas, double x, double yTop, double width, double yBottom, Brush fillBrush)
     {
         double top = Math.Min(yTop, yBottom);
         double height = Math.Abs(yBottom - yTop);
         if (height <= 0.5) return;
 
-        var rect = new Rectangle { Width = width, Height = height, Fill = new SolidColorBrush(color), IsHitTestVisible = false };
+        var rect = new Rectangle { Width = width, Height = height, Fill = fillBrush, IsHitTestVisible = false };
         Canvas.SetLeft(rect, x);
         Canvas.SetTop(rect, top);
         canvas.Children.Add(rect);
