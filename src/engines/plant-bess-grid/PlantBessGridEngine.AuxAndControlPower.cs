@@ -835,7 +835,7 @@ public sealed partial class PlantBessGridEngine
         ref bool justEnteredUpsThisTick)
     {
         bool gridFeedAvail = nextSubstationTier >= 1 && !nextUtilityBlackout && !substationOpen;
-        double bessSocMin = auxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
+        double bessSocMin = BreakerControlPowerEvaluator.GetIslandedBessMinSocPct(auxBusSource);
         bool bessFeedAvail = nextBessCapacityMwh > 0.01 && nextBessSocPct > bessSocMin && !nextThermalLockout
             && bessMode == BessPcsMode.ISLANDED_BLACK_START
             && IsAssetAvailable(assets, "BES-001") && IsBessAuxTieClosed(assets);

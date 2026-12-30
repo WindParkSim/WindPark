@@ -333,6 +333,9 @@ public sealed partial class WorkFleetEmergencyEngine
     {
         if (!cmd.Payload.TryGetValue("retrofitId", out string? rawRetrofitId) || string.IsNullOrWhiteSpace(rawRetrofitId))
         {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                "Retrofit order rejected: missing retrofitId."));
             return;
         }
 
@@ -340,13 +343,28 @@ public sealed partial class WorkFleetEmergencyEngine
         var catItem = UpgradeCatalog.Find(rawRetrofitId);
         if (spec is null)
         {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                $"Retrofit order rejected: unknown retrofit '{rawRetrofitId}'."));
             return;
         }
 
         if (catItem is not null)
         {
-            if (!catItem.IsApplicableToMap(weather.SiteAccessMode)) return;
-            if (world.PlantBessGrid.SubstationTier < catItem.MinSubstationTier) return;
+            if (!catItem.IsApplicableToMap(weather.SiteAccessMode))
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                    $"Retrofit '{spec.DisplayName}' is not applicable to {weather.SiteAccessMode} sites."));
+                return;
+            }
+            if (world.PlantBessGrid.SubstationTier < catItem.MinSubstationTier)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                    $"Retrofit '{spec.DisplayName}' requires Substation Tier {catItem.MinSubstationTier}."));
+                return;
+            }
         }
 
         // Collect target unit IDs (supports single TargetEntityId OR batch comma-separated targetUnitIds).
@@ -366,7 +384,13 @@ public sealed partial class WorkFleetEmergencyEngine
             requestedIds.Add(cmd.TargetEntityId.Trim());
         }
 
-        if (requestedIds.Count == 0) return;
+        if (requestedIds.Count == 0)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                "Retrofit order rejected: no target turbine IDs specified."));
+            return;
+        }
 
         // Filter strictly to eligible units: not installed, not factory OEM stock, not N/A, and MAX 1 active retrofit per turbine!
         var eligibleUnits = new List<TurbineUnitState>();
@@ -395,7 +419,13 @@ public sealed partial class WorkFleetEmergencyEngine
             eligibleUnits.Add(unit);
         }
 
-        if (eligibleUnits.Count == 0) return;
+        if (eligibleUnits.Count == 0)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                $"No eligible turbines available for '{spec.DisplayName}' (already installed, OEM-equipped, or retrofit active)."));
+            return;
+        }
 
         double totalCapexUsd = spec.CapexUsd * eligibleUnits.Count;
         if (world.PlantBessGrid.CashBalanceUsd < totalCapexUsd)

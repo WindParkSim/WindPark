@@ -2421,7 +2421,6 @@ public sealed partial class WorkFleetEmergencyEngine
             // 3. Capital Expansion Master & Per-Phase Work Orders
             if (wo.IsCapitalExpansion)
             {
-                string g = wo.GateBlockedReason ?? string.Empty;
                 if (wo.Status == WorkOrderStatus.QUEUED && wo.PhaseIndex is int pIdx && pIdx > 1)
                 {
                     reason = WorkOrderStatusReason.WAITING_PRIOR_PHASE;
@@ -2429,18 +2428,32 @@ public sealed partial class WorkFleetEmergencyEngine
                 }
                 else if (wo.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW)
                 {
-                    if (g.Contains("SoC", StringComparison.OrdinalIgnoreCase) && g.Contains("LOTO", StringComparison.OrdinalIgnoreCase))
-                        reason = WorkOrderStatusReason.AWAITING_BESS_SAFETY_GATE;
-                    else if (g.Contains("SoC", StringComparison.OrdinalIgnoreCase))
-                        reason = WorkOrderStatusReason.AWAITING_BESS_SOC_LIMIT;
-                    else if (g.Contains("adjacent", StringComparison.OrdinalIgnoreCase))
-                        reason = WorkOrderStatusReason.AWAITING_ADJACENT_LOTO;
-                    else if (g.Contains("corridor", StringComparison.OrdinalIgnoreCase))
-                        reason = WorkOrderStatusReason.AWAITING_CORRIDOR_CLEAR;
-                    else if (g.Contains("full-plant", StringComparison.OrdinalIgnoreCase) || g.Contains("outage", StringComparison.OrdinalIgnoreCase) || g.Contains("de-energiz", StringComparison.OrdinalIgnoreCase))
-                        reason = WorkOrderStatusReason.AWAITING_PLANT_OUTAGE;
+                    if (wo.StatusReasonCode is WorkOrderStatusReason.AWAITING_BESS_SAFETY_GATE
+                        or WorkOrderStatusReason.AWAITING_BESS_SOC_LIMIT
+                        or WorkOrderStatusReason.AWAITING_ADJACENT_LOTO
+                        or WorkOrderStatusReason.AWAITING_CORRIDOR_CLEAR
+                        or WorkOrderStatusReason.AWAITING_PLANT_OUTAGE
+                        or WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE)
+                    {
+                        reason = wo.StatusReasonCode;
+                    }
                     else
-                        reason = WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE;
+                    {
+                        // Legacy save fallback for unmigrated in-flight capital expansion records.
+                        string g = wo.GateBlockedReason ?? string.Empty;
+                        if (g.Contains("SoC", StringComparison.OrdinalIgnoreCase) && g.Contains("LOTO", StringComparison.OrdinalIgnoreCase))
+                            reason = WorkOrderStatusReason.AWAITING_BESS_SAFETY_GATE;
+                        else if (g.Contains("SoC", StringComparison.OrdinalIgnoreCase))
+                            reason = WorkOrderStatusReason.AWAITING_BESS_SOC_LIMIT;
+                        else if (g.Contains("adjacent", StringComparison.OrdinalIgnoreCase))
+                            reason = WorkOrderStatusReason.AWAITING_ADJACENT_LOTO;
+                        else if (g.Contains("corridor", StringComparison.OrdinalIgnoreCase))
+                            reason = WorkOrderStatusReason.AWAITING_CORRIDOR_CLEAR;
+                        else if (g.Contains("full-plant", StringComparison.OrdinalIgnoreCase) || g.Contains("outage", StringComparison.OrdinalIgnoreCase) || g.Contains("de-energiz", StringComparison.OrdinalIgnoreCase))
+                            reason = WorkOrderStatusReason.AWAITING_PLANT_OUTAGE;
+                        else
+                            reason = WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE;
+                    }
                 }
                 else if (wo.Status == WorkOrderStatus.WAITING_WEATHER_GATE)
                 {

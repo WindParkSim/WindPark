@@ -939,22 +939,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         // Advance persistent health, wear, soft glitches, reboots, and replacements for site weather sensors.
         var wxSensorHealth = SensorCatalog.EnsureAllWeatherSensors(prev.SensorHealth, nextDay);
 
-        var rebootSensorIds = input.Commands
-            .Where(static c => c.CommandType == CommandType.REBOOT_SENSOR)
-            .Select(static c => c.Payload.TryGetValue("sensorId", out var sid) && !string.IsNullOrWhiteSpace(sid) ? sid : c.TargetEntityId)
-            .Where(static s => !string.IsNullOrWhiteSpace(s))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
-
-        var debugSensorActions = input.Commands
-            .Where(static c => c.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
-                && c.Payload.ContainsKey("sensorId")
-                && c.Payload.ContainsKey("action"))
-            .ToDictionary(
-                static c => c.Payload["sensorId"],
-                static c => c.Payload["action"],
-                StringComparer.OrdinalIgnoreCase);
+        var (rebootSensorIds, completedSensorWork, debugSensorActions) =
+            SensorCatalog.ExtractSensorTickActions(input.Commands, input.IncomingEvents);
 
         var wxSensorRng = input.Rng.DeriveSubstream("wx-sensors");
         for (int s = 0; s < wxSensorHealth.Count; s++)
@@ -1002,8 +988,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         var healthById = wxSensorHealth.ToDictionary(static h => h.SensorId, StringComparer.OrdinalIgnoreCase);
 
         static bool IsSensorLive(IReadOnlyDictionary<string, SensorHealthRecord> map, string sensorId) =>
-            !map.TryGetValue(sensorId, out var sr)
-            || (!sr.HardwareFaultActive && !sr.SoftGlitchActive && sr.RebootTicksRemaining == 0);
+            !map.TryGetValue(sensorId, out var sr) || sr.IsOnline;
 
         bool tempSensorLive = IsSensorLive(healthById, WeatherSensorIds.Met1Temp);
         if (tempSensorLive)
@@ -1358,90 +1343,26 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         var nextControllerStates = OtControllerPolicy.EnsureStates(prev.ControllerStates, ControllerModuleCatalog.WeatherModules).ToList();
         var relockedPacsHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        int FindWxCtrlIndex(string? id)
-        {
-            if (string.IsNullOrWhiteSpace(id)) return -1;
-            for (int i = 0; i < nextControllerStates.Count; i++)
-            {
-                if (string.Equals(nextControllerStates[i].ControllerModuleId, id, StringComparison.OrdinalIgnoreCase))
-                    return i;
-            }
-            return -1;
-        }
-
         // Advance active reboot countdowns on Weather/Security Tier-3 controllers (BL-153).
-        for (int ci = 0; ci < nextControllerStates.Count; ci++)
-        {
-            var st = nextControllerStates[ci];
-            if (st.RebootTicksRemaining > 0)
-            {
-                int rem = st.RebootTicksRemaining - 1;
-                if (rem <= 0)
-                {
-                    bool hwPersists = st.HardwareFaultActive;
-                    st = st with
-                    {
-                        RebootTicksRemaining = 0,
-                        SoftFaultActive = false,
-                        BufferStalled = false,
-                        BufferedFrameCount = 0,
-                        PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
-                    };
-                    st = st.WithAppendedEvent(new OtControllerEventRecord(
-                        input.Tick,
-                        hwPersists ? "REBOOT-HW-PERSIST" : "REBOOT-OK",
-                        "REBOOT",
-                        hwPersists
-                            ? $"{st.ControllerModuleId}: Reboot completed, but hardware fault persists. Field service required."
-                            : $"{st.ControllerModuleId}: Controller reboot completed. Communications restored."));
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-ctrl-rbdone-{st.ControllerModuleId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: st.ControllerModuleId,
-                        EventType: hwPersists ? "OT_CONTROLLER_HW_FAULT_PERSISTS" : "OT_CONTROLLER_REBOOT_COMPLETED",
-                        Severity: hwPersists ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: hwPersists ? "SYS-211" : "SYS-110",
-                        Summary: hwPersists
-                            ? $"{st.ControllerModuleId}: Remote reboot completed, but hardware fault persists. Dispatch field controller service."
-                            : $"{st.ControllerModuleId}: Remote reboot completed. Controller online.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
-                    var doneCmd = new CommandEnvelope(
-                        $"rbdone-{st.ControllerModuleId}-t{input.Tick}",
-                        input.Tick,
-                        CommandIssuer.PLAYER_OPERATOR,
-                        EngineId.WEATHER_SITE,
-                        st.ControllerModuleId,
-                        CommandType.REBOOT_OT_CONTROLLER,
-                        new Dictionary<string, string> { ["controllerModuleId"] = st.ControllerModuleId });
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                        input.Tick,
-                        EngineId.WEATHER_SITE,
-                        doneCmd,
-                        hwPersists ? ActuatorProgressState.REJECTED : ActuatorProgressState.COMPLETED,
-                        hwPersists
-                            ? $"{st.ControllerModuleId}: Hardware fault persists."
-                            : $"{st.ControllerModuleId}: Reboot complete."));
-                }
-                else
-                {
-                    st = st with { RebootTicksRemaining = rem };
-                }
-                nextControllerStates[ci] = st;
-            }
-        }
+        OtControllerPolicy.AdvanceRebootCountdowns(
+            nextControllerStates,
+            ControllerModuleCatalog.WeatherModules,
+            input.Tick,
+            EngineId.WEATHER_SITE,
+            eventIdPrefix: "wx",
+            emitted,
+            targetControllerIdOnEvent: true);
 
         // Apply Tier-3 controller Chaos wrenches & from-scratch brownout fallback owned by WEATHER_SITE (BL-153 Wave 3).
         foreach (var ev in input.IncomingEvents.Where(static e =>
             e.Metadata is not null
-            && e.EventType is "INTERNAL_WRENCH_EFFECT" or "INTERNAL_EVENT_EFFECT"))
+            && e.EventType is EventTypes.InternalWrenchEffect or EventTypes.InternalEventEffect))
         {
-            if (ev.EventType == "INTERNAL_WRENCH_EFFECT"
+            if (ev.EventType == EventTypes.InternalWrenchEffect
                 && ev.Metadata!.TryGetValue("wrenchId", out var wxWid)
                 && string.Equals(wxWid, "met-rtu-telemetry-buffer-stall", StringComparison.OrdinalIgnoreCase))
             {
-                int metIdx = FindWxCtrlIndex(WeatherControllerIds.Met1Rtu);
+                int metIdx = OtControllerPolicy.FindIndex(nextControllerStates, WeatherControllerIds.Met1Rtu);
                 if (metIdx >= 0)
                 {
                     var mSt = nextControllerStates[metIdx];
@@ -1453,19 +1374,19 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Tick: input.Tick,
                     SourceEngine: EngineId.WEATHER_SITE,
                     TargetEntityId: "MET-001",
-                    EventType: "OT_CONTROLLER_BUFFER_STALL",
+                    EventType: EventTypes.OtControllerBufferStall,
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SYS-214",
                     Summary: $"{WeatherControllerIds.Met1Rtu}: Met Mast RTU telemetry buffer stalled. Force poll or reboot controller to clear.",
                     Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
-            else if (ev.EventType == "INTERNAL_EVENT_EFFECT"
+            else if (ev.EventType == EventTypes.InternalEventEffect
                 && ev.Metadata!.TryGetValue("eventId", out var wxEid)
                 && string.Equals(wxEid, "ot-controller-dc-bus-brownout", StringComparison.OrdinalIgnoreCase)
                 && input.ReadOnlyWorld.PlantBessGrid.SubstationTier < 1)
             {
-                int metIdx = FindWxCtrlIndex(WeatherControllerIds.Met1Rtu);
+                int metIdx = OtControllerPolicy.FindIndex(nextControllerStates, WeatherControllerIds.Met1Rtu);
                 if (metIdx >= 0)
                 {
                     var mSt = nextControllerStates[metIdx];
@@ -1491,7 +1412,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         {
             if (!OtControllerPolicy.IsControllerCommand(cmd.CommandType)) continue;
             string? ctrlId = OtControllerPolicy.ResolveCommandControllerModuleId(cmd);
-            int ci = FindWxCtrlIndex(ctrlId);
+            int ci = OtControllerPolicy.FindIndex(nextControllerStates, ctrlId);
             if (ci < 0) continue;
             var def = ControllerModuleCatalog.WeatherModules[ci];
             var st = nextControllerStates[ci];
@@ -1504,27 +1425,45 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Reboot already in progress."));
                         break;
                     }
-                    st = st with { RebootTicksRemaining = OtControllerPolicy.DefaultRebootDurationTicks };
-                    st = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, "REBOOT-START", "REBOOT", $"Remote watchdog reset initiated ({OtControllerPolicy.DefaultRebootDurationTicks} min)."));
+                    st = (st with { RebootTicksRemaining = OtControllerPolicy.DefaultRebootDurationTicks })
+                        .WithAppendedEvent(new OtControllerEventRecord(input.Tick, "REBOOT-START", "REBOOT", $"Remote watchdog reset initiated ({OtControllerPolicy.DefaultRebootDurationTicks} min)."));
                     nextControllerStates[ci] = st;
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.EXECUTING, $"{st.ControllerModuleId}: Rebooting controller.", estimatedTicksRemaining: OtControllerPolicy.DefaultRebootDurationTicks));
                     break;
 
+                case CommandType.RUN_CONTROLLER_DIAGNOSTIC:
+                    OtControllerPolicy.ExecutePlcDiagnostic(
+                        cmd,
+                        input.Tick,
+                        EngineId.WEATHER_SITE,
+                        eventIdPrefix: "wx",
+                        def,
+                        def.HostEntityId,
+                        wxSensorHealth,
+                        nextControllerStates,
+                        ci,
+                        emitted);
+                    break;
+
                 case CommandType.FORCE_POLL_RTU:
-                    if (def.Kind != ControllerModuleKind.RTU)
-                    {
-                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Force poll applies only to RTU controllers."));
-                        break;
-                    }
-                    if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
-                    {
-                        EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: RTU offline or rebooting.");
-                        break;
-                    }
-                    st = st with { BufferStalled = false, BufferedFrameCount = 0, PollSuccessPct = 100.0 };
-                    st = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, "POLL-OK", "RTU_POLL", "Force poll executed and telemetry buffer flushed."));
-                    nextControllerStates[ci] = st;
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, $"{st.ControllerModuleId}: Poll complete; buffer flushed."));
+                    OtControllerPolicy.ExecuteForcePollRtu(
+                        cmd,
+                        input.Tick,
+                        EngineId.WEATHER_SITE,
+                        def,
+                        def.HostEntityId,
+                        nextControllerStates,
+                        ci,
+                        emitted);
+                    break;
+
+                case CommandType.RESET_IED_86_LOCKOUT:
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick,
+                        EngineId.WEATHER_SITE,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{st.ControllerModuleId}: ANSI 86 reset applies only to IED protective relays."));
                     break;
 
                 case CommandType.SET_PIDS_ZONE_BYPASS:
@@ -1535,14 +1474,14 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     }
                     if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                     {
-                        EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: PIDS panel offline or rebooting.");
+                        OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: PIDS panel offline or rebooting.");
                         break;
                     }
-                    bool bypassed = cmd.Payload.TryGetValue("bypassed", out var rawBp)
+                    bool bypassed = cmd.Payload.TryGetValue(CommandPayloadKeys.Bypassed, out var rawBp)
                         ? string.Equals(rawBp, "true", StringComparison.OrdinalIgnoreCase)
                         : !st.PidsZoneBypassed;
-                    st = st with { PidsZoneBypassed = bypassed };
-                    st = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, bypassed ? "PIDS-BYPASS" : "PIDS-ARM", "SECURITY_OVERRIDE", bypassed ? "Perimeter zone manually bypassed (shunted)." : "Perimeter zone re-armed."));
+                    st = (st with { PidsZoneBypassed = bypassed })
+                        .WithAppendedEvent(new OtControllerEventRecord(input.Tick, bypassed ? "PIDS-BYPASS" : "PIDS-ARM", "SECURITY_OVERRIDE", bypassed ? "Perimeter zone manually bypassed (shunted)." : "Perimeter zone re-armed."));
                     nextControllerStates[ci] = st;
                     emitted.Add(new EventEnvelope(
                         EventId: $"pids-bp-{st.ControllerModuleId}-t{input.Tick}",
@@ -1556,7 +1495,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Summary: bypassed
                             ? $"{st.ControllerModuleId}: Perimeter PIDS zone {def.HostEntityId} BYPASSED. Nuisance alerts suppressed; intrusions will not trigger perimeter alarm."
                             : $"{st.ControllerModuleId}: Perimeter PIDS zone {def.HostEntityId} re-armed.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"PIDS Security Panel ({st.ControllerModuleId})" }));
+                        Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"PIDS Security Panel ({st.ControllerModuleId})" }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, bypassed ? $"{st.ControllerModuleId}: Zone bypassed." : $"{st.ControllerModuleId}: Zone re-armed."));
                     break;
 
@@ -1566,12 +1505,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Not a PACS access panel."));
                         break;
                     }
-                    string pacsAction = cmd.Payload.TryGetValue("action", out var rawAct) ? rawAct.Trim().ToUpperInvariant() : "SET_LOCKDOWN";
+                    string pacsAction = cmd.Payload.TryGetValue(CommandPayloadKeys.Action, out var rawAct) ? rawAct.Trim().ToUpperInvariant() : "SET_LOCKDOWN";
                     if (pacsAction == "RELOCK")
                     {
                         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                         {
-                            EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
+                            OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
                             break;
                         }
                         relockedPacsHosts.Add(def.HostEntityId);
@@ -1587,21 +1526,21 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "SEC-116",
                             Summary: $"{st.ControllerModuleId}: Remote door/gate relock completed for {def.HostEntityId}.",
-                            Metadata: new Dictionary<string, string> { ["sensorSource"] = $"PACS Access Panel ({st.ControllerModuleId})" }));
+                            Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"PACS Access Panel ({st.ControllerModuleId})" }));
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, $"{st.ControllerModuleId}: Relock issued."));
                     }
                     else
                     {
                         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                         {
-                            EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
+                            OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
                             break;
                         }
-                        bool locked = cmd.Payload.TryGetValue("locked", out var rawLk)
+                        bool locked = cmd.Payload.TryGetValue(CommandPayloadKeys.Locked, out var rawLk)
                             ? string.Equals(rawLk, "true", StringComparison.OrdinalIgnoreCase)
                             : !st.PacsAccessLockdown;
-                        st = st with { PacsAccessLockdown = locked };
-                        st = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, locked ? "PACS-LOCKDOWN" : "PACS-NORMAL", "SECURITY_OVERRIDE", locked ? "Access lockdown enabled (contractor ingress slowed)." : "Access lockdown lifted."));
+                        st = (st with { PacsAccessLockdown = locked })
+                            .WithAppendedEvent(new OtControllerEventRecord(input.Tick, locked ? "PACS-LOCKDOWN" : "PACS-NORMAL", "SECURITY_OVERRIDE", locked ? "Access lockdown enabled (contractor ingress slowed)." : "Access lockdown lifted."));
                         nextControllerStates[ci] = st;
                         emitted.Add(new EventEnvelope(
                             EventId: $"pacs-lock-{st.ControllerModuleId}-t{input.Tick}",
@@ -1615,42 +1554,23 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                             Summary: locked
                                 ? $"{st.ControllerModuleId}: Access Lockdown ACTIVE at {def.HostEntityId}. Contractor ingress slowed."
                                 : $"{st.ControllerModuleId}: Access Lockdown lifted at {def.HostEntityId}.",
-                            Metadata: new Dictionary<string, string> { ["sensorSource"] = $"PACS Access Panel ({st.ControllerModuleId})" }));
+                            Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"PACS Access Panel ({st.ControllerModuleId})" }));
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, locked ? $"{st.ControllerModuleId}: Access lockdown enabled." : $"{st.ControllerModuleId}: Access lockdown lifted."));
                     }
                     break;
 
                 case CommandType.SET_OT_IDS_ISOLATION:
-                    if (def.Kind != ControllerModuleKind.OT_SECURITY_GATEWAY)
-                    {
-                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Not an OT-IDS gateway."));
-                        break;
-                    }
-                    if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
-                    {
-                        EmitWxControllerOfflineRejection(emitted, input.Tick, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: OT-IDS gateway offline or rebooting.");
-                        break;
-                    }
-                    bool isolated = cmd.Payload.TryGetValue("isolated", out var rawIso)
-                        ? string.Equals(rawIso, "true", StringComparison.OrdinalIgnoreCase)
-                        : !st.OtIdsSegmentIsolated;
-                    st = st with { OtIdsSegmentIsolated = isolated };
-                    st = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, isolated ? "IDS-ISOLATE" : "IDS-RESTORE", "CYBER_ISOLATION", isolated ? "Segment isolated. Downstream COMMS_LOSS active." : "Segment restored online."));
-                    nextControllerStates[ci] = st;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"ids-iso-{st.ControllerModuleId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: def.HostEntityId,
-                        EventType: isolated ? "OT_IDS_SEGMENT_ISOLATED" : "OT_IDS_SEGMENT_RESTORED",
-                        Severity: isolated ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: isolated ? "CYB-215" : "CYB-115",
-                        Summary: isolated
-                            ? $"{st.ControllerModuleId}: Admin OT segment ISOLATED. Lateral probes blocked; child telemetry reporting COMMS_LOSS."
-                            : $"{st.ControllerModuleId}: Admin OT segment restored online.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"OT-IDS Gateway ({st.ControllerModuleId})" }));
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, isolated ? $"{st.ControllerModuleId}: Segment isolated." : $"{st.ControllerModuleId}: Segment restored."));
+                    OtControllerPolicy.ExecuteSetOtIdsIsolation(
+                        cmd,
+                        input.Tick,
+                        EngineId.WEATHER_SITE,
+                        def,
+                        segmentLabel: "Admin",
+                        isolatedLogText: "Segment isolated. Downstream COMMS_LOSS active.",
+                        isolatedAlarmText: "Admin OT segment ISOLATED. Lateral probes blocked; child telemetry reporting COMMS_LOSS.",
+                        nextControllerStates,
+                        ci,
+                        emitted);
                     break;
 
                 case CommandType.DEBUG_SET_CONTROLLER_STATE:
@@ -1659,7 +1579,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Debug command requires DEBUG_TOOLS issuer."));
                         break;
                     }
-                    string dbgAction = cmd.Payload.TryGetValue("action", out var rawDbgAct) ? rawDbgAct.Trim().ToUpperInvariant() : string.Empty;
+                    string dbgAction = cmd.Payload.TryGetValue(CommandPayloadKeys.Action, out var rawDbgAct) ? rawDbgAct.Trim().ToUpperInvariant() : string.Empty;
                     switch (dbgAction)
                     {
                         case "SOFT_FAULT":
@@ -1670,15 +1590,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                                 Tick: input.Tick,
                                 SourceEngine: EngineId.WEATHER_SITE,
                                 TargetEntityId: def.HostEntityId,
-                                EventType: "OT_CONTROLLER_COMMS_LOSS",
+                                EventType: EventTypes.OtControllerCommsLoss,
                                 Severity: AlarmSeverity.WARNING,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "SYS-205",
                                 Summary: $"{st.ControllerModuleId}: Controller communications fault active (child telemetry blind).",
                                 Metadata: new Dictionary<string, string>
                                 {
-                                    ["controllerModuleId"] = st.ControllerModuleId,
-                                    ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                                    [EventMetadataKeys.ControllerModuleId] = st.ControllerModuleId,
+                                    [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})"
                                 }));
                             break;
                         case "HARDWARE_FAULT":
@@ -1689,15 +1609,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                                 Tick: input.Tick,
                                 SourceEngine: EngineId.WEATHER_SITE,
                                 TargetEntityId: def.HostEntityId,
-                                EventType: "OT_CONTROLLER_HARDWARE_FAULT",
+                                EventType: EventTypes.OtControllerHardwareFault,
                                 Severity: AlarmSeverity.WARNING,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "SYS-410",
                                 Summary: $"{st.ControllerModuleId}: Hardware card failure detected. Field service required.",
                                 Metadata: new Dictionary<string, string>
                                 {
-                                    ["controllerModuleId"] = st.ControllerModuleId,
-                                    ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                                    [EventMetadataKeys.ControllerModuleId] = st.ControllerModuleId,
+                                    [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})"
                                 }));
                             break;
                         case "BUFFER_STALL":
@@ -1708,15 +1628,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                                 Tick: input.Tick,
                                 SourceEngine: EngineId.WEATHER_SITE,
                                 TargetEntityId: def.HostEntityId,
-                                EventType: "OT_CONTROLLER_BUFFER_STALL",
+                                EventType: EventTypes.OtControllerBufferStall,
                                 Severity: AlarmSeverity.WARNING,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "SYS-214",
                                 Summary: $"{st.ControllerModuleId}: Telemetry polling buffer stalled.",
                                 Metadata: new Dictionary<string, string>
                                 {
-                                    ["controllerModuleId"] = st.ControllerModuleId,
-                                    ["sensorSource"] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                                    [EventMetadataKeys.ControllerModuleId] = st.ControllerModuleId,
+                                    [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})"
                                 }));
                             break;
                         case "HEAL":
@@ -1740,56 +1660,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         }
 
         // Handle completed Tier-3 controller inspect, test & service work orders targeting WEATHER_SITE modules (BL-153).
-        foreach (var ev in input.IncomingEvents.Where(static e =>
-            e.EventType == "WORK_ORDER_COMPLETED"
-            && e.Metadata is not null
-            && e.Metadata.TryGetValue("templateId", out var tpl)
-            && tpl is "pw-ot-controller-inspect" or "pw-ot-controller-test" or "pw-ot-controller-service"
-            && e.Metadata.TryGetValue("targetControllerModuleId", out var tgtCtrl)
-            && !string.IsNullOrWhiteSpace(tgtCtrl)))
+        for (int i = 0; i < input.IncomingEvents.Count; i++)
         {
-            string tpl = ev.Metadata!["templateId"];
-            int ci = FindWxCtrlIndex(ev.Metadata["targetControllerModuleId"]);
-            if (ci >= 0)
-            {
-                var st = nextControllerStates[ci];
-                if (string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase))
-                {
-                    string status = st.HardwareFaultActive ? "hardware fault present"
-                        : (st.SoftFaultActive ? "soft fault active"
-                        : (st.BufferStalled ? "buffer stall active" : "enclosure & LEDs nominal"));
-                    nextControllerStates[ci] = st.WithAppendedEvent(new OtControllerEventRecord(input.Tick, "INSP-OK", "MAINTENANCE", $"Visual & cabinet inspection complete on {st.ControllerModuleId}: {status}."));
-                }
-                else if (string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase))
-                {
-                    bool hwPersists = st.HardwareFaultActive;
-                    nextControllerStates[ci] = (st with
-                    {
-                        SoftFaultActive = false,
-                        BufferStalled = false,
-                        BufferedFrameCount = 0,
-                        PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
-                    }).WithAppendedEvent(new OtControllerEventRecord(
-                        input.Tick,
-                        "TEST-OK",
-                        "MAINTENANCE",
-                        hwPersists
-                            ? $"Bench & loop test complete on {st.ControllerModuleId}. Hardware fault persists; service replacement required."
-                            : $"Bench & loop test passed on {st.ControllerModuleId}. Soft faults and buffer stalls cleared."));
-                }
-                else
-                {
-                    nextControllerStates[ci] = (st with
-                    {
-                        HardwareFaultActive = false,
-                        SoftFaultActive = false,
-                        BufferStalled = false,
-                        RebootTicksRemaining = 0,
-                        BufferedFrameCount = 0,
-                        PollSuccessPct = 100.0
-                    }).WithAppendedEvent(new OtControllerEventRecord(input.Tick, "SVC-OK", "MAINTENANCE", $"Field service completed on {st.ControllerModuleId}."));
-                }
-            }
+            OtControllerPolicy.TryApplyControllerWorkOrderCompletion(
+                input.IncomingEvents[i],
+                input.Tick,
+                nextControllerStates,
+                ControllerModuleCatalog.WeatherModules,
+                allowIedRelayService: false,
+                out _);
         }
 
         var nextSiteSecurity = SiteSecurityCoordinator.EvaluateTick(
@@ -1805,7 +1684,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (admIdsBlockedProbes > 0)
         {
-            int gwIdx = FindWxCtrlIndex(WeatherControllerIds.Adm1IdsGw);
+            int gwIdx = OtControllerPolicy.FindIndex(nextControllerStates, WeatherControllerIds.Adm1IdsGw);
             if (gwIdx >= 0)
             {
                 var gw = nextControllerStates[gwIdx];
@@ -1838,10 +1717,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             nextBatActivity = Math.Max(nextBatActivity, 0.30);
         }
 
-        bool avianSensorOnline = !healthById.TryGetValue(WeatherSensorIds.Met1AvianRdr, out var avH)
-            || (!avH.HardwareFaultActive && !avH.SoftGlitchActive && avH.RebootTicksRemaining == 0);
-        bool batSensorOnline = !healthById.TryGetValue(WeatherSensorIds.Met1BatDet, out var batH)
-            || (!batH.HardwareFaultActive && !batH.SoftGlitchActive && batH.RebootTicksRemaining == 0);
+        bool avianSensorOnline = IsSensorLive(healthById, WeatherSensorIds.Met1AvianRdr);
+        bool batSensorOnline = IsSensorLive(healthById, WeatherSensorIds.Met1BatDet);
 
         if (avianSensorOnline && prev.AvianFlockActivityRatio < 0.55 && nextAvianActivity >= 0.55)
         {
@@ -2157,32 +2034,6 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             eventTicksRemaining = NextInt(rng, MinForecastLeadTicks, MaxForecastLeadTicks + 1);
             forecastAnnounced = false;
         }
-    }
-
-    private static void EmitWxControllerOfflineRejection(
-        List<EventEnvelope> emitted,
-        long tick,
-        string targetEntityId,
-        CommandEnvelope cmd,
-        string controllerModuleId,
-        string reason)
-    {
-        emitted.Add(new EventEnvelope(
-            EventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WEATHER_SITE,
-            TargetEntityId: targetEntityId,
-            EventType: "OT_CONTROLLER_OFFLINE_COMMAND_REJECTED",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "SYS-213",
-            Summary: reason,
-            Metadata: new Dictionary<string, string>
-            {
-                ["controllerModuleId"] = controllerModuleId,
-                ["sensorSource"] = $"OT Controller Supervisor ({controllerModuleId})"
-            }));
-        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.REJECTED, reason));
     }
 
     public static IReadOnlyList<string> ComputeShadowFlickerPerimeterTurbineIds(

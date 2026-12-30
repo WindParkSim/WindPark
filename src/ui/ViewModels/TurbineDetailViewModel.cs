@@ -439,9 +439,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         _session = session;
         _turbineId = turbineId;
         _lastSnapshot = session.CurrentSnapshot;
-        var (loadedMap, loadedModels) = LoadMapBundleSafe(session.MapId);
-        _turbineModels = loadedModels;
-        _mapPreset = loadedMap;
+        _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
+        _mapPreset = MapCatalogAdapter.TryGetMapPreset(session.MapId);
 
         PreviousTurbineCommand = new RelayCommand(_ => StepTurbine(-1), _ => CanNavigateFleet);
         NextTurbineCommand = new RelayCommand(_ => StepTurbine(+1), _ => CanNavigateFleet);
@@ -1196,18 +1195,4 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
 
     public string BuildTelemetryClipboardSummary() =>
         $"{_turbineId} ({CustomNameDisplay}) | {RailActivePowerText} / {RailRatedPowerText} | Wind {RailLocalWindText} ({RailWindDirText}) | Yaw {RailYawAzimuthText} Err {RailYawErrorText} {RailYawTwistText} | Pad {RailYawBrakePadText} | Motor {RailYawMotorTempText} ({RailYawSystemStateText})";
-
-    private static (MapPreset? Map, IReadOnlyDictionary<string, TurbineModelPreset> Models) LoadMapBundleSafe(string mapId)
-    {
-        try
-        {
-            var bundle = MapCatalogAdapter.LoadMapBundle(mapId);
-            return (bundle.Map, bundle.TurbineModels);
-        }
-        catch
-        {
-            return (null, new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase));
-        }
-    }
-
 }

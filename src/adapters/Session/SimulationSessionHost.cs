@@ -1580,131 +1580,14 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             }
 
             var report = await _orchestrator.StepTickAsync(cancellationToken).ConfigureAwait(false);
-            _financialLedger.RecordTick(
-                report.WorldState.WeatherSite.DayNumber,
-                _orchestrator.SimulatedMinutesPerTick,
-                report.WorldState.PlantBessGrid,
-                report.EmittedEvents);
-            _crewAnalytics.RecordTick(
-                report.WorldState.WeatherSite.DayNumber,
-                report.WorldState.WeatherSite.MinuteOfDay,
-                _orchestrator.SimulatedMinutesPerTick,
-                report.WorldState.WorkEmergency,
-                report.EmittedEvents);
-            double ledgerCashBalance = _financialLedger.CurrentCashBalanceUsd;
-
-            IReadOnlyList<HistorianSample> historianCopy;
-            IReadOnlyList<EventEnvelope> alarmsCopy;
-            IReadOnlyList<AcknowledgedAlarmRecord> ackCopy;
-            IReadOnlyList<OperationalLogEntry> opLogCopy;
-            EventEnvelope? autoSlowTrigger = null;
-            bool customInspectionsReset = false;
-
-            lock (_bufferLock)
-            {
-                RecordHistorianSampleLocked(report.WorldState, ledgerCashBalance);
-
-                foreach (var ev in report.EmittedEvents)
-                {
-                    if (ev.SourceEngine == EngineId.CHAOS_ENGINE)
-                    {
-                        continue; // Enforce strict Chaos Visibility Firewall.
-                    }
-
-                    if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
-                        && receipt is not null
-                        && receipt.ProgressState == ActuatorProgressState.REJECTED)
-                    {
-                        RollbackRejectedOptimisticAlarmLocked(receipt);
-                    }
-
-                    if (ev.Visibility == EventVisibility.PLAYER_SCADA)
-                    {
-                        if (_pendingImmediatePlantEmergencyAlarm
-                            && string.Equals(ev.EventType, "PLANT_EMERGENCY_SHUTDOWN_INITIATED", StringComparison.Ordinal)
-                            && string.Equals(ev.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase))
-                        {
-                            _pendingImmediatePlantEmergencyAlarm = false;
-                            _pendingImmediatePlantEmergencyEventId = null;
-                            continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
-                        }
-                        if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
-                            && string.Equals(ev.EventType, "TURBINE_EMERGENCY_STOP_LOCKOUT", StringComparison.Ordinal)
-                            && string.Equals(ev.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
-                            && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
-                        {
-                            _pendingImmediateUnitEmergencyEventIds.Remove(ev.TargetEntityId);
-                            continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
-                        }
-                        if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
-                            && string.Equals(ev.EventType, "CREW_POSITION_POSTED", StringComparison.Ordinal)
-                            && string.Equals(ev.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
-                            && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
-                        {
-                            _pendingImmediateOpenPositionEventIds.Remove(ev.TargetEntityId);
-                            int existingIdx = _activeAlarms.FindIndex(a =>
-                                string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
-                                && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-                            if (existingIdx >= 0)
-                            {
-                                _activeAlarms[existingIdx] = _activeAlarms[existingIdx] with
-                                {
-                                    Summary = ev.Summary,
-                                    Metadata = ev.Metadata
-                                };
-                            }
-                            continue; // Already raised instantaneously at t = 0 ms; updated in place with exact rolled arrival days.
-                        }
-                        if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
-                            && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
-                        {
-                            _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId);
-                            _pendingImmediateUnitEmergencyEventIds.Remove(ev.TargetEntityId);
-                        }
-                        if (!IsOemSensorEventSilencedLocked(ev))
-                        {
-                            _activeAlarms.Insert(0, ev);
-                            _sensorAlertHistory.RecordEvent(
-                                ev,
-                                report.WorldState.WeatherSite.DayNumber,
-                                report.WorldState.WeatherSite.MinuteOfDay);
-                            if (ev.Severity >= AlarmSeverity.WARNING && autoSlowTrigger is null)
-                            {
-                                autoSlowTrigger = ev;
-                            }
-                        }
-                    }
-
-                    if (ShouldRecordEventInOperationalLog(ev))
-                    {
-                        AppendOperationalLogLocked(
-                            tick: ev.Tick,
-                            dayNumber: report.WorldState.WeatherSite.DayNumber,
-                            minuteOfDay: report.WorldState.WeatherSite.MinuteOfDay,
-                            category: ev.EventType.StartsWith("WORK_ORDER", StringComparison.Ordinal) || ev.EventType.StartsWith("ROUTINE_", StringComparison.Ordinal)
-                                ? OperationalLogCategory.WORK_ORDER
-                                : (ev.Severity == AlarmSeverity.EMERGENCY ? OperationalLogCategory.EMERGENCY : OperationalLogCategory.SYSTEM_MILESTONE),
-                            actor: ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY ? "Field Crew" : "SCADA System",
-                            targetEntityId: string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId,
-                            summary: ev.Summary);
-                    }
-                }
-
-                customInspectionsReset = TryAutoResetCustomInspectionTrackersLocked(
-                    report.EmittedEvents,
-                    report.WorldState.WorkEmergency.WorkOrders,
-                    report.WorldState.WeatherSite.DayNumber);
-
-                if (_activeAlarms.Count > MaxRetainedAlarms)
-                {
-                    _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                }
-
-                historianCopy = _historian.ToList();
-                alarmsCopy = _activeAlarms.ToList();
-                ackCopy = _acknowledgedAlarms.ToList();
-                opLogCopy = _operationalLog.ToList();
-            }
+            IngestOrchestratorReport(
+                report,
+                out var historianCopy,
+                out var alarmsCopy,
+                out var ackCopy,
+                out var opLogCopy,
+                out var autoSlowTrigger,
+                out bool customInspectionsReset);
 
             // Safety auto-slowdown: any player-visible SCADA alert at WARNING or above automatically returns speed to 1X
             // (suppressed only in developer --stress-test sessions so sustained high-speed benchmarks hold requested speed).
@@ -1728,59 +1611,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     report.EmittedEvents);
             }
 
-            // Evaluate operator-configured custom SCADA sensor alarms (USR-1, USR-2, ...).
-            var customAlarmEvents = _userAlarms.Evaluate(projected);
-            if (customAlarmEvents.Count > 0)
+            if (EvaluateAndApplyCustomSensorAlarms(ref projected, report.WorldState, ref autoSlowTrigger))
             {
-                lock (_bufferLock)
-                {
-                    foreach (var customEv in customAlarmEvents)
-                    {
-                        _activeAlarms.Insert(0, customEv);
-                        _sensorAlertHistory.RecordEvent(
-                            customEv,
-                            report.WorldState.WeatherSite.DayNumber,
-                            report.WorldState.WeatherSite.MinuteOfDay);
-                        AppendOperationalLogLocked(
-                            tick: customEv.Tick,
-                            dayNumber: report.WorldState.WeatherSite.DayNumber,
-                            minuteOfDay: report.WorldState.WeatherSite.MinuteOfDay,
-                            category: OperationalLogCategory.SYSTEM_MILESTONE,
-                            actor: customEv.AlarmCode ?? "USR-ALARM",
-                            targetEntityId: string.IsNullOrWhiteSpace(customEv.TargetEntityId) ? "PLANT-WIDE" : customEv.TargetEntityId,
-                            summary: customEv.Summary);
-
-                        if (customEv.Severity >= AlarmSeverity.WARNING && autoSlowTrigger is null)
-                        {
-                            autoSlowTrigger = customEv;
-                        }
-                    }
-
-                    if (_activeAlarms.Count > MaxRetainedAlarms)
-                    {
-                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                    }
-
-                    alarmsCopy = _activeAlarms.ToList();
-                    opLogCopy = _operationalLog.ToList();
-                }
-
                 if (!_disableAutoSlowdownOnAlert && autoSlowTrigger is not null && !slowedTo1x && !_isPaused && _speedMultiplier > 1)
                 {
                     _speedMultiplier = 1;
                     slowedTo1x = true;
                 }
-
-                projected = projected with
-                {
-                    ActiveAlarms = alarmsCopy,
-                    OperationalLog = opLogCopy,
-                    PlantKpis = projected.PlantKpis with
-                    {
-                        ActiveAlarmCount = alarmsCopy.Count,
-                        CriticalAlarmCount = alarmsCopy.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                    }
-                };
                 UserAlarmRulesChanged?.Invoke();
             }
 
@@ -1854,140 +1691,40 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         {
             ScadaSnapshot projected = _currentSnapshot;
             bool anyCustomInspectionsReset = false;
+            bool anyUserAlarmRulesChanged = false;
             for (int step = 0; step < clamped; step++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var report = await _orchestrator.StepTickAsync(cancellationToken).ConfigureAwait(false);
-                IReadOnlyList<HistorianSample> historianCopy;
-                IReadOnlyList<EventEnvelope> alarmsCopy;
-                IReadOnlyList<AcknowledgedAlarmRecord> ackCopy;
-                IReadOnlyList<OperationalLogEntry> opLogCopy;
-
-                _financialLedger.RecordTick(
-                    report.WorldState.WeatherSite.DayNumber,
-                    _orchestrator.SimulatedMinutesPerTick,
-                    report.WorldState.PlantBessGrid,
-                    report.EmittedEvents);
-                _crewAnalytics.RecordTick(
-                    report.WorldState.WeatherSite.DayNumber,
-                    report.WorldState.WeatherSite.MinuteOfDay,
-                    _orchestrator.SimulatedMinutesPerTick,
-                    report.WorldState.WorkEmergency,
-                    report.EmittedEvents);
-                double ledgerCashBalance = _financialLedger.CurrentCashBalanceUsd;
-
-                lock (_bufferLock)
+                IngestOrchestratorReport(
+                    report,
+                    out var historianCopy,
+                    out var alarmsCopy,
+                    out var ackCopy,
+                    out var opLogCopy,
+                    out var autoSlowIgnored,
+                    out bool stepCustomReset);
+                if (stepCustomReset)
                 {
-                    RecordHistorianSampleLocked(report.WorldState, ledgerCashBalance);
-
-                    foreach (var ev in report.EmittedEvents)
-                    {
-                        if (ev.SourceEngine == EngineId.CHAOS_ENGINE)
-                        {
-                            continue;
-                        }
-
-                        if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
-                            && receipt is not null
-                            && receipt.ProgressState == ActuatorProgressState.REJECTED)
-                        {
-                            RollbackRejectedOptimisticAlarmLocked(receipt);
-                        }
-
-                        if (ev.Visibility == EventVisibility.PLAYER_SCADA)
-                        {
-                            if (_pendingImmediatePlantEmergencyAlarm
-                                && string.Equals(ev.EventType, "PLANT_EMERGENCY_SHUTDOWN_INITIATED", StringComparison.Ordinal)
-                                && string.Equals(ev.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase))
-                            {
-                                _pendingImmediatePlantEmergencyAlarm = false;
-                                continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
-                            }
-                            if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
-                                && string.Equals(ev.EventType, "TURBINE_EMERGENCY_STOP_LOCKOUT", StringComparison.Ordinal)
-                                && string.Equals(ev.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
-                                && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
-                            {
-                                continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
-                            }
-                            if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
-                                && string.Equals(ev.EventType, "CREW_POSITION_POSTED", StringComparison.Ordinal)
-                                && string.Equals(ev.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
-                                && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
-                            {
-                                int existingIdx = _activeAlarms.FindIndex(a =>
-                                    string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
-                                    && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-                                if (existingIdx >= 0)
-                                {
-                                    _activeAlarms[existingIdx] = _activeAlarms[existingIdx] with
-                                    {
-                                        Summary = ev.Summary,
-                                        Metadata = ev.Metadata
-                                    };
-                                }
-                                continue; // Already raised instantaneously at t = 0 ms; updated in place with exact rolled arrival days.
-                            }
-                            if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
-                                && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
-                            {
-                                _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId);
-                            }
-                            if (!IsOemSensorEventSilencedLocked(ev))
-                            {
-                                _activeAlarms.Insert(0, ev);
-                                _sensorAlertHistory.RecordEvent(
-                                    ev,
-                                    report.WorldState.WeatherSite.DayNumber,
-                                    report.WorldState.WeatherSite.MinuteOfDay);
-                            }
-                        }
-
-                        if (ShouldRecordEventInOperationalLog(ev))
-                        {
-                            AppendOperationalLogLocked(
-                                tick: ev.Tick,
-                                dayNumber: report.WorldState.WeatherSite.DayNumber,
-                                minuteOfDay: report.WorldState.WeatherSite.MinuteOfDay,
-                                category: ev.EventType.StartsWith("WORK_ORDER", StringComparison.Ordinal) || ev.EventType.StartsWith("ROUTINE_", StringComparison.Ordinal)
-                                    ? OperationalLogCategory.WORK_ORDER
-                                    : (ev.Severity == AlarmSeverity.EMERGENCY ? OperationalLogCategory.EMERGENCY : OperationalLogCategory.SYSTEM_MILESTONE),
-                                actor: ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY ? "Field Crew" : "SCADA System",
-                                targetEntityId: string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId,
-                                summary: ev.Summary);
-                        }
-                    }
-
-                    if (TryAutoResetCustomInspectionTrackersLocked(
-                            report.EmittedEvents,
-                            report.WorldState.WorkEmergency.WorkOrders,
-                            report.WorldState.WeatherSite.DayNumber))
-                    {
-                        anyCustomInspectionsReset = true;
-                    }
-
-                    if (_activeAlarms.Count > MaxRetainedAlarms)
-                    {
-                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                    }
-
-                    historianCopy = _historian.ToList();
-                    alarmsCopy = _activeAlarms.ToList();
-                    ackCopy = _acknowledgedAlarms.ToList();
-                    opLogCopy = _operationalLog.ToList();
+                    anyCustomInspectionsReset = true;
                 }
 
-                // Project full snapshot on final tick and every 60 ticks so compact sensor history keeps sampling cleanly.
+                // Project full snapshot on final tick and every 60 ticks so compact sensor history & user alarm rules keep sampling cleanly.
                 if (step == clamped - 1 || (step % 60) == 59)
                 {
-                    projected = BindLedgerCashBalance(ScadaSnapshotProjector.Project(
+                    var candidate = ScadaSnapshotProjector.Project(
                         report.WorldState,
                         alarmsCopy,
                         report.SupervisionRecords,
                         historianCopy,
                         ackCopy,
                         opLogCopy,
-                        report.EmittedEvents));
+                        report.EmittedEvents);
+                    if (EvaluateAndApplyCustomSensorAlarms(ref candidate, report.WorldState, ref autoSlowIgnored))
+                    {
+                        anyUserAlarmRulesChanged = true;
+                    }
+                    projected = BindLedgerCashBalance(candidate);
                     _sensorHistory.RecordSnapshot(projected);
                 }
             }
@@ -2002,11 +1739,27 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     actor: "DEBUG_TOOLS",
                     targetEntityId: "SIM-CLOCK",
                     summary: $"[DEBUG] Fast-forwarded simulation clock by +{clamped} ticks ({clamped / 60.0:F1} game hours) to Day {projected.WeatherSite.DayNumber}.");
-                projected = projected with { OperationalLog = _operationalLog.ToList() };
+                var latestAlarms = _activeAlarms.ToList();
+                var latestAck = _acknowledgedAlarms.ToList();
+                projected = projected with
+                {
+                    ActiveAlarms = latestAlarms,
+                    AcknowledgedAlarms = latestAck,
+                    OperationalLog = _operationalLog.ToList(),
+                    PlantKpis = projected.PlantKpis with
+                    {
+                        ActiveAlarmCount = latestAlarms.Count,
+                        CriticalAlarmCount = latestAlarms.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
+                    }
+                };
+                _currentSnapshot = projected;
             }
 
-            _currentSnapshot = projected;
             _actionButtons.ReconcileSnapshot(projected);
+            if (anyUserAlarmRulesChanged)
+            {
+                UserAlarmRulesChanged?.Invoke();
+            }
             if (anyCustomInspectionsReset)
             {
                 CustomInspectionTrackersChanged?.Invoke();
@@ -2018,6 +1771,195 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         {
             _stepLock.Release();
         }
+    }
+
+    private void IngestOrchestratorReport(
+        TickExecutionReport report,
+        out IReadOnlyList<HistorianSample> historianCopy,
+        out IReadOnlyList<EventEnvelope> alarmsCopy,
+        out IReadOnlyList<AcknowledgedAlarmRecord> ackCopy,
+        out IReadOnlyList<OperationalLogEntry> opLogCopy,
+        out EventEnvelope? autoSlowTrigger,
+        out bool customInspectionsReset)
+    {
+        _financialLedger.RecordTick(
+            report.WorldState.WeatherSite.DayNumber,
+            _orchestrator.SimulatedMinutesPerTick,
+            report.WorldState.PlantBessGrid,
+            report.EmittedEvents);
+        _crewAnalytics.RecordTick(
+            report.WorldState.WeatherSite.DayNumber,
+            report.WorldState.WeatherSite.MinuteOfDay,
+            _orchestrator.SimulatedMinutesPerTick,
+            report.WorldState.WorkEmergency,
+            report.EmittedEvents);
+        double ledgerCashBalance = _financialLedger.CurrentCashBalanceUsd;
+
+        autoSlowTrigger = null;
+        lock (_bufferLock)
+        {
+            RecordHistorianSampleLocked(report.WorldState, ledgerCashBalance);
+
+            foreach (var ev in report.EmittedEvents)
+            {
+                if (ev.SourceEngine == EngineId.CHAOS_ENGINE)
+                {
+                    continue; // Enforce strict Chaos Visibility Firewall.
+                }
+
+                if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
+                    && receipt is not null
+                    && receipt.ProgressState == ActuatorProgressState.REJECTED)
+                {
+                    RollbackRejectedOptimisticAlarmLocked(receipt);
+                }
+
+                if (ev.Visibility == EventVisibility.PLAYER_SCADA)
+                {
+                    if (_pendingImmediatePlantEmergencyAlarm
+                        && string.Equals(ev.EventType, EventTypes.PlantEmergencyShutdownInitiated, StringComparison.Ordinal)
+                        && string.Equals(ev.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _pendingImmediatePlantEmergencyAlarm = false;
+                        _pendingImmediatePlantEmergencyEventId = null;
+                        continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
+                    }
+                    if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                        && string.Equals(ev.EventType, EventTypes.TurbineEmergencyStopLockout, StringComparison.Ordinal)
+                        && string.Equals(ev.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
+                        && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
+                    {
+                        _pendingImmediateUnitEmergencyEventIds.Remove(ev.TargetEntityId);
+                        continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
+                    }
+                    if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                        && string.Equals(ev.EventType, EventTypes.CrewPositionPosted, StringComparison.Ordinal)
+                        && string.Equals(ev.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                        && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
+                    {
+                        _pendingImmediateOpenPositionEventIds.Remove(ev.TargetEntityId);
+                        int existingIdx = _activeAlarms.FindIndex(a =>
+                            string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                        if (existingIdx >= 0)
+                        {
+                            _activeAlarms[existingIdx] = _activeAlarms[existingIdx] with
+                            {
+                                Summary = ev.Summary,
+                                Metadata = ev.Metadata
+                            };
+                        }
+                        continue; // Already raised instantaneously at t = 0 ms; updated in place with exact rolled arrival days.
+                    }
+                    if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                        && string.Equals(ev.EventType, EventTypes.EmergencyStopNacelleFire, StringComparison.Ordinal))
+                    {
+                        _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId);
+                        _pendingImmediateUnitEmergencyEventIds.Remove(ev.TargetEntityId);
+                    }
+                    if (!IsOemSensorEventSilencedLocked(ev))
+                    {
+                        _activeAlarms.Insert(0, ev);
+                        _sensorAlertHistory.RecordEvent(
+                            ev,
+                            report.WorldState.WeatherSite.DayNumber,
+                            report.WorldState.WeatherSite.MinuteOfDay);
+                        if (ev.Severity >= AlarmSeverity.WARNING && autoSlowTrigger is null)
+                        {
+                            autoSlowTrigger = ev;
+                        }
+                    }
+                }
+
+                if (ShouldRecordEventInOperationalLog(ev))
+                {
+                    AppendOperationalLogLocked(
+                        tick: ev.Tick,
+                        dayNumber: report.WorldState.WeatherSite.DayNumber,
+                        minuteOfDay: report.WorldState.WeatherSite.MinuteOfDay,
+                        category: ev.EventType.StartsWith("WORK_ORDER", StringComparison.Ordinal) || ev.EventType.StartsWith("ROUTINE_", StringComparison.Ordinal)
+                            ? OperationalLogCategory.WORK_ORDER
+                            : (ev.Severity == AlarmSeverity.EMERGENCY ? OperationalLogCategory.EMERGENCY : OperationalLogCategory.SYSTEM_MILESTONE),
+                        actor: ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY ? "Field Crew" : "SCADA System",
+                        targetEntityId: string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId,
+                        summary: ev.Summary);
+                }
+            }
+
+            customInspectionsReset = TryAutoResetCustomInspectionTrackersLocked(
+                report.EmittedEvents,
+                report.WorldState.WorkEmergency.WorkOrders,
+                report.WorldState.WeatherSite.DayNumber);
+
+            if (_activeAlarms.Count > MaxRetainedAlarms)
+            {
+                _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+            }
+
+            historianCopy = _historian.ToList();
+            alarmsCopy = _activeAlarms.ToList();
+            ackCopy = _acknowledgedAlarms.ToList();
+            opLogCopy = _operationalLog.ToList();
+        }
+    }
+
+    private bool EvaluateAndApplyCustomSensorAlarms(
+        ref ScadaSnapshot projected,
+        Contracts.Domains.SimulationWorldState worldState,
+        ref EventEnvelope? autoSlowTrigger)
+    {
+        var customAlarmEvents = _userAlarms.Evaluate(projected);
+        if (customAlarmEvents.Count == 0)
+        {
+            return false;
+        }
+
+        IReadOnlyList<EventEnvelope> alarmsCopy;
+        IReadOnlyList<OperationalLogEntry> opLogCopy;
+        lock (_bufferLock)
+        {
+            foreach (var customEv in customAlarmEvents)
+            {
+                _activeAlarms.Insert(0, customEv);
+                _sensorAlertHistory.RecordEvent(
+                    customEv,
+                    worldState.WeatherSite.DayNumber,
+                    worldState.WeatherSite.MinuteOfDay);
+                AppendOperationalLogLocked(
+                    tick: customEv.Tick,
+                    dayNumber: worldState.WeatherSite.DayNumber,
+                    minuteOfDay: worldState.WeatherSite.MinuteOfDay,
+                    category: OperationalLogCategory.SYSTEM_MILESTONE,
+                    actor: customEv.AlarmCode ?? "USR-ALARM",
+                    targetEntityId: string.IsNullOrWhiteSpace(customEv.TargetEntityId) ? "PLANT-WIDE" : customEv.TargetEntityId,
+                    summary: customEv.Summary);
+
+                if (customEv.Severity >= AlarmSeverity.WARNING && autoSlowTrigger is null)
+                {
+                    autoSlowTrigger = customEv;
+                }
+            }
+
+            if (_activeAlarms.Count > MaxRetainedAlarms)
+            {
+                _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+            }
+
+            alarmsCopy = _activeAlarms.ToList();
+            opLogCopy = _operationalLog.ToList();
+        }
+
+        projected = projected with
+        {
+            ActiveAlarms = alarmsCopy,
+            OperationalLog = opLogCopy,
+            PlantKpis = projected.PlantKpis with
+            {
+                ActiveAlarmCount = alarmsCopy.Count,
+                CriticalAlarmCount = alarmsCopy.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
+            }
+        };
+        return true;
     }
 
     /// <summary>
@@ -2187,30 +2129,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     /// Computes the real-time wall-clock delay between 1-minute simulation ticks.
     /// At 1x speed: 10,000 ms/tick -> 60 ticks (1 game hour) = 600,000 ms (10 real minutes).
     /// </summary>
-    private Contracts.Presets.MapEconomyProfile ResolveMapEconomyProfile()
-    {
-        if (_cachedEconomyProfile is not null)
-        {
-            return _cachedEconomyProfile;
-        }
-
-        if (string.IsNullOrWhiteSpace(MapId))
-        {
-            return _cachedEconomyProfile = Contracts.Presets.MapEconomyProfile.Default;
-        }
-
-        try
-        {
-            string dataDir = Core.Presets.MapPresetLoader.LocateDataDirectory();
-            _cachedEconomyProfile = Core.Presets.MapPresetLoader.LoadMap(dataDir, MapId).Map.EconomyProfile;
-        }
-        catch
-        {
-            _cachedEconomyProfile = Contracts.Presets.MapEconomyProfile.Default;
-        }
-
-        return _cachedEconomyProfile;
-    }
+    private Contracts.Presets.MapEconomyProfile ResolveMapEconomyProfile() =>
+        _cachedEconomyProfile ??= Catalog.MapCatalogAdapter.ResolveEconomyProfileSafe(MapId);
 
     public static int GetTickIntervalMs(int speedMultiplier) =>
         speedMultiplier <= 0 ? 0 : Math.Max(50, BaseTickIntervalMsAt1x / speedMultiplier);
@@ -2310,16 +2230,22 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         {
             CommandType.SET_PLANT_POSTURE => (
                 OperationalLogCategory.PLANT_POSTURE,
-                $"Global posture ordered: {(cmd.Payload.TryGetValue("posture", out var p) ? p : "UNKNOWN")}."),
+                $"Global posture ordered: {CommandPayloadKeys.ReadPosture(cmd.Payload) ?? "UNKNOWN"}."),
             CommandType.SET_BESS_PCS_MODE => (
                 OperationalLogCategory.COMMAND,
-                $"BESS PCS operating mode ordered: {(cmd.Payload.TryGetValue("mode", out var bm) ? bm : "UNKNOWN")}."),
+                $"BESS PCS operating mode ordered: {CommandPayloadKeys.ReadBessMode(cmd.Payload) ?? "UNKNOWN"}."),
+            CommandType.SET_AUX_BLACK_START_SOURCE => (
+                OperationalLogCategory.COMMAND,
+                $"Station auxiliary power source ordered: {CommandPayloadKeys.ReadAuxSource(cmd.Payload) ?? "UNKNOWN"}."),
+            CommandType.SET_MANUAL_POI_CAP => (
+                OperationalLogCategory.ADJUSTMENT,
+                $"Ordered manual POI export cap {CommandPayloadKeys.ReadManualPoiCapMw(cmd.Payload) ?? "CLEAR"} MW on {target}."),
             CommandType.SET_TURBINE_DERATE_CAP => (
                 OperationalLogCategory.ADJUSTMENT,
-                $"Ordered output derate cap {(cmd.Payload.TryGetValue("derateCapPct", out var cap) ? cap : "?")}% on {target} (ramping)."),
+                $"Ordered output derate cap {CommandPayloadKeys.ReadDerateCapPct(cmd.Payload) ?? "?"}% on {target} (ramping)."),
             CommandType.SET_TURBINE_PITCH_ALGORITHM => (
                 OperationalLogCategory.ADJUSTMENT,
-                $"Ordered prop feathering algorithm '{(cmd.Payload.TryGetValue("algorithm", out var alg) ? alg : "?")}' on {target} (slewing)."),
+                $"Ordered prop feathering algorithm '{CommandPayloadKeys.ReadPitchAlgorithm(cmd.Payload) ?? "?"}' on {target} (slewing)."),
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => (
                 OperationalLogCategory.COMMAND,
                 $"Ordered safe spin-down & park on {target} (pitching blades, unloading breaker, engaging brake)."),

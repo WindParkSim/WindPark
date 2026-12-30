@@ -1100,7 +1100,7 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
             var s = turbine.Sensors[i];
             if (string.Equals(s.SensorId, sensorId, StringComparison.OrdinalIgnoreCase))
             {
-                return !s.HardwareFaultActive && !s.SoftGlitchActive && s.RebootTicksRemaining == 0;
+                return s.IsOnline;
             }
         }
         return true;

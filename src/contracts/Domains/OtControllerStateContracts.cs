@@ -137,20 +137,391 @@ public static class OtControllerPolicy
         IReadOnlyList<OtControllerRuntimeState>? states,
         string? controllerModuleId)
     {
+        int idx = FindIndex(states, controllerModuleId);
+        return idx >= 0 ? states![idx] : null;
+    }
+
+    public static int FindIndex(
+        IReadOnlyList<OtControllerRuntimeState>? states,
+        string? controllerModuleId)
+    {
         if (states is null || states.Count == 0 || string.IsNullOrWhiteSpace(controllerModuleId))
         {
-            return null;
+            return -1;
         }
 
         for (int i = 0; i < states.Count; i++)
         {
             if (string.Equals(states[i].ControllerModuleId, controllerModuleId, StringComparison.OrdinalIgnoreCase))
             {
-                return states[i];
+                return i;
             }
         }
 
-        return null;
+        return -1;
+    }
+
+    /// <summary>
+    /// Advances active Tier-3 controller reboot countdowns across any owning engine, emitting canonical
+    /// SYS-211 / SYS-110 SCADA events and deterministic REBOOT_OT_CONTROLLER receipts on completion.
+    /// </summary>
+    public static void AdvanceRebootCountdowns(
+        List<OtControllerRuntimeState> states,
+        IReadOnlyList<ControllerModuleDefinition> defs,
+        long tick,
+        EngineId sourceEngine,
+        string eventIdPrefix,
+        List<EventEnvelope> emitted,
+        bool targetControllerIdOnEvent = false)
+    {
+        for (int i = 0; i < states.Count; i++)
+        {
+            var st = states[i];
+            if (st.RebootTicksRemaining <= 0)
+            {
+                continue;
+            }
+
+            int rem = st.RebootTicksRemaining - 1;
+            if (rem <= 0)
+            {
+                bool hwPersists = st.HardwareFaultActive;
+                st = (st with
+                {
+                    RebootTicksRemaining = 0,
+                    SoftFaultActive = false,
+                    BufferStalled = false,
+                    BufferedFrameCount = 0,
+                    RebootInducedSafeStop = false,
+                    PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
+                }).WithAppendedEvent(new OtControllerEventRecord(
+                    tick,
+                    hwPersists ? "REBOOT-HW-PERSIST" : "REBOOT-OK",
+                    "REBOOT",
+                    hwPersists
+                        ? $"{st.ControllerModuleId}: Reboot completed, but hardware fault persists. Field service required."
+                        : $"{st.ControllerModuleId}: Controller reboot completed. Communications restored."));
+
+                string targetEntityId = targetControllerIdOnEvent || i >= defs.Count
+                    ? st.ControllerModuleId
+                    : defs[i].HostEntityId;
+
+                emitted.Add(new EventEnvelope(
+                    EventId: $"{eventIdPrefix}-ctrl-rbdone-{st.ControllerModuleId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: sourceEngine,
+                    TargetEntityId: targetEntityId,
+                    EventType: hwPersists ? EventTypes.OtControllerHwFaultPersists : EventTypes.OtControllerRebootCompleted,
+                    Severity: hwPersists ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: hwPersists ? "SYS-211" : "SYS-110",
+                    Summary: hwPersists
+                        ? $"{st.ControllerModuleId}: Remote reboot completed, but hardware fault persists. Dispatch field controller service."
+                        : $"{st.ControllerModuleId}: Remote reboot completed. Controller online.",
+                    Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
+
+                var doneCmd = new CommandEnvelope(
+                    $"rbdone-{st.ControllerModuleId}-t{tick}",
+                    tick,
+                    CommandIssuer.PLAYER_OPERATOR,
+                    sourceEngine,
+                    st.ControllerModuleId,
+                    CommandType.REBOOT_OT_CONTROLLER,
+                    new Dictionary<string, string> { [CommandPayloadKeys.ControllerModuleId] = st.ControllerModuleId });
+
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    sourceEngine,
+                    doneCmd,
+                    hwPersists ? ActuatorProgressState.REJECTED : ActuatorProgressState.COMPLETED,
+                    hwPersists
+                        ? $"{st.ControllerModuleId}: Hardware fault persists."
+                        : $"{st.ControllerModuleId}: Reboot complete."));
+            }
+            else
+            {
+                st = st with { RebootTicksRemaining = rem };
+            }
+
+            states[i] = st;
+        }
+    }
+
+    /// <summary>
+    /// Applies completed Tier-3 controller inspect, test, service, or HV IED relay service work orders.
+    /// Returns true if the event was a controller work-order completion (whether or not targetControllerModuleId belonged to <paramref name="states"/>).
+    /// </summary>
+    public static bool TryApplyControllerWorkOrderCompletion(
+        EventEnvelope ev,
+        long tick,
+        List<OtControllerRuntimeState> states,
+        IReadOnlyList<ControllerModuleDefinition> defs,
+        bool allowIedRelayService,
+        out string? fullyServicedControllerId)
+    {
+        fullyServicedControllerId = null;
+        if (!string.Equals(ev.EventType, EventTypes.WorkOrderCompleted, StringComparison.Ordinal)
+            || ev.Metadata is null
+            || !ev.Metadata.TryGetValue(EventMetadataKeys.TemplateId, out string? tpl))
+        {
+            return false;
+        }
+
+        bool isInspect = string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase);
+        bool isTest = string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase);
+        bool isStdService = string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase);
+        bool isIedService = allowIedRelayService && string.Equals(tpl, "ec-hv-ied-relay-service", StringComparison.OrdinalIgnoreCase);
+
+        if (!isInspect && !isTest && !isStdService && !isIedService)
+        {
+            return false;
+        }
+
+        if (!ev.Metadata.TryGetValue(EventMetadataKeys.TargetControllerModuleId, out string? targetCtrlId)
+            || string.IsNullOrWhiteSpace(targetCtrlId))
+        {
+            return true;
+        }
+
+        int idx = FindIndex(states, targetCtrlId);
+        if (idx < 0)
+        {
+            return true;
+        }
+
+        var def = idx < defs.Count ? defs[idx] : null;
+        var st = states[idx];
+
+        if (isInspect)
+        {
+            string status = st.HardwareFaultActive ? "hardware fault present"
+                : (st.SoftFaultActive ? "soft fault active"
+                : (st.Ansi86LockoutLatched ? $"ANSI 86 lockout latched ({st.Ansi86TripCode ?? "86"})"
+                : (st.BufferStalled ? "buffer stall active" : "enclosure & LEDs nominal")));
+            states[idx] = st.WithAppendedEvent(new OtControllerEventRecord(tick, "INSP-OK", "MAINTENANCE", $"Visual & cabinet inspection complete on {st.ControllerModuleId}: {status}."));
+            return true;
+        }
+
+        if (isTest)
+        {
+            bool hwPersists = st.HardwareFaultActive;
+            states[idx] = (st with
+            {
+                SoftFaultActive = false,
+                BufferStalled = false,
+                BufferedFrameCount = 0,
+                PollSuccessPct = hwPersists ? st.PollSuccessPct : 100.0
+            }).WithAppendedEvent(new OtControllerEventRecord(
+                tick,
+                "TEST-OK",
+                "MAINTENANCE",
+                hwPersists
+                    ? $"Bench & loop test complete on {st.ControllerModuleId}. Hardware fault persists; service replacement required."
+                    : $"Bench & loop test passed on {st.ControllerModuleId}. Soft faults and buffer stalls cleared."));
+            return true;
+        }
+
+        if (allowIedRelayService && def is not null && (isIedService != (def.Kind == ControllerModuleKind.IED)))
+        {
+            return true;
+        }
+
+        var healed = st with
+        {
+            HardwareFaultActive = false,
+            SoftFaultActive = false,
+            BufferStalled = false,
+            RebootTicksRemaining = 0,
+            RebootInducedSafeStop = false,
+            BufferedFrameCount = 0,
+            PollSuccessPct = 100.0
+        };
+        if (isIedService)
+        {
+            healed = healed with
+            {
+                Ansi86LockoutLatched = false,
+                Ansi86PermanentFault = false,
+                Ansi86TripCode = null,
+                Ansi86TripSummary = null
+            };
+        }
+
+        states[idx] = healed.WithAppendedEvent(new OtControllerEventRecord(
+            tick,
+            "SVC-OK",
+            "MAINTENANCE",
+            isIedService
+                ? $"HV protective relay service & recommissioning completed on {st.ControllerModuleId}."
+                : $"Field controller service completed on {st.ControllerModuleId}."));
+        fullyServicedControllerId = st.ControllerModuleId;
+        return true;
+    }
+
+    public static void EmitOfflineRejection(
+        List<EventEnvelope> emitted,
+        long tick,
+        EngineId sourceEngine,
+        string targetEntityId,
+        CommandEnvelope cmd,
+        string controllerModuleId,
+        string reason)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
+            Tick: tick,
+            SourceEngine: sourceEngine,
+            TargetEntityId: targetEntityId,
+            EventType: EventTypes.OtControllerCommandRejected,
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SYS-213",
+            Summary: reason,
+            Metadata: new Dictionary<string, string>
+            {
+                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+            }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.REJECTED, reason));
+    }
+
+    public static void ExecutePlcDiagnostic(
+        CommandEnvelope cmd,
+        long tick,
+        EngineId sourceEngine,
+        string eventIdPrefix,
+        ControllerModuleDefinition def,
+        string targetEntityId,
+        IReadOnlyList<SensorHealthRecord>? hostSensors,
+        List<OtControllerRuntimeState> states,
+        int idx,
+        List<EventEnvelope> emitted)
+    {
+        var st = states[idx];
+        if (def.Kind != ControllerModuleKind.PLC)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.REJECTED, $"{def.ControllerModuleId}: Self-test applies only to PLC controllers."));
+            return;
+        }
+        if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+        {
+            EmitOfflineRejection(emitted, tick, sourceEngine, targetEntityId, cmd, def.ControllerModuleId, $"{def.ControllerModuleId}: PLC offline or rebooting.");
+            return;
+        }
+
+        int childCount = 0;
+        int anomalies = 0;
+        if (hostSensors is not null)
+        {
+            for (int i = 0; i < hostSensors.Count; i++)
+            {
+                var s = hostSensors[i];
+                if (!string.Equals(s.ControllerModuleId, def.ControllerModuleId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                childCount++;
+                if (s.SoftGlitchActive || s.HardwareFaultActive || s.QualityFlag != SensorQualityFlag.GOOD || s.HealthPct < 60.0)
+                {
+                    anomalies++;
+                }
+            }
+        }
+
+        bool hasAnomaly = st.SoftFaultActive || anomalies > 0;
+        string summary = hasAnomaly
+            ? $"Self-test flagged {(st.SoftFaultActive ? "soft logic fault, " : string.Empty)}{anomalies} sensor anomaly(ies) on {def.ControllerModuleId}."
+            : $"Self-test PASSED on {def.ControllerModuleId} ({childCount} channel(s) nominal).";
+        states[idx] = (st with { LastSelfTestTick = tick, LastSelfTestSummary = summary })
+            .WithAppendedEvent(new OtControllerEventRecord(tick, hasAnomaly ? "SELF-TEST-WARN" : "SELF-TEST-OK", "DIAGNOSTIC", summary));
+        emitted.Add(new EventEnvelope(
+            EventId: $"{eventIdPrefix}-ctrl-diag-{def.ControllerModuleId}-t{tick}",
+            Tick: tick,
+            SourceEngine: sourceEngine,
+            TargetEntityId: targetEntityId,
+            EventType: EventTypes.OtControllerSelfTest,
+            Severity: hasAnomaly ? AlarmSeverity.ADVISORY : AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: hasAnomaly ? "SYS-212" : "SYS-112",
+            Summary: summary,
+            Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"PLC Self-Test ({def.ControllerModuleId})" }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.COMPLETED, summary));
+    }
+
+    public static void ExecuteForcePollRtu(
+        CommandEnvelope cmd,
+        long tick,
+        EngineId sourceEngine,
+        ControllerModuleDefinition def,
+        string targetEntityId,
+        List<OtControllerRuntimeState> states,
+        int idx,
+        List<EventEnvelope> emitted)
+    {
+        var st = states[idx];
+        if (def.Kind != ControllerModuleKind.RTU)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.REJECTED, $"{def.ControllerModuleId}: Force poll applies only to RTU controllers."));
+            return;
+        }
+        if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+        {
+            EmitOfflineRejection(emitted, tick, sourceEngine, targetEntityId, cmd, def.ControllerModuleId, $"{def.ControllerModuleId}: RTU offline or rebooting.");
+            return;
+        }
+
+        states[idx] = (st with { BufferStalled = false, BufferedFrameCount = 0, PollSuccessPct = 100.0 })
+            .WithAppendedEvent(new OtControllerEventRecord(tick, "POLL-OK", "RTU_POLL", "Force poll executed and telemetry buffer flushed."));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.COMPLETED, $"{def.ControllerModuleId}: Poll complete; buffer flushed."));
+    }
+
+    public static void ExecuteSetOtIdsIsolation(
+        CommandEnvelope cmd,
+        long tick,
+        EngineId sourceEngine,
+        ControllerModuleDefinition def,
+        string segmentLabel,
+        string isolatedLogText,
+        string isolatedAlarmText,
+        List<OtControllerRuntimeState> states,
+        int idx,
+        List<EventEnvelope> emitted)
+    {
+        var st = states[idx];
+        if (def.Kind != ControllerModuleKind.OT_SECURITY_GATEWAY)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.REJECTED, $"{st.ControllerModuleId}: Not an OT-IDS gateway."));
+            return;
+        }
+        if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
+        {
+            EmitOfflineRejection(emitted, tick, sourceEngine, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: OT-IDS gateway offline or rebooting.");
+            return;
+        }
+
+        bool isolated = cmd.Payload.TryGetValue(CommandPayloadKeys.Isolated, out var rawIso)
+            ? string.Equals(rawIso, "true", StringComparison.OrdinalIgnoreCase)
+            : !st.OtIdsSegmentIsolated;
+        states[idx] = (st with { OtIdsSegmentIsolated = isolated })
+            .WithAppendedEvent(new OtControllerEventRecord(
+                tick,
+                isolated ? "IDS-ISOLATE" : "IDS-RESTORE",
+                "CYBER_ISOLATION",
+                isolated ? isolatedLogText : $"{segmentLabel} OT segment restored online."));
+        emitted.Add(new EventEnvelope(
+            EventId: $"ids-iso-{st.ControllerModuleId}-t{tick}",
+            Tick: tick,
+            SourceEngine: sourceEngine,
+            TargetEntityId: def.HostEntityId,
+            EventType: isolated ? EventTypes.OtIdsSegmentIsolated : EventTypes.OtIdsSegmentRestored,
+            Severity: isolated ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: isolated ? "CYB-215" : "CYB-115",
+            Summary: isolated
+                ? $"{st.ControllerModuleId}: {isolatedAlarmText}"
+                : $"{st.ControllerModuleId}: {segmentLabel} OT segment restored online.",
+            Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"OT-IDS Gateway ({st.ControllerModuleId})" }));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.COMPLETED, isolated ? $"{st.ControllerModuleId}: Segment isolated." : $"{st.ControllerModuleId}: Segment restored."));
     }
 
     public static string? ResolveCommandControllerModuleId(CommandEnvelope cmd)

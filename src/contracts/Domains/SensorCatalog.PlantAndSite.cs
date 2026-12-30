@@ -173,6 +173,44 @@ public static partial class SensorCatalog
     /// (<c>INSPECTED</c>, <c>TESTED</c>, or <c>SERVICED</c>) and servicing team provenance
     /// (<c>PLANT_CREW</c> vs <c>CONTRACTOR</c>).
     /// </summary>
+    public static (
+        HashSet<string> RebootSensorIds,
+        Dictionary<string, (SensorServiceAction Action, SensorServiceType TeamType)> CompletedSensorWork,
+        Dictionary<string, string> DebugSensorActions)
+        ExtractSensorTickActions(
+            IReadOnlyList<CommandEnvelope> commands,
+            IReadOnlyList<EventEnvelope> incomingEvents)
+    {
+        var rebootIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var debugActions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < commands.Count; i++)
+        {
+            var cmd = commands[i];
+            if (cmd.CommandType == CommandType.REBOOT_SENSOR)
+            {
+                string? sid = cmd.Payload.TryGetValue(CommandPayloadKeys.SensorId, out var pid) && !string.IsNullOrWhiteSpace(pid)
+                    ? pid.Trim()
+                    : (!string.IsNullOrWhiteSpace(cmd.TargetEntityId) ? cmd.TargetEntityId.Trim() : null);
+                if (!string.IsNullOrWhiteSpace(sid))
+                {
+                    rebootIds.Add(sid);
+                }
+            }
+            else if (cmd.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
+                && cmd.Payload.TryGetValue(CommandPayloadKeys.SensorId, out var dbgSid)
+                && !string.IsNullOrWhiteSpace(dbgSid)
+                && cmd.Payload.TryGetValue(CommandPayloadKeys.Action, out var dbgAct)
+                && !string.IsNullOrWhiteSpace(dbgAct))
+            {
+                // Last-write-wins assignment avoids duplicate-key ArgumentException when two debug commands target one sensor on the same tick.
+                debugActions[dbgSid.Trim()] = dbgAct.Trim().ToUpperInvariant();
+            }
+        }
+
+        return (rebootIds, ExtractSensorWorkCompletions(incomingEvents), debugActions);
+    }
+
     public static Dictionary<string, (SensorServiceAction Action, SensorServiceType TeamType)> ExtractSensorWorkCompletions(
         IReadOnlyList<EventEnvelope> incomingEvents)
     {

@@ -217,9 +217,7 @@ public static class AuxSwitchyardFlowEvaluator
             && (!besAuxBuilt || (!IsAssetFaulted(besAux!) && !besAux!.LotoLocked && besAux.BreakerClosed));
         bool bessInBlackStart = plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START
             || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
-        double bessMinSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS
-            ? BessIslandedMinSocPct
-            : BessStandbyMinSocPct;
+        double bessMinSoc = BreakerControlPowerEvaluator.GetIslandedBessMinSocPct(plant.AuxBusSource);
         bool bessAuxFlowOk = bessToAuxMw < 0.0 || bessToAuxMw > AuxFlowActiveThresholdMw;
         bool bessOutputLive = besTieLive
             && !plant.BessThermalLockoutActive

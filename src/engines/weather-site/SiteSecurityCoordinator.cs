@@ -1511,8 +1511,7 @@ internal static class SiteSecurityCoordinator
         || sensorId.StartsWith("GAT-", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsSensorOnline(IReadOnlyDictionary<string, SensorHealthRecord> map, string sensorId) =>
-        !map.TryGetValue(sensorId, out var hr)
-        || (!hr.HardwareFaultActive && !hr.SoftGlitchActive && hr.RebootTicksRemaining == 0);
+        !map.TryGetValue(sensorId, out var hr) || hr.IsOnline;
 
     private static void EmitSensorSecurityEvent(
         List<EventEnvelope> emitted,

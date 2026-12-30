@@ -525,20 +525,8 @@ public sealed partial class DispatchOrderViewModel
         OnPropertyChanged(nameof(PriorityReadOnlyBg));
     }
 
-    private static double ResolveContractorDispatchMultiplier(string? mapId)
-    {
-        if (string.IsNullOrWhiteSpace(mapId)) return 1.0;
-        try
-        {
-            return WindPark.Core.Presets.MapPresetLoader
-                .LoadMap(WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory(), mapId)
-                .Map.EconomyProfile.ContractorDispatchMultiplier;
-        }
-        catch
-        {
-            return 1.0;
-        }
-    }
+    private static double ResolveContractorDispatchMultiplier(string? mapId) =>
+        WindPark.Adapters.Catalog.MapCatalogAdapter.ResolveEconomyProfileSafe(mapId).ContractorDispatchMultiplier;
 
     private double ResolveRefStamina(
         IReadOnlyList<CrewUnitState> roster,

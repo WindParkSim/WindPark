@@ -2005,6 +2005,21 @@ public sealed partial class WorkFleetEmergencyEngine
                     _ => 0
                 };
                 WorkOrderStatus activeStatus = ClassifyGateStatus(activeConstruction.GateBlockedReason);
+                WorkOrderStatusReason activeReason = activeStatus == WorkOrderStatus.WAITING_OFFLINE_WINDOW
+                    ? activeConstruction.Stage switch
+                    {
+                        ConstructionStage.FOUNDATION_STAGING => WorkOrderStatusReason.AWAITING_ADJACENT_LOTO,
+                        ConstructionStage.CRANE_TRANSIT => WorkOrderStatusReason.AWAITING_CORRIDOR_CLEAR,
+                        ConstructionStage.TOWER_ERECTION => activeConstruction.ProjectKind != ConstructionProjectKind.NEW_PAD
+                            && activeConstruction.GateBlockedReason?.StartsWith("Target", StringComparison.Ordinal) == true
+                            ? WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE
+                            : WorkOrderStatusReason.AWAITING_ADJACENT_LOTO,
+                        ConstructionStage.ELECTRICAL_TIE_IN => activeConstruction.RequiresFullFarmOutage
+                            ? WorkOrderStatusReason.AWAITING_PLANT_OUTAGE
+                            : WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE,
+                        _ => WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE
+                    }
+                    : WorkOrderStatusReason.NONE;
 
                 if (wo.IsMasterWorkOrder)
                 {
@@ -2014,6 +2029,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     orders[i] = wo with
                     {
                         Status = activeStatus,
+                        StatusReasonCode = activeReason,
                         RemainingWorkTicks = remainingTotal,
                         PhaseIndex = Math.Min(4, activePhase),
                         DisplayTitle = $"{masterVerb} | Stage {Math.Min(4, activePhase)}/4 ({activeConstruction.Stage})",
@@ -2024,13 +2040,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 {
                     if (pIdx < activePhase)
                     {
-                        orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                        orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null };
                     }
                     else if (pIdx == activePhase)
                     {
                         orders[i] = wo with
                         {
                             Status = activeStatus,
+                            StatusReasonCode = activeReason,
                             RemainingWorkTicks = activeConstruction.StageTicksRemaining,
                             GateBlockedReason = activeConstruction.GateBlockedReason
                         };
@@ -2040,6 +2057,7 @@ public sealed partial class WorkFleetEmergencyEngine
                         orders[i] = wo with
                         {
                             Status = WorkOrderStatus.QUEUED,
+                            StatusReasonCode = WorkOrderStatusReason.WAITING_PRIOR_PHASE,
                             GateBlockedReason = $"Queued: waiting for Phase {pIdx - 1}/4 to complete."
                         };
                     }
@@ -2049,7 +2067,7 @@ public sealed partial class WorkFleetEmergencyEngine
             {
                 if (activeSubstationUpgrade is null || !string.Equals(activeSubstationUpgrade.UpgradeId, projId, StringComparison.OrdinalIgnoreCase))
                 {
-                    orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null };
                     continue;
                 }
 
@@ -2068,6 +2086,7 @@ public sealed partial class WorkFleetEmergencyEngine
                         orders[i] = wo with
                         {
                             Status = WorkOrderStatus.IN_PROGRESS,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
                             RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining,
                             PhaseIndex = gfPhase,
                             DisplayTitle = inPhase1
@@ -2079,26 +2098,28 @@ public sealed partial class WorkFleetEmergencyEngine
                     else if (wo.PhaseIndex == 1)
                     {
                         orders[i] = inPhase1
-                            ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = p1Rem, GateBlockedReason = null }
-                            : wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                            ? wo with { Status = WorkOrderStatus.IN_PROGRESS, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = p1Rem, GateBlockedReason = null }
+                            : wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null };
                     }
                     else if (wo.PhaseIndex == 2)
                     {
                         orders[i] = inPhase1
-                            ? wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = p2Ticks, GateBlockedReason = "Queued: waiting for Phase 1/2 site prep & grounding to complete." }
-                            : wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = p2Rem, GateBlockedReason = null };
+                            ? wo with { Status = WorkOrderStatus.QUEUED, StatusReasonCode = WorkOrderStatusReason.WAITING_PRIOR_PHASE, RemainingWorkTicks = p2Ticks, GateBlockedReason = "Queued: waiting for Phase 1/2 site prep & grounding to complete." }
+                            : wo with { Status = WorkOrderStatus.IN_PROGRESS, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = p2Rem, GateBlockedReason = null };
                     }
                     continue;
                 }
 
                 int activePhase = subLotoReady ? 2 : 1;
                 WorkOrderStatus activeStatus = subLotoReady ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW;
+                WorkOrderStatusReason subReason = subLotoReady ? WorkOrderStatusReason.NONE : WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE;
 
                 if (wo.IsMasterWorkOrder)
                 {
                     orders[i] = wo with
                     {
                         Status = activeStatus,
+                        StatusReasonCode = subReason,
                         RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining,
                         PhaseIndex = activePhase,
                         DisplayTitle = subLotoReady
@@ -2110,32 +2131,38 @@ public sealed partial class WorkFleetEmergencyEngine
                 else if (wo.PhaseIndex == 1)
                 {
                     orders[i] = subLotoReady
-                        ? wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null }
-                        : wo with { Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW, RemainingWorkTicks = 1, GateBlockedReason = activeSubstationUpgrade.GateBlockedReason };
+                        ? wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null }
+                        : wo with { Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW, StatusReasonCode = subReason, RemainingWorkTicks = 1, GateBlockedReason = activeSubstationUpgrade.GateBlockedReason };
                 }
                 else if (wo.PhaseIndex == 2)
                 {
                     orders[i] = subLotoReady
-                        ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = null }
-                        : wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 LOTO safety clearance." };
+                        ? wo with { Status = WorkOrderStatus.IN_PROGRESS, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = null }
+                        : wo with { Status = WorkOrderStatus.QUEUED, StatusReasonCode = WorkOrderStatusReason.WAITING_PRIOR_PHASE, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 LOTO safety clearance." };
                 }
             }
             else if (projId.StartsWith("BESS-BUILD-", StringComparison.OrdinalIgnoreCase))
             {
                 if (activeBessConstruction is null || !string.Equals(activeBessConstruction.ProjectId, projId, StringComparison.OrdinalIgnoreCase))
                 {
-                    orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null };
                     continue;
                 }
 
                 int activePhase = bessGatesReady ? 2 : 1;
                 WorkOrderStatus activeStatus = bessGatesReady ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW;
+                WorkOrderStatusReason bessReason = bessGatesReady
+                    ? WorkOrderStatusReason.NONE
+                    : (!bessSocReady && !bessLotoReady
+                        ? WorkOrderStatusReason.AWAITING_BESS_SAFETY_GATE
+                        : (!bessSocReady ? WorkOrderStatusReason.AWAITING_BESS_SOC_LIMIT : WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE));
 
                 if (wo.IsMasterWorkOrder)
                 {
                     orders[i] = wo with
                     {
                         Status = activeStatus,
+                        StatusReasonCode = bessReason,
                         RemainingWorkTicks = activeBessConstruction.TicksRemaining,
                         PhaseIndex = activePhase,
                         DisplayTitle = bessGatesReady
@@ -2147,14 +2174,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 else if (wo.PhaseIndex == 1)
                 {
                     orders[i] = bessGatesReady
-                        ? wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null }
-                        : wo with { Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW, RemainingWorkTicks = 1, GateBlockedReason = activeBessConstruction.GateBlockedReason ?? bessGateReason };
+                        ? wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null }
+                        : wo with { Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW, StatusReasonCode = bessReason, RemainingWorkTicks = 1, GateBlockedReason = activeBessConstruction.GateBlockedReason ?? bessGateReason };
                 }
                 else if (wo.PhaseIndex == 2)
                 {
                     orders[i] = bessGatesReady
-                        ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = null }
-                        : wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 <=45% SoC & LOTO safety clearance." };
+                        ? wo with { Status = WorkOrderStatus.IN_PROGRESS, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = null }
+                        : wo with { Status = WorkOrderStatus.QUEUED, StatusReasonCode = WorkOrderStatusReason.WAITING_PRIOR_PHASE, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 <=45% SoC & LOTO safety clearance." };
                 }
             }
         }

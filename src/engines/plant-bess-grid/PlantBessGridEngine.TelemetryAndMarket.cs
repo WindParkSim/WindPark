@@ -170,22 +170,8 @@ public sealed partial class PlantBessGridEngine
             }
         }
 
-        var rebootSensorIds = input.Commands
-            .Where(static c => c.CommandType == CommandType.REBOOT_SENSOR)
-            .Select(static c => c.Payload.TryGetValue("sensorId", out var sid) && !string.IsNullOrWhiteSpace(sid) ? sid : c.TargetEntityId)
-            .Where(static s => !string.IsNullOrWhiteSpace(s))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
-
-        var debugSensorActions = input.Commands
-            .Where(static c => c.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
-                && c.Payload.ContainsKey("sensorId")
-                && c.Payload.ContainsKey("action"))
-            .ToDictionary(
-                static c => c.Payload["sensorId"],
-                static c => c.Payload["action"],
-                StringComparer.OrdinalIgnoreCase);
+        var (rebootSensorIds, completedSensorWork, debugSensorActions) =
+            SensorCatalog.ExtractSensorTickActions(input.Commands, input.IncomingEvents);
 
         var sensorRng = input.Rng.DeriveSubstream("plant-sensors");
         for (int s = 0; s < plantSensors.Count; s++)
@@ -701,8 +687,7 @@ public sealed partial class PlantBessGridEngine
         // Dual-purpose HV Switchyard & BESS Thermal Cameras + PACS + Lateral OT-IDS (BL-024)
         var plantSensorMap = plantSensors.ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
         bool IsPlantSensorOnline(string sid) =>
-            !plantSensorMap.TryGetValue(sid, out var hr)
-            || (!hr.HardwareFaultActive && !hr.SoftGlitchActive && hr.RebootTicksRemaining == 0);
+            !plantSensorMap.TryGetValue(sid, out var hr) || hr.IsOnline;
 
         double maxRackTempC = nextRacks.Count > 0 ? nextRacks.Max(static r => r.MaxTempC) : ambTempC;
         double nextSubCamTempC = Math.Round(Math.Clamp(
@@ -865,7 +850,7 @@ public sealed partial class PlantBessGridEngine
             {
                 if (subIdsIsolated)
                 {
-                    int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
+                    int gwIdx = OtControllerPolicy.FindIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
                     if (gwIdx >= 0)
                     {
                         var gw = p.ControllerStates![gwIdx];
@@ -915,7 +900,7 @@ public sealed partial class PlantBessGridEngine
                 {
                     if (subIdsIsolated)
                     {
-                        int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
+                        int gwIdx = OtControllerPolicy.FindIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
                         if (gwIdx >= 0)
                         {
                             var gw = p.ControllerStates![gwIdx];
@@ -982,7 +967,7 @@ public sealed partial class PlantBessGridEngine
                 {
                     if (subIdsIsolated)
                     {
-                        int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
+                        int gwIdx = OtControllerPolicy.FindIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
                         if (gwIdx >= 0)
                         {
                             var gw = p.ControllerStates![gwIdx];

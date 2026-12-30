@@ -115,7 +115,8 @@
         "type": "Project",
         "dependencies": {
           "WindPark.Contracts": "[1.0.0, )",
-          "WindPark.Core": "[1.0.0, )"
+          "WindPark.Core": "[1.0.0, )",
+          "WindPark.Persistence": "[1.0.0, )"
         }
       },
       "windpark.contracts": {
@@ -168,6 +169,12 @@
           "WindPark.Engines.TurbineSubsystems": "[1.0.0, )",
           "WindPark.Engines.WeatherSite": "[1.0.0, )",
           "WindPark.Engines.WorkFleetEmergency": "[1.0.0, )"
+        }
+      },
+      "windpark.persistence": {
+        "type": "Project",
+        "dependencies": {
+          "WindPark.Contracts": "[1.0.0, )"
         }
       }
     }

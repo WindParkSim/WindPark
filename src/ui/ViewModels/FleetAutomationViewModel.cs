@@ -161,7 +161,7 @@ public sealed class FleetAutomationViewModel : ObservableBase
     public FleetAutomationViewModel(ISimulationSessionHost session)
     {
         _session = session;
-        _turbineModels = LoadTurbineModelsSafe(session.MapId);
+        _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
 
         SetWindEnabledCommand = new RelayCommand(p => ExecuteSetWindEnabled(ParseBool(p)), _ => CanToggleWindEnabled);
         ApplyWindThresholdCommand = new RelayCommand(_ => ApplyWindThreshold(), _ => CanEditWindThreshold);
@@ -1387,18 +1387,6 @@ public sealed class FleetAutomationViewModel : ObservableBase
         _session.SubmitAction(cmd);
         RaiseActionButtonStates();
         RaiseLockoutProperties();
-    }
-
-    private static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string mapId)
-    {
-        try
-        {
-            return MapCatalogAdapter.LoadMapBundle(mapId).TurbineModels;
-        }
-        catch
-        {
-            return new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase);
-        }
     }
 
     private void RaiseAllProgramProperties()

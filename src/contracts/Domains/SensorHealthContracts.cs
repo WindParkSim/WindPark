@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 
@@ -52,7 +53,11 @@ public sealed record SensorHealthRecord(
     SensorServiceAction LastServiceAction = SensorServiceAction.NONE,
     SensorQualityFlag QualityFlag = SensorQualityFlag.GOOD)
 {
+    [JsonIgnore]
     public int EffectiveInstalledDay => InstalledDay > 0 ? InstalledDay : Math.Max(1, LastServicedDay);
+
+    [JsonIgnore]
+    public bool IsOnline => !HardwareFaultActive && !SoftGlitchActive && RebootTicksRemaining <= 0;
 }
 
 public sealed record SensorAlertRecord(

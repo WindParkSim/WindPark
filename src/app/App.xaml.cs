@@ -378,7 +378,7 @@ public partial class App : Application
             ? new StressTestUiChurnDriver(
                 mainWindow: window,
                 session: session,
-                profiler: profiler,
+                recordPhaseMarker: profiler.RecordPhaseMarker,
                 seed: seed,
                 warmupSeconds: _launchOptions.StressTestWarmupSeconds,
                 durationSeconds: _launchOptions.StressTestDurationSeconds)

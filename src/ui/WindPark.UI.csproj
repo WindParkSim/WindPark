@@ -5,9 +5,10 @@
     <RootNamespace>WindPark.UI</RootNamespace>
     <AssemblyName>WindPark.UI</AssemblyName>
   </PropertyGroup>
-  <!-- Architecture invariant: UI references Contracts and Adapters ONLY (zero engine/Chaos refs). -->
+  <!-- Architecture invariant: UI references Contracts, Persistence, and Adapters ONLY (zero Core/engine/Chaos refs). -->
   <ItemGroup>
     <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\persistence\WindPark.Persistence.csproj" />
     <ProjectReference Include="..\adapters\WindPark.Adapters.csproj" />
   </ItemGroup>
 </Project>

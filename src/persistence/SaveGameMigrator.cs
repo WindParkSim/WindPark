@@ -29,6 +29,33 @@ public static class SaveGameMigrator
         var normalizedWeather = wx.SeasonStartDayOfYear is >= 1 and <= 365
             ? wx
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
+        if (normalizedWeather.TurbineWindSamples is not null)
+        {
+            var caseInsensitiveWind = new Dictionary<string, TurbineWindSample>(normalizedWeather.TurbineWindSamples.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in normalizedWeather.TurbineWindSamples)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key))
+                {
+                    caseInsensitiveWind[kv.Key] = kv.Value;
+                }
+            }
+            normalizedWeather = normalizedWeather with { TurbineWindSamples = caseInsensitiveWind };
+        }
+        if (normalizedWeather.SiteSecurity?.ZoneStatuses is not null)
+        {
+            var caseInsensitiveZones = new Dictionary<string, SecuritySensorStatus>(normalizedWeather.SiteSecurity.ZoneStatuses.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in normalizedWeather.SiteSecurity.ZoneStatuses)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key))
+                {
+                    caseInsensitiveZones[kv.Key] = kv.Value;
+                }
+            }
+            normalizedWeather = normalizedWeather with
+            {
+                SiteSecurity = normalizedWeather.SiteSecurity with { ZoneStatuses = caseInsensitiveZones }
+            };
+        }
         if (normalizedWeather.ControllerStates is { Count: > 0 })
         {
             var normWxCtrls = OtControllerPolicy.NormalizeLegacyStates(normalizedWeather.ControllerStates, out bool wxCtrlChanged);

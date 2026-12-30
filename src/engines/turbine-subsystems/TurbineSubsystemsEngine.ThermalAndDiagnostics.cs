@@ -402,13 +402,8 @@ public sealed partial class TurbineSubsystemsEngine
             currentDay,
             capabilities);
 
-        var rebootSensorIds = input.Commands
-            .Where(static c => c.CommandType == CommandType.REBOOT_SENSOR)
-            .Select(static c => c.Payload.TryGetValue("sensorId", out var sid) && !string.IsNullOrWhiteSpace(sid) ? sid : c.TargetEntityId)
-            .Where(static s => !string.IsNullOrWhiteSpace(s))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
+        var (rebootSensorIds, completedSensorWork, debugSensorActions) =
+            SensorCatalog.ExtractSensorTickActions(input.Commands, input.IncomingEvents);
 
         double windFactor = 0.8 + Math.Clamp(localWind.EffectiveWindSpeedMps / 12.0, 0.2, 2.2);
         double exposureFactor = turbine.WindExposureTier switch
@@ -417,15 +412,6 @@ public sealed partial class TurbineSubsystemsEngine
             WindExposureTier.MID_ARRAY => 1.0,
             _ => 0.90
         };
-
-        var debugSensorActions = input.Commands
-            .Where(static c => c.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
-                && c.Payload.ContainsKey("sensorId")
-                && c.Payload.ContainsKey("action"))
-            .ToDictionary(
-                static c => c.Payload["sensorId"],
-                static c => c.Payload["action"],
-                StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < sensors.Count; i++)
         {

@@ -855,7 +855,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             _audioService.StateChanged += RefreshAudioButtonStates;
         }
         _mapTitle = session.EffectivePlantName;
-        _turbineModels = LoadTurbineModelsSafe(session.MapId);
+        _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
         session.PlantNameChanged += OnPlantNameChanged;
         session.UserAlarmRulesChanged += OnSensorAlertConfigChanged;
         session.SilencedSensorAlertsChanged += OnSensorAlertConfigChanged;

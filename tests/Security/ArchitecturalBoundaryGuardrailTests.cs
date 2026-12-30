@@ -63,6 +63,7 @@ public sealed class ArchitecturalBoundaryGuardrailTests
     public void ContractsCoreAndAdapters_ObeyStrictUnidirectionalLayering_WithZeroUiLeakage()
     {
         var contractsAsm = typeof(CommandEnvelope).Assembly;
+        var persistenceAsm = typeof(WindPark.Persistence.SaveSlotRepository).Assembly;
         var coreAsm = typeof(SimulationOrchestrator).Assembly;
         var adaptersAsm = typeof(CommandRouter).Assembly;
 
@@ -71,6 +72,13 @@ public sealed class ArchitecturalBoundaryGuardrailTests
             .Where(static n => n.StartsWith("WindPark.", StringComparison.OrdinalIgnoreCase))
             .ToList();
         Assert.Empty(contractsRefs);
+
+        var persistenceRefs = persistenceAsm.GetReferencedAssemblies()
+            .Select(static r => r.Name ?? string.Empty)
+            .Where(static n => n.StartsWith("WindPark.", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(static n => n, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        Assert.Equal(["WindPark.Contracts"], persistenceRefs);
 
         var coreRefs = coreAsm.GetReferencedAssemblies()
             .Select(static r => r.Name ?? string.Empty)
@@ -84,9 +92,9 @@ public sealed class ArchitecturalBoundaryGuardrailTests
             .Where(static n => n.StartsWith("WindPark.", StringComparison.OrdinalIgnoreCase))
             .OrderBy(static n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Assert.Equal(["WindPark.Contracts", "WindPark.Core"], adaptersRefs);
+        Assert.Equal(["WindPark.Contracts", "WindPark.Core", "WindPark.Persistence"], adaptersRefs);
 
-        foreach (var nonUiAsm in new[] { contractsAsm, coreAsm, adaptersAsm })
+        foreach (var nonUiAsm in new[] { contractsAsm, persistenceAsm, coreAsm, adaptersAsm })
         {
             var uiRefs = nonUiAsm.GetReferencedAssemblies()
                 .Select(static r => r.Name ?? string.Empty)

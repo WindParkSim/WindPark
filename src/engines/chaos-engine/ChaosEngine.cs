@@ -1879,21 +1879,10 @@ public sealed class ChaosEngine : ISimulationEngine
     }
 
     /// <summary>
-    /// Canonical BL-006 / BL-044 low-stamina failure &amp; latent-defect risk curve:
-    /// strictly 0% above 20% stamina; 2% at 20%, 4% at 10%, 10% at 5%, 12% at 4%, 15% at 3%, 18% at 2%, 20% at 1%, 25% at 0%.
+    /// Canonical BL-006 / BL-044 low-stamina failure &amp; latent-defect risk curve delegated to <see cref="CrewExperiencePolicy"/>.
     /// </summary>
-    public static double ComputeFatiguedDefectProbability(double staminaPct)
-    {
-        if (staminaPct > 20.0) return 0.0;
-        double s = Math.Clamp(staminaPct, 0.0, 20.0);
-        if (s >= 10.0) return 0.04 - ((s - 10.0) / 10.0) * 0.02; // 10% -> 4%, 20% -> 2%
-        if (s >= 5.0) return 0.10 - ((s - 5.0) / 5.0) * 0.06;   // 5% -> 10%, 10% -> 4%
-        if (s >= 4.0) return 0.12 - (s - 4.0) * 0.02;           // 4% -> 12%, 5% -> 10%
-        if (s >= 3.0) return 0.15 - (s - 3.0) * 0.03;           // 3% -> 15%, 4% -> 12%
-        if (s >= 2.0) return 0.18 - (s - 2.0) * 0.03;           // 2% -> 18%, 3% -> 15%
-        if (s >= 1.0) return 0.20 - (s - 1.0) * 0.02;           // 1% -> 20%, 2% -> 18%
-        return 0.25 - s * 0.05;                                 // 0% -> 25%, 1% -> 20%
-    }
+    public static double ComputeFatiguedDefectProbability(double staminaPct) =>
+        CrewExperiencePolicy.ComputeLowStaminaFailureProbability(staminaPct);
 
     private static bool IsSecurityEventId(string eventId) =>
         eventId.Contains("intrusion", StringComparison.OrdinalIgnoreCase)

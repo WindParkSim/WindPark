@@ -71,7 +71,7 @@ public sealed partial class TurbineSubsystemsEngine
         string pacsSensorId = TurbineSensorIds.For(current.TurbineId).BaseDoor;
         bool pacsOnline = current.Sensors is null
             || current.Sensors.FirstOrDefault(s => string.Equals(s.SensorId, pacsSensorId, StringComparison.OrdinalIgnoreCase)) is not { } sr
-            || (!sr.HardwareFaultActive && !sr.SoftGlitchActive && sr.RebootTicksRemaining == 0);
+            || sr.IsOnline;
 
         // 1. Police security clearance or Debug Clear
         bool clearSecurity = input.IncomingEvents.Any(static e => e.EventType == "POLICE_SECURITY_CLEARED")
