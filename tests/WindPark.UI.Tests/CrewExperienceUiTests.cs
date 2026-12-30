@@ -100,9 +100,13 @@ public sealed class CrewExperienceUiTests
         Assert.Equal(2, statusVm.PlantCrews.Count);
         Assert.Equal("Wind Technician II", statusVm.PlantCrews[1].JobTitleDisplay);
         Assert.Equal("Sr. Wind Technician", statusVm.PlantCrews[0].JobTitleDisplay);
-        Assert.Equal("Mastered", statusVm.PlantCrews[0].ReadinessDisplay);
-        Assert.Equal("Developing", statusVm.PlantCrews[1].ReadinessDisplay);
+        Assert.Equal("Max Grade", statusVm.PlantCrews[0].ReadinessDisplay);
+        Assert.Equal("Early in Grade", statusVm.PlantCrews[1].ReadinessDisplay);
         Assert.DoesNotContain("XP", statusVm.PlantCrews[0].ReadinessDisplay, StringComparison.OrdinalIgnoreCase);
+        Assert.False(string.IsNullOrWhiteSpace(statusVm.PlantCrews[0].ReadinessToolTip));
+        Assert.DoesNotContain("XP", statusVm.PlantCrews[0].ReadinessToolTip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Sr. Wind Technician", statusVm.PlantCrews[0].ReadinessToolTip, StringComparison.Ordinal);
+        Assert.Contains("Wind Technician III", statusVm.PlantCrews[1].ReadinessToolTip, StringComparison.Ordinal);
         Assert.Contains("/hr", statusVm.PlantCrews[0].HourlyPayrollDisplay);
         Assert.Single(statusVm.OpenPositions);
         Assert.Equal("PLT-03", statusVm.OpenPositions[0].ReservedUnitCode);
@@ -111,32 +115,79 @@ public sealed class CrewExperienceUiTests
         Assert.Equal("Post Open Position...", statusVm.HireButtonLabel);
         Assert.True(statusVm.CanOpenPostPositionDialog);
 
+        // Optimistic pending posting appears immediately in the Open Positions strip.
+        statusVm.MarkPositionPosted(CrewExperienceTier.WIND_TECH_1, 20_000.0, 105.0, "3-5 days", snap);
+        Assert.Equal(2, statusVm.OpenPositions.Count);
+        Assert.Contains(statusVm.OpenPositions, static p => p.ReservedUnitCode == "PLT-04" && !p.CanCancelPosting);
+
         var detailVm = new CrewDetailViewModel(session, statusVm.PlantCrews[0].CrewId);
         Assert.Equal("Sr. Wind Technician", detailVm.JobTitleDisplay);
-        Assert.Equal("Mastered", detailVm.ReadinessDisplay);
+        Assert.Equal("Max Grade", detailVm.ReadinessDisplay);
+        Assert.False(string.IsNullOrWhiteSpace(detailVm.ReadinessToolTip));
+        Assert.DoesNotContain("XP", detailVm.ReadinessToolTip, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<= 10%", detailVm.StaminaRuleDisplay);
         Assert.Contains("/hr", detailVm.HourlyPayrollDisplay);
     }
 
     [Fact]
-    public async Task DispatchOrderViewModel_ShowsJobTitlesAndExt04_WithZeroComplexityHints()
+    public async Task DispatchOrderViewModel_MovesExt04ToContractorTeam_WithJobMatchingAndLockouts()
     {
         await using var session = CreateSession("california-coastal-basin");
         var vm = new DispatchOrderViewModel(session);
+        vm.SelectedLocation = vm.AvailableLocations.Single(static l => l.LocationId == "TUR-001");
 
-        var assigneeLabels = vm.AvailableCrewAssignees.Select(static c => c.DisplayLabel).ToList();
-        Assert.Contains(assigneeLabels, static l => l.Contains("PLT-01", StringComparison.Ordinal) && l.Contains("Sr. Tech", StringComparison.Ordinal));
-        Assert.Contains(assigneeLabels, static l => l.Contains("PLT-02", StringComparison.Ordinal) && l.Contains("Tech II", StringComparison.Ordinal));
+        // 1. PLANT_WORKFORCE shows only PLT-XX crews and NEVER EXT-04.
+        vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
+        var plantLabels = vm.AvailableCrewAssignees.Select(static c => c.DisplayLabel).ToList();
+        Assert.Contains(plantLabels, static l => l.Contains("PLT-01", StringComparison.Ordinal) && l.Contains("Sr. Tech", StringComparison.Ordinal));
+        Assert.Contains(plantLabels, static l => l.Contains("PLT-02", StringComparison.Ordinal) && l.Contains("Tech II", StringComparison.Ordinal));
+        Assert.DoesNotContain(vm.AvailableCrewAssignees, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
+
+        // 2. EXTERNAL_CONTRACTOR enables Assignee picker and exposes EXT-04 with job lockouts.
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        Assert.Equal(Visibility.Visible, vm.AssigneePickerVisibility);
+        Assert.Equal(Visibility.Collapsed, vm.AssigneeReadOnlyVisibility);
         var ext04Choice = Assert.Single(vm.AvailableCrewAssignees, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
         Assert.Contains("EXT-04", ext04Choice.DisplayLabel);
 
-        // Selecting EXT-04 updates preview cost to contractor rate (2.25x, $1,250 min * contractorDispatchMultiplier).
         vm.SelectedCrewAssignee = ext04Choice;
-        Assert.NotNull(vm.SelectedTemplate);
+        Assert.Contains(vm.AvailableTemplates, static t => t.TemplateId == "pw-nacelle-inspection");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "ec-major-drivetrain-overhaul");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "pw-security-sentry");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "pw-emergency-safety-inspection");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "pw-gearbox-bearing-overhaul");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "pw-nws-weather-forecast-briefing");
+
+        vm.SelectedTemplate = vm.AvailableTemplates.First(static t => t.TemplateId == "pw-nacelle-inspection");
+        var ext04Cmd = vm.BuildDispatchCommand();
+        Assert.NotNull(ext04Cmd);
+        Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, ext04Cmd!.Payload["requestedCrewId"]);
+        Assert.Equal(nameof(DispatchResponderGroup.EXTERNAL_CONTRACTOR), ext04Cmd.Payload["responderGroup"]);
+        Assert.Equal(nameof(DispatchResourceType.EXTERNAL_CONTRACTOR), ext04Cmd.Payload["resourceType"]);
+        Assert.Contains("EXT-04 Contract Tech", vm.MetricCostSubline, StringComparison.Ordinal);
+
         Assert.DoesNotContain("ROUTINE", vm.PreviewDescription, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("INTERMEDIATE", vm.PreviewDescription, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("COMPLEX", vm.PreviewDescription, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("mismatch", vm.PreviewCrewAssignmentLine, StringComparison.OrdinalIgnoreCase);
+
+        // 3. Selecting EXT-01 locks out pw-* jobs and HV/Civil ec-* jobs.
+        var ext01Choice = vm.AvailableCrewAssignees.FirstOrDefault(static c => c.CrewId == "contractor-crane-1");
+        Assert.NotNull(ext01Choice);
+        vm.SelectedCrewAssignee = ext01Choice;
+        Assert.NotEmpty(vm.AvailableTemplates);
+        Assert.All(vm.AvailableTemplates, static t => Assert.Equal(DispatchResourceType.EXTERNAL_CONTRACTOR, t.ResourceType));
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "pw-nacelle-inspection");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "ec-hv-electrical-contractor");
+        Assert.DoesNotContain(vm.AvailableTemplates, static t => t.TemplateId == "ec-civil-culvert-earthworks");
+
+        // 4. SENSR scope enables Contractor with EXT-04 as the sole contractor choice.
+        vm.SelectedProjectScope = vm.ProjectScopeChoices.Single(static c => c.ProjectKey == "SENSR");
+        Assert.True(vm.CanSelectContractor);
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        var sensrContractors = vm.AvailableCrewAssignees.Where(static c => !c.IsAutoAssigned).ToList();
+        var soleExt04 = Assert.Single(sensrContractors);
+        Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, soleExt04.CrewId);
     }
 
     [Fact]
@@ -193,9 +244,21 @@ public sealed class CrewExperienceUiTests
                     postDlg.Close();
 
                     var statusWin = new CrewResourceStatusWindow(caSession);
-                    var statusRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(statusWin, captures.Out($"crew-status-{suffix}.png"));
+                    var statusVm = (CrewResourceStatusViewModel)statusWin.DataContext;
+                    statusVm.SelectedTabIndex = 0;
+                    var statusRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(statusWin, captures.Out($"crew-status-plant-{suffix}.png"));
                     if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(statusRtb, "CrewResourceStatusWindow");
                     statusWin.Close();
+
+                    var statusContractors = new CrewResourceStatusWindow(caSession);
+                    ((CrewResourceStatusViewModel)statusContractors.DataContext).SelectedTabIndex = 1;
+                    WpfVisualCaptureHelper.ShowAndCaptureWindow(statusContractors, captures.Out($"crew-status-contractors-{suffix}.png"));
+                    statusContractors.Close();
+
+                    var statusEmergency = new CrewResourceStatusWindow(caSession);
+                    ((CrewResourceStatusViewModel)statusEmergency.DataContext).SelectedTabIndex = 2;
+                    WpfVisualCaptureHelper.ShowAndCaptureWindow(statusEmergency, captures.Out($"crew-status-emergency-{suffix}.png"));
+                    statusEmergency.Close();
 
                     var detailWin = new CrewDetailWindow(caSession, "plant-crew-alpha");
                     var detailRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(detailWin, captures.Out($"crew-detail-{suffix}.png"));
@@ -203,7 +266,11 @@ public sealed class CrewExperienceUiTests
                     detailWin.Close();
 
                     var dispatchWin = new DispatchOrderWindow(caSession);
-                    var dispRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(dispatchWin, captures.Out($"dispatch-order-{suffix}.png"));
+                    var dispVm = (DispatchOrderViewModel)dispatchWin.DataContext;
+                    dispVm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+                    var ext04Pick = dispVm.AvailableCrewAssignees.FirstOrDefault(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
+                    if (ext04Pick is not null) dispVm.SelectedCrewAssignee = ext04Pick;
+                    var dispRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(dispatchWin, captures.Out($"dispatch-order-ext04-{suffix}.png"));
                     if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(dispRtb, "DispatchOrderWindow");
                     dispatchWin.Close();
                 }

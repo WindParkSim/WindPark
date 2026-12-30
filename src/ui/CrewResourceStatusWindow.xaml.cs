@@ -4,6 +4,7 @@ using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Diagnostics;
+using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
@@ -62,11 +63,26 @@ public partial class CrewResourceStatusWindow : Window
         {
             Owner = this
         };
-        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+        if (dialog.ShowDialog() == true)
         {
-            _viewModel.ActionStatusMessage = dialog.LastActionStatus;
+            if (dialog.PostedTier is CrewExperienceTier postedTier)
+            {
+                _viewModel.MarkPositionPosted(
+                    postedTier,
+                    dialog.PostedEscrowUsd,
+                    dialog.PostedHourlyPayrollUsd,
+                    dialog.PostedLeadTimeDisplay ?? "pending",
+                    _session.CurrentSnapshot);
+            }
+            if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+            {
+                _viewModel.ActionStatusMessage = dialog.LastActionStatus;
+            }
         }
-        _viewModel.ApplySnapshot(_session.CurrentSnapshot);
+        else
+        {
+            _viewModel.ApplySnapshot(_session.CurrentSnapshot);
+        }
     }
 
     private void CancelPostingButton_Click(object sender, RoutedEventArgs e)

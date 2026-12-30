@@ -109,13 +109,9 @@ public sealed partial class DispatchOrderViewModel
             : new List<string>();
         int multiplier = expandsPlantWideChildren ? Math.Max(1, plantChildTargets.Count) : 1;
 
-        // Cost computation (BL-110: honor EXT-04 Wind Technician Contractor pricing on pw-* field jobs)
-        bool isExt04Selected = SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE
-            && SelectedCrewAssignee is { IsAutoAssigned: false } pinnedForCost
-            && CrewExperiencePolicy.IsContractWindTech(pinnedForCost.CrewId)
-            && !string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(SelectedTemplate.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
-            && SelectedTemplate.MappedWorkType != WorkOrderType.EMERGENCY_SAFETY_INSPECTION;
+        // Cost computation (BL-110: honor EXT-04 Wind Technician Contractor pricing under Contractor team filter)
+        bool isExt04Selected = SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+            && CrewExperiencePolicy.CanContractWindTechHandleTemplate(SelectedTemplate);
 
         double perUnitCost;
         if (isExt04Selected)
@@ -171,9 +167,10 @@ public sealed partial class DispatchOrderViewModel
                 DispatchPriority.EMERGENCY => "Immediate (+85% expedite premium)",
                 _ => "Normal (+15% standard response)"
             };
+            string contractorPrefix = isExt04Selected ? "EXT-04 Contract Tech • " : string.Empty;
             _metricCostDisplay = $"${estCost:N0}";
-            _metricCostSubline = string.IsNullOrEmpty(scaleSuffix) ? tierDesc : $"{tierDesc}{scaleSuffix}";
-            PreviewCostLine = $"${estCost:N0}{scaleSuffix}  •  {tierDesc}";
+            _metricCostSubline = contractorPrefix + (string.IsNullOrEmpty(scaleSuffix) ? tierDesc : $"{tierDesc}{scaleSuffix}");
+            PreviewCostLine = $"${estCost:N0}{scaleSuffix}  •  {contractorPrefix}{tierDesc}";
         }
 
         // BL-011 Major-Component Parts & Heavy Crane / Jack-Up Vessel preview
@@ -304,10 +301,20 @@ public sealed partial class DispatchOrderViewModel
                 PreviewEtaLine = $"Immediate Mobilization: Stage <={FormatDur(bounds.MaxStagingMin)} • On-Site <={FormatDur(bounds.MaxTotalOnSiteMin)} • Work ~{FormatDur(estWorkMin)} ({modeTag})";
             }
 
-            PreviewCrewAssignmentLine = SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE
-                && SelectedCrewAssignee is { IsAutoAssigned: false } pinned
-                ? pinned.DisplayLabel
-                : "Auto Assigned";
+            if (isExt04Selected)
+            {
+                var ext04Choice = AvailableCrewAssignees.FirstOrDefault(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
+                PreviewCrewAssignmentLine = ext04Choice?.DisplayLabel ?? "EXT-04 - Wind Technician Contractor";
+            }
+            else if (SelectedResponderGroup is DispatchResponderGroup.PLANT_WORKFORCE or DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                && SelectedCrewAssignee is { IsAutoAssigned: false } pinned)
+            {
+                PreviewCrewAssignmentLine = pinned.DisplayLabel;
+            }
+            else
+            {
+                PreviewCrewAssignmentLine = "Auto Assigned";
+            }
             PreviewCrewNoticeBrush = TealBrush;
         }
 

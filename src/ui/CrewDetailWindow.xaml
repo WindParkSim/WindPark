@@ -164,8 +164,10 @@
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2" Margin="0,0,6,0">
                             <TextBlock Text="{Binding JobTitleDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
                         </Border>
-                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2" Margin="0,0,6,0">
-                            <TextBlock Text="{Binding ReadinessDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2" Margin="0,0,6,0" ToolTip="{Binding ReadinessToolTip}">
+                            <TextBlock FontFamily="Consolas" FontSize="10.5">
+                                <Run Text="Grade Progress: " Foreground="{DynamicResource ScadaMutedBrush}" /><Run Text="{Binding ReadinessDisplay, Mode=OneWay}" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                            </TextBlock>
                         </Border>
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2">
                             <TextBlock Text="{Binding HourlyPayrollDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Typography.NumeralAlignment="Tabular" />

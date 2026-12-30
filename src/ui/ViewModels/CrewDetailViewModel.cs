@@ -108,6 +108,7 @@ public sealed class CrewDetailViewModel : ObservableBase
     private string _jobTitleDisplay = string.Empty;
     private string _hourlyPayrollDisplay = string.Empty;
     private string _readinessDisplay = string.Empty;
+    private string _readinessToolTip = string.Empty;
     private Visibility _tierMetaVisibility = Visibility.Collapsed;
 
     public CrewDetailViewModel(ISimulationSessionHost session, string crewId)
@@ -215,6 +216,7 @@ public sealed class CrewDetailViewModel : ObservableBase
     public string JobTitleDisplay { get => _jobTitleDisplay; private set => SetProperty(ref _jobTitleDisplay, value); }
     public string HourlyPayrollDisplay { get => _hourlyPayrollDisplay; private set => SetProperty(ref _hourlyPayrollDisplay, value); }
     public string ReadinessDisplay { get => _readinessDisplay; private set => SetProperty(ref _readinessDisplay, value); }
+    public string ReadinessToolTip { get => _readinessToolTip; private set => SetProperty(ref _readinessToolTip, value); }
     public Visibility TierMetaVisibility { get => _tierMetaVisibility; private set => SetProperty(ref _tierMetaVisibility, value); }
 
     public void BeginRename()
@@ -329,6 +331,7 @@ public sealed class CrewDetailViewModel : ObservableBase
             JobTitleDisplay = CrewExperiencePolicy.GetDisplayTitle(crew.ExperienceTier);
             HourlyPayrollDisplay = $"${rate:N0}/hr";
             ReadinessDisplay = CrewExperiencePolicy.GetReadinessLabel(crew.ReadinessStage);
+            ReadinessToolTip = CrewExperiencePolicy.GetReadinessToolTip(crew.ExperienceTier, crew.ReadinessStage);
             TierMetaVisibility = Visibility.Visible;
         }
         else if (isContractWindTech)
@@ -336,6 +339,7 @@ public sealed class CrewDetailViewModel : ObservableBase
             JobTitleDisplay = "Contract Wind Technician (Tier III)";
             HourlyPayrollDisplay = "Per-Job Billing (2.25x, $1,250 min)";
             ReadinessDisplay = "Fixed Specialist";
+            ReadinessToolTip = "External Tier III wind technician contractor. Fixed skill grade; does not promote.";
             TierMetaVisibility = Visibility.Visible;
         }
         else
@@ -343,6 +347,7 @@ public sealed class CrewDetailViewModel : ObservableBase
             JobTitleDisplay = string.Empty;
             HourlyPayrollDisplay = string.Empty;
             ReadinessDisplay = string.Empty;
+            ReadinessToolTip = string.Empty;
             TierMetaVisibility = Visibility.Collapsed;
         }
 

@@ -148,7 +148,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         _allSensors = ScadaSensorStatusBuilder.BuildAllSensors(session.CurrentSnapshot);
         _sourceContextBadge = prepopulate?.SourceContextBadge?.Trim() ?? string.Empty;
 
-        BuildCrewAssigneeChoices();
+        RebuildCrewAssigneeChoicesForCurrentContext();
 
         SelectTargetTierCommand = new RelayCommand(p =>
         {
@@ -472,11 +472,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                     _selectedPriority = DispatchPriority.EMERGENCY;
                     OnPropertyChanged(nameof(SelectedPriority));
                 }
-                if (value != DispatchResponderGroup.PLANT_WORKFORCE)
-                {
-                    _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
-                    OnPropertyChanged(nameof(SelectedCrewAssignee));
-                }
+                _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
+                OnPropertyChanged(nameof(SelectedCrewAssignee));
+                RebuildCrewAssigneeChoicesForCurrentContext();
                 RebuildJobActionsAndTemplates(null);
                 NotifySelectionVisuals();
                 RefreshPreview();
@@ -588,6 +586,10 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             var effective = value ?? TicketCrewAssigneeChoice.AutoAssigned;
             if (SetProperty(ref _selectedCrewAssignee, effective))
             {
+                if (!_suppressCascade && _selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
+                {
+                    RebuildJobActionsAndTemplates(_selectedTemplate?.TemplateId);
+                }
                 RefreshPreview();
             }
         }
@@ -732,8 +734,14 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public Brush TeamReadOnlyBrush => PreviewProviderBrush;
     public Brush TeamReadOnlyBg => PreviewProviderBg;
 
-    public Visibility AssigneePickerVisibility => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility AssigneeReadOnlyVisibility => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility AssigneePickerVisibility =>
+        SelectedResponderGroup is DispatchResponderGroup.PLANT_WORKFORCE or DispatchResponderGroup.EXTERNAL_CONTRACTOR
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    public Visibility AssigneeReadOnlyVisibility =>
+        AssigneePickerVisibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
     public string AssigneeReadOnlyText => "Auto Assigned";
 
     public Visibility PriorityPickerVisibility => Visibility.Visible;
@@ -988,7 +996,15 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             payload["operatorNotes"] = OperatorNotes.Trim();
         }
 
-        if (SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE
+        bool isExt04Job = SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+            && CrewExperiencePolicy.CanContractWindTechHandleTemplate(SelectedTemplate);
+        if (isExt04Job)
+        {
+            payload["requestedCrewId"] = CrewExperiencePolicy.ContractWindTechCrewId;
+            payload["resourceType"] = DispatchResourceType.EXTERNAL_CONTRACTOR.ToString();
+            payload["responderGroup"] = DispatchResponderGroup.EXTERNAL_CONTRACTOR.ToString();
+        }
+        else if (SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE
             && SelectedCrewAssignee is { IsAutoAssigned: false } pinnedCrew)
         {
             payload["requestedCrewId"] = pinnedCrew.CrewId;
@@ -1048,36 +1064,64 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             ? _previewPages[_currentPageIndex]
             : null;
 
-    private void BuildCrewAssigneeChoices()
+    private void RebuildCrewAssigneeChoicesForCurrentContext()
     {
-        AvailableCrewAssignees.Clear();
-        AvailableCrewAssignees.Add(TicketCrewAssigneeChoice.AutoAssigned);
-
-        var roster = _session.CurrentSnapshot.WorkEmergency.CrewRoster
-            ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
-
-        foreach (var c in roster
-            .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
-            .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase))
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            string shortTitle = CrewExperiencePolicy.GetShortTitle(c.ExperienceTier);
-            AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
-                CrewId: c.CrewId,
-                DisplayLabel: $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} [{shortTitle}] ({c.Status}, {c.FatiguePct:F0}%)",
-                IsAutoAssigned: false));
-        }
+            string? previousCrewId = _selectedCrewAssignee is { IsAutoAssigned: false } prev ? prev.CrewId : null;
+            AvailableCrewAssignees.Clear();
+            AvailableCrewAssignees.Add(TicketCrewAssigneeChoice.AutoAssigned);
 
-        // BL-110: Global EXT-04 Wind Technician Contractor (Tier III, 2.25x, $1,250 min) selectable on field pw-* jobs.
-        var ext04 = roster.FirstOrDefault(static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
-        if (ext04 is not null)
+            var roster = _session.CurrentSnapshot.WorkEmergency.CrewRoster
+                ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
+
+            if (_selectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE)
+            {
+                foreach (var c in roster
+                    .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
+                    .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase))
+                {
+                    string shortTitle = CrewExperiencePolicy.GetShortTitle(c.ExperienceTier);
+                    AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
+                        CrewId: c.CrewId,
+                        DisplayLabel: $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} [{shortTitle}] ({c.Status}, {c.FatiguePct:F0}%)",
+                        IsAutoAssigned: false));
+                }
+            }
+            else if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
+            {
+                var contractorTemplates = GetTemplatesEligibleForResponder(DispatchResponderGroup.EXTERNAL_CONTRACTOR);
+                foreach (var c in roster
+                    .Where(static c => c.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR && !c.IsRemoteMutualAid)
+                    .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (!contractorTemplates.Any(t => CrewExperiencePolicy.MatchesContractorForTemplate(c.CrewId, t)))
+                    {
+                        continue;
+                    }
+
+                    string label = CrewExperiencePolicy.IsContractWindTech(c.CrewId)
+                        ? $"{c.EffectiveUnitCode} - Wind Technician Contractor [Tier III, 2.25x] ({c.Status}, {c.FatiguePct:F0}%)"
+                        : $"{c.EffectiveUnitCode} - {c.EffectiveDisplayName} ({c.Status}, {c.FatiguePct:F0}%)";
+                    AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
+                        CrewId: c.CrewId,
+                        DisplayLabel: label,
+                        IsAutoAssigned: false));
+                }
+            }
+
+            _selectedCrewAssignee = !string.IsNullOrWhiteSpace(previousCrewId)
+                ? AvailableCrewAssignees.FirstOrDefault(c => string.Equals(c.CrewId, previousCrewId, StringComparison.OrdinalIgnoreCase))
+                    ?? TicketCrewAssigneeChoice.AutoAssigned
+                : TicketCrewAssigneeChoice.AutoAssigned;
+            OnPropertyChanged(nameof(SelectedCrewAssignee));
+        }
+        finally
         {
-            AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
-                CrewId: ext04.CrewId,
-                DisplayLabel: $"{ext04.EffectiveUnitCode} - Wind Technician Contractor [Tier III, 2.25x] ({ext04.Status}, {ext04.FatiguePct:F0}%)",
-                IsAutoAssigned: false));
+            _suppressCascade = prevSuppress;
         }
-
-        _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
     }
 
     private static TicketProjectScopeChoice ResolveScopeChoice(DispatchTargetTier tier, bool isLocationScope) => tier switch
@@ -1308,10 +1352,8 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         _suppressCascade = true;
         try
         {
-            var eligibleForScope = GetTemplatesEligibleForCurrentTarget();
-            var eligibleGroups = eligibleForScope
-                .Select(static t => t.EffectiveResponderGroup)
-                .Distinct()
+            var eligibleGroups = Enum.GetValues<DispatchResponderGroup>()
+                .Where(IsResponderGroupEligible)
                 .ToHashSet();
 
             if (preferredResponder.HasValue && eligibleGroups.Contains(preferredResponder.Value))
@@ -1328,7 +1370,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                 _selectedPriority = DispatchPriority.EMERGENCY;
                 OnPropertyChanged(nameof(SelectedPriority));
             }
-            if (_selectedResponderGroup != DispatchResponderGroup.PLANT_WORKFORCE)
+            if (_selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES)
             {
                 _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
                 OnPropertyChanged(nameof(SelectedCrewAssignee));
@@ -1336,6 +1378,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
             OnPropertyChanged(nameof(SelectedResponderGroup));
             OnPropertyChanged(nameof(SelectedResourceType));
+            RebuildCrewAssigneeChoicesForCurrentContext();
             RebuildJobActionsAndTemplates(preferredTemplateId, narrowFilterToPreferredTemplate);
         }
         finally
@@ -1350,9 +1393,14 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         _suppressCascade = true;
         try
         {
-            var forResponder = GetTemplatesEligibleForCurrentTarget()
-                .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
-                .ToList();
+            var forResponder = GetTemplatesEligibleForResponder(_selectedResponderGroup).ToList();
+            if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                && _selectedCrewAssignee is { IsAutoAssigned: false } pinnedContractor)
+            {
+                forResponder = forResponder
+                    .Where(t => CrewExperiencePolicy.MatchesContractorForTemplate(pinnedContractor.CrewId, t))
+                    .ToList();
+            }
 
             bool is911 = _selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES;
             string allLabel = is911 ? AllAgenciesFilterLabel : AllActionsFilterLabel;
@@ -1457,8 +1505,16 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             bool is911 = _selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES;
             string allLabel = is911 ? AllAgenciesFilterLabel : AllActionsFilterLabel;
 
-            var forResponder = GetTemplatesEligibleForCurrentTarget()
-                .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
+            var baseForResponder = GetTemplatesEligibleForResponder(_selectedResponderGroup);
+            if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                && _selectedCrewAssignee is { IsAutoAssigned: false } pinnedContractor)
+            {
+                baseForResponder = baseForResponder
+                    .Where(t => CrewExperiencePolicy.MatchesContractorForTemplate(pinnedContractor.CrewId, t))
+                    .ToList();
+            }
+
+            var forResponder = baseForResponder
                 .Where(t => string.Equals(_selectedJobActionFilter, allLabel, StringComparison.OrdinalIgnoreCase)
                     || (is911
                         ? string.Equals(DispatchOrderTemplate.FormatAgencyLabel(t.EmergencyAgency), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase)
@@ -1530,8 +1586,24 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         return byLocation;
     }
 
+    private IReadOnlyList<DispatchOrderTemplate> GetTemplatesEligibleForResponder(DispatchResponderGroup group)
+    {
+        var eligible = GetTemplatesEligibleForCurrentTarget();
+        if (group == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
+        {
+            return eligible
+                .Where(static t => t.EffectiveResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                    || CrewExperiencePolicy.CanContractWindTechHandleTemplate(t))
+                .ToList();
+        }
+
+        return eligible
+            .Where(t => t.EffectiveResponderGroup == group)
+            .ToList();
+    }
+
     private bool IsResponderGroupEligible(DispatchResponderGroup group) =>
-        GetTemplatesEligibleForCurrentTarget().Any(t => t.EffectiveResponderGroup == group);
+        GetTemplatesEligibleForResponder(group).Count > 0;
 
     private IEnumerable<ControllerModuleDefinition> BuildControllersForAllHosts()
     {

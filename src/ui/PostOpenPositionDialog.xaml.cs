@@ -272,6 +272,10 @@ public partial class PostOpenPositionDialog : Window
 
     public PostOpenPositionViewModel ViewModel => _viewModel;
     public string? LastActionStatus { get; private set; }
+    public CrewExperienceTier? PostedTier { get; private set; }
+    public double PostedEscrowUsd { get; private set; }
+    public double PostedHourlyPayrollUsd { get; private set; }
+    public string? PostedLeadTimeDisplay { get; private set; }
 
     private void TierCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -313,6 +317,11 @@ public partial class PostOpenPositionDialog : Window
 
         if (res.IsValid)
         {
+            var selectedOpt = _viewModel.TierOptions.FirstOrDefault(o => o.Tier == tier);
+            PostedTier = tier;
+            PostedEscrowUsd = selectedOpt?.EscrowUsd ?? CrewExperiencePolicy.GetBaseOnboardingUsd(tier);
+            PostedHourlyPayrollUsd = selectedOpt?.HourlyPayrollUsd ?? CrewExperiencePolicy.GetBaseHourlyPayrollUsd(tier);
+            PostedLeadTimeDisplay = selectedOpt?.LeadTimeDisplay ?? "pending";
             LastActionStatus = $"Command queued: Open position posted for {CrewExperiencePolicy.GetDisplayTitle(tier)}.";
             DialogResult = true;
             Close();

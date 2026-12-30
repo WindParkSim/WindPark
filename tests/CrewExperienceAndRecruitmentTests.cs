@@ -248,6 +248,85 @@ public sealed class CrewExperienceAndRecruitmentTests
     }
 
     [Fact]
+    public async Task Ext04Lockout_RejectsDisallowedTemplates_AndAutoRoutesAllowedPwJobsUnderContractor()
+    {
+        var (orch, _) = CreateOrchestrator("texas-high-plains");
+
+        // 1. Disallowed templates with explicit EXT-04 must reject with WO-202 and create ZERO work orders.
+        string[] blocked =
+        [
+            "ec-major-drivetrain-overhaul",
+            "pw-security-sentry",
+            "pw-nws-weather-forecast-briefing",
+            "pw-emergency-safety-inspection",
+            "pw-gearbox-bearing-overhaul",
+            "pw-site-security-sweep"
+        ];
+        foreach (string tpl in blocked)
+        {
+            string target = tpl is "pw-nws-weather-forecast-briefing" or "pw-site-security-sweep" ? "SITE-WIDE" : "TUR-001";
+            orch.EnqueueCommand(new CommandEnvelope(
+                $"blk-{tpl}", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, target,
+                CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+                {
+                    ["templateId"] = tpl,
+                    ["dispatchPriority"] = "NORMAL",
+                    ["requestedCrewId"] = CrewExperiencePolicy.ContractWindTechCrewId,
+                    ["responderGroup"] = nameof(DispatchResponderGroup.EXTERNAL_CONTRACTOR)
+                }));
+            var r = await orch.StepTickAsync();
+            Assert.Contains(r.EmittedEvents, static e => e.EventType == "WORK_ORDER_REJECTED" && e.AlarmCode == "WO-202");
+            Assert.Empty(r.WorldState.WorkEmergency.WorkOrders ?? []);
+        }
+
+        // 2. pw-nacelle-inspection under EXTERNAL_CONTRACTOR with NO requestedCrewId auto-routes to EXT-04 at 2.25x pricing.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "ext04-autoroute", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["templateId"] = "pw-nacelle-inspection",
+                ["dispatchPriority"] = "NORMAL",
+                ["responderGroup"] = nameof(DispatchResponderGroup.EXTERNAL_CONTRACTOR)
+            }));
+        var okRes = await orch.StepTickAsync();
+        var wo = Assert.Single(okRes.WorldState.WorkEmergency.WorkOrders!);
+        Assert.True(wo.IsContractWindTechDispatch);
+        Assert.Equal(DispatchResourceType.EXTERNAL_CONTRACTOR, wo.ResourceType);
+        Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, wo.RequestedCrewId);
+        double expectedCost = Math.Round(CrewExperiencePolicy.ComputeContractWindTechJobCostUsd(1125.0, 1.0) * DispatchPricingPolicy.NormalCostMultiplier, 2);
+        Assert.Equal(expectedCost, wo.EstimatedCostUsd, 2);
+    }
+
+    [Fact]
+    public async Task PostOpenPosition_RaisesCrew107Immediately_AndDeduplicatesOnNextTick()
+    {
+        var (orch, bundle) = CreateOrchestrator("texas-high-plains");
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, mapId: bundle.Map.MapId);
+
+        var submitRes = session.SubmitCommand(new CommandEnvelope(
+            "imm-post-1",
+            session.CurrentSnapshot.Tick,
+            CommandIssuer.PLAYER_OPERATOR,
+            EngineId.WORK_FLEET_EMERGENCY,
+            null,
+            CommandType.POST_OPEN_POSITION,
+            new Dictionary<string, string> { ["targetTier"] = nameof(CrewExperienceTier.WIND_TECH_2) }));
+        Assert.True(submitRes.IsValid);
+
+        // Immediately visible at t = 0 ms BEFORE stepping any tick!
+        var immAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "CREW-107");
+        Assert.Equal("PLT-02", immAlarm.TargetEntityId);
+        Assert.Contains("10-14 days", immAlarm.Summary, StringComparison.Ordinal);
+
+        // After 1 simulation tick, still EXACTLY ONE CREW-107 alarm with exact rolled arrival days.
+        var afterTick = await session.StepOnceAsync();
+        var postAlarm = Assert.Single(afterTick.ActiveAlarms, static a => a.AlarmCode == "CREW-107");
+        Assert.Equal("PLT-02", postAlarm.TargetEntityId);
+        Assert.DoesNotContain("10-14 days", postAlarm.Summary, StringComparison.Ordinal);
+        Assert.Contains("Escrow deducted:", postAlarm.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void UnifiedWorkQualityRisk_ModulatesByGradeXpStaminaBurnoutUrgencyAndUpgrades()
     {
         var weather = new WeatherSiteState("0.1.0", 0, 8.0, 10.0, 225.0, 1.225, 20.0, 0.0, true, 1.0, new Dictionary<string, TurbineWindSample>());

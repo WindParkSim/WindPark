@@ -66,7 +66,8 @@ public sealed record CrewResourceCardItem(
     string JobTitleDisplay = "Wind Technician II",
     string ShortTitleDisplay = "Tech II",
     string HourlyPayrollDisplay = "$145/hr",
-    string ReadinessDisplay = "Developing")
+    string ReadinessDisplay = "Early in Grade",
+    string ReadinessToolTip = "")
 {
     public ActionButtonLifecycleState CrewRestActionState => IsPendingCrewRest
         ? ActionButtonLifecycleState.EXECUTING
@@ -83,7 +84,8 @@ public sealed record OpenPositionCardItem(
     string EscrowDisplay,
     string PayrollDisplay,
     string EtaDisplay,
-    bool IsPendingCancel)
+    bool IsPendingCancel,
+    bool CanCancelPosting = true)
 {
     public ActionButtonLifecycleState CancelPostingActionState => IsPendingCancel
         ? ActionButtonLifecycleState.EXECUTING
@@ -112,6 +114,15 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
     private readonly ISimulationSessionHost? _session;
     private readonly Dictionary<string, long> _pendingCrewRestOrders = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _pendingCancelPostings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<PendingOpenPosition> _pendingOpenPositions = new();
+
+    private sealed record PendingOpenPosition(
+        string ReservedUnitCode,
+        CrewExperienceTier TargetTier,
+        double EscrowedOnboardingUsd,
+        double HourlyPayrollUsd,
+        string LeadTimeDisplay,
+        long SubmittedTick);
 
     private string _headerSummary = string.Empty;
     private string _plantCapacityNote = string.Empty;
@@ -227,6 +238,27 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
                 ApplySnapshot(_session.CurrentSnapshot);
             }
         }
+    }
+
+    public void MarkPositionPosted(
+        CrewExperienceTier tier,
+        double escrowUsd,
+        double hourlyPayrollUsd,
+        string leadTimeDisplay,
+        ScadaSnapshot currentSnapshot)
+    {
+        var roster = currentSnapshot.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>();
+        var postings = currentSnapshot.WorkEmergency.SafeOpenPositionPostings;
+        var reservedPending = _pendingOpenPositions.Select(static p => p.ReservedUnitCode).ToList();
+        string nextCode = CrewExperiencePolicy.PredictNextPlantUnitCode(roster, postings, reservedPending);
+        _pendingOpenPositions.Add(new PendingOpenPosition(
+            ReservedUnitCode: nextCode,
+            TargetTier: tier,
+            EscrowedOnboardingUsd: escrowUsd,
+            HourlyPayrollUsd: hourlyPayrollUsd,
+            LeadTimeDisplay: string.IsNullOrWhiteSpace(leadTimeDisplay) ? "pending" : leadTimeDisplay,
+            SubmittedTick: currentSnapshot.Tick));
+        ApplySnapshot(currentSnapshot);
     }
 
     public string PlantReadyHeroDisplay { get => _plantReadyHeroDisplay; private set => SetProperty(ref _plantReadyHeroDisplay, value); }
@@ -451,10 +483,15 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             ? $"Slots Full ({occupiedSlots}/{work.MaxHireablePlantCrews})"
             : "Post Open Position...";
 
-        // Reconcile pending cancel flags & build active Open Positions strip
+        // Reconcile pending post/cancel flags & build active Open Positions strip
         var activePostingIds = postings.Select(static p => p.PostingId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var activePostingUnitCodes = postings.Select(static p => p.ReservedUnitCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _pendingCancelPostings.RemoveWhere(id => !activePostingIds.Contains(id));
-        var nextPostings = new List<OpenPositionCardItem>(postings.Count);
+        _pendingOpenPositions.RemoveAll(p =>
+            activePostingUnitCodes.Contains(p.ReservedUnitCode)
+            || snapshot.Tick >= p.SubmittedTick + 3);
+
+        var nextPostings = new List<OpenPositionCardItem>(postings.Count + _pendingOpenPositions.Count);
         foreach (var p in postings)
         {
             long remTicks = Math.Max(0, p.ArrivalTick - snapshot.Tick);
@@ -463,6 +500,7 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             string etaText = remDays > 0 ? $"{remDays}d {remHours}h" : $"{Math.Max(1, remHours)}h";
             double refund = CrewExperiencePolicy.ComputeCancelRefundUsd(p.EscrowedOnboardingUsd);
             double forfeit = Math.Round(p.EscrowedOnboardingUsd - refund, 2);
+            bool pendingCancel = _pendingCancelPostings.Contains(p.PostingId);
             nextPostings.Add(new OpenPositionCardItem(
                 PostingId: p.PostingId,
                 ReservedUnitCode: p.ReservedUnitCode,
@@ -473,7 +511,25 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
                 EscrowDisplay: $"Escrow: ${p.EscrowedOnboardingUsd:N0}",
                 PayrollDisplay: $"${p.HourlyPayrollUsd:N0}/hr on arrival",
                 EtaDisplay: $"ETA: {etaText}",
-                IsPendingCancel: _pendingCancelPostings.Contains(p.PostingId)));
+                IsPendingCancel: pendingCancel,
+                CanCancelPosting: !pendingCancel));
+        }
+        foreach (var pending in _pendingOpenPositions)
+        {
+            double refund = CrewExperiencePolicy.ComputeCancelRefundUsd(pending.EscrowedOnboardingUsd);
+            double forfeit = Math.Round(pending.EscrowedOnboardingUsd - refund, 2);
+            nextPostings.Add(new OpenPositionCardItem(
+                PostingId: $"PENDING-{pending.ReservedUnitCode}",
+                ReservedUnitCode: pending.ReservedUnitCode,
+                TargetTitleDisplay: CrewExperiencePolicy.GetDisplayTitle(pending.TargetTier),
+                EscrowedOnboardingUsd: pending.EscrowedOnboardingUsd,
+                RefundUsd: refund,
+                ForfeitUsd: forfeit,
+                EscrowDisplay: $"Escrow: ${pending.EscrowedOnboardingUsd:N0}",
+                PayrollDisplay: $"${pending.HourlyPayrollUsd:N0}/hr on arrival",
+                EtaDisplay: $"ETA: {pending.LeadTimeDisplay} (Posting...)",
+                IsPendingCancel: false,
+                CanCancelPosting: false));
         }
         SyncInPlace(OpenPositions, nextPostings);
         OpenPositionsVisibility = OpenPositions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -916,6 +972,9 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
         string readinessDisplay = isPlantCrew
             ? CrewExperiencePolicy.GetReadinessLabel(crew.ReadinessStage)
             : string.Empty;
+        string readinessToolTip = isPlantCrew
+            ? CrewExperiencePolicy.GetReadinessToolTip(crew.ExperienceTier, crew.ReadinessStage)
+            : string.Empty;
 
         return new CrewResourceCardItem(
             CrewId: crew.CrewId,
@@ -964,7 +1023,8 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             JobTitleDisplay: jobTitleDisplay,
             ShortTitleDisplay: shortTitleDisplay,
             HourlyPayrollDisplay: hourlyPayrollDisplay,
-            ReadinessDisplay: readinessDisplay);
+            ReadinessDisplay: readinessDisplay,
+            ReadinessToolTip: readinessToolTip);
     }
 
     private static string StripWoPrefix(string summary, string? woId)

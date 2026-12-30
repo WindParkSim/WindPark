@@ -30,6 +30,30 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("templateId", out string? templateId);
         var template = DispatchCatalog.FindTemplate(templateId, _catalog);
 
+        bool requestedExt04Early = cmd.Payload.TryGetValue("requestedCrewId", out string? rawReqCrewPre)
+            && CrewExperiencePolicy.IsContractWindTech(rawReqCrewPre?.Trim());
+        DispatchResponderGroup? parsedEarlyResponder = cmd.Payload.TryGetValue("responderGroup", out var rawGrpEarly)
+            && Enum.TryParse<DispatchResponderGroup>(rawGrpEarly, true, out var earlyGrp)
+            ? earlyGrp
+            : null;
+        if ((requestedExt04Early
+                || (parsedEarlyResponder == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                    && template is { ResourceType: DispatchResourceType.PLANT_WORKFORCE }))
+            && !CrewExperiencePolicy.CanContractWindTechHandleTemplate(template))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-ext04-lockout-{rawTargetId.ToLowerInvariant()}-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: rawTargetId.ToUpperInvariant(),
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-202",
+                Summary: $"{rawTargetId.ToUpperInvariant()}: Dispatch '{template?.DisplayName ?? templateId}' rejected. EXT-04 Wind Technician Contractor is not authorized for this work order template."));
+            return;
+        }
+
         // BL-114: Multi-day sequential shift Master/Child WOs for Gearbox & Generator Bearing Overhauls/Swaps.
         int multiDayShifts = templateId?.ToLowerInvariant() switch
         {
@@ -260,13 +284,26 @@ public sealed partial class WorkFleetEmergencyEngine
                         : WorkOrderType.CORRECTIVE)));
 
         bool isPostIncidentSafety = IsPostIncidentSafetyInspection(templateId, workType);
-        bool isContractWindTechDispatch = resourceType == DispatchResourceType.PLANT_WORKFORCE
-            && !isPostIncidentSafety
-            && !IsWeatherBureauForecastTemplate(templateId)
-            && cmd.Payload.TryGetValue("requestedCrewId", out string? rawReqCrewEarly)
-            && CrewExperiencePolicy.IsContractWindTech(rawReqCrewEarly?.Trim());
-        if (isContractWindTechDispatch)
+        bool isContractWindTechDispatch = false;
+        if (resourceType == DispatchResourceType.PLANT_WORKFORCE
+            && (requestedExt04Early || parsedEarlyResponder == DispatchResponderGroup.EXTERNAL_CONTRACTOR))
         {
+            if (isPostIncidentSafety || !CrewExperiencePolicy.CanContractWindTechHandleTemplate(template))
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wo-ext04-lockout-{targetId.ToLowerInvariant()}-{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: targetId,
+                    EventType: "WORK_ORDER_REJECTED",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WO-202",
+                    Summary: $"{targetId}: Dispatch '{template?.DisplayName ?? templateId}' rejected. EXT-04 Wind Technician Contractor is not authorized for this work order template."));
+                return;
+            }
+
+            isContractWindTechDispatch = true;
             resourceType = DispatchResourceType.EXTERNAL_CONTRACTOR;
         }
 

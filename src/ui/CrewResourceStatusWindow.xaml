@@ -351,6 +351,7 @@
                                                 <TextBlock Grid.Column="4" Text="{Binding EtaDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                                 <Button Grid.Column="5"
                                                         Content="Cancel Posting"
+                                                        IsEnabled="{Binding CanCancelPosting}"
                                                         Tag="{Binding}"
                                                         theme:ActionButton.Tag="ACTION_BTN:CREW:CANCEL_POSTING"
                                                         theme:ActionButton.Kind="ONE_SHOT"
@@ -404,7 +405,16 @@
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Crew" Binding="{Binding DisplayName}" Width="168" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                                 <DataGridTextColumn Header="Title" Binding="{Binding ShortTitleDisplay}" Width="66" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                                <DataGridTextColumn Header="Readiness" Binding="{Binding ReadinessDisplay}" Width="96" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTemplateColumn Width="114" SortMemberPath="ReadinessDisplay">
+                                    <DataGridTemplateColumn.Header>
+                                        <TextBlock Text="Grade Progress" ToolTip="Qualitative progress toward the next technician grade (Wind Tech I -> II -> III -> Sr. Wind Tech) earned from completed field work." />
+                                    </DataGridTemplateColumn.Header>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding ReadinessDisplay}" ToolTip="{Binding ReadinessToolTip}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Payroll" Binding="{Binding HourlyPayrollDisplay}" Width="66" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                                 <DataGridTemplateColumn Header="Status" Width="80" SortMemberPath="StatusLabel">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -572,7 +582,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Contractor" Binding="{Binding DisplayName}" Width="235" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Contractor" Binding="{Binding DisplayName}" Width="305" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                                 <DataGridTemplateColumn Header="Status" Width="94" SortMemberPath="StatusLabel">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -712,14 +722,14 @@
                                   MouseDoubleClick="CrewGrid_MouseDoubleClick"
                                   debug:DebugTag.Info="[WP-CREW-EMERGENCY-GRID] Local Emergency Services Unified DataGrid">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="ID" Width="68" SortMemberPath="UnitCode">
+                                <DataGridTemplateColumn Header="ID" Width="66" SortMemberPath="UnitCode">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding UnitCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding UnitCodeBrush}" VerticalAlignment="Center" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Emergency Unit" Binding="{Binding DisplayName}" Width="230" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                                <DataGridTextColumn Header="Emergency Unit" Binding="{Binding DisplayName}" Width="305" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                                 <DataGridTemplateColumn Header="Agency" Width="74" SortMemberPath="AgencyLabel">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

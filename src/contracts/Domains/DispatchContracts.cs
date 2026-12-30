@@ -216,12 +216,29 @@ public static class CrewExperiencePolicy
 
     public static string GetReadinessLabel(CrewReadinessStage stage) => stage switch
     {
-        CrewReadinessStage.DEVELOPING => "Developing",
-        CrewReadinessStage.PROFICIENT => "Proficient",
+        CrewReadinessStage.DEVELOPING => "Early in Grade",
+        CrewReadinessStage.PROFICIENT => "Experienced",
         CrewReadinessStage.NEAR_PROMOTION => "Near Promotion",
-        CrewReadinessStage.MASTERED => "Mastered",
-        _ => "Developing"
+        CrewReadinessStage.MASTERED => "Max Grade",
+        _ => "Early in Grade"
     };
+
+    public static string GetReadinessToolTip(CrewExperienceTier tier, CrewReadinessStage stage)
+    {
+        if (tier >= CrewExperienceTier.WIND_TECH_4 || stage == CrewReadinessStage.MASTERED)
+        {
+            return "Highest technician grade (Sr. Wind Technician). 1.30x work speed and <= 10% low-stamina zone.";
+        }
+
+        string currentTitle = GetDisplayTitle(tier);
+        string nextTitle = GetDisplayTitle((CrewExperienceTier)((int)tier + 1));
+        return stage switch
+        {
+            CrewReadinessStage.NEAR_PROMOTION => $"Near promotion from {currentTitle} to {nextTitle}. Complete additional field work orders to advance.",
+            CrewReadinessStage.PROFICIENT => $"Experienced {currentTitle}. Steadily advancing toward promotion to {nextTitle}.",
+            _ => $"Early in {currentTitle} grade. Complete field work orders to build experience toward {nextTitle}."
+        };
+    }
 
     public static double GetWorkSpeedMultiplier(CrewExperienceTier tier) => tier switch
     {
@@ -325,6 +342,101 @@ public static class CrewExperiencePolicy
 
     public static bool IsContractWindTech(string? crewId) =>
         string.Equals(crewId, ContractWindTechCrewId, StringComparison.OrdinalIgnoreCase);
+
+    public static string PredictNextPlantUnitCode(
+        IReadOnlyList<CrewUnitState> roster,
+        IReadOnlyList<OpenPositionPosting> postings,
+        IReadOnlyCollection<string>? extraReservedUnitCodes = null)
+    {
+        int nextSlot = 1;
+        while (true)
+        {
+            string unitCode = $"PLT-{nextSlot:D2}";
+            string primaryId = nextSlot == 1 ? "plant-crew-alpha" : $"plant-crew-{nextSlot}";
+            string altId = $"plant-crew-{nextSlot}";
+            bool occupied = roster.Any(c =>
+                    string.Equals(c.CrewId, primaryId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(c.CrewId, altId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(c.EffectiveUnitCode, unitCode, StringComparison.OrdinalIgnoreCase))
+                || postings.Any(p => string.Equals(p.ReservedUnitCode, unitCode, StringComparison.OrdinalIgnoreCase))
+                || (extraReservedUnitCodes is not null && extraReservedUnitCodes.Any(u => string.Equals(u, unitCode, StringComparison.OrdinalIgnoreCase)));
+            if (!occupied)
+            {
+                return unitCode;
+            }
+            nextSlot++;
+        }
+    }
+
+    public static bool CanContractWindTechHandleTemplate(DispatchOrderTemplate? template)
+    {
+        if (template is null)
+        {
+            return false;
+        }
+
+        if (template.ResourceType != DispatchResourceType.PLANT_WORKFORCE)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(template.PlantWideChildTemplateId))
+        {
+            return false;
+        }
+
+        if (template.EffectiveAllowedTiers.All(static t => t == DispatchTargetTier.PLANT_WIDE))
+        {
+            return false;
+        }
+
+        if (string.Equals(template.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(template.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(template.TemplateId, "pw-plant-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(template.TemplateId, "pw-gearbox-bearing-overhaul", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(template.TemplateId, "pw-generator-bearing-swap", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (template.MappedWorkType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION)
+        {
+            return false;
+        }
+
+        if (template.EffectiveJobActionType == DispatchJobActionType.PTRL)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static bool MatchesContractorForTemplate(string contractorCrewId, DispatchOrderTemplate template)
+    {
+        if (IsContractWindTech(contractorCrewId))
+        {
+            return CanContractWindTechHandleTemplate(template);
+        }
+
+        if (template.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR)
+        {
+            return false;
+        }
+
+        return contractorCrewId switch
+        {
+            "contractor-crane-1" => template.MappedSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX
+                or WorkOrderSubsystem.ROTOR_BLADES_PITCH
+                or WorkOrderSubsystem.GENERATOR_STATOR
+                or WorkOrderSubsystem.CMS_ANCILLARY,
+            "contractor-hv-1" => template.MappedSubsystem is WorkOrderSubsystem.MV_FEEDER_SUBSTATION
+                or WorkOrderSubsystem.BESS_PCS
+                or WorkOrderSubsystem.CONVERTER_ELECTRICAL,
+            "contractor-civil-1" => template.MappedSubsystem == WorkOrderSubsystem.CIVIL_ROAD_PAD,
+            _ => true
+        };
+    }
 
     public static bool TryParseTier(string? raw, out CrewExperienceTier tier)
     {
