@@ -20,9 +20,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (1)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
 
 ---
 
@@ -30,10 +32,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-177`](docs/backlog/BL-177.md) | 🔵 Medium | High | **Data-Driven Multi-Model BESS Rack Catalog (1 MWh Generac Legacy, 4 MWh Tesla Megapack 2 XL & 8 MWh Envision Energy)** | Deps: `BL-108` |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** | — |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
-| [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` ✅ |
 | [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Medium | **Revisit Hover Tooltip Design, Placement & Contextual Help Concepts** | — |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` ✅ |
