@@ -1028,7 +1028,7 @@
                 <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0" />
                 <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaDisabledTextBrush}" />
-                <Setter Property="Opacity" Value="0.68" />
+                <Setter Property="Opacity" Value="1.0" />
                 <Setter Property="Cursor" Value="Arrow" />
             </Trigger>
 
@@ -1665,7 +1665,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="TabBg" Property="Background" Value="{DynamicResource ScadaBtnHoverBrush}" />
+                            <Setter TargetName="TabBg" Property="Background" Value="{DynamicResource ScadaHoverBgBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                         </Trigger>
                         <Trigger Property="Tag">

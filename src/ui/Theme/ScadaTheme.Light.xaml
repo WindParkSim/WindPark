@@ -77,7 +77,7 @@
     <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#DFE4E9" />
     <SolidColorBrush x:Key="ScadaBorderBrush" Color="#85919E" />
     <SolidColorBrush x:Key="ScadaTextBrush" Color="#151A1F" />
-    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#63707C" />
+    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#515D68" />
     <SolidColorBrush x:Key="ScadaNominalBrush" Color="#1E6B3E" />
     <SolidColorBrush x:Key="ScadaWarningBrush" Color="#9C5600" />
     <SolidColorBrush x:Key="ScadaLotoBrush" Color="#4F5964" />
@@ -98,7 +98,7 @@
     <SolidColorBrush x:Key="ScadaScrollThumbHoverBrush" Color="#7E8B98" />
     <SolidColorBrush x:Key="ScadaDisabledBgBrush" Color="#ECEFF2" />
     <SolidColorBrush x:Key="ScadaDisabledBorderBrush" Color="#C5CDD5" />
-    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#7D8894" />
+    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#5D6A76" />
 
     <!-- Rev 7 Unified ACTION_BTN Dual-Theme Semantic Tokens (WinCC Light) -->
     <SolidColorBrush x:Key="ScadaProceedHoverBorderBrush" Color="#9333EA" />

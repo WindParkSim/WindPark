@@ -799,7 +799,7 @@ public sealed partial class ScadaMainViewModel
         if (unit.NacelleFireActive)
         {
             SelectedHazardText = "EMERGENCY: NACELLE / GEARBOX FIRE ACTIVE";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardCritBgBrush, CriticalBrush, HazardCritFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (unit.EmergencyStopLockout)
@@ -807,43 +807,43 @@ public sealed partial class ScadaMainViewModel
             string insp = unit.EmergencyInspectionCompleted ? "DONE" : "REQ";
             string rep = unit.EmergencyRepairCompleted ? "DONE" : "REQ";
             SelectedHazardText = $"E-STOP CONTROL LOCKOUT | Inspection: {insp} • Mechanical Repair: {rep}";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardCritBgBrush, CriticalBrush, HazardCritFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (unit.CatastrophicFailure)
         {
             SelectedHazardText = "CATASTROPHIC DRIVETRAIN SEIZURE | UNIT OFFLINE";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardCritBgBrush, CriticalBrush, HazardCritFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (!plcOk)
         {
             SelectedHazardText = "CONTROLLER COMMS LOSS: Nacelle PLC is offline. Try a remote PLC Reboot in View Details or dispatch a crew.";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardCritBgBrush, CriticalBrush, HazardCritFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct)
         {
             SelectedHazardText = $"CRITICAL OIL LEVEL ({tel.GearboxOilLevelPct:F1}%) | Seizure/Fire Risk";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardCritBgBrush, CriticalBrush, HazardCritFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (tel.GearboxOilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct)
         {
             SelectedHazardText = $"LOW GEAR OIL ({tel.GearboxOilLevelPct:F1}%) | Schedule Lubrication Service";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardWarnBgBrush, WarningBrush, HazardWarnFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (unit.NacelleMoistureAlert)
         {
             SelectedHazardText = "NACELLE MOISTURE ALERT | Inspect Enclosure & Weather Seals in View Details";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardWarnBgBrush, WarningBrush, HazardWarnFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (unit.InspectedSealIntegrityPct.HasValue && unit.InspectedSealIntegrityPct.Value < 75.0)
         {
             SelectedHazardText = $"WEATHER SEAL DEFECT ({unit.InspectedSealIntegrityPct.Value:F0}%) | Schedule Enclosure Reseal";
-            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush, SelectedHazardFgBrush) = (HazardWarnBgBrush, WarningBrush, HazardWarnFgBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else

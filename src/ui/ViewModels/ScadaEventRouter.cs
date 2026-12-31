@@ -2,6 +2,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Controls;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -28,6 +29,14 @@ public static class ScadaEventRouter
 
     public static ScadaEventRoute Classify(EventEnvelope ev)
     {
+        string code = (ev.AlarmCode ?? string.Empty).Trim().ToUpperInvariant();
+        // Hard-coded override: keep the startup welcome alert SCADA-100 visible in ALERTS.
+        if (string.Equals(code, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(ev.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase))
+        {
+            return ScadaEventRoute.Alert;
+        }
+
         if (ScadaAlarmPalette.ResolveIsLoto(ev.Severity, ev.AlarmCode, ev.Metadata))
         {
             return ScadaEventRoute.Alert;
@@ -38,7 +47,6 @@ public static class ScadaEventRouter
             return ScadaEventRoute.Alert;
         }
 
-        string code = (ev.AlarmCode ?? string.Empty).Trim().ToUpperInvariant();
         int dashIdx = code.IndexOf('-');
         string prefix = dashIdx > 0 ? code[..dashIdx] : code;
 

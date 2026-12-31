@@ -2478,7 +2478,7 @@
                                                 BorderThickness="0,1,0,0"
                                                 Padding="9,4"
                                                 debug:DebugTag.Info="[WP-DETAIL-HAZARD-BANNER] Exception-Only Hazard Banner">
-                                            <TextBlock Text="{Binding SelectedHazardText}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding SelectedHazardText}" FontSize="11" FontWeight="Bold" Foreground="{Binding SelectedHazardFgBrush}" TextWrapping="Wrap" />
                                         </Border>
 
                                         <!-- Flush 3x2 Telemetry & Interlocks Register Grid -->

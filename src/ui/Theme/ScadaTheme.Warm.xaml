@@ -77,12 +77,12 @@
     <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#D9D4CC" />
     <SolidColorBrush x:Key="ScadaBorderBrush" Color="#8B867E" />
     <SolidColorBrush x:Key="ScadaTextBrush" Color="#1F1D1A" />
-    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#6D6860" />
+    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#5C5750" />
     <SolidColorBrush x:Key="ScadaNominalBrush" Color="#6B665E" />
     <SolidColorBrush x:Key="ScadaWarningBrush" Color="#8A5100" />
     <SolidColorBrush x:Key="ScadaLotoBrush" Color="#524E48" />
     <SolidColorBrush x:Key="ScadaCriticalBrush" Color="#961E24" />
-    <SolidColorBrush x:Key="ScadaOfflineBrush" Color="#6D6860" />
+    <SolidColorBrush x:Key="ScadaOfflineBrush" Color="#5C5750" />
     <SolidColorBrush x:Key="ScadaNeutralButtonBgBrush" Color="#DCD7CF" />
     <SolidColorBrush x:Key="ScadaNeutralButtonBorderBrush" Color="#8B867E" />
     <SolidColorBrush x:Key="ScadaHoverBgBrush" Color="#E7E3DC" />
@@ -98,7 +98,7 @@
     <SolidColorBrush x:Key="ScadaScrollThumbHoverBrush" Color="#8B867E" />
     <SolidColorBrush x:Key="ScadaDisabledBgBrush" Color="#E4E0D9" />
     <SolidColorBrush x:Key="ScadaDisabledBorderBrush" Color="#BEB9B0" />
-    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#857F76" />
+    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#645E56" />
 
     <!-- Rev 8 Unified ACTION_BTN Semantic Tokens (Warm Soft) -->
     <SolidColorBrush x:Key="ScadaProceedHoverBorderBrush" Color="#9333EA" />
@@ -150,7 +150,7 @@
     <!-- Unified Chip Link Button -->
     <SolidColorBrush x:Key="ScadaChipLinkBgBrush" Color="#D2CDC5" />
     <SolidColorBrush x:Key="ScadaChipLinkBorderBrush" Color="#8B867E" />
-    <SolidColorBrush x:Key="ScadaChipLinkTextBrush" Color="#2C5E80" />
+    <SolidColorBrush x:Key="ScadaChipLinkTextBrush" Color="#234E6B" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverBgBrush" Color="#CFD7DF" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverBorderBrush" Color="#2C5E80" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverTextBrush" Color="#1F1D1A" />

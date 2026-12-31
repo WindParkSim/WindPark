@@ -51,7 +51,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private static Brush StatusCritFgBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
     private static Brush LotoPillBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
     private static Brush HazardCritBgBrush => ScadaThemeManager.CurrentPalette.EstopBg;
+    private static Brush HazardCritFgBrush => ScadaThemeManager.CurrentPalette.EstopText;
     private static Brush HazardWarnBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush HazardWarnFgBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
 
     // Unread (vivid color-matched 2px outline) vs. Read (substantially dimmed) SCADA alarm palettes
     private static readonly Brush UnreadCriticalBgBrush = Freeze(Color.FromRgb(110, 16, 32));
@@ -210,6 +212,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private Visibility _selectedHazardVisibility = Visibility.Collapsed;
     private Brush _selectedHazardBgBrush = HazardCritBgBrush;
     private Brush _selectedHazardBorderBrush = CriticalBrush;
+    private Brush _selectedHazardFgBrush = HazardCritFgBrush;
     private Brush _selectedTelemetryBoxBackground = DefaultPanelAltBrush;
     private Brush _selectedTelemetryBoxBorderBrush = DefaultPanelBorderBrush;
     // Redesigned WP-DETAIL-CARD properties (BL-084)
@@ -773,7 +776,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         IsHornActive ? ScadaThemeManager.CurrentPalette.AccentWarnBar : ScadaThemeManager.CurrentPalette.BorderMajor;
 
     public Brush SilenceHornForegroundBrush =>
-        IsHornActive ? ScadaThemeManager.CurrentPalette.Priority2Txt : ScadaThemeManager.CurrentPalette.TextMuted;
+        IsHornActive ? ScadaThemeManager.CurrentPalette.Priority2Txt : ScadaThemeManager.CurrentPalette.TextSecondary;
 
     public string AudioMuteButtonLabel =>
         _audioService?.IsIncidentMuted == true ? "AUDIO: MUTED" : "MUTE ALARMS";
@@ -1213,6 +1216,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public Visibility SelectedHazardVisibility { get => _selectedHazardVisibility; private set => SetProperty(ref _selectedHazardVisibility, value); }
     public Brush SelectedHazardBgBrush { get => _selectedHazardBgBrush; private set => SetProperty(ref _selectedHazardBgBrush, value); }
     public Brush SelectedHazardBorderBrush { get => _selectedHazardBorderBrush; private set => SetProperty(ref _selectedHazardBorderBrush, value); }
+    public Brush SelectedHazardFgBrush { get => _selectedHazardFgBrush; private set => SetProperty(ref _selectedHazardFgBrush, value); }
     public Brush SelectedTelemetryBoxBackground { get => _selectedTelemetryBoxBackground; private set => SetProperty(ref _selectedTelemetryBoxBackground, value); }
     public Brush SelectedTelemetryBoxBorderBrush { get => _selectedTelemetryBoxBorderBrush; private set => SetProperty(ref _selectedTelemetryBoxBorderBrush, value); }
 

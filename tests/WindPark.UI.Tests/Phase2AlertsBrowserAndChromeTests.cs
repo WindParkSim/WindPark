@@ -118,6 +118,13 @@ public sealed class Phase2AlertsBrowserAndChromeTests
         Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(auxLog));
         Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(gridLog));
 
+        var welcomeScada = WindPark.UI.Helpers.UiWalkthroughCatalog.CreateStartupWelcomeAlarm(1);
+        var otherScadaInfo = new EventEnvelope("10", 1, EngineId.PLANT_BESS_GRID, "SITE", "SCADA_DIAG_REPORT",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SCADA-102", "SCADA diagnostic report");
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(welcomeScada));
+        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(welcomeScada).SoundId);
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(otherScadaInfo));
+
         Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, ScadaAlarmAudioClassifier.Classify(crewMsg).SoundId);
         Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, ScadaAlarmAudioClassifier.Classify(contMsg).SoundId);
         Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(autoLog).SoundId);

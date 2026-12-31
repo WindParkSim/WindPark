@@ -237,7 +237,7 @@ public sealed class UiWalkthroughTests
         Assert.False(SensorOemAlertCatalog.CanSilence("PLANT-WIDE", welcomeAlarm.AlarmCode));
 
         var audioClass = ScadaAlarmAudioClassifier.Classify(welcomeAlarm);
-        Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, audioClass.SoundId);
+        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, audioClass.SoundId);
         Assert.False(audioClass.RepeatsWhenActive);
 
         string dataDir = MapPresetLoader.LocateDataDirectory();
@@ -269,7 +269,8 @@ public sealed class UiWalkthroughTests
         Assert.Equal(0, liveSession.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 
         using var vm = new ScadaMainViewModel(liveSession, false);
-        var row = Assert.Single(vm.ActiveMessages);
+        var row = Assert.Single(vm.ActiveAlarms);
+        Assert.Empty(vm.ActiveMessages);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, row.AlarmCodeDisplay);
         Assert.Equal("INFO", row.SeverityLabel);
         Assert.Equal(Visibility.Collapsed, vm.AlarmDetailVisibility);
@@ -284,6 +285,7 @@ public sealed class UiWalkthroughTests
         Assert.Single(liveSession.CurrentSnapshot.AcknowledgedAlarms);
 
         vm.ApplySnapshot(liveSession.CurrentSnapshot);
+        Assert.Empty(vm.ActiveAlarms);
         Assert.Empty(vm.ActiveMessages);
         Assert.Single(vm.AcknowledgedAlarms);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, vm.AcknowledgedAlarms[0].AlarmCode);
@@ -372,9 +374,9 @@ public sealed class UiWalkthroughTests
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == "evt-tick1-crit-001");
 
         using var vm = new ScadaMainViewModel(session, false);
-        Assert.Single(vm.ActiveAlarms);
-        Assert.Single(vm.ActiveMessages);
-        var matchedWelcome = vm.ActiveMessages.FirstOrDefault(a =>
+        Assert.Equal(2, vm.ActiveAlarms.Count);
+        Assert.Empty(vm.ActiveMessages);
+        var matchedWelcome = vm.ActiveAlarms.FirstOrDefault(a =>
             string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
             || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(matchedWelcome);

@@ -65,6 +65,78 @@ public sealed class Isa101ComplianceGuardrailTests
     }
 
     [Fact]
+    public void ButtonLabels_MeetWcagAaContrast_AcrossAllThreeThemes_AndNoDoubleDimming()
+    {
+        static double Luminance(Color c)
+        {
+            static double Lin(byte ch)
+            {
+                double s = ch / 255.0;
+                return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+            }
+            return (0.2126 * Lin(c.R)) + (0.7152 * Lin(c.G)) + (0.0722 * Lin(c.B));
+        }
+
+        static double Contrast(Color a, Color b)
+        {
+            double l1 = Luminance(a);
+            double l2 = Luminance(b);
+            return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+        }
+
+        static Dictionary<string, Color> LoadColors(string fileName)
+        {
+            string path = Path.Combine(RepoRoot, "src", "ui", "Theme", fileName);
+            var doc = XDocument.Load(path);
+            XNamespace ns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            var map = new Dictionary<string, Color>(StringComparer.Ordinal);
+            foreach (var el in doc.Descendants(ns + "SolidColorBrush"))
+            {
+                string? key = el.Attribute(x + "Key")?.Value;
+                string? hex = el.Attribute("Color")?.Value;
+                if (!string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(hex))
+                {
+                    map[key] = (Color)ColorConverter.ConvertFromString(hex);
+                }
+            }
+            return map;
+        }
+
+        foreach (var (name, file) in new[]
+        {
+            ("Dark", "ScadaTheme.Dark.xaml"),
+            ("Warm", "ScadaTheme.Warm.xaml"),
+            ("Light", "ScadaTheme.Light.xaml")
+        })
+        {
+            var c = LoadColors(file);
+            (string Label, string Fg, string Bg)[] pairs =
+            [
+                ("Primary button", "ScadaTextBrush", "ScadaNeutralButtonBgBrush"),
+                ("Silence Horn resting", "ScadaSecondaryTextBrush", "ScadaNeutralButtonBgBrush"),
+                ("Disabled button", "ScadaDisabledTextBrush", "ScadaDisabledBgBrush"),
+                ("Chip link", "ScadaChipLinkTextBrush", "ScadaChipLinkBgBrush"),
+                ("Danger rest", "ScadaDangerRestTextBrush", "ScadaNeutralButtonBgBrush"),
+                ("SoftDanger rest", "ScadaSoftDangerRestTextBrush", "ScadaNeutralButtonBgBrush"),
+                ("SysArm rest", "ScadaSysArmRestTextBrush", "ScadaNeutralButtonBgBrush"),
+                ("Muted on toolbar", "ScadaMutedBrush", "ScadaToolbarBrush"),
+                ("Muted on panel", "ScadaMutedBrush", "ScadaPanelBrush")
+            ];
+
+            foreach (var (label, fgKey, bgKey) in pairs)
+            {
+                double cr = Contrast(c[fgKey], c[bgKey]);
+                Assert.True(cr >= 4.5, $"{name} {label} ({fgKey} on {bgKey}) contrast {cr:F2}:1 < 4.5:1");
+            }
+        }
+
+        string themeXaml = File.ReadAllText(Path.Combine(RepoRoot, "src", "ui", "Theme", "ScadaTheme.xaml"));
+        Assert.DoesNotContain("ScadaBtnHoverBrush", themeXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("<Setter Property=\"Opacity\" Value=\"0.68\" />", themeXaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Phase1_ExportHighResIconographyPack_WhenRequested()
     {
         if (!string.Equals(Environment.GetEnvironmentVariable("WINDPARK_EXPORT_ICON_PACK"), "1", StringComparison.Ordinal))
