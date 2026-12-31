@@ -120,18 +120,90 @@ public sealed partial class ScadaMainViewModel
 
         RefreshTurbineMatrix(snapshot);
 
-        // Preserve selected alarm and read/seen status across live ticks without acknowledging alarms
-        // and sync newest-first in place so hover/scroll/selection remain jitter-free across live ticks.
+        // Preserve selected alarm, expansion, and read/seen status across live ticks without acknowledging alarms
+        // and partition events deterministically across ALERTS (P1-P3+LOTO), MESSAGES (human/field comms), and OpsLogOnly.
         string? prevAlarmId = _selectedAlarmId;
-        var activeAlarmIds = new HashSet<string>(snapshot.ActiveAlarms.Select(static a => a.EventId), StringComparer.OrdinalIgnoreCase);
-        _readAlarmEventIds.IntersectWith(activeAlarmIds);
+        var allEvents = snapshot.ActiveAlarms ?? Array.Empty<EventEnvelope>();
+        var activeEventIds = new HashSet<string>(allEvents.Select(static a => a.EventId), StringComparer.OrdinalIgnoreCase);
+        _readAlarmEventIds.IntersectWith(activeEventIds);
+
+        var alertEvents = new List<EventEnvelope>();
+        var messageEvents = new List<EventEnvelope>();
+        bool anyNewAlert = false;
+        bool anyNewMessage = false;
+
+        foreach (var ev in allEvents)
+        {
+            var route = ScadaEventRouter.Classify(ev);
+            if (route == ScadaEventRoute.Alert)
+            {
+                alertEvents.Add(ev);
+                if (_hasSeededSessionEvents && _knownSessionEventIds.Add(ev.EventId))
+                {
+                    anyNewAlert = true;
+                }
+            }
+            else if (route == ScadaEventRoute.Message)
+            {
+                messageEvents.Add(ev);
+                if (_hasSeededSessionEvents && _knownSessionEventIds.Add(ev.EventId))
+                {
+                    anyNewMessage = true;
+                }
+            }
+            else
+            {
+                _knownSessionEventIds.Add(ev.EventId);
+            }
+        }
+
+        if (!_hasSeededSessionEvents)
+        {
+            _hasSeededSessionEvents = true;
+            foreach (string id in activeEventIds)
+            {
+                _knownSessionEventIds.Add(id);
+            }
+        }
+
+        var prevExpandedAlerts = ActiveAlarms.Where(static a => a.IsExpanded).Select(static a => a.EventId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var prevExpandedMsgs = ActiveMessages.Where(static m => m.IsExpanded).Select(static m => m.EventId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         SyncNewestFirstInPlace(
             ActiveAlarms,
-            snapshot.ActiveAlarms,
+            alertEvents,
             static a => a.EventId,
             static r => r.EventId,
-            a => BuildAlarmRowItem(a, snapshot, turbineIds, _readAlarmEventIds.Contains(a.EventId)),
+            a =>
+            {
+                var row = BuildAlarmRowItem(a, snapshot, turbineIds, _readAlarmEventIds.Contains(a.EventId), isMessage: false);
+                if (prevExpandedAlerts.Contains(a.EventId)) row.IsExpanded = true;
+                return row;
+            },
+            (existing, src) =>
+            {
+                if (existing.IsExpanded)
+                {
+                    existing.Mai = ScadaAlertMaiResolver.TryResolve(existing.Card, snapshot);
+                }
+                return existing.IsRead == _readAlarmEventIds.Contains(src.EventId)
+                    && existing.RawEvent.Tick == src.Tick
+                    && string.Equals(existing.RawEvent.AlarmCode, src.AlarmCode, StringComparison.Ordinal)
+                    && existing.RawEvent.Severity == src.Severity
+                    && string.Equals(existing.RawEvent.Summary, src.Summary, StringComparison.Ordinal);
+            });
+
+        SyncNewestFirstInPlace(
+            ActiveMessages,
+            messageEvents,
+            static a => a.EventId,
+            static r => r.EventId,
+            a =>
+            {
+                var row = BuildAlarmRowItem(a, snapshot, turbineIds, _readAlarmEventIds.Contains(a.EventId), isMessage: true);
+                if (prevExpandedMsgs.Contains(a.EventId)) row.IsExpanded = true;
+                return row;
+            },
             (existing, src) =>
                 existing.IsRead == _readAlarmEventIds.Contains(src.EventId)
                 && existing.RawEvent.Tick == src.Tick
@@ -142,7 +214,8 @@ public sealed partial class ScadaMainViewModel
         _audioService?.ProcessSnapshotAlarms(snapshot.ActiveAlarms);
 
         _selectedAlarm = prevAlarmId is not null
-            ? ActiveAlarms.FirstOrDefault(a => a.EventId == prevAlarmId)
+            ? (ActiveAlarms.FirstOrDefault(a => a.EventId == prevAlarmId)
+               ?? ActiveMessages.FirstOrDefault(m => m.EventId == prevAlarmId))
             : null;
         _selectedAlarmId = _selectedAlarm?.EventId;
         OnPropertyChanged(nameof(SelectedAlarm));
@@ -150,6 +223,9 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(SelectedAlarmHasUnitVisibility));
 
         RefreshAlarmCounts();
+
+        if (anyNewAlert) NewAlertArrived?.Invoke();
+        if (anyNewMessage) NewMessageArrived?.Invoke();
 
         RefreshAcknowledgedAlarms(snapshot);
         RefreshWorkOrders(snapshot);
@@ -167,15 +243,10 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshAcknowledgedAlarms(ScadaSnapshot snapshot)
     {
-        if (!_isAlarmsHistoryTabVisible)
-        {
-            _alarmsHistoryRefreshDeferred = true;
-            return;
-        }
-
+        // Always keep HISTORY synced so the 40px Alerts Browser header pill stays accurate.
         _alarmsHistoryRefreshDeferred = false;
         var source = snapshot.AcknowledgedAlarms ?? Array.Empty<AcknowledgedAlarmRecord>();
-        SyncNewestFirstInPlace(
+        bool changed = SyncNewestFirstInPlace(
             AcknowledgedAlarms,
             source,
             static ack => $"{ack.Alarm.EventId}@{ack.AcknowledgedAtTick}",
@@ -186,12 +257,17 @@ public sealed partial class ScadaMainViewModel
                 string capturedCode = string.IsNullOrWhiteSpace(ack.Alarm.AlarmCode) ? "EVT-000" : ack.Alarm.AlarmCode.Trim().ToUpperInvariant();
                 var reactivateCmd = new RelayCommand(_ => ReactivateAlarm(capturedEventId, capturedCode));
                 var card = ScadaAlarmPresentation.FromEventEnvelope(ack.Alarm, snapshot, reactivateCmd);
+                var tier = ScadaEventRouter.ResolvePriorityTier(ack.Alarm, card.IsLoto);
                 var (ackDay, ackMin) = ScadaAlarmPresentation.ResolveEventClock(
                     ack.AcknowledgedAtTick,
                     snapshot.Tick,
                     snapshot.WeatherSite.DayNumber,
                     snapshot.WeatherSite.MinuteOfDay);
                 string ackClock = ScadaAlarmPresentation.FormatLongTimestamp(ackDay, ackMin);
+                int sp = card.ShortTimeDisplay.LastIndexOf(' ');
+                string shortClock = sp >= 0 && sp + 1 < card.ShortTimeDisplay.Length
+                    ? card.ShortTimeDisplay[(sp + 1)..]
+                    : card.ShortTimeDisplay;
 
                 return new AlarmHistoryRowItem(
                     EventId: ack.Alarm.EventId,
@@ -209,8 +285,14 @@ public sealed partial class ScadaMainViewModel
                     ReactivateCommand: reactivateCmd,
                     Card: card,
                     AcknowledgedAtTick: ack.AcknowledgedAtTick,
-                    RawEvent: ack.Alarm);
+                    RawEvent: ack.Alarm,
+                    Tier: tier,
+                    ShortTimeDisplay: shortClock);
             });
+        if (changed)
+        {
+            NotifyAlertsBrowserCountsChanged();
+        }
     }
 
     private void RefreshWorkOrders(ScadaSnapshot snapshot)
@@ -296,10 +378,13 @@ public sealed partial class ScadaMainViewModel
             : (res.RejectionReason ?? "Unable to reactivate alarm.");
     }
 
-    private static AlarmRowItem BuildAlarmRowItem(EventEnvelope ev, ScadaSnapshot snapshot, HashSet<string> turbineIds, bool isRead)
+    private static AlarmRowItem BuildAlarmRowItem(EventEnvelope ev, ScadaSnapshot snapshot, HashSet<string> turbineIds, bool isRead, bool isMessage = false)
     {
         var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
         var palette = card.Palette;
+        var tier = ScadaEventRouter.ResolvePriorityTier(ev, card.IsLoto);
+        string sender = isMessage ? ScadaEventRouter.ResolveMessageSender(ev) : card.AssetDisplay;
+        var mai = isMessage ? null : ScadaAlertMaiResolver.TryResolve(card, snapshot);
 
         var extraMeta = ev.Metadata?
             .Where(kv => !string.Equals(kv.Key, "sensorSource", StringComparison.OrdinalIgnoreCase)
@@ -334,7 +419,11 @@ public sealed partial class ScadaMainViewModel
             readTickForegroundBrush: palette.ReadMetaForeground,
             rawEvent: ev,
             card: card,
-            isRead: isRead);
+            isRead: isRead,
+            tier: tier,
+            isMessage: isMessage,
+            senderDisplay: sender,
+            mai: mai);
     }
 
     private void RefreshSelectedTurbineDetails(ScadaSnapshot snapshot)
@@ -419,7 +508,7 @@ public sealed partial class ScadaMainViewModel
                 else
                 {
                     PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // PLANT-WIDE SAFETY INSPECTION REQUIRED BEFORE SYS ARM";
-                    PlantEmergencyButtonLabel = "INSPECTION REQUIRED";
+                    PlantEmergencyButtonLabel = "INSPECTION REQ";
                 }
                 CanPlantEmergencyStop = false;
                 PlantEmergencyActionState = ActionButtonLifecycleState.LOCKED_RED;
@@ -826,27 +915,32 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshAlarmCounts()
     {
-        int crit = 0, warn = 0, adv = 0, info = 0, loto = 0, unread = 0;
+        int crit = 0, warn = 0, adv = 0, loto = 0, unreadAlerts = 0, unseenMsgs = 0;
         foreach (var a in ActiveAlarms)
         {
-            if (!a.IsRead) unread++;
+            if (!a.IsRead) unreadAlerts++;
             switch (ClassifyAlarmCounterBucket(a))
             {
                 case "LOTO": loto++; break;
                 case "CRIT": crit++; break;
                 case "WARN": warn++; break;
                 case "ADV": adv++; break;
-                default: info++; break;
             }
+        }
+        foreach (var m in ActiveMessages)
+        {
+            if (!m.IsRead) unseenMsgs++;
         }
 
         CritAlarmCount = crit;
         WarnAlarmCount = warn;
         AdvAlarmCount = adv;
-        InfoAlarmCount = info;
+        InfoAlarmCount = ActiveMessages.Count;
         LotoAlarmCount = loto;
-        AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unread} UNREAD";
+        UnseenMessageCount = unseenMsgs;
+        AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unreadAlerts} UNREAD";
         RefreshAckVisibleButtonState();
+        NotifyAlertsBrowserCountsChanged();
     }
 
     private void RefreshOpenWorkOrderCounts(ScadaSnapshot snapshot)

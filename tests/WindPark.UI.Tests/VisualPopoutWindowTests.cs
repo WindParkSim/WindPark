@@ -34,6 +34,19 @@ public sealed class VisualPopoutWindowTests
         return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, debugUiEnabled: false);
     }
 
+    private static PathShape? FindFirstDescendantPath(DependencyObject? root)
+    {
+        if (root is null) return null;
+        if (root is PathShape p) return p;
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var found = FindFirstDescendantPath(VisualTreeHelper.GetChild(root, i));
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
     private static bool ContainsChildElement(DependencyObject root, DependencyObject target)
     {
         if (ReferenceEquals(root, target)) return true;
@@ -132,8 +145,8 @@ public sealed class VisualPopoutWindowTests
                     var mapPopoutBtn = Assert.IsType<Button>(main.FindName("WP_MAP_POPOUT_BTN"));
                     var mimicPopoutBtn = Assert.IsType<Button>(main.FindName("WP_PLANT_DIAG_POPOUT_BTN"));
                     var syPopoutBtn = Assert.IsType<Button>(bess.FindName("WP_BESS_SWITCHYARD_POPOUT_BTN"));
-                    Assert.NotNull(FindFirstTemplatePath(mapPopoutBtn));
-                    Assert.NotNull(FindFirstTemplatePath(mimicPopoutBtn));
+                    Assert.NotNull(FindFirstTemplatePath(mapPopoutBtn) ?? FindFirstDescendantPath(mapPopoutBtn.Content as DependencyObject));
+                    Assert.NotNull(FindFirstTemplatePath(mimicPopoutBtn) ?? FindFirstDescendantPath(mimicPopoutBtn.Content as DependencyObject));
                     Assert.NotNull(FindFirstTemplatePath(syPopoutBtn));
                 }
                 finally

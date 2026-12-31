@@ -167,7 +167,9 @@ public sealed class FlatHmiStage1And2Tests
                 string uid = baseSnap.TurbineFleet.Turbines[0].TurbineId;
                 var richSnap = baseSnap with { ActiveAlarms = CreateSampleAlarms(baseSnap.Tick, uid) };
                 vm.ApplySnapshot(richSnap);
-                Assert.Equal(5, vm.ActiveAlarms.Count);
+                // Rev 6 3-layer routing: 4 actionable alerts + 1 field message (WO-100).
+                Assert.Equal(4, vm.ActiveAlarms.Count);
+                Assert.Single(vm.ActiveMessages);
                 Assert.Equal(1, vm.CritAlarmCount);
                 Assert.Equal(1, vm.WarnAlarmCount);
                 Assert.Equal(1, vm.AdvAlarmCount);
@@ -177,6 +179,7 @@ public sealed class FlatHmiStage1And2Tests
 
                 void AssertPinnedDeckBounds(string label)
                 {
+                    var topBar = Assert.IsType<Border>(win.FindName("WP_TOP_BAR"));
                     var detailCard = Assert.IsType<Border>(win.FindName("WP_DETAIL_CARD"));
                     var heroCard = Assert.IsType<Border>(win.FindName("WP_PLANT_STATS_CARD"));
                     var turbineBlock = Assert.IsType<StackPanel>(win.FindName("WP_DETAIL_HEADER_BLOCK"));
@@ -192,16 +195,16 @@ public sealed class FlatHmiStage1And2Tests
                     Assert.True(deckBottom <= detailCard.ActualHeight + 1.0, $"[{label}] Dispatch deck clipped past bottom of WP_DETAIL_CARD.");
                     Assert.True(dispatchBtn.ActualHeight >= 34.0, $"[{label}] Dispatch button too short.");
                     Assert.True(emg911Btn.ActualHeight >= 28.0, $"[{label}] 911 button too short.");
-                    Assert.True(plantEmgBtn.ActualHeight >= 28.0, $"[{label}] Plant Emergency button too short.");
+                    Assert.Equal(176.0, plantEmgBtn.ActualWidth, 0.5);
+                    Assert.Equal(28.0, plantEmgBtn.ActualHeight, 0.5);
+                    Assert.True(topBar.IsAncestorOf(plantEmgBtn), $"[{label}] Plant Emergency must live in Row 1 top toolbar.");
 
-                    double plantEmgTop = plantEmgBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                     double heroBottom = heroCard.TransformToAncestor(detailCard).Transform(new Point(0, heroCard.ActualHeight)).Y;
                     double selectedTop = turbineBlock.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                     double switchyardTop = switchyardCard.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                     double dispatchDeckTop = dispatchDeck.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
 
-                    Assert.True(plantEmgTop < heroBottom, $"[{label}] Plant Emergency must live inside Hero KPI section.");
-                    Assert.True(plantEmgTop < selectedTop, $"[{label}] Plant Emergency must be above Selected Turbine Details.");
+                    Assert.True(heroBottom <= selectedTop + 1.0, $"[{label}] Hero KPI section must be above Selected Turbine Details.");
                     Assert.True(selectedTop < switchyardTop, $"[{label}] Selected Turbine Details must be above Switchyard.");
                     Assert.True(switchyardTop < dispatchDeckTop || detailCard.ActualHeight <= 740.0, $"[{label}] Switchyard must be above pinned Dispatch deck.");
 

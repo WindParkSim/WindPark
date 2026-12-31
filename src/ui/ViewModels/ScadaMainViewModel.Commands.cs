@@ -688,6 +688,7 @@ public sealed partial class ScadaMainViewModel
         }
         UiDispatcher.DisableSynchronization(
             ActiveAlarms,
+            ActiveMessages,
             ScadaSensors,
             OperationalLog,
             WorkOrders,
@@ -706,9 +707,13 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshAudioButtonStatesCore()
     {
+        OnPropertyChanged(nameof(IsHornActive));
         OnPropertyChanged(nameof(SilenceHornButtonLabel));
+        OnPropertyChanged(nameof(SilenceHornBackgroundBrush));
         OnPropertyChanged(nameof(SilenceHornBorderBrush));
         OnPropertyChanged(nameof(SilenceHornForegroundBrush));
+        OnPropertyChanged(nameof(SilenceHornBorderThickness));
+        OnPropertyChanged(nameof(SilenceHornFontWeight));
         OnPropertyChanged(nameof(IsAudioMuted));
         OnPropertyChanged(nameof(AudioMuteButtonLabel));
         OnPropertyChanged(nameof(AudioMuteBorderBrush));

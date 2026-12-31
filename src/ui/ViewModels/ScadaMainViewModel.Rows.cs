@@ -84,6 +84,8 @@ public sealed class AlarmRowItem : ObservableBase
     private readonly Brush _readCodeForegroundBrush;
     private readonly Brush _readTickForegroundBrush;
     private bool _isRead;
+    private bool _isExpanded;
+    private ScadaAlertMaiModel? _mai;
 
     public AlarmRowItem(
         string eventId,
@@ -107,7 +109,11 @@ public sealed class AlarmRowItem : ObservableBase
         Brush readTickForegroundBrush,
         EventEnvelope rawEvent,
         ScadaAlarmCardModel card,
-        bool isRead = false)
+        bool isRead = false,
+        ScadaPriorityTier tier = ScadaPriorityTier.Info,
+        bool isMessage = false,
+        string senderDisplay = "",
+        ScadaAlertMaiModel? mai = null)
     {
         EventId = eventId;
         TickDisplay = tickDisplay;
@@ -131,10 +137,22 @@ public sealed class AlarmRowItem : ObservableBase
         RawEvent = rawEvent;
         Card = card;
         _isRead = isRead;
+        Tier = tier;
+        IsMessage = isMessage;
+        SenderDisplay = string.IsNullOrWhiteSpace(senderDisplay) ? impactedUnitDisplay : senderDisplay;
+        _mai = mai;
     }
 
     public string EventId { get; }
     public string TickDisplay { get; }
+    public string ShortClockDisplay
+    {
+        get
+        {
+            int sp = TickDisplay.LastIndexOf(' ');
+            return sp >= 0 && sp + 1 < TickDisplay.Length ? TickDisplay[(sp + 1)..] : TickDisplay;
+        }
+    }
     public string AlarmCodeDisplay { get; }
     public string SeverityLabel { get; }
     public string SourceEngineLabel { get; }
@@ -146,6 +164,62 @@ public sealed class AlarmRowItem : ObservableBase
     public string MetadataDisplay { get; }
     public EventEnvelope RawEvent { get; }
     public ScadaAlarmCardModel Card { get; }
+    public ScadaPriorityTier Tier { get; }
+    public bool IsMessage { get; }
+    public string SenderDisplay { get; }
+    public string AssetTextForRow => IsMessage ? SenderDisplay : ImpactedUnitDisplay;
+    public string PrimaryActionLabel => IsMessage ? "Archive" : "Shelve";
+    public string AssetChipLabel => IsMessage ? $"FROM: {SenderDisplay}" : $"ASSET: {ImpactedUnitDisplay}";
+    public string ControllerChipLabel => $"TIER-3: {Card.ControllerModuleId}";
+    public Visibility ControllerChipVisibility => Card.IsControllerClickable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility AssetLinkVisibility => Card.IsAssetClickable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility AssetPlainVisibility => Card.IsAssetClickable ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility SourceLinkVisibility => Card.IsSourceClickable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SourcePlainVisibility => Card.IsSourceClickable ? Visibility.Collapsed : Visibility.Visible;
+
+    public Brush TierTextBrush
+    {
+        get
+        {
+            var p = ScadaThemeManager.CurrentPalette;
+            return Tier switch
+            {
+                ScadaPriorityTier.Critical => p.Priority1Txt,
+                ScadaPriorityTier.Warning => p.Priority2Txt,
+                ScadaPriorityTier.Advisory => p.Priority3Txt,
+                ScadaPriorityTier.Info => p.Priority4Txt,
+                _ => p.LotoBadgeTxt
+            };
+        }
+    }
+
+    public ScadaAlertMaiModel? Mai
+    {
+        get => _mai;
+        set
+        {
+            if (!Equals(_mai, value))
+            {
+                _mai = value;
+                OnPropertyChanged(nameof(Mai));
+                OnPropertyChanged(nameof(HasMai));
+                OnPropertyChanged(nameof(MaiContentModel));
+            }
+        }
+    }
+
+    public bool HasMai => _mai is not null;
+    public ScadaAlertMaiModel? MaiContentModel => _mai;
+
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set => SetProperty(ref _isExpanded, value);
+    }
+
+    public AlarmEntityLinkRequest AssetLinkRequest => new(AlarmEntityLinkKind.ASSET, ImpactedUnitDisplay, ImpactedUnitDisplay);
+    public AlarmEntityLinkRequest ControllerLinkRequest => new(AlarmEntityLinkKind.CONTROLLER, Card.ControllerModuleId ?? string.Empty, ImpactedUnitDisplay);
+    public AlarmEntityLinkRequest SourceLinkRequest => new(Card.SourceLinkKind, Card.SourceLinkEntityId ?? string.Empty, ImpactedUnitDisplay);
 
     public bool IsRead
     {
@@ -197,7 +271,42 @@ public sealed record AlarmHistoryRowItem(
     RelayCommand ReactivateCommand,
     ScadaAlarmCardModel Card,
     long AcknowledgedAtTick = 0,
-    EventEnvelope? RawEvent = null);
+    EventEnvelope? RawEvent = null,
+    ScadaPriorityTier Tier = ScadaPriorityTier.Info,
+    string ShortTimeDisplay = "")
+{
+    public string DisplayClock => string.IsNullOrWhiteSpace(ShortTimeDisplay) ? RaisedTickDisplay : ShortTimeDisplay;
+    public Brush TierTextBrush
+    {
+        get
+        {
+            var p = ScadaThemeManager.CurrentPalette;
+            return Tier switch
+            {
+                ScadaPriorityTier.Critical => p.Priority1Txt,
+                ScadaPriorityTier.Warning => p.Priority2Txt,
+                ScadaPriorityTier.Advisory => p.Priority3Txt,
+                ScadaPriorityTier.Info => p.Priority4Txt,
+                _ => p.LotoBadgeTxt
+            };
+        }
+    }
+    public Brush GutterBrush
+    {
+        get
+        {
+            var p = ScadaThemeManager.CurrentPalette;
+            return Tier switch
+            {
+                ScadaPriorityTier.Critical => p.Priority1Bg,
+                ScadaPriorityTier.Warning => p.Priority2Bg,
+                ScadaPriorityTier.Advisory => p.Priority3Bg,
+                ScadaPriorityTier.Info => p.Priority4Bg,
+                _ => p.LotoBadgeBg
+            };
+        }
+    }
+}
 
 public sealed class ScadaSensorRowItem : ObservableBase
 {

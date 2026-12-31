@@ -98,7 +98,7 @@ public sealed class OmnibusAlarmAndHelpUiTests
     public async Task BackspaceShortcut_AcknowledgesSelectedAlarm_AdvancesDown_FallsBackAtBottom_AndRespectsTextInput()
     {
         await using var session = await CreateSessionWithAlarmsAsync(
-            MakeAlarm("ev-1", "INFO-1", AlarmSeverity.INFO, "Info 1"),
+            MakeAlarm("ev-1", "ADV-1", AlarmSeverity.ADVISORY, "Advisory 1"),
             MakeAlarm("ev-2", "WARN-1", AlarmSeverity.WARNING, "Warn 1"),
             MakeAlarm("ev-3", "CRIT-1", AlarmSeverity.CRITICAL, "Crit 1"));
         using var vm = new ScadaMainViewModel(session, false);
@@ -144,7 +144,7 @@ public sealed class OmnibusAlarmAndHelpUiTests
     public async Task AckVisibleAlarms_ClearsOnlyFilteredSubset_WhileMenuAckAllClearsEverything()
     {
         await using var session = await CreateSessionWithAlarmsAsync(
-            MakeAlarm("ev-info-1", "INFO-101", AlarmSeverity.INFO, "Info message"),
+            MakeAlarm("ev-info-1", "ADV-101", AlarmSeverity.ADVISORY, "Advisory message"),
             MakeAlarm("ev-loto-1", "LOTO-101", AlarmSeverity.INFO, "LOTO tag engaged"),
             MakeAlarm("ev-warn-1", "YAW-202", AlarmSeverity.WARNING, "Cable twist warning"),
             MakeAlarm("ev-crit-1", "ELEC-402", AlarmSeverity.CRITICAL, "Ground fault"));
@@ -153,8 +153,8 @@ public sealed class OmnibusAlarmAndHelpUiTests
 
         Assert.Equal("ACK VISIBLE ALARMS (4)", vm.AckVisibleAlarmsButtonLabel);
 
-        // Filter to INFO only -> button shows count (1) and leaves WARN/CRIT/LOTO active.
-        vm.ToggleAlarmBucketFilter("INFO");
+        // Filter to ADV only -> button shows count (1) and leaves WARN/CRIT/LOTO active.
+        vm.ToggleAlarmBucketFilter("ADV");
         Assert.Equal("ACK VISIBLE ALARMS (1)", vm.AckVisibleAlarmsButtonLabel);
         Assert.True(vm.AcknowledgeVisibleAlarmsCommand.CanExecute(null));
 

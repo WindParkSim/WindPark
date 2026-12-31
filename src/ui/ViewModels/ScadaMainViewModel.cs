@@ -685,8 +685,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             _ => HasActiveSensorFilters);
 
         InitializeCollectionViews();
+        InitializeAlertsBrowserCommandsAndViews();
         _ownerDispatcher = UiDispatcher.CaptureOwner(
             ActiveAlarmsView,
+            ActiveMessagesView,
             ScadaSensorsView,
             OperationalLogView,
             WorkOrdersView,
@@ -763,16 +765,15 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public RelayCommand SilenceAlarmsCommand { get; }
     public RelayCommand ToggleAudioMuteCommand { get; }
 
-    public string SilenceHornButtonLabel =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? "SILENCE HORN! (F9)" : "SILENCE HORN (F9)";
+    public string SilenceHornButtonLabel => "Silence Horn";
 
     public bool IsAudioMuted => _audioService?.IsIncidentMuted == true;
 
     public Brush SilenceHornBorderBrush =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? CriticalBrush : NeutralRowBorderBrush;
+        IsHornActive ? ScadaThemeManager.CurrentPalette.AccentWarnBar : ScadaThemeManager.CurrentPalette.BorderMajor;
 
     public Brush SilenceHornForegroundBrush =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? CriticalTickBrush : WhiteBrush;
+        IsHornActive ? ScadaThemeManager.CurrentPalette.Priority2Txt : ScadaThemeManager.CurrentPalette.TextMuted;
 
     public string AudioMuteButtonLabel =>
         _audioService?.IsIncidentMuted == true ? "AUDIO: MUTED" : "MUTE ALARMS";
@@ -991,7 +992,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             return false;
         }
 
-        var visible = GetVisibleAlarmItems();
+        var visible = current.IsMessage
+            ? ActiveMessages.ToList()
+            : GetVisibleAlarmItems();
         int idx = visible.IndexOf(current);
         string? nextEventId = null;
         if (idx >= 0 && idx + 1 < visible.Count)
@@ -1024,12 +1027,15 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         AlarmRowItem? nextSelection = null;
         if (nextEventId is not null)
         {
-            nextSelection = GetVisibleAlarmItems()
-                .FirstOrDefault(a => string.Equals(a.EventId, nextEventId, StringComparison.Ordinal));
+            var remaining = current.IsMessage ? ActiveMessages.ToList() : GetVisibleAlarmItems();
+            nextSelection = remaining.FirstOrDefault(a => string.Equals(a.EventId, nextEventId, StringComparison.Ordinal));
         }
 
+        ClearExpandedRows();
         SelectedAlarm = nextSelection;
-        LastCommandStatus = $"Acknowledged alarm {code} (moved to Alarms History).";
+        LastCommandStatus = current.IsMessage
+            ? $"Archived message {code} to History."
+            : $"Shelved alert {code} to History.";
         return true;
     }
 
@@ -1056,6 +1062,17 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     {
         string normalized = bucket.Trim().ToUpperInvariant();
         if (normalized is not ("CRIT" or "WARN" or "ADV" or "INFO" or "LOTO")) return;
+
+        // Rev 6: clicking any severity filter from HISTORY or MESSAGES auto-focuses ALERTS.
+        if (_activeBrowserTab != ScadaAlertsBrowserTab.Alerts && normalized is "CRIT" or "WARN" or "ADV" or "LOTO")
+        {
+            _selectedAlarmBuckets.Clear();
+            _selectedAlarmBuckets.Add(normalized);
+            ActiveBrowserTab = ScadaAlertsBrowserTab.Alerts;
+            NotifyAlarmBucketFiltersChanged();
+            return;
+        }
+
         if (!_selectedAlarmBuckets.Remove(normalized))
         {
             _selectedAlarmBuckets.Add(normalized);
@@ -1078,6 +1095,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         OnPropertyChanged(nameof(IsInfoAlarmFilterActive));
         OnPropertyChanged(nameof(IsLotoAlarmFilterActive));
         OnPropertyChanged(nameof(HasAlarmBucketFilter));
+        OnPropertyChanged(nameof(IsCritFilterButtonSelected));
+        OnPropertyChanged(nameof(IsWarnFilterButtonSelected));
+        OnPropertyChanged(nameof(IsAdvFilterButtonSelected));
+        OnPropertyChanged(nameof(IsLotoFilterButtonSelected));
         UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
             lock (_collectionSync)
@@ -1085,6 +1106,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                 ActiveAlarmsView?.Refresh();
             }
             RefreshAckVisibleButtonState();
+            NotifyAlertsBrowserCountsChanged();
         }, () => _disposed);
     }
 
@@ -1132,6 +1154,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     {
         if (_disposed) return;
         OnPropertyChanged(nameof(ThemeDarkChecked));
+        OnPropertyChanged(nameof(ThemeWarmChecked));
         OnPropertyChanged(nameof(ThemeLightChecked));
         OnPropertyChanged(nameof(PostureDotBrush));
         UpdateSpeedHighlight();
@@ -1140,17 +1163,30 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         {
             lock (_collectionSync)
             {
-                // Preserve the operator's currently selected alarm across theme-palette rebuilds.
+                // Preserve the operator's currently selected/expanded alarm across theme-palette rebuilds.
                 string? prevSelectedAlarmId = _selectedAlarmId;
+                var prevExpandedIds = ActiveAlarms.Where(static a => a.IsExpanded)
+                    .Concat(ActiveMessages.Where(static m => m.IsExpanded))
+                    .Select(static a => a.EventId)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 ActiveAlarms.Clear();
+                ActiveMessages.Clear();
                 if (!_isMatrixTabVisible)
                 {
                     _matrixRefreshDeferred = true;
                 }
                 ApplySnapshot(_lastAppliedSnapshot);
+                foreach (var item in ActiveAlarms.Concat(ActiveMessages))
+                {
+                    if (prevExpandedIds.Contains(item.EventId))
+                    {
+                        item.IsExpanded = true;
+                    }
+                }
                 if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
                 {
-                    SelectedAlarm = ActiveAlarms.FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
+                    SelectedAlarm = ActiveAlarms.Concat(ActiveMessages)
+                        .FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
                 }
             }
         }

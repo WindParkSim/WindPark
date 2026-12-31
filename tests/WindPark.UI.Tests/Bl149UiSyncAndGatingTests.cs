@@ -104,7 +104,8 @@ public sealed class Bl149UiSyncAndGatingTests
         Assert.Equal(initialOpLogCount, vm.OperationalLog.Count);
         Assert.Equal(initialWoCount, vm.WorkOrders.Count);
         Assert.Equal(initialInspCount, vm.Inspections.Count);
-        Assert.Equal(initialAckCount, vm.AcknowledgedAlarms.Count);
+        // Rev 6: HISTORY pill in the 40px Alerts Browser header stays live at all times.
+        Assert.Equal(initialAckCount + 1, vm.AcknowledgedAlarms.Count);
 
         // Reveal each tab one by one and confirm immediate synchronous catch-up.
         vm.SetOperationalTabsVisibility(true, false, false, false, false, false);

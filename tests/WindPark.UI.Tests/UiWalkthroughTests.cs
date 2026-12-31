@@ -237,7 +237,7 @@ public sealed class UiWalkthroughTests
         Assert.False(SensorOemAlertCatalog.CanSilence("PLANT-WIDE", welcomeAlarm.AlarmCode));
 
         var audioClass = ScadaAlarmAudioClassifier.Classify(welcomeAlarm);
-        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, audioClass.SoundId);
+        Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, audioClass.SoundId);
         Assert.False(audioClass.RepeatsWhenActive);
 
         string dataDir = MapPresetLoader.LocateDataDirectory();
@@ -269,7 +269,7 @@ public sealed class UiWalkthroughTests
         Assert.Equal(0, liveSession.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 
         using var vm = new ScadaMainViewModel(liveSession, false);
-        var row = Assert.Single(vm.ActiveAlarms);
+        var row = Assert.Single(vm.ActiveMessages);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, row.AlarmCodeDisplay);
         Assert.Equal("INFO", row.SeverityLabel);
         Assert.Equal(Visibility.Collapsed, vm.AlarmDetailVisibility);
@@ -284,7 +284,7 @@ public sealed class UiWalkthroughTests
         Assert.Single(liveSession.CurrentSnapshot.AcknowledgedAlarms);
 
         vm.ApplySnapshot(liveSession.CurrentSnapshot);
-        Assert.Empty(vm.ActiveAlarms);
+        Assert.Empty(vm.ActiveMessages);
         Assert.Single(vm.AcknowledgedAlarms);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, vm.AcknowledgedAlarms[0].AlarmCode);
         Assert.Null(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
@@ -372,8 +372,9 @@ public sealed class UiWalkthroughTests
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == "evt-tick1-crit-001");
 
         using var vm = new ScadaMainViewModel(session, false);
-        Assert.Equal(2, vm.ActiveAlarms.Count);
-        var matchedWelcome = vm.ActiveAlarms.FirstOrDefault(a =>
+        Assert.Single(vm.ActiveAlarms);
+        Assert.Single(vm.ActiveMessages);
+        var matchedWelcome = vm.ActiveMessages.FirstOrDefault(a =>
             string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
             || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(matchedWelcome);
@@ -477,7 +478,7 @@ public sealed class UiWalkthroughTests
 
                 Assert.True(headerBand.IsAncestorOf(topBar), "WP_TOP_BAR must be a descendant of WP_TOP_HEADER_BAND.");
                 Assert.True(headerBand.IsAncestorOf(plantStatusBar), "WP_TOP_PLANT_STATUS_BAR must be a descendant of WP_TOP_HEADER_BAND.");
-                Assert.Equal(69.0, headerBand.ActualHeight, 1);
+                Assert.Equal(68.0, headerBand.ActualHeight, 1);
                 Assert.True(headerBand.ActualHeight >= topBar.ActualHeight + plantStatusBar.ActualHeight - 1.0);
             }
             finally

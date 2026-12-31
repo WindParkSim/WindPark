@@ -296,12 +296,23 @@ public partial class MainWindow : Window
         switch (step.StepActionId)
         {
             case UiWalkthroughCatalog.ActionSelectWelcomeAlarm:
+                var welcomeMsg = _viewModel.ActiveMessages.FirstOrDefault(a =>
+                    string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
+                if (welcomeMsg is not null)
+                {
+                    _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.Messages;
+                    _viewModel.ToggleAlertRowExpansion(welcomeMsg);
+                    UpdateLayout();
+                    break;
+                }
                 var welcomeAlarm = _viewModel.ActiveAlarms.FirstOrDefault(a =>
                     string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
                 if (welcomeAlarm is not null)
                 {
-                    _viewModel.SelectedAlarm = welcomeAlarm;
+                    _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.Alerts;
+                    _viewModel.ToggleAlertRowExpansion(welcomeAlarm);
                     UpdateLayout();
                 }
                 break;
@@ -338,10 +349,43 @@ public partial class MainWindow : Window
             ConfirmFleetEmergencyStop = ConfirmFleetEmergencyStop,
             ConfirmRemoveLoto = ConfirmLotoRemoval,
             ConfirmRemoveElectricalLoto = ConfirmLotoRemoval,
-            OpenTurbineDetailRequested = OpenTurbineDetailWindow
+            OpenTurbineDetailRequested = OpenTurbineDetailWindow,
+            PopOutAlarmRequested = row => PopOutAlarmStickyNote(row)
         };
         vm.PropertyChanged += OnViewModelPropertyChanged;
+        vm.NewAlertArrived += OnNewAlertArrived;
+        vm.NewMessageArrived += OnNewMessageArrived;
         return vm;
+    }
+
+    private void OnNewAlertArrived() =>
+        UiDispatcher.Marshal(Dispatcher, () => TriggerBrowserTabFlash(WP_ALERTS_TAB_BTN, isAlert: true), () => _isClosed);
+
+    private void OnNewMessageArrived() =>
+        UiDispatcher.Marshal(Dispatcher, () => TriggerBrowserTabFlash(WP_MESSAGES_TAB_BTN, isAlert: false), () => _isClosed);
+
+    private static void TriggerBrowserTabFlash(Button? tabBtn, bool isAlert)
+    {
+        if (tabBtn is null || !SystemParameters.ClientAreaAnimation) return;
+        if (tabBtn.Template?.FindName("FlashOverlay", tabBtn) is not Border overlay) return;
+
+        var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+        var flashBg = isAlert ? pal.AccentCritBg : pal.AccentSteelBg;
+        var flashBar = isAlert ? pal.Priority1Bg : pal.AccentSteel;
+
+        overlay.Background = new SolidColorBrush(Color.FromArgb(0, flashBg.Color.R, flashBg.Color.G, flashBg.Color.B));
+        overlay.BorderBrush = new SolidColorBrush(Color.FromArgb(0, flashBar.Color.R, flashBar.Color.G, flashBar.Color.B));
+
+        var bgAnim = new ColorAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
+        bgAnim.KeyFrames.Add(new LinearColorKeyFrame(flashBg.Color, KeyTime.FromPercent(0.28)));
+        bgAnim.KeyFrames.Add(new LinearColorKeyFrame(Color.FromArgb(0, flashBg.Color.R, flashBg.Color.G, flashBg.Color.B), KeyTime.FromPercent(1.0)));
+
+        var barAnim = new ColorAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
+        barAnim.KeyFrames.Add(new LinearColorKeyFrame(flashBar.Color, KeyTime.FromPercent(0.28)));
+        barAnim.KeyFrames.Add(new LinearColorKeyFrame(Color.FromArgb(0, flashBar.Color.R, flashBar.Color.G, flashBar.Color.B), KeyTime.FromPercent(1.0)));
+
+        ((SolidColorBrush)overlay.Background).BeginAnimation(SolidColorBrush.ColorProperty, bgAnim);
+        ((SolidColorBrush)overlay.BorderBrush).BeginAnimation(SolidColorBrush.ColorProperty, barAnim);
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -375,6 +419,8 @@ public partial class MainWindow : Window
         session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
         session.PlaybackStateChanged -= OnPlaybackStateChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.NewAlertArrived -= OnNewAlertArrived;
+        _viewModel.NewMessageArrived -= OnNewMessageArrived;
     }
 
     private void OnThemeChanged(UiThemeMode _) =>
@@ -521,7 +567,6 @@ public partial class MainWindow : Window
     {
         _viewModel.SetBootVisibleTurbineLimit(0);
         SiteWakeCanvas.Children.Clear();
-        HistorianSparkCanvas.Children.Clear();
         WP_POWER_BALANCE_CANVAS?.Children.Clear();
 
         DimBootElement(WP_TABS_CARD, 0.22);
@@ -698,20 +743,12 @@ public partial class MainWindow : Window
         if (enabled)
         {
             Title = "WindPark SCADA - Industrial Operations Console [DEBUG UI]";
-            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
-            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
             if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = true;
-            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
         }
         else
         {
             Title = "WindPark SCADA - Industrial Operations Console";
-            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
-            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
             if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = false;
-            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
             _debugControlsWindow?.Close();
         }
 

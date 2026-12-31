@@ -457,7 +457,7 @@ public sealed class Bl100ConstructionUiTests
         string bessXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "BessGridControlWindow.xaml"));
         string ticketXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "Controls", "WorkTicketView.xaml"));
         Assert.Contains("x:Key=\"ScadaCardHeaderTextStyle\"", themeXaml, StringComparison.Ordinal);
-        Assert.Contains("WP_ALARMS_HEADER\" Grid.Column=\"0\" Text=\"SCADA ALARM ANNUNCIATOR\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("WP_ALERTS_TAB_BTN", mainXaml, StringComparison.Ordinal);
         Assert.Contains("WP_WO_DISPATCH_LABEL\" Grid.Column=\"0\" Text=\"DISPATCH &amp; EMERGENCY RESPONSE\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("WP_SYS_SWITCHYARD_LABEL\" Text=\"SWITCHYARD &amp; AUXILIARY POWER\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", bessXaml, StringComparison.Ordinal);

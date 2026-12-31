@@ -174,9 +174,9 @@ public sealed class FlatHmiStage4And5Tests
                 Assert.NotNull(halo);
                 Assert.Equal(17.0, nNodeSelected.Width, 1);
 
-                // Assert: Right rail widened to 452px, scaled clock >= 13.5px, and full-span weather register
+                // Assert: Right rail widened to 452px (col 4 with 2 splitters), scaled clock >= 13.5px, and full-span weather register
                 var split = Assert.IsType<Grid>(win.FindName("WP_MAIN_SPLIT"));
-                Assert.Equal(452.0, split.ColumnDefinitions[2].Width.Value, 1);
+                Assert.Equal(452.0, split.ColumnDefinitions[4].Width.Value, 1);
                 var topTick = Assert.IsType<TextBlock>(win.FindName("WP_TOP_TICK"));
                 Assert.True(topTick.FontSize >= 13.5, $"Expected WP_TOP_TICK FontSize >= 13.5, got {topTick.FontSize}");
                 var topKpisFrame = Assert.IsType<Border>(win.FindName("WP_TOP_KPIS_FRAME"));
@@ -230,9 +230,10 @@ public sealed class FlatHmiStage4And5Tests
                 applyCoalesced.Invoke(win, [richSnap]);
                 WpfVisualCaptureHelper.ShowAndCaptureWindow(win);
 
-                Assert.Equal(5, vm.ActiveAlarmsView.Cast<object>().Count());
+                // Rev 6: 4 actionable alerts in ALERTS (WX-101 routes to OpsLogOnly)
+                Assert.Equal(4, vm.ActiveAlarmsView.Cast<object>().Count());
 
-                // Multi-select union filtering: CRIT -> 1, CRIT + WARN -> 2, clear -> 5
+                // Multi-select union filtering: CRIT -> 1, CRIT + WARN -> 2, clear -> 4
                 vm.ToggleAlarmBucketFilterCommand.Execute("CRIT");
                 Assert.True(vm.IsCritAlarmFilterActive);
                 Assert.Single(vm.ActiveAlarmsView.Cast<object>());
@@ -245,7 +246,7 @@ public sealed class FlatHmiStage4And5Tests
                 Assert.Equal(1, vm.CritAlarmCount);
                 Assert.Equal(1, vm.WarnAlarmCount);
                 Assert.Equal(1, vm.AdvAlarmCount);
-                Assert.Equal(1, vm.InfoAlarmCount);
+                Assert.Equal(0, vm.InfoAlarmCount);
                 Assert.Equal(1, vm.LotoAlarmCount);
 
                 // Capture MainWindow (Dark) with CRIT + WARN outlines active and Alarms History tab visible
@@ -259,11 +260,12 @@ public sealed class FlatHmiStage4And5Tests
                     ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
                 }
 
-                // Toggle both off -> shows all 5 alerts
+                // Return to ALERTS before toggling both filters off -> shows all 4 alerts
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.Alerts;
                 vm.ToggleAlarmBucketFilterCommand.Execute("CRIT");
                 vm.ToggleAlarmBucketFilterCommand.Execute("WARN");
                 Assert.False(vm.HasAlarmBucketFilter);
-                Assert.Equal(5, vm.ActiveAlarmsView.Cast<object>().Count());
+                Assert.Equal(4, vm.ActiveAlarmsView.Cast<object>().Count());
 
                 // Historical alarm sticky-note pop-out button present and works
                 var histItem = vm.AcknowledgedAlarms[0];
@@ -588,7 +590,7 @@ public sealed class FlatHmiStage4And5Tests
 
                 vm.ClearAlarmBucketFilters();
                 Assert.Equal(1, resetCount);
-                Assert.Equal(nextAlarms.Count, vm.ActiveAlarmsView.Cast<AlarmRowItem>().Count());
+                Assert.Equal(4, vm.ActiveAlarmsView.Cast<AlarmRowItem>().Count());
             }
             finally
             {

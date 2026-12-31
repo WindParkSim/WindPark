@@ -25,8 +25,7 @@ public partial class MainWindow
 {
     private void DebugTooltipsToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (WP_FOOTER_DEBUG_TOGGLE is null) return;
-        bool enabled = WP_FOOTER_DEBUG_TOGGLE.IsChecked == true;
+        bool enabled = WP_MENU_DEBUG_TAGS?.IsChecked == true;
         DebugTag.SetEnabled(enabled);
         RedrawVisuals();
     }
@@ -111,6 +110,8 @@ public partial class MainWindow
 
     private void SetDarkThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.GraphiteDark);
 
+    private void SetWarmThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.Warm);
+
     private void SetLightThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.WinCcLight);
 
     private void ApplyAndPersistTheme(UiThemeMode mode)
@@ -128,9 +129,12 @@ public partial class MainWindow
         }
         _viewModel.RefreshThemeProperties();
         RedrawVisuals();
-        _viewModel.SetStatusMessage(mode == UiThemeMode.WinCcLight
-            ? "Display theme switched to WinCC Light."
-            : "Display theme switched to Graphite Dark.");
+        _viewModel.SetStatusMessage(mode switch
+        {
+            UiThemeMode.WinCcLight => "Display theme switched to Light.",
+            UiThemeMode.Warm => "Display theme switched to Warm.",
+            _ => "Display theme switched to Dark."
+        });
     }
 
     private void ShowSiteOverviewMenuItem_Click(object sender, RoutedEventArgs e) =>
@@ -178,7 +182,7 @@ public partial class MainWindow
         if (WP_MENU_VIEW_OPLOG is not null) WP_MENU_VIEW_OPLOG.IsChecked = WP_TAB_OPERATIONAL_LOG?.IsSelected == true;
         if (WP_MENU_VIEW_WORKORDERS is not null) WP_MENU_VIEW_WORKORDERS.IsChecked = WP_TAB_WORKORDERS?.IsSelected == true;
         if (WP_MENU_VIEW_INSPECTIONS is not null) WP_MENU_VIEW_INSPECTIONS.IsChecked = WP_TAB_INSPECTIONS?.IsSelected == true;
-        if (WP_MENU_VIEW_ALARM_HISTORY is not null) WP_MENU_VIEW_ALARM_HISTORY.IsChecked = WP_TAB_ALARM_HISTORY?.IsSelected == true;
+        if (WP_MENU_VIEW_ALARM_HISTORY is not null) WP_MENU_VIEW_ALARM_HISTORY.IsChecked = _viewModel?.IsHistoryBrowserTabActive == true;
 
         if (WP_MENU_WAKE_ALL is not null) WP_MENU_WAKE_ALL.IsChecked = _wakeConeMode == 0;
         if (WP_MENU_WAKE_SELECTED is not null) WP_MENU_WAKE_SELECTED.IsChecked = _wakeConeMode == 1;
@@ -195,10 +199,6 @@ public partial class MainWindow
     private void ToggleDebugTagsMenuItem_Click(object sender, RoutedEventArgs e)
     {
         bool enabled = WP_MENU_DEBUG_TAGS?.IsChecked == true;
-        if (WP_FOOTER_DEBUG_TOGGLE is not null)
-        {
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = enabled;
-        }
         DebugTag.SetEnabled(enabled);
         RedrawVisuals();
     }
@@ -221,8 +221,11 @@ public partial class MainWindow
     private void ShowWatchlistTabMenuItem_Click(object sender, RoutedEventArgs e) =>
         WP_TABS_CONTROL.SelectedItem = WP_TAB_WATCHLIST;
 
-    private void ShowAlarmsHistoryTabMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WP_TABS_CONTROL.SelectedItem = WP_TAB_ALARM_HISTORY;
+    private void ShowAlarmsHistoryTabMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
+        SyncViewMenuSelectionStates();
+    }
 
     private void OpenOtControllersMenuItem_Click(object sender, RoutedEventArgs e) =>
         OpenOtControllersWindow(initialControllerFilter: null);
@@ -294,7 +297,7 @@ public partial class MainWindow
         string version = DiagnosticExportHelper.ResolveAppVersion();
         var dialog = new ScadaMessageDialog(
             title: "ABOUT WINDPARK SCADA",
-            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nFlat clinical dual-theme HMI with Graphite Dark and WinCC Light palettes.\n\n100% offline, zero telemetry. WindParkSim Contributors.",
+            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nFlat ISA-101 / ISA-18.2 HMI with aligned Dark, Warm, and Light themes.\n\n100% offline, zero telemetry. WindParkSim Contributors.",
             eyebrow: "OFFLINE HMI",
             dismissButtonLabel: "CLOSE")
         {
@@ -648,7 +651,6 @@ public partial class MainWindow
     }
 
     private void SiteWakeCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawSiteWakeMap();
-    private void HistorianSparkCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawHistorianSparkline();
     private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
@@ -800,7 +802,7 @@ public partial class MainWindow
             operationalLog: WP_TAB_OPERATIONAL_LOG?.IsSelected == true,
             workOrders: WP_TAB_WORKORDERS?.IsSelected == true,
             inspections: WP_TAB_INSPECTIONS?.IsSelected == true,
-            alarmsHistory: WP_TAB_ALARM_HISTORY?.IsSelected == true,
+            alarmsHistory: true,
             fleetMatrix: WP_TAB_MATRIX?.IsSelected == true);
     }
 
@@ -886,7 +888,6 @@ public partial class MainWindow
         if (_session.IsStandbyMode || _bootHydrationSequencer is { IsHydrating: true, IsSiteMapOnline: false })
         {
             SiteWakeCanvas?.Children.Clear();
-            HistorianSparkCanvas?.Children.Clear();
             if (_session.IsStandbyMode)
             {
                 PlantDiagramCanvas?.Children.Clear();
@@ -897,7 +898,6 @@ public partial class MainWindow
 
         DrawPlantOverviewVisuals();
         DrawSiteWakeMap(force: false);
-        DrawHistorianSparkline();
         DrawPlantDiagram();
         DrawMarketForecast();
     }
@@ -1012,103 +1012,7 @@ public partial class MainWindow
 
     private void DrawHistorianSparkline()
     {
-        if (WP_MAP_TAB_OVERVIEW is not null && !WP_MAP_TAB_OVERVIEW.IsSelected) return;
-        double w = HistorianSparkCanvas.ActualWidth;
-        double h = HistorianSparkCanvas.ActualHeight;
-        if (w < 40 || h < 16) return;
-
-        var pal = SiteWakeMapRenderer.ActivePalette;
-        HistorianSparkCanvas.Children.Clear();
-        var samples = _latestSnapshot.RecentHistorian;
-
-        double maxWind = samples is { Count: > 0 }
-            ? Math.Max(28.0, samples.Max(s => s.FreeStreamWindSpeedMps) * 1.10)
-            : 28.0;
-
-        // Draw muted horizontal wind-speed operating bands behind the sparklines:
-        // Blue = Low/Dead Wind (< 3 m/s cut-in), Green = Nominal (3-14 m/s),
-        // Yellow = Upper Power / Caution (14-22 m/s), Red = Critical / Cut-Out (>= 22 m/s).
-        double WindToY(double windMps) => h - (Math.Clamp(windMps / maxWind, 0.0, 1.0) * h);
-
-        void DrawWindBand(double lowMps, double highMps, SolidColorBrush fill, SolidColorBrush borderTop, string debugId, string tip)
-        {
-            double yTop = WindToY(highMps);
-            double yBottom = WindToY(lowMps);
-            double bandH = Math.Max(0.0, yBottom - yTop);
-            if (bandH <= 0.5) return;
-
-            var rect = new Rectangle
-            {
-                Width = w,
-                Height = bandH,
-                Fill = fill
-            };
-            DebugTag.ApplyDynamicTooltip(rect, debugId, tip, showPlayerTipWhenNormal: true);
-            Canvas.SetLeft(rect, 0);
-            Canvas.SetTop(rect, yTop);
-            HistorianSparkCanvas.Children.Add(rect);
-
-            if (lowMps > 0.0)
-            {
-                HistorianSparkCanvas.Children.Add(new Line
-                {
-                    X1 = 0,
-                    Y1 = yBottom,
-                    X2 = w,
-                    Y2 = yBottom,
-                    Stroke = borderTop,
-                    StrokeThickness = 0.8,
-                    IsHitTestVisible = false
-                });
-            }
-        }
-
-        DrawWindBand(
-            0.0, 3.0,
-            pal.HistBandLowFill,
-            pal.HistBandLowLine,
-            "WP-HIST-BAND-LOW",
-            "Low Wind Band (0 to 3 m/s: below turbine cut-in)");
-        DrawWindBand(
-            3.0, 14.0,
-            pal.HistBandNomFill,
-            pal.HistBandNomLine,
-            "WP-HIST-BAND-NOMINAL",
-            "Nominal Wind Band (3 to 14 m/s: standard generation)");
-        DrawWindBand(
-            14.0, 22.0,
-            pal.HistBandUpperFill,
-            pal.HistBandUpperLine,
-            "WP-HIST-BAND-UPPER",
-            "Upper Wind Band (14 to 22 m/s: elevated wear)");
-        DrawWindBand(
-            22.0, maxWind,
-            pal.HistBandCritFill,
-            pal.HistBandCritLine,
-            "WP-HIST-BAND-CRITICAL",
-            "Critical Wind Band (22+ m/s: severe gale and cut-out regime)");
-
-        if (samples is null || samples.Count < 2) return;
-
-        double maxMw = Math.Max(10.0, samples.Max(s => s.PoiExportMw) * 1.15);
-
-        var mwLine = new Polyline { Stroke = pal.HistMwLineBrush, StrokeThickness = 2.0 };
-        var windLine = new Polyline { Stroke = pal.HistWindLineBrush, StrokeThickness = 1.7 };
-
-        DebugTag.ApplyDynamicTooltip(mwLine, "WP-HIST-LINE-MW", "Historian Series: Total POI Export Power (MW)", showPlayerTipWhenNormal: false);
-        DebugTag.ApplyDynamicTooltip(windLine, "WP-HIST-LINE-WIND", "Historian Series: Free-Stream Wind Speed (m/s)", showPlayerTipWhenNormal: false);
-
-        for (int i = 0; i < samples.Count; i++)
-        {
-            double x = (i / (double)(samples.Count - 1)) * w;
-            double yMw = h - (Math.Clamp(samples[i].PoiExportMw / maxMw, 0.0, 1.0) * h);
-            double yWind = WindToY(samples[i].FreeStreamWindSpeedMps);
-            mwLine.Points.Add(new Point(x, yMw));
-            windLine.Points.Add(new Point(x, yWind));
-        }
-
-        HistorianSparkCanvas.Children.Add(windLine);
-        HistorianSparkCanvas.Children.Add(mwLine);
+        // Wind Historian relocated from MainWindow Site Overview to PlantDashboardsWindow (BL-178 Phase 2/5).
     }
 
     internal ScadaMainViewModel CaptureViewModel => _viewModel;
@@ -1138,6 +1042,12 @@ public partial class MainWindow
 
     public void SelectOperationalTabByIndex(int index)
     {
+        if (index % 7 == 6)
+        {
+            _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
+            SyncViewMenuSelectionStates();
+            return;
+        }
         if (WP_TABS_CONTROL is null) return;
         TabItem? target = (index % 7) switch
         {
@@ -1146,7 +1056,6 @@ public partial class MainWindow
             3 => WP_TAB_OPERATIONAL_LOG,
             4 => WP_TAB_WORKORDERS,
             5 => WP_TAB_INSPECTIONS,
-            6 => WP_TAB_ALARM_HISTORY,
             _ => WP_TAB_MATRIX
         };
         if (target is not null && !ReferenceEquals(WP_TABS_CONTROL.SelectedItem, target))
@@ -1285,16 +1194,23 @@ public partial class MainWindow
 
         if (!string.IsNullOrWhiteSpace(setup.BottomTab))
         {
-            WP_TABS_CONTROL.SelectedItem = setup.BottomTab.Trim().ToUpperInvariant() switch
+            string bottomTab = setup.BottomTab.Trim().ToUpperInvariant();
+            if (bottomTab == "ALARM_HISTORY")
             {
-                "SENSORS" => WP_TAB_SENSORS,
-                "WATCHLIST" => WP_TAB_WATCHLIST,
-                "OPERATIONAL_LOG" => WP_TAB_OPERATIONAL_LOG,
-                "WORK_ORDERS" => WP_TAB_WORKORDERS,
-                "INSPECTIONS" => WP_TAB_INSPECTIONS,
-                "ALARM_HISTORY" => WP_TAB_ALARM_HISTORY,
-                _ => WP_TAB_MATRIX
-            };
+                _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
+            }
+            else
+            {
+                WP_TABS_CONTROL.SelectedItem = bottomTab switch
+                {
+                    "SENSORS" => WP_TAB_SENSORS,
+                    "WATCHLIST" => WP_TAB_WATCHLIST,
+                    "OPERATIONAL_LOG" => WP_TAB_OPERATIONAL_LOG,
+                    "WORK_ORDERS" => WP_TAB_WORKORDERS,
+                    "INSPECTIONS" => WP_TAB_INSPECTIONS,
+                    _ => WP_TAB_MATRIX
+                };
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(setup.WakeMode))
