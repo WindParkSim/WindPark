@@ -239,6 +239,80 @@ public sealed class Phase3ReportsAndRightRailTests
     }
 
     [Fact]
+    public async Task DispatchOrderWindow_SwitchingContractorBackToPlantCrew_RestoresAutoAssignedInComboBox()
+    {
+        await using var session = CreateLiveSession();
+        WpfTestStaRunner.Run(() =>
+        {
+            bool prevSuspended = DialogSizeMemory.IsSuspended;
+            DialogSizeMemory.IsSuspended = true;
+            var request = new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                TemplateId: "pw-routine-compliance",
+                LocationId: "TUR-001",
+                Priority: DispatchPriority.SCHEDULE);
+            var win = new DispatchOrderWindow(session, request)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -32000,
+                Top = -32000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+            try
+            {
+                win.Show();
+                win.UpdateLayout();
+                win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+
+                var vm = Assert.IsType<DispatchOrderViewModel>(win.DataContext);
+                var combo = FindVisualDescendantByName<ComboBox>(win, "WP_TICKET_ASSIGNEE_COMBO");
+                Assert.NotNull(combo);
+
+                var initial = Assert.IsType<TicketCrewAssigneeChoice>(combo!.SelectedItem);
+                Assert.True(initial.IsAutoAssigned);
+
+                vm.SelectedResponderGroup = DispatchResponderGroup.EXTERNAL_CONTRACTOR;
+                win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                var contractor = Assert.IsType<TicketCrewAssigneeChoice>(combo.SelectedItem);
+                Assert.False(contractor.IsAutoAssigned);
+                Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, contractor.CrewId);
+
+                vm.SelectedResponderGroup = DispatchResponderGroup.PLANT_WORKFORCE;
+                win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                var restored = Assert.IsType<TicketCrewAssigneeChoice>(combo.SelectedItem);
+                Assert.True(restored.IsAutoAssigned);
+                Assert.Same(TicketCrewAssigneeChoice.AutoAssigned, restored);
+                Assert.Same(TicketCrewAssigneeChoice.AutoAssigned, vm.SelectedCrewAssignee);
+            }
+            finally
+            {
+                win.Close();
+                DialogSizeMemory.IsSuspended = prevSuspended;
+            }
+        });
+    }
+
+    private static T? FindVisualDescendantByName<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T fe && string.Equals(fe.Name, name, StringComparison.Ordinal))
+            {
+                return fe;
+            }
+            var found = FindVisualDescendantByName<T>(child, name);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    [Fact]
     public void Phase3_CaptureMainWindowAndReportsDetail_ThreeThemes_WhenRequested()
     {
         string? outDir = Environment.GetEnvironmentVariable("WINDPARK_PHASE3_CAPTURE_DIR");
