@@ -1,0 +1,321 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.UI.Audio;
+using WindPark.UI.Controls;
+using WindPark.UI.Theme;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+[Collection("WpfUi")]
+public sealed class Phase2AlertsBrowserAndChromeTests
+{
+    private static SimulationSessionHost CreateLiveSession(IReadOnlyList<EventEnvelope>? initialAlarms = null, bool lowOilOnTur0 = false)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+        if (lowOilOnTur0 && world.TurbineFleet.Turbines.Count > 0)
+        {
+            var tlist = world.TurbineFleet.Turbines.ToList();
+            tlist[0] = tlist[0] with { Telemetry = tlist[0].SafeTelemetry with { GearboxOilLevelPct = 12.4 } };
+            world = world with { TurbineFleet = world.TurbineFleet with { Turbines = tlist } };
+        }
+        var orch = new SimulationOrchestrator(42178UL, 1, world, [], enforceWallClockWatchdog: false);
+        WindPark.Persistence.SaveSessionBuffers? buffers = initialAlarms is null
+            ? null
+            : new WindPark.Persistence.SaveSessionBuffers(
+                Historian: Array.Empty<HistorianSample>(),
+                ActiveAlarms: initialAlarms,
+                AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
+                OperationalLog: Array.Empty<OperationalLogEntry>(),
+                UserAlarmNextSequence: 1,
+                UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
+                WatchlistEntries: Array.Empty<WatchlistEntry>(),
+                SensorHistory: new Dictionary<string, List<SensorHistoryPoint>>(),
+                SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>());
+        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, restoredBuffers: buffers, debugUiEnabled: false);
+    }
+
+    private static List<EventEnvelope> CreatePhase2SampleEvents(long tick, string turId) =>
+    [
+        new("p2-crit-oil", tick, EngineId.TURBINE_SUBSYSTEMS, turId, "GEARBOX_OIL_LEVEL_LOW",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "GEAR-401",
+            "Gearbox sump oil level at 12.4% (below critical threshold). Active power capped.",
+            new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = $"{turId}-IO-DRVT",
+                ["sensorId"] = TurbineSensorIds.For(turId).OilLvl
+            }),
+        new("p2-warn-sub", tick, EngineId.PLANT_BESS_GRID, "FDR-002", "FEEDER_BREAKER_OPEN",
+            AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "ELEC-204",
+            "Collector breaker FDR-002 is OPEN. Downstream turbine isolated from 138 kV bus.",
+            new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = "FDR-002-IED"
+            }),
+        new("p2-adv-wx", tick, EngineId.WEATHER_SITE, "MET-001", "WIND_BACKING_ADVISORY",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "WX-201",
+            "Free-stream wind backing across row B.",
+            new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = "MET-001-RTU",
+                ["sensorId"] = "MET-001-ANEM-90"
+            }),
+        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turId, "TURBINE_LOTO_ENGAGED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
+            "Lockout tag active. Breaker-close and restart commands interlocked.",
+            new Dictionary<string, string> { ["isLoto"] = "true" }),
+        new("p2-msg-crew", tick, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_ARRIVED_ON_SITE",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102",
+            "Crew PLT-01 on site at SUB-001 gate. Relay flag latched.",
+            new Dictionary<string, string> { ["unitCode"] = "PLT-01", ["workOrderId"] = "WO-1012" }),
+        new("p2-msg-log", tick, EngineId.WORK_FLEET_EMERGENCY, "EXT-01", "CRANE_DELIVERY_SCHEDULED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOG-101",
+            "Heavy crane delivery scheduled Day 05 07:30. Surface wind limit 10.0 m/s."),
+        new("p2-ops-auto", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_AUTO_IDLE",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "BESS-108",
+            "Auto-balance controller entered standby idle.")
+    ];
+
+    [Fact]
+    public void ScadaEventRouter_EnforcesThreeLayerBoundary_AndLeftRailOpsLogFilter()
+    {
+        var loto = new EventEnvelope("1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_ENGAGED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101", "LOTO active", new Dictionary<string, string> { ["isLoto"] = "true" });
+        var crit = new EventEnvelope("2", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "FIRE",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "FIRE-402", "Fire detected");
+        var wxWarn = new EventEnvelope("3", 1, EngineId.WEATHER_SITE, "SITE", "WIND_WARN",
+            AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "WX-201", "High wind");
+        var wxAdv = new EventEnvelope("4", 1, EngineId.WEATHER_SITE, "SITE", "WIND_ADV",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "WX-105", "Wind advisory");
+        var crewMsg = new EventEnvelope("5", 1, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_POSTED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-107", "Open position posted");
+        var contMsg = new EventEnvelope("6", 1, EngineId.PLANT_BESS_GRID, "PLANT", "CONTRACT_OFFER",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CONT-101", "New PPA offer");
+        var autoLog = new EventEnvelope("7", 1, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_MODE_SWITCH",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "BESS-108", "Auto-balance idle");
+        var auxLog = new EventEnvelope("8", 1, EngineId.PLANT_BESS_GRID, "ATS-001", "AUX_TRANSFER",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "AUX-101", "ATS switched to grid");
+        var gridLog = new EventEnvelope("9", 1, EngineId.PLANT_BESS_GRID, "SUB-001", "GRID_MODE",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "GRID-103", "Grid export cap updated");
+
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(loto));
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(crit));
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(wxWarn));
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(wxAdv));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(crewMsg));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(contMsg));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(autoLog));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(auxLog));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(gridLog));
+
+        var welcomeScada = WindPark.UI.Helpers.UiWalkthroughCatalog.CreateStartupWelcomeAlarm(1);
+        var otherScadaInfo = new EventEnvelope("10", 1, EngineId.PLANT_BESS_GRID, "SITE", "SCADA_DIAG_REPORT",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SCADA-102", "SCADA diagnostic report");
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(welcomeScada));
+        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(welcomeScada).SoundId);
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(otherScadaInfo));
+
+        Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, ScadaAlarmAudioClassifier.Classify(crewMsg).SoundId);
+        Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, ScadaAlarmAudioClassifier.Classify(contMsg).SoundId);
+        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(autoLog).SoundId);
+
+        Assert.True(ScadaEventRouter.ShouldShowInLeftRailLog(new OperationalLogEntry("l1", 1, 1, 60, OperationalLogCategory.COMMAND, "Operator", "TUR-001", "Set derate")));
+        Assert.True(ScadaEventRouter.ShouldShowInLeftRailLog(new OperationalLogEntry("l2", 1, 1, 60, OperationalLogCategory.OPERATOR_NOTE, "Operator Note", "SHIFT", "Shift note")));
+        Assert.False(ScadaEventRouter.ShouldShowInLeftRailLog(new OperationalLogEntry("l3", 1, 1, 60, OperationalLogCategory.SYSTEM_MILESTONE, "Field Crew", "PLT-01", "Crew arrived")));
+    }
+
+    [Fact]
+    public void AlertsBrowser_NoAutoReadOnMessages_FilterAutoFocus_HornState_AndRestoreAll()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var probeSession = CreateLiveSession(lowOilOnTur0: true);
+            var uid = probeSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+            var events = CreatePhase2SampleEvents(probeSession.CurrentSnapshot.Tick, uid);
+            probeSession.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+            var session = CreateLiveSession(initialAlarms: events, lowOilOnTur0: true);
+            try
+            {
+                var vm = new ScadaMainViewModel(session, false, audio);
+                session.SnapshotUpdated += vm.ApplySnapshot;
+
+                // 3-layer routing: 4 ALERTS (crit/warn/adv/loto), 2 MESSAGES (crew/log), 1 OpsLogOnly excluded
+                Assert.Equal(4, vm.ActiveAlertCount);
+                Assert.Equal(2, vm.ActiveMessageCount);
+                Assert.Equal(2, vm.UnseenMessageCount);
+                Assert.True(vm.HasUnseenMessages);
+                Assert.False(vm.IsHornActive);
+
+                // MAI derived strictly from SensorDescriptors (zero magic literals)
+                var critRow = vm.ActiveAlarms.Single(a => a.EventId == "p2-crit-oil");
+                Assert.NotNull(critRow.Mai);
+                Assert.Equal(TurbineSensorDescriptors.OilLevelWarningPct, critRow.Mai!.WarnThreshold);
+                Assert.Equal(TurbineSensorDescriptors.OilLevelCriticalPct, critRow.Mai.CritThreshold);
+
+                // Non-sensor event returns null MAI
+                var lotoRow = vm.ActiveAlarms.Single(a => a.EventId == "p2-loto");
+                Assert.Null(lotoRow.Mai);
+
+                // MESSAGES no-auto-read invariant on tab switch
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.Messages;
+                Assert.True(vm.IsMessagesBrowserTabActive);
+                Assert.Equal(2, vm.UnseenMessageCount);
+                Assert.All(vm.ActiveMessages, m =>
+                {
+                    Assert.False(m.IsRead);
+                    Assert.False(m.IsExpanded);
+                });
+
+                // Explicit click expands and marks ONLY that message read
+                vm.ToggleAlertRowExpansion(vm.ActiveMessages[0]);
+                Assert.True(vm.ActiveMessages[0].IsRead);
+                Assert.True(vm.ActiveMessages[0].IsExpanded);
+                Assert.Equal(1, vm.UnseenMessageCount);
+
+                // Clicking severity filter from MESSAGES auto-focuses ALERTS with that filter
+                vm.ToggleAlarmBucketFilter("CRIT");
+                Assert.True(vm.IsAlertsBrowserTabActive);
+                Assert.True(vm.IsCritAlarmFilterActive);
+                Assert.Single(vm.ActiveAlarmsView.Cast<object>());
+
+                // Shelve visible CRIT alert, verify History count = 1, then Restore All
+                vm.ExecuteBottomBulkAction();
+                Assert.Equal(3, vm.ActiveAlertCount);
+                Assert.Equal(1, vm.HistoryItemCount);
+
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
+                Assert.Equal("Restore All", vm.BottomBulkButtonLabel);
+                vm.ExecuteBottomBulkAction();
+                Assert.Equal(4, vm.ActiveAlertCount);
+                Assert.Equal(0, vm.HistoryItemCount);
+
+                // Silence Horn stays muted by default
+                Assert.Equal("Silence Horn", vm.SilenceHornButtonLabel);
+                Assert.False(vm.IsHornActive);
+                session.SnapshotUpdated -= vm.ApplySnapshot;
+                vm.Dispose();
+            }
+            finally
+            {
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
+    [Fact]
+    public void Fixed176pxEstop_ZeroHorizontalShift_AndCaptureThreeThemeMainWindow()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_PHASE2_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession();
+            var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                Width = 1560,
+                Height = 900
+            };
+
+            try
+            {
+                var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+                var baseSnap = session.CurrentSnapshot;
+                var turbines = baseSnap.TurbineFleet.Turbines.ToList();
+                string uid = turbines[0].TurbineId;
+                turbines[0] = turbines[0] with
+                {
+                    Telemetry = turbines[0].SafeTelemetry with { GearboxOilLevelPct = 12.4 }
+                };
+                var events = CreatePhase2SampleEvents(baseSnap.Tick, uid);
+                var richSnap = baseSnap with
+                {
+                    TurbineFleet = baseSnap.TurbineFleet with { Turbines = turbines },
+                    ActiveAlarms = events,
+                    AcknowledgedAlarms =
+                    [
+                        new AcknowledgedAlarmRecord(
+                            new EventEnvelope(
+                                "p2-hist-1",
+                                Math.Max(0, baseSnap.Tick - 45),
+                                EngineId.PLANT_BESS_GRID,
+                                "BES-001",
+                                "BESS_HVAC_ADVISORY",
+                                AlarmSeverity.WARNING,
+                                EventVisibility.PLAYER_SCADA,
+                                "HVAC-201",
+                                "BESS enclosure intake delta +4.2 C above nominal band."),
+                            baseSnap.Tick)
+                    ]
+                };
+                vm.ApplySnapshot(richSnap);
+                vm.ToggleAlertRowExpansion(vm.ActiveAlarms[0]);
+
+                // Capture Dark, Warm, Light MainWindow showcases BEFORE mutating estop.Content directly
+                var rtbDark = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("phase2-mainwindow-alerts-dark.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbDark, "Phase 2 MainWindow Dark");
+
+                // Warm theme
+                ScadaThemeManager.ApplyTheme(UiThemeMode.Warm, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                var rtbWarm = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("phase2-mainwindow-alerts-warm.png"));
+                WpfVisualCaptureHelper.AssertWarmScadaSurface(rtbWarm, "Phase 2 MainWindow Warm");
+
+                // Light theme + Messages tab (unread rows stay collapsed with unseen dot)
+                ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.Messages;
+                var rtbLight = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("phase2-mainwindow-messages-light.png"));
+                WpfVisualCaptureHelper.AssertLightScadaSurface(rtbLight, "Phase 2 MainWindow Light Messages", minLightPixelRatio: 0.40);
+
+                // History tab capture in Dark (showing real shelved row + Restore button)
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
+                WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("phase2-mainwindow-history-dark.png"));
+
+                // Verify fixed 176px E-Stop position invariance across all 5 state labels
+                var estop = Assert.IsType<Button>(win.FindName("WP_ACT_PLANT_EMERGENCY"));
+                var topBar = Assert.IsType<Border>(win.FindName("WP_TOP_BAR"));
+                var weatherFrame = Assert.IsType<Border>(win.FindName("WP_TOP_KPIS_FRAME"));
+                double baseEstopWidth = estop.ActualWidth;
+                double baseWeatherWidth = weatherFrame.ActualWidth;
+                double baseEstopLeft = estop.TransformToAncestor(topBar).Transform(new Point(0, 0)).X;
+                Assert.Equal(176.0, baseEstopWidth, 0.5);
+                Assert.Equal(28.0, estop.ActualHeight, 0.5);
+                Assert.Null(win.FindName("WP_FOOTER_BAR"));
+                Assert.Null(win.FindName("WP_HIST_CARD"));
+
+                foreach (string lbl in new[] { "PLANT EMERGENCY", "ISOLATING PLANT...", "INSPECTION REQ", "INSPECTING (3/7)", "SYS ARM" })
+                {
+                    estop.Content = lbl;
+                    win.UpdateLayout();
+                    Assert.Equal(baseEstopWidth, estop.ActualWidth, 0.1);
+                    Assert.Equal(baseWeatherWidth, weatherFrame.ActualWidth, 0.1);
+                    Assert.Equal(baseEstopLeft, estop.TransformToAncestor(topBar).Transform(new Point(0, 0)).X, 0.1);
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                win.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+}

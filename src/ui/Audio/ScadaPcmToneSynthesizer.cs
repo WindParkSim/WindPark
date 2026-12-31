@@ -12,7 +12,7 @@ public static class ScadaPcmToneSynthesizer
     public const int SampleRateHz = 44100;
     public const short BitsPerSample = 16;
     public const short Channels = 1;
-    public const string SynthCacheVersion = "v1";
+    public const string SynthCacheVersion = "v2";
     public const long MaxCustomWavBytes = 10 * 1024 * 1024; // 10 MB safety cap
 
     private const double TwoPi = Math.PI * 2.0;
@@ -31,6 +31,7 @@ public static class ScadaPcmToneSynthesizer
             ScadaAudioSoundId.CRITICAL_ALARM => SynthCriticalAlternatingHiLo(),
             ScadaAudioSoundId.WARNING_ALARM => SynthWarningLongTone(),
             ScadaAudioSoundId.INFO_ADVISORY => SynthInfoElectronicBell(),
+            ScadaAudioSoundId.INBOX_MESSAGE => SynthInboxMessageRisingFifth(),
             ScadaAudioSoundId.UI_BREAKER_SWITCH => SynthBreakerMechanicalClunk(),
             ScadaAudioSoundId.UI_ALARM_ACK => SynthAckTactileClick(),
             ScadaAudioSoundId.STARTUP_CHIME => SynthStartupChime(),
@@ -471,6 +472,31 @@ public static class ScadaPcmToneSynthesizer
     // -------------------------------------------------------------------------
     // 11. [CH-B] Alarm ACK / Silence — Soft Control-Panel Confirmation Click
     // -------------------------------------------------------------------------
+    private static double[] SynthInboxMessageRisingFifth()
+    {
+        // Locked Rev 6 Option A: soft rising fifth (587.33 Hz D5 -> 880 Hz A5 warm sine bell).
+        const double totalSec = 0.48;
+        var buf = new double[(int)Math.Round(totalSec * SampleRateHz)];
+
+        static void AddBell(double[] target, double freqHz, double startSec, double durSec, double gain)
+        {
+            int startIdx = (int)Math.Round(startSec * SampleRateHz);
+            int len = (int)Math.Round(durSec * SampleRateHz);
+            for (int i = 0; i < len && (startIdx + i) < target.Length; i++)
+            {
+                double t = i / (double)SampleRateHz;
+                double attack = Math.Min(1.0, t / 0.008);
+                double decay = Math.Exp(-t * (6.2 / durSec));
+                double env = attack * decay;
+                target[startIdx + i] += env * gain * Math.Sin(TwoPi * freqHz * t);
+            }
+        }
+
+        AddBell(buf, 587.33, 0.00, 0.24, 0.55);
+        AddBell(buf, 880.00, 0.10, 0.34, 0.50);
+        return NormalizePeak(buf, 0.78);
+    }
+
     private static double[] SynthAckTactileClick()
     {
         const double totalSec = 0.055;

@@ -95,10 +95,12 @@ public sealed class FlatHmiStage3Tests
 
                 var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
 
-                // Tweak #3: Wider left and right rails
+                // Rev 6: Left rail = WP_TABS_CARD (304px), Center bottom = WP_ALARMS_PANEL, Right rail = WP_DETAIL_CARD (452px)
+                var tabsCard = Assert.IsType<Border>(win.FindName("WP_TABS_CARD"));
                 var alarmsPanel = Assert.IsType<Border>(win.FindName("WP_ALARMS_PANEL"));
                 var detailCard = Assert.IsType<Border>(win.FindName("WP_DETAIL_CARD"));
-                Assert.True(alarmsPanel.ActualWidth >= 300.0, $"Expected left rail >= 300px, got {alarmsPanel.ActualWidth}");
+                Assert.True(tabsCard.ActualWidth >= 300.0, $"Expected left rail >= 300px, got {tabsCard.ActualWidth}");
+                Assert.True(alarmsPanel.ActualWidth >= 480.0, $"Expected center Alerts Browser >= 480px, got {alarmsPanel.ActualWidth}");
                 Assert.True(detailCard.ActualWidth >= 408.0, $"Expected right rail >= 408px, got {detailCard.ActualWidth}");
 
                 // Tweak #2: Mute button removed from left rail, active state lives in Alarms menu
@@ -111,7 +113,8 @@ public sealed class FlatHmiStage3Tests
                 vm.ToggleAudioMuteCommand.Execute(null);
                 Assert.False(muteMenuItem.IsChecked);
 
-                // Tweak #1: Right-panel vertical ordering
+                // Rev 6: Fixed 176px Plant Emergency in top toolbar; Right-panel vertical ordering preserved
+                var topBar = Assert.IsType<Border>(win.FindName("WP_TOP_BAR"));
                 var plantEmgBtn = Assert.IsType<Button>(win.FindName("WP_ACT_PLANT_EMERGENCY"));
                 var turbineBlock = Assert.IsType<StackPanel>(win.FindName("WP_DETAIL_HEADER_BLOCK"));
                 var switchyardCard = Assert.IsType<Border>(win.FindName("WP_SYS_SWITCHYARD_CARD"));
@@ -119,17 +122,23 @@ public sealed class FlatHmiStage3Tests
                 var dispatchBtn = Assert.IsType<Button>(win.FindName("WP_WO_DISPATCH_BTN"));
                 var emg911Btn = Assert.IsType<Button>(win.FindName("WP_WO_EMERGENCY_911_BTN"));
 
-                double plantEmgY = plantEmgBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                Assert.True(topBar.IsAncestorOf(plantEmgBtn));
+                Assert.Equal(176.0, plantEmgBtn.ActualWidth, 0.5);
                 double turbineY = turbineBlock.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                 double switchyardY = switchyardCard.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                 double dispatchDeckY = dispatchDeck.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                double dispatchBtnX = dispatchBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).X;
                 double dispatchBtnY = dispatchBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                double emg911X = emg911Btn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).X;
                 double emg911Y = emg911Btn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
 
-                Assert.True(plantEmgY < turbineY);
                 Assert.True(turbineY < switchyardY);
                 Assert.True(switchyardY < dispatchDeckY);
-                Assert.True(dispatchBtnY < emg911Y);
+                Assert.True(dispatchBtnX < emg911X, "Rev 6 places Dispatch left of compact 911 button.");
+                Assert.Equal(dispatchBtnY, emg911Y, 1.5);
+                Assert.Equal(68.0, emg911Btn.ActualWidth, 1.0);
+                Assert.Equal("911", emg911Btn.Content?.ToString());
+                Assert.DoesNotContain("Ctrl+D", dispatchBtn.Content?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
                 // Tweak #5 & #8: All 10 view jumpers + Pop-Outs submenu live under View, not duplicated elsewhere
                 var menu = Assert.IsType<Menu>(win.FindName("WP_TOP_MENUBAR"));

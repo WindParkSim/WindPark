@@ -378,7 +378,7 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         session.CurrentSnapshot = holdingSnap;
         mainVm.ApplySnapshot(holdingSnap);
         Assert.False(mainVm.PlantEmergencyStopCommand.CanExecute(null));
-        Assert.Equal("INSPECTION REQUIRED", mainVm.PlantEmergencyButtonLabel);
+        Assert.Equal("INSPECTION REQ", mainVm.PlantEmergencyButtonLabel);
         Assert.Contains("Safety Inspection", mainVm.PlantEmergencyStopToolTip, StringComparison.OrdinalIgnoreCase);
 
         var resetReadySnap = holdingSnap with

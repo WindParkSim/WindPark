@@ -478,9 +478,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                 {
                     _selectedPriority = DispatchPriority.EMERGENCY;
                     OnPropertyChanged(nameof(SelectedPriority));
-                    _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
-                    OnPropertyChanged(nameof(SelectedCrewAssignee));
-                    RebuildCrewAssigneeChoicesForCurrentContext();
+                    RebuildCrewAssigneeChoicesForCurrentContext(resetSelectionToDefault: true);
                     RebuildJobActionsAndTemplates(null);
                 }
                 else if (value == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
@@ -491,9 +489,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                 }
                 else
                 {
-                    _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
-                    OnPropertyChanged(nameof(SelectedCrewAssignee));
-                    RebuildCrewAssigneeChoicesForCurrentContext();
+                    RebuildCrewAssigneeChoicesForCurrentContext(resetSelectionToDefault: true);
                     RebuildJobActionsAndTemplates(null);
                 }
 
@@ -608,13 +604,20 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         get => _selectedCrewAssignee;
         set
         {
+            if (_suppressCascade)
+            {
+                // Allow WPF ComboBox to clear SelectedItem to null while AvailableCrewAssignees is mid-rebuild
+                // without prematurely coercing back to AutoAssigned before target items exist in the collection.
+                SetProperty(ref _selectedCrewAssignee, value);
+                return;
+            }
+
             var effective = value ?? (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
                 ? AvailableCrewAssignees.FirstOrDefault() ?? TicketCrewAssigneeChoice.AutoAssigned
                 : TicketCrewAssigneeChoice.AutoAssigned);
             if (SetProperty(ref _selectedCrewAssignee, effective))
             {
-                if (!_suppressCascade
-                    && _selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
                     && effective is { IsAutoAssigned: false })
                 {
                     _contractorRoleFilterCrewId = effective.CrewId;
@@ -1094,13 +1097,13 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             ? _previewPages[_currentPageIndex]
             : null;
 
-    private void RebuildCrewAssigneeChoicesForCurrentContext()
+    private void RebuildCrewAssigneeChoicesForCurrentContext(bool resetSelectionToDefault = false)
     {
         bool prevSuppress = _suppressCascade;
         _suppressCascade = true;
         try
         {
-            string? previousCrewId = _selectedCrewAssignee is { IsAutoAssigned: false } prev ? prev.CrewId : null;
+            string? previousCrewId = !resetSelectionToDefault && _selectedCrewAssignee is { IsAutoAssigned: false } prev ? prev.CrewId : null;
             var roster = _session.CurrentSnapshot.WorkEmergency.CrewRoster
                 ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
             var desired = new List<(string CrewId, string DisplayLabel, bool IsAuto)>();
@@ -1463,16 +1466,11 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                 _selectedPriority = DispatchPriority.EMERGENCY;
                 OnPropertyChanged(nameof(SelectedPriority));
             }
-            if (_selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES)
-            {
-                _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
-                OnPropertyChanged(nameof(SelectedCrewAssignee));
-            }
 
             OnPropertyChanged(nameof(SelectedResponderGroup));
             OnPropertyChanged(nameof(SelectedResourceType));
             _contractorRoleFilterCrewId = null;
-            RebuildCrewAssigneeChoicesForCurrentContext();
+            RebuildCrewAssigneeChoicesForCurrentContext(resetSelectionToDefault: _selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES);
             RebuildJobActionsAndTemplates(preferredTemplateId, narrowFilterToPreferredTemplate);
         }
         finally

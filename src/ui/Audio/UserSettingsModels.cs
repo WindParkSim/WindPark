@@ -287,10 +287,48 @@ public sealed class WindowPreferences
     }
 }
 
+[JsonConverter(typeof(UiThemeModeJsonConverter))]
 public enum UiThemeMode
 {
     GraphiteDark = 0,
-    WinCcLight = 1
+    WinCcLight = 1,
+    Warm = 2
+}
+
+/// <summary>
+/// Backward-compatible JSON converter supporting legacy enum names (GraphiteDark/WinCcLight),
+/// Rev 6 theme names (Dark/Warm/Light), and integer values.
+/// </summary>
+public sealed class UiThemeModeJsonConverter : JsonConverter<UiThemeMode>
+{
+    public override UiThemeMode Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out int num))
+        {
+            return num switch
+            {
+                1 => UiThemeMode.WinCcLight,
+                2 => UiThemeMode.Warm,
+                _ => UiThemeMode.GraphiteDark
+            };
+        }
+
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            string raw = (reader.GetString() ?? string.Empty).Trim().ToLowerInvariant();
+            return raw switch
+            {
+                "light" or "wincclight" or "wincc-light" or "wincc light" => UiThemeMode.WinCcLight,
+                "warm" or "warmsoft" or "warm-soft" or "warm soft" => UiThemeMode.Warm,
+                _ => UiThemeMode.GraphiteDark
+            };
+        }
+
+        return UiThemeMode.GraphiteDark;
+    }
+
+    public override void Write(Utf8JsonWriter writer, UiThemeMode value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.ToString());
 }
 
 public sealed class AppearancePreferences
@@ -301,6 +339,45 @@ public sealed class AppearancePreferences
     {
         Theme = Theme
     };
+}
+
+/// <summary>
+/// Persisted default filter preset strictly for the Left Rail Sensors summary tab.
+/// Does NOT alter the Sensors Directory default filters in ReportsDetailWindow.
+/// </summary>
+public sealed class SensorsSummaryDefaultViewPreferences
+{
+    public string Category { get; set; } = "All Categories";
+    public string Location { get; set; } = "All Locations";
+    public string Component { get; set; } = "All Components";
+    public string AlertFilter { get; set; } = "Alert Filter: Off";
+    public bool AlertsOnly { get; set; } = false;
+    public bool WatchedOnly { get; set; } = false;
+    public string SearchText { get; set; } = string.Empty;
+
+    public void EnsureDefaults()
+    {
+        if (string.IsNullOrWhiteSpace(Category)) Category = "All Categories";
+        if (string.IsNullOrWhiteSpace(Location)) Location = "All Locations";
+        if (string.IsNullOrWhiteSpace(Component)) Component = "All Components";
+        if (string.IsNullOrWhiteSpace(AlertFilter)) AlertFilter = "Alert Filter: Off";
+        SearchText ??= string.Empty;
+    }
+
+    public SensorsSummaryDefaultViewPreferences Clone()
+    {
+        EnsureDefaults();
+        return new SensorsSummaryDefaultViewPreferences
+        {
+            Category = Category,
+            Location = Location,
+            Component = Component,
+            AlertFilter = AlertFilter,
+            AlertsOnly = AlertsOnly,
+            WatchedOnly = WatchedOnly,
+            SearchText = SearchText
+        };
+    }
 }
 
 /// <summary>
@@ -320,6 +397,7 @@ public sealed class UserSettingsDocument
     public WalkthroughPreferences Walkthrough { get; set; } = new();
     public WindowPreferences Window { get; set; } = new();
     public AppearancePreferences Appearance { get; set; } = new();
+    public SensorsSummaryDefaultViewPreferences SensorsSummaryDefaultView { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -340,6 +418,8 @@ public sealed class UserSettingsDocument
         Window ??= new WindowPreferences();
         Window.EnsureDefaults();
         Appearance ??= new AppearancePreferences();
+        SensorsSummaryDefaultView ??= new SensorsSummaryDefaultViewPreferences();
+        SensorsSummaryDefaultView.EnsureDefaults();
     }
 
     public UserSettingsDocument Clone()
@@ -355,7 +435,8 @@ public sealed class UserSettingsDocument
             Tooltips = Tooltips.Clone(),
             Walkthrough = Walkthrough.Clone(),
             Window = Window.Clone(),
-            Appearance = Appearance.Clone()
+            Appearance = Appearance.Clone(),
+            SensorsSummaryDefaultView = SensorsSummaryDefaultView.Clone()
         };
     }
 }

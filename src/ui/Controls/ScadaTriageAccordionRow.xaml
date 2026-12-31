@@ -1,0 +1,170 @@
+<UserControl x:Class="WindPark.UI.Controls.ScadaTriageAccordionRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WindPark.UI.Controls"
+             SnapsToDevicePixels="True"
+             UseLayoutRounding="True">
+    <Border x:Name="PART_RowOuter"
+            Background="{DynamicResource ScadaAlertUnreadBgBrush}"
+            BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
+            BorderThickness="0,0,0,1">
+        <StackPanel>
+            <!-- Main Accordion Row -->
+            <Button x:Name="PART_HeaderButton"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="0"
+                    Cursor="Hand"
+                    HorizontalContentAlignment="Stretch"
+                    Command="{Binding ToggleExpandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PART_MainHover" Background="Transparent" MinHeight="36">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="11" />
+                                    <ColumnDefinition Width="22" />
+                                    <ColumnDefinition x:Name="PART_Col3" Width="42" />
+                                    <ColumnDefinition x:Name="PART_Col4" Width="54" />
+                                    <ColumnDefinition x:Name="PART_Col5" Width="72" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Narrow 6px Left Gutter Bar (sole pulsing element for unread items) -->
+                                <Border Grid.Column="0" Padding="3,6,0,6">
+                                    <Rectangle x:Name="PART_GutterPill" Width="6" HorizontalAlignment="Left" />
+                                </Border>
+
+                                <!-- Expand Chevron -->
+                                <TextBlock x:Name="PART_Chevron"
+                                           Grid.Column="1"
+                                           Text="▸"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+
+                                <!-- Alert: Priority Badge / Message: Sender -->
+                                <controls:ScadaPriorityBadge x:Name="PART_PriorityBadge"
+                                                             Grid.Column="2"
+                                                             BadgeSize="22"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center" />
+                                <TextBlock x:Name="PART_SenderText"
+                                           Grid.Column="2"
+                                           Visibility="Collapsed"
+                                           FontFamily="Consolas"
+                                           FontSize="11.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource ScadaTextBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="6,0"
+                                           TextTrimming="CharacterEllipsis" />
+
+                                <!-- Timestamp -->
+                                <Border Grid.Column="3" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,6">
+                                    <TextBlock x:Name="PART_TimeText"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Border>
+
+                                <!-- Asset ID (Hidden in Message Layout) -->
+                                <Border x:Name="PART_AssetCell" Grid.Column="4" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,6">
+                                    <TextBlock x:Name="PART_AssetText"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource ScadaTextBrush}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Border>
+
+                                <!-- 13px Summary Detail -->
+                                <TextBlock x:Name="PART_SummaryText"
+                                           Grid.Column="5"
+                                           Padding="8,6"
+                                           FontSize="13"
+                                           LineHeight="18"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ScadaTextBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PART_MainHover" Property="Background" Value="{DynamicResource ScadaRowHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <!-- 26px-Indented Expanded Child Drawer -->
+            <Border x:Name="PART_ChildDrawer"
+                    Visibility="Collapsed"
+                    Margin="26,0,0,0"
+                    Background="{DynamicResource ScadaAlertExpandBgBrush}"
+                    BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
+                    BorderThickness="3,1,0,0"
+                    Padding="10,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <ContentPresenter x:Name="PART_MaiHost"
+                                          Content="{Binding MaiContent, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                          Margin="0,0,0,6" />
+                        <ContentPresenter x:Name="PART_ChipsHost"
+                                          Content="{Binding ChipsContent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1"
+                            BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
+                            BorderThickness="1,0,0,0"
+                            Margin="10,0,0,0"
+                            Padding="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="PART_PrimaryActionBtn"
+                                    Style="{StaticResource ScadaCompactButtonStyle}"
+                                    Content="{Binding PrimaryActionLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Command="{Binding PrimaryActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Padding="10,4"
+                                    Margin="0,0,5,0" />
+                            <Button x:Name="PART_PopOutBtn"
+                                    Style="{StaticResource ScadaCompactButtonStyle}"
+                                    Command="{Binding PopOutCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    Padding="10,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Pop Out" VerticalAlignment="Center" />
+                                    <Viewbox Width="11" Height="11" Margin="4,0,0,0" VerticalAlignment="Center">
+                                        <Canvas Width="16" Height="16">
+                                            <Path Data="{StaticResource IconOpenInNewGeometry}"
+                                                  Stroke="{DynamicResource ScadaTextBrush}"
+                                                  StrokeThickness="1.6"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round"
+                                                  Opacity="0.85" />
+                                        </Canvas>
+                                    </Viewbox>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

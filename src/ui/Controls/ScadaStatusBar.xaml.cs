@@ -373,14 +373,15 @@ public partial class ScadaStatusBar : UserControl
         ResolvePalette(ScadaStatusSeverity severity)
     {
         var p = Theme.ScadaThemeManager.CurrentPalette;
+        // Rev 6 ISA-101: keep outer status strip quiet (BgPanel, never solid-flooded) with severity-keyed badge.
         return severity switch
         {
-            ScadaStatusSeverity.Info => (p.AccentInfoBg, p.AccentInfoBar, p.BgWell, p.AccentInfoBar, p.AccentInfo, p.TextPrimary, p.AccentInfo),
-            ScadaStatusSeverity.Warning => (p.AccentWarnBg, p.AccentWarnBar, p.BgWell, p.AccentWarnBar, p.AccentWarn, p.TextPrimary, p.AccentWarn),
-            ScadaStatusSeverity.Critical => (p.EstopBg, p.EstopBorder, p.AccentCritBg, p.EstopBorder, p.EstopText, p.EstopText, p.EstopText),
-            ScadaStatusSeverity.Loto => (p.AccentLotoBg, p.AccentLotoBar, p.BgWell, p.AccentLotoBar, p.AccentLoto, p.TextPrimary, p.AccentLoto),
-            ScadaStatusSeverity.Offline => (p.BgSectionHdr, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentInfo),
-            _ => (p.BgPanel, p.BorderMajor, p.AccentNomBg, p.AccentNominal, p.AccentNominal, p.TextPrimary, p.AccentSteel)
+            ScadaStatusSeverity.Info => (p.BgPanel, p.BorderMajor, p.AccentInfoBg, p.AccentInfoBar, p.AccentInfo, p.TextPrimary, p.AccentInfo),
+            ScadaStatusSeverity.Warning => (p.BgPanel, p.BorderMajor, p.AccentWarnBg, p.AccentWarnBar, p.AccentWarn, p.TextPrimary, p.AccentWarn),
+            ScadaStatusSeverity.Critical => (p.BgPanel, p.AccentCritBar, p.AccentCritBg, p.AccentCritBar, p.AccentCrit, p.TextPrimary, p.AccentCrit),
+            ScadaStatusSeverity.Loto => (p.BgPanel, p.BorderMajor, p.AccentLotoBg, p.AccentLotoBar, p.AccentLoto, p.TextPrimary, p.AccentLoto),
+            ScadaStatusSeverity.Offline => (p.BgPanel, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentInfo),
+            _ => (p.BgPanel, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentSteel)
         };
     }
 }

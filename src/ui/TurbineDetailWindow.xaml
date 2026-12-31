@@ -1560,7 +1560,7 @@
                             <ItemsControl x:Name="WP_TDET_UNIT_ALARMS_LIST" ItemsSource="{Binding UnitActiveAlarms}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <controls:ScadaAlarmLongCard Card="{Binding Card}" ShowReactivateAction="False" ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}" SelfAssetId="{Binding DataContext.TurbineId, RelativeSource={RelativeSource AncestorType=Window}}" EntityLinkClicked="UnitAlarmCard_EntityLinkClicked" />
+                                        <controls:ScadaAlarmLongCard Card="{Binding Card}" ShowReactivateAction="False" ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=False}" SelfAssetId="{Binding DataContext.TurbineId, RelativeSource={RelativeSource AncestorType=Window}}" EntityLinkClicked="UnitAlarmCard_EntityLinkClicked" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

@@ -178,26 +178,24 @@ public sealed class ScadaAlarmCardsVisualTests
                 vm.SelectedAlarm = vm.ActiveAlarms[0]; // VIB-401 (read), others unread -> shows both unread 2px and read 1px!
 
                 Assert.Null(main.FindName("WP_ALARM_DETAIL_SELECT_UNIT"));
-                Assert.NotNull(main.FindName("WP_ALARM_INFO_ASSET_BTN"));
-                Assert.NotNull(main.FindName("WP_ALARM_INFO_CTRL_BTN"));
-                Assert.NotNull(main.FindName("WP_ALARM_INFO_SOURCE_BTN"));
+                Assert.NotNull(main.FindName("WP_ALARMS_LIST"));
+                Assert.NotNull(main.FindName("WP_MESSAGES_LIST"));
+                Assert.NotNull(main.FindName("WP_ALARMS_HISTORY_LIST"));
                 Assert.Equal(Visibility.Collapsed, vm.DebugUiVisibility);
 
                 var rtb1 = WpfVisualCaptureHelper.ShowAndCaptureWindow(main, Out(captureDir, "01-main-short-and-info-critical.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb1, "MainWindow Short S2 + Info I2 Critical");
 
                 // 2. MainWindow Info I2: Work Order (WO-0018)
-                vm.SelectedAlarm = vm.ActiveAlarms[3]; // YAW-105 WO-0018
+                var woRow = vm.ActiveAlarms.Concat(vm.ActiveMessages).First(a => a.AlarmCodeDisplay == "YAW-105");
+                vm.SelectedAlarm = woRow;
                 Assert.Equal("WO-0018", vm.SelectedAlarm.Card.SourceDisplay);
                 Assert.Equal(AlarmEntityLinkKind.WORK_ORDER, vm.SelectedAlarm.Card.SourceLinkKind);
                 var rtb2 = WpfVisualCaptureHelper.CaptureRenderedWindow(main, Out(captureDir, "02-main-info-workorder-and-cmd.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb2, "MainWindow Info I2 Work Order");
 
-                // 3. MainWindow Alarms History tab: Long (L2 + H1) across all 5 severity tiers
-                if (main.FindName("WP_TABS_CONTROL") is TabControl tabs && main.FindName("WP_TAB_ALARM_HISTORY") is TabItem histTab)
-                {
-                    tabs.SelectedItem = histTab;
-                }
+                // 3. MainWindow Alarms History tab (Rev 6 center Alerts Browser)
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
                 var rtb4 = WpfVisualCaptureHelper.CaptureRenderedWindow(main, Out(captureDir, "04-main-alarms-history-long.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb4, "MainWindow Alarms History Long L2+H1");
 

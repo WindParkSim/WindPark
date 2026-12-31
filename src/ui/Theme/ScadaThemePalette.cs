@@ -72,6 +72,35 @@ public sealed class ScadaThemePalette
     public required SolidColorBrush AnnunciatorText { get; init; }
     public required SolidColorBrush AnnunciatorDivider { get; init; }
 
+    // Rev 6 4-Tier ISA-18.2 Priority & LOTO Tokens
+    public required SolidColorBrush Priority1Bg { get; init; }
+    public required SolidColorBrush Priority1Fg { get; init; }
+    public required SolidColorBrush Priority1Txt { get; init; }
+    public required SolidColorBrush Priority2Bg { get; init; }
+    public required SolidColorBrush Priority2Fg { get; init; }
+    public required SolidColorBrush Priority2Txt { get; init; }
+    public required SolidColorBrush Priority3Bg { get; init; }
+    public required SolidColorBrush Priority3Fg { get; init; }
+    public required SolidColorBrush Priority3Txt { get; init; }
+    public required SolidColorBrush Priority4Bg { get; init; }
+    public required SolidColorBrush Priority4Fg { get; init; }
+    public required SolidColorBrush Priority4Txt { get; init; }
+    public required SolidColorBrush LotoBadgeBg { get; init; }
+    public required SolidColorBrush LotoBadgeFg { get; init; }
+    public required SolidColorBrush LotoBadgeTxt { get; init; }
+
+    // Rev 6 Quiet Nominal, MAI & Alerts Tokens
+    public required SolidColorBrush NominalFg { get; init; }
+    public required SolidColorBrush NominalBar { get; init; }
+    public required SolidColorBrush NominalDot { get; init; }
+    public required SolidColorBrush MaiTrack { get; init; }
+    public required SolidColorBrush MaiNormal { get; init; }
+    public required SolidColorBrush MaiPointer { get; init; }
+    public required SolidColorBrush AlertReadBg { get; init; }
+    public required SolidColorBrush AlertUnreadBg { get; init; }
+    public required SolidColorBrush AlertExpandBg { get; init; }
+    public required SolidColorBrush AlertReadText { get; init; }
+
     public static ScadaThemePalette GraphiteDark { get; } = new()
     {
         BgChrome = Freeze(0x1B, 0x1F, 0x24),
@@ -99,7 +128,7 @@ public sealed class ScadaThemePalette
 
         TextPrimary = Freeze(0xD5, 0xDC, 0xE3),
         TextSecondary = Freeze(0x94, 0xA1, 0xAE),
-        TextMuted = Freeze(0x70, 0x7E, 0x8C),
+        TextMuted = Freeze(0x7D, 0x8B, 0x99),
         TextHdr = Freeze(0xC8, 0xD2, 0xDC),
 
         AccentSteel = Freeze(0x58, 0xA4, 0xD6),
@@ -124,9 +153,9 @@ public sealed class ScadaThemePalette
         EstopBorder = Freeze(0xC9, 0x38, 0x40),
         EstopText = Freeze(0xF5, 0xF7, 0xF9),
 
-        DispatchBtnBg = Freeze(0x24, 0x3B, 0x4E),
-        DispatchBtnBorder = Freeze(0x58, 0xA4, 0xD6),
-        DispatchBtnText = Freeze(0xEF, 0xF6, 0xFC),
+        DispatchBtnBg = Freeze(0x26, 0x2D, 0x35),
+        DispatchBtnBorder = Freeze(0x41, 0x4B, 0x56),
+        DispatchBtnText = Freeze(0xD5, 0xDC, 0xE3),
 
         Offline = Freeze(0x64, 0x74, 0x8B),
         ProceedBorder = Freeze(0xA8, 0x55, 0xF7),
@@ -135,7 +164,127 @@ public sealed class ScadaThemePalette
         White = Freeze(0xFF, 0xFF, 0xFF),
         AnnunciatorBg = Freeze(0x0E, 0x11, 0x14),
         AnnunciatorText = Freeze(0xD5, 0xDC, 0xE3),
-        AnnunciatorDivider = Freeze(0x2C, 0x34, 0x3D)
+        AnnunciatorDivider = Freeze(0x2C, 0x34, 0x3D),
+
+        Priority1Bg = Freeze(0xCF, 0x34, 0x3C),
+        Priority1Fg = Freeze(0xFF, 0xFF, 0xFF),
+        Priority1Txt = Freeze(0xE5, 0x59, 0x60),
+        Priority2Bg = Freeze(0xD9, 0x8A, 0x16),
+        Priority2Fg = Freeze(0x15, 0x1A, 0x1F),
+        Priority2Txt = Freeze(0xE0, 0x9A, 0x2B),
+        Priority3Bg = Freeze(0xCB, 0xB2, 0x3B),
+        Priority3Fg = Freeze(0x15, 0x1A, 0x1F),
+        Priority3Txt = Freeze(0xD9, 0xC3, 0x59),
+        Priority4Bg = Freeze(0x23, 0x66, 0x96),
+        Priority4Fg = Freeze(0xFF, 0xFF, 0xFF),
+        Priority4Txt = Freeze(0x6B, 0xB1, 0xE0),
+        LotoBadgeBg = Freeze(0x6E, 0x7A, 0x86),
+        LotoBadgeFg = Freeze(0xF1, 0xF5, 0xF9),
+        LotoBadgeTxt = Freeze(0xA2, 0xAD, 0xB8),
+
+        NominalFg = Freeze(0xD5, 0xDC, 0xE3),
+        NominalBar = Freeze(0x6C, 0x7A, 0x89),
+        NominalDot = Freeze(0x6C, 0x7A, 0x89),
+        MaiTrack = Freeze(0x1A, 0x20, 0x27),
+        MaiNormal = Freeze(0x34, 0x42, 0x50),
+        MaiPointer = Freeze(0xEF, 0xF4, 0xF8),
+        AlertReadBg = Freeze(0x14, 0x18, 0x1E),
+        AlertUnreadBg = Freeze(0x19, 0x21, 0x2A),
+        AlertExpandBg = Freeze(0x0F, 0x13, 0x18),
+        AlertReadText = Freeze(0x9C, 0xA8, 0xB5)
+    };
+
+    public static ScadaThemePalette WarmSoft { get; } = new()
+    {
+        BgChrome = Freeze(0xCB, 0xC6, 0xBE),
+        BgMenuBar = Freeze(0xD9, 0xD4, 0xCC),
+        BgToolbar = Freeze(0xD2, 0xCD, 0xC5),
+        BgSectionHdr = Freeze(0xC5, 0xBF, 0xB6),
+        BgPanel = Freeze(0xDF, 0xDB, 0xD4),
+        BgCanvas = Freeze(0xE6, 0xE2, 0xDC),
+        BgWell = Freeze(0xEC, 0xE9, 0xE3),
+        BgTableHdr = Freeze(0xD5, 0xD0, 0xC8),
+        BgTableZebra = Freeze(0xE0, 0xDC, 0xD5),
+        BgRowHover = Freeze(0xD7, 0xD2, 0xCA),
+        BgRowSelected = Freeze(0xCF, 0xD7, 0xDF),
+        BgTabInactive = Freeze(0xCF, 0xCA, 0xC2),
+        BgTabActive = Freeze(0xE6, 0xE2, 0xDC),
+        BgBtn = Freeze(0xDC, 0xD7, 0xCF),
+        BgBtnHover = Freeze(0xE7, 0xE3, 0xDC),
+        BgBtnActive = Freeze(0xC4, 0xBE, 0xB5),
+        BgBtnHi = Freeze(0xF5, 0xF2, 0xEC),
+        BgBtnLo = Freeze(0x8B, 0x86, 0x7E),
+
+        BorderMajor = Freeze(0x8B, 0x86, 0x7E),
+        BorderMinor = Freeze(0xBE, 0xB9, 0xB0),
+        BorderGrid = Freeze(0xCF, 0xCA, 0xC1),
+
+        TextPrimary = Freeze(0x1F, 0x1D, 0x1A),
+        TextSecondary = Freeze(0x4F, 0x4B, 0x45),
+        TextMuted = Freeze(0x5C, 0x57, 0x50),
+        TextHdr = Freeze(0x24, 0x21, 0x1D),
+
+        AccentSteel = Freeze(0x2C, 0x5E, 0x80),
+        AccentSteelBg = Freeze(0xD2, 0xDC, 0xE4),
+        AccentNominal = Freeze(0x6B, 0x66, 0x5E),
+        AccentNomBg = Freeze(0xDD, 0xD8, 0xD0),
+        AccentWarn = Freeze(0x8A, 0x51, 0x00),
+        AccentWarnBar = Freeze(0xC4, 0x7A, 0x12),
+        AccentWarnBg = Freeze(0xEF, 0xE3, 0xCE),
+        AccentCrit = Freeze(0x96, 0x1E, 0x24),
+        AccentCritBar = Freeze(0xBA, 0x32, 0x38),
+        AccentCritBg = Freeze(0xEE, 0xD6, 0xD4),
+        AccentInfo = Freeze(0x2C, 0x5E, 0x80),
+        AccentInfoBar = Freeze(0x2C, 0x5E, 0x80),
+        AccentInfoBg = Freeze(0xD2, 0xDC, 0xE4),
+        AccentLoto = Freeze(0x52, 0x4E, 0x48),
+        AccentLotoBar = Freeze(0x6F, 0x6B, 0x64),
+        AccentLotoBg = Freeze(0xDD, 0xD8, 0xD0),
+
+        EstopBg = Freeze(0x9B, 0x23, 0x28),
+        EstopHover = Freeze(0xAE, 0x2B, 0x31),
+        EstopBorder = Freeze(0x66, 0x12, 0x16),
+        EstopText = Freeze(0xFA, 0xF7, 0xF2),
+
+        DispatchBtnBg = Freeze(0xDC, 0xD7, 0xCF),
+        DispatchBtnBorder = Freeze(0x8B, 0x86, 0x7E),
+        DispatchBtnText = Freeze(0x1F, 0x1D, 0x1A),
+
+        Offline = Freeze(0x5C, 0x57, 0x50),
+        ProceedBorder = Freeze(0x7E, 0x22, 0xCE),
+        SoftDangerText = Freeze(0x8E, 0x1E, 0x24),
+        SoftDangerBg = Freeze(0xEE, 0xD6, 0xD4),
+        White = Freeze(0xFA, 0xF7, 0xF2),
+        AnnunciatorBg = Freeze(0x2E, 0x35, 0x3E),
+        AnnunciatorText = Freeze(0xE5, 0xEB, 0xF1),
+        AnnunciatorDivider = Freeze(0x4A, 0x54, 0x60),
+
+        Priority1Bg = Freeze(0xBA, 0x32, 0x38),
+        Priority1Fg = Freeze(0xFA, 0xF7, 0xF2),
+        Priority1Txt = Freeze(0x96, 0x1E, 0x24),
+        Priority2Bg = Freeze(0xD4, 0x88, 0x18),
+        Priority2Fg = Freeze(0x1F, 0x1D, 0x1A),
+        Priority2Txt = Freeze(0x8A, 0x51, 0x00),
+        Priority3Bg = Freeze(0xB5, 0x9B, 0x28),
+        Priority3Fg = Freeze(0x1F, 0x1D, 0x1A),
+        Priority3Txt = Freeze(0x6E, 0x5B, 0x08),
+        Priority4Bg = Freeze(0x25, 0x5A, 0x80),
+        Priority4Fg = Freeze(0xFA, 0xF7, 0xF2),
+        Priority4Txt = Freeze(0x23, 0x4E, 0x6B),
+        LotoBadgeBg = Freeze(0x6F, 0x6B, 0x64),
+        LotoBadgeFg = Freeze(0xF5, 0xF2, 0xEC),
+        LotoBadgeTxt = Freeze(0x52, 0x4E, 0x48),
+
+        NominalFg = Freeze(0x1F, 0x1D, 0x1A),
+        NominalBar = Freeze(0x6B, 0x66, 0x5E),
+        NominalDot = Freeze(0x6B, 0x66, 0x5E),
+        MaiTrack = Freeze(0xD5, 0xD0, 0xC8),
+        MaiNormal = Freeze(0xBA, 0xB5, 0xAC),
+        MaiPointer = Freeze(0x1F, 0x1D, 0x1A),
+        AlertReadBg = Freeze(0xDD, 0xD8, 0xD0),
+        AlertUnreadBg = Freeze(0xF0, 0xED, 0xE7),
+        AlertExpandBg = Freeze(0xE4, 0xE0, 0xD9),
+        AlertReadText = Freeze(0x50, 0x4C, 0x46)
     };
 
     public static ScadaThemePalette WinCcLight { get; } = new()
@@ -165,7 +314,7 @@ public sealed class ScadaThemePalette
 
         TextPrimary = Freeze(0x15, 0x1A, 0x1F),
         TextSecondary = Freeze(0x47, 0x53, 0x5E),
-        TextMuted = Freeze(0x63, 0x70, 0x7C),
+        TextMuted = Freeze(0x51, 0x5D, 0x68),
         TextHdr = Freeze(0x1B, 0x24, 0x2D),
 
         AccentSteel = Freeze(0x18, 0x5A, 0x87),
@@ -190,18 +339,45 @@ public sealed class ScadaThemePalette
         EstopBorder = Freeze(0x69, 0x10, 0x15),
         EstopText = Freeze(0xFF, 0xFF, 0xFF),
 
-        DispatchBtnBg = Freeze(0xC9, 0xDC, 0xEC),
-        DispatchBtnBorder = Freeze(0x18, 0x5A, 0x87),
-        DispatchBtnText = Freeze(0x0E, 0x24, 0x36),
+        DispatchBtnBg = Freeze(0xE1, 0xE6, 0xEB),
+        DispatchBtnBorder = Freeze(0x85, 0x91, 0x9E),
+        DispatchBtnText = Freeze(0x15, 0x1A, 0x1F),
 
-        Offline = Freeze(0x63, 0x70, 0x7C),
+        Offline = Freeze(0x51, 0x5D, 0x68),
         ProceedBorder = Freeze(0x7E, 0x22, 0xCE),
         SoftDangerText = Freeze(0xA6, 0x1B, 0x22),
         SoftDangerBg = Freeze(0xF8, 0xDF, 0xDF),
         White = Freeze(0xFF, 0xFF, 0xFF),
         AnnunciatorBg = Freeze(0x2E, 0x35, 0x3E),
         AnnunciatorText = Freeze(0xE5, 0xEB, 0xF1),
-        AnnunciatorDivider = Freeze(0x4A, 0x54, 0x60)
+        AnnunciatorDivider = Freeze(0x4A, 0x54, 0x60),
+
+        Priority1Bg = Freeze(0xC9, 0x24, 0x2D),
+        Priority1Fg = Freeze(0xFF, 0xFF, 0xFF),
+        Priority1Txt = Freeze(0xA6, 0x1B, 0x22),
+        Priority2Bg = Freeze(0xDC, 0x89, 0x08),
+        Priority2Fg = Freeze(0x15, 0x1A, 0x1F),
+        Priority2Txt = Freeze(0x9C, 0x56, 0x00),
+        Priority3Bg = Freeze(0xC2, 0xA4, 0x18),
+        Priority3Fg = Freeze(0x15, 0x1A, 0x1F),
+        Priority3Txt = Freeze(0x7D, 0x65, 0x00),
+        Priority4Bg = Freeze(0x1A, 0x5C, 0x8A),
+        Priority4Fg = Freeze(0xFF, 0xFF, 0xFF),
+        Priority4Txt = Freeze(0x1A, 0x5C, 0x8A),
+        LotoBadgeBg = Freeze(0x6E, 0x7A, 0x86),
+        LotoBadgeFg = Freeze(0xFF, 0xFF, 0xFF),
+        LotoBadgeTxt = Freeze(0x4F, 0x59, 0x64),
+
+        NominalFg = Freeze(0x15, 0x1A, 0x1F),
+        NominalBar = Freeze(0x5C, 0x6B, 0x7A),
+        NominalDot = Freeze(0x5C, 0x6B, 0x7A),
+        MaiTrack = Freeze(0xDC, 0xE2, 0xE8),
+        MaiNormal = Freeze(0xB9, 0xC7, 0xD6),
+        MaiPointer = Freeze(0x15, 0x1A, 0x1F),
+        AlertReadBg = Freeze(0xEC, 0xEF, 0xF3),
+        AlertUnreadBg = Freeze(0xF8, 0xFA, 0xFC),
+        AlertExpandBg = Freeze(0xEE, 0xF2, 0xF6),
+        AlertReadText = Freeze(0x47, 0x53, 0x5E)
     };
 
     public static SolidColorBrush Freeze(Color color)

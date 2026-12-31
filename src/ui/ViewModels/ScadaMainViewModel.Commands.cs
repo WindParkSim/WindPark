@@ -334,7 +334,7 @@ public sealed partial class ScadaMainViewModel
         UpdateTurbineMatrixCountAndSelection(snapshot);
     }
 
-    private TurbineRowItem BuildTurbineRowItem(TurbineUnitState t, ScadaSnapshot snapshot)
+    internal static TurbineRowItem BuildTurbineRowItem(TurbineUnitState t, ScadaSnapshot snapshot)
     {
         double wakePct = snapshot.WeatherSite.TurbineWindSamples.TryGetValue(t.TurbineId, out var sample)
             ? sample.WakeDeficitRatio * 100.0
@@ -451,7 +451,7 @@ public sealed partial class ScadaMainViewModel
             : (res.RejectionReason ?? "Unable to save note.");
     }
 
-    private static WorkOrderRowItem BuildWorkOrderRow(
+    internal static WorkOrderRowItem BuildWorkOrderRow(
         WorkOrderRecord wo,
         long currentTick,
         bool plantEmergencyActive = false,
@@ -568,7 +568,7 @@ public sealed partial class ScadaMainViewModel
             StatusTooltip: statusTooltip);
     }
 
-    private static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)
+    internal static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)
     {
         var (label, fg, bg, border) = entry.Category switch
         {
@@ -582,7 +582,8 @@ public sealed partial class ScadaMainViewModel
         };
 
         int mins = Math.Clamp(entry.MinuteOfDay, 0, 1439);
-        string clock = $"Day {entry.DayNumber} {mins / 60:D2}:{mins % 60:D2} (T+{entry.Tick:D4})";
+        string shortClock = $"{mins / 60:D2}:{mins % 60:D2}";
+        string clock = $"Day {entry.DayNumber} {shortClock} (T+{entry.Tick:D4})";
         return new OperationalLogRowItem(
             EntryId: entry.EntryId,
             CategoryLabel: label,
@@ -590,7 +591,10 @@ public sealed partial class ScadaMainViewModel
             BadgeBackgroundBrush: bg,
             CardBorderBrush: border,
             HeaderLineDisplay: $"{clock}  •  {entry.Actor}  •  Target: {entry.TargetEntityId}",
-            Summary: entry.Summary);
+            Summary: entry.Summary,
+            ShowInLeftRailLog: ScadaEventRouter.ShouldShowInLeftRailLog(entry),
+            ShortClockDisplay: shortClock,
+            TargetEntityId: entry.TargetEntityId);
     }
 
     private void DispatchUnitCommand(CommandType type, Dictionary<string, string> payload, string okText)
@@ -688,6 +692,7 @@ public sealed partial class ScadaMainViewModel
         }
         UiDispatcher.DisableSynchronization(
             ActiveAlarms,
+            ActiveMessages,
             ScadaSensors,
             OperationalLog,
             WorkOrders,
@@ -706,9 +711,13 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshAudioButtonStatesCore()
     {
+        OnPropertyChanged(nameof(IsHornActive));
         OnPropertyChanged(nameof(SilenceHornButtonLabel));
+        OnPropertyChanged(nameof(SilenceHornBackgroundBrush));
         OnPropertyChanged(nameof(SilenceHornBorderBrush));
         OnPropertyChanged(nameof(SilenceHornForegroundBrush));
+        OnPropertyChanged(nameof(SilenceHornBorderThickness));
+        OnPropertyChanged(nameof(SilenceHornFontWeight));
         OnPropertyChanged(nameof(IsAudioMuted));
         OnPropertyChanged(nameof(AudioMuteButtonLabel));
         OnPropertyChanged(nameof(AudioMuteBorderBrush));

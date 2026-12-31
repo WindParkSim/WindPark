@@ -270,6 +270,7 @@ public sealed class UiWalkthroughTests
 
         using var vm = new ScadaMainViewModel(liveSession, false);
         var row = Assert.Single(vm.ActiveAlarms);
+        Assert.Empty(vm.ActiveMessages);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, row.AlarmCodeDisplay);
         Assert.Equal("INFO", row.SeverityLabel);
         Assert.Equal(Visibility.Collapsed, vm.AlarmDetailVisibility);
@@ -285,6 +286,7 @@ public sealed class UiWalkthroughTests
 
         vm.ApplySnapshot(liveSession.CurrentSnapshot);
         Assert.Empty(vm.ActiveAlarms);
+        Assert.Empty(vm.ActiveMessages);
         Assert.Single(vm.AcknowledgedAlarms);
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, vm.AcknowledgedAlarms[0].AlarmCode);
         Assert.Null(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
@@ -373,6 +375,7 @@ public sealed class UiWalkthroughTests
 
         using var vm = new ScadaMainViewModel(session, false);
         Assert.Equal(2, vm.ActiveAlarms.Count);
+        Assert.Empty(vm.ActiveMessages);
         var matchedWelcome = vm.ActiveAlarms.FirstOrDefault(a =>
             string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
             || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
@@ -477,7 +480,7 @@ public sealed class UiWalkthroughTests
 
                 Assert.True(headerBand.IsAncestorOf(topBar), "WP_TOP_BAR must be a descendant of WP_TOP_HEADER_BAND.");
                 Assert.True(headerBand.IsAncestorOf(plantStatusBar), "WP_TOP_PLANT_STATUS_BAR must be a descendant of WP_TOP_HEADER_BAND.");
-                Assert.Equal(69.0, headerBand.ActualHeight, 1);
+                Assert.Equal(68.0, headerBand.ActualHeight, 1);
                 Assert.True(headerBand.ActualHeight >= topBar.ActualHeight + plantStatusBar.ActualHeight - 1.0);
             }
             finally

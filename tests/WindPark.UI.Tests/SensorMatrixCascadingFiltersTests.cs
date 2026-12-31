@@ -201,21 +201,25 @@ public sealed class SensorMatrixCascadingFiltersTests
             using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
 
             var mainWindow = new MainWindow(session, enableDebugTags: false, audioService: audio);
+            var reportsWindow = new ReportsDetailWindow(session);
             try
             {
-                var grid = Assert.IsType<DataGrid>(mainWindow.FindName("WP_SCADA_SENSORS_GRID"));
-                var locFilter = Assert.IsType<ComboBox>(mainWindow.FindName("WP_SENSORS_LOC_FILTER"));
-                Assert.NotNull(locFilter);
+                // Rev 6: MainWindow Left Rail Sensors tab is compact 3-column summary.
+                var summaryGrid = Assert.IsType<DataGrid>(mainWindow.FindName("WP_SCADA_SENSORS_GRID"));
+                Assert.Equal(["Sensor", "Live", "Watch"], summaryGrid.Columns.Select(c => c.Header?.ToString()).ToList());
 
-                var headers = grid.Columns.Select(c => c.Header?.ToString()).ToList();
-                Assert.Equal(["Category", "Sensor ID", "Sensor", "Status", "Watched"], headers);
+                // Full Sensors Directory with ID column & filter dropdowns lives in ReportsDetailWindow.
+                var detailGrid = Assert.IsType<DataGrid>(reportsWindow.FindName("WP_REPDET_SENSORS_GRID"));
+                var headers = detailGrid.Columns.Select(c => c.Header?.ToString()).ToList();
+                Assert.Equal(["ID", "Sensor", "Location", "Live Reading", "Status", "Watch"], headers);
 
-                var idCol = Assert.IsType<DataGridTextColumn>(grid.Columns[1]);
-                var binding = Assert.IsType<Binding>(idCol.Binding);
-                Assert.Equal(nameof(ScadaSensorRowItem.SensorId), binding.Path.Path);
+                var idCol = Assert.IsType<DataGridTemplateColumn>(detailGrid.Columns[0]);
+                Assert.Equal(nameof(ScadaSensorRowItem.SensorId), idCol.SortMemberPath);
+                Assert.NotNull(idCol.CellTemplate);
             }
             finally
             {
+                reportsWindow.Close();
                 mainWindow.Close();
             }
         });

@@ -135,7 +135,12 @@ public static class ScadaAlarmAudioClassifier
             return FromDef(ScadaAudioSoundId.WARNING_ALARM, repeats: false);
         }
 
-        // 9. [P3] Informational Alerts & Advisories (Simple Electronic Bell — One-Shot)
+        // 9. [P3] Messages (Locked Option A INBOX_MESSAGE rising fifth) vs. Ops Log / Advisories (INFO_ADVISORY bell)
+        if (WindPark.UI.ViewModels.ScadaEventRouter.Classify(ev) == WindPark.UI.ViewModels.ScadaEventRoute.Message)
+        {
+            return FromDef(ScadaAudioSoundId.INBOX_MESSAGE, repeats: false);
+        }
+
         return FromDef(ScadaAudioSoundId.INFO_ADVISORY, repeats: false);
     }
 

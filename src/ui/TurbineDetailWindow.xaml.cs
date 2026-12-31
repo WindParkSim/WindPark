@@ -101,19 +101,27 @@ public partial class TurbineDetailWindow : Window
             trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) => RenderMimicCanvases(forceRebuild: false);
         RenderMimicCanvases(forceRebuild: false);
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _viewModel.MimicModelUpdated -= OnMimicModelUpdated;
             _viewModel.Cleanup();
             DataContext = null;
         };
     }
+
+    private volatile bool _isClosed;
+
+    private void OnDebugUiEnabledChanged(bool _) =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.NotifyDebugUiModeChanged(), () => _isClosed);
 
     private void OnMimicModelUpdated(TurbineMimicModel model)
     {

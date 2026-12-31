@@ -162,15 +162,15 @@ public sealed class Bl175SensorAlertFilterAndSilenceTests
             using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
             var standby = new StandbySimulationSessionHost();
             var mainWin = new MainWindow(standby, enableDebugTags: false, audioService: audio);
+            var reportsWin = new ReportsDetailWindow(session);
             var alertsWin = new AlertsManagementWindow(session, debugUiEnabled: false);
             try
             {
-                var alertFilter = Assert.IsType<ComboBox>(mainWin.FindName("WP_SENSORS_ALERT_FILTER"));
-                var alertsOnly = Assert.IsType<CheckBox>(mainWin.FindName("WP_SENSORS_ALERTS_ONLY"));
-                var watchedOnly = Assert.IsType<CheckBox>(mainWin.FindName("WP_SENSORS_WATCHED_ONLY"));
-                Assert.NotNull(alertFilter);
-                Assert.Equal("Active Alerts", alertsOnly.Content);
-                Assert.Equal("Watched", watchedOnly.Content);
+                var alertsOnly = Assert.IsType<CheckBox>(mainWin.FindName("WP_SENSORS_ALERTS_CHK"));
+                var watchedOnly = Assert.IsType<CheckBox>(mainWin.FindName("WP_SENSORS_WATCHED_CHK"));
+                Assert.Equal("Alarm", alertsOnly.Content);
+                Assert.NotNull(watchedOnly);
+                Assert.NotNull(reportsWin.FindName("WP_REPDET_SENSORS_GRID"));
 
                 var silencedChk = Assert.IsType<CheckBox>(alertsWin.FindName("WP_ALRMGMT_EDIT_SILENCED"));
                 Assert.Equal("Silenced", silencedChk.Content);
@@ -179,6 +179,7 @@ public sealed class Bl175SensorAlertFilterAndSilenceTests
             finally
             {
                 alertsWin.Close();
+                reportsWin.Close();
                 mainWin.Close();
             }
         });

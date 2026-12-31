@@ -393,6 +393,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public string TurbineId => _turbineId;
     public bool IsDebugUiEnabled => _session.DebugUiEnabled;
     public Visibility DebugUiVisibility => _session.DebugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
+    public void NotifyDebugUiModeChanged()
+    {
+        OnPropertyChanged(nameof(IsDebugUiEnabled));
+        OnPropertyChanged(nameof(DebugUiVisibility));
+    }
     public ObservableCollection<TurbineActiveAlarmRowItem> UnitActiveAlarms { get; } = new();
     public ObservableCollection<string> InstalledRetrofitPills { get; } = new();
     public string EstimatedRepowerSalvageDisplay { get => _estimatedRepowerSalvageDisplay; private set => SetProperty(ref _estimatedRepowerSalvageDisplay, value); }

@@ -641,7 +641,7 @@
                                             <DataTemplate>
                                                 <controls:ScadaAlarmLongCard Card="{Binding Card}"
                                                                              ShowReactivateAction="False"
-                                                                             ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                             ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=False}"
                                                                              SelfSensorId="{Binding DataContext.SensorId, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                              EntityLinkClicked="SensorAlertCard_EntityLinkClicked" />
                                             </DataTemplate>

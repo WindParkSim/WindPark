@@ -135,35 +135,91 @@ public sealed partial class SimulationSessionHost
 
         if (command.CommandType == CommandType.REACTIVATE_ALARM)
         {
-            if (!command.Payload.TryGetValue("eventId", out string? eventId) || string.IsNullOrWhiteSpace(eventId))
+            bool restoreAll = command.Payload.TryGetValue("restoreAll", out string? rawAll)
+                && string.Equals(rawAll, "true", StringComparison.OrdinalIgnoreCase);
+            bool hasSingle = command.Payload.TryGetValue("eventId", out string? eventId)
+                && !string.IsNullOrWhiteSpace(eventId);
+            bool hasBatch = command.Payload.TryGetValue("eventIds", out string? rawEventIds)
+                && !string.IsNullOrWhiteSpace(rawEventIds);
+
+            if (!restoreAll && !hasSingle && !hasBatch)
             {
-                return new CommandValidationResult(false, "eventId is required to reactivate an acknowledged alarm.");
+                return new CommandValidationResult(false, "eventId, eventIds, or restoreAll=true is required to reactivate an acknowledged alarm.");
             }
 
             lock (_bufferLock)
             {
-                var match = _acknowledgedAlarms.FirstOrDefault(a => a.Alarm.EventId == eventId);
-                if (match is not null)
+                string targetEntity = "SCADA-ALARMS";
+                string logSummary;
+
+                if (restoreAll)
                 {
-                    _acknowledgedAlarms.Remove(match);
-                    if (_activeAlarms.All(a => a.EventId != match.Alarm.EventId))
+                    int restoredCount = 0;
+                    for (int i = _acknowledgedAlarms.Count - 1; i >= 0; i--)
                     {
-                        _activeAlarms.Insert(0, match.Alarm);
+                        var alarm = _acknowledgedAlarms[i].Alarm;
+                        if (_activeAlarms.All(a => a.EventId != alarm.EventId))
+                        {
+                            _activeAlarms.Insert(0, alarm);
+                        }
+                        restoredCount++;
                     }
-
-                    if (_activeAlarms.Count > MaxRetainedAlarms)
+                    _acknowledgedAlarms.Clear();
+                    logSummary = $"Restored {restoredCount} shelved/archived item(s) from History.";
+                }
+                else if (hasBatch)
+                {
+                    var targetIds = rawEventIds!
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .ToHashSet(StringComparer.Ordinal);
+                    int restoredCount = 0;
+                    for (int i = _acknowledgedAlarms.Count - 1; i >= 0; i--)
                     {
-                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+                        var alarm = _acknowledgedAlarms[i].Alarm;
+                        if (!targetIds.Contains(alarm.EventId)) continue;
+                        _acknowledgedAlarms.RemoveAt(i);
+                        if (_activeAlarms.All(a => a.EventId != alarm.EventId))
+                        {
+                            _activeAlarms.Insert(0, alarm);
+                        }
+                        restoredCount++;
                     }
+                    logSummary = $"Restored {restoredCount} item(s) from History.";
+                }
+                else
+                {
+                    var match = _acknowledgedAlarms.FirstOrDefault(a => a.Alarm.EventId == eventId);
+                    if (match is null)
+                    {
+                        logSummary = string.Empty;
+                    }
+                    else
+                    {
+                        _acknowledgedAlarms.Remove(match);
+                        if (_activeAlarms.All(a => a.EventId != match.Alarm.EventId))
+                        {
+                            _activeAlarms.Insert(0, match.Alarm);
+                        }
+                        targetEntity = string.IsNullOrWhiteSpace(match.Alarm.TargetEntityId) ? "PLANT-WIDE" : match.Alarm.TargetEntityId;
+                        logSummary = $"Restored acknowledged alarm [{match.Alarm.AlarmCode ?? "EVT"}] back to Active SCADA Alarms.";
+                    }
+                }
 
+                if (_activeAlarms.Count > MaxRetainedAlarms)
+                {
+                    _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+                }
+
+                if (!string.IsNullOrEmpty(logSummary))
+                {
                     AppendOperationalLogLocked(
                         tick: _currentSnapshot.Tick,
                         dayNumber: _currentSnapshot.WeatherSite.DayNumber,
                         minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
                         category: OperationalLogCategory.COMMAND,
                         actor: "Operator",
-                        targetEntityId: string.IsNullOrWhiteSpace(match.Alarm.TargetEntityId) ? "PLANT-WIDE" : match.Alarm.TargetEntityId,
-                        summary: $"Restored acknowledged alarm [{match.Alarm.AlarmCode ?? "EVT"}] back to Active SCADA Alarms.");
+                        targetEntityId: targetEntity,
+                        summary: logSummary);
 
                     _currentSnapshot = _currentSnapshot with
                     {

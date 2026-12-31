@@ -18,6 +18,7 @@ public enum ScadaAudioSoundId
     CRITICAL_ALARM,
     WARNING_ALARM,
     INFO_ADVISORY,
+    INBOX_MESSAGE,
     UI_BREAKER_SWITCH,
     UI_ALARM_ACK,
     STARTUP_CHIME
@@ -170,6 +171,18 @@ public static class ScadaAudioCatalog
             DefaultVolumePct: 55,
             TriggersSummary: "WX-1*, MAINT-1*, DISP-1*, WO-1*, LOTO-1*, SENS-1*, CREW-1* & info USR-* alerts",
             AcousticDescription: "Short, non-intrusive simple electronic bell (1046.5 Hz C6 + soft overtone, 260 ms decay)."),
+        new(
+            SoundId: ScadaAudioSoundId.INBOX_MESSAGE,
+            Key: "inbox_message",
+            DisplayName: "New Field Message (Inbox)",
+            CategoryLabel: "MESSAGE • P4",
+            Channel: ScadaAudioChannel.ANNUNCIATOR_ALARM,
+            Priority: 4,
+            RepeatsWhenActive: false,
+            RepeatIntervalMs: 0,
+            DefaultVolumePct: 60,
+            TriggersSummary: "Crew, contractor, logistics, contracts, and 911 field messages routed to MESSAGES",
+            AcousticDescription: "Soft rising fifth warm sine bell (587.33 Hz D5 -> 880 Hz A5, overlapping onset)."),
         new(
             SoundId: ScadaAudioSoundId.UI_BREAKER_SWITCH,
             Key: "ui_breaker_switch",

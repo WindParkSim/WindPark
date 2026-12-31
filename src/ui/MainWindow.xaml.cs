@@ -118,6 +118,11 @@ public partial class MainWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _debugUiEnabled = enableDebugTags;
         _viewModel = CreateBoundViewModel(session, enableDebugTags);
+        if (!_session.IsStandbyMode)
+        {
+            var savedPrefs = _audioService.SettingsStore.Load();
+            _viewModel.ApplySensorsSummaryDefaultView(savedPrefs.SensorsSummaryDefaultView);
+        }
         SyncOperationalTabVisibility();
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
@@ -296,12 +301,23 @@ public partial class MainWindow : Window
         switch (step.StepActionId)
         {
             case UiWalkthroughCatalog.ActionSelectWelcomeAlarm:
+                var welcomeMsg = _viewModel.ActiveMessages.FirstOrDefault(a =>
+                    string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
+                if (welcomeMsg is not null)
+                {
+                    _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.Messages;
+                    _viewModel.ToggleAlertRowExpansion(welcomeMsg);
+                    UpdateLayout();
+                    break;
+                }
                 var welcomeAlarm = _viewModel.ActiveAlarms.FirstOrDefault(a =>
                     string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
                 if (welcomeAlarm is not null)
                 {
-                    _viewModel.SelectedAlarm = welcomeAlarm;
+                    _viewModel.ActiveBrowserTab = ScadaAlertsBrowserTab.Alerts;
+                    _viewModel.ToggleAlertRowExpansion(welcomeAlarm);
                     UpdateLayout();
                 }
                 break;
@@ -338,10 +354,62 @@ public partial class MainWindow : Window
             ConfirmFleetEmergencyStop = ConfirmFleetEmergencyStop,
             ConfirmRemoveLoto = ConfirmLotoRemoval,
             ConfirmRemoveElectricalLoto = ConfirmLotoRemoval,
-            OpenTurbineDetailRequested = OpenTurbineDetailWindow
+            OpenTurbineDetailRequested = OpenTurbineDetailWindow,
+            PopOutAlarmRequested = row => PopOutAlarmStickyNote(row)
         };
         vm.PropertyChanged += OnViewModelPropertyChanged;
+        vm.NewAlertArrived += OnNewAlertArrived;
+        vm.NewMessageArrived += OnNewMessageArrived;
+        vm.NewLeftRailLogArrived += OnNewLeftRailLogArrived;
         return vm;
+    }
+
+    private void OnNewAlertArrived() =>
+        UiDispatcher.Marshal(Dispatcher, () => TriggerBrowserTabFlash(WP_ALERTS_TAB_BTN, isAlert: true), () => _isClosed);
+
+    private void OnNewMessageArrived() =>
+        UiDispatcher.Marshal(Dispatcher, () => TriggerBrowserTabFlash(WP_MESSAGES_TAB_BTN, isAlert: false), () => _isClosed);
+
+    private void OnNewLeftRailLogArrived() =>
+        UiDispatcher.Marshal(Dispatcher, TriggerLeftRailLogTabFlash, () => _isClosed);
+
+    private void TriggerLeftRailLogTabFlash()
+    {
+        if (WP_TAB_OPERATIONAL_LOG is null || !SystemParameters.ClientAreaAnimation) return;
+        var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+        var baseColor = pal.BgTabInactive.Color;
+        var flashColor = pal.AccentSteelBg.Color;
+        var brush = new SolidColorBrush(baseColor);
+        WP_TAB_OPERATIONAL_LOG.Background = brush;
+        var anim = new ColorAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
+        anim.KeyFrames.Add(new LinearColorKeyFrame(flashColor, KeyTime.FromPercent(0.28)));
+        anim.KeyFrames.Add(new LinearColorKeyFrame(baseColor, KeyTime.FromPercent(1.0)));
+        anim.Completed += (_, _) => WP_TAB_OPERATIONAL_LOG.ClearValue(Control.BackgroundProperty);
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, anim);
+    }
+
+    private static void TriggerBrowserTabFlash(Button? tabBtn, bool isAlert)
+    {
+        if (tabBtn is null || !SystemParameters.ClientAreaAnimation) return;
+        if (tabBtn.Template?.FindName("FlashOverlay", tabBtn) is not Border overlay) return;
+
+        var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+        var flashBg = isAlert ? pal.AccentCritBg : pal.AccentSteelBg;
+        var flashBar = isAlert ? pal.Priority1Bg : pal.AccentSteel;
+
+        overlay.Background = new SolidColorBrush(Color.FromArgb(0, flashBg.Color.R, flashBg.Color.G, flashBg.Color.B));
+        overlay.BorderBrush = new SolidColorBrush(Color.FromArgb(0, flashBar.Color.R, flashBar.Color.G, flashBar.Color.B));
+
+        var bgAnim = new ColorAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
+        bgAnim.KeyFrames.Add(new LinearColorKeyFrame(flashBg.Color, KeyTime.FromPercent(0.28)));
+        bgAnim.KeyFrames.Add(new LinearColorKeyFrame(Color.FromArgb(0, flashBg.Color.R, flashBg.Color.G, flashBg.Color.B), KeyTime.FromPercent(1.0)));
+
+        var barAnim = new ColorAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
+        barAnim.KeyFrames.Add(new LinearColorKeyFrame(flashBar.Color, KeyTime.FromPercent(0.28)));
+        barAnim.KeyFrames.Add(new LinearColorKeyFrame(Color.FromArgb(0, flashBar.Color.R, flashBar.Color.G, flashBar.Color.B), KeyTime.FromPercent(1.0)));
+
+        ((SolidColorBrush)overlay.Background).BeginAnimation(SolidColorBrush.ColorProperty, bgAnim);
+        ((SolidColorBrush)overlay.BorderBrush).BeginAnimation(SolidColorBrush.ColorProperty, barAnim);
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -375,6 +443,8 @@ public partial class MainWindow : Window
         session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
         session.PlaybackStateChanged -= OnPlaybackStateChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.NewAlertArrived -= OnNewAlertArrived;
+        _viewModel.NewMessageArrived -= OnNewMessageArrived;
     }
 
     private void OnThemeChanged(UiThemeMode _) =>
@@ -521,13 +591,10 @@ public partial class MainWindow : Window
     {
         _viewModel.SetBootVisibleTurbineLimit(0);
         SiteWakeCanvas.Children.Clear();
-        HistorianSparkCanvas.Children.Clear();
         WP_POWER_BALANCE_CANVAS?.Children.Clear();
 
         DimBootElement(WP_TABS_CARD, 0.22);
         DimBootElement(WP_PLANT_STATS_CARD, 0.16);
-        DimBootElement(WP_PLANT_STAT_GEN, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_DEMAND, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_CASH, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
@@ -570,8 +637,6 @@ public partial class MainWindow : Window
         [
             WP_TABS_CARD,
             WP_PLANT_STATS_CARD,
-            WP_PLANT_STAT_GEN,
-            WP_PLANT_STAT_DEMAND,
             WP_PLANT_STAT_CASH,
             WP_PLANT_STAT_BALANCE,
             WP_PLANT_STAT_MARKET,
@@ -624,8 +689,6 @@ public partial class MainWindow : Window
         if (step.OverviewSubStep >= 1)
         {
             RevealBootElement(WP_PLANT_STATS_CARD, 120);
-            RevealBootElement(WP_PLANT_STAT_GEN, 150);
-            RevealBootElement(WP_PLANT_STAT_DEMAND, 150);
             RevealBootElement(WP_PLANT_STAT_CASH, 150);
         }
         if (step.OverviewSubStep >= 2)
@@ -698,20 +761,12 @@ public partial class MainWindow : Window
         if (enabled)
         {
             Title = "WindPark SCADA - Industrial Operations Console [DEBUG UI]";
-            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
-            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
             if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = true;
-            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
         }
         else
         {
             Title = "WindPark SCADA - Industrial Operations Console";
-            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
-            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
             if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = false;
-            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
             _debugControlsWindow?.Close();
         }
 
@@ -986,20 +1041,89 @@ public partial class MainWindow : Window
 
     private void WatchlistGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        for (DependencyObject? cur = e.OriginalSource as DependencyObject; cur is not null; cur = VisualTreeHelper.GetParent(cur))
-        {
-            if (cur is Button) return;
-        }
+        ScadaSensorsGrid_MouseDoubleClick(sender, e);
+    }
 
-        if (WP_WATCHLIST_GRID.SelectedItem is not WatchlistRowItem row) return;
-        if (row.Kind == WatchlistEntryKind.SENSOR)
+    private void LeftRailTurbineLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrWhiteSpace(id))
         {
-            OpenSensorDetailDialog(row.TargetId);
+            _viewModel.SelectTurbineById(id);
+            OpenTurbineDetailWindow(id);
         }
-        else
+    }
+
+    private void LeftRailSensorLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrWhiteSpace(id))
         {
-            _viewModel.SelectTurbineById(row.HostEntityId);
-            ViewDetailsButton_Click(sender, e);
+            OpenSensorDetailDialog(id);
+        }
+    }
+
+    private void LeftRailWorkOrderLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrWhiteSpace(id))
+        {
+            OpenWorkOrderDetailDialog(id);
+        }
+    }
+
+    private void LeftRailInspectionAssetLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: InspectionTrackerRowItem row })
+        {
+            OpenDispatchConsole(row.Data.DispatchRequest);
+        }
+    }
+
+    private void CrewStatusTile_Click(object sender, MouseButtonEventArgs e) =>
+        CrewStatusReportButton_Click(sender, new RoutedEventArgs());
+
+    private void ActiveTicketsTile_Click(object sender, MouseButtonEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_WORKORDERS;
+
+    private void OpenReportsDetailButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool wasOpen = PopoutWindowRegistry.IsReportsDetailOpen;
+        int tabIdx = WP_TABS_CONTROL?.SelectedIndex ?? 0;
+        var win = PopoutWindowRegistry.OpenOrFocusReportsDetail(
+            _session,
+            initialTabIndex: Math.Clamp(tabIdx, 0, 4),
+            onOpenTurbine: id =>
+            {
+                _viewModel.SelectTurbineById(id);
+                OpenTurbineDetailWindow(id);
+            },
+            onOpenSensor: OpenSensorDetailDialog,
+            onOpenWorkOrder: OpenWorkOrderDetailDialog,
+            onOpenDispatch: OpenDispatchConsole,
+            onAddInspection: () => AddInspectionTrackerButton_Click(this, new RoutedEventArgs()),
+            owner: this);
+        if (!wasOpen)
+        {
+            ControlRoomKeyboardShortcuts.AttachToChildWindow(win, CreateControlRoomShortcutActions(includeBootSkip: false));
+        }
+    }
+
+    private void OpenSensorsDefaultViewMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = _audioService.SettingsStore.Load();
+        var dialog = new SensorsSummaryDefaultViewDialog(
+            settings.SensorsSummaryDefaultView,
+            _viewModel.SensorCategoryFilters,
+            _viewModel.SensorLocationFilters,
+            _viewModel.SensorComponentFilters,
+            _viewModel.SensorAlertFilters)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true && dialog.ResultPreferences is { } prefs)
+        {
+            settings.SensorsSummaryDefaultView = prefs.Clone();
+            _audioService.SettingsStore.Save(settings);
+            _viewModel.ApplySensorsSummaryDefaultView(prefs);
+            WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
         }
     }
 

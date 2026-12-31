@@ -51,7 +51,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private static Brush StatusCritFgBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
     private static Brush LotoPillBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
     private static Brush HazardCritBgBrush => ScadaThemeManager.CurrentPalette.EstopBg;
+    private static Brush HazardCritFgBrush => ScadaThemeManager.CurrentPalette.EstopText;
     private static Brush HazardWarnBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush HazardWarnFgBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
 
     // Unread (vivid color-matched 2px outline) vs. Read (substantially dimmed) SCADA alarm palettes
     private static readonly Brush UnreadCriticalBgBrush = Freeze(Color.FromRgb(110, 16, 32));
@@ -210,6 +212,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private Visibility _selectedHazardVisibility = Visibility.Collapsed;
     private Brush _selectedHazardBgBrush = HazardCritBgBrush;
     private Brush _selectedHazardBorderBrush = CriticalBrush;
+    private Brush _selectedHazardFgBrush = HazardCritFgBrush;
     private Brush _selectedTelemetryBoxBackground = DefaultPanelAltBrush;
     private Brush _selectedTelemetryBoxBorderBrush = DefaultPanelBorderBrush;
     // Redesigned WP-DETAIL-CARD properties (BL-084)
@@ -450,11 +453,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                 var snap = _session.CurrentSnapshot;
                 string? controlId = mode switch
                 {
-                    BessPcsMode.AUTO_PLANT_BALANCE => "WP_SYS_BESS_AUTO",
-                    BessPcsMode.IDLE => "WP_SYS_BESS_IDLE",
-                    BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "WP_SYS_BESS_CHARGE",
-                    BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "WP_SYS_BESS_DISCHARGE",
-                    BessPcsMode.ISLANDED_BLACK_START => "WP_SYS_BESS_BLKSTART",
+                    BessPcsMode.AUTO_PLANT_BALANCE => "ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE",
+                    BessPcsMode.IDLE => "ACTION_BTN:BESS:PCS_MODE:IDLE",
+                    BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "ACTION_BTN:BESS:PCS_MODE:CHARGE_ARBITRAGE",
+                    BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "ACTION_BTN:BESS:PCS_MODE:DISCHARGE_FIRM",
+                    BessPcsMode.ISLANDED_BLACK_START => "ACTION_BTN:BESS:PCS_MODE:ISLANDED_BLACK_START",
                     _ => null
                 };
                 var res = _session.SubmitAction(new CommandEnvelope(
@@ -465,9 +468,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                     TargetEntityId: "BES-001",
                     CommandType: CommandType.SET_BESS_PCS_MODE,
                     Payload: new Dictionary<string, string> { ["mode"] = mode.ToString() },
-                    ActionBtnControlId: controlId));
+                    ActionBtnTag: controlId));
                 if (res.IsValid)
                 {
+                    _audioService?.PlayAckClickCue();
                     _errorBessMode = null;
                     _pendingBessMode = mode;
                     _pendingBessIssuedTick = snap.Tick;
@@ -641,7 +645,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
 
         ToggleWatchSensorCommand = new RelayCommand(p =>
         {
-            if (p is string sensorId && !string.IsNullOrWhiteSpace(sensorId))
+            string? sensorId = p is ScadaSensorRowItem row ? row.SensorId : p as string;
+            if (!string.IsNullOrWhiteSpace(sensorId))
             {
                 bool next = !_session.IsSensorWatched(sensorId);
                 _session.SetSensorWatched(sensorId, next);
@@ -685,8 +690,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             _ => HasActiveSensorFilters);
 
         InitializeCollectionViews();
+        InitializeAlertsBrowserCommandsAndViews();
+        InitializeReportsSummaryCommandsAndViews();
         _ownerDispatcher = UiDispatcher.CaptureOwner(
             ActiveAlarmsView,
+            ActiveMessagesView,
             ScadaSensorsView,
             OperationalLogView,
             WorkOrdersView,
@@ -697,8 +705,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         ApplySnapshot(session.CurrentSnapshot);
     }
 
-    public bool IsDebugUiEnabled => _session.DebugUiEnabled;
-    public Visibility DebugUiVisibility => _session.DebugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
+    public bool IsDebugUiEnabled => _debugModeEnabled;
+    public Visibility DebugUiVisibility => _debugControlsVisibility;
     public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<int, double, bool>? ConfirmPlantEmergencyStop { get; set; }
@@ -763,16 +771,15 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public RelayCommand SilenceAlarmsCommand { get; }
     public RelayCommand ToggleAudioMuteCommand { get; }
 
-    public string SilenceHornButtonLabel =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? "SILENCE HORN! (F9)" : "SILENCE HORN (F9)";
+    public string SilenceHornButtonLabel => "Silence Horn";
 
     public bool IsAudioMuted => _audioService?.IsIncidentMuted == true;
 
     public Brush SilenceHornBorderBrush =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? CriticalBrush : NeutralRowBorderBrush;
+        IsHornActive ? ScadaThemeManager.CurrentPalette.AccentWarnBar : ScadaThemeManager.CurrentPalette.BorderMajor;
 
     public Brush SilenceHornForegroundBrush =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? CriticalTickBrush : WhiteBrush;
+        IsHornActive ? ScadaThemeManager.CurrentPalette.Priority2Txt : ScadaThemeManager.CurrentPalette.TextSecondary;
 
     public string AudioMuteButtonLabel =>
         _audioService?.IsIncidentMuted == true ? "AUDIO: MUTED" : "MUTE ALARMS";
@@ -991,7 +998,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             return false;
         }
 
-        var visible = GetVisibleAlarmItems();
+        var visible = current.IsMessage
+            ? ActiveMessages.ToList()
+            : GetVisibleAlarmItems();
         int idx = visible.IndexOf(current);
         string? nextEventId = null;
         if (idx >= 0 && idx + 1 < visible.Count)
@@ -1024,12 +1033,15 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         AlarmRowItem? nextSelection = null;
         if (nextEventId is not null)
         {
-            nextSelection = GetVisibleAlarmItems()
-                .FirstOrDefault(a => string.Equals(a.EventId, nextEventId, StringComparison.Ordinal));
+            var remaining = current.IsMessage ? ActiveMessages.ToList() : GetVisibleAlarmItems();
+            nextSelection = remaining.FirstOrDefault(a => string.Equals(a.EventId, nextEventId, StringComparison.Ordinal));
         }
 
+        ClearExpandedRows();
         SelectedAlarm = nextSelection;
-        LastCommandStatus = $"Acknowledged alarm {code} (moved to Alarms History).";
+        LastCommandStatus = current.IsMessage
+            ? $"Archived message {code} to History."
+            : $"Shelved alert {code} to History.";
         return true;
     }
 
@@ -1056,6 +1068,17 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     {
         string normalized = bucket.Trim().ToUpperInvariant();
         if (normalized is not ("CRIT" or "WARN" or "ADV" or "INFO" or "LOTO")) return;
+
+        // Rev 6: clicking any severity filter from HISTORY or MESSAGES auto-focuses ALERTS.
+        if (_activeBrowserTab != ScadaAlertsBrowserTab.Alerts && normalized is "CRIT" or "WARN" or "ADV" or "LOTO")
+        {
+            _selectedAlarmBuckets.Clear();
+            _selectedAlarmBuckets.Add(normalized);
+            ActiveBrowserTab = ScadaAlertsBrowserTab.Alerts;
+            NotifyAlarmBucketFiltersChanged();
+            return;
+        }
+
         if (!_selectedAlarmBuckets.Remove(normalized))
         {
             _selectedAlarmBuckets.Add(normalized);
@@ -1078,6 +1101,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         OnPropertyChanged(nameof(IsInfoAlarmFilterActive));
         OnPropertyChanged(nameof(IsLotoAlarmFilterActive));
         OnPropertyChanged(nameof(HasAlarmBucketFilter));
+        OnPropertyChanged(nameof(IsCritFilterButtonSelected));
+        OnPropertyChanged(nameof(IsWarnFilterButtonSelected));
+        OnPropertyChanged(nameof(IsAdvFilterButtonSelected));
+        OnPropertyChanged(nameof(IsLotoFilterButtonSelected));
         UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
             lock (_collectionSync)
@@ -1085,6 +1112,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                 ActiveAlarmsView?.Refresh();
             }
             RefreshAckVisibleButtonState();
+            NotifyAlertsBrowserCountsChanged();
         }, () => _disposed);
     }
 
@@ -1132,6 +1160,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     {
         if (_disposed) return;
         OnPropertyChanged(nameof(ThemeDarkChecked));
+        OnPropertyChanged(nameof(ThemeWarmChecked));
         OnPropertyChanged(nameof(ThemeLightChecked));
         OnPropertyChanged(nameof(PostureDotBrush));
         UpdateSpeedHighlight();
@@ -1140,17 +1169,30 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         {
             lock (_collectionSync)
             {
-                // Preserve the operator's currently selected alarm across theme-palette rebuilds.
+                // Preserve the operator's currently selected/expanded alarm across theme-palette rebuilds.
                 string? prevSelectedAlarmId = _selectedAlarmId;
+                var prevExpandedIds = ActiveAlarms.Where(static a => a.IsExpanded)
+                    .Concat(ActiveMessages.Where(static m => m.IsExpanded))
+                    .Select(static a => a.EventId)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 ActiveAlarms.Clear();
+                ActiveMessages.Clear();
                 if (!_isMatrixTabVisible)
                 {
                     _matrixRefreshDeferred = true;
                 }
                 ApplySnapshot(_lastAppliedSnapshot);
+                foreach (var item in ActiveAlarms.Concat(ActiveMessages))
+                {
+                    if (prevExpandedIds.Contains(item.EventId))
+                    {
+                        item.IsExpanded = true;
+                    }
+                }
                 if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
                 {
-                    SelectedAlarm = ActiveAlarms.FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
+                    SelectedAlarm = ActiveAlarms.Concat(ActiveMessages)
+                        .FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
                 }
             }
         }
@@ -1177,6 +1219,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public Visibility SelectedHazardVisibility { get => _selectedHazardVisibility; private set => SetProperty(ref _selectedHazardVisibility, value); }
     public Brush SelectedHazardBgBrush { get => _selectedHazardBgBrush; private set => SetProperty(ref _selectedHazardBgBrush, value); }
     public Brush SelectedHazardBorderBrush { get => _selectedHazardBorderBrush; private set => SetProperty(ref _selectedHazardBorderBrush, value); }
+    public Brush SelectedHazardFgBrush { get => _selectedHazardFgBrush; private set => SetProperty(ref _selectedHazardFgBrush, value); }
     public Brush SelectedTelemetryBoxBackground { get => _selectedTelemetryBoxBackground; private set => SetProperty(ref _selectedTelemetryBoxBackground, value); }
     public Brush SelectedTelemetryBoxBorderBrush { get => _selectedTelemetryBoxBorderBrush; private set => SetProperty(ref _selectedTelemetryBoxBorderBrush, value); }
 

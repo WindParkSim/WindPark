@@ -51,17 +51,17 @@ public static class ScadaAlarmPalette
     public static readonly Brush WarningReadCodeBrush = Freeze(Color.FromRgb(0x8E, 0x6B, 0x32));
     public static readonly Brush WarningReadMetaBrush = Freeze(Color.FromRgb(0x78, 0x69, 0x4F));
 
-    // --- Dark Tier 3: ADVISORY (Clinical Green) ---
-    public static readonly Brush AdvisoryBorderBrush = Freeze(Color.FromRgb(0x4E, 0xAD, 0x73));
-    public static readonly Brush AdvisoryUnreadBgBrush = Freeze(Color.FromRgb(0x16, 0x2D, 0x20));
-    public static readonly Brush AdvisoryBadgeBgBrush = Freeze(Color.FromRgb(0x1B, 0x38, 0x28));
-    public static readonly Brush AdvisoryInfoHeadBgBrush = Freeze(Color.FromRgb(0x16, 0x2D, 0x20));
-    public static readonly Brush AdvisoryCodeBrush = Freeze(Color.FromRgb(0x6D, 0xC4, 0x8E));
-    public static readonly Brush AdvisoryUnreadMetaBrush = Freeze(Color.FromRgb(0xB4, 0xDE, 0xC4));
-    public static readonly Brush AdvisoryReadBgBrush = Freeze(Color.FromRgb(0x0E, 0x16, 0x11));
-    public static readonly Brush AdvisoryReadBorderBrush = Freeze(Color.FromRgb(0x1F, 0x47, 0x2F));
-    public static readonly Brush AdvisoryReadCodeBrush = Freeze(Color.FromRgb(0x48, 0x75, 0x59));
-    public static readonly Brush AdvisoryReadMetaBrush = Freeze(Color.FromRgb(0x4D, 0x6B, 0x58));
+    // --- Dark Tier 3: ADVISORY (Rev 6 Muted Yellow) ---
+    public static readonly Brush AdvisoryBorderBrush = Freeze(Color.FromRgb(0xCB, 0xB2, 0x3B));
+    public static readonly Brush AdvisoryUnreadBgBrush = Freeze(Color.FromRgb(0x2B, 0x27, 0x14));
+    public static readonly Brush AdvisoryBadgeBgBrush = Freeze(Color.FromRgb(0x3A, 0x34, 0x18));
+    public static readonly Brush AdvisoryInfoHeadBgBrush = Freeze(Color.FromRgb(0x2B, 0x27, 0x14));
+    public static readonly Brush AdvisoryCodeBrush = Freeze(Color.FromRgb(0xD9, 0xC3, 0x59));
+    public static readonly Brush AdvisoryUnreadMetaBrush = Freeze(Color.FromRgb(0xE5, 0xDB, 0xA8));
+    public static readonly Brush AdvisoryReadBgBrush = Freeze(Color.FromRgb(0x14, 0x13, 0x0C));
+    public static readonly Brush AdvisoryReadBorderBrush = Freeze(Color.FromRgb(0x4E, 0x45, 0x1D));
+    public static readonly Brush AdvisoryReadCodeBrush = Freeze(Color.FromRgb(0x8C, 0x7E, 0x3B));
+    public static readonly Brush AdvisoryReadMetaBrush = Freeze(Color.FromRgb(0x78, 0x71, 0x53));
 
     // --- Dark Tier 4: INFO (Steel Blue) ---
     public static readonly Brush InfoBorderBrush = Freeze(Color.FromRgb(0x58, 0xA4, 0xD6));
@@ -194,16 +194,16 @@ public static class ScadaAlarmPalette
 
     private static readonly ScadaAlarmTierPalette LightAdvisoryPalette = new(
         DisplayTierLabel: "ADVISORY",
-        UnreadBackground: Freeze(Color.FromRgb(0xDF, 0xEE, 0xE5)),
-        UnreadBorder: Freeze(Color.FromRgb(0x1E, 0x6B, 0x3E)),
-        UnreadCodeForeground: Freeze(Color.FromRgb(0x1E, 0x6B, 0x3E)),
+        UnreadBackground: Freeze(Color.FromRgb(0xF6, 0xF0, 0xD2)),
+        UnreadBorder: Freeze(Color.FromRgb(0xC2, 0xA4, 0x18)),
+        UnreadCodeForeground: Freeze(Color.FromRgb(0x7D, 0x65, 0x00)),
         UnreadMetaForeground: Freeze(Color.FromRgb(0x47, 0x53, 0x5E)),
         ReadBackground: Freeze(Color.FromRgb(0xFF, 0xFF, 0xFF)),
-        ReadBorder: Freeze(Color.FromRgb(0xA8, 0xCB, 0xB6)),
-        ReadCodeForeground: Freeze(Color.FromRgb(0x49, 0x78, 0x5D)),
+        ReadBorder: Freeze(Color.FromRgb(0xD8, 0xCC, 0x90)),
+        ReadCodeForeground: Freeze(Color.FromRgb(0x8A, 0x75, 0x2A)),
         ReadMetaForeground: Freeze(Color.FromRgb(0x63, 0x70, 0x7C)),
-        BadgeBackground: Freeze(Color.FromRgb(0xC8, 0xE2, 0xD2)),
-        InfoHeaderBackground: Freeze(Color.FromRgb(0xDF, 0xEE, 0xE5)));
+        BadgeBackground: Freeze(Color.FromRgb(0xEC, 0xE2, 0xB2)),
+        InfoHeaderBackground: Freeze(Color.FromRgb(0xF6, 0xF0, 0xD2)));
 
     private static readonly ScadaAlarmTierPalette LightInfoPalette = new(
         DisplayTierLabel: "INFO",
@@ -231,6 +231,74 @@ public static class ScadaAlarmPalette
         BadgeBackground: Freeze(Color.FromRgb(0xCF, 0xD5, 0xDB)),
         InfoHeaderBackground: Freeze(Color.FromRgb(0xDF, 0xE4, 0xE8)));
 
+    // --- Warm Soft Palettes (Rev 6) ---
+    private static readonly ScadaAlarmTierPalette WarmEmergencyPalette = new(
+        DisplayTierLabel: "EMERGENCY",
+        UnreadBackground: Freeze(Color.FromRgb(0xEE, 0xD6, 0xD4)),
+        UnreadBorder: Freeze(Color.FromRgb(0xBA, 0x32, 0x38)),
+        UnreadCodeForeground: Freeze(Color.FromRgb(0x96, 0x1E, 0x24)),
+        UnreadMetaForeground: Freeze(Color.FromRgb(0x4F, 0x4B, 0x45)),
+        ReadBackground: Freeze(Color.FromRgb(0xEC, 0xE9, 0xE3)),
+        ReadBorder: Freeze(Color.FromRgb(0xCE, 0xAA, 0xAA)),
+        ReadCodeForeground: Freeze(Color.FromRgb(0x8E, 0x50, 0x53)),
+        ReadMetaForeground: Freeze(Color.FromRgb(0x6D, 0x68, 0x60)),
+        BadgeBackground: Freeze(Color.FromRgb(0xE5, 0xC4, 0xC1)),
+        InfoHeaderBackground: Freeze(Color.FromRgb(0xEE, 0xD6, 0xD4)));
+
+    private static readonly ScadaAlarmTierPalette WarmCriticalPalette = WarmEmergencyPalette with { DisplayTierLabel = "CRITICAL" };
+
+    private static readonly ScadaAlarmTierPalette WarmWarningPalette = new(
+        DisplayTierLabel: "WARNING",
+        UnreadBackground: Freeze(Color.FromRgb(0xEF, 0xE3, 0xCE)),
+        UnreadBorder: Freeze(Color.FromRgb(0xC4, 0x7A, 0x12)),
+        UnreadCodeForeground: Freeze(Color.FromRgb(0x8A, 0x51, 0x00)),
+        UnreadMetaForeground: Freeze(Color.FromRgb(0x4F, 0x4B, 0x45)),
+        ReadBackground: Freeze(Color.FromRgb(0xEC, 0xE9, 0xE3)),
+        ReadBorder: Freeze(Color.FromRgb(0xD4, 0xBC, 0x96)),
+        ReadCodeForeground: Freeze(Color.FromRgb(0x8B, 0x69, 0x33)),
+        ReadMetaForeground: Freeze(Color.FromRgb(0x6D, 0x68, 0x60)),
+        BadgeBackground: Freeze(Color.FromRgb(0xE6, 0xD4, 0xB4)),
+        InfoHeaderBackground: Freeze(Color.FromRgb(0xEF, 0xE3, 0xCE)));
+
+    private static readonly ScadaAlarmTierPalette WarmAdvisoryPalette = new(
+        DisplayTierLabel: "ADVISORY",
+        UnreadBackground: Freeze(Color.FromRgb(0xEF, 0xEA, 0xD0)),
+        UnreadBorder: Freeze(Color.FromRgb(0xB5, 0x9B, 0x28)),
+        UnreadCodeForeground: Freeze(Color.FromRgb(0x6E, 0x5B, 0x08)),
+        UnreadMetaForeground: Freeze(Color.FromRgb(0x4F, 0x4B, 0x45)),
+        ReadBackground: Freeze(Color.FromRgb(0xEC, 0xE9, 0xE3)),
+        ReadBorder: Freeze(Color.FromRgb(0xCF, 0xC6, 0x9E)),
+        ReadCodeForeground: Freeze(Color.FromRgb(0x7A, 0x6E, 0x38)),
+        ReadMetaForeground: Freeze(Color.FromRgb(0x6D, 0x68, 0x60)),
+        BadgeBackground: Freeze(Color.FromRgb(0xE6, 0xDF, 0xBC)),
+        InfoHeaderBackground: Freeze(Color.FromRgb(0xEF, 0xEA, 0xD0)));
+
+    private static readonly ScadaAlarmTierPalette WarmInfoPalette = new(
+        DisplayTierLabel: "INFO",
+        UnreadBackground: Freeze(Color.FromRgb(0xD2, 0xDC, 0xE4)),
+        UnreadBorder: Freeze(Color.FromRgb(0x2C, 0x5E, 0x80)),
+        UnreadCodeForeground: Freeze(Color.FromRgb(0x23, 0x4E, 0x6B)),
+        UnreadMetaForeground: Freeze(Color.FromRgb(0x4F, 0x4B, 0x45)),
+        ReadBackground: Freeze(Color.FromRgb(0xEC, 0xE9, 0xE3)),
+        ReadBorder: Freeze(Color.FromRgb(0xAF, 0xC0, 0xCE)),
+        ReadCodeForeground: Freeze(Color.FromRgb(0x4E, 0x68, 0x7B)),
+        ReadMetaForeground: Freeze(Color.FromRgb(0x6D, 0x68, 0x60)),
+        BadgeBackground: Freeze(Color.FromRgb(0xC2, 0xCF, 0xDA)),
+        InfoHeaderBackground: Freeze(Color.FromRgb(0xD2, 0xDC, 0xE4)));
+
+    private static readonly ScadaAlarmTierPalette WarmLotoPalette = new(
+        DisplayTierLabel: "LOTO",
+        UnreadBackground: Freeze(Color.FromRgb(0xDD, 0xD8, 0xD0)),
+        UnreadBorder: Freeze(Color.FromRgb(0x6F, 0x6B, 0x64)),
+        UnreadCodeForeground: Freeze(Color.FromRgb(0x52, 0x4E, 0x48)),
+        UnreadMetaForeground: Freeze(Color.FromRgb(0x4F, 0x4B, 0x45)),
+        ReadBackground: Freeze(Color.FromRgb(0xE6, 0xE2, 0xDC)),
+        ReadBorder: Freeze(Color.FromRgb(0xBE, 0xB9, 0xB0)),
+        ReadCodeForeground: Freeze(Color.FromRgb(0x6D, 0x68, 0x60)),
+        ReadMetaForeground: Freeze(Color.FromRgb(0x7A, 0x75, 0x6D)),
+        BadgeBackground: Freeze(Color.FromRgb(0xCB, 0xC6, 0xBE)),
+        InfoHeaderBackground: Freeze(Color.FromRgb(0xDD, 0xD8, 0xD0)));
+
     /// <summary>
     /// Resolves whether an alarm event should render in the LOTO Grey visual tier.
     /// Critical OSHA violations (LOTO-401) and Warning crew holds (LOTO-200) remain Red/Amber.
@@ -255,19 +323,34 @@ public static class ScadaAlarmPalette
 
     public static ScadaAlarmTierPalette Resolve(AlarmSeverity severity, bool isLoto = false)
     {
-        bool light = ScadaThemeManager.IsLightMode;
+        var mode = ScadaThemeManager.CurrentMode;
         if (isLoto)
         {
-            return light ? LightLotoPalette : DarkLotoPalette;
+            return mode switch
+            {
+                Audio.UiThemeMode.WinCcLight => LightLotoPalette,
+                Audio.UiThemeMode.Warm => WarmLotoPalette,
+                _ => DarkLotoPalette
+            };
         }
 
-        return severity switch
+        return (mode, severity) switch
         {
-            AlarmSeverity.EMERGENCY => light ? LightEmergencyPalette : DarkEmergencyPalette,
-            AlarmSeverity.CRITICAL => light ? LightCriticalPalette : DarkCriticalPalette,
-            AlarmSeverity.WARNING => light ? LightWarningPalette : DarkWarningPalette,
-            AlarmSeverity.ADVISORY => light ? LightAdvisoryPalette : DarkAdvisoryPalette,
-            _ => light ? LightInfoPalette : DarkInfoPalette
+            (Audio.UiThemeMode.WinCcLight, AlarmSeverity.EMERGENCY) => LightEmergencyPalette,
+            (Audio.UiThemeMode.WinCcLight, AlarmSeverity.CRITICAL) => LightCriticalPalette,
+            (Audio.UiThemeMode.WinCcLight, AlarmSeverity.WARNING) => LightWarningPalette,
+            (Audio.UiThemeMode.WinCcLight, AlarmSeverity.ADVISORY) => LightAdvisoryPalette,
+            (Audio.UiThemeMode.WinCcLight, _) => LightInfoPalette,
+            (Audio.UiThemeMode.Warm, AlarmSeverity.EMERGENCY) => WarmEmergencyPalette,
+            (Audio.UiThemeMode.Warm, AlarmSeverity.CRITICAL) => WarmCriticalPalette,
+            (Audio.UiThemeMode.Warm, AlarmSeverity.WARNING) => WarmWarningPalette,
+            (Audio.UiThemeMode.Warm, AlarmSeverity.ADVISORY) => WarmAdvisoryPalette,
+            (Audio.UiThemeMode.Warm, _) => WarmInfoPalette,
+            (_, AlarmSeverity.EMERGENCY) => DarkEmergencyPalette,
+            (_, AlarmSeverity.CRITICAL) => DarkCriticalPalette,
+            (_, AlarmSeverity.WARNING) => DarkWarningPalette,
+            (_, AlarmSeverity.ADVISORY) => DarkAdvisoryPalette,
+            _ => DarkInfoPalette
         };
     }
 

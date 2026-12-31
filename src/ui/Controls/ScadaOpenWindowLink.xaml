@@ -1,0 +1,60 @@
+<UserControl x:Class="WindPark.UI.Controls.ScadaOpenWindowLink"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             SnapsToDevicePixels="True"
+             UseLayoutRounding="True">
+    <Button x:Name="PART_Button"
+            Background="Transparent"
+            BorderThickness="0"
+            Padding="0"
+            HorizontalAlignment="Left"
+            HorizontalContentAlignment="Left"
+            Cursor="Hand"
+            Click="PartButton_Click"
+            Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <Border Background="Transparent">
+                    <Grid VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PART_Text"
+                                   Grid.Column="0"
+                                   Text="{Binding Text, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   FontFamily="{Binding EffectiveFontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   FontWeight="{Binding EffectiveFontWeight, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   Foreground="{Binding EffectiveForeground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                        <Viewbox Grid.Column="1"
+                                 Width="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                 Height="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                 Margin="3,0,0,0"
+                                 VerticalAlignment="Center">
+                            <Canvas Width="16" Height="16">
+                                <Path x:Name="PART_Icon"
+                                      Data="{StaticResource IconOpenInNewGeometry}"
+                                      Stroke="{DynamicResource ScadaMutedBrush}"
+                                      StrokeThickness="1.6"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      Opacity="0.78" />
+                            </Canvas>
+                        </Viewbox>
+                    </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="PART_Text" Property="TextDecorations" Value="Underline" />
+                        <Setter TargetName="PART_Icon" Property="Stroke" Value="{DynamicResource ScadaTextBrush}" />
+                        <Setter TargetName="PART_Icon" Property="Opacity" Value="1.0" />
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Button.Template>
+    </Button>
+</UserControl>

@@ -231,7 +231,7 @@ public sealed class ImmediateUiFeedbackTests
         };
         session.CurrentSnapshot = step8Tick;
         vm.ApplySnapshot(step8Tick);
-        Assert.Equal("INSPECTION REQUIRED", vm.PlantEmergencyButtonLabel);
+        Assert.Equal("INSPECTION REQ", vm.PlantEmergencyButtonLabel);
         Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
         Assert.Contains("SAFETY INSPECTION REQUIRED", vm.PlantEmergencyBannerText);
         Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
@@ -542,7 +542,7 @@ public sealed class ImmediateUiFeedbackTests
         {
             new("evt-crit", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_FIRE", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "FIRE-901", "[TUR-001] Fire alarm."),
             new("evt-warn", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_WARNING", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "GEAR-201", "[TUR-001] Gearbox temp warning."),
-            new("evt-info", 10, EngineId.WEATHER_SITE, "SITE", "WEATHER_INFO", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WX-101", "[SITE] Weather info."),
+            new("evt-info", 10, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102", "[PLT-01] Crew on site."),
             new("evt-loto", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_ENGAGED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101", "[TUR-001] LOTO locked."),
             new("evt-adv", 10, EngineId.PLANT_BESS_GRID, "SUB-001", "GRID_ADVISORY", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-101", "[SUB-001] Grid advisory.")
         };
@@ -551,7 +551,9 @@ public sealed class ImmediateUiFeedbackTests
         var session = new FakeSessionHost(snap);
         using var vm = new ScadaMainViewModel(session);
 
-        Assert.Equal(5, vm.ActiveAlarms.Count);
+        // Rev 6 3-layer routing: 4 actionable alerts + 1 field message in ActiveMessages.
+        Assert.Equal(4, vm.ActiveAlarms.Count);
+        Assert.Single(vm.ActiveMessages);
 
         // Every unread alarm has a clear 2px color-matched outline border distinct by alert type.
         var unreadBorderColors = new HashSet<System.Windows.Media.Color>();
@@ -562,7 +564,7 @@ public sealed class ImmediateUiFeedbackTests
             var borderColor = ((System.Windows.Media.SolidColorBrush)row.RowBorderBrush).Color;
             unreadBorderColors.Add(borderColor);
         }
-        Assert.Equal(5, unreadBorderColors.Count);
+        Assert.Equal(4, unreadBorderColors.Count);
 
         // Clicking each alarm substantially dims its border, background, code, and tick colors immediately!
         static double RelativeLuminance(System.Windows.Media.Brush brush)

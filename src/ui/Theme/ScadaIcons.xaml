@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Rev 6 Centralized ISA-101 Vector Icon Geometries (Frozen on parse inside ResourceDictionary) -->
+
+    <!-- Option A: OpenInNew (square frame with emerging top-right arrow, 16x16 viewBox) -->
+    <Geometry x:Key="IconOpenInNewGeometry">M 9.5,2.5 L 13.5,2.5 L 13.5,6.5 M 13.5,2.5 L 7,9 M 12.5,9.2 L 12.5,12.5 A 1,1 0 0 1 11.5,13.5 L 3.5,13.5 A 1,1 0 0 1 2.5,12.5 L 2.5,4.5 A 1,1 0 0 1 3.5,3.5 L 6.8,3.5</Geometry>
+
+    <!-- Watch Toggle Eye (Off = outline, On = filled, 16x16 viewBox) -->
+    <Geometry x:Key="IconEyeOffGeometry">M 1.5,8 C 1.5,8 3.9,3.8 8,3.8 C 12.1,3.8 14.5,8 14.5,8 C 14.5,8 12.1,12.2 8,12.2 C 3.9,12.2 1.5,8 1.5,8 Z M 8,6 A 2,2 0 1 1 8,10 A 2,2 0 1 1 8,6 Z</Geometry>
+    <Geometry x:Key="IconEyeOnGeometry">F0 M 8,3.2 C 3.6,3.2 1.2,8 1.2,8 C 1.2,8 3.6,12.8 8,12.8 C 12.4,12.8 14.8,8 14.8,8 C 14.8,8 12.4,3.2 8,3.2 Z M 8,10.8 A 2.8,2.8 0 1 1 8,5.2 A 2.8,2.8 0 0 1 8,10.8 Z M 8,6.6 A 1.4,1.4 0 1 0 8,9.4 A 1.4,1.4 0 0 0 8,6.6 Z</Geometry>
+
+    <!-- Messages Envelope (Closed = unseen, Open = read, 16x16 viewBox) -->
+    <Geometry x:Key="IconEnvelopeClosedGeometry">M 2.5,3.2 L 13.5,3.2 A 1,1 0 0 1 14.5,4.2 L 14.5,11.8 A 1,1 0 0 1 13.5,12.8 L 2.5,12.8 A 1,1 0 0 1 1.5,11.8 L 1.5,4.2 A 1,1 0 0 1 2.5,3.2 Z M 2,4 L 8,8.6 L 14,4</Geometry>
+    <Geometry x:Key="IconEnvelopeOpenGeometry">M 1.5,6.2 L 8,2 L 14.5,6.2 L 14.5,12.8 A 1,1 0 0 1 13.5,13.8 L 2.5,13.8 A 1,1 0 0 1 1.5,12.8 Z M 1.8,6.5 L 8,10.4 L 14.2,6.5</Geometry>
+
+    <!-- Empty Alerts / Messages / History All-Clear Check (24x24 viewBox) -->
+    <Geometry x:Key="IconAllClearCheckGeometry">M 12,3 A 9,9 0 1 1 11.999,3 Z M 8.5,12.2 L 10.8,14.5 L 15.5,9.7</Geometry>
+
+    <!-- LOTO Padlock Shackle & Body (24x24 viewBox) -->
+    <Geometry x:Key="IconLotoShackleGeometry">M 8.5,11 L 8.5,8.5 A 3.5,3.5 0 0 1 15.5,8.5 L 15.5,11</Geometry>
+    <Geometry x:Key="IconLotoBodyGeometry">M 8,10.8 L 16,10.8 A 1,1 0 0 1 17,11.8 L 17,17.8 A 1,1 0 0 1 16,18.8 L 8,18.8 A 1,1 0 0 1 7,17.8 L 7,11.8 A 1,1 0 0 1 8,10.8 Z</Geometry>
+</ResourceDictionary>

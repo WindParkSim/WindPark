@@ -66,17 +66,18 @@
     <SolidColorBrush x:Key="ScadaEstopTextBrush" Color="#F5F7F9" />
     <SolidColorBrush x:Key="ScadaSoftDangerBgBrush" Color="#301619" />
 
-    <SolidColorBrush x:Key="ScadaDispatchBtnBgBrush" Color="#243B4E" />
-    <SolidColorBrush x:Key="ScadaDispatchBtnHoverBgBrush" Color="#2F4D66" />
-    <SolidColorBrush x:Key="ScadaDispatchBtnBorderBrush" Color="#58A4D6" />
-    <SolidColorBrush x:Key="ScadaDispatchBtnTextBrush" Color="#EFF6FC" />
+    <!-- Rev 6 Neutral Grey Primary Launcher Chrome (zero decorative blue shading) -->
+    <SolidColorBrush x:Key="ScadaDispatchBtnBgBrush" Color="#262D35" />
+    <SolidColorBrush x:Key="ScadaDispatchBtnHoverBgBrush" Color="#303842" />
+    <SolidColorBrush x:Key="ScadaDispatchBtnBorderBrush" Color="#414B56" />
+    <SolidColorBrush x:Key="ScadaDispatchBtnTextBrush" Color="#D5DCE3" />
 
     <!-- Canonical Legacy Alias Mapping (keeps every existing window consistent in Dark) -->
     <SolidColorBrush x:Key="ScadaBgBrush" Color="#121519" />
     <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#1E2329" />
     <SolidColorBrush x:Key="ScadaBorderBrush" Color="#414B56" />
     <SolidColorBrush x:Key="ScadaTextBrush" Color="#D5DCE3" />
-    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#707E8C" />
+    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#7D8B99" />
     <SolidColorBrush x:Key="ScadaNominalBrush" Color="#4EAD73" />
     <SolidColorBrush x:Key="ScadaWarningBrush" Color="#E09A2B" />
     <SolidColorBrush x:Key="ScadaLotoBrush" Color="#A2ADB8" />
@@ -97,7 +98,7 @@
     <SolidColorBrush x:Key="ScadaScrollThumbHoverBrush" Color="#4B5969" />
     <SolidColorBrush x:Key="ScadaDisabledBgBrush" Color="#191E24" />
     <SolidColorBrush x:Key="ScadaDisabledBorderBrush" Color="#2C343D" />
-    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#5D6A78" />
+    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#798897" />
 
     <!-- Rev 7 Unified ACTION_BTN Dual-Theme Semantic Tokens (Graphite Dark) -->
     <SolidColorBrush x:Key="ScadaProceedHoverBorderBrush" Color="#C084FC" />
@@ -153,6 +154,59 @@
     <SolidColorBrush x:Key="ScadaChipLinkHoverBgBrush" Color="#1B354B" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverBorderBrush" Color="#58A4D6" />
     <SolidColorBrush x:Key="ScadaChipLinkHoverTextBrush" Color="#D5DCE3" />
+
+    <!-- Rev 6 4-Tier ISA-18.2 Priority Tokens (Dark) -->
+    <SolidColorBrush x:Key="ScadaPriority1BgBrush" Color="#CF343C" />
+    <SolidColorBrush x:Key="ScadaPriority1FgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaPriority1TextBrush" Color="#E55960" />
+    <SolidColorBrush x:Key="ScadaPriority2BgBrush" Color="#D98A16" />
+    <SolidColorBrush x:Key="ScadaPriority2FgBrush" Color="#151A1F" />
+    <SolidColorBrush x:Key="ScadaPriority2TextBrush" Color="#E09A2B" />
+    <SolidColorBrush x:Key="ScadaPriority3BgBrush" Color="#CBB23B" />
+    <SolidColorBrush x:Key="ScadaPriority3FgBrush" Color="#151A1F" />
+    <SolidColorBrush x:Key="ScadaPriority3TextBrush" Color="#D9C359" />
+    <SolidColorBrush x:Key="ScadaPriority4BgBrush" Color="#236696" />
+    <SolidColorBrush x:Key="ScadaPriority4FgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaPriority4TextBrush" Color="#6BB1E0" />
+    <SolidColorBrush x:Key="ScadaLotoBadgeBgBrush" Color="#6E7A86" />
+    <SolidColorBrush x:Key="ScadaLotoBadgeFgBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="ScadaLotoBadgeTextBrush" Color="#A2ADB8" />
+
+    <!-- Rev 6 Quiet Nominal Tokens (Dark) -->
+    <SolidColorBrush x:Key="ScadaNominalFgBrush" Color="#D5DCE3" />
+    <SolidColorBrush x:Key="ScadaNominalBarBrush" Color="#6C7A89" />
+    <SolidColorBrush x:Key="ScadaNominalDotBrush" Color="#6C7A89" />
+    <SolidColorBrush x:Key="ScadaNominalBadgeFgBrush" Color="#94A1AE" />
+
+    <!-- Rev 6 MAI (Moving Analog Indicator) Tokens (Dark) -->
+    <SolidColorBrush x:Key="ScadaMaiTrackBrush" Color="#1A2027" />
+    <SolidColorBrush x:Key="ScadaMaiNormalBrush" Color="#344250" />
+    <SolidColorBrush x:Key="ScadaMaiPointerBrush" Color="#EFF4F8" />
+
+    <!-- Rev 6 Watch Eye Toggle Tokens (Dark) -->
+    <SolidColorBrush x:Key="ScadaWatchOffBgBrush" Color="#13171C" />
+    <SolidColorBrush x:Key="ScadaWatchOffBorderBrush" Color="#2A323B" />
+    <SolidColorBrush x:Key="ScadaWatchOffFgBrush" Color="#566370" />
+    <SolidColorBrush x:Key="ScadaWatchOnBgBrush" Color="#343E4A" />
+    <SolidColorBrush x:Key="ScadaWatchOnBorderBrush" Color="#7C8B9B" />
+    <SolidColorBrush x:Key="ScadaWatchOnFgBrush" Color="#E8EDF2" />
+
+    <!-- Rev 6 Muted Work-Order Priority Pips (Dark) -->
+    <SolidColorBrush x:Key="ScadaWoPriorityEmgBrush" Color="#8A4A4F" />
+    <SolidColorBrush x:Key="ScadaWoPriorityNormBrush" Color="#8C6F3E" />
+    <SolidColorBrush x:Key="ScadaWoPrioritySchedBrush" Color="#4F6478" />
+
+    <!-- Rev 6 Balance Bar & Alerts Row Tokens (Dark) -->
+    <SolidColorBrush x:Key="ScadaBalanceTrackBrush" Color="#1E242B" />
+    <SolidColorBrush x:Key="ScadaBalanceGenBrush" Color="#7A8A9A" />
+    <SolidColorBrush x:Key="ScadaBalanceDemBrush" Color="#58A4D6" />
+    <SolidColorBrush x:Key="ScadaAlertReadTextBrush" Color="#9CA8B5" />
+    <SolidColorBrush x:Key="ScadaAlertReadBgBrush" Color="#14181E" />
+    <SolidColorBrush x:Key="ScadaAlertUnreadBgBrush" Color="#19212A" />
+    <SolidColorBrush x:Key="ScadaAlertExpandBgBrush" Color="#0F1318" />
+    <SolidColorBrush x:Key="ScadaAlertGapBgBrush" Color="#0B0E12" />
+    <SolidColorBrush x:Key="ScadaLogPulseBgBrush" Color="#1D3549" />
+    <SolidColorBrush x:Key="ScadaLogPulseBorderBrush" Color="#58A4D6" />
 
     <!-- BL-161 Diagonal Zebra Blue REMOTE Lockout Overlay (Graphite Dark) -->
     <SolidColorBrush x:Key="ScadaRemoteLockoutBorderBrush" Color="#58A4D6" />

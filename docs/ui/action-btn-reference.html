@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>WindPark SCADA — ACTION_BTN Unified System &amp; ISA-101 Master Reference (Rev 7)</title>
+<title>WindPark SCADA — ACTION_BTN Unified System &amp; ISA-101 Master Reference (Rev 8 — 3 Themes)</title>
 <style>
   /* =========================================================================
-     DUAL-THEME SEMANTIC TOKENS (Graphite Dark & WinCC Light — 0px clinical)
-     Source of truth: ScadaTheme.Dark.xaml & ScadaTheme.Light.xaml
+     3-THEME SEMANTIC TOKENS (Dark Default, Warm Soft, Light — 0px clinical)
+     Source of truth: ScadaTheme.Dark.xaml, ScadaTheme.Warm.xaml, ScadaTheme.Light.xaml
+     Aligned with docs/ui/isa101-ui-alignment-reference.html (Rev 6)
      ========================================================================= */
   :root,
   [data-theme="dark"] {
@@ -50,11 +51,11 @@
     --paused-overlay-trough: rgba(88, 164, 214, 0.05);
     --confirm-overlay: rgba(88, 164, 214, 0.16);
 
-    /* Primary Console Launcher (ScadaDispatchButtonStyle) */
-    --dispatch-bg: #243B4E;
-    --dispatch-hover-bg: #2F4D66;
-    --dispatch-border: #58A4D6;
-    --dispatch-text: #EFF6FC;
+    /* Primary Console Launcher (Rev 6 ISA-101 Neutral Grey Chrome — no blue shading) */
+    --dispatch-bg: #262D35;
+    --dispatch-hover-bg: #303842;
+    --dispatch-border: #414B56;
+    --dispatch-text: #D5DCE3;
 
     /* Dialog Commit (ScadaProceedButtonStyle) */
     --proceed-border: #A855F7;
@@ -188,11 +189,11 @@
     --paused-overlay-trough: rgba(24, 90, 135, 0.04);
     --confirm-overlay: rgba(24, 90, 135, 0.14);
 
-    /* Primary Console Launcher */
-    --dispatch-bg: #C9DCEC;
-    --dispatch-hover-bg: #B7CFE4;
-    --dispatch-border: #185A87;
-    --dispatch-text: #0E2436;
+    /* Primary Console Launcher (Rev 6 ISA-101 Neutral Grey Chrome — no blue shading) */
+    --dispatch-bg: #E1E6EB;
+    --dispatch-hover-bg: #EEF2F6;
+    --dispatch-border: #85919E;
+    --dispatch-text: #151A1F;
 
     /* Dialog Commit */
     --proceed-border: #7E22CE;
@@ -286,7 +287,145 @@
     --al-loto-r-bar: #BEC6CF;    --al-loto-r-bg: #F5F7F8;    --al-loto-r-code: #63707C; --al-loto-r-meta: #76828E;
   }
 
-  /* IEC 60073 Flat 4-Color Lamp Tokens (Identical across Dark & Light themes) */
+  [data-theme="warm"] {
+    /* Surfaces (Warm Soft — low-blue-light stone/parchment grey, 12-25% reflectance) */
+    --canvas: #E6E2DC;
+    --panel: #DFDBD4;
+    --panel-alt: #D9D4CC;
+    --section-hdr: #C5BFB6;
+    --well: #ECE9E3;
+    --border-major: #8B867E;
+    --border-minor: #BEB9B0;
+    --border-grid: #CFCAC1;
+    --row-hover: #D7D2CA;
+
+    /* Typography */
+    --text: #1F1D1A;
+    --secondary: #4F4B45;
+    --muted: #6D6860;
+    --header-text: #24211D;
+
+    /* Standard Neutral Button */
+    --btn-bg: #DCD7CF;
+    --btn-border: #8B867E;
+    --btn-hi: rgba(245, 242, 236, 0.55);
+    --btn-lo: rgba(139, 134, 126, 0.40);
+    --btn-hover-bg: #E7E3DC;
+    --btn-hover-border: #4F4B45;
+    --btn-active-bg: #C4BEB5;
+    --btn-dis-bg: #E4E0D9;
+    --btn-dis-border: #BEB9B0;
+    --btn-dis-text: #857F76;
+
+    /* Steel Blue Accent (Execution, Selected, One-Shot Hold, SYS ARM Arming) */
+    --steel: #2C5E80;
+    --steel-bg: #D2DCE4;
+    --steel-row: #CFD7DF;
+    --exec-overlay-peak: rgba(44, 94, 128, 0.30);
+    --exec-overlay-trough: rgba(44, 94, 128, 0.06);
+    --paused-overlay-peak: rgba(44, 94, 128, 0.16);
+    --paused-overlay-trough: rgba(44, 94, 128, 0.04);
+    --confirm-overlay: rgba(44, 94, 128, 0.14);
+
+    /* Primary Console Launcher (Rev 6 ISA-101 Neutral Grey Chrome — no blue shading) */
+    --dispatch-bg: #DCD7CF;
+    --dispatch-hover-bg: #E7E3DC;
+    --dispatch-border: #8B867E;
+    --dispatch-text: #1F1D1A;
+
+    /* Dialog Commit */
+    --proceed-border: #7E22CE;
+    --proceed-hover-border: #9333EA;
+
+    /* Status Accents */
+    --nominal: #6B665E;
+    --nominal-bg: #DDD8D0;
+    --info: #2C5E80;
+    --info-bg: #D2DCE4;
+    --warn: #C47A12;
+    --warn-bg: #EFE3CE;
+    --crit: #BA3238;
+    --crit-bg: #EED6D4;
+    --loto: #6F6B64;
+    --loto-bg: #DDD8D0;
+
+    /* LOTO ON Selected — Inverted Physical Lockout Tag */
+    --loto-sel-bg: #6F6B64;
+    --loto-sel-border: #524E48;
+    --loto-sel-text: #F5F2EC;
+
+    /* Quiet Dim-Amber Rejection Hold */
+    --reject-border: #A87528;
+    --reject-bg: #DCD7CF;
+
+    /* Locked Amber-Keyline Safety Reset (SYS ARM Ready) */
+    --sysarm-amber-border: #A87528;
+    --sysarm-amber-keyline: #C47A12;
+    --sysarm-amber-text: #5C3906;
+    --sysarm-amber-hover-bg: #EFE3CE;
+    --sysarm-amber-hover-border: #9C6108;
+    --sysarm-amber-hover-text: #472B00;
+
+    /* ISA-101 Tier-1 Danger */
+    --danger-rest-bg: #DCD7CF;
+    --danger-rest-border: #AA6E6C;
+    --danger-rest-keyline: #AE2B31;
+    --danger-rest-text: #561E21;
+    --danger-hover-bg: #9B2328;
+    --danger-hover-border: #661216;
+    --danger-hover-text: #FAF7F2;
+    --danger-exec-peak: #9B2328;
+    --danger-exec-trough: #6D191D;
+    --danger-exec-border: #661216;
+    --danger-exec-text: #FAF7F2;
+    --danger-paused-peak: #8A2A2F;
+    --danger-paused-trough: #5D1C20;
+    --danger-paused-border: #7A2328;
+    --danger-paused-text: #FAF7F2;
+    --danger-locked-bg: #E5CEC9;
+    --danger-locked-border: #A8585A;
+    --danger-locked-text: #6D2226;
+
+    /* ISA-101 Tier-2 Soft Danger */
+    --soft-danger-rest-bg: #DCD7CF;
+    --soft-danger-rest-border: #AA7876;
+    --soft-danger-rest-keyline: #AE2B31;
+    --soft-danger-rest-text: #6C272A;
+    --soft-danger-hover-bg: #EED6D4;
+    --soft-danger-hover-border: #BA3238;
+    --soft-danger-hover-text: #8E1E24;
+    --emg-selected-bg: #EED6D4;
+    --emg-selected-border: #BA3238;
+    --emg-selected-text: #8E1E24;
+
+    /* Chip Link Button */
+    --chip-bg: #D2CDC5;
+    --chip-border: #8B867E;
+    --chip-text: #2C5E80;
+    --chip-hover-bg: #CFD7DF;
+    --chip-hover-border: #2C5E80;
+    --chip-hover-text: #1F1D1A;
+
+    /* IEC 60073 Annunciator Faceplate (Dark-neutral across all 3 themes) */
+    --ann-bg: #2E353E;
+    --ann-border: #4A5460;
+    --ann-text: #E5EBF1;
+    --ann-divider: #4A5460;
+
+    /* ISA-18.2 Priority Palette (Warm Soft) */
+    --al-crit-bar: #BA3238;      --al-crit-bg: #EED6D4;      --al-crit-code: #961E24; --al-crit-meta: #4F4B45;
+    --al-crit-r-bar: #CEAAAA;    --al-crit-r-bg: #ECE9E3;    --al-crit-r-code: #8E5053; --al-crit-r-meta: #6D6860;
+    --al-warn-bar: #C47A12;      --al-warn-bg: #EFE3CE;      --al-warn-code: #8A5100; --al-warn-meta: #4F4B45;
+    --al-warn-r-bar: #D4BC96;    --al-warn-r-bg: #ECE9E3;    --al-warn-r-code: #8B6933; --al-warn-r-meta: #6D6860;
+    --al-adv-bar: #B59B28;       --al-adv-bg: #EFEAD0;       --al-adv-code: #6E5B08;  --al-adv-meta: #4F4B45;
+    --al-adv-r-bar: #CFC69E;     --al-adv-r-bg: #ECE9E3;     --al-adv-r-code: #7A6E38; --al-adv-r-meta: #6D6860;
+    --al-info-bar: #2C5E80;      --al-info-bg: #D2DCE4;      --al-info-code: #234E6B; --al-info-meta: #4F4B45;
+    --al-info-r-bar: #AFC0CE;    --al-info-r-bg: #ECE9E3;    --al-info-r-code: #4E687B; --al-info-r-meta: #6D6860;
+    --al-loto-bar: #6F6B64;      --al-loto-bg: #DDD8D0;      --al-loto-code: #524E48; --al-loto-meta: #4F4B45;
+    --al-loto-r-bar: #BEB9B0;    --al-loto-r-bg: #E6E2DC;    --al-loto-r-code: #6D6860; --al-loto-r-meta: #7A756D;
+  }
+
+  /* IEC 60073 Flat 4-Color Lamp Tokens (Identical across Dark, Warm & Light themes) */
   :root {
     --iec-red-lit: #EF4444;    --iec-red-rim: #FCA5A5;    --iec-red-off: #451A1C;    --iec-red-off-rim: #6B272A;
     --iec-yellow-lit: #FACC15; --iec-yellow-rim: #FEF08A; --iec-yellow-off: #4A3D12; --iec-yellow-off-rim: #6E5B1C;
@@ -1211,8 +1350,8 @@
   <!-- ===================================================================== -->
   <div class="header">
     <div>
-      <div class="eyebrow">WINDPARK SCADA // REV 7 // LOCKED MASTER REFERENCE</div>
-      <h1>Unified ACTION_BTN System, Dual-Theme Parity, IEC 60073 &amp; ISA-101 Guidance</h1>
+      <div class="eyebrow">WINDPARK SCADA // REV 8 // 3-THEME LOCKED MASTER REFERENCE</div>
+      <h1>Unified ACTION_BTN System, 3-Theme Parity, IEC 60073 &amp; ISA-101 Guidance</h1>
       <p class="subtitle">
         Single canonical button template (<code>ScadaUnifiedButtonTemplate</code>, 0px corners, Steel Blue accent, zero tooltips),
         <strong>deep solid crimson hover on Tier-1 E-Stops</strong>,
@@ -1223,10 +1362,11 @@
     </div>
     <div class="header-right">
       <div class="theme-switch" role="group" aria-label="Theme Switcher">
-        <button class="scada-btn role-compact" id="themeDarkBtn" data-state="confirmed_selected" type="button" onclick="setTheme('dark')">Graphite Dark</button>
-        <button class="scada-btn role-compact" id="themeLightBtn" data-state="idle" type="button" onclick="setTheme('light')">WinCC Light</button>
+        <button class="scada-btn role-compact" id="themeDarkBtn" data-state="confirmed_selected" type="button" onclick="setTheme('dark')">Dark</button>
+        <button class="scada-btn role-compact" id="themeWarmBtn" data-state="idle" type="button" onclick="setTheme('warm')">Warm</button>
+        <button class="scada-btn role-compact" id="themeLightBtn" data-state="idle" type="button" onclick="setTheme('light')">Light</button>
       </div>
-      <div class="meta-line">TICK: <strong id="tickNum">120</strong> &nbsp;|&nbsp; REV 7 &mdash; LOCKED MASTER REFERENCE</div>
+      <div class="meta-line">TICK: <strong id="tickNum">120</strong> &nbsp;|&nbsp; REV 8 &mdash; LOCKED MASTER REFERENCE</div>
     </div>
   </div>
 
@@ -1787,6 +1927,7 @@ function formatSimTime() {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.getElementById('themeDarkBtn').dataset.state = theme === 'dark' ? 'confirmed_selected' : 'idle';
+  document.getElementById('themeWarmBtn').dataset.state = theme === 'warm' ? 'confirmed_selected' : 'idle';
   document.getElementById('themeLightBtn').dataset.state = theme === 'light' ? 'confirmed_selected' : 'idle';
 }
 

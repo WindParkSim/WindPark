@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:theme="clr-namespace:WindPark.UI.Theme">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/WindPark.UI;component/Theme/ScadaIcons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- Global hover tooltip timing tokens (updated dynamically at runtime by ScadaTooltipController) -->
     <sys:Int32 x:Key="ScadaTooltipInitialShowDelayMs">4000</sys:Int32>
     <sys:Int32 x:Key="ScadaTooltipBetweenShowDelayMs">0</sys:Int32>
@@ -104,11 +108,15 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Separator">
-                    <Border Height="1" Background="{DynamicResource ScadaBorderMinorBrush}" SnapsToDevicePixels="True" />
+                    <Border Height="1" Background="{DynamicResource ScadaBorderMajorBrush}" Opacity="0.65" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
+
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}"
+           TargetType="Separator"
+           BasedOn="{StaticResource ScadaMenuSeparatorStyle}" />
 
     <Style TargetType="Separator" BasedOn="{StaticResource ScadaMenuSeparatorStyle}" />
 
@@ -363,6 +371,28 @@
         <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
         <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridColumnHeader">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </Border>
+                        <Thumb x:Name="PART_RightHeaderGripper"
+                               HorizontalAlignment="Right"
+                               Width="4"
+                               Cursor="SizeWE"
+                               Opacity="0" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource ScadaRowHoverBrush}" />
@@ -459,7 +489,9 @@
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource ScadaTableZebraBrush}" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource ScadaBorderGridBrush}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource ScadaBorderGridBrush}" />
+        <Setter Property="ColumnHeaderStyle" Value="{StaticResource ScadaDataGridHeaderStyle}" />
         <Setter Property="RowStyle" Value="{StaticResource ScadaDataGridRowStyle}" />
+        <Setter Property="CellStyle" Value="{StaticResource ScadaDataGridCellStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DataGrid">
@@ -849,7 +881,7 @@
             <Trigger Property="theme:ActionButton.Role" Value="PrimaryLauncher">
                 <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ScadaDispatchBtnBgBrush}" />
                 <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{DynamicResource ScadaDispatchBtnBorderBrush}" />
-                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1.5" />
+                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                 <Setter TargetName="BevelLo" Property="Opacity" Value="0" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaDispatchBtnTextBrush}" />
             </Trigger>
@@ -898,8 +930,8 @@
                     <Condition Property="IsMouseOver" Value="True" />
                 </MultiTrigger.Conditions>
                 <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ScadaDispatchBtnHoverBgBrush}" />
-                <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
-                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1.5" />
+                <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{DynamicResource ScadaHoverBorderBrush}" />
+                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaDispatchBtnTextBrush}" />
             </MultiTrigger>
             <MultiTrigger>
@@ -1024,7 +1056,7 @@
                 <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0" />
                 <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaDisabledTextBrush}" />
-                <Setter Property="Opacity" Value="0.68" />
+                <Setter Property="Opacity" Value="1.0" />
                 <Setter Property="Cursor" Value="Arrow" />
             </Trigger>
 
@@ -1592,4 +1624,149 @@
         </Setter>
     </Style>
     <Style TargetType="CheckBox" BasedOn="{StaticResource ScadaCheckBoxStyle}" />
+
+    <!-- Rev 6 Fixed-Width 176px Toolbar E-Stop (0px horizontal shift across all 5 state labels) -->
+    <Style x:Key="ScadaEstopFixedToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaDangerButtonStyle}">
+        <Setter Property="Width" Value="176" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="6,0,9,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Rev 6 Borderless-at-Rest Inline Table Link Button (tbl-link-btn) -->
+    <Style x:Key="ScadaInlineLinkButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Rev 6 Centralized Alerts Browser Tab Button Style -->
+    <Style x:Key="ScadaAlertsBrowserTabButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource ScadaTabInactiveBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ScadaSecondaryTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Padding" Value="11,0" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="TabBg"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Rectangle x:Name="ActiveBar"
+                                   Height="2"
+                                   VerticalAlignment="Top"
+                                   Fill="{DynamicResource ScadaSteelAccentBrush}"
+                                   Visibility="Collapsed"
+                                   IsHitTestVisible="False" />
+                        <Border x:Name="FlashOverlay"
+                                Background="Transparent"
+                                BorderThickness="0,3,0,0"
+                                BorderBrush="Transparent"
+                                IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="TabBg" Property="Background" Value="{DynamicResource ScadaHoverBgBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+                        </Trigger>
+                        <Trigger Property="Tag">
+                            <Trigger.Value>
+                                <sys:Boolean>True</sys:Boolean>
+                            </Trigger.Value>
+                            <Setter TargetName="TabBg" Property="Background" Value="{DynamicResource ScadaSectionHdrBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource ScadaHeaderTextBrush}" />
+                            <Setter TargetName="ActiveBar" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Rev 6 Centralized Alerts Browser Severity Filter Strip Button Style -->
+    <Style x:Key="ScadaAlertsFilterStripButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMinorBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="CellBg"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="ActiveOutline"
+                                BorderBrush="{DynamicResource ScadaSteelAccentBrush}"
+                                BorderThickness="1.5"
+                                Margin="1"
+                                Visibility="Collapsed"
+                                IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="CellBg" Property="Background" Value="{DynamicResource ScadaRowHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="Tag">
+                            <Trigger.Value>
+                                <sys:Boolean>True</sys:Boolean>
+                            </Trigger.Value>
+                            <Setter TargetName="CellBg" Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                            <Setter TargetName="ActiveOutline" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Rev 6 Borderless ListBoxItem Container for Triage Accordion & History Feeds -->
+    <Style x:Key="ScadaTriageListBoxItemStyle" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <ContentPresenter />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

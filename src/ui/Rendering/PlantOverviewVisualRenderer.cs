@@ -116,8 +116,8 @@ public static class PlantOverviewVisualRenderer
         double matchedW = Math.Round(metrics.MatchedRatio * trackW);
 
         Brush genFillBrush = metrics.IsBlackout
-            ? CrimsonBrush
-            : TealBrush;
+            ? ScadaThemeManager.CurrentPalette.Priority1Bg
+            : ScadaThemeManager.CurrentPalette.NominalBar;
         Brush supplyPipBrush = metrics.ZoneKind == PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS
             ? CrimsonBrush
             : genFillBrush;
