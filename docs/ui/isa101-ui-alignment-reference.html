@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-left-width="304" data-bess-built="true" data-estop-state="idle" data-horn-active="false">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WindPark SCADA — ISA-101 / ISA-18.2 UI Alignment (Final Reference)</title>
+<style>
+/* ==========================================================================
+   WINDPARK SCADA — ISA-101 / ISA-18.2 UI ALIGNMENT (REV 6 — FINAL REFERENCE)
+   All core decisions locked:
+   - Themes (replace existing): Dark (default), Warm (Warm Soft), Light
+   - Center Split: 1.15fr / 1fr (matches WPF MainWindow.xaml so live Mimic fits)
+   - Alerts Browser Header: ALERTS | FILTERS (always visible) | SPACER | HISTORY | MESSAGES
+   - Alerts Design: Triage Accordion, MAI ON, 22x22 SVG shapes, graded bar pulses, 13px text
+   - Audio: INBOX_MESSAGE locked to Option A soft rising fifth (587->880 Hz); INFO_ADVISORY Log
+   - Open-Window Cue: Locked to Option A (Box-Arrow / OpenInNew); Pop Out sticky note
+   - Bottom Bar locked; Silence Horn muted by default (amber ONLY when horn active)
+   - BESS PCS locked to 2C (4-button ACTION_BTN strip: AUTO | IDLE | CHG | DIS)
+   - Left Rail Tabs: Turbine | Sensors (Alarm/Watched, Eye, View-menu default) | WOs | Insp | Log
+   - Strict non-prescriptive factual copy; neutral grey action buttons (no blue shading)
+   - Right Rail locked 452px; Fixed 176px centered Toolbar E-Stop; Compact 911 beside Dispatch
+   ========================================================================== */
+
+:root,
+[data-theme="warm-soft"] {
+  /* NEW 3RD THEME: WARM SOFT GREY (LOW BLUE LIGHT, 12–25% REFLECTANCE STONE/PARCHMENT) */
+  --bg-chrome:         #CBC6BE;
+  --bg-menubar:        #D9D4CC;
+  --bg-toolbar:        #D2CDC5;
+  --bg-section-hdr:    #C5BFB6;
+  --bg-panel:          #DFDBD4;
+  --bg-canvas:         #E6E2DC;
+  --bg-well:           #ECE9E3;
+  --bg-table-hdr:      #D5D0C8;
+  --bg-table-zebra:    #E0DCD5;
+  --bg-row-hover:      #D7D2CA;
+  --bg-row-selected:   #CFD7DF;
+  --bg-tab-inactive:   #CFCAC2;
+  --bg-tab-active:     #E6E2DC;
+  --bg-btn:            #DCD7CF;
+  --bg-btn-hover:      #E7E3DC;
+  --bg-btn-active:     #C4BEB5;
+
+  --border-major:      #8B867E;
+  --border-minor:      #BEB9B0;
+  --border-grid:       #CFCAC1;
+
+  --text-primary:      #1F1D1A;
+  --text-secondary:    #4F4B45;
+  --text-muted:        #6D6860;
+  --text-hdr:          #24211D;
+
+  --accent-steel:      #2C5E80;
+  --accent-steel-bg:   #D2DCE4;
+  --accent-ctrl-link:  #5F3888;
+
+  /* 4-Tier ISA-18.2 Priority Colors (Warm Soft) */
+  --p1-bg:             #BA3238;
+  --p1-fg:             #FAF7F2;
+  --p1-txt:            #961E24;
+  --p2-bg:             #C47A12;
+  --p2-fg:             #FAF7F2;
+  --p2-txt:            #8A5100;
+  --p3-bg:             #B59B28;
+  --p3-fg:             #1F1D1A;
+  --p3-txt:            #6E5B08;
+  --p4-bg:             #2C5E80;
+  --p4-fg:             #FAF7F2;
+  --p4-txt:            #234E6B;
+  --loto-bg:           #6F6B64;
+  --loto-fg:           #F5F2EC;
+  --loto-txt:          #524E48;
+
+  --accent-warn-bar:   #C47A12;
+  --accent-warn-bg:    #EFE3CE;
+  --accent-crit-bar:   #BA3238;
+  --accent-crit-bg:    #EED6D4;
+
+  --nom-fg:            var(--text-primary);
+  --nom-bar:           #6B665E;
+  --nom-dot:           #6B665E;
+  --nom-badge-fg:      var(--text-secondary);
+
+  --mai-track:         #D5D0C8;
+  --mai-normal:        #BAB5AC;
+  --mai-pointer:       #1F1D1A;
+
+  --watch-off-bg:      #DFDBD4;
+  --watch-off-bdr:     #BDB8AF;
+  --watch-off-fg:      #857F76;
+  --watch-on-bg:       #BEB9B0;
+  --watch-on-bdr:      #4F4B45;
+  --watch-on-fg:       #1F1D1A;
+
+  --wo-pri-emg:        #9B5B5E;
+  --wo-pri-norm:       #947746;
+  --wo-pri-sched:      #697682;
+
+  --danger-rest-bg:    #DCD7CF;
+  --danger-rest-bdr:   #AA6E6C;
+  --danger-rest-key:   #AE2B31;
+  --danger-rest-text:  #561E21;
+  --danger-hover-bg:   #9B2328;
+  --danger-hover-bdr:  #661216;
+  --danger-hover-text: #FAF7F2;
+  --danger-exec-bg:    #6D191D;
+  --danger-exec-bdr:   #661216;
+  --danger-exec-text:  #FAF7F2;
+  --danger-lock-bg:    #E5CEC9;
+  --danger-lock-bdr:   #A8585A;
+  --danger-lock-text:  #6D2226;
+
+  --sysarm-rest-bdr:   #A87528;
+  --sysarm-key:        #C47A12;
+  --sysarm-rest-text:  #5C3906;
+  --sysarm-hover-bg:   #EFE3CE;
+  --sysarm-hover-bdr:  #9C6108;
+  --sysarm-hover-text: #472B00;
+
+  --soft-rest-bg:      #DCD7CF;
+  --soft-rest-bdr:     #AA7876;
+  --soft-rest-key:     #AE2B31;
+  --soft-rest-text:    #6C272A;
+  --soft-hover-bg:     #EED6D4;
+  --soft-hover-bdr:    #BA3238;
+  --soft-hover-text:   #8E1E24;
+
+  --alert-gap-bg:      #C4BEB5;
+  --balance-track:     #D0CBC3;
+  --balance-gen:       #6A655D;
+  --balance-dem:       #2C5E80;
+  --read-text:         #504C46;
+  --read-bg:           #DDD8D0;
+  --unread-bg:         #F0EDE7;
+  --expand-bg:         #E4E0D9;
+  --log-pulse-bg:      #CFD7DF;
+  --log-pulse-bdr:     #2C5E80;
+}
+
+[data-theme="dark"] {
+  --bg-chrome:         #1B1F24;
+  --bg-menubar:        #22272E;
+  --bg-toolbar:        #1E2329;
+  --bg-section-hdr:    #252B33;
+  --bg-panel:          #171B20;
+  --bg-canvas:         #121519;
+  --bg-well:           #0E1114;
+  --bg-table-hdr:      #20262D;
+  --bg-table-zebra:    #161A20;
+  --bg-row-hover:      #202A34;
+  --bg-row-selected:   #1B354B;
+  --bg-tab-inactive:   #1E2329;
+  --bg-tab-active:     #121519;
+  --bg-btn:            #262D35;
+  --bg-btn-hover:      #303842;
+  --bg-btn-active:     #1C2228;
+
+  --border-major:      #414B56;
+  --border-minor:      #2C343D;
+  --border-grid:       #222830;
+
+  --text-primary:      #D5DCE3;
+  --text-secondary:    #94A1AE;
+  --text-muted:        #707E8C;
+  --text-hdr:          #C8D2DC;
+
+  --accent-steel:      #58A4D6;
+  --accent-steel-bg:   #183044;
+  --accent-ctrl-link:  #A78BFA;
+
+  --p1-bg:             #CF343C;
+  --p1-fg:             #FFFFFF;
+  --p1-txt:            #E55960;
+  --p2-bg:             #D98A16;
+  --p2-fg:             #151A1F;
+  --p2-txt:            #E09A2B;
+  --p3-bg:             #CBB23B;
+  --p3-fg:             #151A1F;
+  --p3-txt:            #D9C359;
+  --p4-bg:             #4E94C4;
+  --p4-fg:             #FFFFFF;
+  --p4-txt:            #6BB1E0;
+  --loto-bg:           #6E7A86;
+  --loto-fg:           #F1F5F9;
+  --loto-txt:          #A2ADB8;
+
+  --accent-warn-bar:   #D98A16;
+  --accent-warn-bg:    #2D2312;
+  --accent-crit-bar:   #CF343C;
+  --accent-crit-bg:    #301619;
+
+  --nom-fg:            var(--text-primary);
+  --nom-bar:           #6C7A89;
+  --nom-dot:           #6C7A89;
+  --nom-badge-fg:      var(--text-secondary);
+
+  --mai-track:         #1A2027;
+  --mai-normal:        #344250;
+  --mai-pointer:       #EFF4F8;
+
+  --watch-off-bg:      #13171C;
+  --watch-off-bdr:     #2A323B;
+  --watch-off-fg:      #566370;
+  --watch-on-bg:       #343E4A;
+  --watch-on-bdr:      #7C8B9B;
+  --watch-on-fg:       #E8EDF2;
+
+  --wo-pri-emg:        #8A4A4F;
+  --wo-pri-norm:       #8C6F3E;
+  --wo-pri-sched:      #4F6478;
+
+  --danger-rest-bg:    #262D35;
+  --danger-rest-bdr:   #7D343B;
+  --danger-rest-key:   #B83B44;
+  --danger-rest-text:  #E2C7CA;
+  --danger-hover-bg:   #871A20;
+  --danger-hover-bdr:  #F43F5E;
+  --danger-hover-text: #FFFFFF;
+  --danger-exec-bg:    #4A111D;
+  --danger-exec-bdr:   #FB7185;
+  --danger-exec-text:  #FFFFFF;
+  --danger-lock-bg:    #38121A;
+  --danger-lock-bdr:   #88273A;
+  --danger-lock-text:  #D48896;
+
+  --sysarm-rest-bdr:   #9E6B1A;
+  --sysarm-key:        #D98A16;
+  --sysarm-rest-text:  #E8CF9E;
+  --sysarm-hover-bg:   #2D2312;
+  --sysarm-hover-bdr:  #E09A2B;
+  --sysarm-hover-text: #F0AE43;
+
+  --soft-rest-bg:      #262D35;
+  --soft-rest-bdr:     #6D3238;
+  --soft-rest-key:     #A84048;
+  --soft-rest-text:    #D9A4AA;
+  --soft-hover-bg:     #301619;
+  --soft-hover-bdr:    #CF343C;
+  --soft-hover-text:   #FDA4AF;
+
+  --alert-gap-bg:      #0B0E12;
+  --balance-track:     #1E242B;
+  --balance-gen:       #7A8A9A;
+  --balance-dem:       #58A4D6;
+  --read-text:         #9CA8B5;
+  --read-bg:           #14181E;
+  --unread-bg:         #19212A;
+  --expand-bg:         #0F1318;
+  --log-pulse-bg:      #1D3549;
+  --log-pulse-bdr:     #58A4D6;
+}
+
+[data-theme="light"] {
+  --bg-chrome:         #CFD5DB;
+  --bg-menubar:        #DFE4E9;
+  --bg-toolbar:        #D6DCE2;
+  --bg-section-hdr:    #C7CFD7;
+  --bg-panel:          #E7EBEF;
+  --bg-canvas:         #F5F7F8;
+  --bg-well:           #FFFFFF;
+  --bg-table-hdr:      #D9DFE5;
+  --bg-table-zebra:    #EDF0F3;
+  --bg-row-hover:      #DCE6EF;
+  --bg-row-selected:   #C5DCF0;
+  --bg-tab-inactive:   #D1D7DE;
+  --bg-tab-active:     #F5F7F8;
+  --bg-btn:            #E1E6EB;
+  --bg-btn-hover:      #EEF2F6;
+  --bg-btn-active:     #C6D1DC;
+
+  --border-major:      #85919E;
+  --border-minor:      #BEC6CF;
+  --border-grid:       #D2D8DF;
+
+  --text-primary:      #151A1F;
+  --text-secondary:    #47535E;
+  --text-muted:        #63707C;
+  --text-hdr:          #1B242D;
+
+  --accent-steel:      #185A87;
+  --accent-steel-bg:   #D6E7F5;
+  --accent-ctrl-link:  #6D28D9;
+
+  --p1-bg:             #C9242D;
+  --p1-fg:             #FFFFFF;
+  --p1-txt:            #A61B22;
+  --p2-bg:             #D68100;
+  --p2-fg:             #FFFFFF;
+  --p2-txt:            #9C5600;
+  --p3-bg:             #C2A418;
+  --p3-fg:             #151A1F;
+  --p3-txt:            #7D6500;
+  --p4-bg:             #1A5C8A;
+  --p4-fg:             #FFFFFF;
+  --p4-txt:            #1A5C8A;
+  --loto-bg:           #6E7A86;
+  --loto-fg:           #FFFFFF;
+  --loto-txt:          #4F5964;
+
+  --accent-warn-bar:   #D68100;
+  --accent-warn-bg:    #FAEDD4;
+  --accent-crit-bar:   #C9242D;
+  --accent-crit-bg:    #F8DFDF;
+
+  --nom-fg:            var(--text-primary);
+  --nom-bar:           #5C6B7A;
+  --nom-dot:           #5C6B7A;
+  --nom-badge-fg:      var(--text-secondary);
+
+  --mai-track:         #DCE2E8;
+  --mai-normal:        #B9C7D6;
+  --mai-pointer:       #151A1F;
+
+  --watch-off-bg:      #E5EAEE;
+  --watch-off-bdr:     #C6CFD8;
+  --watch-off-fg:      #8C99A6;
+  --watch-on-bg:       #BCC6D1;
+  --watch-on-bdr:      #4B5968;
+  --watch-on-fg:       #151A1F;
+
+  --wo-pri-emg:        #A66368;
+  --wo-pri-norm:       #9C7D4A;
+  --wo-pri-sched:      #687D92;
+
+  --danger-rest-bg:    #E1E6EB;
+  --danger-rest-bdr:   #B86B70;
+  --danger-rest-key:   #B91C22;
+  --danger-rest-text:  #5C191F;
+  --danger-hover-bg:   #9E1C22;
+  --danger-hover-bdr:  #691015;
+  --danger-hover-text: #FFFFFF;
+  --danger-exec-bg:    #6E1419;
+  --danger-exec-bdr:   #691015;
+  --danger-exec-text:  #FFFFFF;
+  --danger-lock-bg:    #F1D2D5;
+  --danger-lock-bdr:   #B4535E;
+  --danger-lock-text:  #7A1E28;
+
+  --sysarm-rest-bdr:   #B87B1E;
+  --sysarm-key:        #D68100;
+  --sysarm-rest-text:  #6B3C00;
+  --sysarm-hover-bg:   #FAEDD4;
+  --sysarm-hover-bdr:  #B06B00;
+  --sysarm-hover-text: #593100;
+
+  --soft-rest-bg:      #E1E6EB;
+  --soft-rest-bdr:     #B87B80;
+  --soft-rest-key:     #B91C22;
+  --soft-rest-text:    #7A2229;
+  --soft-hover-bg:     #F8DFDF;
+  --soft-hover-bdr:    #C9242D;
+  --soft-hover-text:   #A61B22;
+
+  --alert-gap-bg:      #CBD3DC;
+  --balance-track:     #D2D8DF;
+  --balance-gen:       #5A6978;
+  --balance-dem:       #185A87;
+  --read-text:         #47535E;
+  --read-bg:           #ECEFF3;
+  --unread-bg:         #F8FAFC;
+  --expand-bg:         #EEF2F6;
+  --log-pulse-bg:      #C5DCF0;
+  --log-pulse-bdr:     #185A87;
+}
+
+/* PRIORITY-TIERED SLOW OPACITY PULSE — STRICTLY ON UNREAD LEFT COLOR BARS */
+@keyframes pulse-crit { 0%, 100% { opacity: 1; } 50% { opacity: 0.28; } }
+@keyframes pulse-warn { 0%, 100% { opacity: 1; } 50% { opacity: 0.28; } }
+@keyframes pulse-adv  { 0%, 100% { opacity: 1; } 50% { opacity: 0.30; } }
+@keyframes pulse-info { 0%, 100% { opacity: 1; } 50% { opacity: 0.22; } }
+/* SINGLE-SHOT ARRIVAL PULSE — IMPLICIT 0%/100% FOR ACTIVE OR INACTIVE TABS */
+@keyframes tab-pulse-once {
+  30% { background-color: var(--log-pulse-bg); color: var(--text-primary); box-shadow: inset 0 3px 0 var(--log-pulse-bdr); }
+}
+@keyframes tab-pulse-alert {
+  30% { background-color: var(--accent-crit-bg); color: var(--p1-txt); box-shadow: inset 0 3px 0 var(--p1-bg); }
+}
+
+.alert-item.unread .sev-bar-pill.sev-crit { animation: pulse-crit 1.2s ease-in-out infinite; }
+.alert-item.unread .sev-bar-pill.sev-warn { animation: pulse-warn 2.0s ease-in-out infinite; }
+.alert-item.unread .sev-bar-pill.sev-adv  { animation: pulse-adv  3.0s ease-in-out infinite; }
+.alert-item.unread .sev-bar-pill.sev-info { animation: pulse-info 2.4s ease-in-out infinite; }
+.rep-tab-btn.pulse-once,
+.btab-btn.pulse-once { animation: tab-pulse-once 1.1s ease-out 1; }
+.btab-btn.pulse-once-alert { animation: tab-pulse-alert 1.1s ease-out 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .alert-item.unread .sev-bar-pill,
+  .rep-tab-btn.pulse-once,
+  .btab-btn.pulse-once,
+  .btab-btn.pulse-once-alert { animation: none !important; }
+}
+
+:root { --left-rail-w: 304px; --right-rail-w: 452px; }
+[data-left-width="340"] { --left-rail-w: 340px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%; overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 12px; color: var(--text-primary); background: var(--bg-chrome);
+}
+.mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+button, select, input, textarea { font-family: inherit; color: inherit; }
+
+.app-host { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; }
+
+/* MOCK-UP CONTROL BAR (NOT PART OF APP) */
+.mockup-bar {
+  flex: 0 0 auto; background: #141218; border-bottom: 2px solid #7C3AED;
+  color: #E2E8F0; padding: 4px 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
+  font-size: 10px; z-index: 200;
+}
+.mockup-tag {
+  background: #2E1F47; color: #E9D5FF; border: 1px solid #A855F7;
+  padding: 2px 6px; font-family: Consolas, monospace; font-size: 9.5px; font-weight: 700; white-space: nowrap;
+}
+.ctrl-group { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.ctrl-label { color: #94A3B8; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+.ctrl-btn {
+  background: #1E2430; border: 1px solid #334155; color: #CBD5E1;
+  padding: 2px 6px; font-size: 10px; cursor: pointer; line-height: 1.3;
+}
+.ctrl-btn:hover { background: #293242; border-color: #64748B; color: #F8FAFC; }
+.ctrl-btn.active { background: #3B2360; border-color: #A855F7; color: #F3E8FF; font-weight: 600; }
+.ctrl-select { background: #1E2430; border: 1px solid #334155; color: #E2E8F0; padding: 2px 5px; font-size: 10px; }
+.ctrl-check { display: inline-flex; align-items: center; gap: 4px; color: #CBD5E1; font-size: 10px; cursor: pointer; }
+.ctrl-check input { margin: 0; accent-color: #A855F7; }
+.ctrl-sound-btn { background: #1B354B; border: 1px solid #58A4D6; color: #E2F1FC; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
+.ctrl-sound-btn:hover { background: #264865; }
+.ctrl-guide-btn { margin-left: auto; background: #2E1F47; border: 1px solid #A855F7; color: #F3E8FF; padding: 2px 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
+.ctrl-guide-btn:hover { background: #412A65; }
+
+/* SIMULATED SCADA WINDOW (single canonical status bar; no duplicate footer) */
+.scada-window { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: 26px 38px 30px 1fr; background: var(--bg-chrome); overflow: hidden; }
+.mockup-inspector {
+  flex: 0 0 22px; background: #141218; border-top: 1px solid #334155;
+  color: #CBD5E1; padding: 0 10px; display: flex; align-items: center; gap: 8px;
+  font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mockup-inspector-lbl { color: #94A3B8; font-family: Consolas, monospace; font-size: 9px; font-weight: 700; flex: 0 0 auto; }
+
+.s-btn {
+  background: var(--bg-btn); border: 1px solid var(--border-major); color: var(--text-primary);
+  padding: 3px 9px; font-size: 11px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  line-height: 1.2; white-space: nowrap;
+}
+.s-btn:hover { background: var(--bg-btn-hover); border-color: var(--text-secondary); }
+.s-btn:active { background: var(--bg-btn-active); }
+.s-btn.selected { background: var(--accent-steel-bg); border-color: var(--accent-steel); font-weight: 700; }
+.s-btn-primary { font-weight: 700; }
+.s-btn-soft-danger { background: var(--soft-rest-bg); border: 1px solid var(--soft-rest-bdr); border-left: 3px solid var(--soft-rest-key); color: var(--soft-rest-text); font-weight: 700; }
+.s-btn-soft-danger:hover { background: var(--soft-hover-bg); border-color: var(--soft-hover-bdr); border-left-color: var(--soft-hover-bdr); color: var(--soft-hover-text); }
+
+/* Fixed-width (176px) Top Toolbar E-Stop — centered text, optical left-accent compensation */
+.btn-estop-fixed {
+  width: 176px; flex: 0 0 176px; height: 28px; padding: 0 9px 0 6px;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.45px;
+  text-align: center; white-space: nowrap;
+  background: var(--danger-rest-bg); border: 1px solid var(--danger-rest-bdr);
+  border-left: 4px solid var(--danger-rest-key); color: var(--danger-rest-text);
+}
+.btn-estop-fixed:hover { background: var(--danger-hover-bg); border-color: var(--danger-hover-bdr); border-left-color: var(--danger-hover-bdr); color: var(--danger-hover-text); }
+[data-estop-state="isolating"] .btn-estop-fixed { background: var(--danger-exec-bg); border-color: var(--danger-exec-bdr); border-left: 4px solid var(--danger-exec-bdr); color: var(--danger-exec-text); }
+[data-estop-state="insp-req"] .btn-estop-fixed,
+[data-estop-state="inspecting"] .btn-estop-fixed { background: var(--danger-lock-bg); border-color: var(--danger-lock-bdr); border-left: 4px solid var(--danger-lock-bdr); color: var(--danger-lock-text); cursor: not-allowed; }
+[data-estop-state="ready"] .btn-estop-fixed { background: var(--bg-btn); border-color: var(--sysarm-rest-bdr); border-left: 4px solid var(--sysarm-key); color: var(--sysarm-rest-text); }
+[data-estop-state="ready"] .btn-estop-fixed:hover { background: var(--sysarm-hover-bg); border-color: var(--sysarm-hover-bdr); border-left-color: var(--sysarm-hover-bdr); color: var(--sysarm-hover-text); }
+
+.section-bar { background: var(--bg-section-hdr); border-bottom: 1px solid var(--border-major); padding: 4px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 25px; flex: 0 0 auto; }
+.section-title { color: var(--text-hdr); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.micro-lbl { color: var(--text-muted); font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+[data-action-desc] { cursor: pointer; }
+
+/* ROW 0–2 */
+.menubar { background: var(--bg-menubar); border-bottom: 1px solid var(--border-major); display: flex; align-items: center; padding: 0 6px; gap: 2px; }
+.menu-item { padding: 3px 8px; font-size: 11.5px; cursor: pointer; }
+.menu-item:hover { background: var(--bg-row-hover); }
+
+.toolbar { background: var(--bg-toolbar); border-bottom: 1px solid var(--border-major); padding: 3px 7px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand { font-size: 12px; font-weight: 700; color: var(--text-hdr); letter-spacing: 0.3px; white-space: nowrap; }
+.clock-well { background: var(--bg-well); border: 1px solid var(--border-minor); height: 28px; padding: 0 10px; display: flex; align-items: center; font-family: Consolas, monospace; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.speed-group { display: flex; align-items: center; gap: 3px; }
+.speed-group .s-btn { height: 26px; padding: 0 8px; font-family: Consolas, monospace; font-size: 11px; }
+.v-sep { width: 1px; height: 18px; background: var(--border-major); margin: 0 2px; }
+.weather-strip { flex: 1 1 auto; min-width: 0; height: 28px; background: var(--bg-well); border: 1px solid var(--border-minor); display: grid; grid-template-columns: 1fr 1.35fr 1fr; }
+.weather-cell { display: flex; align-items: center; justify-content: center; gap: 6px; border-right: 1px solid var(--border-minor); padding: 0 8px; white-space: nowrap; overflow: hidden; }
+.weather-cell:last-child { border-right: none; }
+.weather-val { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; }
+.toolbar-safety-sep { width: 2px; height: 22px; background: var(--border-major); margin: 0 2px; flex: 0 0 2px; }
+
+.status-strip { background: var(--bg-panel); border-bottom: 1px solid var(--border-major); display: flex; align-items: center; padding: 0 8px; gap: 8px; }
+.status-badge { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; padding: 2px 8px; border: 1px solid var(--accent-warn-bar); background: var(--accent-warn-bg); color: var(--p2-txt); min-width: 86px; text-align: center; }
+[data-estop-state="isolating"] .status-badge,
+[data-estop-state="insp-req"] .status-badge,
+[data-estop-state="inspecting"] .status-badge,
+[data-estop-state="ready"] .status-badge { border-color: var(--accent-crit-bar); background: var(--accent-crit-bg); color: var(--p1-txt); }
+.status-msg { font-family: Consolas, monospace; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
+
+/* MAIN 3-COLUMN WORKSPACE */
+.main-split { display: grid; grid-template-columns: var(--left-rail-w) 5px minmax(0, 1fr) 5px var(--right-rail-w); min-height: 0; overflow: hidden; }
+.v-splitter { background: var(--bg-toolbar); border-left: 1px solid var(--border-major); border-right: 1px solid var(--border-major); display: flex; align-items: center; justify-content: center; cursor: col-resize; }
+.v-splitter::after { content: ""; width: 1px; height: 36px; background: var(--text-muted); }
+.v-splitter:hover::after { width: 2px; background: var(--accent-steel); }
+
+/* LEFT RAIL: REPORTS SUMMARY */
+.left-rail { background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.rep-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--bg-toolbar); border-bottom: 1px solid var(--border-major); padding: 2px 2px 0 2px; gap: 1px; }
+.rep-tab-btn { background: var(--bg-tab-inactive); border: 1px solid var(--border-major); border-bottom: none; color: var(--text-secondary); padding: 4px 2px; font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-tab-btn:hover { color: var(--text-primary); background: var(--bg-btn-hover); }
+.rep-tab-btn.active { background: var(--bg-tab-active); color: var(--text-primary); border-top: 2px solid var(--accent-steel); margin-bottom: -1px; padding-bottom: 5px; }
+
+.rep-pane { flex: 1 1 auto; min-height: 0; display: none; flex-direction: column; background: var(--bg-canvas); overflow: hidden; }
+.rep-pane.active { display: flex; }
+.rep-subbar { flex: 0 0 auto; background: var(--bg-panel); border-bottom: 1px solid var(--border-minor); padding: 4px 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; }
+.mock-chk { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; cursor: pointer; }
+.mock-chk input { margin: 0; }
+.mock-chk.warn { color: var(--p2-txt); font-weight: 600; }
+.rep-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+table.rep-table { width: 100%; border-collapse: collapse; font-size: 10.5px; table-layout: fixed; }
+table.rep-table th { position: sticky; top: 0; background: var(--bg-table-hdr); border-bottom: 1px solid var(--border-major); border-right: 1px solid var(--border-grid); text-align: left; padding: 4px 6px; font-size: 9.5px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.25px; white-space: nowrap; z-index: 2; }
+table.rep-table td { padding: 5px 6px; border-bottom: 1px solid var(--border-grid); border-right: 1px solid var(--border-grid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.rep-table th:last-child, table.rep-table td:last-child { border-right: none; }
+table.rep-table tr:nth-child(even) td { background: var(--bg-table-zebra); }
+table.rep-table tr:hover td { background: var(--bg-row-hover); cursor: pointer; }
+table.rep-table tr.sel td { background: var(--bg-row-selected); }
+table.rep-table td.num, table.rep-table th.num { text-align: right; }
+
+.sen-pip { display: inline-block; width: 5px; height: 5px; margin-right: 5px; vertical-align: middle; background: transparent; border: 1px solid var(--border-major); }
+.sen-pip.crit { background: var(--p1-bg); border-color: var(--p1-bg); }
+.sen-pip.warn { background: var(--p2-bg); border-color: var(--p2-bg); }
+.sen-reading-neutral { color: var(--text-primary); font-weight: 600; }
+
+/* Compact borderless-at-rest table link */
+.tbl-link-btn {
+  background: transparent; border: none; padding: 0; margin: 0;
+  color: inherit; font: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 3px;
+  max-width: 100%; min-width: 0; text-align: left;
+}
+.tbl-link-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl-link-btn .inline-win-ico { flex: 0 0 auto; margin-left: 0; color: var(--text-muted); opacity: 0.72; }
+.tbl-link-btn:hover .tbl-link-txt { text-decoration: underline; }
+.tbl-link-btn:hover .inline-win-ico { color: var(--text-primary); opacity: 1; }
+
+/* Locked Eye Watch Button (#6) */
+.watch-btn { width: 24px; height: 22px; padding: 0; background: var(--watch-off-bg); border: 1px solid var(--watch-off-bdr); color: var(--watch-off-fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.watch-btn svg { width: 13px; height: 13px; display: block; opacity: 0.52; }
+.watch-btn:hover { border-color: var(--border-major); color: var(--text-secondary); }
+.watch-btn:hover svg { opacity: 0.85; }
+.watch-btn.on { background: var(--watch-on-bg); border-color: var(--watch-on-bdr); color: var(--watch-on-fg); }
+.watch-btn.on svg { opacity: 1; }
+.sensor-sub-id { display: block; font-family: Consolas, monospace; font-size: 9px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+
+.wo-pri-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wo-pri-pip { width: 3px; height: 20px; flex: 0 0 3px; background: var(--border-minor); }
+.wo-pri-pip.emg   { background: var(--wo-pri-emg); }
+.wo-pri-pip.norm  { background: var(--wo-pri-norm); }
+.wo-pri-pip.sched { background: var(--wo-pri-sched); }
+
+.ops-item { display: grid; grid-template-columns: 4px 1fr; border-bottom: 1px solid var(--border-minor); background: var(--unread-bg); }
+.ops-item:nth-child(even) { background: var(--bg-table-zebra); }
+.ops-item:hover { background: var(--bg-row-hover); }
+.ops-stripe-cmd  { background: var(--accent-steel); }
+.ops-stripe-auto { background: var(--p4-bg); }
+.ops-stripe-wo   { background: var(--wo-pri-norm); }
+.ops-stripe-note { background: var(--nom-bar); }
+.ops-body { padding: 5px 8px; min-width: 0; }
+.ops-top { display: flex; justify-content: space-between; font-family: Consolas, monospace; font-size: 9.5px; color: var(--text-secondary); }
+.ops-cat { font-weight: 700; }
+.ops-msg { font-size: 11px; margin-top: 2px; line-height: 1.3; }
+.ops-footer { flex: 0 0 auto; background: var(--bg-toolbar); border-top: 1px solid var(--border-major); padding: 6px 7px; display: flex; flex-direction: column; gap: 5px; }
+.ops-note-box { display: none; flex-direction: column; gap: 4px; }
+.ops-note-box.open { display: flex; }
+.ops-note-box textarea { width: 100%; height: 46px; resize: none; background: var(--bg-well); border: 1px solid var(--border-major); color: var(--text-primary); padding: 4px 6px; font-size: 11px; }
+
+/* CENTER COLUMN (1.15fr / 1fr matches live WPF MainWindow.xaml so Plant & Grid Mimic fits without redesign) */
+.center-col { display: grid; grid-template-rows: 1.15fr 6px 1fr; min-height: 0; min-width: 0; background: var(--bg-panel); overflow: hidden; }
+.tabbed-card { display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); overflow: hidden; }
+.tab-strip { flex: 0 0 auto; display: flex; align-items: flex-end; background: var(--bg-toolbar); border-bottom: 1px solid var(--border-major); padding: 2px 4px 0 4px; gap: 2px; }
+.tab-btn { background: var(--bg-tab-inactive); border: 1px solid var(--border-major); border-bottom: none; color: var(--text-secondary); padding: 4px 11px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tab-btn:hover { color: var(--text-primary); background: var(--bg-btn-hover); }
+.tab-btn.active { background: var(--bg-tab-active); color: var(--text-primary); border-top: 2px solid var(--accent-steel); margin-bottom: -1px; padding-bottom: 5px; }
+.tab-body { flex: 1 1 auto; min-height: 0; background: var(--bg-canvas); display: flex; flex-direction: column; overflow: hidden; }
+.compact-tab-hdr { flex: 0 0 auto; background: var(--bg-section-hdr); border-bottom: 1px solid var(--border-major); padding: 3px 9px; min-height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.compact-tab-hdr-left, .compact-tab-hdr-right { display: flex; align-items: center; gap: 6px; }
+.count-badge { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; padding: 1px 6px; background: var(--bg-well); border: 1px solid var(--border-major); color: var(--nom-badge-fg); white-space: nowrap; }
+/* Mock-up placeholder canvas ONLY: do NOT alter the existing WPF canvas grid pattern or size. */
+.viewport-placeholder {
+  flex: 1 1 auto; min-height: 0; margin: 0; background: var(--bg-well); border: none;
+  padding: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background-image: linear-gradient(to right, var(--border-grid) 1px, transparent 1px), linear-gradient(to bottom, var(--border-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.viewport-label {
+  font-family: Consolas, monospace; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.8px; color: var(--text-muted); text-transform: uppercase;
+}
+
+.h-splitter { background: var(--bg-toolbar); border-top: 1px solid var(--border-major); border-bottom: 1px solid var(--border-major); display: flex; align-items: center; justify-content: center; cursor: row-resize; }
+.h-splitter::after { content: ""; width: 48px; height: 2px; background: var(--text-muted); }
+.h-splitter:hover::after { width: 72px; background: var(--accent-steel); }
+
+/* ==========================================================================
+   ALERTS BROWSER — REV 6 EXACT ORDER: ALERTS | FILTERS | WIDE SPACE | HISTORY | MESSAGES
+   ========================================================================== */
+.alerts-browser { display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); overflow: hidden; }
+
+.alerts-hdr {
+  flex: 0 0 40px; height: 40px;
+  background: var(--bg-section-hdr); border-bottom: 1px solid var(--border-major);
+  padding: 0; display: flex; align-items: stretch; gap: 0;
+}
+.btab-btn {
+  background: var(--bg-tab-inactive); border: none; border-right: 1px solid var(--border-major);
+  padding: 0 11px; cursor: pointer; font-size: 10.5px; font-weight: 700;
+  color: var(--text-secondary); letter-spacing: 0.3px;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: 0 0 auto;
+}
+.btab-btn:hover { background: var(--bg-btn-hover); color: var(--text-primary); }
+.btab-btn.active { background: var(--bg-section-hdr); color: var(--text-hdr); box-shadow: inset 0 2px 0 var(--accent-steel); }
+.btab-btn.right-tab { border-right: none; border-left: 1px solid var(--border-major); }
+.btab-pill {
+  font-family: Consolas, monospace; font-size: 9.5px; font-weight: 700;
+  padding: 1px 5px; background: var(--bg-well); border: 1px solid var(--border-major); color: var(--text-secondary);
+}
+.btab-pill.unseen { background: var(--accent-steel-bg); border-color: var(--p4-bg); color: var(--p4-txt); }
+
+/* Envelope icon with unseen dot */
+.msg-icon-wrap { position: relative; display: inline-flex; align-items: center; }
+.msg-icon-wrap svg { width: 14px; height: 14px; display: block; }
+.msg-unseen-dot {
+  position: absolute; top: -3px; right: -4px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--p4-bg); border: 1px solid var(--bg-section-hdr);
+  display: none;
+}
+.msg-icon-wrap.has-unseen .msg-unseen-dot { display: block; }
+.msg-icon-wrap.has-unseen svg { color: var(--p4-txt); }
+
+/* Wide flex spacer pushing HISTORY & MESSAGES cleanly to the right */
+.alerts-hdr-spacer { flex: 1 1 auto; min-width: 12px; }
+
+/* Flush full-height square-ish filter buttons ALWAYS VISIBLE (#2) */
+.sev-strip { display: flex; align-items: stretch; background: var(--bg-well); border-right: 1px solid var(--border-major); flex: 0 0 auto; }
+.sev-btn {
+  width: 48px; height: 100%; background: transparent; border: none; border-right: 1px solid var(--border-minor);
+  padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.sev-btn:last-child { border-right: none; }
+.sev-btn:hover { background: var(--bg-row-hover); }
+.sev-btn.active { background: var(--bg-row-selected); outline: 1.5px solid var(--accent-steel); outline-offset: -2px; }
+.sev-btn-top { display: inline-flex; align-items: center; gap: 3px; line-height: 1; }
+.sev-btn-num { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; line-height: 1; }
+.sev-btn-lbl { font-family: Consolas, monospace; font-size: 8.5px; font-weight: 700; line-height: 1; letter-spacing: 0.2px; }
+.c-p1 { color: var(--p1-txt); }
+.c-p2 { color: var(--p2-txt); }
+.c-p3 { color: var(--p3-txt); }
+.c-loto { color: var(--loto-txt); }
+
+/* Column headers */
+.alerts-col-hdr {
+  flex: 0 0 auto; background: var(--bg-table-hdr); border-bottom: 1px solid var(--border-major);
+  font-size: 9.5px; font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.3px; display: grid;
+}
+.alerts-col-hdr > div { padding: 4px 6px; border-right: 1px solid var(--border-grid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alerts-col-hdr > div:last-child { border-right: none; }
+.alerts-col-hdr .no-bdr { padding: 0; border-right: none; }
+.alerts-col-hdr .ctr { text-align: center; }
+
+/* Locked Triage Accordion grid */
+.alerts-col-hdr.triage-cols, .alert-row-main.triage-cols { grid-template-columns: 11px 22px 42px 54px 72px minmax(0, 1fr); }
+.alerts-col-hdr.msg-cols,    .alert-row-main.msg-cols    { grid-template-columns: 11px 22px 92px 54px minmax(0, 1fr); }
+.alerts-col-hdr.hist-cols,   .alert-row-main.hist-cols   { grid-template-columns: 11px 38px 66px 54px 72px minmax(0, 1fr) 74px; }
+
+.alerts-feed { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: var(--bg-canvas); padding: 0; }
+
+.alert-item { margin-bottom: 0; background: var(--unread-bg); border-top: none; border-bottom: 1px solid var(--border-minor); }
+.alert-item.read { background: var(--read-bg); }
+.alert-item.selected { border-bottom-color: var(--accent-steel); box-shadow: inset 0 1px 0 var(--accent-steel); }
+
+.alert-row-main { display: grid; align-items: stretch; min-height: 36px; cursor: pointer; }
+.alert-row-main:hover { background: var(--bg-row-hover); }
+.alert-item.selected .alert-row-main { background: var(--bg-row-selected); }
+
+.sev-gutter { display: flex; align-items: stretch; justify-content: center; padding: 6px 0 6px 3px; }
+.sev-bar-pill { width: 6px; }
+.sev-crit { background: var(--p1-bg); }
+.sev-warn { background: var(--p2-bg); }
+.sev-adv  { background: var(--p3-bg); }
+.sev-info { background: var(--p4-bg); }
+.sev-loto { background: var(--loto-bg); }
+
+.prio-badge-wrap { display: flex; align-items: center; justify-content: center; }
+.prio-badge-wrap svg { width: 22px; height: 22px; display: block; }
+.alert-item.read .prio-badge-wrap svg { opacity: 0.72; }
+
+.tri-cell { display: flex; align-items: center; justify-content: center; font-size: 11.5px; color: var(--text-secondary); user-select: none; }
+.alert-item.selected .tri-cell { color: var(--accent-steel); }
+
+.alert-cell { padding: 6px 6px; border-right: 1px solid var(--border-grid); font-size: 11.5px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-cell:last-child { border-right: none; }
+.alert-cell.ctr { justify-content: center; }
+
+.alert-cell.detail-txt { font-size: 13px; line-height: 1.42; font-weight: 600; color: var(--text-primary); display: block; align-self: center; }
+.alert-item.read .alert-cell.detail-txt { font-weight: 400; color: var(--read-text); }
+.alert-item.selected .alert-cell.detail-txt { white-space: normal; padding-top: 7px; padding-bottom: 7px; }
+
+.alert-child {
+  display: none; background: var(--expand-bg); border-top: 1px solid var(--border-minor);
+  margin-left: 26px; border-left: 3px solid var(--accent-steel);
+  padding: 7px 10px; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+}
+.alert-item.selected .alert-child { display: grid; }
+.alert-child.b-crit { border-left-color: var(--p1-bg); }
+.alert-child.b-warn { border-left-color: var(--p2-bg); }
+.alert-child.b-adv  { border-left-color: var(--p3-bg); }
+.alert-child.b-info { border-left-color: var(--p4-bg); }
+.alert-child.b-loto { border-left-color: var(--loto-bg); }
+
+.child-main-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.alert-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; }
+.chip-link { font-family: Consolas, monospace; font-size: 10.5px; padding: 1px 6px; background: var(--bg-toolbar); border: 1px solid var(--border-major); color: var(--accent-steel); cursor: pointer; }
+.chip-link.ctrl { color: var(--accent-ctrl-link); }
+.chip-link.sensor { color: var(--text-primary); }
+.chip-link:hover { background: var(--bg-row-selected); border-color: var(--accent-steel); }
+.alert-detail-actions { display: flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid var(--border-minor); }
+.alert-detail-actions .s-btn { font-size: 11px; padding: 4px 10px; }
+
+.mai-wrap { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: none; padding: 0; width: fit-content; }
+.mai-lbl { font-family: Consolas, monospace; font-size: 10px; color: var(--text-secondary); white-space: nowrap; }
+.mai-val { font-family: Consolas, monospace; font-size: 11px; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
+
+.empty-all-clear { height: 100%; min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; color: var(--text-secondary); }
+.empty-all-clear-title { font-family: Consolas, monospace; font-size: 13px; font-weight: 700; color: var(--text-hdr); letter-spacing: 0.5px; }
+.empty-all-clear-sub { font-size: 11.5px; color: var(--text-muted); max-width: 420px; line-height: 1.4; }
+
+/* Locked Bottom Bulk Bar + Muted Default Silence Horn (#5) */
+.alerts-footer { flex: 0 0 auto; background: var(--bg-toolbar); border-top: 2px solid var(--border-major); padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.alerts-footer-left { display: flex; align-items: center; gap: 10px; }
+.btn-silence {
+  height: 27px; padding: 0 12px; font-weight: 600;
+  background: var(--bg-btn); border: 1px solid var(--border-major); color: var(--text-muted);
+}
+.btn-silence:hover { background: var(--bg-btn-hover); color: var(--text-primary); }
+[data-horn-active="true"] .btn-silence {
+  background: var(--accent-warn-bg); border: 1.5px solid var(--accent-warn-bar); color: var(--p2-txt); font-weight: 700;
+}
+.btn-shelve-vis { height: 27px; font-weight: 700; padding: 0 10px; }
+.count-pill { font-family: Consolas, monospace; font-size: 10px; padding: 1px 6px; background: var(--bg-well); border: 1px solid var(--border-major); color: var(--text-secondary); }
+
+/* RIGHT RAIL (LOCKED 452px) */
+.right-rail { background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.right-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.band { border-bottom: 1px solid var(--border-major); display: flex; flex-direction: column; }
+.band-grid-2 { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-well); }
+.band-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--bg-well); }
+.tile { padding: 5px 10px; border-right: 1px solid var(--border-grid); border-bottom: 1px solid var(--border-grid); min-width: 0; }
+.tile:last-child { border-right: none; }
+.tile.clickable:hover { background: var(--bg-row-hover); }
+.tile-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.open-win-cue { display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); flex: 0 0 auto; line-height: 1; }
+.open-win-cue svg { display: block; }
+.tile.clickable:hover .open-win-cue,
+.unit-hero-btn:hover .open-win-cue { color: var(--text-primary); }
+.inline-win-ico { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 2px; color: inherit; opacity: 0.85; }
+.tile-val { font-family: Consolas, monospace; font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-sub { font-family: Consolas, monospace; font-size: 10px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.balance-box { background: var(--bg-canvas); border-bottom: 1px solid var(--border-minor); padding: 5px 10px; }
+.balance-box:hover { background: var(--bg-row-hover); }
+.balance-nums { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+.bal-pair { display: flex; align-items: baseline; gap: 5px; }
+.bal-big { font-family: Consolas, monospace; font-size: 16px; font-weight: 700; }
+.bal-track { position: relative; height: 15px; background: var(--balance-track); border: 1px solid var(--border-major); overflow: hidden; }
+.bal-fill-gen { position: absolute; left: 0; top: 0; bottom: 0; width: 68%; background: var(--balance-gen); opacity: 0.8; }
+.bal-marker-dem { position: absolute; left: 61%; top: 0; bottom: 0; width: 3px; background: var(--balance-dem); }
+
+.unit-hero-btn {
+  width: 100%; border: none; border-bottom: 1px solid var(--border-minor);
+  background: var(--bg-well); padding: 7px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  cursor: pointer; text-align: left;
+}
+.unit-hero-btn:hover { background: var(--bg-row-hover); }
+.unit-hero-btn:active { background: var(--bg-btn-active); }
+.unit-hero-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.unit-hero-id { font-size: 17px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-primary); line-height: 1.1; }
+.unit-hero-meta { font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit-out-box { padding: 4px 10px; background: var(--bg-canvas); border-bottom: 1px solid var(--border-minor); }
+.unit-out-box:hover { background: var(--bg-row-hover); }
+.prog-track { height: 7px; background: var(--bg-panel); border: 1px solid var(--border-major); margin-top: 3px; }
+.prog-fill { height: 100%; width: 68%; background: var(--p2-bg); }
+.unit-status-bar { height: 42px; background: var(--bg-panel); border-bottom: 1px solid var(--border-minor); padding: 4px 9px; display: flex; align-items: center; gap: 8px; }
+.unit-status-pill { min-width: 78px; text-align: center; font-family: Consolas, monospace; font-size: 9.5px; font-weight: 700; padding: 2px 5px; border: 1px solid var(--accent-warn-bar); background: var(--accent-warn-bg); color: var(--p2-txt); }
+.unit-status-txt { font-size: 10.5px; line-height: 1.3; }
+.interlock-strip { height: 22px; background: var(--bg-well); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; font-family: Consolas, monospace; font-size: 10px; color: var(--text-secondary); }
+.band-actions { padding: 5px 9px; background: var(--bg-panel); display: flex; gap: 6px; }
+.band-actions .s-btn { flex: 1 1 0; min-height: 26px; font-size: 11px; }
+
+.breaker-strip { background: var(--bg-canvas); border-bottom: 1px solid var(--border-minor); padding: 3px 10px; display: flex; align-items: center; justify-content: space-between; font-family: Consolas, monospace; font-size: 10px; }
+.brk-item { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+.brk-item.open { color: var(--p2-txt); font-weight: 700; }
+.brk-dot { width: 7px; height: 7px; border: 1px solid var(--nom-dot); background: var(--nom-dot); }
+.brk-item.open .brk-dot { background: transparent; border-color: var(--p2-bg); border-width: 1.5px; }
+
+[data-bess-built="false"] .bess-only { display: none !important; }
+
+/* LOCKED OPTION 2C: 4-Button ACTION_BTN PCS Strip (#4) */
+.pcs-row-2c { background: var(--bg-canvas); border-bottom: 1px solid var(--border-minor); padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pcs-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1 1 auto; }
+.pcs-pills .s-btn { padding: 3px 4px; font-family: Consolas, monospace; font-size: 10.5px; }
+
+.dispatch-deck { flex: 0 0 auto; background: var(--bg-toolbar); border-top: 2px solid var(--border-major); }
+.dispatch-action-row { padding: 7px 9px; display: flex; align-items: stretch; gap: 0; }
+.dispatch-main-btn { flex: 1 1 auto; min-height: 34px; font-size: 11.5px; }
+.dispatch-911-sep { width: 12px; flex: 0 0 12px; display: flex; align-items: center; justify-content: center; }
+.dispatch-911-sep::after { content: ""; width: 2px; height: 24px; background: var(--border-major); }
+.btn-911-compact { flex: 0 0 68px; width: 68px; min-height: 34px; font-family: Consolas, monospace; font-size: 12px; letter-spacing: 0.4px; }
+
+/* MODALS */
+.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(12, 11, 10, 0.72); z-index: 400; align-items: center; justify-content: center; padding: 24px; }
+.modal-backdrop.open { display: flex; }
+.modal-win { background: var(--bg-panel); border: 2px solid var(--border-major); width: 960px; max-width: 96vw; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
+.modal-body { padding: 12px 14px; overflow-y: auto; background: var(--bg-canvas); flex: 1 1 auto; }
+.modal-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.guide-card { background: var(--bg-well); border: 1px solid var(--border-major); padding: 10px 12px; }
+.guide-card.span-2 { grid-column: 1 / -1; }
+.guide-card h3 { margin: 0 0 6px 0; font-size: 11px; color: var(--text-hdr); text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--border-minor); padding-bottom: 4px; }
+.guide-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.guide-table th, .guide-table td { padding: 5px 7px; border-bottom: 1px solid var(--border-grid); text-align: left; vertical-align: middle; }
+.guide-table th { font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; }
+.modal-footer { background: var(--bg-toolbar); border-top: 1px solid var(--border-major); padding: 7px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--text-secondary); }
+.rep-detail-tabs { display: flex; background: var(--bg-toolbar); border-bottom: 1px solid var(--border-major); padding: 3px 6px 0 6px; gap: 3px; }
+</style>
+</head>
+<body>
+<!-- ==========================================================================
+     IMPLEMENTATION SPECIFICATION FOR WPF / C# AGENT
+     ==========================================================================
+     Final Reference Baseline: ISA-101 / ISA-18.2 Main Console Layout (Rev 6 — All Core Decisions Locked)
+
+     1. LAYOUT GEOMETRY (3-Column Main Split + Single Canonical Status Bar)
+        - Row 0 (26px):  Menu Bar (no right-side status/hint filler).
+        - Row 1 (38px):  Toolbar (Brand, Clock, Sim Speed, Weather, Fixed 176px E-Stop).
+        - Row 2 (30px):  SINGLE canonical Plant-Wide Status Strip (no duplicate footer bar).
+        - Row 3 (*):     Left Rail 304px | Splitter | Center (*) | Splitter | Right Rail 452px.
+        - Center Split:  Top Primary Viewports (1.15fr) | Splitter | Alerts Browser (1fr).
+          Matches live WPF MainWindow.xaml proportions so the existing in-game Plant & Grid
+          Mimic fits cleanly without redesign (Site Overview still reclaims the 80px freed by
+          moving Wind Historian to Plant Dashboards...).
+        - PLACEHOLDER GRID NOTE: The grid pattern shown inside .viewport-placeholder
+          (Site Overview, Mimic, Grid Market) is strictly a mock-up placeholder. Do NOT
+          modify the existing WPF canvas grid pattern, scale, or rendering; ignore the
+          placeholder grid cleanly and fit the existing live content into the viewport.
+
+     2. THREE ALIGNED THEMES (REPLACES EXISTING THEMES)
+        - Replace existing themes with three aligned WPF ResourceDictionaries:
+            1. Dark (DEFAULT) — data-theme="dark" (graphite baseline)
+            2. Warm (Warm Soft) — data-theme="warm-soft" (low-blue-light warm stone/parchment grey)
+            3. Light — data-theme="light" (neutral daylight grey)
+        - ScadaThemeManager swaps flat ResourceDictionaries cleanly.
+        - All nominal values, healthy equipment, and sensor live readings stay uncolored.
+          Reserve saturated color strictly for abnormal alarm conditions.
+
+     3. 3-LAYER EVENT ROUTING & LIFECYCLE
+        - ALERTS   : Active equipment/safety faults (P1-P3) and LOTO interlocks.
+                     Shelve moves items to HISTORY; empty active list renders calm ALL CLEAR.
+                     Backspace shortcut shelves the selected alert.
+        - MESSAGES : Message-type items only (crew, contractor, 911 field comms).
+                     Unseen dot on envelope icon. Switching to MESSAGES does NOT auto-open
+                     or auto-read any message — unread items stay collapsed with a pulsing
+                     left gutter bar (2.4s) until explicitly clicked.
+                     Backspace shortcut archives the selected message.
+        - OPS LOG  : The canonical Operational Log (full store / Reports Detail) records
+                     EVERYTHING (commands, automated tasks, work orders, notes, AND messages).
+                     The left-rail Log tab displays NON-MESSAGE-LEVEL operational items only.
+                     IMPLEMENTATION GATE: Before coding event routing in C#, clarify with
+                     the user any event whose placement between Log and MESSAGES is unclear.
+        - Restore  : Items in HISTORY can be restored back to their originating tab.
+        - Pop Out  : Alert/message child "Pop Out" button (with Option A box-arrow icon) maps
+                     to existing WP_ALARM_DETAIL_PIN_BTN (PopOutSelectedAlarmStickyNote_Click),
+                     detaching the item as a draggable floating sticky note for multi-monitor
+                     tracking (distinct from shelving/pinning inside the list).
+
+     4. ISA-101 / ISA-18.2 MOTION & ACCESSIBILITY
+        - 4-tier geometric priority badges (22x22 SVG/Path):
+          P1 Red Square "1" | P2 Amber Triangle "2" | P3 Yellow Diamond "3" |
+          P4 Steel Circle "4" | LOTO Hatched Grey Padlock.
+        - Priority-tiered slow opacity pulse ONLY on unread left gutter bars
+          (CRIT 1.2s, WARN 2.0s, ADV 3.0s, INFO/MSG 2.4s, LOTO steady). Respect reduced-motion.
+        - Single-shot arrival flash on inactive/active tab headers when new items arrive:
+          ALERTS (crimson tint), MESSAGES (steel tint), Ops Log (steel tint).
+        - Inline Moving Analog Indicators (MAI) are LOCKED ON inside expanded alert rows;
+          render flat and borderless.
+        - Zero keyboard shortcut badges/keycaps displayed on buttons or tiles.
+
+     5. AUDIO CUE ROUTING (Mirrors ScadaPcmToneSynthesizer.cs)
+        - P1 / P2 Fault       : CRITICAL_ALARM / WARNING_ALARM horn -> arms amber Silence Horn.
+        - Ops Log Arrival     : INFO_ADVISORY benign single bell.
+        - New Field Message   : INBOX_MESSAGE LOCKED to Option A — soft rising fifth
+                                (587.33 -> 880 Hz warm sine bell).
+        - Shelve/Silence/PCS  : UI_ALARM_ACK short click pip.
+
+     6. LEFT RAIL REPORTS SUMMARY (ALL COLUMNS LOCKED)
+        - Tabs: Turbine | Sensors | WOs | Insp | Log.
+        - Turbine : Unit | State | Output. Clicking UNIT link (Option A icon) opens Turbine Details.
+        - Sensors : Sensor | Live | Watch. "Alarm" & "Watched" checkboxes. Provide a user-editable
+                    default view under the View dropdown menu exposing the FULL set of
+                    sensor filters for the left-rail Sensors tab ONLY — this must NOT
+                    alter the default view of the Sensors Directory in Reports Detail.
+                    Clicking a sensor name (Option A icon) opens Sensor Details panel.
+        - WOs     : WO / Loc | Status | ETA. Inline Option A open-window icon beside unit/location
+                    name links to Work Order details (matches Turbine, Sensors, and Insp).
+        - Insp    : Asset | Inspection | Due. "Due Soon" checkbox MUST show BOTH overdue and due soon
+                    inspections. Clicking an ASSET tag (Option A icon) opens a pre-filtered Dispatch
+                    order ready to submit.
+        - Log     : Non-message-level operational items only (full Operational Log records everything).
+
+     7. SAFETY, ACTION_BTN & COPY INVARIANTS
+        - Fixed 176px Toolbar E-Stop (28px tall, centered 12px bold, 0px horizontal shift
+          across all 5 state labels).
+        - Main UI action buttons (Switchyard..., DISPATCH & TICKETING..., Post Note, etc.)
+          use neutral ISA-101 grey button chrome — no blue shading.
+        - Compact 68px "911" button beside DISPATCH & TICKETING... behind vertical divider.
+        - Locked Option 2C BESS PCS strip: 4-button ACTION_BTN (AUTO | IDLE | CHG | DIS).
+          Black-Start remains inside Switchyard / BESS console. Collapse BESS UI when unbuilt.
+        - Unit Details button removed; replaced by prominent clickable Unit ID row (TUR-004).
+          Open-window cue LOCKED to Option A: square frame with emerging top-right arrow
+          (OpenInNew), avoiding bare "↗" arrows near financial tiles.
+        - Strict non-prescriptive factual copy only (no routine coaching except emergencies).
+        - Flat, borderless grids and viewports: avoid nested "cards within cards", redundant
+          counters, or explanatory filler subtext inside the SCADA window chrome.
+
+     8. FOLLOW-ON ROADMAP NOTE
+        - After UI realignment to these objectives lands, the Right Rail hero metrics will
+          be redesigned in a separate pass. Keep Right Rail tile bindings modular and
+          decoupled from the 3-column shell layout.
+     ========================================================================== -->
+<div class="app-host">
+
+  <!-- FINAL REFERENCE MOCK-UP CONTROL BAR (NOT PART OF WPF APP) -->
+  <header class="mockup-bar" aria-label="Final reference mock-up controls">
+    <span class="mockup-tag">REV 6 · FINAL</span>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Theme</span>
+      <button class="ctrl-btn active" data-opt="theme" data-val="dark">Dark</button>
+      <button class="ctrl-btn" data-opt="theme" data-val="warm-soft">Warm</button>
+      <button class="ctrl-btn" data-opt="theme" data-val="light">Light</button>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Simulate</span>
+      <button class="ctrl-btn" id="btnSimAlert">+ Alert</button>
+      <button class="ctrl-btn" id="btnSimMsg">+ Msg</button>
+      <button class="ctrl-btn" id="btnSimLog">+ Log</button>
+      <button class="ctrl-btn" id="btnResetDemoTop">Reset</button>
+    </div>
+
+    <select class="ctrl-select" id="selEstopState" title="Verify zero toolbar shift across 5 E-Stop labels">
+      <option value="idle">E-Stop: Idle</option>
+      <option value="isolating">Isolating...</option>
+      <option value="insp-req">Inspection Req</option>
+      <option value="inspecting">Inspecting (3/7)</option>
+      <option value="ready">SYS ARM</option>
+    </select>
+
+    <label class="ctrl-check"><input type="checkbox" id="chkBessBuilt" checked> BESS</label>
+    <button class="ctrl-sound-btn" id="btnOpenSound">Sound Preview</button>
+    <button class="ctrl-guide-btn" id="btnOpenGuide">Guide</button>
+  </header>
+
+  <!-- SIMULATED SCADA WINDOW -->
+  <div class="scada-window">
+
+    <!-- ROW 0: PRIMARY MENU BAR (no right-hand hint text) -->
+    <nav class="menubar" aria-label="Primary SCADA Menu">
+      <span class="menu-item" data-action-desc="File Menu → Save Slots, Save Career Now (Ctrl+S), Settings, Diagnostics, Exit.">File</span>
+      <span class="menu-item" data-action-desc="View Menu → Theme (Dark / Warm / Light), Overview/Mimic/Market, Reports Detail, Sensors Summary Default View..., Pop-Outs, Wake Cones.">View</span>
+      <span class="menu-item" data-action-desc="Plant Menu → Plant Policies, Plant Dashboards... (includes Wind Historian), Financial Ledger, Construction & Expansion...">Plant</span>
+      <span class="menu-item" data-action-desc="Operations Menu → Dispatch & Ticketing (Ctrl+D), 911 Services, Crew Status (Ctrl+R), Logistics, Log Note / Inspection.">Operations</span>
+      <span class="menu-item" data-action-desc="Turbines Menu → Selected Unit Details (Ctrl+U), Fleet Automation (Ctrl+F).">Turbines</span>
+      <span class="menu-item" data-action-desc="Systems Menu → Switchyard & Aux Power (Ctrl+G), BESS (Ctrl+B), PCS Mode, Controllers.">Systems</span>
+      <span class="menu-item" data-action-desc="Alarms Menu → Shelve All, Silence Horn (F9), Mute (Ctrl+M), Custom Alerts (USR-*).">Alarms</span>
+      <span class="menu-item" data-action-desc="Help Menu → Operator Handbook (F1), Walkthrough, About WindPark SCADA.">Help</span>
+    </nav>
+
+    <!-- ROW 1: TOOLBAR & FIXED-WIDTH 176px PLANT EMERGENCY BUTTON
+         Invariant: Keep E-Stop locked at 176px (28px tall, centered) so state label changes never shift weather/clock controls. -->
+    <div class="toolbar">
+      <span class="brand">WINDPARK SCADA</span>
+      <div class="clock-well">DAY 04 &nbsp;14:20</div>
+      <div class="speed-group">
+        <button class="s-btn" data-action-desc="Pause / Resume simulation clock (Space).">||</button>
+        <div class="v-sep"></div>
+        <button class="s-btn selected" data-action-desc="Set simulation speed to 1X (1).">1X</button>
+        <button class="s-btn" data-action-desc="Set simulation speed to 10X (2).">10X</button>
+        <button class="s-btn" data-action-desc="Set simulation speed to 50X (3).">50X</button>
+        <button class="s-btn" data-action-desc="Set simulation speed to 100X (4).">100X</button>
+      </div>
+      <div class="weather-strip">
+        <div class="weather-cell"><span class="micro-lbl">WIND</span><span class="weather-val">9.4 m/s @ 268°</span></div>
+        <div class="weather-cell"><span class="micro-lbl">AMB</span><span class="weather-val">18.2°C • RH 46% • SCT 35%</span></div>
+        <div class="weather-cell"><span class="micro-lbl">PRECIP</span><span class="weather-val" style="color:var(--text-secondary);">DRY (0.0 mm/h)</span></div>
+      </div>
+      <div class="toolbar-safety-sep" aria-hidden="true"></div>
+      <button class="s-btn btn-estop-fixed" id="btnPlantEstop" data-action-desc="Fixed-width (176px) Plant Emergency Shutdown. Cycle E-Stop in mock-up bar to verify 0px shift.">PLANT EMERGENCY</button>
+    </div>
+
+    <!-- ROW 2: SINGLE CANONICAL PLANT-WIDE STATUS STRIP
+         Do NOT place redundant alert priority counts here; live counts belong in the Alerts Browser header. -->
+    <div class="status-strip">
+      <span class="status-badge" id="topStatusBadge">WARNING</span>
+      <span class="status-msg" id="topStatusMsg">TUR-004 gearbox oil at 38.4% (cap 70%) • FDR-002 collector breaker OPEN</span>
+    </div>
+
+    <!-- ROW 3: MAIN 3-COLUMN WORKSPACE -->
+    <div class="main-split">
+
+      <!-- LEFT RAIL (304px): REPORTS SUMMARY — LOCKED TO 5-TAB STRIP
+           Expand... opens standalone non-modal Reports Detail window for full columns & multi-monitor use. -->
+      <aside class="left-rail" aria-label="Reports Summary">
+        <div class="section-bar">
+          <span class="section-title">REPORTS SUMMARY</span>
+          <button class="s-btn" id="btnExpandReports" style="padding:1px 6px;font-size:9.5px;" data-action-desc="Opens standalone Reports Detail window.">Expand... <span class="inline-win-ico" data-inline-win></span></button>
+        </div>
+        <div class="rep-tabs" role="tablist">
+          <button class="rep-tab-btn" data-rep="matrix">Turbine</button>
+          <button class="rep-tab-btn active" data-rep="sensors">Sensors</button>
+          <button class="rep-tab-btn" data-rep="workorders">WOs</button>
+          <button class="rep-tab-btn" data-rep="inspections">Insp</button>
+          <button class="rep-tab-btn" id="btnRepTabLog" data-rep="oplog">Log</button>
+        </div>
+
+        <!-- TAB 1: TURBINE (compact 3 columns: UNIT | STATE | OUTPUT; clicking UNIT link opens Turbine Details) -->
+        <div class="rep-pane" data-reppane="matrix">
+          <div class="rep-scroll"><table class="rep-table mono"><thead><tr><th style="width:34%;">Unit</th><th style="width:36%;">State</th><th class="num" style="width:30%;">Output</th></tr></thead><tbody id="repMatrixBody"></tbody></table></div>
+        </div>
+
+        <!-- TAB 2: SENSORS (Alarm & Watched filters, uncolored live readings, locked Eye watch icon).
+             IMPLEMENTATION NOTE: Left-rail Sensors tab has a user-editable default view accessible
+             under the View dropdown menu with the FULL set of sensor filters. That setting MUST NOT
+             change the default view on the Sensors Directory inside Reports Detail.
+             Clicking a sensor name (Option A icon) opens the Sensor Details panel for that sensor. -->
+        <div class="rep-pane active" data-reppane="sensors">
+          <div class="rep-subbar">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <label class="mock-chk warn"><input type="checkbox" id="chkSenActive"> Alarm</label>
+              <label class="mock-chk"><input type="checkbox" id="chkSenWatched"> <span id="watchFilterIconSlot" style="display:inline-flex;align-items:center;"></span> Watched</label>
+            </div>
+            <span class="count-badge" id="senSummaryCount">6 / 312</span>
+          </div>
+          <div class="rep-scroll"><table class="rep-table"><thead><tr><th style="width:52%;">Sensor</th><th class="num" style="width:31%;">Live</th><th style="width:17%;text-align:center;">Watch</th></tr></thead><tbody id="repSensorsBody"></tbody></table></div>
+        </div>
+
+        <!-- TAB 3: WORK ORDERS (muted priority pips; inline Option A icon beside unit/location name links to WO details) -->
+        <div class="rep-pane" data-reppane="workorders">
+          <div class="rep-subbar"><label class="mock-chk"><input type="checkbox" id="chkWoHideDone" checked> Hide Done</label></div>
+          <div class="rep-scroll">
+            <table class="rep-table"><thead><tr><th style="width:42%;">WO / Loc</th><th style="width:38%;">Status</th><th class="num" style="width:20%;">ETA</th></tr></thead><tbody id="repWoBody"></tbody></table>
+          </div>
+        </div>
+
+        <!-- TAB 4: INSPECTIONS
+             IMPLEMENTATION NOTE: "Due Soon" MUST show both overdue and due soon inspection jobs.
+             Clicking an ASSET tag (Option A icon) opens a pre-filtered Dispatch order ready to submit. -->
+        <div class="rep-pane" data-reppane="inspections">
+          <div class="rep-subbar"><label class="mock-chk"><input type="checkbox" id="chkInspDue"> Due Soon</label><button class="s-btn" style="padding:0 5px;font-size:11px;font-weight:700;">+</button></div>
+          <div class="rep-scroll">
+            <table class="rep-table"><thead><tr><th style="width:31%;">Asset</th><th style="width:46%;">Inspection</th><th class="num" style="width:23%;">Due</th></tr></thead><tbody id="repInspBody"></tbody></table>
+          </div>
+        </div>
+
+        <!-- TAB 5: OPS LOG — left-rail tab shows non-message-level operational items only.
+             NOTE: Canonical Operational Log (store / Reports Detail) records EVERYTHING including messages.
+             Before coding C# routing, clarify any event whose Log vs. MESSAGES placement is unclear. -->
+        <div class="rep-pane" data-reppane="oplog">
+          <div class="rep-scroll" id="repOpsBody"></div>
+          <div class="ops-footer">
+            <div class="ops-note-box" id="opsNoteBox">
+              <textarea id="opsNoteInput" placeholder="Enter operator shift note..."></textarea>
+              <div style="display:flex;gap:5px;justify-content:flex-end;">
+                <button class="s-btn" id="btnCancelNote" style="padding:2px 8px;font-size:10px;">Cancel</button>
+                <button class="s-btn s-btn-primary" id="btnSaveNote" style="padding:2px 9px;font-size:10px;">Post Note</button>
+              </div>
+            </div>
+            <button class="s-btn" id="btnToggleNote" style="width:100%;font-weight:600;">+ Log Operator Note...</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="v-splitter"></div>
+
+      <!-- CENTER COLUMN -->
+      <main class="center-col">
+
+        <!-- CENTER TOP: PRIMARY OVERVIEW VIEWPORTS (Site Overview, Mimic, Market)
+             NOTE FOR IMPLEMENTATION: Keep viewport canvas flush and borderless.
+             Do NOT overlay floating turbine/substation badges on the Site Overview map.
+             PLACEHOLDER GRID NOTE: The grid drawn in this mock-up is placeholder-only —
+             do NOT change the existing WPF canvas grid pattern or size; fit existing content. -->
+        <section class="tabbed-card" aria-label="Primary Overview Displays">
+          <div class="tab-strip">
+            <button class="tab-btn active" data-toptab="overview">Site Overview</button>
+            <button class="tab-btn" data-toptab="mimic">Plant &amp; Grid Mimic</button>
+            <button class="tab-btn" data-toptab="market">Grid Market &amp; Forecast</button>
+          </div>
+
+          <div class="tab-body" data-toppane="overview">
+            <div class="compact-tab-hdr">
+              <div class="compact-tab-hdr-left"><span class="section-title">ALTAMONT RIDGE — SITE OVERVIEW</span></div>
+              <div class="compact-tab-hdr-right">
+                <button class="s-btn">Wakes: All</button>
+                <button class="s-btn">Reset 100%</button>
+                <button class="s-btn">Dashboards... <span class="inline-win-ico" data-inline-win></span></button>
+                <button class="s-btn">Pop-Out <span class="inline-win-ico" data-inline-win></span></button>
+              </div>
+            </div>
+            <div class="viewport-placeholder">
+              <span class="viewport-label">SITE OVERVIEW CANVAS</span>
+            </div>
+          </div>
+
+          <div class="tab-body" data-toppane="mimic" style="display:none;">
+            <div class="compact-tab-hdr"><div class="compact-tab-hdr-left"><span class="section-title">PLANT &amp; GRID ONE-LINE MIMIC</span></div><div class="compact-tab-hdr-right"><button class="s-btn">Pop-Out <span class="inline-win-ico" data-inline-win></span></button></div></div>
+            <div class="viewport-placeholder">
+              <span class="viewport-label">PLANT &amp; GRID ONE-LINE MIMIC CANVAS</span>
+            </div>
+          </div>
+
+          <div class="tab-body" data-toppane="market" style="display:none;">
+            <div class="compact-tab-hdr"><div class="compact-tab-hdr-left"><span class="section-title">24-HOUR GRID MARKET &amp; EXPORT FORECAST</span></div><div class="compact-tab-hdr-right"><button class="s-btn">Plant Policies...</button><button class="s-btn">BESS Controls...</button></div></div>
+            <div class="viewport-placeholder">
+              <span class="viewport-label">24-HOUR GRID MARKET &amp; EXPORT FORECAST CANVAS</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="h-splitter"></div>
+
+        <!-- CENTER BOTTOM: SCADA ALERTS BROWSER
+             Exact header order: ALERTS | FILTERS (always visible) | FLEX SPACER | HISTORY | MESSAGES.
+             Clicking a filter from HISTORY or MESSAGES auto-focuses ALERTS.
+             Switching to MESSAGES never auto-opens or auto-reads messages; unread rows pulse (2.4s) until clicked.
+             Backspace shelves the selected alert or archives the selected message.
+             Pop Out maps to WP_ALARM_DETAIL_PIN_BTN (draggable floating sticky note for multi-monitor use).
+             New arrivals pulse the corresponding tab header once without hijacking active tab. -->
+        <section class="alerts-browser" aria-label="SCADA Alerts Browser">
+          <div class="alerts-hdr">
+            <button class="btab-btn active" id="btnTabAlerts" data-btab="alerts" data-action-desc="Active equipment & safety alerts (P1–P3 + LOTO).">
+              <span>ALERTS</span><span class="btab-pill" id="tabAlertsCount">5</span>
+            </button>
+            <div class="sev-strip" id="sevFilterStrip"></div>
+            <div class="alerts-hdr-spacer" aria-hidden="true"></div>
+            <button class="btab-btn right-tab" id="btnTabHistory" data-btab="history" data-action-desc="Shelved alerts and archived messages with Restore controls.">
+              <span>HISTORY</span><span class="btab-pill" id="tabHistoryCount">0</span>
+            </button>
+            <button class="btab-btn right-tab" id="btnTabMessages" data-btab="messages" data-action-desc="Field reports from crews, contractors, and 911 services.">
+              <span class="msg-icon-wrap" id="msgIconWrap">
+                <span id="msgIconSvg"></span>
+                <span class="msg-unseen-dot"></span>
+              </span>
+              <span>MESSAGES</span>
+              <span class="btab-pill" id="tabMsgsCount">3</span>
+            </button>
+          </div>
+
+          <!-- Borderless flat Triage Accordion feed: inset left-bar pulse on unread, 26px-indented child strip -->
+          <div class="alerts-col-hdr triage-cols" id="alertsColHdr"></div>
+          <div class="alerts-feed" id="alertsFeed"></div>
+
+          <!-- Bottom bulk bar: Silence Horn defaults muted and turns amber ONLY when horn is active -->
+          <div class="alerts-footer">
+            <div class="alerts-footer-left">
+              <button class="s-btn btn-silence" id="btnSilenceHorn" data-action-desc="Muted when quiet; turns amber only while an alarm horn is active (F9).">Silence Horn</button>
+            </div>
+            <button class="s-btn btn-shelve-vis" id="btnBottomBulk">
+              <span id="bottomBulkLbl">Shelve Visible</span><span class="count-pill" id="bottomBulkPill">5</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <div class="v-splitter"></div>
+
+      <!-- RIGHT RAIL (LOCKED 452px): 4 OPERATIONS BANDS
+           FOLLOW-ON NOTE: After UI realignment to these objectives lands, the Right Rail
+           hero metrics will be redesigned in a separate pass. Keep tile bindings modular. -->
+      <aside class="right-rail" aria-label="Plant & Unit Operations Rail">
+        <div class="right-scroll">
+          <!-- BAND 1: PLANT-WIDE OPERATIONS (clicking GEN/DEM bar opens Plant Dashboards incl. Wind Historian) -->
+          <section class="band">
+            <div class="section-bar">
+              <span class="section-title">PLANT-WIDE OPERATIONS</span>
+              <button class="s-btn" style="padding:1px 7px;font-size:10px;" data-action-desc="Opens Fleet Automation console (Ctrl+F).">Fleet Auto...</button>
+            </div>
+            <div class="balance-box clickable" data-action-desc="Opens Plant Dashboards (incl. Wind Historian).">
+              <div class="balance-nums">
+                <div class="bal-pair"><span class="micro-lbl">GEN</span><span class="bal-big">24.6</span><span class="mono" style="font-size:10px;color:var(--text-secondary);">MW</span></div>
+                <span class="mono" style="font-size:10px;color:var(--text-secondary);">SURPLUS +2.6 MW</span>
+                <div class="bal-pair"><span class="micro-lbl">DEM</span><span class="bal-big">22.0</span><span class="mono" style="font-size:10px;color:var(--text-secondary);">MW</span></div>
+              </div>
+              <div class="bal-track"><div class="bal-fill-gen"></div><div class="bal-marker-dem"></div></div>
+            </div>
+            <div class="band-grid-2">
+              <div class="tile clickable"><div class="tile-top"><span class="micro-lbl">CASH BALANCE</span><span class="open-win-cue" data-cue-role="tile"></span></div><div class="tile-val">$1,428,500</div><div class="tile-sub">+$3,240 / hr net</div></div>
+              <div class="tile clickable"><div class="tile-top"><span class="micro-lbl">LMP SPOT</span><span class="open-win-cue" data-cue-role="tile"></span></div><div class="tile-val">$48.20 <span style="font-size:10px;color:var(--text-secondary);">/MWh</span></div><div class="tile-sub">NORMAL</div></div>
+            </div>
+          </section>
+
+          <!-- BAND 2: SELECTED UNIT SUMMARY (Unit Details button removed; prominent clickable Unit ID row opens Details) -->
+          <section class="band">
+            <div class="section-bar">
+              <span class="section-title">SELECTED UNIT SUMMARY</span>
+            </div>
+            <button type="button" class="unit-hero-btn" id="btnUnitHero" data-action-desc="Opens Unit Details window for the selected turbine (Ctrl+U).">
+              <div class="unit-hero-left">
+                <span class="unit-hero-id mono" id="unitHdrId">TUR-004</span>
+                <span id="unitRollupBadge" style="display:inline-flex;align-items:center;"></span>
+                <span class="unit-hero-meta" id="unitHdrModel">Vestas 4MW · FDR-001</span>
+              </div>
+              <span class="open-win-cue" data-cue-role="hero"></span>
+            </button>
+            <div class="unit-out-box clickable">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span class="mono" style="font-size:10px;"><strong style="color:var(--text-muted);">OUTPUT</strong> &nbsp;<strong style="font-size:13px;" id="unitHdrOut">2.85</strong> / 4.2 MW</span>
+                <span class="mono" style="font-size:10px;font-weight:700;color:var(--p2-txt);">CAPPED 70%</span>
+              </div>
+              <div class="prog-track"><div class="prog-fill"></div></div>
+            </div>
+            <div class="unit-status-bar"><span class="unit-status-pill">DERATED</span><span class="unit-status-txt">Active power cap at 70%. Gearbox sump oil level at 38.4%.</span></div>
+            <div class="band-grid-3">
+              <div class="tile"><div class="micro-lbl">LOCAL WIND</div><div class="tile-val" style="font-size:12.5px;">8.4 m/s</div></div>
+              <div class="tile"><div class="micro-lbl">ROTOR SPD</div><div class="tile-val" style="font-size:12.5px;">11.2 RPM</div></div>
+              <div class="tile"><div class="micro-lbl">BLADE PITCH</div><div class="tile-val" style="font-size:12.5px;">4.2°</div></div>
+            </div>
+            <div class="interlock-strip"><span>BRK: <strong>CLOSED</strong></span><span>LOTO: <strong>CLEAR</strong></span><span>PLC: <strong>OK</strong></span></div>
+          </section>
+
+          <!-- BAND 3: SWITCHYARD & AUXILIARY POWER
+               BESS tiles, BES breaker indicator, BESS... button, and PCS 2C strip collapse silently when BESS is not built. -->
+          <section class="band">
+            <div class="section-bar"><span class="section-title">SWITCHYARD &amp; AUXILIARY POWER</span><span class="mono" style="font-size:9.5px;color:var(--text-muted);">SUB-001</span></div>
+            <div class="band-grid-2">
+              <div class="tile"><div class="micro-lbl">138KV POI / CB</div><div class="tile-val" style="font-size:13px;">CLOSED</div><div class="tile-sub">CB 4/5 · 24.6 MW exp</div></div>
+              <div class="tile"><div class="micro-lbl">AUXILIARY BUS</div><div class="tile-val" style="font-size:13px;">GRID 480V</div><div class="tile-sub">ATS AUTO · 142 kW</div></div>
+            </div>
+            <div class="breaker-strip">
+              <span class="brk-item"><span class="brk-dot"></span>POI</span>
+              <span class="brk-item"><span class="brk-dot"></span>FDR-A</span>
+              <span class="brk-item open"><span class="brk-dot"></span>FDR-B OPEN</span>
+              <span class="brk-item bess-only"><span class="brk-dot"></span>BES</span>
+            </div>
+            <div class="band-grid-2 bess-only">
+              <div class="tile"><div class="micro-lbl">BESS STORED</div><div class="tile-val" style="font-size:12.5px;">12.4 / 20.0 MWh</div><div class="tile-sub">62% SoC · SoH 99.1%</div></div>
+              <div class="tile"><div class="micro-lbl">BESS RATE / MODE</div><div class="tile-val" style="font-size:12.5px;" id="bessRateVal">IDLE 0.0 MW</div><div class="tile-sub" id="bessRateSub">STANDBY · AUTO</div></div>
+            </div>
+            <!-- LOCKED OPTION 2C: 4-button ACTION_BTN PCS mode strip (Black-Start stays inside Switchyard / BESS) -->
+            <div class="pcs-row-2c bess-only" data-action-desc="Locked 2C: ACTION_BTN-compliant 4-mode BESS PCS strip. Black-Start stays inside Switchyard / BESS console.">
+              <span class="micro-lbl">PCS</span>
+              <div class="pcs-pills">
+                <button class="s-btn selected" data-pcsp="AUTO">AUTO</button>
+                <button class="s-btn" data-pcsp="IDLE">IDLE</button>
+                <button class="s-btn" data-pcsp="CHG">CHG</button>
+                <button class="s-btn" data-pcsp="DIS">DIS</button>
+              </div>
+            </div>
+            <div class="band-actions">
+              <button class="s-btn s-btn-primary">Switchyard...</button>
+              <button class="s-btn bess-only">BESS...</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- BAND 4: PINNED DISPATCH & CREWS (compact 68px 911 button separated cleanly to the right of Dispatch) -->
+        <section class="dispatch-deck">
+          <div class="section-bar"><span class="section-title">DISPATCH &amp; CREWS</span></div>
+          <div class="band-grid-2">
+            <div class="tile clickable"><div class="tile-top"><span class="micro-lbl">CREWS AVAILABLE</span><span class="open-win-cue" data-cue-role="tile"></span></div><div class="tile-val" style="font-size:13px;">2 / 3 READY</div><div class="tile-sub">Avg Stamina 84%</div></div>
+            <div class="tile clickable" id="tileActiveTickets"><div class="tile-top"><span class="micro-lbl">ACTIVE TICKETS</span><span class="open-win-cue" data-cue-role="tile"></span></div><div class="tile-val" style="font-size:13px;">3 OPEN WOs</div><div class="tile-sub">1 Emg · 1 Active</div></div>
+          </div>
+          <div class="dispatch-action-row">
+            <button class="s-btn s-btn-primary dispatch-main-btn">DISPATCH &amp; TICKETING...</button>
+            <div class="dispatch-911-sep" aria-hidden="true"></div>
+            <button class="s-btn s-btn-soft-danger btn-911-compact">911</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MOCK-UP INSPECTOR STRIP (OUTSIDE SCADA WINDOW — NOT PART OF WPF APP) -->
+  <div class="mockup-inspector" aria-label="Mock-up action inspector">
+    <span class="mockup-inspector-lbl">INSPECT:</span>
+    <span id="footerActionDesc">Test + Alert / + Msg / + Log and open Sound Preview to audition tones (INBOX_MESSAGE locked to 587→880 Hz).</span>
+  </div>
+</div>
+
+<!-- SOUND PREVIEW & ACTION MAPPING MODAL (#7) -->
+<div class="modal-backdrop" id="soundModal" role="dialog" aria-modal="true">
+  <div class="modal-win" style="width:760px;">
+    <div class="section-bar"><span class="section-title">SCADA SOUND PREVIEW &amp; ACTION MAPPING</span><button class="s-btn" id="btnCloseSound" style="padding:1px 8px;">✕ Close</button></div>
+    <div class="modal-body">
+      <div class="guide-card">
+        <h3>Live Action → Tone Mapping (Synthesized Offline via Web Audio API)</h3>
+        <table class="guide-table">
+          <thead><tr><th>Action / Event</th><th>Sound</th><th>Preview</th></tr></thead>
+          <tbody>
+            <tr><td><strong>P1 Critical Fault</strong></td><td class="mono" style="font-size:10px;">CRITICAL_ALARM (880↔620 Hz)</td><td><button class="s-btn" data-play="crit">▶ Play</button></td></tr>
+            <tr><td><strong>P2 Warning Advisory</strong></td><td class="mono" style="font-size:10px;">WARNING_ALARM (640+960 Hz warm)</td><td><button class="s-btn" data-play="warn">▶ Play</button></td></tr>
+            <tr><td><strong>Ops Log Entry Arrival</strong></td><td class="mono" style="font-size:10px;">INFO_ADVISORY (1046.5 Hz bell)</td><td><button class="s-btn" data-play="info">▶ Play</button></td></tr>
+            <tr><td><strong>New Field Message</strong></td><td class="mono" style="font-size:10px;">INBOX_MESSAGE (587→880 Hz soft rising fifth)</td><td><button class="s-btn" data-play="inbox">▶ Play</button></td></tr>
+            <tr><td><strong>Shelve / Silence / PCS Switch</strong></td><td class="mono" style="font-size:10px;">UI_ALARM_ACK (1320 Hz pip)</td><td><button class="s-btn" data-play="ack">▶ Play</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span>Tones mirror <code>ScadaPcmToneSynthesizer.cs</code>. Audio plays only on user click (offline).</span>
+      <button class="s-btn" id="btnCloseSoundFooter">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTS DETAIL PREVIEW MODAL -->
+<div class="modal-backdrop" id="reportsDetailModal" role="dialog" aria-modal="true">
+  <div class="modal-win">
+    <div class="section-bar"><span class="section-title">REPORTS DETAIL WINDOW (STANDALONE PREVIEW)</span><button class="s-btn" id="btnCloseRepDetail" style="padding:1px 8px;">✕ Close</button></div>
+    <div class="rep-detail-tabs">
+      <button class="tab-btn active" data-rdtab="matrix">Turbine Matrix</button>
+      <button class="tab-btn" data-rdtab="sensors">Sensors Directory</button>
+      <button class="tab-btn" data-rdtab="workorders">Work Orders Queue</button>
+      <button class="tab-btn" data-rdtab="inspections">Inspections Tracker</button>
+      <button class="tab-btn" data-rdtab="oplog">Operational Log</button>
+    </div>
+    <div class="modal-body" id="repDetailBody"></div>
+    <div class="modal-footer"><span>Standalone non-modal window — keep open on a second monitor.</span><button class="s-btn" id="btnCloseRepDetailFooter">Close Preview</button></div>
+  </div>
+</div>
+
+<!-- GUIDE MODAL -->
+<div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+  <div class="modal-win">
+    <div class="section-bar"><span class="section-title">FINAL REFERENCE — LOCKED BASELINE &amp; SHORTCUT REFERENCE</span><button class="s-btn" id="btnCloseGuide" style="padding:1px 8px;">✕ Close</button></div>
+    <div class="modal-body modal-grid-2">
+      <div class="guide-card span-2">
+        <h3>Locked Final Decisions</h3>
+        <table class="guide-table">
+          <tbody>
+            <tr><td><strong>Header Order</strong></td><td><code>ALERTS | FILTERS (always visible) | WIDE SPACE | HISTORY | MESSAGES</code>. Clicking any filter switches focus back to <code>ALERTS</code>.</td></tr>
+            <tr><td><strong>Unseen Messages</strong></td><td>Unopened envelope SVG + dot when unseen messages exist. Switching to <code>MESSAGES</code> never auto-opens or auto-reads items — unread rows stay collapsed with a pulsing left bar (<code>2.4s</code>) until clicked.</td></tr>
+            <tr><td><strong>Non-Prescriptive Copy</strong></td><td>Factual physical states only across all alerts, messages, unit status, and logs (no coaching except emergency life-safety).</td></tr>
+            <tr><td><strong>Locked Choices</strong></td><td><code>Triage Accordion</code> · Inline <code>MAI ON</code> · Option A <code>Box-Arrow</code> open-window cue · <code>BESS PCS 2C</code> · Neutral grey action buttons (no blue shading) · Muted default <code>Silence Horn</code> · <code>Eye</code> watch icon · <code>452px</code> Right Rail · <code>176px</code> centered Toolbar E-Stop · <code>1.15fr / 1fr</code> mimic-preserving center split · Clickable Unit Hero ID · <code>Pop Out</code> floating reminder note · Reports locked to 5 Tabs (<code>Turbine</code> / <code>Sensors</code> w/ <code>Alarm</code> filter &amp; <code>View</code>-menu default filter / <code>WOs</code> <code>WO / Loc | Status | ETA</code> w/ inline link / <code>Insp</code> <code>Asset | Inspection | Due</code> w/ overdue+due soon &amp; Dispatch link / <code>Log</code>) · Borderless flat grids &amp; viewports · 3 aligned themes replacing existing: <code>Dark</code> (default), <code>Warm</code> (Warm Soft), <code>Light</code>.</td></tr>
+            <tr><td><strong>Follow-On &amp; Governance</strong></td><td>Right Rail hero metrics will be redesigned after this alignment pass. Viewport placeholder grids must be ignored (keep existing WPF canvas grid). Standards notes captured in <code>docs/ui/scada-design-system.md</code>.</td></tr>
+            <tr><td><strong>Tab Arrival Pulses &amp; Audio</strong></td><td>Single-shot pulse on <code>ALERTS</code> (crimson), <code>MESSAGES</code> (steel), and <code>Log</code> (steel) tabs when new items arrive. <code>INBOX_MESSAGE</code> locked to Option A soft rising fifth (<code>587→880 Hz</code> warm sine bell); <code>Log</code> uses <code>INFO_ADVISORY</code> bell. Audition all tones in <strong>Sound Preview</strong>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="guide-card"><h3>3-Layer Event Routing</h3><table class="guide-table"><tbody><tr><td><strong>ALERTS</strong></td><td>Active equipment/safety faults + LOTO.</td></tr><tr><td><strong>MESSAGES</strong></td><td>Message-type crew, contractor &amp; 911 reports.</td></tr><tr><td><strong>OPS LOG</strong></td><td>Full log records EVERYTHING; left <code>Log</code> tab shows non-message items only (clarify unclear items on implementation).</td></tr></tbody></table></div>
+      <div class="guide-card"><h3>Keyboard Shortcuts (Hidden From UI)</h3><table class="guide-table mono"><tbody><tr><td>Space / 1–4</td><td>Pause · 1X / 10X / 50X / 100X</td></tr><tr><td>F1 / F9 / Bksp</td><td>Help · Silence Horn · Shelve Alert / Archive Msg</td></tr><tr><td>Ctrl+D / S / M</td><td>Dispatch · Save · Mute audio</td></tr><tr><td>Ctrl+U / G / B / F / R / E</td><td>Details · Switchyard · BESS · Auto · Crews · Reports</td></tr></tbody></table></div>
+    </div>
+    <div class="modal-footer"><span>Final reference baseline locked in <code>ISA-101-UI-alignment-rev6.html</code>.</span><button class="s-btn" id="btnCloseGuideFooter">Close</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+
+  // Offline Web Audio API tone synthesizer mirroring ScadaPcmToneSynthesizer.cs
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playTone(kind) {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.01;
+    const env = (osc, gainVal, t0, dur, decayExp = true) => {
+      const g = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gainVal, t0 + 0.008);
+      if (decayExp) g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      else { g.gain.setValueAtTime(gainVal, t0 + dur - 0.05); g.gain.linearRampToValueAtTime(0.0001, t0 + dur); }
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    };
+    if (kind === "crit") {
+      for (let i = 0; i < 6; i++) {
+        const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = i % 2 === 0 ? 880 : 620;
+        env(o, 0.14, now + i * 0.17, 0.15, false);
+      }
+    } else if (kind === "warn") {
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+      o1.frequency.value = 640; o2.frequency.value = 960;
+      env(o1, 0.12, now, 0.78, false); env(o2, 0.035, now, 0.78, false);
+    } else if (kind === "info") {
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+      o1.frequency.value = 1046.5; o2.frequency.value = 2093;
+      env(o1, 0.12, now, 0.30, true); env(o2, 0.04, now, 0.16, true);
+    } else if (kind === "ack") {
+      const o = ctx.createOscillator(); o.frequency.value = 1320;
+      env(o, 0.09, now, 0.055, true);
+    } else if (kind === "inbox") {
+      // Locked Option A: soft rising fifth (587.33 -> 880 Hz warm sine bell)
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+      o1.frequency.value = 587.33; o2.frequency.value = 880;
+      env(o1, 0.11, now, 0.24, true); env(o2, 0.10, now + 0.10, 0.34, true);
+    }
+  }
+
+  // Locked Eye icons & Envelope icons
+  const EYE_OFF = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 8s2.4-4.2 6.5-4.2S14.5 8 14.5 8s-2.4 4.2-6.5 4.2S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>`;
+  const EYE_ON  = `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 3.2C3.6 3.2 1.2 8 1.2 8s2.4 4.8 6.8 4.8 6.8-4.8 6.8-4.8S12.4 3.2 8 3.2zm0 7.6A2.8 2.8 0 1 1 8 5.2a2.8 2.8 0 0 1 0 5.6zm0-4.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/></svg>`;
+  const ENV_CLOSED = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.5" y="3.2" width="13" height="9.6" rx="1"/><path d="M2 4l6 4.6L14 4"/></svg>`;
+  const ENV_OPEN   = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M1.5 6.2L8 2l6.5 4.2v6.6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V6.2z"/><path d="M1.8 6.5L8 10.4l6.2-3.9"/></svg>`;
+
+  // Locked Option A open-window affordance icon (square frame with emerging top-right arrow)
+  const OPEN_WIN_BOX_SM = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5L7 9"/><path d="M12.5 9.2v3.3a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.3"/></svg>`;
+  const OPEN_WIN_BOX    = (sz = 13) => `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5L7 9"/><path d="M12.5 9.2v3.3a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.3"/></svg>`;
+
+  function renderOpenCues() {
+    document.querySelectorAll(".open-win-cue").forEach((el) => {
+      const isHero = el.dataset.cueRole === "hero";
+      el.innerHTML = OPEN_WIN_BOX(isHero ? 14 : 12);
+    });
+    document.querySelectorAll("[data-inline-win]").forEach((el) => {
+      el.innerHTML = OPEN_WIN_BOX_SM;
+    });
+  }
+
+  function prioritySvg(tier, size = 22) {
+    if (tier === "crit") return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="P1 Critical"><rect x="2" y="2" width="20" height="20" rx="2" fill="var(--p1-bg)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1"/><text x="12" y="16.5" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="800" fill="var(--p1-fg)">1</text></svg>`;
+    if (tier === "warn") return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="P2 Warning"><polygon points="12,1.8 22.5,20.8 1.5,20.8" fill="var(--p2-bg)" stroke="#000000" stroke-opacity="0.18" stroke-width="1" stroke-linejoin="round"/><text x="12" y="18.2" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="11.5" font-weight="800" fill="var(--p2-fg)">2</text></svg>`;
+    if (tier === "adv")  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="P3 Advisory"><polygon points="12,1.5 22.5,12 12,22.5 1.5,12" fill="var(--p3-bg)" stroke="#000000" stroke-opacity="0.18" stroke-width="1" stroke-linejoin="round"/><text x="12" y="16.1" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="11.5" font-weight="800" fill="var(--p3-fg)">3</text></svg>`;
+    if (tier === "info") return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="Message"><circle cx="12" cy="12" r="10" fill="var(--p4-bg)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1"/><text x="12" y="16.3" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="12.5" font-weight="800" fill="var(--p4-fg)">4</text></svg>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="LOTO"><rect x="2" y="2" width="20" height="20" rx="2" fill="var(--loto-bg)" stroke="var(--text-primary)" stroke-opacity="0.28" stroke-width="1"/><path d="M2 10 L10 2 M2 18 L18 2 M8 22 L22 8 M16 22 L22 16" stroke="#000000" stroke-opacity="0.18" stroke-width="1.5"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" fill="none" stroke="var(--loto-fg)" stroke-width="2"/><rect x="7" y="10.8" width="10" height="8" rx="1" fill="var(--loto-fg)"/></svg>`;
+  }
+
+  function buildMaiSvg(m) {
+    if (!m) return "";
+    const W = 180, H = 20, pct = (v) => Math.max(0, Math.min(1, (v - m.min) / (m.max - m.min))) * W;
+    const xVal = pct(m.val), xN0 = pct(m.normLow), xN1 = pct(m.normHigh), xW = pct(m.warn), xC = pct(m.crit);
+    const ptr = m.sev === "crit" ? "var(--p1-bg)" : "var(--p2-bg)";
+    const arr = m.trend === "down" ? "↓" : (m.trend === "up" ? "↑" : "→");
+    return `<div class="mai-wrap"><span class="mai-lbl">${m.label}</span><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;"><rect x="0" y="5" width="${W}" height="10" fill="var(--mai-track)" stroke="var(--border-minor)" stroke-width="1"/><rect x="${xN0.toFixed(1)}" y="6" width="${Math.max(2, xN1 - xN0).toFixed(1)}" height="8" fill="var(--mai-normal)"/><line x1="${xW.toFixed(1)}" y1="2" x2="${xW.toFixed(1)}" y2="18" stroke="var(--p2-bg)" stroke-width="1.6"/><line x1="${xC.toFixed(1)}" y1="1" x2="${xC.toFixed(1)}" y2="19" stroke="var(--p1-bg)" stroke-width="2"/><polygon points="${xVal.toFixed(1)},10 ${(xVal - 4.5).toFixed(1)},2 ${(xVal + 4.5).toFixed(1)},2" fill="${ptr}" stroke="var(--bg-well)" stroke-width="0.6"/><line x1="${xVal.toFixed(1)}" y1="4" x2="${xVal.toFixed(1)}" y2="17" stroke="var(--mai-pointer)" stroke-width="1.5"/></svg><span class="mai-val">${m.val} ${m.unit} ${arr}</span></div>`;
+  }
+
+  // Strictly factual, non-prescriptive physical states (#3)
+  const SEED_ITEMS = () => [
+    { id: "alm-1", kind: "alert", bucket: "CRIT", cls: "crit", color: "var(--p1-txt)", time: "14:16", asset: "TUR-004", code: "DRVT-402", ctrl: "TUR-004-IO-DRVT", source: "TUR-004-OIL-LVL",
+      full: "Gearbox sump oil level at 38.4% (below 40.0% critical limit). Oil temperature 74.8°C. Active power capped at 70%.",
+      mai: { label: "OIL LVL", min: 20, max: 100, normLow: 60, normHigh: 95, warn: 50, crit: 40, val: 38.4, unit: "%", trend: "down", sev: "crit" }, read: false, shelved: false },
+    { id: "alm-2", kind: "alert", bucket: "WARN", cls: "warn", color: "var(--p2-txt)", time: "14:09", asset: "FDR-002", code: "FDR-201", ctrl: "FDR-002-IED", source: "FDR-002-CB-POS",
+      full: "Collector breaker FDR-002 is OPEN. Downstream unit TUR-005 isolated from 138 kV bus.", mai: null, read: false, shelved: false },
+    { id: "alm-3", kind: "alert", bucket: "WARN", cls: "warn", color: "var(--p2-txt)", time: "13:42", asset: "TUR-002", code: "ENV-114", ctrl: "TUR-002-IO-NENV", source: "TUR-002-MOIST",
+      full: "Nacelle enclosure humidity at 88% RH. Moisture ingress flag active on TUR-002.",
+      mai: { label: "RH", min: 0, max: 100, normLow: 20, normHigh: 65, warn: 75, crit: 92, val: 88, unit: "%", trend: "up", sev: "warn" }, read: false, shelved: false },
+    { id: "alm-4", kind: "alert", bucket: "ADV", cls: "adv", color: "var(--p3-txt)", time: "13:30", asset: "MET-001", code: "MET-041", ctrl: "MET-001-RTU", source: "MET-001-ANEM-90",
+      full: "Free-stream wind backing from 268° to 295°. Gusts 13.8 m/s across row B.",
+      mai: { label: "WIND", min: 0, max: 25, normLow: 4, normHigh: 14, warn: 14, crit: 22, val: 13.8, unit: "m/s", trend: "up", sev: "warn" }, read: false, shelved: false },
+    { id: "alm-6", kind: "alert", bucket: "LOTO", cls: "loto", color: "var(--loto-txt)", time: "09:30", asset: "TUR-006", code: "LOT-006", ctrl: "TUR-006-PLC-PTCH", source: "LOTO TAG",
+      full: "Lockout tag active on TUR-006. Breaker-close and restart commands interlocked.", mai: null, read: true, shelved: false },
+    { id: "msg-1", kind: "message", bucket: "INFO", cls: "info", color: "var(--p4-txt)", time: "14:04", asset: "PLT-01", code: "COM-204", ctrl: "—", source: "WO-1012",
+      full: "Crew PLT-01 on site at SUB-001 gate. Feeder B protective relay flag latched.", mai: null, read: false, shelved: false },
+    { id: "msg-2", kind: "message", bucket: "INFO", cls: "info", color: "var(--p4-txt)", time: "13:18", asset: "EXT-01", code: "COM-199", ctrl: "—", source: "WO-1011",
+      full: "Heavy crane delivery scheduled Day 05 07:30. Surface wind limit 10.0 m/s.", mai: null, read: false, shelved: false },
+    { id: "msg-3", kind: "message", bucket: "INFO", cls: "info", color: "var(--p4-txt)", time: "10:42", asset: "FD-01 (911)", code: "EMS-088", ctrl: "—", source: "WO-1007",
+      full: "Fire Department end-of-call report: perimeter smolder extinguished, scene released to site control.", mai: null, read: false, shelved: false }
+  ];
+
+  const TURBINES = [
+    { id: "TUR-001", model: "Vestas 4MW", feeder: "FDR-001", state: "NOMINAL", out: "3.80 MW", color: "var(--nom-fg)" },
+    { id: "TUR-002", model: "Vestas 4MW", feeder: "FDR-001", state: "WARNING", out: "3.45 MW", color: "var(--p2-txt)" },
+    { id: "TUR-003", model: "Direct-Drive", feeder: "FDR-001", state: "NOMINAL", out: "3.62 MW", color: "var(--nom-fg)" },
+    { id: "TUR-004", model: "Vestas 4MW", feeder: "FDR-001", state: "DERATED", out: "2.85 MW", color: "var(--p1-txt)" },
+    { id: "TUR-005", model: "Direct-Drive", feeder: "FDR-002", state: "OFFLINE", out: "0.00 MW", color: "var(--text-muted)" },
+    { id: "TUR-006", model: "Vestas 4MW", feeder: "FDR-002", state: "LOTO",    out: "0.00 MW", color: "var(--loto-txt)" },
+    { id: "TUR-007", model: "Direct-Drive", feeder: "FDR-001", state: "NOMINAL", out: "3.71 MW", color: "var(--nom-fg)" },
+    { id: "TUR-008", model: "Vestas 4MW", feeder: "FDR-001", state: "NOMINAL", out: "3.54 MW", color: "var(--nom-fg)" }
+  ];
+
+  const SENSORS = [
+    { id: "TUR-004-OIL-LVL", name: "Gearbox Oil Lvl",  reading: "38.4 %",   pip: "crit", active: true,  watched: true },
+    { id: "TUR-004-OIL-TMP", name: "Gearbox Oil Temp", reading: "74.8 °C",  pip: "warn", active: true,  watched: true },
+    { id: "TUR-002-MOIST",   name: "Nacelle Moisture", reading: "88 % RH",  pip: "warn", active: true,  watched: false },
+    { id: "FDR-002-CB-POS",  name: "Feeder B Breaker", reading: "OPEN",     pip: "warn", active: true,  watched: false },
+    { id: "BES-101-SOC",     name: "BESS Rack #1 SoC", reading: "62.1 %",   pip: "",     active: false, watched: true },
+    { id: "MET-001-ANEM-90", name: "Met Wind 90m",     reading: "9.4 m/s",  pip: "",     active: false, watched: false }
+  ];
+
+  const WORK_ORDERS = [
+    { id: "WO-1014", loc: "TUR-004", status: "Pending crew",      eta: "—",    pri: "emg",   priLbl: "EMG",   done: false },
+    { id: "WO-1012", loc: "FDR-002", status: "PLT-01 on site",    eta: "—",    pri: "norm",  priLbl: "NORM",  done: false },
+    { id: "WO-1011", loc: "TUR-006", status: "LOTO active (0/2)", eta: "48m",  pri: "sched", priLbl: "SCHED", done: false },
+    { id: "WO-1009", loc: "SUB-001", status: "Completed",         eta: "Done", pri: "sched", priLbl: "DONE",  done: true }
+  ];
+
+  const INSPECTIONS = [
+    { asset: "TUR-004", desc: "Oil sample lab test", due: "-1d", soon: true,  color: "var(--p1-txt)" },
+    { asset: "TUR-002", desc: "Nacelle seal check",  due: "6d",  soon: true,  color: "var(--p2-txt)" },
+    { asset: "FLEET",   desc: "Annual brake pads",   due: "41d", soon: false, color: "var(--text-secondary)" },
+    { asset: "SUB-001", desc: "Relay trip test",     due: "92d", soon: false, color: "var(--text-secondary)" }
+  ];
+
+  const OPS_LOG = [
+    { cat: "AUTO", cls: "ops-stripe-auto", time: "14:18", target: "TUR-003", msg: "Yaw cable untwist sequence complete." },
+    { cat: "CMD",  cls: "ops-stripe-cmd",  time: "14:17", target: "TUR-004", msg: "Active power derate cap set to 70%." },
+    { cat: "AUTO", cls: "ops-stripe-auto", time: "13:55", target: "BES-001", msg: "Auto-balance controller entered standby idle." },
+    { cat: "WO",   cls: "ops-stripe-wo",   time: "13:20", target: "WO-1012", msg: "PLT-01 assigned to FDR-002 relay ticket." },
+    { cat: "NOTE", cls: "ops-stripe-note", time: "12:45", target: "SHIFT",   msg: "Afternoon gust front forecast after 17:00." },
+    { cat: "CMD",  cls: "ops-stripe-cmd",  time: "09:30", target: "TUR-006", msg: "Lockout tag applied on TUR-006." }
+  ];
+
+  const ESTOP_STATES = {
+    idle:       { btn: "PLANT EMERGENCY",    badge: "WARNING",   msg: "TUR-004 gearbox oil at 38.4% (cap 70%) • FDR-002 collector breaker OPEN" },
+    isolating:  { btn: "ISOLATING PLANT...", badge: "EMERGENCY", msg: "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & ISOLATION IN PROGRESS" },
+    "insp-req": { btn: "INSPECTION REQ",     badge: "EMERGENCY", msg: "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION REQUIRED" },
+    inspecting: { btn: "INSPECTING (3/7)",   badge: "EMERGENCY", msg: "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION AREA 3/7" },
+    ready:      { btn: "SYS ARM",            badge: "EMERGENCY", msg: "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION COMPLETE • SYS ARM READY" }
+  };
+
+  const PCS_LABELS = {
+    AUTO: ["IDLE 0.0 MW", "STANDBY · AUTO"],
+    IDLE: ["IDLE 0.0 MW", "MANUAL · IDLE"],
+    CHG:  ["CHG +4.0 MW", "GRID IMPORT · MANUAL"],
+    DIS:  ["DIS -4.0 MW", "PEAK SUPPORT · MANUAL"]
+  };
+
+  let items = SEED_ITEMS();
+  let activeReport = "sensors";
+  let activeBrowserTab = "alerts"; // "alerts" | "history" | "messages"
+  let selectedUnit = "TUR-004";
+  let activeFilters = new Set();
+  let selectedId = "alm-1";
+  let simCounter = 1;
+
+  const footerDesc = document.getElementById("footerActionDesc");
+  const setDesc = (t) => { if (t) footerDesc.textContent = t; };
+  document.addEventListener("pointerover", (e) => { const el = e.target.closest("[data-action-desc]"); if (el) setDesc(el.getAttribute("data-action-desc")); });
+
+  // Option bar
+  document.querySelectorAll("[data-opt]").forEach((btn) => btn.addEventListener("click", () => {
+    const opt = btn.dataset.opt, val = btn.dataset.val;
+    root.setAttribute("data-" + opt, val);
+    document.querySelectorAll(`[data-opt="${opt}"]`).forEach((b) => b.classList.toggle("active", b === btn));
+  }));
+
+  document.getElementById("chkBessBuilt").addEventListener("change", (e) => {
+    root.setAttribute("data-bess-built", e.target.checked ? "true" : "false");
+  });
+
+  document.getElementById("selEstopState").addEventListener("change", (e) => {
+    const st = e.target.value, cfg = ESTOP_STATES[st] || ESTOP_STATES.idle;
+    root.setAttribute("data-estop-state", st);
+    document.getElementById("btnPlantEstop").textContent = cfg.btn;
+    document.getElementById("topStatusBadge").textContent = cfg.badge;
+    document.getElementById("topStatusMsg").textContent = cfg.msg;
+  });
+
+  // Single-shot arrival flash helper (works on active or inactive tabs)
+  function triggerTabPulse(el, cls = "pulse-once") {
+    if (!el) return;
+    el.classList.remove("pulse-once", "pulse-once-alert");
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  // Horn state control (#5)
+  function setHornActive(on) {
+    root.setAttribute("data-horn-active", on ? "true" : "false");
+  }
+  document.getElementById("btnSilenceHorn").addEventListener("click", () => {
+    playTone("ack");
+    setHornActive(false);
+    setDesc("Alarm horn silenced.");
+  });
+
+  // Simulation triggers (+ Alert / + Msg / + Log) — pulse target tab once without hijacking active view
+  document.getElementById("btnSimAlert").addEventListener("click", () => {
+    const id = `sim-a-${simCounter++}`;
+    items.unshift({
+      id, kind: "alert", bucket: "CRIT", cls: "crit", color: "var(--p1-txt)", time: "14:21", asset: "TUR-001", code: "THRM-401", ctrl: "TUR-001-IO-GENR", source: "TUR-001-STATOR-T",
+      full: "Generator stator winding temperature at 142.3°C (above 140.0°C critical limit). Simulated P1 alert.",
+      mai: { label: "STATOR", min: 40, max: 160, normLow: 65, normHigh: 115, warn: 125, crit: 140, val: 142.3, unit: "°C", trend: "up", sev: "crit" },
+      read: false, shelved: false
+    });
+    setHornActive(true);
+    playTone("crit");
+    renderBrowser();
+    triggerTabPulse(document.getElementById("btnTabAlerts"), "pulse-once-alert");
+    setDesc("Simulated P1 critical alert — ALERTS tab flashed once, left bar pulses (1.2s), and Silence Horn turned amber.");
+  });
+
+  document.getElementById("btnSimMsg").addEventListener("click", () => {
+    const id = `sim-m-${simCounter++}`;
+    items.unshift({
+      id, kind: "message", bucket: "INFO", cls: "info", color: "var(--p4-txt)", time: "14:22", asset: "PLT-02", code: "COM-205", ctrl: "—", source: "WO-1014",
+      full: "Crew PLT-02 arrived at pad TUR-004. Ambient wind 8.4 m/s. Simulated field message.",
+      mai: null, read: false, shelved: false
+    });
+    playTone("inbox");
+    renderBrowser();
+    triggerTabPulse(document.getElementById("btnTabMessages"), "pulse-once");
+    setDesc("Simulated unseen message — MESSAGES tab flashed once, envelope dot active, played INBOX_MESSAGE (587→880 Hz).");
+  });
+
+  document.getElementById("btnSimLog").addEventListener("click", () => {
+    OPS_LOG.unshift({ cat: "AUTO", cls: "ops-stripe-auto", time: "14:22", target: "TUR-007", msg: "Automated yaw alignment check complete." });
+    renderOpsLog();
+    playTone("info");
+    triggerTabPulse(document.getElementById("btnRepTabLog"), "pulse-once");
+    setDesc("New Ops Log entry — Log tab pulsed once and benign INFO_ADVISORY bell played.");
+  });
+
+  document.getElementById("btnResetDemoTop").addEventListener("click", () => {
+    items = SEED_ITEMS();
+    activeFilters.clear();
+    activeBrowserTab = "alerts";
+    selectedId = "alm-1";
+    setHornActive(false);
+    renderBrowser();
+    setDesc("Reset demo alerts & messages.");
+  });
+
+  // Left Rail Reports Summary (locked to tabs)
+  function switchReport(rep) {
+    activeReport = rep;
+    document.querySelectorAll(".rep-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.rep === rep));
+    document.querySelectorAll(".rep-pane").forEach((p) => p.classList.toggle("active", p.dataset.reppane === rep));
+  }
+  document.querySelectorAll(".rep-tab-btn").forEach((b) => b.addEventListener("click", () => switchReport(b.dataset.rep)));
+  document.getElementById("tileActiveTickets").addEventListener("click", () => switchReport("workorders"));
+
+  document.getElementById("btnUnitHero").addEventListener("click", () => {
+    playTone("ack");
+    setDesc(`Opened Unit Details window for ${selectedUnit}.`);
+  });
+
+  function renderMatrix() {
+    const body = document.getElementById("repMatrixBody");
+    body.innerHTML = TURBINES.map((t) => `<tr class="${t.id === selectedUnit ? "sel" : ""}" data-unit="${t.id}"><td><button type="button" class="tbl-link-btn mono" data-open-unit="${t.id}" data-action-desc="Opens Turbine Details window for ${t.id}."><strong class="tbl-link-txt">${t.id}</strong><span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button></td><td style="color:${t.color};font-weight:700;">${t.state}</td><td class="num">${t.out}</td></tr>`).join("");
+    const selectUnit = (id) => {
+      selectedUnit = id;
+      const u = TURBINES.find((x) => x.id === selectedUnit);
+      if (u) {
+        document.getElementById("unitHdrId").textContent = u.id;
+        document.getElementById("unitHdrModel").textContent = `${u.model} · ${u.feeder}`;
+        document.getElementById("unitHdrOut").textContent = u.out.replace(" MW", "");
+      }
+      renderMatrix();
+    };
+    body.querySelectorAll("tr").forEach((tr) => tr.addEventListener("click", () => selectUnit(tr.dataset.unit)));
+    body.querySelectorAll("[data-open-unit]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectUnit(btn.dataset.openUnit);
+      playTone("ack");
+      setDesc(`Opened Turbine Details window for ${btn.dataset.openUnit}.`);
+    }));
+  }
+
+  function renderSensors() {
+    document.getElementById("watchFilterIconSlot").innerHTML = EYE_ON.replace("viewBox=", 'width="12" height="12" viewBox=');
+    const onlyA = document.getElementById("chkSenActive").checked, onlyW = document.getElementById("chkSenWatched").checked;
+    const rows = SENSORS.filter((s) => (!onlyA || s.active) && (!onlyW || s.watched));
+    document.getElementById("senSummaryCount").textContent = `${rows.length} / 312`;
+    const body = document.getElementById("repSensorsBody");
+    body.innerHTML = rows.length === 0
+      ? `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:14px 6px;">No sensors match filters.</td></tr>`
+      : rows.map((s) => `<tr><td><span style="display:inline-flex;align-items:center;max-width:100%;"><span class="sen-pip ${s.pip}" style="flex:0 0 auto;"></span><button type="button" class="tbl-link-btn" data-open-sensor="${s.id}" data-sensor-name="${s.name}" data-action-desc="Opens Sensor Details panel for ${s.id} (${s.name})."><span class="tbl-link-txt">${s.name}</span><span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button></span><span class="sensor-sub-id" style="padding-left:10px;">${s.id}</span></td><td class="num mono sen-reading-neutral">${s.reading}</td><td style="text-align:center;"><button class="watch-btn ${s.watched ? "on" : ""}" data-watch-id="${s.id}" type="button">${s.watched ? EYE_ON : EYE_OFF}</button></td></tr>`).join("");
+    body.querySelectorAll("[data-open-sensor]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playTone("ack");
+      setDesc(`Opened Sensor Details panel for ${btn.dataset.openSensor} (${btn.dataset.sensorName}).`);
+    }));
+    body.querySelectorAll("[data-watch-id]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const s = SENSORS.find((x) => x.id === btn.dataset.watchId);
+      if (s) s.watched = !s.watched;
+      renderSensors();
+    }));
+  }
+  document.getElementById("chkSenActive").addEventListener("change", renderSensors);
+  document.getElementById("chkSenWatched").addEventListener("change", renderSensors);
+
+  function renderWorkOrders() {
+    const hide = document.getElementById("chkWoHideDone").checked;
+    const body = document.getElementById("repWoBody");
+    body.innerHTML = WORK_ORDERS.filter((w) => !hide || !w.done)
+      .map((w) => `<tr><td><div class="wo-pri-cell"><span class="wo-pri-pip ${w.pri}"></span><div style="min-width:0;"><button type="button" class="tbl-link-btn mono" data-open-wo="${w.id}" data-wo-loc="${w.loc}" data-action-desc="Opens Work Order details window for ${w.id} (${w.loc})."><strong class="tbl-link-txt">${w.loc}</strong><span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button><span class="sensor-sub-id">${w.id} · ${w.priLbl}</span></div></div></td><td>${w.status}</td><td class="num mono">${w.eta}</td></tr>`).join("");
+    body.querySelectorAll("[data-open-wo]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playTone("ack");
+      setDesc(`Opened Work Order details window for ${btn.dataset.openWo} (${btn.dataset.woLoc}).`);
+    }));
+  }
+  document.getElementById("chkWoHideDone").addEventListener("change", renderWorkOrders);
+
+  function renderInspections() {
+    const soon = document.getElementById("chkInspDue").checked;
+    const body = document.getElementById("repInspBody");
+    body.innerHTML = INSPECTIONS.filter((i) => !soon || i.soon)
+      .map((i) => `<tr><td><button type="button" class="tbl-link-btn mono" data-open-insp-asset="${i.asset}" data-open-insp-desc="${i.desc}" data-action-desc="Opens pre-filtered Dispatch order for ${i.asset} (${i.desc}), ready to submit."><strong class="tbl-link-txt">${i.asset}</strong><span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button></td><td>${i.desc}</td><td class="num mono" style="color:${i.color};font-weight:700;">${i.due}</td></tr>`).join("");
+    body.querySelectorAll("[data-open-insp-asset]").forEach((btn) => btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playTone("ack");
+      setDesc(`Opened pre-filtered Dispatch order for ${btn.dataset.openInspAsset} (${btn.dataset.openInspDesc}), ready to submit.`);
+    }));
+  }
+  document.getElementById("chkInspDue").addEventListener("change", renderInspections);
+
+  function renderOpsLog() {
+    document.getElementById("repOpsBody").innerHTML = OPS_LOG.map((o) => `<div class="ops-item"><div class="${o.cls}"></div><div class="ops-body"><div class="ops-top"><span><span class="ops-cat">${o.cat}</span> · ${o.target}</span><span>${o.time}</span></div><div class="ops-msg">${o.msg}</div></div></div>`).join("");
+  }
+  const noteBox = document.getElementById("opsNoteBox"), noteInput = document.getElementById("opsNoteInput");
+  document.getElementById("btnToggleNote").addEventListener("click", () => { if (noteBox.classList.toggle("open")) noteInput.focus(); });
+  document.getElementById("btnCancelNote").addEventListener("click", () => { noteBox.classList.remove("open"); noteInput.value = ""; });
+  document.getElementById("btnSaveNote").addEventListener("click", () => {
+    const v = noteInput.value.trim();
+    if (v) { OPS_LOG.unshift({ cat: "NOTE", cls: "ops-stripe-note", time: "14:20", target: "OP-NOTE", msg: v }); renderOpsLog(); noteInput.value = ""; }
+    noteBox.classList.remove("open");
+  });
+
+  // Top Center tabs
+  document.querySelectorAll("[data-toptab]").forEach((btn) => btn.addEventListener("click", () => {
+    const t = btn.dataset.toptab;
+    document.querySelectorAll("[data-toptab]").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelectorAll("[data-toppane]").forEach((p) => { p.style.display = p.dataset.toppane === t ? "flex" : "none"; });
+  }));
+
+  // Alerts Browser Tabs — never auto-open or auto-read unread items on tab switch
+  document.querySelectorAll("[data-btab]").forEach((btn) => btn.addEventListener("click", () => {
+    activeBrowserTab = btn.dataset.btab;
+    if (activeBrowserTab === "messages") {
+      selectedId = null;
+    } else if (activeBrowserTab === "alerts") {
+      const vis = getVisibleItems();
+      if (!vis.some((x) => x.id === selectedId)) selectedId = null;
+    } else {
+      selectedId = null;
+    }
+    renderBrowser();
+  }));
+
+  function getVisibleItems() {
+    if (activeBrowserTab === "history") return items.filter((x) => x.shelved);
+    if (activeBrowserTab === "messages") return items.filter((x) => !x.shelved && x.kind === "message");
+    return items.filter((x) => !x.shelved && x.kind === "alert" && (activeFilters.size === 0 || activeFilters.has(x.bucket)));
+  }
+
+  function renderFilterStrip() {
+    // Always visible regardless of active tab (#2)
+    const strip = document.getElementById("sevFilterStrip");
+    const activeAlerts = items.filter((x) => !x.shelved && x.kind === "alert");
+    const defs = [["CRIT", "crit", "c-p1", "CRIT"], ["WARN", "warn", "c-p2", "WARN"], ["ADV", "adv", "c-p3", "ADV"], ["LOTO", "loto", "c-loto", "LOTO"]];
+    strip.innerHTML = defs.map(([bucket, tier, cls, lbl]) => {
+      const cnt = activeAlerts.filter((x) => x.bucket === bucket).length;
+      const isActive = activeBrowserTab === "alerts" && activeFilters.has(bucket);
+      return `<button class="sev-btn ${cls} ${isActive ? "active" : ""}" data-filter="${bucket}" data-action-desc="Filter ALERTS to ${lbl}. Automatically focuses ALERTS tab."><span class="sev-btn-top">${prioritySvg(tier, 14)}<span class="sev-btn-num">${cnt}</span></span><span class="sev-btn-lbl">${lbl}</span></button>`;
+    }).join("");
+    strip.querySelectorAll(".sev-btn").forEach((b) => b.addEventListener("click", () => {
+      const f = b.dataset.filter;
+      // Selecting a filter from HISTORY or MESSAGES auto-focuses ALERTS (#2)
+      if (activeBrowserTab !== "alerts") {
+        activeBrowserTab = "alerts";
+        activeFilters.clear();
+        activeFilters.add(f);
+      } else {
+        if (activeFilters.has(f)) activeFilters.delete(f); else activeFilters.add(f);
+      }
+      renderBrowser();
+    }));
+  }
+
+  function renderBrowser() {
+    const actAlerts = items.filter((x) => !x.shelved && x.kind === "alert");
+    const actMsgs = items.filter((x) => !x.shelved && x.kind === "message");
+    const unseenMsgs = actMsgs.filter((x) => !x.read).length;
+    const shelved = items.filter((x) => x.shelved);
+
+    document.getElementById("btnTabAlerts").classList.toggle("active", activeBrowserTab === "alerts");
+    document.getElementById("btnTabHistory").classList.toggle("active", activeBrowserTab === "history");
+    document.getElementById("btnTabMessages").classList.toggle("active", activeBrowserTab === "messages");
+
+    document.getElementById("tabAlertsCount").textContent = String(actAlerts.length);
+    document.getElementById("tabHistoryCount").textContent = String(shelved.length);
+    const msgPill = document.getElementById("tabMsgsCount");
+    msgPill.textContent = String(actMsgs.length);
+    msgPill.classList.toggle("unseen", unseenMsgs > 0);
+
+    // Unseen message iconography (#2)
+    const iconWrap = document.getElementById("msgIconWrap");
+    iconWrap.classList.toggle("has-unseen", unseenMsgs > 0);
+    document.getElementById("msgIconSvg").innerHTML = unseenMsgs > 0 ? ENV_CLOSED : ENV_OPEN;
+
+    renderFilterStrip();
+
+    const visible = getVisibleItems();
+    const bulkLbl = document.getElementById("bottomBulkLbl");
+    document.getElementById("bottomBulkPill").textContent = String(visible.length);
+    bulkLbl.textContent = activeBrowserTab === "history" ? "Restore All" : (activeBrowserTab === "messages" ? "Archive Visible" : "Shelve Visible");
+
+    const colHdr = document.getElementById("alertsColHdr");
+    const feed = document.getElementById("alertsFeed");
+
+    if (activeBrowserTab === "history") {
+      colHdr.className = "alerts-col-hdr hist-cols";
+      colHdr.innerHTML = `<div class="no-bdr"></div><div class="ctr">Pri</div><div>Code</div><div>Time</div><div>Asset</div><div>ARCHIVED DETAIL</div><div class="ctr">Action</div>`;
+    } else if (activeBrowserTab === "messages") {
+      colHdr.className = "alerts-col-hdr msg-cols";
+      colHdr.innerHTML = `<div class="no-bdr"></div><div class="no-bdr"></div><div>Sender</div><div>Time</div><div>MESSAGE DETAIL</div>`;
+    } else {
+      colHdr.className = "alerts-col-hdr triage-cols";
+      colHdr.innerHTML = `<div class="no-bdr"></div><div class="no-bdr"></div><div class="ctr">Pri</div><div>Time</div><div>Asset</div><div>ALERT DETAIL</div>`;
+    }
+
+    if (visible.length === 0) {
+      const title = activeBrowserTab === "history" ? "NO SHELVED ITEMS" : (activeBrowserTab === "messages" ? "NO ACTIVE MESSAGES" : "ALL CLEAR");
+      const sub = activeBrowserTab === "history" ? "Shelved alerts and archived messages appear here." : (activeBrowserTab === "messages" ? "No crew, contractor, or emergency field reports." : "No active alerts.");
+      feed.innerHTML = `<div class="empty-all-clear"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--nom-bar)" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/></svg><div class="empty-all-clear-title">${title}</div><div class="empty-all-clear-sub">${sub}</div></div>`;
+      return;
+    }
+
+    if (activeBrowserTab === "history") {
+      feed.innerHTML = visible.map((a) => `
+        <div class="alert-item read" data-id="${a.id}">
+          <div class="alert-row-main hist-cols" style="cursor:default;">
+            <div class="sev-gutter"><div class="sev-bar-pill sev-${a.cls}"></div></div>
+            <div class="prio-badge-wrap">${prioritySvg(a.cls, 20)}</div>
+            <div class="alert-cell mono" style="color:${a.color};font-weight:700;">${a.code}</div>
+            <div class="alert-cell mono" style="color:var(--text-secondary);">${a.time}</div>
+            <div class="alert-cell mono" style="font-weight:700;">${a.asset}</div>
+            <div class="alert-cell detail-txt">${a.full}</div>
+            <div class="alert-cell ctr"><button class="s-btn btn-restore-one" data-restore-id="${a.id}" style="padding:2px 8px;font-size:10.5px;">Restore</button></div>
+          </div>
+        </div>
+      `).join("");
+      feed.querySelectorAll(".btn-restore-one").forEach((b) => b.addEventListener("click", () => {
+        const f = items.find((x) => x.id === b.dataset.restoreId);
+        if (f) f.shelved = false;
+        playTone("ack");
+        renderBrowser();
+      }));
+      return;
+    }
+
+    feed.innerHTML = visible.map((a) => {
+      const isSel = a.id === selectedId;
+      const actionVerb = a.kind === "message" ? "Archive" : "Shelve";
+      const child = `
+        <div class="alert-child b-${a.cls}">
+          <div class="child-main-stack">
+            ${buildMaiSvg(a.mai)}
+            <div class="alert-chips">
+              <span class="mono" style="font-size:10.5px;color:${a.color};font-weight:700;">${a.code}</span>
+              <button class="chip-link">${a.kind === "message" ? "FROM" : "ASSET"}: ${a.asset} <span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button>
+              ${a.ctrl !== "—" ? `<button class="chip-link ctrl">TIER-3: ${a.ctrl} <span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button>` : ""}
+              <button class="chip-link sensor">${a.source} <span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button>
+            </div>
+          </div>
+          <div class="alert-detail-actions">
+            <button class="s-btn btn-shelve-one" data-shelve-id="${a.id}">${actionVerb}</button>
+            <button class="s-btn btn-popout-one" data-popout-id="${a.id}" data-action-desc="Detaches this ${a.kind === "message" ? "message" : "alert"} as a draggable floating reminder note (can move to a second monitor).">Pop Out <span class="inline-win-ico">${OPEN_WIN_BOX_SM}</span></button>
+          </div>
+        </div>
+      `;
+      if (activeBrowserTab === "messages") {
+        return `<div class="alert-item ${a.read ? "read" : "unread"} ${isSel ? "selected" : ""}" data-id="${a.id}"><div class="alert-row-main msg-cols"><div class="sev-gutter"><div class="sev-bar-pill sev-info"></div></div><div class="tri-cell">${isSel ? "▾" : "▸"}</div><div class="alert-cell mono" style="font-weight:700;">${a.asset}</div><div class="alert-cell mono" style="color:var(--text-secondary);">${a.time}</div><div class="alert-cell detail-txt">${a.full}</div></div>${child}</div>`;
+      }
+      return `<div class="alert-item ${a.read ? "read" : "unread"} ${isSel ? "selected" : ""}" data-id="${a.id}"><div class="alert-row-main triage-cols"><div class="sev-gutter"><div class="sev-bar-pill sev-${a.cls}"></div></div><div class="tri-cell">${isSel ? "▾" : "▸"}</div><div class="prio-badge-wrap">${prioritySvg(a.cls, 22)}</div><div class="alert-cell mono" style="color:var(--text-secondary);">${a.time}</div><div class="alert-cell mono" style="font-weight:700;">${a.asset}</div><div class="alert-cell detail-txt">${a.full}</div></div>${child}</div>`;
+    }).join("");
+
+    feed.querySelectorAll(".alert-row-main").forEach((row) => row.addEventListener("click", () => {
+      const id = row.closest(".alert-item").dataset.id;
+      if (selectedId === id) selectedId = null;
+      else {
+        selectedId = id;
+        const found = items.find((x) => x.id === id);
+        if (found) found.read = true; // Auto-read clears unseen message dot & stops bar pulse
+      }
+      renderBrowser();
+    }));
+    feed.querySelectorAll(".btn-shelve-one").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const f = items.find((x) => x.id === b.dataset.shelveId);
+      if (f) { f.shelved = true; f.read = true; }
+      if (selectedId === b.dataset.shelveId) selectedId = null;
+      playTone("ack");
+      renderBrowser();
+    }));
+    feed.querySelectorAll(".btn-popout-one").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const f = items.find((x) => x.id === b.dataset.popoutId);
+      playTone("ack");
+      if (f) setDesc(`Detached ${f.code} (${f.asset}) as a draggable floating reminder note (WP_ALARM_DETAIL_PIN_BTN).`);
+    }));
+  }
+
+  document.getElementById("btnBottomBulk").addEventListener("click", () => {
+    playTone("ack");
+    if (activeBrowserTab === "history") {
+      items.forEach((x) => { x.shelved = false; });
+    } else {
+      getVisibleItems().forEach((x) => { x.shelved = true; x.read = true; });
+      selectedId = null;
+    }
+    renderBrowser();
+  });
+
+  // Locked BESS PCS 2C strip (#4)
+  document.querySelectorAll("[data-pcsp]").forEach((b) => b.addEventListener("click", () => {
+    const mode = b.dataset.pcsp;
+    const [val, sub] = PCS_LABELS[mode] || PCS_LABELS.AUTO;
+    document.getElementById("bessRateVal").textContent = val;
+    document.getElementById("bessRateSub").textContent = sub;
+    document.querySelectorAll("[data-pcsp]").forEach((x) => x.classList.toggle("selected", x === b));
+    playTone("ack");
+    setDesc(`BESS PCS mode switched to ${mode} (preview).`);
+  }));
+
+  // Sound Preview modal (#7)
+  const soundModal = document.getElementById("soundModal");
+  document.getElementById("btnOpenSound").addEventListener("click", () => soundModal.classList.add("open"));
+  document.getElementById("btnCloseSound").addEventListener("click", () => soundModal.classList.remove("open"));
+  document.getElementById("btnCloseSoundFooter").addEventListener("click", () => soundModal.classList.remove("open"));
+  soundModal.addEventListener("click", (e) => { if (e.target === soundModal) soundModal.classList.remove("open"); });
+  soundModal.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => playTone(b.dataset.play)));
+
+  // Reports Detail & Guide modals
+  const REP_DETAIL_COPY = {
+    matrix:      { title: "Full Turbine Fleet Status Matrix", cols: "Unit · Archetype · Feeder · State · Output (MW) · Wake (%) · Cap (%) · Flags / Clues" },
+    sensors:     { title: "Full SCADA Sensors & Watchlist Directory", cols: "Category · Location · Component · Alert Filter · Active · Watched · Search · ID · Name · Live Reading (Uncolored) · Status · Eye" },
+    workorders:  { title: "Full Work Orders & CMMS Dispatch Queue", cols: "WO-ID · Location · Resource · Priority (Muted) · Assigned Unit · Status · ETA · Remaining · Hide Completed · Search" },
+    inspections: { title: "Full Inspections & Compliance Tracker", cols: "Location · Description · Type · Last Test · Due · Group Sweeps · Due Soon · Search · + Add" },
+    oplog:       { title: "Full Operational Log & Automated Task Feed", cols: "Category · Timestamp · Target · Full Multi-Line Entry · Search · + Log Note" }
+  };
+  const rdModal = document.getElementById("reportsDetailModal");
+  function renderRepDetailTab(tab) {
+    document.querySelectorAll("[data-rdtab]").forEach((b) => b.classList.toggle("active", b.dataset.rdtab === tab));
+    const info = REP_DETAIL_COPY[tab] || REP_DETAIL_COPY.matrix;
+    document.getElementById("repDetailBody").innerHTML = `<div class="guide-card"><h3>${info.title}</h3><p style="margin:0;font-size:11px;color:var(--text-secondary);"><strong style="color:var(--text-primary);">Expanded Columns:</strong><br><span class="mono" style="font-size:10.5px;">${info.cols}</span></p></div><div class="guide-card" style="margin-top:10px;border-style:dashed;"><h3>Placeholder Table Area</h3><p style="margin:0;font-size:11px;color:var(--text-muted);">[ Non-functional preview — standalone secondary-monitor window. ]</p></div>`;
+  }
+  document.getElementById("btnExpandReports").addEventListener("click", () => { renderRepDetailTab(activeReport); rdModal.classList.add("open"); });
+  document.querySelectorAll("[data-rdtab]").forEach((b) => b.addEventListener("click", () => renderRepDetailTab(b.dataset.rdtab)));
+  document.getElementById("btnCloseRepDetail").addEventListener("click", () => rdModal.classList.remove("open"));
+  document.getElementById("btnCloseRepDetailFooter").addEventListener("click", () => rdModal.classList.remove("open"));
+  rdModal.addEventListener("click", (e) => { if (e.target === rdModal) rdModal.classList.remove("open"); });
+
+  const guide = document.getElementById("guideModal");
+  document.getElementById("btnOpenGuide").addEventListener("click", () => guide.classList.add("open"));
+  document.getElementById("btnCloseGuide").addEventListener("click", () => guide.classList.remove("open"));
+  document.getElementById("btnCloseGuideFooter").addEventListener("click", () => guide.classList.remove("open"));
+  guide.addEventListener("click", (e) => { if (e.target === guide) guide.classList.remove("open"); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      guide.classList.remove("open");
+      rdModal.classList.remove("open");
+      soundModal.classList.remove("open");
+      return;
+    }
+    if (e.key === "Backspace") {
+      if (guide.classList.contains("open") || rdModal.classList.contains("open") || soundModal.classList.contains("open")) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return;
+      if ((activeBrowserTab === "alerts" || activeBrowserTab === "messages") && selectedId) {
+        const found = getVisibleItems().find((x) => x.id === selectedId);
+        if (found) {
+          e.preventDefault();
+          found.shelved = true;
+          found.read = true;
+          selectedId = null;
+          playTone("ack");
+          renderBrowser();
+          setDesc(found.kind === "message" ? `Archived ${found.code} via Backspace.` : `Shelved ${found.code} via Backspace.`);
+        }
+      }
+    }
+  });
+
+  document.getElementById("unitRollupBadge").innerHTML = prioritySvg("crit", 18);
+  renderOpenCues();
+  renderMatrix();
+  renderSensors();
+  renderWorkOrders();
+  renderInspections();
+  renderOpsLog();
+  renderBrowser();
+})();
+</script>
+</body>
+</html>
