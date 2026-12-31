@@ -1,6 +1,8 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
@@ -8,6 +10,7 @@ using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
+using WindPark.UI.Controls;
 using WindPark.UI.Settings;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -175,6 +178,202 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
     }
 
     [Fact]
+    public void ScadaWindowMenuBar_HasAllThreeThemes_AndSyncsCheckedState()
+    {
+        var prev = ScadaThemeManager.CurrentMode;
+        try
+        {
+            WpfTestStaRunner.Run(() =>
+            {
+                var menuBar = new ScadaWindowMenuBar();
+                var host = new Window
+                {
+                    Width = 600,
+                    Height = 300,
+                    Content = new DockPanel { Children = { menuBar } },
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Left = -3400,
+                    Top = 0,
+                    ShowActivated = false,
+                    ShowInTaskbar = false
+                };
+                try
+                {
+                    host.Show();
+                    var viewMenu = menuBar.Items.OfType<MenuItem>().Single(m => Equals(m.Header, "_View"));
+                    var themeItems = viewMenu.Items.OfType<MenuItem>()
+                        .Where(m => m.Header is string s && s.StartsWith("Theme: ", StringComparison.Ordinal))
+                        .ToList();
+
+                    Assert.Equal(3, themeItems.Count);
+                    Assert.Equal("Theme: Graphite Dark", themeItems[0].Header);
+                    Assert.Equal("Theme: Warm Soft", themeItems[1].Header);
+                    Assert.Equal("Theme: WinCC Light", themeItems[2].Header);
+
+                    foreach (var item in themeItems)
+                    {
+                        Assert.NotNull(ScadaMenu.GetIconData(item));
+                        Assert.Equal(ScadaMenuSelectionKind.RadioDot, ScadaMenu.GetSelectionKind(item));
+                    }
+
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    Assert.True(themeItems[0].IsChecked);
+                    Assert.False(themeItems[1].IsChecked);
+                    Assert.False(themeItems[2].IsChecked);
+
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.Warm, forceBroadcast: true);
+                    Assert.False(themeItems[0].IsChecked);
+                    Assert.True(themeItems[1].IsChecked);
+                    Assert.False(themeItems[2].IsChecked);
+
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                    Assert.False(themeItems[0].IsChecked);
+                    Assert.False(themeItems[1].IsChecked);
+                    Assert.True(themeItems[2].IsChecked);
+                }
+                finally
+                {
+                    host.Close();
+                }
+            });
+        }
+        finally
+        {
+            ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
+    }
+
+    [Fact]
+    public void AllReferencedScadaIconKeys_ExistInScadaTheme_AndAllCreateActionItemsHaveValidIcons()
+    {
+        string uiDir = Path.Combine(RepoRoot, "src", "ui");
+        string themeXaml = File.ReadAllText(Path.Combine(uiDir, "Theme", "ScadaTheme.xaml"));
+        var defined = Regex.Matches(themeXaml, @"x:Key=""(ScadaIcon[^""]+)""")
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var missing = new List<string>();
+        var actionItemMissingIcon = new List<string>();
+
+        foreach (string path in Directory.EnumerateFiles(uiDir, "*.*", SearchOption.AllDirectories))
+        {
+            if (path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                || path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string ext = Path.GetExtension(path);
+            if (!ext.Equals(".xaml", StringComparison.OrdinalIgnoreCase)
+                && !ext.Equals(".cs", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string rel = Path.GetRelativePath(uiDir, path).Replace('\\', '/');
+            string text = File.ReadAllText(path);
+
+            foreach (Match m in Regex.Matches(text, @"ScadaIcon[A-Za-z0-9_]+"))
+            {
+                string key = m.Value;
+                if (key == "ScadaIcons")
+                {
+                    continue;
+                }
+                if (!defined.Contains(key))
+                {
+                    missing.Add($"{rel}: missing Geometry resource '{key}' in ScadaTheme.xaml");
+                }
+            }
+
+            if (ext.Equals(".cs", StringComparison.OrdinalIgnoreCase)
+                && !rel.Equals("Controls/ScadaWindowMenuBar.cs", StringComparison.OrdinalIgnoreCase))
+            {
+                const string marker = "CreateActionItem(";
+                int idx = 0;
+                while ((idx = text.IndexOf(marker, idx, StringComparison.Ordinal)) >= 0)
+                {
+                    int start = idx + marker.Length;
+                    int depth = 1;
+                    int pos = start;
+                    while (pos < text.Length && depth > 0)
+                    {
+                        if (text[pos] == '(') depth++;
+                        else if (text[pos] == ')') depth--;
+                        pos++;
+                    }
+                    string args = text[start..Math.Max(start, pos - 1)];
+                    var iconMatch = Regex.Match(args, @"""(ScadaIcon[A-Za-z0-9_]+)""");
+                    if (!iconMatch.Success || !defined.Contains(iconMatch.Groups[1].Value))
+                    {
+                        actionItemMissingIcon.Add($"{rel}: CreateActionItem missing valid ScadaIcon* key -> {args}");
+                    }
+                    idx = pos;
+                }
+            }
+        }
+
+        Assert.True(missing.Count == 0, string.Join(Environment.NewLine, missing));
+        Assert.True(actionItemMissingIcon.Count == 0, string.Join(Environment.NewLine, actionItemMissingIcon));
+    }
+
+    [Fact]
+    public async Task PlantPoliciesViewModel_ManualPoiCap_RejectsNegativeNonFiniteAndOutOfRangeValues()
+    {
+        var (session, _) = CreateLiveSession();
+        await using (session)
+        {
+            using var vm = new PlantPoliciesViewModel(session);
+
+            foreach (string bad in new[] { "-23432343323", "-1", "2000.1", "999999", "NaN", "Infinity", "-Infinity", "abc" })
+            {
+                vm.ManualPoiCapText = bad;
+                vm.ApplyManualPoiCapCommand.Execute(null);
+                Assert.Contains("0 and 2000 MW", vm.StatusMessageText, StringComparison.Ordinal);
+                Assert.NotEqual(ActionButtonLifecycleState.EXECUTING, vm.SetPoiCapActionState);
+            }
+
+            foreach (string valid in new[] { "0", "12.5", "2000" })
+            {
+                vm.ManualPoiCapText = valid;
+                vm.ApplyManualPoiCapCommand.Execute(null);
+                Assert.DoesNotContain("0 and 2000 MW", vm.StatusMessageText, StringComparison.Ordinal);
+                Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.SetPoiCapActionState);
+
+                vm.ClearManualPoiCapCommand.Execute(null);
+                Assert.Equal(string.Empty, vm.ManualPoiCapText);
+            }
+        }
+    }
+
+    [Fact]
+    public void AllThreeThemes_UseQuietNeutralNominalBrushes_ZeroGreenNominal()
+    {
+        static int Chroma(Color c) => Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B));
+
+        foreach (var (name, pal) in new[]
+        {
+            ("GraphiteDark", ScadaThemePalette.GraphiteDark),
+            ("WarmSoft", ScadaThemePalette.WarmSoft),
+            ("WinCcLight", ScadaThemePalette.WinCcLight)
+        })
+        {
+            Color nom = pal.AccentNominal.Color;
+            Color nomBg = pal.AccentNomBg.Color;
+            Assert.True(Chroma(nom) <= 35, $"{name} AccentNominal ({nom}) is not neutral grey/slate (chroma={Chroma(nom)}).");
+            Assert.True(Chroma(nomBg) <= 35, $"{name} AccentNomBg ({nomBg}) is not neutral grey/slate (chroma={Chroma(nomBg)}).");
+        }
+
+        // Preserve IEC 60073 physical green annunciator lamps across all 3 themes.
+        string themeDir = Path.Combine(RepoRoot, "src", "ui", "Theme");
+        foreach (string file in new[] { "ScadaTheme.Dark.xaml", "ScadaTheme.Warm.xaml", "ScadaTheme.Light.xaml" })
+        {
+            string xaml = File.ReadAllText(Path.Combine(themeDir, file));
+            Assert.Contains("x:Key=\"ScadaIecGreenLitBrush\" Color=\"#22C55E\"", xaml, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public async Task Phase6_BatchBAndDialogs_CaptureThreeThemes_WhenRequested()
     {
         string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
@@ -222,7 +421,8 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
                             ("add-log-note", () => new AddLogNoteWindow(turbines)),
                             ("post-open-pos", () => new PostOpenPositionDialog(session)),
                             ("scada-message", () => new ScadaMessageDialog("Test Notice", "Verify 3-theme canonical dialog chrome.", "SYSTEM NOTICE")),
-                            ("confirm-action", () => new ConfirmActionDialog("Confirm LOTO Removal", "TUR-001", "Confirm personnel are clear before removing lock."))
+                            ("confirm-action", () => new ConfirmActionDialog("Confirm LOTO Removal", "TUR-001", "Confirm personnel are clear before removing lock.")),
+                            ("plant-policies", () => new PlantPoliciesWindow(session))
                         ];
 
                         foreach (var (slug, factory) in targets)

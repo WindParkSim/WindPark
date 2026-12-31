@@ -29,7 +29,7 @@
     <SolidColorBrush x:Key="ScadaControllerLinkBrush" Color="#A78BFA" />
     <SolidColorBrush x:Key="ScadaSteelAccentBgBrush" Color="#183044" />
     <SolidColorBrush x:Key="ScadaSelectionAccentBrush" Color="#58A4D6" />
-    <SolidColorBrush x:Key="ScadaNominalBgBrush" Color="#162D20" />
+    <SolidColorBrush x:Key="ScadaNominalBgBrush" Color="#1E2329" />
     <SolidColorBrush x:Key="ScadaWarningBarBrush" Color="#D98A16" />
     <SolidColorBrush x:Key="ScadaWarningBgBrush" Color="#2D2312" />
     <SolidColorBrush x:Key="ScadaCriticalBarBrush" Color="#CF343C" />
@@ -78,7 +78,7 @@
     <SolidColorBrush x:Key="ScadaBorderBrush" Color="#414B56" />
     <SolidColorBrush x:Key="ScadaTextBrush" Color="#D5DCE3" />
     <SolidColorBrush x:Key="ScadaMutedBrush" Color="#7D8B99" />
-    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#4EAD73" />
+    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#94A1AE" />
     <SolidColorBrush x:Key="ScadaWarningBrush" Color="#E09A2B" />
     <SolidColorBrush x:Key="ScadaLotoBrush" Color="#A2ADB8" />
     <SolidColorBrush x:Key="ScadaCriticalBrush" Color="#E55960" />

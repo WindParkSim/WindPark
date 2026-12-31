@@ -95,19 +95,19 @@
             </MenuItem>
             <MenuItem Header="_View">
                 <MenuItem x:Name="WP_MENU_THEME_DARK"
-                          Header="Theme: Dark"
+                          Header="Theme: Graphite Dark"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconMoon}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeDarkChecked, Mode=OneWay}"
                           Click="SetDarkThemeMenuItem_Click" />
                 <MenuItem x:Name="WP_MENU_THEME_WARM"
-                          Header="Theme: Warm"
-                          theme:ScadaMenu.IconData="{StaticResource ScadaIconSun}"
+                          Header="Theme: Warm Soft"
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconWarm}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeWarmChecked, Mode=OneWay}"
                           Click="SetWarmThemeMenuItem_Click" />
                 <MenuItem x:Name="WP_MENU_THEME_LIGHT"
-                          Header="Theme: Light"
+                          Header="Theme: WinCC Light"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconSun}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeLightChecked, Mode=OneWay}"

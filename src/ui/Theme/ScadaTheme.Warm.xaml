@@ -78,7 +78,7 @@
     <SolidColorBrush x:Key="ScadaBorderBrush" Color="#8B867E" />
     <SolidColorBrush x:Key="ScadaTextBrush" Color="#1F1D1A" />
     <SolidColorBrush x:Key="ScadaMutedBrush" Color="#5C5750" />
-    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#6B665E" />
+    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#4F4B45" />
     <SolidColorBrush x:Key="ScadaWarningBrush" Color="#8A5100" />
     <SolidColorBrush x:Key="ScadaLotoBrush" Color="#524E48" />
     <SolidColorBrush x:Key="ScadaCriticalBrush" Color="#961E24" />

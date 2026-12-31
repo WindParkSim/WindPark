@@ -121,9 +121,12 @@
                                         <TextBlock Text="Manual Cap (MW):" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                         <TextBox x:Name="WP_PPOL_POI_CAP_BOX"
                                                  Text="{Binding ManualPoiCapText, UpdateSourceTrigger=PropertyChanged}"
-                                                 Width="84" FontFamily="Consolas" FontSize="11.5"
+                                                 Width="84" MaxLength="7" FontFamily="Consolas" FontSize="11.5"
                                                  Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                                  Padding="6,3" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                 ToolTip="Valid range: 0.0 to 2000.0 MW"
+                                                 PreviewTextInput="ManualPoiCapBox_PreviewTextInput"
+                                                 PreviewKeyDown="NumericBox_PreviewKeyDown"
                                                  debug:DebugTag.Info="[WP-PPOL-POI-CAP-BOX] Manual POI Export Cap Input (MW)" />
                                         <Button x:Name="WP_PPOL_POI_SET_BTN" Content="Set POI Cap"
                                                 Command="{Binding ApplyManualPoiCapCommand}"
@@ -211,9 +214,12 @@
                                         <TextBlock Text="Floor ($/MWh):" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
                                         <TextBox x:Name="WP_PPOL_ECON_FLOOR_BOX"
                                                  Text="{Binding EconFloorText, UpdateSourceTrigger=PropertyChanged}"
-                                                 Width="72" FontFamily="Consolas" FontSize="11.5"
+                                                 Width="72" MaxLength="6" FontFamily="Consolas" FontSize="11.5"
                                                  Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                                  Padding="6,3" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                 ToolTip="Valid range: -$100 to $150/MWh"
+                                                 PreviewTextInput="EconFloorBox_PreviewTextInput"
+                                                 PreviewKeyDown="NumericBox_PreviewKeyDown"
                                                  debug:DebugTag.Info="[WP-PPOL-ECON-FLOOR-BOX] Economic Curtailment Spot Price Floor ($/MWh)" />
                                         <Button x:Name="WP_PPOL_ECON_APPLY_BTN" Content="Apply Floor"
                                                 Command="{Binding ApplyEconomicFloorCommand}"

@@ -259,9 +259,10 @@ public sealed partial class PlantBessGridEngine
                 && !string.IsNullOrWhiteSpace(rawCap)
                 && !string.Equals(rawCap, "CLEAR", StringComparison.OrdinalIgnoreCase)
                 && double.TryParse(rawCap, CultureInfo.InvariantCulture, out double parsedCap)
+                && double.IsFinite(parsedCap)
                 && parsedCap >= 0.0)
             {
-                nextManualPoiCap = Math.Round(parsedCap, 2);
+                nextManualPoiCap = Math.Round(Math.Clamp(parsedCap, 0.0, 2000.0), 2);
             }
             else
             {
