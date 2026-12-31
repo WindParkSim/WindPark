@@ -160,8 +160,8 @@ public sealed class FinancialLedgerAccountingTests
                 EngineId.WORK_FLEET_EMERGENCY, "SITE-EXPANSION", CommandType.ORDER_NEW_TURBINE,
                 new Dictionary<string, string> { ["modelId"] = model.ModelId }));
 
-            // 4. Plant Crew Hire ($35,000 onboarding CapEx)
-            const double expectedCrewCapex = 35_000.0;
+            // 4. Plant Crew Hire ($25,000 onboarding CapEx)
+            const double expectedCrewCapex = 25_000.0;
             host.SubmitCommand(new CommandEnvelope(
                 "capex-crew", host.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "PLANT-WIDE", CommandType.HIRE_PLANT_CREW,

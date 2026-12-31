@@ -81,10 +81,14 @@ public sealed class FinancialLedgerStore
             : 0.0;
 
         double revenue = Math.Round(plant.TickRevenueUsd, 2);
+        double ptcRevenue = Math.Round(Math.Max(0.0, plant.TickPtcRevenueUsd), 2);
+        double recRevenue = Math.Round(Math.Max(0.0, plant.TickRecRevenueUsd), 2);
+        double contractAwards = Math.Round(Math.Max(0.0, plant.TickContractAwardUsd), 2);
         bool hasExplicitBuckets = plant.TickBaseAndPayrollOpexUsd > 0.0
             || plant.TickMaintenanceUsd > 0.0
             || plant.TickCapexUsd > 0.0
             || plant.TickPenaltyUsd > 0.0
+            || contractAwards > 0.0
             || Math.Abs(plant.TickCashAdjustmentUsd) > 0.0001;
 
         double baseAndPayrollOpex = hasExplicitBuckets
@@ -103,7 +107,7 @@ public sealed class FinancialLedgerStore
             ? Math.Round(plant.TickCashAdjustmentUsd, 2)
             : 0.0;
 
-        double tickNet = Math.Round(revenue + adjustments - baseAndPayrollOpex - maintSpend - capexSpend - penalties, 2);
+        double tickNet = Math.Round(revenue + contractAwards + adjustments - baseAndPayrollOpex - maintSpend - capexSpend - penalties, 2);
 
         lock (_lock)
         {
@@ -168,7 +172,10 @@ public sealed class FinancialLedgerStore
                     CashAdjustmentsUsd: adjustments,
                     ClosingCashBalanceUsd: _currentCashBalanceUsd,
                     ImportedMwh: Math.Round(importedMwh, 3),
-                    GridImportRevenueUsd: gridImportRevenueUsd));
+                    GridImportRevenueUsd: gridImportRevenueUsd,
+                    PtcRevenueUsd: ptcRevenue,
+                    RecRevenueUsd: recRevenue,
+                    ContractAwardsUsd: contractAwards));
 
                 while (_days.Count > MaxDaysRetained)
                 {
@@ -181,17 +188,23 @@ public sealed class FinancialLedgerStore
             {
                 var cur = _days[idx];
                 double nextRev = Math.Round(cur.RevenueUsd + revenue, 2);
+                double nextPtc = Math.Round(cur.PtcRevenueUsd + ptcRevenue, 2);
+                double nextRec = Math.Round(cur.RecRevenueUsd + recRevenue, 2);
+                double nextAwards = Math.Round(cur.ContractAwardsUsd + contractAwards, 2);
                 double nextBase = Math.Round(cur.BaseAndPayrollOpexUsd + baseAndPayrollOpex, 2);
                 double nextMaint = Math.Round(cur.MaintenanceSpendUsd + maintSpend, 2);
                 double nextCapex = Math.Round(cur.CapexSpendUsd + capexSpend, 2);
                 double nextPen = Math.Round(cur.PenaltiesUsd + penalties, 2);
                 double nextAdj = Math.Round(cur.CashAdjustmentsUsd + adjustments, 2);
-                double nextNet = Math.Round(nextRev + nextAdj - nextBase - nextMaint - nextCapex - nextPen, 2);
+                double nextNet = Math.Round(nextRev + nextAwards + nextAdj - nextBase - nextMaint - nextCapex - nextPen, 2);
 
                 _days[idx] = cur with
                 {
                     ExportedMwh = Math.Round(cur.ExportedMwh + exportedMwh, 3),
                     RevenueUsd = nextRev,
+                    PtcRevenueUsd = nextPtc,
+                    RecRevenueUsd = nextRec,
+                    ContractAwardsUsd = nextAwards,
                     BaseAndPayrollOpexUsd = nextBase,
                     MaintenanceSpendUsd = nextMaint,
                     CapexSpendUsd = nextCapex,

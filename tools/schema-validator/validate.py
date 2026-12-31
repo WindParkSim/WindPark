@@ -336,6 +336,7 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
     wrench_schema_path = (SCHEMAS_DIR / "presets" / "wrench.schema.json").resolve()
     dispatch_schema_path = (SCHEMAS_DIR / "presets" / "dispatch-catalog.schema.json").resolve()
     upgrade_schema_path = (SCHEMAS_DIR / "presets" / "upgrade-catalog.schema.json").resolve()
+    contract_schema_path = (SCHEMAS_DIR / "presets" / "contract-catalog.schema.json").resolve()
 
     # 1. Turbines
     turbine_docs: dict[str, dict[str, Any]] = {}
@@ -526,6 +527,29 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
                             if uid in seen_upg:
                                 errs.add(f"{rel}: duplicate upgrade catalog id '{uid}'")
                             seen_upg.add(uid)
+
+    # 7c. Contracts, Grants & Awards catalog (BL-108)
+    if (DATA_DIR / "contracts").exists() and contract_schema_path in schema_cache:
+        for cf in sorted((DATA_DIR / "contracts").glob("*.json")):
+            raw_text = cf.read_text(encoding="utf-8")
+            doc = load_json(cf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(cf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[contract_schema_path], contract_schema_path, schema_cache, rel, errs)
+            for token in FORBIDDEN_SCADA_TOKENS:
+                if token in raw_text:
+                    errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in {rel}")
+            if isinstance(doc, dict):
+                seen_cid: set[str] = set()
+                for item in doc.get("items", []):
+                    if isinstance(item, dict):
+                        cid = item.get("contractId")
+                        if isinstance(cid, str):
+                            if cid in seen_cid:
+                                errs.add(f"{rel}: duplicate contract catalog id '{cid}'")
+                            seen_cid.add(cid)
 
     # 8. Strict release boundary: demo scenarios/manifests and dev playtest scripts must NEVER live under data/
     if DATA_DIR.exists():

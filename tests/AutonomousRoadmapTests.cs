@@ -329,13 +329,13 @@ public sealed class AutonomousRoadmapTests
         Assert.Contains(rHire.EmittedEvents, e => e.EventType == "PLANT_CREW_HIRED" && e.AlarmCode == "CREW-101");
         Assert.Equal(2, rHire.WorldState.WorkEmergency.CrewRoster!.Count(c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE));
 
-        // Settlement tick deducts $35,000 onboarding cost
+        // Settlement tick deducts $25,000 onboarding cost
         var rSettle = await orch.StepTickAsync();
-        Assert.True(rSettle.WorldState.PlantBessGrid.CashBalanceUsd < cashBeforeHire - 30_000.0);
+        Assert.True(rSettle.WorldState.PlantBessGrid.CashBalanceUsd < cashBeforeHire - 22_000.0);
 
-        // Next clean tick reflects +$145/hr recurring shift payroll OpEx
+        // Next clean tick reflects +$65/hr recurring shift payroll OpEx
         var rPayroll = await orch.StepTickAsync();
-        Assert.True(rPayroll.WorldState.PlantBessGrid.TickOpexUsd >= baseOpex1Crew + 140.0);
+        Assert.True(rPayroll.WorldState.PlantBessGrid.TickOpexUsd >= baseOpex1Crew + 60.0);
 
         // Dispatch TWO concurrent plant crew jobs simultaneously — BOTH run IN_PROGRESS concurrently (zero queuing)!
         orch.EnqueueCommand(new CommandEnvelope("wo-a", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", CommandType.CREATE_WORK_ORDER, new Dictionary<string, string> { ["targetSubsystem"] = nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), ["workType"] = nameof(WorkOrderType.PREVENTIVE) }));

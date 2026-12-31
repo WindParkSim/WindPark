@@ -140,9 +140,9 @@ public sealed class TurbineCatalogAndRepoweringTests
         var targetModel = bundle.TurbineModels["mega-onshore-9mw"];
         var (expectedGross, expectedSalvage, expectedNet) = ExpansionPricingPolicy.ComputeTurbineRepowerPricing(
             targetModel, retiredModel, bundle.Map, currentHealthPct: 80.0);
-        Assert.Equal(11_900_000.0, expectedGross);
-        Assert.Equal(1_404_000.0, expectedSalvage);
-        Assert.Equal(10_496_000.0, expectedNet);
+        Assert.Equal(2_020_000.0, expectedGross);
+        Assert.Equal(237_600.0, expectedSalvage);
+        Assert.Equal(1_782_400.0, expectedNet);
 
         ISimulationEngine[] engines =
         [

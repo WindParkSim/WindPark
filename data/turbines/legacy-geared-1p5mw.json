@@ -17,7 +17,7 @@
   "reCutInWindSpeedMps": 20.0,
   "nominalSpinDownTicks": 4,
   "nominalSpinUpTicks": 3,
-  "capexUsd": 2000000,
+  "capexUsd": 345000,
   "baseAnnualOpexUsd": 72000,
   "enabledSubsystems": [
     "rotorBladesPitch",

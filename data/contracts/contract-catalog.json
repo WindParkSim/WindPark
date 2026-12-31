@@ -1,0 +1,370 @@
+{
+  "schemaVersion": "0.1.0",
+  "catalogId": "windpark-contracts-v1",
+  "items": [
+    {
+      "contractId": "GOV_OSHA_SAFETY_30D",
+      "track": "GOVERNMENT_GRANT",
+      "title": "OSHA Zero-Citation Safety Award",
+      "issuingAuthority": "OSHA / Dept. of Labor",
+      "description": "Maintain 30 consecutive days with zero LOTO procedural violations and zero LOTO breach emergencies while operating at least one commissioned turbine or active work order.",
+      "access": "ALL",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 60,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 55000.0,
+      "evaluatorType": "OSHA_SAFETY_STREAK",
+      "parameters": {
+        "targetDays": 30
+      }
+    },
+    {
+      "contractId": "GOV_USFWS_BAT_DETERRENT",
+      "track": "GOVERNMENT_GRANT",
+      "title": "Native Bat Protection Program",
+      "issuingAuthority": "USFWS / DOE",
+      "description": "Equip at least 50% of commissioned turbines (minimum 4 units) with the Nacelle Ultrasonic Bat Deterrent Array.",
+      "access": "ONSHORE",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 4,
+      "payoutUsd": 45000.0,
+      "evaluatorType": "TURBINE_RETROFIT_COVERAGE",
+      "parameters": {
+        "requiredRatio": 0.5,
+        "retrofitIds": ["ULTRASONIC_BAT"]
+      }
+    },
+    {
+      "contractId": "GOV_FAA_RADAR_STROBES",
+      "track": "GOVERNMENT_GRANT",
+      "title": "FAA Aviation Obstruction Safety Grant",
+      "issuingAuthority": "FAA",
+      "description": "Equip 100% of commissioned turbines (minimum 4 units) with Radar-Activated Aviation Strobes with zero active FAA aviation beacon fines.",
+      "access": "ONSHORE",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 4,
+      "payoutUsd": 75000.0,
+      "evaluatorType": "FAA_STROBE_COVERAGE",
+      "parameters": {
+        "requiredRatio": 1.0,
+        "retrofitIds": ["RADAR_AVIATION_STROBE"]
+      }
+    },
+    {
+      "contractId": "GOV_FEMA_YAW_BACKUP",
+      "track": "GOVERNMENT_GRANT",
+      "title": "FEMA Emergency Preparedness Grant",
+      "issuingAuthority": "FEMA",
+      "description": "Equip 100% of commissioned turbines (minimum 4 units) with Extended Yaw Storm Backup Battery Packs.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 4,
+      "payoutUsd": 145000.0,
+      "evaluatorType": "TURBINE_RETROFIT_COVERAGE",
+      "parameters": {
+        "requiredRatio": 1.0,
+        "retrofitIds": ["YAW_BACKUP_BATTERY"]
+      }
+    },
+    {
+      "contractId": "GOV_EPA_ACOUSTIC_30D",
+      "track": "GOVERNMENT_GRANT",
+      "title": "EPA Sound Pollution Control Grant",
+      "issuingAuthority": "EPA",
+      "description": "Keep every commissioned turbine acoustic reading strictly below 95.5 dB(A) for 30 consecutive days with at least one turbine generating. Pauses if any acoustic sensor is offline.",
+      "access": "ONSHORE",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 60,
+      "minCommissionedTurbines": 1,
+      "payoutUsd": 85000.0,
+      "evaluatorType": "EPA_ACOUSTIC_COMPLIANCE",
+      "parameters": {
+        "targetDays": 30,
+        "maxDba": 95.5
+      }
+    },
+    {
+      "contractId": "GOV_USFWS_AVIAN_RADAR",
+      "track": "GOVERNMENT_GRANT",
+      "title": "USFWS Migratory Avian Protection Grant",
+      "issuingAuthority": "USFWS",
+      "description": "Commission the Avian Radar & Acoustic Wildlife Deterrent Network and complete 14 consecutive days with zero protected species fines.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 42000.0,
+      "evaluatorType": "PLANT_UPGRADE_PLUS_CLEAN_STREAK",
+      "parameters": {
+        "targetDays": 14,
+        "requiredUpgrades": ["SITE_AVIAN_RADAR"],
+        "disqualifyingEvents": ["WILDLIFE_PROTECTED_SPECIES_FINE"]
+      }
+    },
+    {
+      "contractId": "GOV_DOE_BLACKSTART_RESILIENCE",
+      "track": "GOVERNMENT_GRANT",
+      "title": "DOE Black-Start & Grid Resilience Grant",
+      "issuingAuthority": "DOE",
+      "description": "Commission UPS-001, ATS-001, and GEN-001 plus either the Prime-Rated Black-Start Diesel Upgrade or Station UPS Upgrade, and complete a clean diesel load test.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 70000.0,
+      "evaluatorType": "DOE_BLACKSTART_RESILIENCE",
+      "parameters": {
+        "anyUpgradeOf": ["INF_BLACKSTART_DIESEL_UPG", "INF_STATION_UPS_UPGRADE"]
+      }
+    },
+    {
+      "contractId": "GOV_NERC_CIP_SECURITY",
+      "track": "GOVERNMENT_GRANT",
+      "title": "NERC CIP Physical & OT Security Grant",
+      "issuingAuthority": "NERC / DOE",
+      "description": "Commission Reinforced Perimeter Fencing and Perimeter Security Lighting, then hold 14 consecutive days with zero security financial losses or unresolved OT-IDS intrusions.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 52000.0,
+      "evaluatorType": "PLANT_UPGRADE_PLUS_CLEAN_STREAK",
+      "parameters": {
+        "targetDays": 14,
+        "requiredUpgrades": ["SITE_REINFORCED_FENCING", "SITE_PERIMETER_LIGHTING"],
+        "disqualifyingEvents": ["SECURITY_FINANCIAL_LOSS"],
+        "checkOtIdsClear": true
+      }
+    },
+    {
+      "contractId": "GOV_DOE_HARSH_CLIMATE",
+      "track": "GOVERNMENT_GRANT",
+      "title": "DOE Asset Longevity & Harsh-Climate Grant",
+      "issuingAuthority": "DOE",
+      "description": "Equip at least 50% of commissioned turbines (minimum 4 units) with protective environmental retrofits: ProBlade LEP, High-Temp Cooling, Blade Anti-Ice, or Heated Sonic Anemometer.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 4,
+      "payoutUsd": 65000.0,
+      "evaluatorType": "TURBINE_RETROFIT_COVERAGE",
+      "parameters": {
+        "requiredRatio": 0.5,
+        "retrofitIds": ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "BLADE_ANTI_ICE_RETROFIT", "HEATED_SONIC_ANEMOMETER"]
+      }
+    },
+    {
+      "contractId": "MUN_GRID_RELIABILITY",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Grid Reliability Citation",
+      "issuingAuthority": "Regional Utility Commission",
+      "description": "Maintain at least 96.0% plant availability with zero unexcused turbine or substation fault trips across the target consecutive-day streak (minimum 2 units).",
+      "access": "ALL",
+      "repeatMode": "TIERED",
+      "cooldownDays": 45,
+      "repeatableAfterMaxTier": true,
+      "minCommissionedTurbines": 2,
+      "payoutUsd": 40000.0,
+      "tiers": [
+        { "tier": 1, "label": "14 Days >= 96%", "targetValue": 14, "payoutUsd": 40000.0 },
+        { "tier": 2, "label": "30 Days >= 96%", "targetValue": 30, "payoutUsd": 80000.0 }
+      ],
+      "evaluatorType": "GRID_RELIABILITY_STREAK",
+      "parameters": {
+        "minAvailabilityPct": 96.0
+      }
+    },
+    {
+      "contractId": "MUN_CLEAN_ENERGY_DELIVERY",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Clean Energy Delivery Milestone",
+      "issuingAuthority": "Municipal Power Authority",
+      "description": "Deliver cumulative net exported clean energy at the point of interconnection meter while enrolled in this contract.",
+      "access": "ALL",
+      "repeatMode": "TIERED",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 1,
+      "payoutUsd": 65000.0,
+      "tiers": [
+        { "tier": 1, "label": "1 GWh (1,000 MWh)", "targetValue": 1000, "payoutUsd": 65000.0 },
+        { "tier": 2, "label": "5 GWh (5,000 MWh)", "targetValue": 5000, "payoutUsd": 140000.0 },
+        { "tier": 3, "label": "25 GWh (25,000 MWh)", "targetValue": 25000, "payoutUsd": 320000.0 },
+        { "tier": 4, "label": "100 GWh (100,000 MWh)", "targetValue": 100000, "payoutUsd": 650000.0 }
+      ],
+      "evaluatorType": "CLEAN_ENERGY_DELIVERY",
+      "parameters": {}
+    },
+    {
+      "contractId": "MUN_LOCAL_WORKFORCE_4",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Local Workforce Expansion",
+      "issuingAuthority": "County Economic Development",
+      "description": "Employ at least 4 active Plant Workforce crews on the plant roster.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 60000.0,
+      "evaluatorType": "ACTIVE_CREW_COUNT",
+      "parameters": {
+        "targetCrews": 4
+      }
+    },
+    {
+      "contractId": "MUN_COMMUNITY_VISITORS_CENTER",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Community Education Partner",
+      "issuingAuthority": "County Tourism & Schools",
+      "description": "Construct and commission the Wind Power Plant Visitor's Center & Viewing Pavilion at ADM-001.",
+      "access": "ALL",
+      "repeatMode": "ONE_TIME",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 45000.0,
+      "evaluatorType": "PLANT_UPGRADE_COMMISSIONED",
+      "parameters": {
+        "upgradeId": "HQ_VISITORS_CENTER"
+      }
+    },
+    {
+      "contractId": "MUN_STORM_READINESS",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Storm Readiness Commendation",
+      "issuingAuthority": "Municipal Emergency Mgmt",
+      "description": "Operate through at least 6 cumulative hours of severe weather alert (gale, icing, storm, or extreme heat) while enrolled with zero catastrophic failures, LOTO violations, or false-dispatch fines.",
+      "access": "ALL",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 30,
+      "minCommissionedTurbines": 1,
+      "payoutUsd": 48000.0,
+      "evaluatorType": "STORM_READINESS_HOURS",
+      "parameters": {
+        "targetHours": 6.0
+      }
+    },
+    {
+      "contractId": "MUN_GOOD_NEIGHBOR_30D",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Good Neighbor / Clean Night Skies Award",
+      "issuingAuthority": "Township Zoning Board",
+      "description": "Complete 30 consecutive days with zero nighttime acoustic breaches, zero shadow flicker permit fines, and zero protest regulatory fines.",
+      "access": "ONSHORE",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 60,
+      "minCommissionedTurbines": 1,
+      "payoutUsd": 55000.0,
+      "evaluatorType": "GOOD_NEIGHBOR_STREAK",
+      "parameters": {
+        "targetDays": 30
+      }
+    },
+    {
+      "contractId": "MUN_COASTAL_MARITIME_30D",
+      "track": "MUNICIPAL_AWARD",
+      "title": "Coastal Maritime Stewardship Award",
+      "issuingAuthority": "State Marine Commission",
+      "description": "Commission Marine Exclusion Buoys & AIS Warning Strobes and complete 30 consecutive days with zero wildlife or maritime false-dispatch fines.",
+      "access": "OFFSHORE",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 60,
+      "minCommissionedTurbines": 1,
+      "payoutUsd": 75000.0,
+      "evaluatorType": "COASTAL_MARITIME_STREAK",
+      "parameters": {
+        "targetDays": 30,
+        "requiredUpgrades": ["SITE_PERIMETER_LIGHTING"]
+      }
+    },
+    {
+      "contractId": "FIN_REVENUE_GROWTH_30D",
+      "track": "FINANCIAL_AWARD",
+      "title": "30-Day Positive Revenue Growth",
+      "issuingAuthority": "Energy Infrastructure Fund",
+      "description": "Achieve net positive operating cashflow over a 30-day window (excluding CapEx and contract payouts) and raise average daily operating revenue in Days 16 to 30 above Days 1 to 15.",
+      "access": "ALL",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 60,
+      "minCommissionedTurbines": 1,
+      "payoutUsd": 65000.0,
+      "evaluatorType": "POSITIVE_REVENUE_GROWTH",
+      "parameters": {
+        "targetDays": 30
+      }
+    },
+    {
+      "contractId": "FIN_WORKFORCE_EFFICIENCY_14D",
+      "track": "FINANCIAL_AWARD",
+      "title": "Workforce Efficiency Benchmark",
+      "issuingAuthority": "Operations Performance Board",
+      "description": "Maintain rolling Plant Workforce utilization strictly above 35.0% across active plant crews for 14 consecutive days with zero crew fatigue failures or burnout resignations.",
+      "access": "ALL",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 45,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 50000.0,
+      "evaluatorType": "WORKFORCE_EFFICIENCY_STREAK",
+      "parameters": {
+        "targetDays": 14,
+        "minUtilizationPct": 35.0
+      }
+    },
+    {
+      "contractId": "FIN_CAPITAL_INFRASTRUCTURE",
+      "track": "FINANCIAL_AWARD",
+      "title": "Capital Infrastructure Milestone",
+      "issuingAuthority": "Regional Development Bank",
+      "description": "Complete major capital construction projects while enrolled: new turbine pads, substation tier expansions, BESS rack bays, or turbine repowering.",
+      "access": "ALL",
+      "repeatMode": "TIERED",
+      "cooldownDays": 0,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 85000.0,
+      "tiers": [
+        { "tier": 1, "label": "1 Major Project", "targetValue": 1, "payoutUsd": 85000.0 },
+        { "tier": 2, "label": "3 Major Projects", "targetValue": 3, "payoutUsd": 195000.0 },
+        { "tier": 3, "label": "6 Major Projects", "targetValue": 6, "payoutUsd": 380000.0 }
+      ],
+      "evaluatorType": "CAPITAL_INFRASTRUCTURE_COUNT",
+      "parameters": {}
+    },
+    {
+      "contractId": "FIN_PEAK_ARBITRAGE_DIVIDEND",
+      "track": "FINANCIAL_AWARD",
+      "title": "Peak Arbitrage Dividend",
+      "issuingAuthority": "ISO Storage Market Program",
+      "description": "Earn cumulative positive net BESS arbitrage profit (discharge spot revenue plus negative-price import credits minus grid-import energy costs) while enrolled.",
+      "access": "ALL",
+      "repeatMode": "TIERED",
+      "cooldownDays": 30,
+      "repeatableAfterMaxTier": true,
+      "minCommissionedTurbines": 0,
+      "payoutUsd": 30000.0,
+      "tiers": [
+        { "tier": 1, "label": "$10,000 Net Profit", "targetValue": 10000, "payoutUsd": 30000.0 },
+        { "tier": 2, "label": "$35,000 Net Profit", "targetValue": 35000, "payoutUsd": 75000.0 },
+        { "tier": 3, "label": "$100,000 Net Profit", "targetValue": 100000, "payoutUsd": 165000.0 }
+      ],
+      "evaluatorType": "BESS_ARBITRAGE_PROFIT",
+      "parameters": {}
+    },
+    {
+      "contractId": "FIN_ZERO_UNPLANNED_DOWNTIME_14D",
+      "track": "FINANCIAL_AWARD",
+      "title": "Zero Unplanned Downtime Payout",
+      "issuingAuthority": "Commercial Asset Insurer",
+      "description": "Maintain 0.0 MWh lost to unplanned fault or trip derates across at least 4 commissioned turbines for 14 consecutive days. Planned preventive maintenance and LOTO are permitted.",
+      "access": "ALL",
+      "repeatMode": "REPEATABLE",
+      "cooldownDays": 45,
+      "minCommissionedTurbines": 4,
+      "payoutUsd": 60000.0,
+      "evaluatorType": "ZERO_UNPLANNED_DOWNTIME_STREAK",
+      "parameters": {
+        "targetDays": 14
+      }
+    }
+  ]
+}

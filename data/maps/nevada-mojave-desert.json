@@ -11,7 +11,7 @@
   "startingArchetype": "FROM_SCRATCH",
   "defaultSeed": 58411,
   "simulatedMinutesPerTick": 1,
-  "startingCashUsd": 18500000.0,
+  "startingCashUsd": 3400000.0,
   "startingDieselFuelPct": 60.0,
   "chaosHoldDays": 0,
   "startingTurbineCount": 0,
@@ -64,6 +64,7 @@
   "marketProfile": {
     "ppaShareRatio": 0.4,
     "ppaPriceUsdPerMwh": 50.0,
+    "stateRecUsdPerMwh": 10.0,
     "monthlyDemandGrowthPct": 2.4,
     "basePeakDemandMw": 26.0,
     "transmissionLineCapMw": 165.0,
@@ -922,7 +923,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -933,7 +934,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -944,7 +945,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -955,7 +956,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -966,7 +967,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -977,7 +978,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -988,7 +989,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -999,7 +1000,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1010,7 +1011,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1021,7 +1022,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1032,7 +1033,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1043,7 +1044,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1054,7 +1055,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.25,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 790000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0

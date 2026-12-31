@@ -11,7 +11,7 @@
   "startingArchetype": "STARTER_CAREER",
   "defaultSeed": 73291,
   "simulatedMinutesPerTick": 1,
-  "startingCashUsd": 2900000.0,
+  "startingCashUsd": 850000.0,
   "startingDieselFuelPct": 55.0,
   "chaosHoldDays": 0,
   "startingTurbineCount": 4,
@@ -64,6 +64,7 @@
   "marketProfile": {
     "ppaShareRatio": 0.55,
     "ppaPriceUsdPerMwh": 47.0,
+    "stateRecUsdPerMwh": 8.0,
     "monthlyDemandGrowthPct": 1.9,
     "basePeakDemandMw": 18.0,
     "transmissionLineCapMw": 96.0,
@@ -571,7 +572,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.0
@@ -582,7 +583,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.8
@@ -593,7 +594,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.6
@@ -604,7 +605,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.4
@@ -615,7 +616,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.2
@@ -626,7 +627,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -637,7 +638,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -648,7 +649,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 760000.0,
+      "baseCapexUsd": 245000.0,
       "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0

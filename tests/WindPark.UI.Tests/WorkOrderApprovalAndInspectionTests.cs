@@ -168,12 +168,12 @@ public sealed class WorkOrderApprovalAndInspectionTests
         Assert.Equal(DispatchPriority.EMERGENCY, dispatchVm.SelectedPriority);
         Assert.Equal("$0", dispatchVm.MetricCostDisplay);
 
-        // Verify DispatchOrderViewModel previews $650,000 (not $370,000) for ec-bess-rack-cell-refresh on Nebraska starter racks.
+        // Verify DispatchOrderViewModel previews $120,000 (50% of $240k rebalanced rack CapEx) for ec-bess-rack-cell-refresh on Nebraska starter racks.
         var overhaulVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
             LocationId: "BES-101",
             TemplateId: "ec-bess-rack-cell-refresh",
             Priority: DispatchPriority.NORMAL));
-        Assert.Equal("$650,000", overhaulVm.MetricCostDisplay);
+        Assert.Equal("$120,000", overhaulVm.MetricCostDisplay);
 
         var detailVm = new WorkOrderDetailViewModel(session, activeInspection.WorkOrderId);
         Assert.True(detailVm.IsImmediateLockedInspection);

@@ -899,7 +899,9 @@ public partial class App : Application
             new PlantBessGridEngine(
                 economyProfile: bundle.Map.EconomyProfile,
                 marketProfile: bundle.Map.SafeMarketProfile,
-                mapMaxPads: bundle.Map.MaxPads)
+                mapMaxPads: bundle.Map.MaxPads,
+                turbineModels: bundle.TurbineModels,
+                siteAccessMode: Enum.TryParse<WindPark.Contracts.Domains.SiteAccessMode>(bundle.Map.SiteAccessMode, true, out var accMode) ? accMode : WindPark.Contracts.Domains.SiteAccessMode.ONSHORE)
         ];
 
         return new SimulationOrchestrator(

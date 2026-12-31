@@ -98,6 +98,8 @@ public static class CommandMetadataCatalog
             or CommandType.EXPAND_BESS_BLOCK
             or CommandType.SET_ECONOMIC_CURTAILMENT_RULE
             or CommandType.SET_MANUAL_POI_CAP
+            or CommandType.ACCEPT_CONTRACT
+            or CommandType.ABANDON_CONTRACT
             or CommandType.DEBUG_GRID_ECONOMY_OVERRIDE => PlantOnly,
 
         // Dual-target Turbine or Plant commands

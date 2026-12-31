@@ -137,7 +137,7 @@ public sealed class Wave2FarmExpansionTests
         Assert.Equal(1.25, orch.CurrentState.PlantBessGrid.BessRatedPowerMw, precision: 2);
         Assert.Equal(4.0, orch.CurrentState.PlantBessGrid.BessCapacityMwh, precision: 2);
         Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "BES-001" && !a.BreakerClosed && a.LotoLocked);
-        Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < cashBefore - 1_000_000.0, "Expected turbine CapEx to be deducted");
+        Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < cashBefore - 500_000.0, "Expected turbine CapEx to be deducted");
 
         // Contractor hands over newly built TUR-001 parked, breaker OPEN, and IN LOTO (0 MW until operator brings it online)!
         var tur1 = Assert.Single(orch.CurrentState.TurbineFleet.Turbines);
@@ -298,7 +298,7 @@ public sealed class Wave2FarmExpansionTests
         Assert.True(ExpansionPricingPolicy.GetMaxTurbinesForTier(1, utah.Map.MaxPads) < 10);
         Assert.True(ExpansionPricingPolicy.GetMaxBessCeilingsForTier(4, utah.Map.MaxPads).MaxEnergyMwh < 60.0);
         Assert.True(ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, utah.Map) < ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, nebraska.Map));
-        Assert.True(ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, virginia.Map) > ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, nebraska.Map));
+        Assert.True(ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, virginia.Map) / virginia.Map.MaxPads > ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, nebraska.Map) / nebraska.Map.MaxPads);
 
         // 3. California Aged Legacy Farm (18 starter units on 24 pads) starts at Tier 3 with Tier 4 as final upgrade.
         var caWorld = MapPresetLoader.CreateInitialWorld(california);

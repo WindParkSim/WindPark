@@ -11,7 +11,7 @@
   "startingArchetype": "STARTER_CAREER",
   "defaultSeed": 41088,
   "simulatedMinutesPerTick": 1,
-  "startingCashUsd": 2750000.0,
+  "startingCashUsd": 850000.0,
   "startingDieselFuelPct": 82.0,
   "chaosHoldDays": 7,
   "startingTurbineCount": 6,
@@ -64,6 +64,7 @@
   "marketProfile": {
     "ppaShareRatio": 0.6,
     "ppaPriceUsdPerMwh": 45.0,
+    "stateRecUsdPerMwh": 4.0,
     "monthlyDemandGrowthPct": 2.0,
     "basePeakDemandMw": 24.0,
     "transmissionLineCapMw": 155.0,
@@ -989,7 +990,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.4
@@ -1000,7 +1001,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.2
@@ -1011,7 +1012,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.0
@@ -1022,7 +1023,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.8
@@ -1033,7 +1034,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1044,7 +1045,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1055,7 +1056,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1066,7 +1067,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1077,7 +1078,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1088,7 +1089,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1099,7 +1100,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1110,7 +1111,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1121,7 +1122,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1132,7 +1133,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -1143,7 +1144,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 740000.0,
+      "baseCapexUsd": 240000.0,
       "rackSpecLabel": "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0

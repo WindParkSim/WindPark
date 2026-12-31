@@ -60,6 +60,7 @@ public partial class MainWindow : Window
     private AlertsManagementWindow? _alertsManagementWindow;
     private OtControllersWindow? _otControllersWindow;
     private FinancialReportWindow? _financialReportWindow;
+    private ContractsWindow? _contractsWindow;
     private PlantDashboardsWindow? _plantDashboardsWindow;
     private PlantMimicWindow? _plantMimicWindow;
     private readonly SiteWakeMapRenderer _wakeMapRenderer = new();
@@ -400,6 +401,7 @@ public partial class MainWindow : Window
         _alertsManagementWindow?.Close();
         _otControllersWindow?.Close();
         _financialReportWindow?.Close();
+        _contractsWindow?.Close();
         _plantDashboardsWindow?.Close();
         _plantMimicWindow?.Close();
         PopoutWindowRegistry.CloseAll();

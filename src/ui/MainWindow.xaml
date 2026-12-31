@@ -221,6 +221,9 @@
                 <MenuItem Header="Financial Ledger &amp; P&amp;L..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconFinance}"
                           Click="OpenFinancialReportButton_Click" />
+                <MenuItem Header="Contracts..."
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconFinance}"
+                          Click="OpenContractsButton_Click" />
                 <Separator />
                 <MenuItem Header="Construction &amp; Expansion..."
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconConstruct}"

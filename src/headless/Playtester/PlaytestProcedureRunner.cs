@@ -68,7 +68,9 @@ public static class PlaytestProcedureRunner
             new PlantBessGridEngine(
                 economyProfile: bundle.Map.EconomyProfile,
                 marketProfile: bundle.Map.SafeMarketProfile,
-                mapMaxPads: bundle.Map.MaxPads)
+                mapMaxPads: bundle.Map.MaxPads,
+                turbineModels: bundle.TurbineModels,
+                siteAccessMode: Enum.TryParse<SiteAccessMode>(bundle.Map.SiteAccessMode, true, out var accMode) ? accMode : SiteAccessMode.ONSHORE)
         ];
 
         await using var orchestrator = new SimulationOrchestrator(

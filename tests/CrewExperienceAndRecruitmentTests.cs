@@ -128,7 +128,7 @@ public sealed class CrewExperienceAndRecruitmentTests
         var txCrew = Assert.Single(txWorld.WorkEmergency.CrewRoster!, static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
         Assert.Equal(CrewExperienceTier.WIND_TECH_2, txCrew.ExperienceTier);
         Assert.Equal(100.0, txCrew.FatiguePct, 1);
-        Assert.Equal(145.0, txCrew.HourlyPayrollUsd, 2);
+        Assert.Equal(65.0, txCrew.HourlyPayrollUsd, 2);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class CrewExperienceAndRecruitmentTests
         Assert.Contains(brokeRes.EmittedEvents, static e => e.EventType == "PLANT_CREW_HIRE_REJECTED");
         Assert.Empty(brokeRes.WorldState.WorkEmergency.SafeOpenPositionPostings);
 
-        // Restore funds and post Tech I ($20k escrow) + Tech III ($60k escrow) in parallel.
+        // Restore funds and post Tech I ($15k escrow) + Tech III ($42k escrow) in parallel.
         orch.EnqueueCommand(new CommandEnvelope(
             "set-cash", 2, CommandIssuer.DEBUG_TOOLS, EngineId.PLANT_BESS_GRID, null,
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE, new Dictionary<string, string> { ["action"] = "SET_CASH", ["value"] = startCash.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) }));
@@ -175,11 +175,11 @@ public sealed class CrewExperienceAndRecruitmentTests
         Assert.InRange(t1Days, 3.0, 5.01);
         Assert.InRange(t3Days, 18.0, 22.01);
 
-        // Next tick settles $80k escrow debit into PlantBessGridEngine.
+        // Next tick settles $57k escrow debit into PlantBessGridEngine.
         var afterEscrow = await orch.StepTickAsync();
-        Assert.True(beforePostCash - afterEscrow.WorldState.PlantBessGrid.CashBalanceUsd > 79_000.0);
+        Assert.True(beforePostCash - afterEscrow.WorldState.PlantBessGrid.CashBalanceUsd > 56_000.0);
 
-        // Cancel Tech III posting -> 80% ($48k) refunded, slot PLT-03 freed.
+        // Cancel Tech III posting -> 80% ($33.6k) refunded, slot PLT-03 freed.
         var t3Posting = postings[1];
         orch.EnqueueCommand(new CommandEnvelope(
             "cancel-t3", afterEscrow.WorldState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, t3Posting.PostingId,
@@ -187,7 +187,7 @@ public sealed class CrewExperienceAndRecruitmentTests
         var cancelRes = await orch.StepTickAsync();
         Assert.Single(cancelRes.WorldState.WorkEmergency.SafeOpenPositionPostings);
         var cancelEv = Assert.Single(cancelRes.EmittedEvents, static e => e.EventType == "CREW_POSITION_CANCELLED" && e.AlarmCode == "CREW-108");
-        Assert.Equal("48000", cancelEv.Metadata!["refundUsd"]);
+        Assert.Equal("33600", cancelEv.Metadata!["refundUsd"]);
 
         // Fast-forward to Tech I arrival tick via direct state patch or step to arrival -> $0 extra onboarding charge.
         long ticksRemaining = postings[0].ArrivalTick - cancelRes.WorldState.Tick;
@@ -213,7 +213,7 @@ public sealed class CrewExperienceAndRecruitmentTests
         var step = await orch.StepTickAsync();
         analytics.RecordTick(1, 360, 60, step.WorldState.WorkEmergency, step.EmittedEvents);
         var alphaSpend = analytics.GetCrewPerformanceSummary("plant-crew-alpha", 1).Spend;
-        Assert.Equal(145.0, alphaSpend.ShiftPayrollUsd, 1);
+        Assert.Equal(65.0, alphaSpend.ShiftPayrollUsd, 1);
 
         // Dispatch EXT-04 on a pw-nacelle-inspection job (base $1,125 -> 2.25x = $2,531.25 * 1.15 NORMAL = $2,910.94).
         orch.EnqueueCommand(new CommandEnvelope(
@@ -468,9 +468,26 @@ public sealed class CrewExperienceAndRecruitmentTests
         Assert.Equal("0.8.0", migrated.SchemaVersion);
         Assert.Contains(migrated.State.WorkEmergency.CrewRoster!, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
         var migratedPlant = Assert.Single(migrated.State.WorkEmergency.CrewRoster!, static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
-        Assert.Equal(145.0, migratedPlant.HourlyPayrollUsd, 2);
+        Assert.Equal(65.0, migratedPlant.HourlyPayrollUsd, 2);
         Assert.NotNull(migrated.State.WorkEmergency.OpenPositionPostings);
         Assert.NotNull(migrated.State.SafeDomainInternal.SafeWorkEmergency.CrewExperience);
+
+        // Also verify legacy BL-110 wage ($145/hr) rescales cleanly to BL-108 ($65/hr).
+        var preRebalanceRoster = world.WorkEmergency.CrewRoster!
+            .Select(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                ? c with { HourlyPayrollUsd = 145.0 }
+                : c)
+            .ToList();
+        var preRebalanceDoc = doc with
+        {
+            State = world with
+            {
+                WorkEmergency = world.WorkEmergency with { CrewRoster = preRebalanceRoster }
+            }
+        };
+        var rescaled = SaveGameMigrator.MigrateToCurrent(preRebalanceDoc);
+        var rescaledPlant = Assert.Single(rescaled.State.WorkEmergency.CrewRoster!, static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
+        Assert.Equal(65.0, rescaledPlant.HourlyPayrollUsd, 2);
     }
 
     [Fact]
@@ -498,7 +515,7 @@ public sealed class CrewExperienceAndRecruitmentTests
                 ? c with
                 {
                     ExperienceTier = CrewExperienceTier.WIND_TECH_1,
-                    HourlyPayrollUsd = 105.0,
+                    HourlyPayrollUsd = 45.0,
                     ReadinessStage = CrewReadinessStage.NEAR_PROMOTION,
                     FatiguePct = 100.0
                 }
@@ -573,7 +590,7 @@ public sealed class CrewExperienceAndRecruitmentTests
         Assert.Equal("CREW-106", promoEv.AlarmCode);
         var promotedCrew = Assert.Single(orch.CurrentState.WorkEmergency.CrewRoster!, static c => c.CrewId == "plant-crew-alpha");
         Assert.Equal(CrewExperienceTier.WIND_TECH_2, promotedCrew.ExperienceTier);
-        Assert.Equal(145.0, promotedCrew.HourlyPayrollUsd, 2);
+        Assert.Equal(65.0, promotedCrew.HourlyPayrollUsd, 2);
         Assert.Equal(CrewReadinessStage.DEVELOPING, promotedCrew.ReadinessStage);
         var xpAfter = orch.CurrentState.SafeDomainInternal.SafeWorkEmergency.GetCrewExperience("plant-crew-alpha");
         Assert.Equal(4.0, xpAfter.ExperienceXp, 2);

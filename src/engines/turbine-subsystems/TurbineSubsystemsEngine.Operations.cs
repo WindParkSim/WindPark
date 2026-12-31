@@ -1051,21 +1051,17 @@ public sealed partial class TurbineSubsystemsEngine
         double nextYawWear = Math.Clamp(tel.YawWearPct + (0.0008 * stepMinutes * exposureWearFactor * sealWearScale), 0.0, 100.0);
         double nextConvWear = Math.Clamp(tel.ConverterWearPct + (0.0009 * stepMinutes * (0.5 + 0.5 * loadRatio)), 0.0, 100.0);
 
+        double drivetrainWearForAcoustics = isDirectDrive ? nextGenWear : Math.Max(nextGearWear, nextGenWear * 0.5);
         double acousticNoiseDba = ComputeAcousticNoiseDba(
             rotorRpm,
             wind.EffectiveWindSpeedMps,
             nextLeadingEdgeErosion,
             gearVibMmS,
             turbine.PitchAlgorithm,
-            isDirectDrive);
-        if (turbine.HasRetrofit("SERRATED_BLADES"))
-        {
-            acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 5.2), 1);
-        }
-        if (lowNoiseActive)
-        {
-            acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 8.0), 1);
-        }
+            isDirectDrive,
+            hasSerratedBlades: turbine.HasRetrofit("SERRATED_BLADES"),
+            lowNoiseActive: lowNoiseActive,
+            drivetrainWearPct: drivetrainWearForAcoustics);
 
         // BL-075: Onshore nighttime residential acoustic permit monitoring (> 100.0 dBA emits NOISE-201 & erodes sentiment)
         if (isNightWindow
@@ -1396,6 +1392,7 @@ public sealed partial class TurbineSubsystemsEngine
             TransitionTotalTicks = nextTransitionTotal,
             SpinDownEmergencyBraking = nextSpinDownEmerg,
             ActivePowerMw = Math.Round(finalPowerMw, 3),
+            OperatingHours = Math.Round(turbine.OperatingHours + (finalPowerMw > 0.01 ? stepMinutes / 60.0 : 0.0), 4),
             ReactivePowerMvar = nextReactiveMvar,
             BreakerClosed = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && !bearingTrippedNow && turbine.BreakerClosed,
             PlcHeartbeatOk = turbine.PlcHeartbeatOk,

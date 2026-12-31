@@ -1,5 +1,6 @@
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
@@ -57,7 +58,9 @@ public static class DemoSaveGenerator
             new PlantBessGridEngine(
                 economyProfile: bundle.Map.EconomyProfile,
                 marketProfile: bundle.Map.SafeMarketProfile,
-                mapMaxPads: bundle.Map.MaxPads)
+                mapMaxPads: bundle.Map.MaxPads,
+                turbineModels: bundle.TurbineModels,
+                siteAccessMode: Enum.TryParse<SiteAccessMode>(bundle.Map.SiteAccessMode, true, out var accMode) ? accMode : SiteAccessMode.ONSHORE)
         ];
 
         await using var orchestrator = new SimulationOrchestrator(

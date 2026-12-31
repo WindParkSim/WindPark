@@ -603,7 +603,8 @@ public sealed record MapMarketProfile(
     SeasonalDemandMultipliers? SeasonalDemandMultipliers = null,
     IReadOnlyList<double>? HourlyDemandWeights = null,
     IReadOnlyList<double>? HourlyPriceOffsetsUsdPerMwh = null,
-    BaseloadMixProfile? BaseloadMix = null)
+    BaseloadMixProfile? BaseloadMix = null,
+    double StateRecUsdPerMwh = 4.0)
 {
     public static readonly double[] DefaultHourlyDemand =
         [0.46, 0.42, 0.40, 0.41, 0.45, 0.56, 0.70, 0.84, 0.92, 0.95, 0.96, 0.97, 0.96, 0.98, 1.00, 1.04, 1.10, 1.18, 1.22, 1.16, 1.04, 0.88, 0.70, 0.56];

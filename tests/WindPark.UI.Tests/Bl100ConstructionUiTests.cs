@@ -72,9 +72,10 @@ public sealed class Bl100ConstructionUiTests
         Assert.NotEmpty(vm.CurrentSystemCards);
 
         vm.SelectTabCommand.Execute("HQ");
-        Assert.Equal(6, vm.CurrentSystemCards.Count);
+        Assert.Equal(7, vm.CurrentSystemCards.Count);
         Assert.Contains(vm.CurrentSystemCards, c => c.UpgradeId == "HQ_CMO_OFFICE");
         Assert.Contains(vm.CurrentSystemCards, c => c.UpgradeId == "HQ_VISITORS_CENTER");
+        Assert.Contains(vm.CurrentSystemCards, c => c.UpgradeId == "HQ_GRANTS_MANAGER");
 
         vm.SelectTabCommand.Execute("ACTIVE");
         Assert.Equal("ACTIVE", vm.ActiveTabKey);
@@ -88,12 +89,12 @@ public sealed class Bl100ConstructionUiTests
         var vm = new NewProjectWalkthroughViewModel(session);
         Assert.Equal(1, vm.Step);
         Assert.True(vm.BuildReadyOnly);
-        Assert.True(vm.Step1Rows.Count < 62);
+        Assert.True(vm.Step1Rows.Count < 63);
         Assert.DoesNotContain(vm.Step1Rows, r => r.Item.Id == "HQ_CFO_OFFICE");
 
-        // Unchecking Build Ready reveals all 62 catalog rows (including installed items for Compact B inspection).
+        // Unchecking Build Ready reveals all 63 catalog rows (including installed items for Compact B inspection).
         vm.BuildReadyOnly = false;
-        Assert.Equal(62, vm.Step1Rows.Count);
+        Assert.Equal(63, vm.Step1Rows.Count);
 
         // Compact B requirement: installed items remain selectable/inspectable, while Next Step is disabled!
         var installedRow = vm.Step1Rows.Single(r => r.Item.Id == "HQ_CFO_OFFICE");

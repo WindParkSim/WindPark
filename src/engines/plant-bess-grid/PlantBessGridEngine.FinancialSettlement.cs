@@ -17,6 +17,10 @@ public sealed partial class PlantBessGridEngine
         double PoiVoltagePu,
         double AncillaryReactiveRevenueUsd,
         double SettledRevenueUsd,
+        double SettledPtcRevenueUsd,
+        double SettledRecRevenueUsd,
+        double PaidExportMwh,
+        double ArbitrageNetProfitUsd,
         double SettledBaseAndPayrollOpexUsd,
         double SettledMaintenanceUsd,
         double SettledCapexUsd,
@@ -956,23 +960,59 @@ public sealed partial class PlantBessGridEngine
         double revCaptureMult = ComputeRevenueCaptureMultiplier(currentUpgrades);
         double hqDailyTourRevUsd = UpgradeCatalog.ComputeTotalDailyTourRevenueUsd(currentUpgrades) * (tickHours / 24.0);
         double hqHourlyStaffOpexUsd = UpgradeCatalog.ComputeTotalHqHourlyOverheadUsd(currentUpgrades) * tickHours;
+        double totalActiveMwForPtc = 0.0;
+        double ptcEligibleMw = 0.0;
+        foreach (var t in input.ReadOnlyWorld.TurbineFleet.Turbines)
+        {
+            double activeMw = Math.Max(0.0, t.ActivePowerMw);
+            totalActiveMwForPtc += activeMw;
+            if (t.OperatingHours < ExpansionPricingPolicy.FederalPtcEligibilityOperatingHours)
+            {
+                ptcEligibleMw += activeMw;
+            }
+        }
+        double ptcEligibleShare = totalActiveMwForPtc > 0.001
+            ? Math.Clamp(ptcEligibleMw / totalActiveMwForPtc, 0.0, 1.0)
+            : 1.0;
+        double tickPtcRevenueUsd = paidWindMwh * collectorEffBonus * ptcEligibleShare * ExpansionPricingPolicy.FederalPtcUsdPerMwh;
+        double tickRecRevenueUsd = paidWindMwh * collectorEffBonus * Math.Max(0.0, _market.StateRecUsdPerMwh);
+        double bessDischargeSpotRevenueUsd = paidBessDischargeMwh * nextSpotPrice * revCaptureMult;
+        double arbitrageNetProfitUsd = bessDischargeSpotRevenueUsd - gridImportChargeUsd;
         double tickRevenueUsd = ((((paidWindMwh * collectorEffBonus * ppaShare * ppaPrice)
             + (paidWindMwh * collectorEffBonus * (1.0 - ppaShare) * nextSpotPrice)
             + (paidBessDischargeMwh * nextSpotPrice)) * revCaptureMult)
+            + tickPtcRevenueUsd
+            + tickRecRevenueUsd
             + gridImportCreditUsd
             + ancillaryReactiveRevenueUsd
             + hqDailyTourRevUsd);
-        double baseOpexUsd = (commissionedTurbines * 14.0 * _economy.CrewPayrollMultiplier * tickHours * ComputeBaseFixedOpexMultiplier(currentUpgrades))
-            + hqHourlyStaffOpexUsd;
-        // BL-110: Universal tiered hourly payroll for ALL active plant field crews (including PLT-01 and 0-turbine Nevada once arrived).
+        double fixedOpexHqMult = ComputeBaseFixedOpexMultiplier(currentUpgrades);
+        double turbineFixedOmUsd = 0.0;
+        if (_economy.CrewPayrollMultiplier > 0.0)
+        {
+            foreach (var t in input.ReadOnlyWorld.TurbineFleet.Turbines)
+            {
+                double annualOpexUsd = (_turbineModels is not null
+                        && _turbineModels.TryGetValue(t.ModelId, out var modelPreset)
+                        && modelPreset.BaseAnnualOpexUsd > 0.0)
+                    ? modelPreset.BaseAnnualOpexUsd
+                    : (t.RatedPowerMw * 40_000.0);
+                turbineFixedOmUsd += (annualOpexUsd / 8_760.0) * (0.75 + (0.25 * _economy.CrewPayrollMultiplier)) * tickHours;
+            }
+        }
+        double baseOpexUsd = (turbineFixedOmUsd * fixedOpexHqMult) + hqHourlyStaffOpexUsd;
+        // BL-110 / BL-108: Universal tiered hourly payroll for ALL active plant field crews (CFO Office discount applies to both base O&M and payroll).
         double extraCrewPayrollUsd = _economy.CrewPayrollMultiplier <= 0.0
             ? 0.0
             : (input.ReadOnlyWorld.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>())
                 .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
                 .Sum(c => (c.HourlyPayrollUsd > 0.0
                     ? c.HourlyPayrollUsd
-                    : CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, _economy.CrewPayrollMultiplier)) * tickHours);
+                    : CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, _economy.CrewPayrollMultiplier)) * tickHours)
+                * fixedOpexHqMult;
         double settledRevenueUsd = Math.Round(tickRevenueUsd, 2);
+        double settledPtcRevenueUsd = Math.Round(tickPtcRevenueUsd, 2);
+        double settledRecRevenueUsd = Math.Round(tickRecRevenueUsd, 2);
         double settledBaseAndPayrollOpexUsd = Math.Round(baseOpexUsd + extraCrewPayrollUsd + gridImportOpexUsd, 2);
         double settledMaintenanceUsd = Math.Round(maintenanceEventCostUsd, 2);
         double settledCapexUsd = Math.Round(capexEventCostUsd + bessExpansionCapexUsd, 2);
@@ -1002,6 +1042,10 @@ public sealed partial class PlantBessGridEngine
             PoiVoltagePu: poiVoltagePu,
             AncillaryReactiveRevenueUsd: ancillaryReactiveRevenueUsd,
             SettledRevenueUsd: settledRevenueUsd,
+            SettledPtcRevenueUsd: settledPtcRevenueUsd,
+            SettledRecRevenueUsd: settledRecRevenueUsd,
+            PaidExportMwh: paidExportMw * tickHours,
+            ArbitrageNetProfitUsd: arbitrageNetProfitUsd,
             SettledBaseAndPayrollOpexUsd: settledBaseAndPayrollOpexUsd,
             SettledMaintenanceUsd: settledMaintenanceUsd,
             SettledCapexUsd: settledCapexUsd,

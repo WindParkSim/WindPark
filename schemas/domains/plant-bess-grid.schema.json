@@ -267,6 +267,9 @@
       "properties": {
         "cashBalanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
         "tickRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+        "tickPtcRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Per-tick federal Production Tax Credit (PTC) revenue included in tickRevenueUsd for turbines under 87,600 operating hours (BL-108)." },
+        "tickRecRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Per-tick state Renewable Energy Certificate (REC) revenue included in tickRevenueUsd (BL-108)." },
+        "tickContractAwardUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Per-tick opt-in contract, grant, or award payout credited separately from energy revenue (BL-108)." },
         "ancillaryReactiveRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Per-tick ancillary reactive power grid-support revenue ($/MVArh) included in tickRevenueUsd (BL-072)." },
         "tickOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "tickBaseAndPayrollOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Fixed base plant O&M, extra crew shift payroll, and positive-LMP BESS grid-import energy charge settled on this tick." },
@@ -417,6 +420,16 @@
       "description": "Canonical commissioned plant-wide infrastructure, substation/BESS tech, workforce/O&M bay, site/security/access, and Admin HQ office upgrade IDs (BL-100).",
       "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
       "uniqueItems": true
+    },
+    "contractsState": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        { "type": "null" }
+      ],
+      "description": "Optional persisted state for the opt-in 3-slot Contracts, Grants & Awards progression system (BL-108)."
     },
     "controllerStates": {
       "oneOf": [

@@ -885,7 +885,7 @@
         "ELECTRICAL_SYSTEM"
       ],
       "requiresLoto": true,
-      "baseCostUsd": 650000,
+      "baseCostUsd": 110000,
       "normalPlanningHoursMin": 12,
       "normalPlanningHoursMax": 24,
       "emergencyStagingMin": 30,

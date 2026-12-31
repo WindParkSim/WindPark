@@ -11,7 +11,7 @@
   "startingArchetype": "STARTER_CAREER",
   "defaultSeed": 61804,
   "simulatedMinutesPerTick": 1,
-  "startingCashUsd": 3200000.0,
+  "startingCashUsd": 950000.0,
   "startingDieselFuelPct": 74.0,
   "chaosHoldDays": 0,
   "startingTurbineCount": 4,
@@ -64,6 +64,7 @@
   "marketProfile": {
     "ppaShareRatio": 0.55,
     "ppaPriceUsdPerMwh": 49.0,
+    "stateRecUsdPerMwh": 11.0,
     "monthlyDemandGrowthPct": 2.0,
     "basePeakDemandMw": 20.0,
     "transmissionLineCapMw": 120.0,
@@ -680,7 +681,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.0
@@ -691,7 +692,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.8
@@ -702,7 +703,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.6
@@ -713,7 +714,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.4
@@ -724,7 +725,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -735,7 +736,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -746,7 +747,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -757,7 +758,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -768,7 +769,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -779,7 +780,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4500.0,
-      "baseCapexUsd": 820000.0,
+      "baseCapexUsd": 275000.0,
       "rackSpecLabel": "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0

@@ -3,6 +3,7 @@ using System.Text;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Diagnostics;
 using WindPark.Core.Orchestrator;
@@ -54,7 +55,12 @@ public static class Program
                 map: bundle.Map),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
             new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
-            new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile, mapMaxPads: bundle.Map.MaxPads)
+            new PlantBessGridEngine(
+                economyProfile: bundle.Map.EconomyProfile,
+                marketProfile: bundle.Map.SafeMarketProfile,
+                mapMaxPads: bundle.Map.MaxPads,
+                turbineModels: bundle.TurbineModels,
+                siteAccessMode: Enum.TryParse<SiteAccessMode>(bundle.Map.SiteAccessMode, true, out var accMode) ? accMode : SiteAccessMode.ONSHORE)
         ];
 
         await using var orchestrator = new SimulationOrchestrator(
@@ -143,7 +149,9 @@ public static class Program
             new PlantBessGridEngine(
                 economyProfile: bundle.Map.EconomyProfile,
                 marketProfile: bundle.Map.SafeMarketProfile,
-                mapMaxPads: bundle.Map.MaxPads)
+                mapMaxPads: bundle.Map.MaxPads,
+                turbineModels: bundle.TurbineModels,
+                siteAccessMode: Enum.TryParse<SiteAccessMode>(bundle.Map.SiteAccessMode, true, out var accMode) ? accMode : SiteAccessMode.ONSHORE)
         ];
 
         await using var orchestrator = new SimulationOrchestrator(

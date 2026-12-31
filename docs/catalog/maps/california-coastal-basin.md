@@ -9,7 +9,7 @@ siteAccessMode: "ONSHORE"
 difficulty: "EXTREME"
 startingArchetype: "AGED_LEGACY_FARM"
 defaultSeed: 84512
-startingCashUsd: 2100000
+startingCashUsd: 750000
 startingDieselFuelPct: 25.0
 chaosHoldDays: 0
 dayOneTrigger:
@@ -56,6 +56,7 @@ economyProfile:
 marketProfile:
   ppaShareRatio: 0.40
   ppaPriceUsdPerMwh: 58.0
+  stateRecUsdPerMwh: 18.0
   monthlyDemandGrowthPct: 2.2
   basePeakDemandMw: 36.0
   transmissionLineCapMw: 78.0

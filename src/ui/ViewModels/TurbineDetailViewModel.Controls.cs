@@ -404,7 +404,10 @@ public sealed partial class TurbineDetailViewModel
         bool isNight = snapshot.WeatherSite.MinuteOfDay < 360 || snapshot.WeatherSite.MinuteOfDay >= 1320;
         bool onshoreLoud = isNight && snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.ONSHORE && unit.ActivePowerMw > 0.1 && tel.AcousticNoiseDba > 100.0;
         string serratedTag = unit.HasRetrofit("SERRATED_BLADES") ? "  •  Serrated Blades (-5.2 dBA)" : string.Empty;
-        EnvOverrideStatusText = $"Mode: {(ov.LowNoiseEnabled ? "Low-Noise" : "Standard")}  •  Live Acoustic: {tel.AcousticNoiseDba:F1} dBA (Night Limit 100.0 dBA){serratedTag}";
+        string ptcTag = unit.OperatingHours < WindPark.Contracts.Domains.ExpansionPricingPolicy.FederalPtcEligibilityOperatingHours
+            ? $"  •  Run: {unit.OperatingHours:N0} hr (PTC Active)"
+            : $"  •  Run: {unit.OperatingHours:N0} hr (PTC Expired)";
+        EnvOverrideStatusText = $"Mode: {(ov.LowNoiseEnabled ? "Low-Noise" : "Standard")}  •  Live Acoustic: {tel.AcousticNoiseDba:F1} dBA (Night Limit 100.0 dBA){serratedTag}{ptcTag}";
         EnvOverrideStatusBrush = onshoreLoud ? WarningBrush : (ov.LowNoiseEnabled ? InfoBrush : NominalBrush);
 
         var openRetrofitWos = (snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())

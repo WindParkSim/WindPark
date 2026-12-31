@@ -410,6 +410,7 @@
         "breakerClosed": { "type": "boolean" },
         "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },
         "lastServiceDay": { "type": "integer", "minimum": 0 },
+        "operatingHours": { "type": "number", "minimum": 0, "description": "Cumulative generating operating hours used for the 10-year (87,600 hr) federal PTC eligibility window; reset to 0 on repowering (BL-108)." },
         "lastServiceMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
         "lastGearboxOilChangeDay": { "type": "integer", "minimum": 0, "description": "Last simulation day of full gearbox oil change (BL-114; geared models only)." },
         "lastPitchExerciseDay": { "type": "integer", "minimum": 0, "description": "Last simulation day of remote full-stroke pitch bearing exercise cycle (BL-114)." },

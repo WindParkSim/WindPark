@@ -4,9 +4,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         Title="WindPark SCADA - Financial Ledger, P&amp;L &amp; Lost-MWh Attribution"
-        Width="1080"
+        Width="1140"
         Height="660"
-        MinWidth="920"
+        MinWidth="980"
         MinHeight="520"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource ScadaBgBrush}"
@@ -133,21 +133,22 @@
                       BorderThickness="0"
                       debug:DebugTag.Info="[WP-FIN-LEDGER-GRID] Daily Financial P&amp;L &amp; Lost-MWh Ledger (Double-Click Any Row For Detailed Summary)">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Day" Binding="{Binding DayLabel}" Width="58" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="Export MWh" Binding="{Binding ExportedMwhDisplay}" Width="90" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="Revenue" Binding="{Binding RevenueDisplay}" Width="82" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="Base/Payroll" Binding="{Binding BaseOpexDisplay}" Width="86" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="Maint" Binding="{Binding MaintDisplay}" Width="74" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="CapEx" Binding="{Binding CapexDisplay}" Width="88" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTextColumn Header="Penalties" Binding="{Binding PenaltiesDisplay}" Width="76" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
-                    <DataGridTemplateColumn Header="Net P&amp;L" Width="90">
+                    <DataGridTextColumn Header="Day" Binding="{Binding DayLabel}" Width="50" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Export MWh" Binding="{Binding ExportedMwhDisplay}" Width="80" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Revenue" Binding="{Binding RevenueDisplay}" Width="74" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Awards" Binding="{Binding AwardsDisplay}" Width="68" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Base/Payroll" Binding="{Binding BaseOpexDisplay}" Width="80" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Maint" Binding="{Binding MaintDisplay}" Width="66" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="CapEx" Binding="{Binding CapexDisplay}" Width="76" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Penalties" Binding="{Binding PenaltiesDisplay}" Width="70" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTemplateColumn Header="Net P&amp;L" Width="78">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding NetProfitDisplay}" Foreground="{Binding NetProfitBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Balance" Binding="{Binding ClosingBalanceDisplay}" Width="96" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                    <DataGridTextColumn Header="Balance" Binding="{Binding ClosingBalanceDisplay}" Width="84" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                     <DataGridTextColumn Header="Lost (Curt)" Binding="{Binding LostCurtailDisplay}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                     <DataGridTextColumn Header="Lost (Fault)" Binding="{Binding LostFaultDisplay}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
                     <DataGridTextColumn Header="Lost (LOTO)" Binding="{Binding LostLotoDisplay}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
@@ -165,6 +166,8 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding SelectedDayDetail}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="WP_FIN_CONTRACTS_BTN" Content="Contracts..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Margin="0,0,8,0" Click="OpenContractsButton_Click"
+                            debug:DebugTag.Info="[WP-FIN-CONTRACTS-BTN] Open Contracts, Grants &amp; Awards Console" />
                     <Button x:Name="WP_FIN_DASHBOARD_BTN" Content="Financial Dashboard..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Margin="0,0,8,0" Click="OpenFinancialDashboardButton_Click"
                             debug:DebugTag.PlayerTip="Open visual revenue, operating cost, and historical telemetry charts in Plant Dashboards"
                             debug:DebugTag.Info="[WP-FIN-DASHBOARD-BTN] Open Unified Plant Dashboards On Financials &amp; P&amp;L Tab" />

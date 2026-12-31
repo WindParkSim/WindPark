@@ -256,6 +256,7 @@
       "properties": {
         "ppaShareRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "ppaPriceUsdPerMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "stateRecUsdPerMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "State Renewable Energy Certificate (REC) value per exported clean wind MWh (BL-108)." },
         "monthlyDemandGrowthPct": { "type": "number", "minimum": 0, "maximum": 10 },
         "basePeakDemandMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "transmissionLineCapMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },

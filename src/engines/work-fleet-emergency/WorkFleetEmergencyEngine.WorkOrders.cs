@@ -438,7 +438,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 ? matchedRack.InitialCapexUsd
                 : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
                     ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
-                    : 1_300_000.0);
+                    : 240_000.0);
             finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, template?.BaseCostUsd ?? ExpansionPricingPolicy.BessMajorOverhaulFloorUsd);
             costNote = " [Major BESS Overhaul]";
         }

@@ -181,6 +181,8 @@ public sealed class ArchitecturalBoundaryGuardrailTests
             CommandType.ORDER_SUBSTATION_UPGRADE,
             CommandType.ORDER_NEW_BESS_RACK,
             CommandType.ORDER_PLANT_UPGRADE,
+            CommandType.ACCEPT_CONTRACT,
+            CommandType.ABANDON_CONTRACT,
             CommandType.ACKNOWLEDGE_ALARM,
             CommandType.REACTIVATE_ALARM,
             CommandType.ADD_OPERATIONAL_LOG_NOTE,

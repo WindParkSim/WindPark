@@ -348,6 +348,7 @@ public static class MapPresetLoader
                 LastServiceDay: 1,
                 LastServiceMinuteOfDay: 360,
                 Telemetry: initialTelemetry,
+                OperatingHours: ov?.OperatingHours ?? 0.0,
                 LastComplianceInspectionDay: initialCompliance[i].LastDay,
                 NextComplianceDueDay: initialCompliance[i].NextDueDay,
                 Sensors: SensorCatalog.CreateDefaultTurbineSensors(
@@ -700,7 +701,8 @@ public static class MapPresetLoader
             DieselLastTestMinuteOfDay: 360,
             DieselFailedToStartLocked: false,
             DieselTestRunTicksRemaining: 0,
-            DieselStarterBatteryVoltageV: initDieselStarterBattV);
+            DieselStarterBatteryVoltageV: initDieselStarterBattV,
+            ContractsState: ContractsState.Empty);
 
         double initAvgStamina = initialPlantCrews.Count > 0
             ? Math.Round(initialPlantCrews.Average(static c => c.FatiguePct), 1)
