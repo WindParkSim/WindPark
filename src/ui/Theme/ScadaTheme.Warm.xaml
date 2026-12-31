@@ -186,7 +186,7 @@
     <!-- Rev 6 Watch Eye Toggle Tokens -->
     <SolidColorBrush x:Key="ScadaWatchOffBgBrush" Color="#DFDBD4" />
     <SolidColorBrush x:Key="ScadaWatchOffBorderBrush" Color="#BDB8AF" />
-    <SolidColorBrush x:Key="ScadaWatchOffFgBrush" Color="#857F76" />
+    <SolidColorBrush x:Key="ScadaWatchOffFgBrush" Color="#6B655D" />
     <SolidColorBrush x:Key="ScadaWatchOnBgBrush" Color="#BEB9B0" />
     <SolidColorBrush x:Key="ScadaWatchOnBorderBrush" Color="#4F4B45" />
     <SolidColorBrush x:Key="ScadaWatchOnFgBrush" Color="#1F1D1A" />

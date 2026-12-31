@@ -314,6 +314,8 @@ public sealed class ScadaSensorRowItem : ObservableBase
     private Brush _statusBrush;
     private string _liveValueDisplay;
     private Brush _statusPipBrush;
+    private Brush _statusPipFillBrush;
+    private Brush _statusPipStrokeBrush;
     private bool _isWatched;
     private string _watchedLabel;
     private Brush _watchedBrush;
@@ -342,7 +344,9 @@ public sealed class ScadaSensorRowItem : ObservableBase
         bool HasUserAlert = false,
         bool HasSilencedAlert = false,
         string LiveValueDisplay = "",
-        Brush? StatusPipBrush = null)
+        Brush? StatusPipBrush = null,
+        Brush? StatusPipFillBrush = null,
+        Brush? StatusPipStrokeBrush = null)
     {
         this.SensorId = SensorId;
         this.Category = Category;
@@ -352,6 +356,8 @@ public sealed class ScadaSensorRowItem : ObservableBase
         _statusBrush = StatusBrush;
         _liveValueDisplay = string.IsNullOrWhiteSpace(LiveValueDisplay) ? StatusLabel : LiveValueDisplay;
         _statusPipBrush = StatusPipBrush ?? ScadaThemeManager.CurrentPalette.NominalDot;
+        _statusPipFillBrush = StatusPipFillBrush ?? Brushes.Transparent;
+        _statusPipStrokeBrush = StatusPipStrokeBrush ?? ScadaThemeManager.CurrentPalette.BorderMajor;
         _isWatched = IsWatched;
         _watchedLabel = WatchedLabel;
         _watchedBrush = WatchedBrush;
@@ -374,6 +380,8 @@ public sealed class ScadaSensorRowItem : ObservableBase
     public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
     public string LiveValueDisplay { get => _liveValueDisplay; private set => SetProperty(ref _liveValueDisplay, value); }
     public Brush StatusPipBrush { get => _statusPipBrush; private set => SetProperty(ref _statusPipBrush, value); }
+    public Brush StatusPipFillBrush { get => _statusPipFillBrush; private set => SetProperty(ref _statusPipFillBrush, value); }
+    public Brush StatusPipStrokeBrush { get => _statusPipStrokeBrush; private set => SetProperty(ref _statusPipStrokeBrush, value); }
     public bool IsWatched { get => _isWatched; private set => SetProperty(ref _isWatched, value); }
     public string WatchedLabel { get => _watchedLabel; private set => SetProperty(ref _watchedLabel, value); }
     public Brush WatchedBrush { get => _watchedBrush; private set => SetProperty(ref _watchedBrush, value); }
@@ -398,7 +406,9 @@ public sealed class ScadaSensorRowItem : ObservableBase
         bool hasUserAlert,
         bool hasSilencedAlert,
         string liveValueDisplay = "",
-        Brush? statusPipBrush = null)
+        Brush? statusPipBrush = null,
+        Brush? statusPipFillBrush = null,
+        Brush? statusPipStrokeBrush = null)
     {
         bool statusChanged = false;
         if (!string.Equals(_statusLabel, statusLabel, StringComparison.Ordinal))
@@ -423,6 +433,18 @@ public sealed class ScadaSensorRowItem : ObservableBase
         {
             _statusPipBrush = resolvedPip;
             OnPropertyChanged(nameof(StatusPipBrush));
+        }
+        var resolvedFill = statusPipFillBrush ?? Brushes.Transparent;
+        if (!ReferenceEquals(_statusPipFillBrush, resolvedFill))
+        {
+            _statusPipFillBrush = resolvedFill;
+            OnPropertyChanged(nameof(StatusPipFillBrush));
+        }
+        var resolvedStroke = statusPipStrokeBrush ?? ScadaThemeManager.CurrentPalette.BorderMajor;
+        if (!ReferenceEquals(_statusPipStrokeBrush, resolvedStroke))
+        {
+            _statusPipStrokeBrush = resolvedStroke;
+            OnPropertyChanged(nameof(StatusPipStrokeBrush));
         }
 
         bool watchedChanged = false;

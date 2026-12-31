@@ -205,6 +205,18 @@ public sealed class Phase3ReportsAndRightRailTests
                 Assert.Same(repWin.FindResource("ScadaDataGridCellStyle"), repSenGrid.CellStyle);
                 var closeBtn = Assert.IsType<Button>(repWin.FindName("WP_REPDET_CLOSE_BTN"));
                 Assert.Equal("Close", closeBtn.Content?.ToString());
+                Assert.NotNull(mainWin.FindName("WP_SENSORS_DEFAULT_VIEW_BTN"));
+                Assert.True(
+                    repWin.WindowStartupLocation == WindowStartupLocation.CenterScreen
+                    || (repWin.WindowStartupLocation == WindowStartupLocation.Manual && repWin.Left > 0 && repWin.Top > 0),
+                    $"Expected ReportsDetailWindow centered, got {repWin.WindowStartupLocation} at ({repWin.Left}, {repWin.Top}).");
+
+                string themeXaml = File.ReadAllText(Path.Combine(RepoRoot, "src", "ui", "Theme", "ScadaTheme.xaml"));
+                Assert.Contains("MenuItem.SeparatorStyleKey", themeXaml, StringComparison.Ordinal);
+
+                var link = new WindPark.UI.Controls.ScadaOpenWindowLink { Text = "TUR-001" };
+                var partBtn = Assert.IsType<Button>(link.FindName("PART_Button"));
+                Assert.Equal(HorizontalAlignment.Left, partBtn.HorizontalAlignment);
             }
             finally
             {

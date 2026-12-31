@@ -108,11 +108,15 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Separator">
-                    <Border Height="1" Background="{DynamicResource ScadaBorderMinorBrush}" SnapsToDevicePixels="True" />
+                    <Border Height="1" Background="{DynamicResource ScadaBorderMajorBrush}" Opacity="0.65" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
+
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}"
+           TargetType="Separator"
+           BasedOn="{StaticResource ScadaMenuSeparatorStyle}" />
 
     <Style TargetType="Separator" BasedOn="{StaticResource ScadaMenuSeparatorStyle}" />
 

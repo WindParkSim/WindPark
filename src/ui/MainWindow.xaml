@@ -651,86 +651,118 @@
                                 <Border Grid.Row="0" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="7,4">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <CheckBox x:Name="WP_SENSORS_ALERTS_CHK" Content="Alarm" IsChecked="{Binding SensorsAlertsOnly}" FontSize="10.5" Margin="0,0,10,0" VerticalAlignment="Center"
+                                            <CheckBox x:Name="WP_SENSORS_ALERTS_CHK" Content="Alarm" IsChecked="{Binding SensorsAlertsOnly}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaPriority2TextBrush}" Margin="0,0,9,0" VerticalAlignment="Center"
                                                       debug:DebugTag.Info="[WP-SENSORS-ALERTS-CHK] Show Warning, Critical, Timeout, Rebooting, or Faulted Sensors" />
                                             <CheckBox x:Name="WP_SENSORS_WATCHED_CHK" IsChecked="{Binding SensorsWatchedOnly}" FontSize="10.5" VerticalAlignment="Center"
                                                       debug:DebugTag.Info="[WP-SENSORS-WATCHED-CHK] Show Operator-Pinned Watched Sensors">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Viewbox Width="11" Height="11" Margin="0,0,3,0" VerticalAlignment="Center">
+                                                    <Viewbox Width="12" Height="12" Margin="0,0,3,0" VerticalAlignment="Center">
                                                         <Canvas Width="16" Height="16">
-                                                            <Path Data="{StaticResource IconEyeOffGeometry}" Stroke="{DynamicResource ScadaSecondaryTextBrush}" StrokeThickness="1.4" />
+                                                            <Path Data="{StaticResource IconEyeOnGeometry}" Fill="{DynamicResource ScadaSecondaryTextBrush}" />
                                                         </Canvas>
                                                     </Viewbox>
                                                     <TextBlock Text="Watched" FontSize="10.5" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </CheckBox>
                                         </StackPanel>
-                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="5,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock x:Name="WP_SENSORS_COUNT_BADGE" Text="{Binding SensorsMatchCountDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}"
-                                                       debug:DebugTag.Info="[WP-SENSORS-COUNT-BADGE] Visible vs Total Sensors Count" />
-                                        </Border>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button x:Name="WP_SENSORS_DEFAULT_VIEW_BTN"
+                                                    Style="{StaticResource ScadaCompactButtonStyle}"
+                                                    Width="22"
+                                                    Height="20"
+                                                    MinHeight="20"
+                                                    Padding="0"
+                                                    Margin="0,0,4,0"
+                                                    Click="OpenSensorsDefaultViewMenuItem_Click"
+                                                    ToolTip="Configure Sensors Summary Default View..."
+                                                    debug:DebugTag.Info="[WP-SENSORS-DEFAULT-VIEW-BTN] Open Sensors Summary Default View Settings">
+                                                <Viewbox Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Canvas Width="14" Height="14">
+                                                        <Path Data="{StaticResource ScadaIconSettings}"
+                                                              Stroke="{DynamicResource ScadaSecondaryTextBrush}"
+                                                              StrokeThickness="1.35"
+                                                              Fill="Transparent" />
+                                                    </Canvas>
+                                                </Viewbox>
+                                            </Button>
+                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock x:Name="WP_SENSORS_COUNT_BADGE" Text="{Binding SensorsMatchCountDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                                           debug:DebugTag.Info="[WP-SENSORS-COUNT-BADGE] Visible vs Total Sensors Count" />
+                                            </Border>
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
-                                <DataGrid x:Name="WP_SCADA_SENSORS_GRID"
-                                          Grid.Row="1"
-                                          ItemsSource="{Binding ScadaSensorsView}"
-                                          AutoGenerateColumns="False"
-                                          IsReadOnly="True"
-                                          HeadersVisibility="Column"
-                                          CanUserAddRows="False"
-                                          BorderThickness="0"
-                                          Background="{DynamicResource ScadaCanvasBrush}"
-                                          RowHeight="25"
-                                          FontSize="10.5"
-                                          GridLinesVisibility="Horizontal"
-                                          SelectionMode="Single"
-                                          SelectionUnit="FullRow"
-                                          ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
-                                          RowStyle="{StaticResource ScadaDataGridRowStyle}"
-                                          CellStyle="{StaticResource ScadaDataGridCellStyle}"
-                                          MouseDoubleClick="ScadaSensorsGrid_MouseDoubleClick"
-                                          debug:DebugTag.Info="[WP-SCADA-SENSORS-GRID] Compact Sensors Summary (Sensor | Live | Watch)">
-                                    <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="Sensor" Width="*">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <Grid VerticalAlignment="Center">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Ellipse Grid.Column="0" Width="6" Height="6" Fill="{Binding StatusPipBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
-                                                        <controls:ScadaOpenWindowLink Grid.Column="1" Text="{Binding SensorName}" FontSize="10.5" IconSize="10"
-                                                                                      Click="LeftRailSensorLink_Click" Tag="{Binding SensorId}" />
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Live" Binding="{Binding LiveValueDisplay}" Width="76">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="FontFamily" Value="Consolas" />
-                                                    <Setter Property="FontSize" Value="10.5" />
-                                                    <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-                                                    <Setter Property="TextAlignment" Value="Right" />
-                                                    <Setter Property="Margin" Value="0,0,6,0" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
-                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTemplateColumn Header="Watch" Width="50">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <controls:ScadaWatchToggleButton IsWatched="{Binding IsWatched, Mode=OneWay}"
-                                                                                     Command="{Binding DataContext.ToggleWatchSensorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                                     CommandParameter="{Binding}"
-                                                                                     HorizontalAlignment="Center" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                    </DataGrid.Columns>
-                                </DataGrid>
+                                <Grid Grid.Row="1">
+                                    <DataGrid x:Name="WP_SCADA_SENSORS_GRID"
+                                              ItemsSource="{Binding ScadaSensorsView}"
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True"
+                                              HeadersVisibility="Column"
+                                              CanUserAddRows="False"
+                                              BorderThickness="0"
+                                              Background="{DynamicResource ScadaCanvasBrush}"
+                                              RowHeight="36"
+                                              FontSize="10.5"
+                                              GridLinesVisibility="Horizontal"
+                                              SelectionMode="Single"
+                                              SelectionUnit="FullRow"
+                                              ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                              RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                              CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                              MouseDoubleClick="ScadaSensorsGrid_MouseDoubleClick"
+                                              debug:DebugTag.Info="[WP-SCADA-SENSORS-GRID] Compact Sensors Summary (Sensor | Live | Watch)">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="Sensor" Width="*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <Grid VerticalAlignment="Center">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Rectangle Grid.Column="0" Width="5" Height="5" Fill="{Binding StatusPipFillBrush}" Stroke="{Binding StatusPipStrokeBrush}" StrokeThickness="1" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                                <controls:ScadaOpenWindowLink Grid.Column="1" HorizontalAlignment="Left" Text="{Binding SensorName}" FontSize="10.5" IconSize="10"
+                                                                                              Click="LeftRailSensorLink_Click" Tag="{Binding SensorId}" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding SensorId}" FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" Margin="10,1,0,0" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="Live" Binding="{Binding LiveValueDisplay}" Width="76">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontFamily" Value="Consolas" />
+                                                        <Setter Property="FontSize" Value="10.5" />
+                                                        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                                        <Setter Property="TextAlignment" Value="Right" />
+                                                        <Setter Property="Margin" Value="0,0,6,0" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTemplateColumn Header="Watch" Width="50">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <controls:ScadaWatchToggleButton IsWatched="{Binding IsWatched, Mode=OneWay}"
+                                                                                         Command="{Binding DataContext.ToggleWatchSensorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                         CommandParameter="{Binding}"
+                                                                                         HorizontalAlignment="Center" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock Text="No sensors match filters."
+                                               Visibility="{Binding SensorsEmptyStateVisibility}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource ScadaMutedBrush}"
+                                               IsHitTestVisible="False" />
+                                </Grid>
                             </Grid>
                         </TabItem>
 
@@ -757,7 +789,7 @@
                                           CanUserAddRows="False"
                                           BorderThickness="0"
                                           Background="{DynamicResource ScadaCanvasBrush}"
-                                          RowHeight="30"
+                                          RowHeight="34"
                                           FontSize="10.5"
                                           GridLinesVisibility="Horizontal"
                                           SelectionMode="Single"
@@ -776,11 +808,13 @@
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="*" />
                                                         </Grid.ColumnDefinitions>
-                                                        <Rectangle Grid.Column="0" Width="3" Height="18" Fill="{Binding PriorityPipBrush}" Margin="0,0,5,0" />
+                                                        <Rectangle Grid.Column="0" Width="3" Height="20" Fill="{Binding PriorityPipBrush}" Margin="0,0,5,0" />
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding WorkOrderId}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                                            <controls:ScadaOpenWindowLink Text="{Binding TargetEntityId}" UseMonospace="True" FontSize="10.5" IconSize="9"
+                                                            <controls:ScadaOpenWindowLink HorizontalAlignment="Left" Text="{Binding TargetEntityId}" UseMonospace="True" IsBold="True" FontSize="10.5" IconSize="9"
                                                                                           Click="LeftRailWorkOrderLink_Click" Tag="{Binding WorkOrderId}" />
+                                                            <TextBlock FontFamily="Consolas" FontSize="9" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis">
+                                                                <Run Text="{Binding WorkOrderId, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding PriorityDisplay, Mode=OneWay}" />
+                                                            </TextBlock>
                                                         </StackPanel>
                                                     </Grid>
                                                 </DataTemplate>

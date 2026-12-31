@@ -7,6 +7,8 @@
             Background="Transparent"
             BorderThickness="0"
             Padding="0"
+            HorizontalAlignment="Left"
+            HorizontalContentAlignment="Left"
             Cursor="Hand"
             Click="PartButton_Click"
             Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -14,7 +16,7 @@
         <Button.Template>
             <ControlTemplate TargetType="Button">
                 <Border Background="Transparent">
-                    <Grid VerticalAlignment="Center">
+                    <Grid VerticalAlignment="Center" HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -30,7 +32,7 @@
                         <Viewbox Grid.Column="1"
                                  Width="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                  Height="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                 Margin="4,0,0,0"
+                                 Margin="3,0,0,0"
                                  VerticalAlignment="Center">
                             <Canvas Width="16" Height="16">
                                 <Path x:Name="PART_Icon"

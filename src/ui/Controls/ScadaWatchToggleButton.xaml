@@ -24,10 +24,11 @@
                                   Stroke="{DynamicResource ScadaWatchOffFgBrush}"
                                   StrokeThickness="1.4"
                                   Fill="Transparent"
-                                  Opacity="0.65" />
+                                  Opacity="0.58" />
                             <Path x:Name="PART_EyeOn"
                                   Data="{StaticResource IconEyeOnGeometry}"
                                   Fill="{DynamicResource ScadaWatchOnFgBrush}"
+                                  Opacity="1.0"
                                   Visibility="Collapsed" />
                         </Canvas>
                     </Viewbox>
@@ -35,7 +36,8 @@
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter TargetName="PART_Border" Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
-                        <Setter TargetName="PART_EyeOff" Property="Opacity" Value="0.95" />
+                        <Setter TargetName="PART_EyeOff" Property="Stroke" Value="{DynamicResource ScadaSecondaryTextBrush}" />
+                        <Setter TargetName="PART_EyeOff" Property="Opacity" Value="0.90" />
                     </Trigger>
                     <DataTrigger Binding="{Binding IsWatched, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
                         <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ScadaWatchOnBgBrush}" />

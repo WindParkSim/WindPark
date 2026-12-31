@@ -430,11 +430,13 @@ public sealed partial class ScadaMainViewModel
             if (!HasActiveSensorFilters)
             {
                 SensorsMatchCountDisplay = $"{ScadaSensors.Count} / {ScadaSensors.Count}";
+                SensorsEmptyStateVisibility = ScadaSensors.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 return;
             }
 
             int visible = ScadaSensorsView?.Cast<object>().Count() ?? ScadaSensors.Count;
             SensorsMatchCountDisplay = $"{visible} / {ScadaSensors.Count}";
+            SensorsEmptyStateVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
@@ -835,6 +837,7 @@ public sealed partial class ScadaMainViewModel
                 bool hasUserAlert = userRuleSensorIds is not null && userRuleSensorIds.Contains(sensor.SensorId);
                 bool hasSilencedAlert = (silencedOemSensorIds is not null && silencedOemSensorIds.Contains(sensor.SensorId))
                     || (silencedUserSensorIds is not null && silencedUserSensorIds.Contains(sensor.SensorId));
+                var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
                 var delta = ScadaSensors[i].UpdateLiveState(
                     statusLabel: sensor.StatusLabel,
                     statusBrush: statusBrush,
@@ -846,7 +849,9 @@ public sealed partial class ScadaMainViewModel
                     hasUserAlert: hasUserAlert,
                     hasSilencedAlert: hasSilencedAlert,
                     liveValueDisplay: sensor.CurrentValueDisplay,
-                    statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel));
+                    statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+                    statusPipFillBrush: pipFill,
+                    statusPipStrokeBrush: pipStroke);
                 anyStatusChanged |= delta.StatusChanged;
                 anyWatchedChanged |= delta.WatchedChanged;
                 anyAlertChanged |= delta.AlertChanged;
@@ -893,6 +898,7 @@ public sealed partial class ScadaMainViewModel
 
                 if (_sensorRowsById.TryGetValue(sensor.SensorId, out var existingRow))
                 {
+                    var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
                     var delta = existingRow.UpdateLiveState(
                         statusLabel: sensor.StatusLabel,
                         statusBrush: statusBrush,
@@ -904,7 +910,9 @@ public sealed partial class ScadaMainViewModel
                         hasUserAlert: hasUserAlert,
                         hasSilencedAlert: hasSilencedAlert,
                         liveValueDisplay: sensor.CurrentValueDisplay,
-                        statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel));
+                        statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+                        statusPipFillBrush: pipFill,
+                        statusPipStrokeBrush: pipStroke);
                     anyStatusChanged |= delta.StatusChanged;
                     anyWatchedChanged |= delta.WatchedChanged;
                     anyAlertChanged |= delta.AlertChanged;
@@ -931,6 +939,7 @@ public sealed partial class ScadaMainViewModel
                 }
                 else
                 {
+                    var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
                     var created = new ScadaSensorRowItem(
                         SensorId: sensor.SensorId,
                         Category: sensor.Category,
@@ -951,7 +960,9 @@ public sealed partial class ScadaMainViewModel
                         HasUserAlert: hasUserAlert,
                         HasSilencedAlert: hasSilencedAlert,
                         LiveValueDisplay: sensor.CurrentValueDisplay,
-                        StatusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel));
+                        StatusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+                        StatusPipFillBrush: pipFill,
+                        StatusPipStrokeBrush: pipStroke);
                     _sensorRowsById[sensor.SensorId] = created;
                     ScadaSensors.Insert(i, created);
                 }

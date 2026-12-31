@@ -19,6 +19,7 @@ public sealed partial class ScadaMainViewModel
 
     private bool _isLogNoteComposerOpen;
     private string _logNoteDraftText = string.Empty;
+    private Visibility _sensorsEmptyStateVisibility = Visibility.Collapsed;
 
     private ScadaPriorityTier _selectedUnitRollupTier = ScadaPriorityTier.Info;
     private Visibility _selectedUnitRollupVisibility = Visibility.Collapsed;
@@ -102,6 +103,12 @@ public sealed partial class ScadaMainViewModel
                 PostLogNoteCommand?.RaiseCanExecuteChanged();
             }
         }
+    }
+
+    public Visibility SensorsEmptyStateVisibility
+    {
+        get => _sensorsEmptyStateVisibility;
+        private set => SetProperty(ref _sensorsEmptyStateVisibility, value);
     }
 
     public ScadaPriorityTier SelectedUnitRollupTier
@@ -207,6 +214,17 @@ public sealed partial class ScadaMainViewModel
         {
             NewLeftRailLogArrived?.Invoke();
         }
+    }
+
+    internal static (Brush Fill, Brush Stroke) ResolveSensorPipFillAndStroke(ScadaSensorHealthLevel level)
+    {
+        var p = ScadaThemeManager.CurrentPalette;
+        return level switch
+        {
+            ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => (p.Priority1Bg, p.Priority1Bg),
+            ScadaSensorHealthLevel.WARNING => (p.Priority2Bg, p.Priority2Bg),
+            _ => (Brushes.Transparent, p.BorderMajor)
+        };
     }
 
     internal static Brush ResolveSensorPipBrush(ScadaSensorHealthLevel level)

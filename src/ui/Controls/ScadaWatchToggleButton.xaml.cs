@@ -43,6 +43,7 @@ public partial class ScadaWatchToggleButton : UserControl
     {
         InitializeComponent();
         PART_Button.Click += OnButtonClick;
+        PART_Button.PreviewMouseDoubleClick += (_, e) => e.Handled = true;
     }
 
     private void OnButtonClick(object sender, RoutedEventArgs e)
