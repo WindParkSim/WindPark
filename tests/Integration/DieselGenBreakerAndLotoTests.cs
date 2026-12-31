@@ -98,10 +98,12 @@ public sealed class DieselGenBreakerAndLotoTests
         Assert.False(orch.CurrentState.PlantBessGrid.DieselFailedToStartLocked);
         Assert.Contains(blockedTick.EmittedEvents, e => e.AlarmCode == "AUX-204" && e.EventType == "DIESEL_GEN_START_BLOCKED_ISOLATED");
 
-        // 2. Engage GEN-001 LOTO -> blackout UPS depletion ATS transfer is blocked by GEN-001 LOTO
+        // 2. Engage GEN-001 LOTO (3-tick verification) -> blackout UPS depletion ATS transfer is blocked by GEN-001 LOTO
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-loto-gen", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         await orch.StepTickAsync();
         gen = Assert.Single(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "GEN-001");
         Assert.True(gen.LotoLocked);
@@ -361,6 +363,8 @@ public sealed class DieselGenBreakerAndLotoTests
             "rm-loto-fdr1", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
             CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         await orchA.StepTickAsync();
+        await orchA.StepTickAsync();
+        await orchA.StepTickAsync();
         orchA.EnqueueCommand(new CommandEnvelope(
             "blk-fdr1", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
@@ -368,10 +372,12 @@ public sealed class DieselGenBreakerAndLotoTests
         Assert.Contains(rFdr.EmittedEvents, e => e.AlarmCode == "AUX-403" && e.TargetEntityId == "FDR-001");
         Assert.False(orchA.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").BreakerClosed);
 
-        // 2. Virtual SCADA LOTO removal on GEN-001 succeeds at 0 V control power.
+        // 2. Virtual SCADA LOTO removal on GEN-001 succeeds at 0 V control power (3-tick verification).
         orchA.EnqueueCommand(new CommandEnvelope(
             "rm-loto-gen", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
             CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orchA.StepTickAsync();
+        await orchA.StepTickAsync();
         var rRmLoto = await orchA.StepTickAsync();
         Assert.Contains(rRmLoto.EmittedEvents, e => e.AlarmCode == "LOTO-104" && e.TargetEntityId == "GEN-001");
         var genA = orchA.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "GEN-001");

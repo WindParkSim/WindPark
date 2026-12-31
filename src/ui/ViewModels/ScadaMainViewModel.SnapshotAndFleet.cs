@@ -316,7 +316,8 @@ public sealed partial class ScadaMainViewModel
                     wo,
                     snapshot.Tick,
                     snapshot.PlantBessGrid.PlantEmergencyActive,
-                    snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining));
+                    snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining,
+                    snapshot.WorkEmergency.SafeCraneBookings));
             }
         }
         if (SyncCollectionInPlace(WorkOrders, nextWorkOrders) || WorkOrdersMatchCountDisplay == "0 / 0")
@@ -908,10 +909,55 @@ public sealed partial class ScadaMainViewModel
         }
 
         _matrixRefreshDeferred = false;
-        var nextTurbines = new List<TurbineRowItem>(visibleTurbineCap);
+        var nextTurbines = new List<TurbineRowItem>(visibleTurbineCap + 1);
+        var activeConst = snapshot.WorkEmergency.ActiveConstructionProject;
         for (int ti = 0; ti < visibleTurbineCap; ti++)
         {
-            nextTurbines.Add(BuildTurbineRowItem(snapshot.TurbineFleet.Turbines[ti], snapshot));
+            var t = snapshot.TurbineFleet.Turbines[ti];
+            var row = BuildTurbineRowItem(t, snapshot);
+            if (activeConst is not null
+                && string.Equals(activeConst.TurbineId, t.TurbineId, StringComparison.OrdinalIgnoreCase))
+            {
+                row = row with
+                {
+                    StateLabel = activeConst.Stage == ConstructionStage.DEMOBILIZING ? "DEMOB" : "BUILDING",
+                    PowerDisplay = "—"
+                };
+            }
+            nextTurbines.Add(row);
+        }
+        // Append synthetic row for greenfield/expansion NEW_PAD turbine not yet commissioned into TurbineFleet (Playtest #11).
+        if (activeConst is not null
+            && activeConst.ProjectKind == ConstructionProjectKind.NEW_PAD
+            && !snapshot.TurbineFleet.Turbines.Any(t => string.Equals(t.TurbineId, activeConst.TurbineId, StringComparison.OrdinalIgnoreCase)))
+        {
+            var syntheticState = new TurbineUnitState(
+                TurbineId: activeConst.TurbineId,
+                ModelId: activeConst.ModelId,
+                Archetype: DrivetrainArchetype.GEARED_DFIG,
+                FeederId: activeConst.FeederId,
+                Position: activeConst.Position,
+                OperationalState: TurbineOperationalState.LOTO_MAINTENANCE,
+                ActivePowerMw: 0.0,
+                DerateCapPct: 100.0,
+                BreakerClosed: false,
+                HousingSealIntegrityPct: 100.0,
+                PlcHeartbeatOk: true,
+                NacelleMoistureAlert: false,
+                LockoutReasons: TurbineLockoutReason.Loto | TurbineLockoutReason.OperatorParked);
+            nextTurbines.Add(new TurbineRowItem(
+                TurbineId: activeConst.TurbineId,
+                ModelId: activeConst.ModelId,
+                ArchetypeShort: "NEW",
+                FeederId: activeConst.FeederId,
+                StateLabel: activeConst.Stage == ConstructionStage.DEMOBILIZING ? "DEMOB" : "BUILDING",
+                PowerDisplay: "—",
+                WakeDisplay: "—",
+                DerateDisplay: "—",
+                CluesDisplay: activeConst.Stage.ToString(),
+                StatusBrush: WarningBrush,
+                CluesBrush: MutedTextBrush,
+                RawState: syntheticState));
         }
         SyncCollectionInPlace(Turbines, nextTurbines);
         UpdateTurbineMatrixCountAndSelection(snapshot);

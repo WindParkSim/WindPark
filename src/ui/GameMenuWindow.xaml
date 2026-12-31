@@ -4,6 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         Title="WindPark - Main Game Menu and Save Slot Manager"
+        Icon="pack://application:,,,/WindPark.UI;component/Assets/WindPark.ico"
         Width="880"
         Height="640"
         MinWidth="740"

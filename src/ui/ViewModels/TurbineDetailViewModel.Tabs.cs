@@ -564,7 +564,9 @@ public sealed partial class TurbineDetailViewModel
         bool yawLockedOrAuto = RailYawSystemStateText is "Locked" or "Untwist" or "Thermal Hold" or "Parked";
         double? cmdYaw = yawLockedOrAuto
             ? null
-            : (((windDir + unit.WakeSteeringOffsetDeg) % 360.0) + 360.0) % 360.0;
+            : (RailYawSystemStateText == "Storm Yaw Tracking"
+                ? ((windDir % 360.0) + 360.0) % 360.0
+                : (((windDir + unit.WakeSteeringOffsetDeg) % 360.0) + 360.0) % 360.0);
         CompassYawAzimuthDeg = tel.YawAngleDeg;
         CompassWindDirectionDeg = windDir;
         CompassCommandedYawDeg = cmdYaw;

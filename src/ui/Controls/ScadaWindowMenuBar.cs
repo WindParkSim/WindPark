@@ -69,7 +69,7 @@ public sealed class ScadaWindowMenuBar : Menu
 
         _themeDarkItem = new MenuItem
         {
-            Header = "Theme: Graphite Dark",
+            Header = "Theme: Dark",
             IsCheckable = false
         };
         ScadaMenu.SetIconData(_themeDarkItem, TryFindGeometry("ScadaIconMoon"));
@@ -78,7 +78,7 @@ public sealed class ScadaWindowMenuBar : Menu
 
         _themeWarmItem = new MenuItem
         {
-            Header = "Theme: Warm Soft",
+            Header = "Theme: Warm",
             IsCheckable = false
         };
         ScadaMenu.SetIconData(_themeWarmItem, TryFindGeometry("ScadaIconWarm"));
@@ -87,7 +87,7 @@ public sealed class ScadaWindowMenuBar : Menu
 
         _themeLightItem = new MenuItem
         {
-            Header = "Theme: WinCC Light",
+            Header = "Theme: Light",
             IsCheckable = false
         };
         ScadaMenu.SetIconData(_themeLightItem, TryFindGeometry("ScadaIconSun"));

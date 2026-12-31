@@ -306,6 +306,10 @@ public sealed class SiteWakeMapRenderer
         if (w < 40 || h < 40) return;
 
         var turbines = snapshot.TurbineFleet.Turbines;
+        var activeConst = snapshot.WorkEmergency.ActiveConstructionProject;
+        bool hasNewPadBuild = activeConst is not null
+            && activeConst.ProjectKind == ConstructionProjectKind.NEW_PAD
+            && !turbines.Any(t => string.Equals(t.TurbineId, activeConst.TurbineId, StringComparison.OrdinalIgnoreCase));
 
         // High-speed numeric redraw throttling: skip steady-state numeric-only rebuilds at 10x-100x,
         // while redrawing immediately on selection, zoom/pan, wake mode, wind direction, or state transitions.
@@ -330,7 +334,7 @@ public sealed class SiteWakeMapRenderer
 
         var pal = ActivePalette;
         canvas.Children.Clear();
-        if (turbines.Count == 0)
+        if (turbines.Count == 0 && !hasNewPadBuild)
         {
             var emptyText = new TextBlock
             {
@@ -349,10 +353,30 @@ public sealed class SiteWakeMapRenderer
             return;
         }
 
-        double minX = turbines.Min(t => t.Position.XM) - 250;
-        double maxX = turbines.Max(t => t.Position.XM) + 250;
-        double minY = turbines.Min(t => t.Position.YM) - 250;
-        double maxY = turbines.Max(t => t.Position.YM) + 250;
+        double minX, maxX, minY, maxY;
+        if (turbines.Count > 0)
+        {
+            minX = turbines.Min(t => t.Position.XM);
+            maxX = turbines.Max(t => t.Position.XM);
+            minY = turbines.Min(t => t.Position.YM);
+            maxY = turbines.Max(t => t.Position.YM);
+            if (activeConst is not null)
+            {
+                minX = Math.Min(minX, activeConst.Position.XM);
+                maxX = Math.Max(maxX, activeConst.Position.XM);
+                minY = Math.Min(minY, activeConst.Position.YM);
+                maxY = Math.Max(maxY, activeConst.Position.YM);
+            }
+        }
+        else
+        {
+            minX = maxX = activeConst!.Position.XM;
+            minY = maxY = activeConst!.Position.YM;
+        }
+        minX -= 250;
+        maxX += 250;
+        minY -= 250;
+        maxY += 250;
         double spanX = Math.Max(1.0, maxX - minX);
         double spanY = Math.Max(1.0, maxY - minY);
 
@@ -376,10 +400,14 @@ public sealed class SiteWakeMapRenderer
         // Transparent borderless Wind Spark sits flush at the bottom behind feeders, wakes & turbines.
         var sparkRect = TryDrawWindSparkOverlay(canvas, w, h, pal, windHistory, windSparkMode, onWindSparkClick);
 
-        // Draw MV feeder collector lines.
+        // Draw MV feeder collector lines (ordered along each feeder's principal axis).
         foreach (var group in turbines.GroupBy(t => t.FeederId))
         {
-            var ordered = group.OrderBy(t => t.Position.XM).ToList();
+            double feederSpanX = group.Max(static t => t.Position.XM) - group.Min(static t => t.Position.XM);
+            double feederSpanY = group.Max(static t => t.Position.YM) - group.Min(static t => t.Position.YM);
+            var ordered = feederSpanY > feederSpanX
+                ? group.OrderBy(static t => t.Position.YM).ThenBy(static t => t.Position.XM).ToList()
+                : group.OrderBy(static t => t.Position.XM).ThenBy(static t => t.Position.YM).ToList();
             for (int i = 1; i < ordered.Count; i++)
             {
                 var p1 = ToScreen(ordered[i - 1].Position.XM, ordered[i - 1].Position.YM);
@@ -408,12 +436,18 @@ public sealed class SiteWakeMapRenderer
         var (downX, downYScreen, perpX, perpY) = WakeConeGeometry.ComputeScreenWakeBasis(snapshot.WeatherSite.WindDirectionDeg);
 
         // Draw dynamic wake cones for spinning turbines using the exact shared WakeConeGeometry contract.
+        double freeWindMps = snapshot.WeatherSite.FreeStreamWindSpeedMps;
         if (wakeConeMode != 2)
         {
             foreach (var t in turbines)
             {
                 if (wakeConeMode == 1 && !string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!WakeConeGeometry.ProducesWake(t) || t.ActivePowerMw <= 0.01) continue;
+                if (!WakeConeGeometry.ProducesWake(t, freeWindMps)
+                    || t.ActivePowerMw <= 0.05
+                    || (t.Telemetry is { } wt && wt.RotorRpm <= 0.5))
+                {
+                    continue;
+                }
                 var spec = PitchAlgorithmCatalog.Get(t.PitchAlgorithm);
                 var cone = WakeConeGeometry.ComputeCone(t);
                 var (sDownX, sDownYScreen, sPerpX, sPerpY) = WakeConeGeometry.ComputeSteeredWakeBasis(
@@ -609,6 +643,75 @@ public sealed class SiteWakeMapRenderer
             }
 
             pendingLabels.Add((t, pt, selected, isLoto, isCommsLoss, isAbnormal, selectionRingRadius));
+        }
+
+        // Playtest #11: Render active construction pad (NEW_PAD or REPOWER_EXISTING) as a crisp black/yellow diagonal zebra-striped square.
+        if (activeConst is not null)
+        {
+            var cPt = ToScreen(activeConst.Position.XM, activeConst.Position.YM);
+            double sq = 22.0;
+            var zebraBrush = new DrawingBrush
+            {
+                TileMode = TileMode.Tile,
+                Viewport = new Rect(0, 0, 8, 8),
+                ViewportUnits = BrushMappingMode.Absolute,
+                Drawing = new DrawingGroup
+                {
+                    Children =
+                    {
+                        new GeometryDrawing(
+                            FreezeBrush(Color.FromRgb(0xF5, 0xC4, 0x00)),
+                            null,
+                            new RectangleGeometry(new Rect(0, 0, 8, 8))),
+                        new GeometryDrawing(
+                            FreezeBrush(Color.FromRgb(0x18, 0x1A, 0x1E)),
+                            null,
+                            Geometry.Parse("M 0,8 L 4,8 L 8,4 L 8,0 Z M 0,0 L 0,4 L 4,0 Z"))
+                    }
+                }
+            };
+            zebraBrush.Freeze();
+            var buildSquare = new Rectangle
+            {
+                Width = sq,
+                Height = sq,
+                Fill = zebraBrush,
+                Stroke = FreezeBrush(Color.FromRgb(0x18, 0x1A, 0x1E)),
+                StrokeThickness = 1.8
+            };
+            string buildTip = $"{activeConst.TurbineId} ({activeConst.ProjectKind}): {activeConst.Stage} ({activeConst.StageTicksRemaining} min left)"
+                + (string.IsNullOrWhiteSpace(activeConst.GateBlockedReason) ? string.Empty : $"\nHold: {activeConst.GateBlockedReason}");
+            DebugTag.ApplyDynamicTooltip(
+                buildSquare,
+                $"WP-MAP-BUILD-{activeConst.TurbineId}",
+                buildTip,
+                showPlayerTipWhenNormal: true);
+            Canvas.SetLeft(buildSquare, cPt.X - sq * 0.5);
+            Canvas.SetTop(buildSquare, cPt.Y - sq * 0.5);
+            canvas.Children.Add(buildSquare);
+
+            var buildThemePal = ScadaThemeManager.CurrentPalette;
+            var buildLabelBg = new Border
+            {
+                Background = buildThemePal.BgWell,
+                BorderBrush = buildThemePal.BorderMinor,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(3, 1, 3, 1),
+                Child = new TextBlock
+                {
+                    Text = activeConst.Stage == ConstructionStage.DEMOBILIZING
+                        ? $"{activeConst.TurbineId} · DEMOB"
+                        : $"{activeConst.TurbineId} · BUILD",
+                    FontFamily = ConsolasFont,
+                    FontSize = 9.5,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = buildThemePal.TextPrimary
+                }
+            };
+            buildLabelBg.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(buildLabelBg, cPt.X - buildLabelBg.DesiredSize.Width * 0.5);
+            Canvas.SetTop(buildLabelBg, cPt.Y + sq * 0.5 + 3.0);
+            canvas.Children.Add(buildLabelBg);
         }
 
         // Draw live wind speed & direction readout above the enlarged 62x62 wind compass at top-right.
@@ -1001,12 +1104,22 @@ public sealed class SiteWakeMapRenderer
             .Append('|').Append(Math.Round(zoom, 3))
             .Append('|').Append(Math.Round(panX, 1))
             .Append('|').Append(Math.Round(panY, 1))
-            .Append('|').Append((int)Math.Round(snapshot.WeatherSite.WindDirectionDeg));
+            .Append('|').Append((int)Math.Round(snapshot.WeatherSite.WindDirectionDeg))
+            .Append('|').Append(snapshot.WeatherSite.FreeStreamWindSpeedMps < 2.8 ? '0' : '1');
+        var ac = snapshot.WorkEmergency.ActiveConstructionProject;
+        if (ac is not null)
+        {
+            sb.Append('|').Append("C:").Append(ac.TurbineId).Append(':').Append((int)ac.Stage).Append(':').Append((int)ac.ProjectKind).Append(':').Append(ac.GateBlockedReason is null ? '0' : '1');
+        }
         for (int i = 0; i < turbines.Count; i++)
         {
             var t = turbines[i];
             sb.Append('|').Append((int)t.OperationalState)
                 .Append(':').Append(t.LotoLocked ? '1' : '0')
+                .Append(':').Append(t.ParkedByOperator ? '1' : '0')
+                .Append(':').Append(t.BreakerClosed ? '1' : '0')
+                .Append(':').Append((int)t.TransitionPhase)
+                .Append(':').Append(WakeConeGeometry.ProducesWake(t, snapshot.WeatherSite.FreeStreamWindSpeedMps) && t.ActivePowerMw > 0.05 && (t.Telemetry is null || t.Telemetry.RotorRpm > 0.5) ? '1' : '0')
                 .Append(':').Append((!t.PlcHeartbeatOk || (downTurbineIds is not null && downTurbineIds.Contains(t.TurbineId))) ? '1' : '0')
                 .Append(':').Append((int)t.PitchAlgorithm)
                 .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg))

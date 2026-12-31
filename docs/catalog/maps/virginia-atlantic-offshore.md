@@ -166,7 +166,7 @@ engineReadiness: "PARTIAL_SHIPPED"
 Trade gravel roads and perimeter fences for open Atlantic waters off the coast of Virginia. Strong, steady ocean winds drive massive direct-drive offshore turbines linked by subsea export cables to an offshore substation platform. Coordinate crew transfer vessels, helicopters, and jack-up ships around wave-height access windows while navigating salt corrosion, Atlantic nor'easters, subsea cable hazards, and wayward vessels drifting into your exclusion zone.
 
 ## 2. Geometry, Terrain & Physical Connections
-**Staggered Offshore Marine Lease Block (`~6,500 m × 5,000 m`):** Open ocean array with wide `1,000 m+` turbine spacing connected via four 66 kV subsea collector strings to a central **Offshore Substation Platform (`SUB-001`)**, linked by a high-voltage subsea export cable to the **Onshore O&M Port & Grid Tie-In (`ADM-001` / `BES-001`)**.
+**Cardinal Offshore Marine Lease Block (`11,550 m × 4,350 m`):** Open ocean array laid out on a real-world USCG/BOEM cardinal **N-S / E-W** maritime transit-corridor grid (modeled after Coastal Virginia Offshore Wind: `1,650 m` E-W × `1,450 m` N-S, `~0.89 nm × 0.78 nm`), serving `215°` SW prevailing and `40°` NE secondary winds. Four 66 kV subsea collector strings (`8` monopiles each) connect to a central **Offshore Substation Platform (`SUB-001`)**, linked by a high-voltage subsea export cable to the **Onshore O&M Port & Grid Tie-In (`ADM-001` / `BES-001`)**.
 
 ```text
           ~~~ Open Atlantic Shipping & Exclusion Zone ~~~

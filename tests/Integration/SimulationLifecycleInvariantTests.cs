@@ -560,6 +560,8 @@ public sealed class SimulationLifecycleInvariantTests
 
         orch.EnqueueCommand(MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.REMOVE_TURBINE_LOTO, tid));
         await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         Assert.False(orch.CurrentState.TurbineFleet.Turbines[0].LotoLocked);
 
         orch.EnqueueCommand(MakeCmd(EngineId.TURBINE_SUBSYSTEMS, CommandType.REBOOT_TURBINE_CONTROLLER, tid, orch.CurrentState.Tick));

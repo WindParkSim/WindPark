@@ -7,6 +7,7 @@
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Industrial Operations Console"
+        Icon="pack://application:,,,/WindPark.UI;component/Assets/WindPark.ico"
         Height="900"
         Width="1560"
         MinHeight="720"
@@ -95,19 +96,19 @@
             </MenuItem>
             <MenuItem Header="_View">
                 <MenuItem x:Name="WP_MENU_THEME_DARK"
-                          Header="Theme: Graphite Dark"
+                          Header="Theme: Dark"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconMoon}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeDarkChecked, Mode=OneWay}"
                           Click="SetDarkThemeMenuItem_Click" />
                 <MenuItem x:Name="WP_MENU_THEME_WARM"
-                          Header="Theme: Warm Soft"
+                          Header="Theme: Warm"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconWarm}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeWarmChecked, Mode=OneWay}"
                           Click="SetWarmThemeMenuItem_Click" />
                 <MenuItem x:Name="WP_MENU_THEME_LIGHT"
-                          Header="Theme: WinCC Light"
+                          Header="Theme: Light"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconSun}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeLightChecked, Mode=OneWay}"
@@ -850,7 +851,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="ETA" Binding="{Binding EtaDisplay}" Width="52">
+                                        <DataGridTextColumn Header="Time" Binding="{Binding TimeDisplay}" Width="64">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="FontFamily" Value="Consolas" />

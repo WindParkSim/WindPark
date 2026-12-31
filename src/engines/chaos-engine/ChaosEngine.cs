@@ -1400,12 +1400,41 @@ public sealed class ChaosEngine : ISimulationEngine
         bool isNuisanceTelemetryWrench = IsNuisanceTelemetryWrenchCategory(wrench.Category);
         int existingIdx = wrenchHistory.FindIndex(h => string.Equals(h.WrenchId, wrench.WrenchId, StringComparison.OrdinalIgnoreCase));
 
-        IReadOnlyList<TurbineUnitState> eligibleTurbines = string.Equals(wrench.Category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase)
-            ? turbines.Where(static t => !t.LotoLocked).ToList()
-            : turbines;
-        if (string.Equals(wrench.TargetSelection, "RANDOM_ACTIVE_TURBINE", StringComparison.Ordinal)
-            && string.Equals(wrench.Category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase)
-            && string.IsNullOrWhiteSpace(explicitTargetId)
+        IReadOnlyList<TurbineUnitState> eligibleTurbines = turbines;
+        if (string.Equals(wrench.TargetSelection, "RANDOM_ACTIVE_TURBINE", StringComparison.OrdinalIgnoreCase))
+        {
+            eligibleTurbines = turbines
+                .Where(static t => !t.LotoLocked
+                    && !t.ParkedByOperator
+                    && t.BreakerClosed
+                    && t.OperationalState is not (TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.LOTO_MAINTENANCE))
+                .ToList();
+        }
+        else if (string.Equals(wrench.Category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase))
+        {
+            eligibleTurbines = turbines.Where(static t => !t.LotoLocked).ToList();
+        }
+
+        // Aging/wear mechanical-electrical wrenches (e.g. GEN-204 carbon brush & slip-ring arc) never hit brand-new units.
+        bool isAgingWearWrench = string.Equals(wrench.WrenchId, "generator-brush-slip-ring-arc", StringComparison.OrdinalIgnoreCase)
+            || (string.Equals(wrench.Category, "MECHANICAL_ELECTRICAL", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(wrench.Trigger.MapModifierKey, "legacyAgingWearRisk", StringComparison.OrdinalIgnoreCase));
+        if (isAgingWearWrench && !immediate)
+        {
+            eligibleTurbines = eligibleTurbines
+                .Where(static t => t.OperatingHours >= 240.0 || (t.Telemetry?.GeneratorWearPct ?? 0.0) >= 2.0)
+                .ToList();
+        }
+        if (string.Equals(wrench.WrenchId, "generator-brush-slip-ring-arc", StringComparison.OrdinalIgnoreCase))
+        {
+            eligibleTurbines = eligibleTurbines
+                .Where(static t => t.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+                .ToList();
+        }
+
+        if (string.IsNullOrWhiteSpace(explicitTargetId)
+            && (string.Equals(wrench.TargetSelection, "RANDOM_ACTIVE_TURBINE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(wrench.OtHierarchyMapping.Tier2HostTarget, "t-XXX", StringComparison.OrdinalIgnoreCase))
             && eligibleTurbines.Count == 0)
         {
             return;

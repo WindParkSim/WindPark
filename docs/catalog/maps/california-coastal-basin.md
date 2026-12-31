@@ -192,20 +192,21 @@ engineReadiness: "PARTIAL_SHIPPED"
 Take over an aging legacy fleet perched along California's coastal passes, surrounded by dry chaparral ridges and neighboring valley homes. Lucrative evening power rates reward smart operations, if you can stay ahead of worn equipment, high labor costs, severe wildfire risk, and utility shutoff blackouts. With strict community scrutiny over wildlife, noise, and shadow flicker, can you modernize this veteran station before it falls behind?
 
 ## 2. Geometry, Terrain & Physical Connections
-**Rolling Coastal Contour Pass:** Three curved hillside contour tiers stepping north toward dry chaparral brush ridges, with nearby residential neighborhoods and county roads immediately outside the South perimeter (driving high shadow-flicker, acoustic noise, and community visibility).
+**Rolling Coastal Contour Pass:** Four curved **NNE-SSW** hillside contour ridges stepping inland West to East (`FDR-001` coastal ridge through `FDR-004` upper inland repower ridge), angled broadside to the `280°` WNW Pacific inflow and `95°` ESE offshore reversal (`~460 m` along-ridge spacing, `~920 m` inter-ridge spacing with staggered pads). Nearby residential neighborhoods and county roads border the South perimeter (driving high shadow-flicker, acoustic noise, and community visibility), with dry chaparral ridges on the upper contour.
 
 ```text
-        ^^^^ Dry Chaparral Wildfire Ridge (North Fuel) ^^^^
-     +------------------------------------------------------+
-     |  FNC-001 (West)    [Upper Contour: TUR-013..018]     |
-     |                    (Optional Repower Pads 19..24)    | FNC-002
-     |   (MET-001)                                          | (East)
-     |          [Mid Contour: TUR-007..012]                 |
-     |                [SUB-001]----[BES-001 (81.5% SoH)]    |
-     |                (MET-002)                             |
-     |   [Lower Contour: TUR-001..006]  [ROD-001]           |
-     |         [CLV-001]----------[ADM-001]                 |
-     +----------------------------|-------------------------+
+        ^^^^ Dry Chaparral Wildfire Ridge (North/East Fuel) ^^^^
+     +------------------------------------------------------------+
+     |  FNC-001 (West)                                            |
+     |   (MET-001)                                                |
+     |  [FDR-001]  [FDR-002]   [FDR-003]   [FDR-004 Repower]      |
+     |   Coastal     Mid 1       Mid 2      Inland Ridge    FNC-002
+     |   Ridge     (staggered) (staggered)   (Pads 19-24)   (East)|
+     |    6 pads     6 pads      6 pads        6 pads             |
+     |                [SUB-001]----[BES-001 (81.5% SoH)]          |
+     |                (MET-002)     [ROD-001]                     |
+     |         [CLV-001]----------[ADM-001]                       |
+     +----------------------------|-------------------------------+
            [GAT-001 South Suburban-Edge Entry Gate]
      ~~~ Nearby Valley Residences (Noise / Flicker Zone) ~~~
 ```

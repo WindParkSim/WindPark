@@ -164,10 +164,12 @@ public sealed class TurbineWearAndGearboxOilTests
             await orchestrator.StepTickAsync();
         }
 
-        // Remove LOTO manually once crew finishes and restart turbine!
+        // Remove LOTO manually once crew finishes (3-tick verification) and restart turbine!
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "rm-loto-drivetrain", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
             "TUR-001", CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orchestrator.StepTickAsync();
+        await orchestrator.StepTickAsync();
         await orchestrator.StepTickAsync();
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "restart-drivetrain", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,

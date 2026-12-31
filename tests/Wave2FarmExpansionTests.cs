@@ -64,9 +64,11 @@ public sealed class Wave2FarmExpansionTests
             "sub-nv-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
             CommandType.ORDER_SUBSTATION_UPGRADE,
             new Dictionary<string, string> { ["targetTier"] = "1" }));
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 30; i++)
         {
             await orch.StepTickAsync();
+            if (orch.CurrentState.PlantBessGrid.SubstationTier >= 1
+                && orch.CurrentState.WorkEmergency.ActiveSubstationUpgrade is null) break;
         }
         Assert.Equal(1, orch.CurrentState.PlantBessGrid.SubstationTier);
         Assert.Equal(4, orch.CurrentState.WorkEmergency.MaxHireablePlantCrews);
@@ -88,18 +90,21 @@ public sealed class Wave2FarmExpansionTests
             await orch.StepTickAsync();
         }
         orch.EnqueueCommand(new CommandEnvelope("loto-off-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("loto-off-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("loto-off-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
+
         orch.EnqueueCommand(new CommandEnvelope("start-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.SET_AUX_UNIT_MODE, new Dictionary<string, string> { ["mode"] = "START_RUN" }));
         await orch.StepTickAsync();
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("close-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
-        orch.EnqueueCommand(new CommandEnvelope("loto-off-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("close-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
 
-        // Operator removes LOTO and closes SUB-001 onto live 138 kV utility grid -> energizes station aux bus.
-        orch.EnqueueCommand(new CommandEnvelope("loto-off-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
-        await orch.StepTickAsync();
+        // Operator closes SUB-001 onto live 138 kV utility grid -> energizes station aux bus.
         orch.EnqueueCommand(new CommandEnvelope("close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         await orch.StepTickAsync();
@@ -125,8 +130,8 @@ public sealed class Wave2FarmExpansionTests
         Assert.NotNull(activeBessProj);
         Assert.Equal("BES-101", activeBessProj!.TargetRackId);
 
-        // Advance through all 4 turbine construction stages AND the 3-day (72h = 72 ticks @ 60 min/tick) BESS rack build!
-        for (int i = 0; i < 76; i++)
+        // Advance through all 4 turbine construction stages AND the 1.5-day (36h) BESS rack build + 20-tick demob!
+        for (int i = 0; i < 80; i++)
         {
             await orch.StepTickAsync();
         }
@@ -150,8 +155,13 @@ public sealed class Wave2FarmExpansionTests
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur1.OperationalState);
         Assert.Equal(0.0, tur1.ActivePowerMw);
 
-        // Operator removes LOTO and spins up TUR-001 -> synchronizes and generates MW!
+        // Operator removes LOTO on FDR-001 and TUR-001 (3-tick physical verification), closes FDR-001, and spins up TUR-001 -> synchronizes and generates MW!
+        orch.EnqueueCommand(new CommandEnvelope("loto-off-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         orch.EnqueueCommand(new CommandEnvelope("loto-off-tur1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("close-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("start-tur1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
         for (int i = 0; i < 6; i++)
@@ -249,9 +259,9 @@ public sealed class Wave2FarmExpansionTests
         await orch.StepTickAsync();
         Assert.NotNull(orch.CurrentState.WorkEmergency.ActiveConstructionProject?.GateBlockedReason);
 
-        // Open SUB-001 POI breaker -> tie-in completes & commissions TUR-007!
+        // Open SUB-001 POI breaker -> tie-in completes, enters 20-tick demob, & commissions TUR-007!
         orch.EnqueueCommand(new CommandEnvelope("iso-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
-        for (int i = 0; i < 8; i++) await orch.StepTickAsync();
+        for (int i = 0; i < 30; i++) await orch.StepTickAsync();
 
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveConstructionProject);
         Assert.Equal(7, orch.CurrentState.TurbineFleet.Turbines.Count);

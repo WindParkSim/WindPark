@@ -150,10 +150,11 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-t1", rBlocked.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        for (int i = 0; i < 3; i++) await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope(
-            "insp-t1", rBlocked.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            "insp-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
             CommandType.BOOK_INSPECTION_SERVICE, new Dictionary<string, string>()));
-        for (int i = 0; i < 8; i++) await orch.StepTickAsync();
+        for (int i = 0; i < 10; i++) await orch.StepTickAsync();
 
         var t1AfterInsp = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.True(t1AfterInsp.EmergencyInspectionCompleted);
@@ -208,6 +209,8 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
             "rm-loto-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
         await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope(
             "restart-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
@@ -255,6 +258,8 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         await orch.StepTickAsync();
 
         orch.EnqueueCommand(new CommandEnvelope(

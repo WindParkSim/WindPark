@@ -29,7 +29,7 @@ All hard bounds below are enforced automatically in CI by `tests/FinancialRebala
 - **Starting Cash Sizing:**
   - Starter onshore (TX, NE): `~1.2x` a starter turbine (`$800k–$850k`).
   - Aged legacy pressure (CA): tight runway (`$750k`) paired with half of legacy 1.5 MW units already past `87,600` operating hours.
-  - Greenfield (NV): funds aux triad (`UPS` + `ATS` + `GEN`) + Substation Tier 1 + 3 starter turbines + 1 BESS rack + `>= $500k` buffer.
+  - Greenfield (NV): `$6.8M` starting capital funds aux triad (`UPS` + `ATS` + `GEN`) + Substation Tier 1 + 3 starter turbines + 1 BESS rack with comfortable greenfield buildout runway (`>= $500k` CI buffer floor).
   - Offshore (VA): funds early operational buffer and repairs without hitting an insurmountable build wall (`$1.85M`).
 
 ### Clean-Energy Incentives

@@ -61,6 +61,8 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-on", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         var rLoto = await orch.StepTickAsync();
         Assert.True(rLoto.WorldState.TurbineFleet.Turbines[0].LotoLocked);
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, rLoto.WorldState.TurbineFleet.Turbines[0].OperationalState);
@@ -97,6 +99,8 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         orch.EnqueueCommand(new CommandEnvelope(
             "rm-loto", rBlocked.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         var rRemoved = await orch.StepTickAsync();
         Assert.DoesNotContain(rRemoved.EmittedEvents, e => e.EventType == "LOTO_BREACH_EMERGENCY");
         Assert.False(rRemoved.WorldState.TurbineFleet.Turbines[0].LotoLocked);
@@ -418,11 +422,8 @@ public sealed class LotoSafetyAndBreachConsequencesTests
 
         var r1 = await orch.StepTickAsync();
         Assert.Contains(r1.EmittedEvents, e => e.EventType == "LOTO_REQUIRES_PARK_FIRST" && e.AlarmCode == "LOTO-202" && e.TargetEntityId == "TUR-001");
-        Assert.False(r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").LotoLocked);
-        Assert.True(r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002").LotoLocked);
-        Assert.True(r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-003").LotoLocked);
 
-        // 2. Manual Spin-Down / Park on ELEC-402 TUR-001 executes the staged spin-down sequence cleanly and parks the unit.
+        // 2. Manual Spin-Down / Park on ELEC-402 TUR-001 (while rotor is still turning) executes the staged spin-down sequence cleanly and parks the unit.
         orch.EnqueueCommand(new CommandEnvelope(
             "park-elec", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
@@ -431,7 +432,12 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         var t1SpinningDown = rParkStart.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, t1SpinningDown.TransitionPhase);
 
-        // Complete remaining spin-down ticks (pitch -> breaker -> brake -> parked)
+        // Complete tick 3 of catastrophic/fire LOTO on TUR-002/003 and remaining spin-down ticks on TUR-001.
+        var r3 = await orch.StepTickAsync();
+        Assert.False(r3.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").LotoLocked);
+        Assert.True(r3.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002").LotoLocked);
+        Assert.True(r3.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-003").LotoLocked);
+
         for (int i = 0; i < 3; i++) await orch.StepTickAsync();
         var t1Parked = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.NONE, t1Parked.TransitionPhase);
@@ -442,6 +448,8 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-elec-after-park", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         var rLoto = await orch.StepTickAsync();
         var t1Loto = rLoto.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.True(t1Loto.LotoLocked);

@@ -8,7 +8,9 @@ namespace WindPark.Engines.WorkFleetEmergency;
 
 public sealed partial class WorkFleetEmergencyEngine
 {
-    private static void AdvanceLogisticsAndCranes(
+    private readonly Dictionary<string, long> _lastCraneWeatherClearTick = new(StringComparer.OrdinalIgnoreCase);
+
+    private void AdvanceLogisticsAndCranes(
         List<PartsShipmentRecord> shipments,
         List<CraneBookingRecord> cranes,
         IReadOnlyList<WorkOrderRecord> orders,
@@ -69,6 +71,23 @@ public sealed partial class WorkFleetEmergencyEngine
                 && (wo is null || wo.Status is WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED))
             {
                 cranes[i] = c with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
+                _lastCraneWeatherClearTick.Remove(c.BookingId);
+                emitted.Add(new EventEnvelope(
+                    EventId: $"log-crn-rel-{c.BookingId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: c.TargetEntityId,
+                    EventType: EventTypes.CraneReleased,
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "LOG-105",
+                    Summary: $"{c.TargetEntityId}: {c.AssetLabel} released from {c.WorkOrderId} (accrued standby: ${c.AccruedStandbyFeesUsd:N0}).",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
+                        ["workOrderId"] = c.WorkOrderId,
+                        ["bookingId"] = c.BookingId
+                    }));
                 continue;
             }
 
@@ -141,22 +160,28 @@ public sealed partial class WorkFleetEmergencyEngine
 
                 if (enteringStandby)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"log-crn-stby-{c.BookingId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: c.TargetEntityId,
-                        EventType: "CRANE_WEATHER_STANDBY",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "LOG-201",
-                        Summary: $"{c.TargetEntityId}: {c.AssetLabel} placed on WEATHER STANDBY (${c.DailyStandbyRateUsd:N0}/day). Wind {weather.FreeStreamWindSpeedMps:F1} m/s exceeds lift limit.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
-                            ["workOrderId"] = c.WorkOrderId,
-                            ["bookingId"] = c.BookingId
-                        }));
+                    // Suppress rapid re-alerts inside a 15-minute debounce window so borderline gusts never flood LOG-201/LOG-104.
+                    bool debounceActive = _lastCraneWeatherClearTick.TryGetValue(c.BookingId, out long lastClr)
+                        && (tick - lastClr) < 15;
+                    if (!debounceActive)
+                    {
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"log-crn-stby-{c.BookingId}-t{tick}",
+                            Tick: tick,
+                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                            TargetEntityId: c.TargetEntityId,
+                            EventType: "CRANE_WEATHER_STANDBY",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "LOG-201",
+                            Summary: $"{c.TargetEntityId}: {c.AssetLabel} placed on WEATHER STANDBY (${c.DailyStandbyRateUsd:N0}/day). Gusts {weather.GustWindSpeedMps:F1} m/s (mean {weather.FreeStreamWindSpeedMps:F1} m/s) exceed lift limit.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
+                                ["workOrderId"] = c.WorkOrderId,
+                                ["bookingId"] = c.BookingId
+                            }));
+                    }
                 }
             }
             else
@@ -169,22 +194,28 @@ public sealed partial class WorkFleetEmergencyEngine
 
                 if (wasStandby)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"log-crn-clr-{c.BookingId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: c.TargetEntityId,
-                        EventType: "CRANE_WEATHER_CLEAR",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "LOG-104",
-                        Summary: $"{c.TargetEntityId}: Wind window clear. {c.AssetLabel} off weather standby and ready for lift (accrued standby: ${c.AccruedStandbyFeesUsd:N0}).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
-                            ["workOrderId"] = c.WorkOrderId,
-                            ["bookingId"] = c.BookingId
-                        }));
+                    bool debounceActive = _lastCraneWeatherClearTick.TryGetValue(c.BookingId, out long lastClr)
+                        && (tick - lastClr) < 15;
+                    if (!debounceActive)
+                    {
+                        _lastCraneWeatherClearTick[c.BookingId] = tick;
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"log-crn-clr-{c.BookingId}-t{tick}",
+                            Tick: tick,
+                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                            TargetEntityId: c.TargetEntityId,
+                            EventType: "CRANE_WEATHER_CLEAR",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "LOG-104",
+                            Summary: $"{c.TargetEntityId}: Wind window clear. {c.AssetLabel} off weather standby and ready for lift (accrued standby: ${c.AccruedStandbyFeesUsd:N0}).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
+                                ["workOrderId"] = c.WorkOrderId,
+                                ["bookingId"] = c.BookingId
+                            }));
+                    }
                 }
             }
         }
@@ -691,14 +722,25 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (reqAdj.Count > 0)
         {
-            EmitCrewLotoRequestWarning(
-                emitted,
-                input.Tick,
-                projectId,
-                nextPad.TurbineId,
-                WorkOrderType.MAJOR_COMPONENT_SWAP,
-                WorkOrderSubsystem.CIVIL_ROAD_PAD,
-                LotoScope.TURBINE);
+            foreach (string adjId in reqAdj)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"loto-req-{projectId}-{adjId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: adjId,
+                    EventType: "CREW_LOTO_REQUESTED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "LOTO-200",
+                    Summary: $"{adjId}: Construction crew for {nextPad.TurbineId} holding for adjacent-unit isolation. Park & apply LOTO to {adjId}.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["workOrderId"] = projectId,
+                        ["constructionTargetId"] = nextPad.TurbineId,
+                        ["sensorSource"] = "Field Construction Crew Radio Request"
+                    }));
+            }
         }
 
         // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).

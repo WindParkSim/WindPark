@@ -247,15 +247,22 @@ public sealed partial class SimulationSessionHost
         bool slowedTo1xImmediate = false;
         lock (_bufferLock)
         {
-            var (cat, summary) = DescribeDispatchedCommand(command);
-            AppendOperationalLogLocked(
-                tick: _currentSnapshot.Tick,
-                dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                category: cat,
-                actor: command.Issuer == CommandIssuer.PLAYER_OPERATOR ? "Operator" : command.Issuer.ToString(),
-                targetEntityId: string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId,
-                summary: summary);
+            // Deduplicate LOTO-101/LOTO-104 against the authoritative engine completion event so LOTO logs once (Playtest #6/#22).
+            if (command.CommandType is not (CommandType.ENGAGE_TURBINE_LOTO
+                or CommandType.REMOVE_TURBINE_LOTO
+                or CommandType.ENGAGE_ELECTRICAL_LOTO
+                or CommandType.REMOVE_ELECTRICAL_LOTO))
+            {
+                var (cat, summary) = DescribeDispatchedCommand(command);
+                AppendOperationalLogLocked(
+                    tick: _currentSnapshot.Tick,
+                    dayNumber: _currentSnapshot.WeatherSite.DayNumber,
+                    minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
+                    category: cat,
+                    actor: command.Issuer == CommandIssuer.PLAYER_OPERATOR ? "Operator" : command.Issuer.ToString(),
+                    targetEntityId: string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId,
+                    summary: summary);
+            }
 
             if (command.CommandType == CommandType.PLANT_EMERGENCY_STOP
                 && !_currentSnapshot.PlantBessGrid.PlantEmergencyActive
@@ -816,6 +823,23 @@ public sealed partial class SimulationSessionHost
 
                 if (ShouldRecordEventInOperationalLog(ev))
                 {
+                    bool isNonHumanWorkEvent = ev.EventType is "WORK_ORDER_CREATED"
+                        or "WORK_ORDER_APPROVED"
+                        or "WORK_ORDER_PENDING_APPROVAL"
+                        or "WORK_ORDER_COMPLETED"
+                        or "WORK_ORDER_PRIORITY_UPDATED"
+                        or "WORK_ORDER_CANCELLED"
+                        or "WORK_ORDER_METADATA_UPDATED"
+                        or "CRANE_RELEASED"
+                        or "CONSTRUCTION_STAGE_ADVANCED"
+                        or "TURBINE_COMMISSIONED"
+                        or "TURBINE_REPOWERED"
+                        or "BESS_RACK_COMMISSIONED"
+                        or "SUBSTATION_UPGRADED"
+                        or "PLANT_UPGRADE_COMMISSIONED"
+                        or "AUTHORIZED_CREW_PACS_ENTRY"
+                        or "AUTHORIZED_CREW_PACS_EXIT"
+                        or "CREW_PACS_ACCESS";
                     AppendOperationalLogLocked(
                         tick: ev.Tick,
                         dayNumber: report.WorldState.WeatherSite.DayNumber,
@@ -823,7 +847,9 @@ public sealed partial class SimulationSessionHost
                         category: ev.EventType.StartsWith("WORK_ORDER", StringComparison.Ordinal) || ev.EventType.StartsWith("ROUTINE_", StringComparison.Ordinal)
                             ? OperationalLogCategory.WORK_ORDER
                             : (ev.Severity == AlarmSeverity.EMERGENCY ? OperationalLogCategory.EMERGENCY : OperationalLogCategory.SYSTEM_MILESTONE),
-                        actor: ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY ? "Field Crew" : "SCADA System",
+                        actor: isNonHumanWorkEvent
+                            ? "Dispatch System"
+                            : (ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY ? "Field Crew" : "SCADA System"),
                         targetEntityId: string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId,
                         summary: ev.Summary);
                 }

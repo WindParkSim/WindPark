@@ -205,7 +205,8 @@ public sealed class TurbineCatalogAndRepoweringTests
             if (rep.EmittedEvents.Any(e => e.EventType == "TURBINE_REPOWERED" && e.TargetEntityId == "TUR-001"))
             {
                 sawRepoweredEvent = true;
-                await orch.StepTickAsync(); // allow TurbineSubsystemsEngine to apply TURBINE_REPOWERED
+                // Wait for TURBINE_REPOWERED + 20-tick construction demobilization to finish.
+                for (int d = 0; d < 22; d++) await orch.StepTickAsync();
                 break;
             }
         }

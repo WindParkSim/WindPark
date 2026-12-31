@@ -221,6 +221,8 @@
           "loadMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
           "faulted": { "type": "boolean" },
           "lotoLocked": { "type": "boolean" },
+          "lotoTransitionTicksRemaining": { "type": "integer", "minimum": 0, "default": 0 },
+          "pendingLotoTarget": { "type": ["boolean", "null"], "default": null },
           "mainTransformerTempC": { "type": "number" }
         }
       }

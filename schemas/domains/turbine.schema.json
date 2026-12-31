@@ -220,7 +220,9 @@
         "EMERGENCY_SYS_ARMING",
         "YAW_UNTWISTING",
         "ROTOR_INDEXING",
-        "PITCH_EXERCISING"
+        "PITCH_EXERCISING",
+        "ENGAGING_LOTO",
+        "REMOVING_LOTO"
       ],
       "description": "Mutually exclusive physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, PLC reboots, safety interlocks arm, or nacelle unwinds cable twist (BL-135 Wave 3C)."
     },

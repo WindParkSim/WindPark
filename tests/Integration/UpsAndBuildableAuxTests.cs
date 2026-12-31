@@ -90,12 +90,12 @@ public sealed class UpsAndBuildableAuxTests
         Assert.True(Send(session, Cmd(CommandType.ORDER_PLANT_UPGRADE, "ATS-001", new() { ["upgradeId"] = "BUILD_ATS_001" })));
         Assert.True(Send(session, Cmd(CommandType.ORDER_SUBSTATION_UPGRADE, "SUB-001", new() { ["targetTier"] = "1" })));
 
-        // Advance until all three greenfield projects commission (max ~400 ticks).
-        for (int i = 0; i < 420; i++)
+        // Advance until all three greenfield projects commission and substation demobilization clears (max ~450 ticks).
+        for (int i = 0; i < 450; i++)
         {
             await session.StepOnceAsync();
             var p = session.CurrentSnapshot.PlantBessGrid;
-            if (p.IsUpsBuilt && p.IsAtsBuilt && p.SubstationTier >= 1) break;
+            if (p.IsUpsBuilt && p.IsAtsBuilt && p.SubstationTier >= 1 && session.CurrentSnapshot.WorkEmergency.ActiveSubstationUpgrade is null) break;
         }
 
         var snap = session.CurrentSnapshot;
@@ -119,20 +119,27 @@ public sealed class UpsAndBuildableAuxTests
         // Closing SUB-001 at 0 V control power MUST be blocked (no stopgap!).
         Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "SUB-001")));
         await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.RESTORE_ELECTRICAL_ASSET, "SUB-001")));
         await session.StepOnceAsync();
         Assert.False(session.CurrentSnapshot.PlantBessGrid.ElectricalAssets!.First(a => a.AssetId == "SUB-001").BreakerClosed);
 
         // Energize UPS-001 -> ATS-001 -> SUB-001!
         Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "UPS-001")));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "UPS-001", new() { ["mode"] = "START_RUN" })));
-        await session.StepOnceAsync(); // command executes + starts 1-tick stabilization
-        await session.StepOnceAsync(); // UPS-001-OUT-V stabilizes at 125 V DC
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         Assert.Equal(125.0, session.CurrentSnapshot.PlantBessGrid.UpsOutputVoltageV, 1);
 
         Assert.True(Send(session, Cmd(CommandType.RESTORE_ELECTRICAL_ASSET, "UPS-001")));
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "ATS-001")));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.RESTORE_ELECTRICAL_ASSET, "ATS-001")));
         await session.StepOnceAsync();
@@ -171,6 +178,8 @@ public sealed class UpsAndBuildableAuxTests
         Assert.True(Send(session, Cmd(CommandType.ENGAGE_ELECTRICAL_LOTO, "UPS-001")));
         await session.StepOnceAsync();
         await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         var upgUnlocked = session.CurrentSnapshot.WorkEmergency.SafeActivePlantUpgrades.First(u => u.UpgradeId == "INF_STATION_UPS_UPGRADE");
         Assert.Null(upgUnlocked.GateBlockedReason);
 
@@ -197,6 +206,8 @@ public sealed class UpsAndBuildableAuxTests
         Assert.True(Send(session, Cmd(CommandType.ISOLATE_ELECTRICAL_ASSET, "BES-AUX")));
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.ENGAGE_ELECTRICAL_LOTO, "BES-001")));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.RESTORE_ELECTRICAL_ASSET, "BES-AUX")));
         await session.StepOnceAsync();
@@ -254,6 +265,8 @@ public sealed class UpsAndBuildableAuxTests
         // Remove GEN-001 LOTO at 0 V, then command manual Start / Run with breaker OPEN (warm-up allowed).
         Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "GEN-001")));
         await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "GEN-001", new() { ["mode"] = "START_RUN" })));
         await session.StepOnceAsync();
         Assert.False(session.CurrentSnapshot.PlantBessGrid.ElectricalAssets!.First(a => a.AssetId == "GEN-001").BreakerClosed);
@@ -266,6 +279,8 @@ public sealed class UpsAndBuildableAuxTests
         Assert.True(Send(session, Cmd(CommandType.RESTORE_ELECTRICAL_ASSET, "GEN-001")));
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "ATS-001")));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.RESTORE_ELECTRICAL_ASSET, "ATS-001")));
         await session.StepOnceAsync();
@@ -498,6 +513,7 @@ public sealed class UpsAndBuildableAuxTests
         Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "UPS-001", new Dictionary<string, string> { ["mode"] = nameof(AuxUnitOperatingMode.AUTO_STANDBY) })));
         await session.StepOnceAsync();
         await session.StepOnceAsync();
+        await session.StepOnceAsync();
         Assert.Equal(125.0, session.CurrentSnapshot.PlantBessGrid.UpsOutputVoltageV, 1);
 
         // Close UPS-001 and ATS-001 breakers with unfueled GEN-001 present, then advance 5 ticks.
@@ -521,6 +537,8 @@ public sealed class UpsAndBuildableAuxTests
 
         // Removing LOTO and closing SUB-001 succeeds, transfers aux bus to 480 V grid, and begins recharging UPS-001.
         Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "SUB-001")));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         await session.StepOnceAsync();
         Assert.True(Send(session, Cmd(CommandType.CLOSE_ELECTRICAL_BREAKER, "SUB-001")));
         await session.StepOnceAsync();

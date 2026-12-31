@@ -427,7 +427,8 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
                 wo,
                 snapshot.Tick,
                 snapshot.PlantBessGrid.PlantEmergencyActive,
-                snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining));
+                snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining,
+                snapshot.WorkEmergency.SafeCraneBookings));
         }
         ObservableCollectionSync.SyncInPlace(WorkOrders, nextWorkOrders);
         RefreshWorkOrdersView();

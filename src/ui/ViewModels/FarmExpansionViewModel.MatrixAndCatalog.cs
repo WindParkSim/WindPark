@@ -858,11 +858,25 @@ public sealed partial class FarmExpansionViewModel
                 ConstructionProjectKind.REPLACE_YAW_BEARING => $"Replace Yaw Bearing ({cp.TurbineId})",
                 _ => $"Build {cp.TurbineId} ({cp.ModelId}, Pad #{cp.PadIndex})"
             };
+            string gateDetail = held ? cp.GateBlockedReason! : $"~{cp.StageTicksRemaining} min in stage";
+            if (held)
+            {
+                var cpCrane = work.SafeCraneBookings.FirstOrDefault(c =>
+                    string.Equals(c.WorkOrderId, cp.ProjectId, StringComparison.OrdinalIgnoreCase)
+                    && c.Status == CraneBookingStatus.MOBILIZING
+                    && c.MobilizationTicksRemaining > 0);
+                if (cpCrane is not null)
+                {
+                    gateDetail += cpCrane.MobilizationTicksRemaining >= 120
+                        ? $" (ETA {cpCrane.MobilizationTicksRemaining / 60.0:F1}h)"
+                        : $" (ETA {cpCrane.MobilizationTicksRemaining}m)";
+                }
+            }
             nextProjects.Add(new(
                 cp.ProjectId, title, cp.TurbineId,
-                $"Stage {stageNum}/4: {cp.Stage}", pct, $"${cp.CapexUsd:N0}",
+                cp.Stage == ConstructionStage.DEMOBILIZING ? "Demobilizing Crew & Crane" : $"Stage {stageNum}/4: {cp.Stage}", pct, $"${cp.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
-                held ? cp.GateBlockedReason! : $"~{cp.StageTicksRemaining} min in stage",
+                gateDetail,
                 held ? AmberBrush : TealBrush,
                 held ? AmberBadgeBgBrush : TealBadgeBgBrush,
                 held ? AmberBrush : SkyBrush));
@@ -902,7 +916,7 @@ public sealed partial class FarmExpansionViewModel
             double pct = bes.TotalTicks > 0 ? Math.Clamp((1.0 - (bes.TicksRemaining / (double)bes.TotalTicks)) * 100.0, 5.0, 98.0) : 25.0;
             nextProjects.Add(new(
                 bes.ProjectId, $"Commission BESS Rack {bes.TargetRackId} ({bes.NominalCapacityKwh:N0} kWh / {bes.NominalPowerMw:F1} MW)", "BES-001",
-                "3-Day External BESS Specialist Install", pct, $"${bes.CapexUsd:N0}",
+                "1.5-Day (36h) External BESS Specialist Install", pct, $"${bes.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
                 held ? bes.GateBlockedReason! : $"~{bes.TicksRemaining / 60.0:F1} hr remaining",
                 held ? AmberBrush : TealBrush,

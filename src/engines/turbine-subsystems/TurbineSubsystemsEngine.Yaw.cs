@@ -9,6 +9,8 @@ public sealed partial class TurbineSubsystemsEngine
     public const double YawSlewRateDegPerMin = TurbineUnitState.YawSlewRateDegPerMin;
     public const double RunningYawDeadbandDeg = 7.0;
     public const double ParkedYawDeadbandDeg = 18.0;
+    public const double StormYawDeadbandDeg = 8.0;
+    public const double StormYawWindThresholdMps = 15.0;
     public const double UntwistWindAlignToleranceDeg = 1.0;
     public const double PreStartYawAlignEnterDeg = 15.0;
     public const double PreStartYawAlignExitDeg = 10.0;
@@ -392,12 +394,16 @@ public sealed partial class TurbineSubsystemsEngine
         int stepMinutes)
     {
         bool canYaw = CanActivelyTrackYaw(turbine, modelCaps, auxBusSource, plantEmergencyActive, anySubsystemFaulted);
+        double deadband = (weather.FreeStreamWindSpeedMps >= StormYawWindThresholdMps
+            || turbine.OperationalState == TurbineOperationalState.HIGH_WIND_WARN)
+            ? StormYawDeadbandDeg
+            : ParkedYawDeadbandDeg;
         var step = StepYawTracking(
             tel.YawAngleDeg,
             weather.WindDirectionDeg,
             weather.WindDirectionDeg,
             tel.CableTwistTurns,
-            ParkedYawDeadbandDeg,
+            deadband,
             stepMinutes,
             canYaw);
 
@@ -580,6 +586,11 @@ public sealed partial class TurbineSubsystemsEngine
             internalState.YawBrakeDragMultiplier <= 0.0 ? 1.0 : internalState.YawBrakeDragMultiplier,
             turbine.YawBrakeDragActive ? 2.5 : 1.0);
         double windLoadFactor = 0.70 + Math.Clamp(wind.EffectiveWindSpeedMps / 15.0, 0.0, 1.8);
+        // Passive feathered storm-yawing experiences significantly lower aerodynamic yaw torque than active production.
+        if (tel.PitchAngleDeg >= 75.0 && tel.RotorRpm <= 1.0)
+        {
+            windLoadFactor = Math.Min(windLoadFactor, 1.15);
+        }
 
         double nextPadDepthMm = prevPadDepthMm;
         bool yawMotorCanBeEnergized = !turbine.LotoLocked

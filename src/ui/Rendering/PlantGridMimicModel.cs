@@ -183,7 +183,13 @@ public sealed record MimicAuxBusModel(
     MimicSwitchKind UpsSwitchKind = MimicSwitchKind.UNBUILT,
     MimicSwitchKind DieselSwitchKind = MimicSwitchKind.UNBUILT,
     bool UpsBreakerClosed = true,
-    bool UpsLotoLocked = false);
+    bool UpsLotoLocked = false,
+    bool UpsBuilt = true,
+    bool AtsBuilt = true,
+    bool DieselBuilt = true,
+    MimicConstructionOverlay UpsConstructionOverlay = MimicConstructionOverlay.NONE,
+    MimicConstructionOverlay AtsConstructionOverlay = MimicConstructionOverlay.NONE,
+    MimicConstructionOverlay DieselConstructionOverlay = MimicConstructionOverlay.NONE);
 
 public sealed record PlantGridMimicModel(
     string HeaderMapPillText,
@@ -504,7 +510,8 @@ public static class PlantGridMimicModelBuilder
             faultedModules,
             totalFeederGenMw,
             bessModel.BessToAuxMw,
-            bessModel.DieselToBessMw);
+            bessModel.DieselToBessMw,
+            work.SafeActivePlantUpgrades);
 
         // =====================================================================
         // HEADER PILL, BUS ENERGIZATION, CONSUMER LOAD & PUSH/PULL METRICS
@@ -1103,7 +1110,8 @@ public static class PlantGridMimicModelBuilder
         HashSet<string>? faultedModules,
         double totalFeederGenMw,
         double bessToAuxMw,
-        double dieselToBessMw)
+        double dieselToBessMw,
+        IReadOnlyList<PlantUpgradeProjectRecord> activePlantUpgrades)
     {
         var src = plant.AuxBusSource;
         var elecAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
@@ -1116,6 +1124,29 @@ public static class PlantGridMimicModelBuilder
         bool atsBuilt = flow.AtsBuilt;
         bool upsBuilt = flow.UpsBuilt;
         bool dieselBuilt = flow.GenBuilt;
+
+        static PlantUpgradeProjectRecord? FindAuxBuild(
+            IReadOnlyList<PlantUpgradeProjectRecord> upgrades,
+            string buildUpgradeId,
+            string assetId) =>
+            upgrades.FirstOrDefault(p =>
+                string.Equals(p.UpgradeId, buildUpgradeId, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p.TargetScope, assetId, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p.ProjectId, assetId, StringComparison.OrdinalIgnoreCase));
+
+        static MimicConstructionOverlay ResolveAuxOverlay(PlantUpgradeProjectRecord? proj) =>
+            proj is null
+                ? MimicConstructionOverlay.NONE
+                : (proj.LotoGateKind != UpgradeLotoGateKind.NONE
+                    ? MimicConstructionOverlay.LOTO_REQUIRED
+                    : MimicConstructionOverlay.NO_LOTO);
+
+        var upsProj = FindAuxBuild(activePlantUpgrades, "BUILD_UPS_001", "UPS-001");
+        var atsProj = FindAuxBuild(activePlantUpgrades, "BUILD_ATS_001", "ATS-001");
+        var dslProj = FindAuxBuild(activePlantUpgrades, "BUILD_GEN_001", "GEN-001");
+        var upsOverlay = ResolveAuxOverlay(upsProj);
+        var atsOverlay = ResolveAuxOverlay(atsProj);
+        var dslOverlay = ResolveAuxOverlay(dslProj);
         bool upsBreakerClosed = upsBuilt && (upsAsset?.BreakerClosed ?? true);
         bool upsLotoLocked = upsBuilt && (upsAsset?.LotoLocked == true);
         bool upsFaulted = upsAsset is not null && AuxSwitchyardFlowEvaluator.IsAssetFaulted(upsAsset);
@@ -1162,76 +1193,86 @@ public static class PlantGridMimicModelBuilder
         bool upsToAts = atsPower.UpsFeedLive;
         bool atsToUps = flow.AtsToUpsFlow && atsPower.CanFeedUps;
 
-        string atsLabel = !atsBuilt
-            ? "UNBUILT"
-            : flow.AtsCommsLoss
-                ? "COMMS"
-                : atsPower.ActiveInputFeed switch
-                {
-                    MimicAtsInputFeed.GRID_STATION_SERVICE => "GRID",
-                    MimicAtsInputFeed.BACKUP_DIESEL_GENERATOR => "DIESEL",
-                    MimicAtsInputFeed.BESS_ISLANDED_PCS => "BESS",
-                    MimicAtsInputFeed.UPS_BATTERY => "UPS",
-                    _ => "DEAD"
-                };
+        string atsLabel = (!atsBuilt && atsProj is not null)
+            ? "BUILD"
+            : !atsBuilt
+                ? "UNBUILT"
+                : flow.AtsCommsLoss
+                    ? "COMMS"
+                    : atsPower.ActiveInputFeed switch
+                    {
+                        MimicAtsInputFeed.GRID_STATION_SERVICE => "GRID",
+                        MimicAtsInputFeed.BACKUP_DIESEL_GENERATOR => "DIESEL",
+                        MimicAtsInputFeed.BESS_ISLANDED_PCS => "BESS",
+                        MimicAtsInputFeed.UPS_BATTERY => "UPS",
+                        _ => "DEAD"
+                    };
 
-        string atsSub = !atsBuilt
-            ? "BUILD ATS"
-            : flow.AtsCommsLoss
-                ? "NO TELEM"
-                : deadBus
-                    ? "NO POWER"
-                    : (atsPower.DieselFeedLive && dieselToBessMw > FlowActiveThresholdMw)
-                        ? "AUX+BESS"
-                        : atsPower.GridFeedLive
-                            ? "NORMAL"
-                            : "BACKUP";
+        string atsSub = (!atsBuilt && atsProj is not null)
+            ? (string.IsNullOrWhiteSpace(atsProj.GateBlockedReason) ? "BUILDING" : "LOTO HOLD")
+            : !atsBuilt
+                ? "BUILD ATS"
+                : flow.AtsCommsLoss
+                    ? "NO TELEM"
+                    : deadBus
+                        ? "NO POWER"
+                        : (atsPower.DieselFeedLive && dieselToBessMw > FlowActiveThresholdMw)
+                            ? "AUX+BESS"
+                            : atsPower.GridFeedLive
+                                ? "NORMAL"
+                                : "BACKUP";
 
         double liveDieselMw = subTel.DieselActivePowerKw > AuxSwitchyardFlowEvaluator.FlowActiveThresholdMw
             ? subTel.DieselActivePowerKw / 1000.0
             : ((plant.StationAuxLoadKw > AuxSwitchyardFlowEvaluator.FlowActiveThresholdMw ? plant.StationAuxLoadKw : DispatchPricingPolicy.StationAuxBaseLoadKw) / 1000.0) + Math.Max(0.0, dieselToBessMw);
-        string dieselVal = !dieselBuilt
-            ? "UNBUILT"
-            : flow.GenCommsLoss
-                ? "---"
-                : dieselLotoLocked
-                    ? "LOTO"
-                    : (!dieselBreakerClosed
-                        ? "OPEN"
-                        : (dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%"));
-        string dieselSub = !dieselBuilt
-            ? "BUILD GEN"
-            : flow.GenCommsLoss
-                ? "COMMS LOSS"
-                : dieselLotoLocked
-                    ? "LOCKED OUT"
-                    : (!dieselBreakerClosed
-                        ? "ISOLATED"
-                        : (dieselStartFailed
-                            ? "LOCKED"
-                            : plant.DieselSpoolUpTicksRemaining > 0
-                                ? "SPOOLING"
-                                : plant.DieselTestRunTicksRemaining > 0
-                                    ? "TEST RUN"
-                                    : atsPower.DieselFeedLive
-                                        ? $"{liveDieselMw:F2} MW"
-                                        : (dieselToAtsStandby ? "480 V STBY" : "STANDBY")));
+        string dieselVal = (!dieselBuilt && dslProj is not null)
+            ? "BUILD"
+            : !dieselBuilt
+                ? "UNBUILT"
+                : flow.GenCommsLoss
+                    ? "---"
+                    : dieselLotoLocked
+                        ? "LOTO"
+                        : (!dieselBreakerClosed
+                            ? "OPEN"
+                            : (dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%"));
+        string dieselSub = (!dieselBuilt && dslProj is not null)
+            ? (string.IsNullOrWhiteSpace(dslProj.GateBlockedReason) ? "BUILDING" : "LOTO HOLD")
+            : !dieselBuilt
+                ? "BUILD GEN"
+                : flow.GenCommsLoss
+                    ? "COMMS LOSS"
+                    : dieselLotoLocked
+                        ? "LOCKED OUT"
+                        : (!dieselBreakerClosed
+                            ? "ISOLATED"
+                            : (dieselStartFailed
+                                ? "LOCKED"
+                                : plant.DieselSpoolUpTicksRemaining > 0
+                                    ? "SPOOLING"
+                                    : plant.DieselTestRunTicksRemaining > 0
+                                        ? "TEST RUN"
+                                        : atsPower.DieselFeedLive
+                                            ? $"{liveDieselMw:F2} MW"
+                                            : (dieselToAtsStandby ? "480 V STBY" : "STANDBY")));
 
-        string upsSub = !upsBuilt
-            ? "UNBUILT"
-            : flow.UpsCommsLoss
-                ? "COMMS LOSS"
-                : upsLotoLocked
-                    ? "LOTO"
-                    : (!upsBreakerClosed
-                        ? "OPEN"
-                        : (upsToAts
-                            ? "BRIDGING"
-                            : (upsToAtsStandby
-                                ? "125 V STBY"
-                                : (deadBus
-                                    ? (plant.UpsChargePct <= AuxSwitchyardFlowEvaluator.UpsMinLiveChargePct ? "DEPLETED" : "NO FEED")
-                                    : "FLOAT"))));
+        string upsSub = (!upsBuilt && upsProj is not null)
+            ? (string.IsNullOrWhiteSpace(upsProj.GateBlockedReason) ? "BUILDING" : "LOTO HOLD")
+            : !upsBuilt
+                ? "UNBUILT"
+                : flow.UpsCommsLoss
+                    ? "COMMS LOSS"
+                    : upsLotoLocked
+                        ? "LOTO"
+                        : (!upsBreakerClosed
+                            ? "OPEN"
+                            : (upsToAts
+                                ? "BRIDGING"
+                                : (upsToAtsStandby
+                                    ? "125 V STBY"
+                                    : (deadBus
+                                        ? (plant.UpsChargePct <= AuxSwitchyardFlowEvaluator.UpsMinLiveChargePct ? "DEPLETED" : "NO FEED")
+                                        : "FLOAT"))));
 
         MimicSwitchKind atsSwitch = !atsBuilt
             ? MimicSwitchKind.UNBUILT
@@ -1304,7 +1345,13 @@ public static class PlantGridMimicModelBuilder
             UpsSwitchKind: upsSwitch,
             DieselSwitchKind: dieselSwitch,
             UpsBreakerClosed: upsBreakerClosed,
-            UpsLotoLocked: upsLotoLocked);
+            UpsLotoLocked: upsLotoLocked,
+            UpsBuilt: upsBuilt,
+            AtsBuilt: atsBuilt,
+            DieselBuilt: dieselBuilt,
+            UpsConstructionOverlay: upsOverlay,
+            AtsConstructionOverlay: atsOverlay,
+            DieselConstructionOverlay: dslOverlay);
     }
 
     private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(

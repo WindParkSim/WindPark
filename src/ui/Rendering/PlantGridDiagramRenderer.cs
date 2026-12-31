@@ -789,6 +789,12 @@ public sealed partial class PlantGridDiagramRenderer
             || a.AuxBus.DieselLotoLocked != b.AuxBus.DieselLotoLocked
             || a.AuxBus.UpsBreakerClosed != b.AuxBus.UpsBreakerClosed
             || a.AuxBus.UpsLotoLocked != b.AuxBus.UpsLotoLocked
+            || a.AuxBus.UpsBuilt != b.AuxBus.UpsBuilt
+            || a.AuxBus.AtsBuilt != b.AuxBus.AtsBuilt
+            || a.AuxBus.DieselBuilt != b.AuxBus.DieselBuilt
+            || a.AuxBus.UpsConstructionOverlay != b.AuxBus.UpsConstructionOverlay
+            || a.AuxBus.AtsConstructionOverlay != b.AuxBus.AtsConstructionOverlay
+            || a.AuxBus.DieselConstructionOverlay != b.AuxBus.DieselConstructionOverlay
             || a.AuxBus.AtsSwitchKind != b.AuxBus.AtsSwitchKind
             || a.AuxBus.UpsSwitchKind != b.AuxBus.UpsSwitchKind
             || a.AuxBus.DieselSwitchKind != b.AuxBus.DieselSwitchKind
@@ -1454,19 +1460,18 @@ public sealed partial class PlantGridDiagramRenderer
         // 7. STATION AUX & EMERGENCY BACKUP POWER BUS (INTERNAL FLOWS)
         // =====================================================================
         var aux = m.AuxBus;
-        bool auxUnbuilt = !m.Substation.IsBuilt && !aux.AnyAuxAssetBuilt;
-        bool auxAbnormal = !auxUnbuilt
-            && (aux.IsDeadBus
-                || aux.AtsPower.ActiveInputFeed != MimicAtsInputFeed.GRID_STATION_SERVICE
-                || aux.DieselStartFailed
-                || aux.UpsLotoLocked
-                || !aux.UpsBreakerClosed
-                || aux.DieselLotoLocked
-                || !aux.DieselBreakerClosed);
+        bool anyAuxConstruct = aux.UpsConstructionOverlay != MimicConstructionOverlay.NONE
+            || aux.AtsConstructionOverlay != MimicConstructionOverlay.NONE
+            || aux.DieselConstructionOverlay != MimicConstructionOverlay.NONE;
+        bool auxUnbuilt = !m.Substation.IsBuilt && !aux.AnyAuxAssetBuilt && !anyAuxConstruct;
+        bool upsFaultOrIsolated = aux.UpsBuilt && (aux.UpsLotoLocked || !aux.UpsBreakerClosed);
+        bool dslFaultOrIsolated = aux.DieselBuilt && (aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed);
+        bool atsAbnormal = aux.AtsBuilt && (aux.IsDeadBus || aux.AtsPower.ActiveInputFeed != MimicAtsInputFeed.GRID_STATION_SERVICE);
+        bool auxAbnormal = !auxUnbuilt && (atsAbnormal || upsFaultOrIsolated || dslFaultOrIsolated);
         var upsSeverity = ClassifyUpsChargeSeverity(aux.UpsChargePct);
         Brush auxBorder = auxUnbuilt
             ? BorderNominalBrush
-            : (aux.IsDeadBus || aux.DieselStartFailed || (aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL))
+            : (aux.IsDeadBus || (aux.DieselBuilt && aux.DieselStartFailed) || (aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL))
                 ? RedBrush
                 : (auxAbnormal ? AmberBrush : BorderNominalBrush);
 
@@ -1516,15 +1521,18 @@ public sealed partial class PlantGridDiagramRenderer
             DrawBreakerSymbol(_breakerLayer ?? root, upsSwX, busMidY, aux.UpsSwitchKind, auxBreakerSize, isVertical: false, upsLinkBrush);
         }
 
-        bool upsCrit = aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL;
-        bool upsWarn = aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.WARNING;
-        Brush upsTileAccent = auxUnbuilt
+        bool upsCrit = aux.UpsBuilt && aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.CRITICAL;
+        bool upsWarn = aux.UpsBuilt && aux.AtsPower.UpsFeedLive && upsSeverity == SensorThresholdSeverity.WARNING;
+        Brush upsTileAccent = !aux.UpsBuilt
             ? TextDimBrush
             : (aux.UpsLotoLocked
                 ? LotoBorderBrush
                 : (!aux.UpsBreakerClosed
                     ? AmberBrush
                     : ((upsCrit || aux.IsDeadBus) ? RedBrush : (upsWarn ? AmberBrush : (aux.UpsToAtsFlowActive ? TealBrush : AmberBrush)))));
+        string upsTileValue = aux.UpsConstructionOverlay != MimicConstructionOverlay.NONE && !aux.UpsBuilt
+            ? "BUILD"
+            : (!aux.UpsBuilt ? "UNBUILT" : $"{aux.UpsChargePct:F0}%");
         DrawAuxTile(
             root,
             xUps,
@@ -1532,11 +1540,12 @@ public sealed partial class PlantGridDiagramRenderer
             bw3,
             bh3,
             "125V UPS",
-            auxUnbuilt ? "--" : $"{aux.UpsChargePct:F0}%",
+            upsTileValue,
             aux.UpsSubLabel,
-            !auxUnbuilt && (upsToAtsAny || aux.IsDeadBus || aux.UpsLotoLocked || !aux.UpsBreakerClosed),
+            aux.UpsBuilt && (upsToAtsAny || aux.IsDeadBus || aux.UpsLotoLocked || !aux.UpsBreakerClosed),
             upsTileAccent,
-            narrowAux);
+            narrowAux,
+            aux.UpsConstructionOverlay);
         DrawAuxTile(
             root,
             xAts,
@@ -1546,10 +1555,11 @@ public sealed partial class PlantGridDiagramRenderer
             "ATS BUS",
             aux.AtsLabel,
             aux.AtsSubLabel,
-            !auxUnbuilt && (aux.AtsPower.IsReceivingPower || aux.IsDeadBus),
-            auxUnbuilt ? TextDimBrush : (aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush)),
-            narrowAux);
-        Brush dslTileAccent = auxUnbuilt
+            aux.AtsBuilt && (aux.AtsPower.IsReceivingPower || aux.IsDeadBus),
+            !aux.AtsBuilt ? TextDimBrush : (aux.IsDeadBus ? RedBrush : (atsAbnormal ? AmberBrush : TealBrush)),
+            narrowAux,
+            aux.AtsConstructionOverlay);
+        Brush dslTileAccent = !aux.DieselBuilt
             ? TextDimBrush
             : (aux.DieselLotoLocked
                 ? LotoBorderBrush
@@ -1565,9 +1575,10 @@ public sealed partial class PlantGridDiagramRenderer
             "DIESEL",
             aux.DieselValueLabel,
             aux.DieselSubLabel,
-            !auxUnbuilt && (aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed),
+            aux.DieselBuilt && (aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed),
             dslTileAccent,
-            narrowAux);
+            narrowAux,
+            aux.DieselConstructionOverlay);
 
         // =====================================================================
         // 8. 138 kV BUSBAR, POI BREAKER, UTILITY GRID & CONNECTED LOAD + PUSH/PULL BAR

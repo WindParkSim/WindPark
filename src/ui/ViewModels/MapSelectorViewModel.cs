@@ -34,8 +34,9 @@ public sealed record MapCardItem(
     string FleetStat = "",
     string BessStat = "",
     string AccessTerrainStat = "",
-    string LmpStat = "",
-    string CostMultStat = "");
+    string ElevationStat = "",
+    string CostMultStat = "",
+    string LmpStat = "");
 
 /// <summary>
 /// Headless-testable ViewModel for MapSelectorDialog (BL-008 / BL-046 / BL-152).
@@ -67,14 +68,12 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
 
     private static Brush BeginnerBrush => MapEasyGreenAccent;
     private static Brush BeginnerBg => MapEasyGreenBg;
-    private static Brush StandardBrush => MapEasyGreenAccent;
-    private static Brush StandardBg => MapEasyGreenBg;
+    private static Brush IntermediateBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush IntermediateBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
     private static Brush ChallengeBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
     private static Brush ChallengeBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
     private static Brush ExtremeBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
     private static Brush ExtremeBg => ScadaThemeManager.CurrentPalette.AccentCritBg;
-    private static Brush OffshoreBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
-    private static Brush OffshoreBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
 
     private readonly IReadOnlyList<MapPreset> _discoveredMaps;
     private readonly object _collectionSync = new();
@@ -193,18 +192,15 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
     public Visibility EmptySelectionPromptVisibility => SelectedMap is null ? Visibility.Visible : Visibility.Collapsed;
 
     public string HeaderTitle =>
-        $"SELECT WINDPARK MAP // {Maps.Count} US-STATE OPERATING REGIONS";
+        $"SELECT MAP // {Maps.Count} US-STATE REGIONS";
 
-    public string HeaderSubtitle =>
-        $"Filter and inspect {Maps.Count} US-state WindPark maps. Each location brings distinct terrain, build-out geometry, regional pricing, and operational challenges.";
+    public string HeaderSubtitle => string.Empty;
 
-    public string SelectedFooterSummary => SelectedMap is null
-        ? "Select a US-state wind power plant location above, then click PROCEED."
-        : $"Selected: {SelectedMap.DisplayName}  •  {SelectedMap.ArchetypeBadge}  •  Fresh random world seed generated on launch.";
+    public string SelectedFooterSummary => SelectedMap?.DisplayName ?? string.Empty;
 
     public string ProceedButtonToolTip => SelectedMap is null
-        ? "Select a US-state wind power plant location to proceed."
-        : $"Launch a new WindPark career on {SelectedMap.DisplayName}.";
+        ? "Select an operating region to proceed."
+        : $"Launch a new career on {SelectedMap.DisplayName}.";
 
     public void RefreshTheme()
     {
@@ -279,6 +275,17 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
             string biomeLabel = m.Biome.Replace('_', ' ');
             string difficultyLabel = FormatDifficultyBadge(m.Difficulty);
 
+            string compactMeta = m.StartingArchetype switch
+            {
+                "FROM_SCRATCH" => $"{m.SiteAccessMode} • From Scratch",
+                "AGED_LEGACY_FARM" => $"{m.SiteAccessMode} • Aged Legacy",
+                _ => $"{m.SiteAccessMode} • {m.StartingTurbineCount}/{m.MaxPads} Units"
+            };
+
+            string layoutSuffix = geomLabel.StartsWith(m.SiteAccessMode + " ", StringComparison.OrdinalIgnoreCase)
+                ? geomLabel[(m.SiteAccessMode.Length + 1)..]
+                : geomLabel;
+
             Maps.Add(new MapCardItem(
                 MapId: m.MapId,
                 DisplayName: m.DisplayName,
@@ -288,21 +295,22 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
                 DifficultyBadge: difficultyLabel,
                 ArchetypeBadge: archetypeLabel,
                 GeometrySummary: $"Layout: {geomLabel}  •  Max Capacity: {m.MaxPads} Pads / {m.MaxFeeders} Feeders  •  Elev: {m.EnvironmentProfile.ElevationM:F0} m",
-                StartingFleetSummary: $"Starting Cash: ${m.StartingCashUsd:N0}  •  BESS: {m.StartingBessConfig.RatedPowerMw:F0} MW / {m.StartingBessConfig.CapacityMwh:F0} MWh ({m.StartingBessConfig.InitialSohPct:F1}% SoH)",
-                EconomySummary: $"Build CapEx: {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x  •  Labor: {m.EconomyProfile.CrewPayrollMultiplier:F2}x  •  Base LMP: ${m.EconomyProfile.BaseWholesalePriceUsdPerMwh:F0}/MWh ({m.EconomyProfile.PeakEveningPriceMultiplier:F2}x peak)",
+                StartingFleetSummary: $"Starting Cash: ${m.StartingCashUsd:N0}  •  BESS: {m.StartingBessConfig.CapacityMwh:F0} MWh",
+                EconomySummary: $"CapEx: {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x  •  Labor: {m.EconomyProfile.CrewPayrollMultiplier:F2}x",
                 Description: m.Description,
                 AccentBrush: accent,
                 BadgeBgBrush: bg,
                 Preset: m,
                 PostalCode: stateIcon.PostalCode,
                 StateGeometry: stateIcon.OutlineGeometry,
-                CompactCardMeta: $"{m.StartingTurbineCount}/{m.MaxPads} Units  •  ${m.StartingCashUsd / 1_000_000.0:F2}M  •  {m.SiteAccessMode}",
+                CompactCardMeta: compactMeta,
                 CapitalStat: $"${m.StartingCashUsd:N0}",
-                FleetStat: $"{m.StartingTurbineCount} Starter / {m.MaxPads} Max",
-                BessStat: $"{m.StartingBessConfig.RatedPowerMw:F0} MW / {m.StartingBessConfig.CapacityMwh:F0} MWh",
-                AccessTerrainStat: $"{m.SiteAccessMode} • {geomLabel}",
-                LmpStat: $"${m.EconomyProfile.BaseWholesalePriceUsdPerMwh:F0}/MWh ({m.EconomyProfile.PeakEveningPriceMultiplier:F2}x pk)",
-                CostMultStat: $"CapEx {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x • Labor {m.EconomyProfile.CrewPayrollMultiplier:F2}x"));
+                FleetStat: $"{m.StartingTurbineCount} / {m.MaxPads} Units",
+                BessStat: $"{m.StartingBessConfig.CapacityMwh:F0} MWh",
+                AccessTerrainStat: $"{m.SiteAccessMode} • {layoutSuffix}",
+                ElevationStat: $"{m.EnvironmentProfile.ElevationM:F0} m",
+                CostMultStat: $"CapEx {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x • Labor {m.EconomyProfile.CrewPayrollMultiplier:F2}x",
+                LmpStat: $"${m.EconomyProfile.BaseWholesalePriceUsdPerMwh:F0}/MWh ({m.EconomyProfile.PeakEveningPriceMultiplier:F2}x pk)"));
         }
         }
     }
@@ -335,19 +343,12 @@ public sealed class MapSelectorViewModel : ObservableBase, IDisposable
             || card.Description.Contains(needle, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static (Brush Accent, Brush Bg) ResolveAccent(MapPreset m)
-    {
-        if (string.Equals(m.SiteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
-        {
-            return (OffshoreBrush, OffshoreBg);
-        }
-
-        return m.Difficulty.ToUpperInvariant() switch
+    private static (Brush Accent, Brush Bg) ResolveAccent(MapPreset m) =>
+        m.Difficulty.ToUpperInvariant() switch
         {
             "TUTORIAL" => (BeginnerBrush, BeginnerBg),
             "EXTREME" => (ExtremeBrush, ExtremeBg),
             "CHALLENGE" => (ChallengeBrush, ChallengeBg),
-            _ => (StandardBrush, StandardBg)
+            _ => (IntermediateBrush, IntermediateBg)
         };
-    }
 }

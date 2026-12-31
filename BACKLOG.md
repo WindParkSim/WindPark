@@ -26,10 +26,13 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (8)
+## 📋 Planned (11)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-182`](docs/backlog/BL-182.md) | 🟠 High | High | **Realistic Turbine Feathering & Stopping Physics Overhaul + Standalone Curve Simulator** | — |
+| [`BL-181`](docs/backlog/BL-181.md) | 🔵 Medium | High | **Per-Map Environmental Compliance: Shadow Flicker, Residential Noise Permits & Bat Activity** | — |
+| [`BL-180`](docs/backlog/BL-180.md) | 🔵 Medium | Medium | **Security Services External Contractor (EXT-05 Patrol & Sentry Support)** | — |
 | [`BL-179`](docs/backlog/BL-179.md) | 🔵 Medium | Medium | **Follow-On Pass: Right Rail Hero Metrics Redesign & Deferred Out-of-Scope Visual Alignment Items** | Deps: `BL-178` ✅ |
 | [`BL-177`](docs/backlog/BL-177.md) | 🔵 Medium | High | **Data-Driven Multi-Model BESS Rack Catalog (1 MWh Generac Legacy, 4 MWh Tesla Megapack 2 XL & 8 MWh Envision Energy)** | Deps: `BL-108` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |

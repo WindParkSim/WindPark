@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -22,10 +23,10 @@ public sealed class MapSelectorViewModelTests
         Assert.Equal(8, vm.Maps.Count);
         Assert.Null(vm.SelectedMap);
         Assert.False(vm.CanStartCareer);
-        Assert.Contains("Select a US-state", vm.SelectedFooterSummary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Select a US-state", vm.ProceedButtonToolTip, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(string.Empty, vm.SelectedFooterSummary);
+        Assert.Contains("Select an operating region", vm.ProceedButtonToolTip, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("8 US-STATE", vm.HeaderTitle, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("double-click", vm.HeaderSubtitle, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(string.Empty, vm.HeaderSubtitle);
         Assert.DoesNotContain("double-click", vm.SelectedFooterSummary, StringComparison.OrdinalIgnoreCase);
 
         // Canonical difficulty order: TUTORIAL (Texas Beginner) -> STANDARD (Nebraska Intermediate) -> CHALLENGE -> EXTREME.
@@ -38,6 +39,9 @@ public sealed class MapSelectorViewModelTests
         var nevada = Assert.Single(vm.Maps, m => m.MapId == "nevada-mojave-desert");
         Assert.Equal("CHALLENGE", nevada.DifficultyBadge);
         Assert.Contains("FROM SCRATCH", nevada.ArchetypeBadge, StringComparison.OrdinalIgnoreCase);
+        Assert.EndsWith("MWh", nevada.BessStat, StringComparison.Ordinal);
+        Assert.DoesNotContain("MW /", nevada.BessStat, StringComparison.Ordinal);
+        Assert.EndsWith(" m", nevada.ElevationStat, StringComparison.Ordinal);
 
         var california = Assert.Single(vm.Maps, m => m.MapId == "california-coastal-basin");
         Assert.Equal("EXTREME", california.DifficultyBadge);
@@ -49,7 +53,7 @@ public sealed class MapSelectorViewModelTests
 
         vm.SelectedMap = virginia;
         Assert.True(vm.CanStartCareer);
-        Assert.Contains("Virginia", vm.SelectedFooterSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(virginia.DisplayName, vm.SelectedFooterSummary);
         Assert.Contains("Virginia", vm.ProceedButtonToolTip, StringComparison.OrdinalIgnoreCase);
         Assert.True(vm.GenerateFreshWorldSeed() >= 10_000);
     }
@@ -139,11 +143,19 @@ public sealed class MapSelectorViewModelTests
 
                     var txCard = Assert.Single(vm.Maps, m => m.MapId == "texas-high-plains");
                     var neCard = Assert.Single(vm.Maps, m => m.MapId == "nebraska-great-plains");
+                    var caCard = Assert.Single(vm.Maps, m => m.MapId == "california-coastal-basin");
+                    var vaCard = Assert.Single(vm.Maps, m => m.MapId == "virginia-atlantic-offshore");
 
                     var txColor = Assert.IsType<SolidColorBrush>(txCard.AccentBrush).Color;
                     var neColor = Assert.IsType<SolidColorBrush>(neCard.AccentBrush).Color;
+                    var caColor = Assert.IsType<SolidColorBrush>(caCard.AccentBrush).Color;
+                    var vaColor = Assert.IsType<SolidColorBrush>(vaCard.AccentBrush).Color;
+
+                    // Green for Beginner (TX), Blue for Intermediate (NE), matching Red for Extreme (CA & VA).
                     Assert.True(txColor.G > txColor.R && txColor.G > txColor.B, $"TX accent should be green in {mode}, got {txColor}.");
-                    Assert.True(neColor.G > neColor.R && neColor.G > neColor.B, $"NE accent should be green in {mode}, got {neColor}.");
+                    Assert.True(neColor.B > neColor.R && neColor.B > neColor.G, $"NE accent should be blue in {mode}, got {neColor}.");
+                    Assert.True(caColor.R > caColor.G && caColor.R > caColor.B, $"CA accent should be red in {mode}, got {caColor}.");
+                    Assert.Equal(caColor, vaColor);
 
                     var expectedFill = ScadaThemeManager.CurrentPalette.AccentInfo.Color;
                     foreach (var map in new[] { texas, virginia })
@@ -169,6 +181,167 @@ public sealed class MapSelectorViewModelTests
         finally
         {
             ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
+    }
+
+    [Fact]
+    public void UsStateOutlineCatalog_ContainsAll50StatesPlusPuertoRico_AndCapturesMapPickerVisuals()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);
+
+        Assert.Equal(51, UsStateOutlineCatalog.AllStatesByCode.Count);
+        Assert.True(UsStateOutlineCatalog.AllStatesByCode.ContainsKey("PR"));
+        foreach (var (code, info) in UsStateOutlineCatalog.AllStatesByCode)
+        {
+            Assert.True(info.IsStateOutline, $"{code} should be flagged IsStateOutline.");
+            Assert.True(info.OutlineGeometry.IsFrozen, $"{code} geometry should be frozen.");
+            var bounds = info.OutlineGeometry.Bounds;
+            Assert.True(bounds.Width > 0 && bounds.Height > 0, $"{code} geometry has empty bounds.");
+            Assert.Equal(code, UsStateOutlineCatalog.Resolve(null, code).PostalCode);
+        }
+        Assert.Equal("PR", UsStateOutlineCatalog.Resolve(null, "Puerto Rico").PostalCode);
+        Assert.Equal("VA", UsStateOutlineCatalog.Resolve("virginia-atlantic-offshore").PostalCode);
+
+        var prev = ScadaThemeManager.CurrentMode;
+        bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+        try
+        {
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            WpfTestStaRunner.Run(() =>
+            {
+                // 1. Render 9x6 contact sheet of all 51 state/PR outlines
+                if (!string.IsNullOrWhiteSpace(captureDir))
+                {
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    var pal = ScadaThemeManager.CurrentPalette;
+                    var ordered = UsStateOutlineCatalog.AllStatesByCode.Values
+                        .OrderBy(static s => s.PostalCode, StringComparer.Ordinal)
+                        .ToList();
+
+                    const int cols = 9;
+                    const int cellW = 104;
+                    const int cellH = 98;
+                    int rows = (int)Math.Ceiling(ordered.Count / (double)cols);
+                    var grid = new Grid { Width = cols * cellW, Height = rows * cellH, Background = pal.BgCanvas };
+                    for (int c = 0; c < cols; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(cellW) });
+                    for (int r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(cellH) });
+
+                    for (int i = 0; i < ordered.Count; i++)
+                    {
+                        var item = ordered[i];
+                        var cell = new Border
+                        {
+                            Margin = new Thickness(4),
+                            Background = pal.BgPanel,
+                            BorderBrush = pal.BorderMinor,
+                            BorderThickness = new Thickness(1),
+                            Padding = new Thickness(4)
+                        };
+                        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                        var iconBox = new Border
+                        {
+                            Width = 62,
+                            Height = 62,
+                            Background = pal.BgWell,
+                            BorderBrush = pal.AccentInfo,
+                            BorderThickness = new Thickness(1),
+                            Padding = new Thickness(6),
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            Child = new System.Windows.Shapes.Path
+                            {
+                                Data = item.OutlineGeometry,
+                                Stretch = Stretch.Uniform,
+                                Stroke = pal.AccentInfo,
+                                Fill = pal.AccentInfoBg,
+                                StrokeThickness = 1.5,
+                                StrokeLineJoin = PenLineJoin.Round,
+                                HorizontalAlignment = HorizontalAlignment.Center,
+                                VerticalAlignment = VerticalAlignment.Center
+                            }
+                        };
+                        sp.Children.Add(iconBox);
+                        sp.Children.Add(new TextBlock
+                        {
+                            Text = item.PostalCode,
+                            FontFamily = new FontFamily("Consolas"),
+                            FontSize = 10,
+                            FontWeight = FontWeights.Bold,
+                            Foreground = pal.TextPrimary,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            Margin = new Thickness(0, 4, 0, 0)
+                        });
+                        cell.Child = sp;
+                        Grid.SetRow(cell, i / cols);
+                        Grid.SetColumn(cell, i % cols);
+                        grid.Children.Add(cell);
+                    }
+
+                    var sheetWin = new Window
+                    {
+                        Width = cols * cellW + 16,
+                        Height = rows * cellH + 40,
+                        Background = pal.BgCanvas,
+                        Content = grid
+                    };
+                    try
+                    {
+                        WpfVisualCaptureHelper.ShowAndCaptureWindow(sheetWin, Out("states-51-contact-sheet.png"));
+                    }
+                    finally
+                    {
+                        sheetWin.Close();
+                    }
+                }
+
+                // 2. Render MapSelectorDialog across all 3 themes (Nebraska blue + Virginia red matching California)
+                foreach (var (mode, slug) in new[]
+                         {
+                             (UiThemeMode.GraphiteDark, "dark"),
+                             (UiThemeMode.Warm, "warm"),
+                             (UiThemeMode.WinCcLight, "light")
+                         })
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                    var dlg = new MapSelectorDialog();
+                    try
+                    {
+                        var dlgVm = Assert.IsType<MapSelectorViewModel>(dlg.DataContext);
+                        dlgVm.SelectedMap = dlgVm.Maps.First(m => m.MapId == "nebraska-great-plains");
+                        var neRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(dlg, Out($"mapselector-nebraska-{slug}.png"));
+                        AssertMapThemeSurface(mode, neRtb, $"MapSelector Nebraska ({slug})");
+
+                        dlgVm.SelectedMap = dlgVm.Maps.First(m => m.MapId == "virginia-atlantic-offshore");
+                        var vaRtb = WpfVisualCaptureHelper.CaptureRenderedWindow(dlg, Out($"mapselector-virginia-{slug}.png"));
+                        AssertMapThemeSurface(mode, vaRtb, $"MapSelector Virginia ({slug})");
+                    }
+                    finally
+                    {
+                        dlg.Close();
+                    }
+                }
+            });
+        }
+        finally
+        {
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+            ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
+    }
+
+    private static void AssertMapThemeSurface(UiThemeMode mode, System.Windows.Media.Imaging.RenderTargetBitmap rtb, string label)
+    {
+        switch (mode)
+        {
+            case UiThemeMode.GraphiteDark:
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, label);
+                break;
+            case UiThemeMode.Warm:
+                WpfVisualCaptureHelper.AssertWarmScadaSurface(rtb, label);
+                break;
+            case UiThemeMode.WinCcLight:
+                WpfVisualCaptureHelper.AssertLightScadaSurface(rtb, label);
+                break;
         }
     }
 

@@ -684,6 +684,12 @@ public sealed partial class TurbineSubsystemsEngine
                 case CommandType.ENGAGE_TURBINE_LOTO:
                     if (current.LotoLocked)
                     {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED, $"{current.TurbineId}: LOTO already active."));
+                        break;
+                    }
+                    if (current.TransitionPhase is TurbineTransitionPhase.ENGAGING_LOTO or TurbineTransitionPhase.REMOVING_LOTO)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.EXECUTING, $"{current.TurbineId}: LOTO verification in progress."));
                         break;
                     }
 
@@ -715,56 +721,77 @@ public sealed partial class TurbineSubsystemsEngine
                         break;
                     }
 
+                    // 3-tick physical LOTO verification & padlock engagement transition (Playtest #9 / #21).
                     current = current with
                     {
-                        LotoLocked = true,
                         ParkedByOperator = true,
                         BreakerClosed = false,
-                        OperationalState = TurbineOperationalState.LOTO_MAINTENANCE
+                        TransitionPhase = TurbineTransitionPhase.ENGAGING_LOTO,
+                        TransitionTicksRemaining = 3,
+                        TransitionTotalTicks = 3
                     };
-                    events.Add(new EventEnvelope(
-                        EventId: $"loto-engaged-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_LOTO_ENGAGED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "LOTO-101",
-                        Summary: "Lock-Out / Tag-Out engaged. Breaker locked open and rotor holding brake engaged.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["commandSource"] = "ENGAGE_LOTO",
-                            ["isLoto"] = "true",
-                            ["sensorSource"] = "CMD: ENGAGE_LOTO"
-                        }));
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick,
+                        EngineId.TURBINE_SUBSYSTEMS,
+                        cmd,
+                        ActuatorProgressState.EXECUTING,
+                        $"{current.TurbineId}: Engaging LOTO (3 min verification)...",
+                        estimatedTicksRemaining: 3));
                     break;
 
                 case CommandType.REMOVE_TURBINE_LOTO:
+                    if (current.TransitionPhase is TurbineTransitionPhase.ENGAGING_LOTO or TurbineTransitionPhase.REMOVING_LOTO)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.EXECUTING, $"{current.TurbineId}: LOTO verification in progress."));
+                        break;
+                    }
                     if (current.LotoLocked)
                     {
+                        var activeConst = input.ReadOnlyWorld.WorkEmergency.ActiveConstructionProject;
+                        if (activeConst is not null
+                            && activeConst.Stage == ConstructionStage.DEMOBILIZING
+                            && (string.Equals(activeConst.TurbineId, current.TurbineId, StringComparison.OrdinalIgnoreCase)
+                                || activeConst.RequiredAdjacentLotoUnitIds.Contains(current.TurbineId, StringComparer.OrdinalIgnoreCase)))
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"loto-demob-blk-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "LOTO_COMMAND_BLOCKED",
+                                Severity: AlarmSeverity.ADVISORY,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "LOTO-203",
+                                Summary: $"{current.TurbineId}: LOTO removal held: construction crew still demobilizing ({activeConst.StageTicksRemaining} min remaining).",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})",
+                                    ["isLoto"] = "true"
+                                }));
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Construction crew still demobilizing."));
+                            break;
+                        }
+
+                        // 3-tick physical LOTO tag removal & zero-energy verification transition (Playtest #9 / #21).
                         current = current with
                         {
-                            LotoLocked = false,
                             ParkedByOperator = true,
-                            BreakerClosed = false
+                            BreakerClosed = false,
+                            TransitionPhase = TurbineTransitionPhase.REMOVING_LOTO,
+                            TransitionTicksRemaining = 3,
+                            TransitionTotalTicks = 3
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"loto-removed-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_LOTO_REMOVED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "LOTO-104",
-                            Summary: "Lock-Out / Tag-Out removed. Unit returned to parked control.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["commandSource"] = "REMOVE_LOTO",
-                                ["isLoto"] = "true",
-                                ["sensorSource"] = "CMD: REMOVE_LOTO"
-                            }));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.EXECUTING,
+                            $"{current.TurbineId}: Removing LOTO (3 min verification)...",
+                            estimatedTicksRemaining: 3));
+                    }
+                    else
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.COMPLETED, $"{current.TurbineId}: LOTO already clear."));
                     }
                     break;
 
@@ -830,14 +857,16 @@ public sealed partial class TurbineSubsystemsEngine
                             $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (current.EmergencyStopLockout || current.TransitionPhase == TurbineTransitionPhase.ENGAGING_LOTO)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
                             input.Tick,
                             EngineId.TURBINE_SUBSYSTEMS,
                             cmd,
                             ActuatorProgressState.REJECTED,
-                            $"{current.TurbineId}: Unit E-Stop already active."));
+                            current.TransitionPhase == TurbineTransitionPhase.ENGAGING_LOTO
+                                ? $"{current.TurbineId}: Unit is already parked and engaging LOTO."
+                                : $"{current.TurbineId}: Unit E-Stop already active."));
                         break;
                     }
                     {
@@ -1085,6 +1114,22 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before Spin-Up / Run."));
                         break;
                     }
+                    if (!IsTurbineFeederEnergized(current, input.ReadOnlyWorld.PlantBessGrid, out string startFeederReason))
+                    {
+                        events.Add(new EventEnvelope(
+                            EventId: $"elec-202-start-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: EventTypes.TurbineStartBlockedFeederOpen,
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "ELEC-202",
+                            Summary: $"{current.TurbineId}: Cannot start: {startFeederReason}",
+                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {startFeederReason}"));
+                        break;
+                    }
                     if (TryHandleBearingTripRestartOverride(cmd, ref current, ref internalState, input.Tick, events))
                     {
                         break;
@@ -1249,6 +1294,23 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Manual feather override active; restore Auto Pitch before closing breaker."));
                         break;
                     }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && !IsTurbineFeederEnergized(current, input.ReadOnlyWorld.PlantBessGrid, out string closeBrkFeederReason))
+                    {
+                        events.Add(new EventEnvelope(
+                            EventId: $"elec-202-brk-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: EventTypes.TurbineStartBlockedFeederOpen,
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "ELEC-202",
+                            Summary: $"{current.TurbineId}: Cannot close unit breaker: {closeBrkFeederReason}",
+                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {closeBrkFeederReason}"));
+                        break;
+                    }
                     if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(
                         current.LockoutReasons,
                         current.TurbineId,
@@ -1410,7 +1472,8 @@ public sealed partial class TurbineSubsystemsEngine
             // when a targeted direct manual setpoint command is issued on a Remote / Fleet unit.
             if (current.RemoteFleetControl)
             {
-                bool safetyRevert = (cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO && current.LotoLocked)
+                bool safetyRevert = (cmd.CommandType == CommandType.ENGAGE_TURBINE_LOTO
+                        && (current.LotoLocked || current.TransitionPhase == TurbineTransitionPhase.ENGAGING_LOTO))
                     || (cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE && current.EmergencyStopLockout);
                 bool isEnvProgramOverride = cmd.CommandType == CommandType.SET_TURBINE_ENV_OVERRIDES
                     && (cmd.Payload.ContainsKey("lowNoiseEnabled")

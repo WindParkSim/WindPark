@@ -145,7 +145,7 @@ public sealed class OmnibusAlarmAndHelpUiTests
     {
         await using var session = await CreateSessionWithAlarmsAsync(
             MakeAlarm("ev-info-1", "ADV-101", AlarmSeverity.ADVISORY, "Advisory message"),
-            MakeAlarm("ev-loto-1", "LOTO-101", AlarmSeverity.INFO, "LOTO tag engaged"),
+            MakeAlarm("ev-loto-1", "LOTO-202", AlarmSeverity.ADVISORY, "LOTO interlock active"),
             MakeAlarm("ev-warn-1", "YAW-202", AlarmSeverity.WARNING, "Cable twist warning"),
             MakeAlarm("ev-crit-1", "ELEC-402", AlarmSeverity.CRITICAL, "Ground fault"));
         using var vm = new ScadaMainViewModel(session, false);

@@ -277,8 +277,26 @@ public sealed class ModularDispatchSystemTests
         orch.EnqueueCommand(new CommandEnvelope(
             "rest-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
-        var rSubRestored = await orch.StepTickAsync();
-        Assert.True(rSubRestored.WorldState.PlantBessGrid.PoiExportMw > 0.0);
+        await orch.StepTickAsync();
+        // Wait for turbines that tripped via GRID-209 load-rejection to finish SPINNING_DOWN_*, then restart them.
+        for (int i = 0; i < 6; i++)
+        {
+            if (orch.CurrentState.TurbineFleet.Turbines.All(t => t.TransitionPhase == TurbineTransitionPhase.NONE)) break;
+            await orch.StepTickAsync();
+        }
+        foreach (var t in orch.CurrentState.TurbineFleet.Turbines)
+        {
+            orch.EnqueueCommand(new CommandEnvelope(
+                $"rest-t-{t.TurbineId}", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, t.TurbineId,
+                CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
+        }
+        TickExecutionReport? rSubRestored = null;
+        for (int i = 0; i < 20; i++)
+        {
+            rSubRestored = await orch.StepTickAsync();
+            if (rSubRestored.WorldState.PlantBessGrid.PoiExportMw > 0.0) break;
+        }
+        Assert.True(rSubRestored!.WorldState.PlantBessGrid.PoiExportMw > 0.0);
 
         // 2. Isolate & lock out BESS Battery Storage Yard + dedicated BES-AUX isolator under Electrical LOTO.
         orch.EnqueueCommand(new CommandEnvelope(
@@ -295,6 +313,8 @@ public sealed class ModularDispatchSystemTests
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-besaux", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX",
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         await orch.StepTickAsync();
 
         var bessLocked = Assert.Single(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "BES-001");
@@ -316,7 +336,9 @@ public sealed class ModularDispatchSystemTests
         orch.EnqueueCommand(new CommandEnvelope(
             "breach-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
             CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
-        await orch.StepTickAsync(); // Stage 3 PlantBessGrid removes LOTO
+        await orch.StepTickAsync(); // Tick 1 of 3-tick electrical LOTO removal
+        await orch.StepTickAsync(); // Tick 2 of 3-tick electrical LOTO removal
+        await orch.StepTickAsync(); // Tick 3: PlantBessGrid removes LOTO
         var rBreach = await orch.StepTickAsync(); // Stage 3 WorkFleetEmergency detects LOTO removal while crew is inside -> emits FIRE-904
         var rDamage = await orch.StepTickAsync(); // Stage 3 PlantBessGrid applies FIRE-904 BESS thermal runaway damage & lockout
 

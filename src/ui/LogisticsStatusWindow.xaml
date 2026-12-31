@@ -27,11 +27,27 @@
         <!-- HEADER -->
         <Border x:Name="WP_LOGI_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-LOGI-HEADER] Major-Component Supply Chain &amp; Heavy Crane / Jack-Up Vessel Logistics Header">
-            <StackPanel>
-                <TextBlock Text="SUPPLY-CHAIN PARTS &amp; HEAVY-LIFT CRANE LOGISTICS" Style="{StaticResource ScadaWindowTitleTextStyle}" />
-                <TextBlock x:Name="WP_LOGI_WIND_BANNER" Text="{Binding WindWindowSummary}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{Binding WindWindowBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
-                           debug:DebugTag.Info="[WP-LOGI-WIND-BANNER] Live Heavy Crane / Jack-Up Vessel Wind Window Readiness Banner" />
-            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="SUPPLY-CHAIN PARTS &amp; HEAVY-LIFT CRANE LOGISTICS" Style="{StaticResource ScadaWindowTitleTextStyle}" />
+                    <TextBlock x:Name="WP_LOGI_WIND_BANNER" Text="{Binding WindWindowSummary}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="{Binding WindWindowBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               debug:DebugTag.Info="[WP-LOGI-WIND-BANNER] Live Heavy Crane / Jack-Up Vessel Wind Window Readiness Banner" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock Text="VIEW:" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <ComboBox x:Name="WP_LOGI_FILTER_COMBO" Width="118" FontSize="11"
+                              SelectedIndex="{Binding SelectedFilterIndex, Mode=TwoWay}"
+                              debug:DebugTag.Info="[WP-LOGI-FILTER-COMBO] Filter Logistics Bookings (Active / Completed / All)">
+                        <ComboBoxItem Content="Active" />
+                        <ComboBoxItem Content="Completed" />
+                        <ComboBoxItem Content="All" />
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- KPI STRIP -->
@@ -52,7 +68,7 @@
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="6,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="ACCRUED WEATHER STANDBY FEES" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                    <TextBlock Text="{Binding StandbyFeesLabel}" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                     <TextBlock x:Name="WP_LOGI_KPI_STANDBY" Text="{Binding TotalStandbyFeesDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" Margin="0,3,0,0"
                                debug:DebugTag.Info="[WP-LOGI-KPI-STANDBY] Cumulative Heavy Crane Weather-Standby Fees Accrued" />
                 </StackPanel>

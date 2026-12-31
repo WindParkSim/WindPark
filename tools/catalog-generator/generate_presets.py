@@ -197,29 +197,40 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
             y = round(1480.0 + ((row - 2) * 860.0) + (col * 20.0), 1)
             coords.append((x, y))
     elif map_id == "nebraska-great-plains":
-        # Preserve classic 6 starter pad coordinates (3 on FDR-001, 3 on FDR-002), then alternate Pads 7..12
-        # across FDR-001/FDR-002 eastward before filling FDR-003..008 sequentially.
+        # Flat E-W section-line rows aligned broadside to 190 deg S/SSW prevailing & 335 deg NNW winter fronts:
+        # 520 m E-W cross-wind, 1,080 m N-S downwind, +260 m alternating X stagger.
+        # Keep 3 starter units on FDR-001 and 3 on FDR-002, then alternate Pads 7..12 eastward.
         coords = [
-            (0.0, 0.0), (480.0, 120.0), (960.0, 240.0),
-            (300.0, 1050.0), (850.0, 1180.0), (1400.0, 1310.0),
-            (1440.0, 360.0), (1950.0, 1440.0),
-            (1920.0, 480.0), (2500.0, 1570.0),
-            (2400.0, 600.0), (3050.0, 1700.0),
+            (0.0, 0.0), (520.0, 0.0), (1040.0, 0.0),
+            (260.0, 1080.0), (780.0, 1080.0), (1300.0, 1080.0),
+            (1560.0, 0.0), (1820.0, 1080.0),
+            (2080.0, 0.0), (2340.0, 1080.0),
+            (2600.0, 0.0), (2860.0, 1080.0),
         ]
         for idx in range(12, max_pads):
             row = idx // 6
             col = idx % 6
-            x = round((col * 520.0) + ((row % 2) * 180.0), 1)
-            y = round((row + 1) * 920.0 + (col * 45.0), 1)
+            x = round((col * 520.0) + ((row % 2) * 260.0), 1)
+            y = round(row * 1080.0, 1)
             coords.append((x, y))
     elif geom == "RECTANGULAR_GRID":
-        # Nevada Mojave Desert (7 E-W rows x 6 pads = 42 pads)
+        # Nevada Mojave Desert: 7 staggered NW-SE (142 deg) mesa rows stepping NE (52 deg),
+        # broadside to both 225 deg SW prevailing and 255 deg WSW secondary desert winds (42 pads).
+        row_ang = math.radians(142.0)
+        rx_u, ry_u = math.sin(row_ang), math.cos(row_ang)
+        dn_ang = math.radians(52.0)
+        dx_u, dy_u = math.sin(dn_ang), math.cos(dn_ang)
+        raw_coords: list[tuple[float, float]] = []
         for idx in range(max_pads):
             row = idx // 6
             col = idx % 6
-            x = round(col * 500.0 + ((row % 2) * 160.0), 1)
-            y = round(row * 860.0 + (col * 35.0), 1)
-            coords.append((x, y))
+            stagger = 250.0 if (row % 2 == 1) else 0.0
+            x = (row * 900.0 * dx_u) + ((col * 500.0 + stagger) * rx_u)
+            y = (row * 900.0 * dy_u) + ((col * 500.0 + stagger) * ry_u)
+            raw_coords.append((x, y))
+        min_x = min(p[0] for p in raw_coords)
+        min_y = min(p[1] for p in raw_coords)
+        coords = [(round(p[0] - min_x, 1), round(p[1] - min_y, 1)) for p in raw_coords]
     elif geom == "TIERED_RIDGELINE":
         # Colorado Front Range: Lower Bench (1..15) + Upper Alpine Crest (16..30)
         for idx in range(max_pads):
@@ -242,7 +253,10 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
             for j in range(cnt):
                 coords.append((x, round(start_y + j * step_y, 1)))
     elif geom == "LAKESHORE_PENINSULA":
-        # Michigan Upper Peninsula: Curved NW lakeshore arc (1..18) + inland timber clearing (19..36)
+        # Michigan Upper Peninsula: Curved NW lakeshore arc (1..18) + NNE-SSW (32 deg) inland timber tiers (19..36)
+        inland_ang = math.radians(32.0)
+        ux, uy = math.sin(inland_ang), math.cos(inland_ang)
+        wx, wy = math.cos(inland_ang), -math.sin(inland_ang)
         for idx in range(max_pads):
             if idx < 18:
                 angle = math.radians(-20.0 + (idx * 6.5))
@@ -251,27 +265,36 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
                 y = round(1400.0 + radius * math.sin(angle), 1)
             else:
                 u = idx - 18
-                row = u // 6
-                col = u % 6
-                x = round(650.0 + col * 420.0, 1)
-                y = round(350.0 + row * 480.0, 1)
+                tier = u // 6
+                pos_i = u % 6
+                stagger = 230.0 if (tier % 2 == 1) else 0.0
+                ox = 920.0 + (tier * 920.0 * wx) + (stagger * ux)
+                oy = 220.0 + (tier * 920.0 * wy) + (stagger * uy)
+                x = round(ox + (pos_i * 460.0 * ux), 1)
+                y = round(oy + (pos_i * 460.0 * uy), 1)
             coords.append((x, y))
     elif geom == "COASTAL_CONTOUR":
-        # California Coastal Pass: 3 curving hillside contour benches (18 aged + 6 upper repower infill = 24)
+        # California Coastal Pass (Option A): 4 curved NNE-SSW (10 deg) contour ridges stepping inland W -> E,
+        # broadside to 280 deg WNW Pacific inflow and 95 deg ESE reversal (18 aged + 6 upper repower infill = 24).
+        ridge_tilt_rad = math.radians(10.0)
+        sin_t = math.sin(ridge_tilt_rad)
+        cos_t = math.cos(ridge_tilt_rad)
         for idx in range(max_pads):
             tier = idx // 6
-            col = idx % 6
-            curve_y = math.sin(col * 0.55) * 160.0
-            x = round(col * 460.0 + (tier * 95.0), 1)
-            y = round(tier * 680.0 + curve_y, 1)
+            pos_i = idx % 6
+            curve_x = math.sin(pos_i * 0.55) * 160.0
+            along_y = (pos_i * 460.0) + ((tier % 2) * 230.0)
+            x = round((tier * 920.0) + curve_x + (along_y * sin_t), 1)
+            y = round(along_y * cos_t, 1)
             coords.append((x, y))
     elif geom == "OFFSHORE_LEASE_BLOCK":
-        # Virginia Atlantic Offshore: Wide 950m+ staggered marine lease block (4 strings x 8 monopiles = 32)
+        # Virginia Atlantic Offshore: USCG/BOEM cardinal N-S / E-W maritime transit-corridor grid
+        # (modeled after CVOW: 1,650 m E-W x 1,450 m N-S across 4 strings x 8 monopiles = 32).
         for idx in range(max_pads):
             row = idx // 8
             col = idx % 8
-            x = round(col * 920.0 + ((row % 2) * 380.0), 1)
-            y = round(row * 1150.0 + (col * 80.0), 1)
+            x = round(col * 1650.0, 1)
+            y = round(row * 1450.0, 1)
             coords.append((x, y))
 
     pads_per_feeder = max(1, math.ceil(max_pads / max_feeders))
