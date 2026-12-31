@@ -130,18 +130,24 @@ public sealed class WindHistorianAndSparklineTests
                             host.UpdateLayout();
                             var snap = session.CurrentSnapshot;
 
-                            // OnWithLines: overlay present + 3 dashed reference lines.
+                            // Default is SiteWindSparkMode.On (no dashed lines, borderless transparent edge-to-edge flush at bottom, no right readout).
+                            Assert.Equal(SiteWindSparkMode.On, default(SiteWindSparkMode));
                             renderer.Render(canvas, snap, null, wakeConeMode: 0, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1, force: true,
-                                windHistory: series, windSparkMode: SiteWindSparkMode.OnWithLines);
+                                windHistory: series);
                             host.UpdateLayout();
-                            var sparkOnLines = canvas.Children.OfType<Border>().FirstOrDefault(b => b.Name == "WP_MAP_WIND_SPARK");
-                            Assert.NotNull(sparkOnLines);
-                            var innerLines = (Canvas)sparkOnLines!.Child;
-                            Assert.Equal(3, innerLines.Children.OfType<Line>().Count());
-                            Assert.Equal(5, innerLines.Children.OfType<System.Windows.Shapes.Path>().Count());
+                            var sparkOn = canvas.Children.OfType<Border>().FirstOrDefault(b => b.Name == "WP_MAP_WIND_SPARK");
+                            Assert.NotNull(sparkOn);
+                            Assert.Equal(new Thickness(0), sparkOn!.BorderThickness);
+                            Assert.Equal(Brushes.Transparent, sparkOn.Background);
+                            Assert.Equal(0.0, Canvas.GetLeft(sparkOn));
+                            Assert.True(Math.Abs((Canvas.GetTop(sparkOn) + sparkOn.Height) - canvas.ActualHeight) < 0.5);
+                            var innerOn = (Canvas)sparkOn.Child;
+                            Assert.Empty(innerOn.Children.OfType<Line>());
+                            Assert.DoesNotContain(innerOn.Children.OfType<TextBlock>(), tb => tb.Text.EndsWith(" m/s", StringComparison.Ordinal));
+                            Assert.Equal(5, innerOn.Children.OfType<System.Windows.Shapes.Path>().Count());
 
                             // Ensure zero turbine label overlap with sparkline rect.
-                            var sparkRect = new Rect(Canvas.GetLeft(sparkOnLines), Canvas.GetTop(sparkOnLines), sparkOnLines.Width, sparkOnLines.Height);
+                            var sparkRect = new Rect(Canvas.GetLeft(sparkOn), Canvas.GetTop(sparkOn), sparkOn.Width, sparkOn.Height);
                             foreach (var tb in canvas.Children.OfType<TextBlock>().Where(t => t.Text.StartsWith("TUR-", StringComparison.Ordinal)))
                             {
                                 tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -149,13 +155,13 @@ public sealed class WindHistorianAndSparklineTests
                                 Assert.False(lr.IntersectsWith(sparkRect), $"Turbine label '{tb.Text}' overlapped wind spark overlay.");
                             }
 
-                            // On: overlay present + 0 dashed reference lines.
+                            // OnWithLines: overlay present + 3 dashed reference lines.
                             renderer.Render(canvas, snap, null, wakeConeMode: 0, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1, force: true,
-                                windHistory: series, windSparkMode: SiteWindSparkMode.On);
+                                windHistory: series, windSparkMode: SiteWindSparkMode.OnWithLines);
                             host.UpdateLayout();
-                            var sparkOn = canvas.Children.OfType<Border>().FirstOrDefault(b => b.Name == "WP_MAP_WIND_SPARK");
-                            Assert.NotNull(sparkOn);
-                            Assert.Empty(((Canvas)sparkOn!.Child).Children.OfType<Line>());
+                            var sparkOnLines = canvas.Children.OfType<Border>().FirstOrDefault(b => b.Name == "WP_MAP_WIND_SPARK");
+                            Assert.NotNull(sparkOnLines);
+                            Assert.Equal(3, ((Canvas)sparkOnLines!.Child).Children.OfType<Line>().Count());
 
                             // Hide: overlay completely absent.
                             renderer.Render(canvas, snap, null, wakeConeMode: 0, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1, force: true,
@@ -207,12 +213,16 @@ public sealed class WindHistorianAndSparklineTests
                         var snap = session.CurrentSnapshot;
                         var wind24 = session.GetWindHistorian(24);
 
-                        CaptureMap(captureDir, $"site-windspark-onlines-{suffix}.png", snap, wind24, SiteWindSparkMode.OnWithLines, mode);
+                        CaptureMap(captureDir, $"site-windspark-on-{suffix}.png", snap, wind24, SiteWindSparkMode.On, mode);
                         if (mode == UiThemeMode.Warm)
                         {
-                            CaptureMap(captureDir, "site-windspark-on-warm.png", snap, wind24, SiteWindSparkMode.On, mode);
+                            CaptureMap(captureDir, "site-windspark-onlines-warm.png", snap, wind24, SiteWindSparkMode.OnWithLines, mode);
                             CaptureMap(captureDir, "site-windspark-hide-warm.png", snap, wind24, SiteWindSparkMode.Hide, mode);
                             CaptureMap(captureDir, "site-windspark-regimes-warm.png", snap, regimeSeries, SiteWindSparkMode.OnWithLines, mode);
+                        }
+                        if (mode == UiThemeMode.GraphiteDark)
+                        {
+                            CaptureMap(captureDir, "site-windspark-regimes-dark.png", snap, regimeSeries, SiteWindSparkMode.On, mode);
                         }
 
                         var dashWin = new PlantDashboardsWindow(session, PlantDashboardTab.WindHistorian);

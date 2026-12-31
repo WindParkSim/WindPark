@@ -212,14 +212,14 @@
                 </MenuItem>
                 <MenuItem Header="Wind Spark"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconWake}">
-                    <MenuItem x:Name="WP_MENU_WINDSPARK_LINES"
-                              Header="On + Lines"
-                              theme:ScadaMenu.SelectionKind="RadioDot"
-                              Click="WindSparkModeLinesMenuItem_Click" />
                     <MenuItem x:Name="WP_MENU_WINDSPARK_ON"
                               Header="On"
                               theme:ScadaMenu.SelectionKind="RadioDot"
                               Click="WindSparkModeOnMenuItem_Click" />
+                    <MenuItem x:Name="WP_MENU_WINDSPARK_LINES"
+                              Header="On + Lines"
+                              theme:ScadaMenu.SelectionKind="RadioDot"
+                              Click="WindSparkModeLinesMenuItem_Click" />
                     <MenuItem x:Name="WP_MENU_WINDSPARK_HIDE"
                               Header="Hide"
                               theme:ScadaMenu.SelectionKind="RadioDot"
@@ -1059,9 +1059,9 @@
                                         <Button x:Name="WP_MAP_WAKE_TOGGLE" Content="Wakes: All" Style="{StaticResource ScadaButtonStyle}" Click="CycleWakeConeModeButton_Click" FontSize="10.5" Padding="8,3" Margin="0,0,5,0"
                                                 debug:DebugTag.PlayerTip="Toggle wake cones between All Turbines, Selected Turbine Only, and Off"
                                                 debug:DebugTag.Info="[WP-MAP-WAKE-TOGGLE] Cycle Wake Cone Visibility (All / Selected Only / Off)" />
-                                        <Button x:Name="WP_MAP_WINDSPARK_TOGGLE" Content="Wind Spark: On+Lines" Style="{StaticResource ScadaButtonStyle}" Click="CycleWindSparkModeButton_Click" FontSize="10.5" Padding="8,3" Margin="0,0,5,0"
-                                                debug:DebugTag.PlayerTip="Cycle Site Overview wind sparkline overlay between On+Lines, On, and Hide"
-                                                debug:DebugTag.Info="[WP-MAP-WINDSPARK-TOGGLE] Cycle Wind Spark Overlay (On+Lines / On / Hide)" />
+                                        <Button x:Name="WP_MAP_WINDSPARK_TOGGLE" Content="Wind Spark: On" Style="{StaticResource ScadaButtonStyle}" Click="CycleWindSparkModeButton_Click" FontSize="10.5" Padding="8,3" Margin="0,0,5,0"
+                                                debug:DebugTag.PlayerTip="Cycle Site Overview wind sparkline overlay between On, On+Lines, and Hide"
+                                                debug:DebugTag.Info="[WP-MAP-WINDSPARK-TOGGLE] Cycle Wind Spark Overlay (On / On+Lines / Hide)" />
                                         <Button x:Name="WP_MAP_RESET_VIEW" Content="Reset View (100%)" Style="{StaticResource ScadaButtonStyle}" Click="ResetMapViewButton_Click" FontSize="10.5" Padding="8,3"
                                                 debug:DebugTag.PlayerTip="Reset 2D map zoom and pan to auto-fit all commissioned turbines"
                                                 debug:DebugTag.Info="[WP-MAP-RESET-VIEW] Reset 2D Site Map Zoom &amp; Pan To Auto-Fit Bounds" />
