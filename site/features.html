@@ -11,7 +11,7 @@
   })(window,document,'script','dataLayer','GTM-M2J8LC6R');</script>
   <!-- End Google Tag Manager -->
   <title>All Features | Complete WindPark Utility Wind SCADA Simulation Reference</title>
-  <meta name="description" content="Complete WindPark SCADA simulation feature reference: dual-theme HMI, 4-tier OT sensors, turbines, BESS, switchgear, CMMS, markets, 8 US regions, and security.">
+  <meta name="description" content="Complete WindPark wind farm simulator and SCADA feature list: turbines, BESS, switchyard, 4-tier OT, CMMS crews, 3 themes, and offline security.">
   <meta name="keywords" content="WindPark all features, wind power plant simulator features, SCADA simulation capabilities, BESS arbitrage simulator, LOTO wind turbine game, CMMS maintenance simulation, utility grid simulator Windows 11, offshore wind simulator">
   <meta name="theme-color" content="#121519">
   <meta property="og:type" content="website">
@@ -66,7 +66,7 @@
             <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
             <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
             <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
-            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Dual Themes, Audio Packs &amp; Ancillary Tools</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, 3 Themes, Historian &amp; Tools</span></a>
             <a class="nav-drop-item" href="changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
           </div>
         </div>
@@ -228,15 +228,12 @@
               </ul>
             </div>
             <div>
-              <h3>Seven-Tab Operational DataGrids</h3>
+              <h3>Left Rail Reports Summary &amp; Standalone Reports Detail</h3>
               <ul>
-                <li><strong>Turbine Matrix Tab:</strong> Sortable fleet readout with archetype, feeder assignment, state, MW output, wake loss percentage, curtailment cap, and active flags.</li>
-                <li><strong>Sensors Tab:</strong> Full plant-wide instrumentation matrix showing full Sensor ID column, category, location, component, cascading filters, alerts-only filter, and live search.</li>
-                <li><strong>Watchlist Tab:</strong> Pin critical sensors across turbines, BESS, substation, and met towers to monitor closely during weather events or tests.</li>
-                <li><strong>Operational Log Tab:</strong> Chronological station diary combining automated system entries and custom operator notes.</li>
-                <li><strong>Work Orders Tab:</strong> Live queue of active, queued, held, and completed CMMS tickets with jump-to-detail actions.</li>
-                <li><strong>Inspections Tab:</strong> Capability-gated recurring regulatory inspections, drone blade sweeps, fleet checklists, and custom operator trackers.</li>
-                <li><strong>Alarms History Tab:</strong> Archived alarm log spanning all severity tiers with entity shortcuts and Set Active restore.</li>
+                <li><strong>Compact Left Rail Reports Summary:</strong> Five quick-scan tabs (<code>Turbine</code>, <code>Sensors</code>, <code>WOs</code>, <code>Insp</code>, and <code>Log</code>) stay pinned on shift with inline Eye watch toggles and gear access to Sensors default view settings.</li>
+                <li><strong>Standalone Reports Detail Window:</strong> Non-modal 5-tab console expanding the full Turbine Matrix, Sensors Directory (with 5x5 health pips, Watch toggles, and cascading filters), Work Orders queue, Inspections tracker, and Canonical Operational Log (recording every message and note).</li>
+                <li><strong>Three-Layer Event Routing:</strong> Active abnormal items triage in <code>ALERTS</code>, crew/contractor/911 field messages arrive in <code>MESSAGES</code>, and non-message entries appear in the left-rail <code>Log</code> while the canonical Operational Log retains everything.</li>
+                <li><strong>30-Day Wind Historian &amp; Wind Spark:</strong> Pre-seeded 30-day regional wind study inside Plant Dashboards paired with a borderless translucent Wind Spark overlay across the bottom of the Site Overview map (<code>On</code>, <code>On + Lines</code>, or <code>Hide</code>).</li>
               </ul>
             </div>
           </div>
@@ -393,9 +390,9 @@
         </section>
 
         <section id="f-platform">
-          <h2>Dual-Theme Customization, Platform &amp; Verified Offline Security</h2>
+          <h2>Three-Theme Customization, Platform &amp; Verified Offline Security</h2>
           <ul>
-            <li><strong>Dual-Theme Flat Clinical HMI:</strong> Instant runtime switching between Graphite Dark and Daylight Light Mode across every window, dialog, table, menu, and live canvas.</li>
+            <li><strong>Three Aligned ISA-101 Themes:</strong> Instant runtime switching between Graphite Dark, Warm Soft, and Daylight Light Mode across every window, dialog, table, menu, and live mimic canvas.</li>
             <li><strong>Walkthroughs, Tooltips &amp; Plant Naming:</strong> Optional interactive first-shift tours, configurable hover tooltip delays, and custom station naming.</li>
             <li><strong>Offline Diagnostic Bundler:</strong> Export sanitized local session logs and system summaries on demand when filing bug reports, with zero background network calls.</li>
             <li><strong>100% Offline Windows 11 Executable:</strong> Self-contained 64-bit portable ZIP requiring no .NET SDK, no account, and no telemetry; local saves stay contained under <code>%LOCALAPPDATA%\WindPark\</code>.</li>

@@ -869,10 +869,10 @@ public sealed class SiteWakeMapRenderer
         const double cutOutMps = 25.0;
         double maxWind = windHistory.Max(static s => s.FreeStreamWindSpeedMps);
         double maxY = Math.Max(28.0, maxWind * 1.08);
+        double MapY(double v) => padT + ((maxY - Math.Clamp(v, 0.0, maxY)) / maxY) * plotH;
 
         if (windSparkMode == SiteWindSparkMode.OnWithLines)
         {
-            double MapY(double v) => padT + ((maxY - Math.Clamp(v, 0.0, maxY)) / maxY) * plotH;
             var dash = ScadaThemePalette.FreezeDash(3, 3);
             foreach (var (val, brush) in new[]
             {
@@ -909,6 +909,23 @@ public sealed class SiteWakeMapRenderer
             gapThickness: 1.0);
 
         double latestWind = windHistory[^1].FreeStreamWindSpeedMps;
+        double approxLabelW = windSparkMode == SiteWindSparkMode.OnWithLines ? 155.0 : 54.0;
+        int leftSampleCount = Math.Clamp(
+            (int)Math.Ceiling(((approxLabelW + 12.0) / Math.Max(1.0, plotW)) * (windHistory.Count - 1)) + 1,
+            1,
+            windHistory.Count);
+        double leftPeakWind = 0.0;
+        for (int i = 0; i < leftSampleCount; i++)
+        {
+            if (windHistory[i].FreeStreamWindSpeedMps > leftPeakWind)
+            {
+                leftPeakWind = windHistory[i].FreeStreamWindSpeedMps;
+            }
+        }
+
+        const double labelHeight = 11.0;
+        const double labelGap = 4.0;
+        double labelTop = Math.Clamp(MapY(leftPeakWind) - labelHeight - labelGap, 1.0, sparkHeight - labelHeight - 2.0);
         var titleText = new TextBlock
         {
             Text = windSparkMode == SiteWindSparkMode.OnWithLines ? "WIND 24H  (3 / 11.5 / 25 m/s)" : "WIND 24H",
@@ -919,7 +936,7 @@ public sealed class SiteWakeMapRenderer
             IsHitTestVisible = false
         };
         Canvas.SetLeft(titleText, 8.0);
-        Canvas.SetTop(titleText, 2.0);
+        Canvas.SetTop(titleText, Math.Round(labelTop));
         innerCanvas.Children.Add(titleText);
 
         var overlay = new Border
@@ -977,6 +994,8 @@ public sealed class SiteWakeMapRenderer
             .Append('|').Append(wakeConeMode)
             .Append('|').Append((int)windSparkMode)
             .Append('|').Append(windHistory?.Count ?? 0)
+            .Append(':').Append(windHistory is { Count: > 0 } ? windHistory[0].Tick : 0)
+            .Append(':').Append(windHistory is { Count: > 0 } ? (int)Math.Round(windHistory[0].FreeStreamWindSpeedMps * 10.0) : 0)
             .Append(':').Append(windHistory is { Count: > 0 } ? windHistory[^1].Tick : 0)
             .Append(':').Append(windHistory is { Count: > 0 } ? (int)Math.Round(windHistory[^1].FreeStreamWindSpeedMps * 10.0) : 0)
             .Append('|').Append(Math.Round(zoom, 3))

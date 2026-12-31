@@ -826,6 +826,7 @@ public sealed partial class ScadaMainViewModel
 
         if (sameOrder)
         {
+            var palette = ScadaThemeManager.CurrentPalette;
             for (int i = 0; i < allSensors.Count; i++)
             {
                 var sensor = allSensors[i];
@@ -839,7 +840,7 @@ public sealed partial class ScadaMainViewModel
                 bool hasUserAlert = userRuleSensorIds is not null && userRuleSensorIds.Contains(sensor.SensorId);
                 bool hasSilencedAlert = (silencedOemSensorIds is not null && silencedOemSensorIds.Contains(sensor.SensorId))
                     || (silencedUserSensorIds is not null && silencedUserSensorIds.Contains(sensor.SensorId));
-                var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
+                var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel, palette);
                 var delta = ScadaSensors[i].UpdateLiveState(
                     statusLabel: sensor.StatusLabel,
                     statusBrush: statusBrush,
@@ -851,7 +852,7 @@ public sealed partial class ScadaMainViewModel
                     hasUserAlert: hasUserAlert,
                     hasSilencedAlert: hasSilencedAlert,
                     liveValueDisplay: sensor.CurrentValueDisplay,
-                    statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+                    statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel, palette),
                     statusPipFillBrush: pipFill,
                     statusPipStrokeBrush: pipStroke);
                 anyStatusChanged |= delta.StatusChanged;
@@ -884,6 +885,7 @@ public sealed partial class ScadaMainViewModel
                 }
             }
 
+            var palette = ScadaThemeManager.CurrentPalette;
             for (int i = 0; i < uniqueSensors.Count; i++)
             {
                 var sensor = uniqueSensors[i];
@@ -900,7 +902,7 @@ public sealed partial class ScadaMainViewModel
 
                 if (_sensorRowsById.TryGetValue(sensor.SensorId, out var existingRow))
                 {
-                    var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
+                    var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel, palette);
                     var delta = existingRow.UpdateLiveState(
                         statusLabel: sensor.StatusLabel,
                         statusBrush: statusBrush,
@@ -912,7 +914,7 @@ public sealed partial class ScadaMainViewModel
                         hasUserAlert: hasUserAlert,
                         hasSilencedAlert: hasSilencedAlert,
                         liveValueDisplay: sensor.CurrentValueDisplay,
-                        statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+                        statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel, palette),
                         statusPipFillBrush: pipFill,
                         statusPipStrokeBrush: pipStroke);
                     anyStatusChanged |= delta.StatusChanged;
@@ -941,7 +943,7 @@ public sealed partial class ScadaMainViewModel
                 }
                 else
                 {
-                    var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
+                    var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel, palette);
                     var created = new ScadaSensorRowItem(
                         SensorId: sensor.SensorId,
                         Category: sensor.Category,
@@ -962,7 +964,7 @@ public sealed partial class ScadaMainViewModel
                         HasUserAlert: hasUserAlert,
                         HasSilencedAlert: hasSilencedAlert,
                         LiveValueDisplay: sensor.CurrentValueDisplay,
-                        StatusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+                        StatusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel, palette),
                         StatusPipFillBrush: pipFill,
                         StatusPipStrokeBrush: pipStroke);
                     _sensorRowsById[sensor.SensorId] = created;

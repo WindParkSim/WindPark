@@ -51,6 +51,7 @@ public static class CaptureDialogFactory
         "FLEET_AUTOMATION",
         "OT_CONTROLLER_DETAIL",
         "INSPECTION_DETAIL",
+        "REPORTS_DETAIL",
         "SITE_MAP_POPOUT",
         "SWITCHYARD_ONELINE_POPOUT",
         "TURBINE_VISUAL_POPOUT"
@@ -111,6 +112,7 @@ public static class CaptureDialogFactory
             "OT_CONTROLLER_DETAIL" => new OtControllerDetailWindow(session, string.IsNullOrWhiteSpace(setup?.DialogTargetId) ? PlantControllerIds.SubIedPoi : setup.DialogTargetId.Trim()),
             "FLEET_AUTOMATION" => new FleetAutomationWindow(session),
             "INSPECTION_DETAIL" => CreateInspectionDetailForCapture(session, mainViewModel, snap, setup?.DialogTargetId),
+            "REPORTS_DETAIL" => new ReportsDetailWindow(session),
             "SITE_MAP_POPOUT" => new SiteMapPopoutWindow(session, () => defaultTurbineId),
             "SWITCHYARD_ONELINE_POPOUT" => new SwitchyardOneLinePopoutWindow(session),
             "TURBINE_VISUAL_POPOUT" => new TurbineVisualPopoutWindow(session, defaultTurbineId, ParseTurbinePopoutKind(setup?.DialogSubTab)),
@@ -131,6 +133,20 @@ public static class CaptureDialogFactory
         }
 
         string trimmed = subTabKey.Trim();
+        if (dialog is PlantDashboardsWindow dashWin)
+        {
+            string[] parts = trimmed.Split(':', 2, StringSplitOptions.TrimEntries);
+            if (Enum.TryParse<PlantDashboardTab>(parts[0], ignoreCase: true, out var dashTab))
+            {
+                dashWin.SelectTab(dashTab);
+                if (parts.Length == 2 && int.TryParse(parts[1], out int hours) && hours > 0)
+                {
+                    dashWin.SelectHorizonHours(hours);
+                }
+                return;
+            }
+        }
+
         var namedTab = ScreenshotCalloutOverlay.FindNamedElement(dialog, trimmed);
         if (namedTab is TabItem tabItem)
         {

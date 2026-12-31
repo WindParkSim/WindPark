@@ -671,6 +671,111 @@
         "turbine"
       ],
       "siteOutputPath": "site/assets/images/dialog-turbine-visual-popout.webp"
+    },
+    {
+      "id": "realism-turbine-position-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "realism-turbine-position-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "WARM"
+      },
+      "description": "Turbine Details Position tab in Warm Soft theme highlighting custom radial position gauges, yaw compass, blade pitch dials, cable twist limits, and rotor lock status.",
+      "featuredControls": [
+        "Warm Soft Theme Turbine Detail Console",
+        "Custom Yaw, Pitch & Nacelle Position Gauges"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "realism",
+        "warm"
+      ],
+      "siteOutputPath": "site/assets/images/realism-turbine-position-warm.webp"
+    },
+    {
+      "id": "realism-switchyard-light",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/dialogs",
+      "filename": "realism-switchyard-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_GRID_CONTROL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Switchyard & Auxiliary Power Console in Daylight Light theme displaying the interactive electrical one-line mimic, breaker control power lamps, ATS, UPS, diesel backup, and safety interlocks.",
+      "featuredControls": [
+        "Daylight Light Theme Switchyard One-Line Mimic",
+        "Electrical Switching, Aux Power & LOTO Interlocks"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "realism",
+        "light"
+      ],
+      "siteOutputPath": "site/assets/images/realism-switchyard-light.webp"
+    },
+    {
+      "id": "dialog-wind-historian-30d",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "wind-historian-30d.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "DARK"
+      },
+      "description": "30-day Wind Historian chart inside Plant Dashboards displaying the deterministic pre-Day-1 regional wind study, cut-in/rated/cut-out thresholds, and rolling wind speed distribution.",
+      "featuredControls": [
+        "30-Day Wind Historian Curve & Regional Wind Study",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "historian",
+        "wind"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-wind-historian-30d.webp"
+    },
+    {
+      "id": "dialog-reports-detail",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "reports-detail-sensors.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "1",
+        "theme": "DARK"
+      },
+      "description": "Standalone 5-tab Reports Detail console opened to the Sensors Directory showing full 4-tier sensor metadata, status pips, watch toggles, and cascading filters.",
+      "featuredControls": [
+        "Standalone Non-Modal 5-Tab Reports Detail Console",
+        "4-Tier Sensors Directory With Status Pips & Watch Toggles"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "reports",
+        "sensors"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-reports-detail.webp"
     }
   ]
 }

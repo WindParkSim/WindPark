@@ -85,9 +85,9 @@ public static class UiWalkthroughCatalog
                     TargetElementName: "WP_ALARMS_PANEL",
                     Title: "Welcome to WindPark SCADA",
                     Body:
-                        "Welcome to WindPark SCADA. This walkthrough introduces the key components of the console. You can skip or reset walkthroughs anytime in the Settings menu.\n\n" +
-                        "As a wind power plant operator, it is your responsibility to keep the power flowing and the blades spinning. Do not expect anyone to hold your hand. You have full agency to take action.\n\n" +
-                        "It starts here, in the SCADA Alarm Annunciator. Select the alert count boxes above the list to quickly filter alert types, or click any alert to inspect its details (like the INFO message below). Acknowledge or silence alerts below, and view cleared alerts in \"Alarms History\".",
+                        "Welcome to WindPark SCADA. This walkthrough introduces the key components of the console. You can skip or reset walkthroughs anytime in Settings.\n\n" +
+                        "As a wind power plant operator, you keep power flowing and equipment safe. No one holds your hand here.\n\n" +
+                        "It starts in the SCADA Alerts Browser. Use the CRIT, WARN, ADV, and LOTO chips to filter alerts, click any row to expand details and links (like SCADA-100 below), check MESSAGES for field updates, view shelved items in HISTORY, and use Silence Horn or Shelve Visible.",
                     StepActionId: ActionSelectWelcomeAlarm),
                 new(
                     TargetElementName: "WP_TOP_HEADER_BAND",
@@ -98,7 +98,7 @@ public static class UiWalkthroughCatalog
                     TargetElementName: "WP_MAP_CARD",
                     Title: "Site Overview Map",
                     Body:
-                        "The Site Overview shows the relative position of each wind turbine at your plant. Shaded cones indicate wake patterns, blade planes help you quickly read each turbine's yaw direction relative to the wind, and color-coded markers give you immediate situational awareness. Click any turbine to inspect it.",
+                        "The Site Overview shows each turbine's position, wake cones, blade yaw planes, and <LOTO> or fault markers. Toggle the translucent WIND 24H sparkline with Wind Spark, or click Historian... to open the 30-day Wind Historian. Click any turbine to inspect it.",
                     StepActionId: ActionShowSiteOverviewTab),
                 new(
                     TargetElementName: "WP_MAP_CARD",
@@ -108,9 +108,9 @@ public static class UiWalkthroughCatalog
                     StepActionId: ActionShowPlantMimicTab),
                 new(
                     TargetElementName: "WP_TABS_CARD",
-                    Title: "Operational Reports & Queues",
+                    Title: "Reports Summary & Details",
                     Body:
-                        "Explore detailed live operational reports organized on tabs to gather key information quickly across your fleet, sensors, watchlist, operational log, work orders, inspections, and alarm history. Double-click any row in a grid to inspect or command individual elements and tasks."),
+                        "Review compact live summaries across Turbine, Sensors, WOs, Insp, and Log tabs. Toggle Eye watch pins, open links directly, configure Sensors default view with the gear icon, or click Expand... for the full standalone 5-tab Reports Detail window."),
                 new(
                     TargetElementName: "WP_TOP_HELP_MENU",
                     Title: "Help & Operator Handbook",
@@ -120,8 +120,8 @@ public static class UiWalkthroughCatalog
                     TargetElementName: "WP_DETAIL_CARD",
                     Title: "Plant Controls & Dispatch",
                     Body:
-                        "Here you will find several important functions. The Dispatch system allows operators to create work orders and command technical teams to handle faults. \"Dispatch\" is every operator's best friend.\n\n" +
-                        "Start by exploring some of the screens. Be cautious with that big red button, though. Shutting down the plant can be hard on equipment (and operator nerves).",
+                        "The right rail tracks Plant-Wide Operations, your Selected Unit Summary, Switchyard & Auxiliary Power, and Buildings & Assets (Construction...). Below sits the pinned Dispatch & Crews deck to create work orders and call 911.\n\n" +
+                        "Start by exploring these screens. Be cautious with PLANT EMERGENCY at the top right, as shutting down the plant is hard on equipment and operator nerves.",
                     SecondaryTargetElementName: "WP_WO_DISPATCH_BTN",
                     StepActionId: ActionShowDispatchTab)
             ]),
@@ -142,8 +142,8 @@ public static class UiWalkthroughCatalog
                     "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / OFF, or PLC reboot here. Use REMOTE CONTROL for Remote / Fleet vs Local (blue REMOTE hatches lock program controls; Texas starts in Remote). Click Running Program to open Fleet Automation settings."),
                 new(
                     "WP_TDET_TABS",
-                    "Overview, Switching, Dynamics, Position, ECS, Controllers, Maintenance & Alarms",
-                    "Use these eight tabs to inspect the full-bleed 2D orthographic mimic, electrical one-line, power curve, yaw/rotor/pitch position controls, ECS & drivetrain CMS, Controllers (with Sensors links), Maintenance, and Alarms.")
+                    "Nine Subsystem & Diagnostic Tabs",
+                    "Use Overview, Switching, Dynamics, Position, ECS, Drivetrain & Bearings, Controllers (with Sensors links), Maintenance, and Alarms to inspect the 2D mimic, one-line, power curve, yaw/pitch gauges, CMS health, and unit alerts.")
             ]),
 
         new(

@@ -602,6 +602,8 @@
                         <TabItem x:Name="WP_TAB_MATRIX" Header="Turbine"
                                  debug:DebugTag.Info="[WP-TAB-MATRIX] Tab: Compact Turbine Status Summary">
                             <DataGrid x:Name="WP_MATRIX_GRID"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
                                       ItemsSource="{Binding Turbines}"
                                       SelectedItem="{Binding SelectedTurbine, Mode=TwoWay}"
                                       AutoGenerateColumns="False"
@@ -709,6 +711,8 @@
                                 </Border>
                                 <Grid Grid.Row="1">
                                     <DataGrid x:Name="WP_SCADA_SENSORS_GRID"
+                                              VirtualizingPanel.IsVirtualizing="True"
+                                              VirtualizingPanel.VirtualizationMode="Recycling"
                                               ItemsSource="{Binding ScadaSensorsView}"
                                               AutoGenerateColumns="False"
                                               IsReadOnly="True"
@@ -796,6 +800,8 @@
                                     </Grid>
                                 </Border>
                                 <DataGrid x:Name="WP_WORKORDERS_GRID"
+                                          VirtualizingPanel.IsVirtualizing="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling"
                                           Grid.Row="1"
                                           ItemsSource="{Binding WorkOrdersView}"
                                           AutoGenerateColumns="False"
@@ -887,6 +893,8 @@
                                     </Grid>
                                 </Border>
                                 <DataGrid x:Name="WP_INSPECTIONS_GRID"
+                                          VirtualizingPanel.IsVirtualizing="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling"
                                           Grid.Row="1"
                                           ItemsSource="{Binding InspectionsView}"
                                           AutoGenerateColumns="False"
@@ -949,6 +957,8 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <ListBox x:Name="WP_OPLOG_LIST"
+                                         VirtualizingPanel.IsVirtualizing="True"
+                                         VirtualizingPanel.VirtualizationMode="Recycling"
                                          Grid.Row="0"
                                          ItemsSource="{Binding LeftRailOperationalLogView}"
                                          ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1559,6 +1569,8 @@
                         <Grid Grid.Row="2" Background="{DynamicResource ScadaCanvasBrush}">
                             <!-- ALERTS FEED -->
                             <ListBox x:Name="WP_ALARMS_LIST"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
                                      Visibility="{Binding AlertsTabContentVisibility}"
                                      ItemsSource="{Binding ActiveAlarmsView}"
                                      ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1635,6 +1647,8 @@
 
                             <!-- MESSAGES FEED (No auto-open / no auto-read on tab switch) -->
                             <ListBox x:Name="WP_MESSAGES_LIST"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
                                      Visibility="{Binding MessagesTabContentVisibility}"
                                      ItemsSource="{Binding ActiveMessagesView}"
                                      ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1685,6 +1699,8 @@
 
                             <!-- HISTORY FEED (with single-row Restore) -->
                             <ListBox x:Name="WP_ALARMS_HISTORY_LIST"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
                                      Visibility="{Binding HistoryTabContentVisibility}"
                                      ItemsSource="{Binding AcknowledgedAlarmsView}"
                                      ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1899,7 +1915,7 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
 
-                                        <Border x:Name="WP_PLANT_STAT_CASH" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,5" Cursor="Hand"
+                                        <Border x:Name="WP_PLANT_STAT_CASH" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="10,5" Cursor="Hand"
                                                 MouseLeftButtonUp="PlantStatCashCard_Click"
                                                 debug:DebugTag.PlayerTip="Cash balance and net hourly rate. Click to open Financial Ledger."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-CASH] Clickable Hero Cash Balance Register">
@@ -1921,7 +1937,7 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border x:Name="WP_PLANT_STAT_MARKET" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,5" Cursor="Hand"
+                                        <Border x:Name="WP_PLANT_STAT_MARKET" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,0" Padding="10,5" Cursor="Hand"
                                                 MouseLeftButtonUp="PlantStatMarketCard_Click"
                                                 debug:DebugTag.PlayerTip="Live wholesale LMP spot price ($/MWh). Click to open Market Prices dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-MARKET] Clickable LMP Spot Price Tile">
@@ -1942,21 +1958,6 @@
                                             </StackPanel>
                                         </Border>
                                     </Grid>
-
-                                    <!-- Neutral Construction Launcher -->
-                                    <Border x:Name="WP_GLOBAL_ACTIONS_CARD" Background="{DynamicResource ScadaPanelBrush}" Padding="8,4"
-                                            debug:DebugTag.Info="[WP-GLOBAL-ACTIONS-CARD] Plant Construction Launcher">
-                                        <Button x:Name="WP_ACT_FARM_EXPANSION"
-                                                Content="Construction..."
-                                                Style="{StaticResource ScadaButtonStyle}"
-                                                MinHeight="27"
-                                                FontSize="12.5"
-                                                FontWeight="Bold"
-                                                Click="OpenFarmExpansionButton_Click"
-                                                HorizontalAlignment="Stretch"
-                                                debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
-                                                debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console" />
-                                    </Border>
                                 </StackPanel>
                             </Border>
 
@@ -2265,6 +2266,56 @@
                                                     debug:DebugTag.PlayerTip="Open BESS Energy Storage, Arbitrage, Thermal &amp; Controllers Console"
                                                     debug:DebugTag.Info="[WP-SYS-BESS-CONSOLE-BTN] Open BESS Energy Storage Console" />
                                         </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- BAND 3B: BUILDINGS & ASSETS (Compact tier, pad buildout, active projects & Construction launcher) -->
+                            <Border x:Name="WP_SYS_ASSETS_CARD"
+                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    debug:DebugTag.Info="[WP-SYS-ASSETS-CARD] Buildings &amp; Assets Compact Summary Card">
+                                <StackPanel>
+                                    <Border Style="{StaticResource ScadaSectionBarStyle}">
+                                        <TextBlock Text="BUILDINGS &amp; ASSETS" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                                    </Border>
+                                    <Grid Background="{DynamicResource ScadaWellBrush}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,4">
+                                            <StackPanel>
+                                                <TextBlock Text="SUBSTATION" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding AssetsSubstationTierDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding AssetsSubstationTierBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,4">
+                                            <StackPanel>
+                                                <TextBlock Text="TURBINE PADS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding AssetsPadBuildoutDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,4">
+                                            <StackPanel>
+                                                <TextBlock Text="PROJECTS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding AssetsActiveProjectsDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding AssetsActiveProjectsBrush}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border x:Name="WP_GLOBAL_ACTIONS_CARD" Background="{DynamicResource ScadaPanelBrush}" Padding="9,5"
+                                            debug:DebugTag.Info="[WP-GLOBAL-ACTIONS-CARD] Plant Construction Launcher">
+                                        <Button x:Name="WP_ACT_FARM_EXPANSION"
+                                                Content="Construction..."
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                MinHeight="26"
+                                                FontSize="11"
+                                                Padding="8,2"
+                                                Click="OpenFarmExpansionButton_Click"
+                                                HorizontalAlignment="Stretch"
+                                                debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
+                                                debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console" />
                                     </Border>
                                 </StackPanel>
                             </Border>

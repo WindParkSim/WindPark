@@ -98,6 +98,7 @@
               "FLEET_AUTOMATION",
               "OT_CONTROLLER_DETAIL",
               "INSPECTION_DETAIL",
+              "REPORTS_DETAIL",
               "SITE_MAP_POPOUT",
               "SWITCHYARD_ONELINE_POPOUT",
               "TURBINE_VISUAL_POPOUT"
@@ -181,6 +182,7 @@
                 "type": "string",
                 "enum": [
                   "DARK",
+                  "WARM",
                   "LIGHT"
                 ]
               }

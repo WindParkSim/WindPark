@@ -6,6 +6,56 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-158]` Align All Mimics, One-Lines & SCADA UI Thresholds to Tag-Driven Single Source of Truth
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Migrate all WindPark mimics, electrical one-lines, orthographic turbine cutaways, site wake map, and supporting SCADA UI cards to the WindPark Mimics & One-Lines engineering standard: tag-driven Tier-4 sensor severities, shared pure flow-state evaluators, full Tier-3 COMMS_LOSS masking, interpolated OEM alert condition metadata, and an automated CI audit test preventing future magic-threshold drift. Align closely with BL-121 when adding individual component breakers to the Plant & Grid Mimic.
+- **Technical Notes:** Verified known issues to resolve (zero .agents/ or local-path references):
+
+  1. TurbineMimicModel.cs / TurbineMimicRenderer.cs / TurbineSwitchingRenderer.cs:
+     - Zero COMMS_LOSS / PlcHeartbeatOk masking: when {uid}-PLC-CONV, {uid}-IO-DRVT, {uid}-PLC-YAWN, etc. time out or watchdog-fault, the cutaway and switching one-line still display raw telemetry values instead of --- / COMMS LOSS and amber dashed styling.
+
+  2. SwitchyardOneLineRenderer.cs:
+     - Asset tiles (SUB-001, BES-001, UPS-001, ATS-001, GEN-001) do not mask live telemetry (SoC %, Fuel %, Batt V, ENERGIZED) on Tier-3 RTU/PLC COMMS_LOSS; only the control-power LED dots check BreakerControlPowerEvaluator.
+     - Duplicates Aux/BESS/Grid flow-state logic (upsFeedLive, genFeedLive, bessFeedLive, auxBusLive, gridToAts, upsToAts, dieselToAts, bessToAts, atsToUps, atsToBess, standby flows, and hardcoded 100.0, 400.0, 8.0, 10.0, 99.9, 0.01) separately from PlantGridMimicModelBuilder.BuildAuxBusModel.
+     - Rebuilds the full WPF visual tree on every Render() call with no dirty-check render key or static/animation layer split.
+
+  3. PlantGridMimicModel.cs & PlantGridDiagramRenderer.cs:
+     - Analog status checks still evaluate raw fields (MainXfmrTopOilTempC, MaxTempC, CellHealthPct, SocPct, UpsChargePct) rather than consuming evaluated Tier-4 sensor SensorThresholdSeverity (missing per-sensor fault/glitch/comms-loss propagation).
+     - CommsLoss checks only cover SUB-001-RTU-XFMR, SUB-001-IED-POI, BES-001-PLC-BMS, and BES-001-PLC-PCS; missing UPS-001-PLC, ATS-001-PLC, GEN-001-RTU-AUX, and FDR-00X-IED COMMS_LOSS masking on Aux and Feeder tiles.
+     - Extract a shared Aux/Switchyard flow-state evaluator into src/adapters/SnapshotProjector/ (parallel to BreakerControlPowerEvaluator) so PlantGridMimicModel and SwitchyardOneLineRenderer share one single source of truth.
+
+  4. SiteWakeMapRenderer.cs:
+     - Align turbine COMMS_LOSS, PlcHeartbeatOk, and state classification with shared projection helpers instead of independent raw-field checks.
+
+  5. SensorDescriptors.PlantAndBess.cs, SensorDescriptors.Turbine.cs, SensorDescriptors.WeatherAndSecurity.cs:
+     - Replace hand-typed OemAlerts condition string literals (>= 82.0 °C, >= 105.0 °C, >= 120 ppm H₂, >= 350 ppm H₂, >= 20 %, >= 45 %, >= 95.0 °C, >= 112.0 °C, >= 82.0 °C, >= 96.0 °C, >= 85.0 °C, >= 105.0 °C, <= 4.5 mm, <= 2.0 mm, <= 35.0 % SoC, etc.) with strings formatted from the canonical descriptor const values. Update golden sensor hashes intentionally if formatting changes.
+
+  6. Remaining hardcoded numeric thresholds in src/ui/ViewModels/ & src/ui/Helpers/:
+     - TurbineDetailViewModel.SnapshotAndDiagnostics.cs: replace hardcoded 15.0/30.0 (OilLevel), 120.0/65.0 (OilDebris), 2.4/1.6 (LubeFilterDp), 5.0/2.8 (GearboxVibration), 45.0 (NacelleAmbientTemp), 75.0 (PitchReserve), 95.0/105.0 (StatorWindingTemp), 65.0/80.0 (BrakePadWear), 35.0/15.0 (YawBackupBatterySoc), 2.2 (CableTwist) with TurbineSensorDescriptors.* constants.
+     - ScadaMainViewModel.FiltersAndViews.cs, ScadaMainViewModel.SnapshotAndFleet.cs, ScadaMainViewModel.Commands.cs, PlantOverviewMetricsCalculator.cs, PlantDashboardsViewModel.cs: replace hardcoded 15.0/30.0 (Oil), 105.0 (Stator), 65.0 (BrakePad), 20.0/10.0 (BessSoc) with canonical descriptor constants.
+     - BessGridControlViewModel.cs (L486) and BessGridControlViewModel.ThermalAndRacks.cs (L375): plant.BessSocPct <= 10.0 uses inclusive <= 10.0 Warning instead of BES-001-SYS-SOC (< 10.0 Critical / < 20.0 Warning).
+
+  7. Tag-driven helper & automated CI guardrail test:
+     - Add a lightweight zero-allocation ScadaSensorStatusBuilder helper (e.g., EvaluateSingleSensorSeverity) for tag-driven mimic/one-line severity lookup with automatic COMMS_LOSS propagation.
+     - Add an automated audit test under tests/ scanning src/ui/Rendering/ and src/ui/ViewModels/ for bare numeric literal comparisons against sensor-backed telemetry properties so future mimics/one-lines (including BL-121) cannot reintroduce threshold drift.
+
+  Test strategy: add targeted COMMS_LOSS masking, shared flow-state parity, OEM condition-string interpolation, and magic-threshold audit tests; verify dual-theme 96-DPI visual captures for any modified renderer visuals; run validate.py, backlog validate, Release build, and full test suite.
+
+  **Completed & Verified:** Extracted shared `src/adapters/SnapshotProjector/AuxSwitchyardFlowEvaluator.cs`, added zero-allocation `ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(...)`, wired Tier-3 `COMMS_LOSS` masking across `TurbineMimicModel`, `TurbineMimicRenderer`, `TurbineSwitchingRenderer`, `SwitchyardOneLineRenderer` (with `_staticLayer`/`_animLayer` render-key caching), `PlantGridMimicModel` (`UPS-001-PLC`, `ATS-001-PLC`, `GEN-001-RTU-AUX`, `FDR-00X-IED`), and `SiteWakeMapRenderer`. Interpolated `OemAlerts` condition strings from canonical `*SensorDescriptors.*` constants (zero golden hash drift), added `LubeFilterDeltaPWarningBar`/`CriticalBar`, replaced hardcoded thresholds across `TurbineDetailViewModel*.cs`, `ScadaMainViewModel*.cs`, `PlantOverviewMetricsCalculator.cs`, `PlantDashboardsViewModel.cs`, and `BessGridControlViewModel*.cs` (keeping WPF hero tile borders neutral per UI style guide), updated `CODEBASE_MAP.md`, and added `tests/WindPark.UI.Tests/MagicThresholdAuditTests.cs`. Verified 21/21 core + 43/43 UI targeted tests pass.
+
+### ✅ `[BL-156]` Standardize Existing Tier-4 Sensor Display Names to Format A
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Normalize all ~115 existing Tier-4 sensor DisplayName/ResolveDisplayName strings across Turbine, Plant/BESS/Substation, and Weather/Security descriptors to canonical Format A (<Component> <Measured Quantity> <Instrument>), removing redundant unit-ID suffixes like (TUR-001) and redundant unit suffixes while keeping Location/Breadcrumb identity crisp and avoiding em-dashes.
+- **Technical Notes:** Follow the Format A naming pattern (`<Component> <Measured Quantity> <Instrument>`) and approved instrument vocabulary (`RTD`, `Probe`, `Resolver`, `Encoder`, `Tachometer`, `CT`, `Meter`, `Sensor`, `Contact`, `Counter`, `Detector`, `Relay`, `Transmitter`, `Gauge`, `Monitor`, `Array`, `Switch`, `Interlock`, `Radar`, `Profiler`, `Vane`, `Anemometer`, `Hygrometer`). Touch `src/contracts/Domains/SensorDescriptors.Turbine.cs`, `src/contracts/Domains/SensorDescriptors.PlantAndBess.cs`, and `src/contracts/Domains/SensorDescriptors.WeatherAndSecurity.cs`; update `tests/Integration/GoldenSensorAndCommsLossParityTests.cs` baseline hashes and any display-name assertions in `tests/`.
+
+  **Completed & Verified:** Normalized 117 `DisplayName`/`ResolveDisplayName` strings across `SensorDescriptors.Turbine.cs`, `SensorDescriptors.PlantAndBess.cs`, and `SensorDescriptors.WeatherAndSecurity.cs` to Format A (zero asset-ID suffixes, zero trailing unit suffixes, zero em-dashes, approved instrument vocabulary). Added Format A contract invariant checks to `tests/SingleValueSensorAuditTests.cs` and updated locked golden hashes in `tests/Integration/GoldenSensorAndCommsLossParityTests.cs`. Verified 29/29 targeted sensor tests pass.
+
 ### ✅ `[BL-166]` Complete TurbineDetailWindow Position Controls (Pitch & Rotor) and Status Readout Hero Metrics Cleanup
 - **Status:** Complete
 - **Priority:** 🟠 High
