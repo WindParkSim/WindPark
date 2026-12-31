@@ -9,7 +9,7 @@ siteAccessMode: "ONSHORE"
 difficulty: "CHALLENGE"
 startingArchetype: "FROM_SCRATCH"
 defaultSeed: 58411
-startingCashUsd: 3400000
+startingCashUsd: 6800000
 startingDieselFuelPct: 60.0
 chaosHoldDays: 0
 startingTurbineCount: 0
@@ -121,7 +121,7 @@ Open **rectangular N/S/E/W desert mesa grid** (`~3,000 m × 2,600 m` across 42 p
      |  [Unbuilt Mesa Pads 1..42: 7 E-W Rows x 6]  |
      |                      |                      |
      |   (MET-001)     [SUB-001]----[BES-001]      |
-     |                 (MET-002)   (8MW/32MWh)     |
+     |                 (MET-002)   (0MW / unbuilt) |
      |                      |                      |
      |        [CLV-001 Arroyo]--[ROD-001]          |
      |                      |   [ADM-001]          |
@@ -136,14 +136,14 @@ Open **rectangular N/S/E/W desert mesa grid** (`~3,000 m × 2,600 m` across 42 p
 | `GAT-002` | North Desert Patrol Gate | `PERIMETER_SECURITY` | `ROD-001` | Unpaved BLM service track; light patrol/emergency egress only. |
 | `ADM-001` | Desert O&M & SCADA Control Building | `ADMIN_BUILDING` | `GAT-001`, `ROD-001` | Starter crew payroll waived until Turbine #1 is ordered (`BL-008`/`BL-041`). |
 | `SUB-001` | 138 kV Mesa Switchyard | `ELECTRICAL_SYSTEM` | `BES-001`, `FDR-001..007` | High-ambient radiator bank vulnerable to afternoon heat domes & dust clogging. |
-| `BES-001` | Arbitrage LFP BESS Yard | `ELECTRICAL_SYSTEM` | `SUB-001` | Larger `8 MW / 32 MWh` starter yard with heavy HVAC chiller load during `42°C+` afternoons. |
+| `BES-001` | Arbitrage LFP BESS Yard | `ELECTRICAL_SYSTEM` | `SUB-001` | Greenfield unbuilt (`0 MW / 0 MWh` starting); heavy HVAC chiller load during `42°C+` afternoons once racks are installed. |
 | `CLV-001` | Dry Arroyo Heavy-Haul Crossing | `GROUNDS_INFRASTRUCTURE` | `GAT-001`, `ROD-001` | Dry most of the year; severe flash-flood washout risk during late-summer monsoon storms. |
 | `FNC-001` / `FNC-002` | West & East Caliche Perimeter | `PERIMETER_SECURITY` | Full W/E boundary | High sand/wind radar clutter during dust storms (`windblown-debris-radar-clutter`). |
 
 ## 3. Pre-Engineered Turbine Build-Out Pattern (`BL-041`)
 ### Starting Fleet Configuration
 - **0 Starting Turbines (`FROM_SCRATCH`):** `WP_DETAIL_CARD` displays *"No Turbines Commissioned Yet — Open Construction..."* and waives fixed starter crew payroll until the operator orders Turbine #1.
-- Initial `\$18,500,000` capital covers ~3–4 initial turbines plus working capital and early O&M—requiring strategic early choice between cheaper `geared-dfig-3mw` units (faster cashflow, higher heat derating) vs. `desert-high-temp-4mw` (engineered cooling loops, higher CapEx).
+- Initial `\$6,800,000` capital covers core greenfield infrastructure (aux triad, Substation Tier 1, initial BESS rack) plus multiple starter turbines and working-capital runway, letting operators weigh cheaper `geared-dfig-3mw` units vs. `desert-high-temp-4mw` or `direct-drive-6mw` units.
 
 ### Pre-Engineered Expansion Sequence
 | Build Tier | Pad Range | Assigned Feeders | Substation Tier / Crew Cap | Haul Corridor / Adjacent LOTO Pattern |

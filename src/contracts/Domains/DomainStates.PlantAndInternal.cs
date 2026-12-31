@@ -24,13 +24,14 @@ public sealed record BessConstructionProjectRecord(
     double NominalCapacityKwh,
     double CapexUsd,
     int TicksRemaining,
-    int TotalTicks = 4320,
+    int TotalTicks = 2160,
     string RackSpecLabel = "Utility Standard LFP Rack",
     bool SocGateCleared = false,
     bool LotoGateCleared = false,
-    string? GateBlockedReason = null)
+    string? GateBlockedReason = null,
+    bool IsDemobilizing = false)
 {
-    public const int DefaultBuildTicks = 4320;
+    public const int DefaultBuildTicks = 2160;
 }
 
 public sealed record BessRackTelemetry(

@@ -566,7 +566,7 @@
             "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
             "stage": {
               "type": "string",
-              "enum": ["FOUNDATION_STAGING", "CRANE_TRANSIT", "TOWER_ERECTION", "ELECTRICAL_TIE_IN", "COMMISSIONED"]
+              "enum": ["FOUNDATION_STAGING", "CRANE_TRANSIT", "TOWER_ERECTION", "ELECTRICAL_TIE_IN", "COMMISSIONED", "DEMOBILIZING"]
             },
             "stageTicksRemaining": { "type": "integer", "minimum": 0 },
             "requiredAdjacentLotoUnitIds": {
@@ -612,13 +612,14 @@
             "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
             "ticksRemaining": { "type": "integer", "minimum": 0 },
             "requiresFullSubstationLoto": { "type": "boolean" },
-            "gateBlockedReason": { "type": ["string", "null"] }
+            "gateBlockedReason": { "type": ["string", "null"] },
+            "isDemobilizing": { "type": "boolean", "default": false }
           }
         }
       ]
     },
     "activeBessConstructionProject": {
-      "description": "Active 3-day (4,320 ticks) External Contractor BESS Rack construction Master Work Order gated by all existing racks <= 45% SoC and BES-001 Isolation + LOTO.",
+      "description": "Active 1.5-day (2,160 ticks) External Contractor BESS Rack construction Master Work Order gated by all existing racks <= 45% SoC and BES-001 Isolation + LOTO.",
       "oneOf": [
         { "type": "null" },
         {
@@ -646,7 +647,8 @@
             "rackSpecLabel": { "type": "string" },
             "socGateCleared": { "type": "boolean" },
             "lotoGateCleared": { "type": "boolean" },
-            "gateBlockedReason": { "type": ["string", "null"] }
+            "gateBlockedReason": { "type": ["string", "null"] },
+            "isDemobilizing": { "type": "boolean", "default": false }
           }
         }
       ]

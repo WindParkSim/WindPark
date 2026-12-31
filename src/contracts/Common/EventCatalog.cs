@@ -41,6 +41,7 @@ public static class EventTypes
     public const string WorkOrderAbortedPenalty = "WORK_ORDER_ABORTED_PENALTY";
     public const string PartsExpediteFee = "PARTS_EXPEDITE_FEE";
     public const string CraneStandbyFee = "CRANE_STANDBY_FEE";
+    public const string CraneReleased = "CRANE_RELEASED";
     public const string CrewPositionPosted = "CREW_POSITION_POSTED";
     public const string CrewPositionCancelled = "CREW_POSITION_CANCELLED";
     public const string PlantCrewHired = "PLANT_CREW_HIRED";
@@ -96,6 +97,12 @@ public static class EventTypes
     public const string ContractAbandoned = "CONTRACT_ABANDONED";
     public const string ContractStreakReset = "CONTRACT_STREAK_RESET";
     public const string ContractSensorHold = "CONTRACT_SENSOR_HOLD";
+
+    // Grid & Feeder Protection / Curtailment Notices
+    public const string TurbineFeederLoadRejectionTrip = "TURBINE_FEEDER_LOAD_REJECTION_TRIP";
+    public const string TurbineStartBlockedFeederOpen = "TURBINE_START_BLOCKED_FEEDER_OPEN";
+    public const string IsoAgcCurtailmentNotice = "ISO_AGC_CURTAILMENT_NOTICE";
+    public const string TransmissionCongestionNotice = "TRANSMISSION_CONGESTION_NOTICE";
 }
 
 /// <summary>

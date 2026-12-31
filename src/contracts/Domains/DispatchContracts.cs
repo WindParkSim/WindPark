@@ -1183,7 +1183,9 @@ public sealed record ElectricalAssetState(
     bool LotoLocked = false,
     bool Faulted = false,
     bool FireActive = false,
-    bool EmergencyLockout = false);
+    bool EmergencyLockout = false,
+    int LotoTransitionTicksRemaining = 0,
+    bool? PendingLotoTarget = null);
 
 public sealed record DispatchMobilizationBounds(
     int MinStagingMin,

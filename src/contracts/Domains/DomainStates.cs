@@ -497,7 +497,9 @@ public enum TurbineTransitionPhase
     EMERGENCY_SYS_ARMING,
     YAW_UNTWISTING,
     ROTOR_INDEXING,
-    PITCH_EXERCISING
+    PITCH_EXERCISING,
+    ENGAGING_LOTO,
+    REMOVING_LOTO
 }
 
 public sealed record PitchAlgorithmSpec(
@@ -744,7 +746,8 @@ public enum ConstructionStage
     CRANE_TRANSIT,
     TOWER_ERECTION,
     ELECTRICAL_TIE_IN,
-    COMMISSIONED
+    COMMISSIONED,
+    DEMOBILIZING
 }
 
 public enum ConstructionProjectKind
@@ -790,7 +793,8 @@ public sealed record SubstationUpgradeProjectRecord(
     double CapexUsd,
     int TicksRemaining,
     bool RequiresFullSubstationLoto,
-    string? GateBlockedReason = null);
+    string? GateBlockedReason = null,
+    bool IsDemobilizing = false);
 
 public enum WeatherSensorType
 {
