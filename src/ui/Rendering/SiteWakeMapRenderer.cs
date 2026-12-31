@@ -35,6 +35,7 @@ public sealed record WakeMapThemePalette(
     SolidColorBrush LotoStrokeBrush,
     SolidColorBrush LotoTextBrush,
     SolidColorBrush NodeBorderBrush,
+    SolidColorBrush RunningNodeFillBrush,
     SolidColorBrush NodeSelectedStrokeBrush,
     SolidColorBrush LabelBrush,
     SolidColorBrush BladeActiveBrush,
@@ -84,6 +85,7 @@ public sealed class SiteWakeMapRenderer
         LotoStrokeBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
         LotoTextBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
         NodeBorderBrush: FreezeBrush(Color.FromRgb(14, 17, 20)),
+        RunningNodeFillBrush: FreezeBrush(Color.FromRgb(200, 210, 220)),
         NodeSelectedStrokeBrush: FreezeBrush(Color.FromRgb(245, 247, 249)),
         LabelBrush: FreezeBrush(Color.FromRgb(213, 220, 227)),
         BladeActiveBrush: FreezeBrush(Color.FromRgb(226, 232, 240)),
@@ -127,6 +129,7 @@ public sealed class SiteWakeMapRenderer
         LotoStrokeBrush: FreezeBrush(Color.FromRgb(79, 89, 100)),
         LotoTextBrush: FreezeBrush(Color.FromRgb(30, 38, 46)),
         NodeBorderBrush: FreezeBrush(Color.FromRgb(27, 36, 45)),
+        RunningNodeFillBrush: FreezeBrush(Color.FromRgb(62, 74, 86)),
         NodeSelectedStrokeBrush: FreezeBrush(Color.FromRgb(24, 90, 135)),
         LabelBrush: FreezeBrush(Color.FromRgb(21, 26, 31)),
         BladeActiveBrush: FreezeBrush(Color.FromRgb(30, 41, 59)),
@@ -170,6 +173,7 @@ public sealed class SiteWakeMapRenderer
         LotoStrokeBrush: FreezeBrush(Color.FromRgb(82, 78, 72)),
         LotoTextBrush: FreezeBrush(Color.FromRgb(36, 33, 29)),
         NodeBorderBrush: FreezeBrush(Color.FromRgb(36, 33, 29)),
+        RunningNodeFillBrush: FreezeBrush(Color.FromRgb(79, 75, 69)),
         NodeSelectedStrokeBrush: FreezeBrush(Color.FromRgb(44, 94, 128)),
         LabelBrush: FreezeBrush(Color.FromRgb(31, 29, 26)),
         BladeActiveBrush: FreezeBrush(Color.FromRgb(36, 33, 29)),
@@ -480,6 +484,10 @@ public sealed class SiteWakeMapRenderer
                 || t.EmergencyStopLockout
                 || TurbineStatusFormatter.IsThermalAlertDerate(t);
             bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto && !isCommsLoss;
+            bool isRunningNominal = !isLoto && !isCommsLoss && !isAbnormal
+                && (t.OperationalState is TurbineOperationalState.POWER_MAX or TurbineOperationalState.NOMINAL);
+            bool isParkedOrIdle = !isLoto && !isCommsLoss && !isAbnormal && !isRunningNominal;
+            var themePal = ScadaThemeManager.CurrentPalette;
             const double innerRadius = 8.5;
             const double bladeThickness = 2.2;
             const double selectionRingRadius = 12.0;
@@ -488,9 +496,9 @@ public sealed class SiteWakeMapRenderer
             {
                 var lotoBackdrop = new Border
                 {
-                    Background = pal.LotoBgBrush,
-                    BorderBrush = pal.LotoBorderBrush,
-                    BorderThickness = new Thickness(1),
+                    Background = themePal.LotoZebraBrush,
+                    BorderBrush = pal.LotoStrokeBrush,
+                    BorderThickness = new Thickness(1.5),
                     CornerRadius = new CornerRadius(0),
                     Width = 26,
                     Height = 26,
@@ -561,9 +569,17 @@ public sealed class SiteWakeMapRenderer
             {
                 Width = innerRadius * 2.0,
                 Height = innerRadius * 2.0,
-                Fill = isCommsLoss ? pal.BladeIdleBrush : ScadaMainViewModel.GetUnitStateBrush(t),
-                Stroke = isLoto ? pal.LotoStrokeBrush : (isCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.NodeBorderBrush),
-                StrokeThickness = isCommsLoss ? 1.8 : innerStroke,
+                Fill = isCommsLoss
+                    ? pal.BladeIdleBrush
+                    : (isLoto || isParkedOrIdle
+                        ? themePal.BgWell
+                        : (isRunningNominal ? pal.RunningNodeFillBrush : ScadaMainViewModel.GetUnitStateBrush(t))),
+                Stroke = isLoto
+                    ? pal.LotoStrokeBrush
+                    : (isCommsLoss
+                        ? themePal.AccentWarn
+                        : (isParkedOrIdle ? pal.BladeIdleBrush : pal.NodeBorderBrush)),
+                StrokeThickness = isCommsLoss ? 1.8 : (isParkedOrIdle ? 1.6 : innerStroke),
                 StrokeDashArray = isCommsLoss ? CommsLossDash : null,
                 Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
             };
@@ -588,6 +604,14 @@ public sealed class SiteWakeMapRenderer
             Canvas.SetLeft(node, pt.X - innerRadius);
             Canvas.SetTop(node, pt.Y - innerRadius);
             canvas.Children.Add(node);
+
+            if (isLoto)
+            {
+                var padlock = LotoVisualHelper.CreatePadlockBadge(12.0, themePal);
+                Canvas.SetLeft(padlock, pt.X + 4.0);
+                Canvas.SetTop(padlock, pt.Y - 15.0);
+                canvas.Children.Add(padlock);
+            }
 
             pendingLabels.Add((t, pt, selected, isLoto, isCommsLoss, isAbnormal, selectionRingRadius));
         }

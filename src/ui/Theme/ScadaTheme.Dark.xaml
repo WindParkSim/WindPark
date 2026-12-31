@@ -228,4 +228,22 @@
             </DrawingGroup>
         </DrawingBrush.Drawing>
     </DrawingBrush>
+
+    <!-- Option A ISA-101 Physical LOTO Lockout Hatch (Graphite Dark) -->
+    <DrawingBrush x:Key="ScadaLotoZebraBrush" TileMode="Tile" Viewport="0,0,10,10" ViewportUnits="Absolute" Viewbox="0,0,10,10" ViewboxUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#3A434E">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,10,10" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#242B33">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M -5,5 L 5,-5 L 10,-5 L -5,10 Z M 0,10 L 10,0 L 15,0 L 5,10 Z M 5,15 L 15,5 L 15,10 L 10,15 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
 </ResourceDictionary>

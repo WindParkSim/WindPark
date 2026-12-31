@@ -148,6 +148,10 @@ public partial class ScadaStatusBar : UserControl
         nameof(BadgeVisibility), typeof(Visibility), typeof(ScadaStatusBar), new PropertyMetadata(Visibility.Collapsed));
     public static readonly DependencyProperty BadgeVisibilityProperty = BadgeVisibilityPropertyKey.DependencyProperty;
 
+    private static readonly DependencyPropertyKey LotoIconVisibilityPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(LotoIconVisibility), typeof(Visibility), typeof(ScadaStatusBar), new PropertyMetadata(Visibility.Collapsed));
+    public static readonly DependencyProperty LotoIconVisibilityProperty = LotoIconVisibilityPropertyKey.DependencyProperty;
+
     private static readonly DependencyPropertyKey EffectiveMessageForegroundPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(EffectiveMessageForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveMessageForegroundProperty = EffectiveMessageForegroundPropertyKey.DependencyProperty;
@@ -299,6 +303,7 @@ public partial class ScadaStatusBar : UserControl
     public Thickness EffectiveBadgePadding => (Thickness)GetValue(EffectiveBadgePaddingProperty);
     public double EffectiveBadgeFontSize => (double)GetValue(EffectiveBadgeFontSizeProperty);
     public Visibility BadgeVisibility => (Visibility)GetValue(BadgeVisibilityProperty);
+    public Visibility LotoIconVisibility => (Visibility)GetValue(LotoIconVisibilityProperty);
     public Brush EffectiveMessageForeground => (Brush)GetValue(EffectiveMessageForegroundProperty);
     public Brush EffectiveAccentForeground => (Brush)GetValue(EffectiveAccentForegroundProperty);
     public FontFamily EffectiveMessageFontFamily => (FontFamily)GetValue(EffectiveMessageFontFamilyProperty);
@@ -330,11 +335,15 @@ public partial class ScadaStatusBar : UserControl
         }
 
         var (bg, border, badgeBg, badgeBorder, badgeFg, msgFg, accentFg) = ResolvePalette(Severity);
+        bool isLotoBadge = Severity == ScadaStatusSeverity.Loto
+            || (!string.IsNullOrWhiteSpace(BadgeText) && BadgeText.Contains("LOTO", StringComparison.OrdinalIgnoreCase));
 
         Brush resolvedBorder = BorderBrushOverride ?? border;
-        Brush resolvedBadgeBg = BadgeBackgroundOverride ?? badgeBg;
-        Brush resolvedBadgeFg = BadgeForegroundOverride ?? badgeFg;
-        Brush resolvedBadgeBorder = BadgeForegroundOverride ?? BorderBrushOverride ?? badgeBorder;
+        Brush resolvedBadgeBg = isLotoBadge ? Theme.ScadaThemeManager.CurrentPalette.LotoZebraBrush : (BadgeBackgroundOverride ?? badgeBg);
+        Brush resolvedBadgeFg = isLotoBadge ? Theme.ScadaThemeManager.CurrentPalette.LotoBadgeFg : (BadgeForegroundOverride ?? badgeFg);
+        Brush resolvedBadgeBorder = isLotoBadge
+            ? Theme.ScadaThemeManager.CurrentPalette.LotoBadgeBg
+            : (BadgeForegroundOverride ?? BorderBrushOverride ?? badgeBorder);
         Brush resolvedMsgFg = MessageForegroundOverride ?? msgFg;
 
         bool hasAccentBottomBorder = Severity is ScadaStatusSeverity.Critical or ScadaStatusSeverity.Offline;
@@ -355,6 +364,7 @@ public partial class ScadaStatusBar : UserControl
         SetValue(EffectiveBadgePaddingPropertyKey, isTwoLine ? new Thickness(6, 2, 6, 2) : new Thickness(7, 1.5, 7, 1.5));
         SetValue(EffectiveBadgeFontSizePropertyKey, isTwoLine ? 10.0 : 10.5);
         SetValue(BadgeVisibilityPropertyKey, string.IsNullOrWhiteSpace(BadgeText) ? Visibility.Collapsed : Visibility.Visible);
+        SetValue(LotoIconVisibilityPropertyKey, isLotoBadge && !string.IsNullOrWhiteSpace(BadgeText) ? Visibility.Visible : Visibility.Collapsed);
 
         SetValue(EffectiveMessageForegroundPropertyKey, resolvedMsgFg);
         SetValue(EffectiveAccentForegroundPropertyKey, accentFg);
@@ -379,9 +389,9 @@ public partial class ScadaStatusBar : UserControl
             ScadaStatusSeverity.Info => (p.BgPanel, p.BorderMajor, p.AccentInfoBg, p.AccentInfoBar, p.AccentInfo, p.TextPrimary, p.AccentInfo),
             ScadaStatusSeverity.Warning => (p.BgPanel, p.BorderMajor, p.AccentWarnBg, p.AccentWarnBar, p.AccentWarn, p.TextPrimary, p.AccentWarn),
             ScadaStatusSeverity.Critical => (p.BgPanel, p.AccentCritBar, p.AccentCritBg, p.AccentCritBar, p.AccentCrit, p.TextPrimary, p.AccentCrit),
-            ScadaStatusSeverity.Loto => (p.BgPanel, p.BorderMajor, p.AccentLotoBg, p.AccentLotoBar, p.AccentLoto, p.TextPrimary, p.AccentLoto),
+            ScadaStatusSeverity.Loto => (p.BgPanel, p.BorderMajor, p.LotoZebraBrush, p.LotoBadgeBg, p.LotoBadgeFg, p.TextPrimary, p.AccentLoto),
             ScadaStatusSeverity.Offline => (p.BgPanel, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentInfo),
-            _ => (p.BgPanel, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentSteel)
+            _ => (p.BgPanel, p.BorderMajor, p.AccentNomBg, p.BorderMinor, p.AccentNominal, p.TextPrimary, p.AccentSteel)
         };
     }
 }

@@ -863,6 +863,13 @@
                             IsHitTestVisible="False"
                             Opacity="0" />
 
+                    <!-- Option A ISA-101 Physical LOTO diagonal hatch overlay -->
+                    <Border x:Name="LotoHatchOverlay"
+                            Background="{DynamicResource ScadaLotoZebraBrush}"
+                            CornerRadius="0"
+                            IsHitTestVisible="False"
+                            Opacity="0" />
+
                     <ContentPresenter Margin="{TemplateBinding Padding}"
                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
@@ -1008,6 +1015,7 @@
                 <Setter TargetName="BevelHi" Property="Opacity" Value="0" />
                 <Setter TargetName="BevelLo" Property="Opacity" Value="0" />
                 <Setter TargetName="AccentPulseOverlay" Property="Opacity" Value="0" />
+                <Setter TargetName="LotoHatchOverlay" Property="Opacity" Value="0.48" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaLotoSelectedTextBrush}" />
                 <Setter Property="Cursor" Value="Arrow" />
             </Trigger>

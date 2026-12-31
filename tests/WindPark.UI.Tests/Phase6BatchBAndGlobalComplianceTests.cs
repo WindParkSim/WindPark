@@ -5,12 +5,14 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
 using WindPark.UI.Controls;
+using WindPark.UI.Rendering;
 using WindPark.UI.Settings;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -371,6 +373,189 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
             string xaml = File.ReadAllText(Path.Combine(themeDir, file));
             Assert.Contains("x:Key=\"ScadaIecGreenLitBrush\" Color=\"#22C55E\"", xaml, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    [Fact]
+    public void WarmAndLight_NominalBadgeBg_IsDistinctFromButtonBg()
+    {
+        static double RgbDistance(Color a, Color b)
+        {
+            int dr = a.R - b.R;
+            int dg = a.G - b.G;
+            int db = a.B - b.B;
+            return Math.Sqrt((dr * dr) + (dg * dg) + (db * db));
+        }
+
+        double darkDist = RgbDistance(ScadaThemePalette.GraphiteDark.AccentNomBg.Color, ScadaThemePalette.GraphiteDark.BgBtn.Color);
+        double warmDist = RgbDistance(ScadaThemePalette.WarmSoft.AccentNomBg.Color, ScadaThemePalette.WarmSoft.BgBtn.Color);
+        double lightDist = RgbDistance(ScadaThemePalette.WinCcLight.AccentNomBg.Color, ScadaThemePalette.WinCcLight.BgBtn.Color);
+
+        Assert.True(darkDist >= 8.0, $"GraphiteDark AccentNomBg too close to BgBtn (dist={darkDist:F1}).");
+        Assert.True(warmDist >= 14.0, $"WarmSoft AccentNomBg too close to BgBtn (dist={warmDist:F1}).");
+        Assert.True(lightDist >= 14.0, $"WinCcLight AccentNomBg too close to BgBtn (dist={lightDist:F1}).");
+    }
+
+    [Fact]
+    public async Task OptionALoto_ZebraBrushAndPadlockOverlays_RenderAcrossStatusBarMapMimicAndSwitchyard()
+    {
+        string themeDir = Path.Combine(RepoRoot, "src", "ui", "Theme");
+        foreach (string file in new[] { "ScadaTheme.Dark.xaml", "ScadaTheme.Warm.xaml", "ScadaTheme.Light.xaml" })
+        {
+            string xaml = File.ReadAllText(Path.Combine(themeDir, file));
+            Assert.Contains("x:Key=\"ScadaLotoZebraBrush\"", xaml, StringComparison.Ordinal);
+        }
+
+        Assert.True(ScadaThemePalette.GraphiteDark.LotoZebraBrush.IsFrozen);
+        Assert.True(ScadaThemePalette.WarmSoft.LotoZebraBrush.IsFrozen);
+        Assert.True(ScadaThemePalette.WinCcLight.LotoZebraBrush.IsFrozen);
+
+        var (session, _) = CreateLiveSession();
+        var prev = ScadaThemeManager.CurrentMode;
+        try
+        {
+            await using (session)
+            {
+                var baseSnap = session.CurrentSnapshot;
+                var turbines = baseSnap.TurbineFleet.Turbines.ToList();
+                Assert.True(turbines.Count >= 3);
+
+                turbines[0] = turbines[0] with { OperationalState = TurbineOperationalState.NOMINAL, ActivePowerMw = 2.8, LotoLocked = false };
+                turbines[1] = turbines[1] with { OperationalState = TurbineOperationalState.STANDBY, ActivePowerMw = 0.0, LotoLocked = false };
+                turbines[2] = turbines[2] with { OperationalState = TurbineOperationalState.LOTO_MAINTENANCE, ActivePowerMw = 0.0, LotoLocked = true };
+
+                var elecAssets = (baseSnap.PlantBessGrid.ElectricalAssets ?? []).ToList();
+                if (elecAssets.Count > 0)
+                {
+                    elecAssets[0] = elecAssets[0] with { BreakerClosed = false, LotoLocked = true };
+                }
+
+                var lotoSnap = baseSnap with
+                {
+                    TurbineFleet = baseSnap.TurbineFleet with { Turbines = turbines },
+                    PlantBessGrid = baseSnap.PlantBessGrid with { ElectricalAssets = elecAssets }
+                };
+
+                WpfTestStaRunner.Run(() =>
+                {
+                    var bar = new ScadaStatusBar { BadgeText = "NOMINAL", Severity = ScadaStatusSeverity.Nominal };
+                    Assert.Equal(Visibility.Collapsed, bar.LotoIconVisibility);
+                    bar.Severity = ScadaStatusSeverity.Loto;
+                    bar.BadgeText = "LOTO";
+                    Assert.Equal(Visibility.Visible, bar.LotoIconVisibility);
+
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.Warm, forceBroadcast: true);
+
+                    // Site Overview: solid Running vs. hollow Parked + LOTO_PADLOCK
+                    var mapCanvas = new Canvas { Width = 780, Height = 460 };
+                    mapCanvas.Measure(new Size(780, 460));
+                    mapCanvas.Arrange(new Rect(0, 0, 780, 460));
+                    new SiteWakeMapRenderer().Render(mapCanvas, lotoSnap, selectedTurbineId: null, wakeConeMode: 1, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1.0, force: true);
+
+                    Assert.Contains(mapCanvas.Children.OfType<Border>(), b => Equals(b.Tag, LotoVisualHelper.PadlockTag));
+                    var nodeCircles = mapCanvas.Children.OfType<System.Windows.Shapes.Ellipse>()
+                        .Where(e => Math.Abs(e.Width - 17.0) < 0.01)
+                        .ToList();
+                    Assert.True(nodeCircles.Count >= 3);
+                    var runningFill = ((SolidColorBrush)nodeCircles[0].Fill).Color;
+                    var parkedFill = ((SolidColorBrush)nodeCircles[1].Fill).Color;
+                    Assert.NotEqual(runningFill, parkedFill);
+                    Assert.Equal(ScadaThemeManager.CurrentPalette.BgWell.Color, parkedFill);
+
+                    // Plant & Grid Mimic: LOTO padlock on turbine &/or breaker
+                    var mimicCanvas = new Canvas { Width = 860, Height = 430 };
+                    mimicCanvas.Measure(new Size(860, 430));
+                    mimicCanvas.Arrange(new Rect(0, 0, 860, 430));
+                    var mimicRenderer = new PlantGridDiagramRenderer();
+                    mimicRenderer.Render(mimicCanvas, lotoSnap);
+                    Assert.True(HasPadlockTag(mimicCanvas), "PlantGridDiagramRenderer must render LOTO_PADLOCK badge for LOTO turbine/breaker.");
+
+                    // Switchyard One-Line: LOTO padlock on locked breaker
+                    if (elecAssets.Count > 0)
+                    {
+                        var swCanvas = new Canvas { Width = 860, Height = 260 };
+                        swCanvas.Measure(new Size(860, 260));
+                        swCanvas.Arrange(new Rect(0, 0, 860, 260));
+                        new SwitchyardOneLineRenderer().Render(swCanvas, lotoSnap, _ => { });
+                        Assert.True(HasPadlockTag(swCanvas), "SwitchyardOneLineRenderer must render LOTO_PADLOCK badge for LOTO breaker.");
+                    }
+
+                    string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        Directory.CreateDirectory(captureDir);
+                        foreach (var (mode, suffix) in new[]
+                        {
+                            (UiThemeMode.GraphiteDark, "dark"),
+                            (UiThemeMode.Warm, "warm"),
+                            (UiThemeMode.WinCcLight, "light")
+                        })
+                        {
+                            ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                            CaptureCanvasHost($"loto-sitemap-{suffix}", 780, 460, c =>
+                                new SiteWakeMapRenderer().Render(c, lotoSnap, selectedTurbineId: turbines[0].TurbineId, wakeConeMode: 1, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1.0, force: true), captureDir);
+                            CaptureCanvasHost($"loto-mimic-{suffix}", 920, 440, c =>
+                                new PlantGridDiagramRenderer().Render(c, lotoSnap), captureDir);
+                            if (elecAssets.Count > 0)
+                            {
+                                CaptureCanvasHost($"loto-switchyard-{suffix}", 860, 260, c =>
+                                    new SwitchyardOneLineRenderer().Render(c, lotoSnap, _ => { }), captureDir);
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        finally
+        {
+            ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
+    }
+
+    private static void CaptureCanvasHost(string slug, double w, double h, Action<Canvas> draw, string captureDir)
+    {
+        var canvas = new Canvas { Width = w, Height = h, Background = ScadaThemeManager.CurrentPalette.BgCanvas };
+        var host = new Window
+        {
+            Width = w + 24,
+            Height = h + 46,
+            Content = canvas,
+            Background = ScadaThemeManager.CurrentPalette.BgCanvas,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -3400,
+            Top = 0,
+            ShowActivated = false,
+            ShowInTaskbar = false
+        };
+        try
+        {
+            host.Show();
+            host.UpdateLayout();
+            draw(canvas);
+            host.UpdateLayout();
+            WpfVisualCaptureHelper.CaptureRenderedWindow(host, Path.Combine(captureDir, $"{slug}.png"));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    private static bool HasPadlockTag(DependencyObject root)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is FrameworkElement fe && Equals(fe.Tag, LotoVisualHelper.PadlockTag))
+            {
+                return true;
+            }
+            if (HasPadlockTag(child))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     [Fact]

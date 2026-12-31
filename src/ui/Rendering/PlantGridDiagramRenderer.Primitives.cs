@@ -224,18 +224,24 @@ public sealed partial class PlantGridDiagramRenderer
             }
             case MimicSwitchKind.LOTO:
             {
-                AddRect(target, x, y, size, size, 1.5, LotoBgBrush, LotoBorderBrush, 1.6);
+                var themePal = ScadaThemeManager.CurrentPalette;
+                AddRect(target, x, y, size, size, 1.5, themePal.LotoZebraBrush, themePal.LotoBadgeBg, 1.6);
                 target.Children.Add(new Line
                 {
                     X1 = cx - (half * 0.48),
                     Y1 = cy + (half * 0.48),
                     X2 = cx + (half * 0.48),
                     Y2 = cy - (half * 0.48),
-                    Stroke = LotoBorderBrush,
-                    StrokeThickness = 1.8,
+                    Stroke = themePal.LotoBadgeFg,
+                    StrokeThickness = 1.9,
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round
                 });
+                double badgeSize = Math.Clamp(size * 0.78, 8.5, 11.0);
+                var padlock = LotoVisualHelper.CreatePadlockBadge(badgeSize, themePal);
+                Canvas.SetLeft(padlock, x + size - (badgeSize * 0.65));
+                Canvas.SetTop(padlock, y - (badgeSize * 0.35));
+                target.Children.Add(padlock);
                 break;
             }
             case MimicSwitchKind.COMMS_LOSS:
@@ -265,7 +271,22 @@ public sealed partial class PlantGridDiagramRenderer
 
         if (st == MimicTurbineVisualState.LOTO)
         {
-            AddRect(root, tileX, tileY, tileW, tileH, 2.5, LotoBgBrush, LotoBorderBrush, 1.0);
+            var themePal = ScadaThemeManager.CurrentPalette;
+            var lotoTile = new Rectangle
+            {
+                Width = tileW,
+                Height = tileH,
+                RadiusX = 2.5,
+                RadiusY = 2.5,
+                Fill = themePal.LotoZebraBrush,
+                Stroke = themePal.LotoBadgeBg,
+                StrokeThickness = 1.3,
+                Opacity = 0.90,
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(lotoTile, tileX);
+            Canvas.SetTop(lotoTile, tileY);
+            root.Children.Add(lotoTile);
         }
         else if (st is MimicTurbineVisualState.CONSTRUCTION_LOTO or MimicTurbineVisualState.CONSTRUCTION_NO_LOTO)
         {
@@ -299,18 +320,21 @@ public sealed partial class PlantGridDiagramRenderer
             MimicTurbineVisualState.NOMINAL => TealBrush,
             MimicTurbineVisualState.DERATED_CURTAILED => AmberBrush,
             MimicTurbineVisualState.PARKED_OFFLINE => TextDimBrush,
-            MimicTurbineVisualState.LOTO or MimicTurbineVisualState.CONSTRUCTION_LOTO => LotoBorderBrush,
+            MimicTurbineVisualState.LOTO => ScadaThemeManager.CurrentPalette.LotoBadgeFg,
+            MimicTurbineVisualState.CONSTRUCTION_LOTO => LotoBorderBrush,
             MimicTurbineVisualState.CONSTRUCTION_NO_LOTO => HazardYellowBrush,
             MimicTurbineVisualState.COMMS_TIMEOUT => AmberBrush,
             MimicTurbineVisualState.ACTIVE_NACELLE_FIRE => OrangeFireBrush,
             _ => RedBrush
         };
 
-        Brush towerBrush = st is MimicTurbineVisualState.LOTO or MimicTurbineVisualState.CONSTRUCTION_LOTO
-            ? LotoBorderBrush
-            : (st is MimicTurbineVisualState.FAULT_TRIP or MimicTurbineVisualState.CATASTROPHIC_FAILURE or MimicTurbineVisualState.ACTIVE_NACELLE_FIRE
-                ? TowerFaultBrush
-                : TowerNominalBrush);
+        Brush towerBrush = st == MimicTurbineVisualState.LOTO
+            ? ScadaThemeManager.CurrentPalette.LotoBadgeFg
+            : (st == MimicTurbineVisualState.CONSTRUCTION_LOTO
+                ? LotoBorderBrush
+                : (st is MimicTurbineVisualState.FAULT_TRIP or MimicTurbineVisualState.CATASTROPHIC_FAILURE or MimicTurbineVisualState.ACTIVE_NACELLE_FIRE
+                    ? TowerFaultBrush
+                    : TowerNominalBrush));
 
         double baseY = cy + (r * 1.42);
         root.Children.Add(new Line
@@ -361,7 +385,15 @@ public sealed partial class PlantGridDiagramRenderer
             _rotors.Add(new AnimatedRotor(unitKey, rotTransform, slot.RotorSpeedMultiplier));
         }
 
-        if (st == MimicTurbineVisualState.PARKED_OFFLINE)
+        if (st == MimicTurbineVisualState.LOTO)
+        {
+            double badgeSize = Math.Clamp(r * 0.95, 9.0, 12.0);
+            var padlock = LotoVisualHelper.CreatePadlockBadge(badgeSize, ScadaThemeManager.CurrentPalette);
+            Canvas.SetLeft(padlock, tileX + tileW - badgeSize + 1.5);
+            Canvas.SetTop(padlock, tileY - 1.5);
+            root.Children.Add(padlock);
+        }
+        else if (st == MimicTurbineVisualState.PARKED_OFFLINE)
         {
             double hr = Math.Max(2.0, r * 0.24);
             var hub = new Ellipse { Width = hr * 2, Height = hr * 2, Fill = RecessedBrush, Stroke = TextDimBrush, StrokeThickness = 1.2 };

@@ -26,15 +26,35 @@
                     Padding="{Binding EffectiveBadgePadding, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Margin="0,0,10,0"
                     VerticalAlignment="Center">
-                <TextBlock x:Name="PART_BadgeText"
-                           Text="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                           FontFamily="Consolas"
-                           FontSize="{Binding EffectiveBadgeFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                           FontWeight="Bold"
-                           Typography.NumeralAlignment="Tabular"
-                           Foreground="{Binding EffectiveBadgeForeground, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                           HorizontalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Viewbox Width="11"
+                             Height="11"
+                             Margin="0,0,4,0"
+                             Stretch="Uniform"
+                             Visibility="{Binding LotoIconVisibility, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             IsHitTestVisible="False">
+                        <Canvas Width="24" Height="24" IsHitTestVisible="False">
+                            <Path Data="{StaticResource IconLotoShackleGeometry}"
+                                  Stroke="{Binding EffectiveBadgeForeground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  StrokeThickness="2.4"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  IsHitTestVisible="False" />
+                            <Path Data="{StaticResource IconLotoBodyGeometry}"
+                                  Fill="{Binding EffectiveBadgeForeground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  IsHitTestVisible="False" />
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock x:Name="PART_BadgeText"
+                               Text="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               FontFamily="Consolas"
+                               FontSize="{Binding EffectiveBadgeFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               FontWeight="Bold"
+                               Typography.NumeralAlignment="Tabular"
+                               Foreground="{Binding EffectiveBadgeForeground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
             </Border>
 
             <TextBlock x:Name="PART_MessageText"

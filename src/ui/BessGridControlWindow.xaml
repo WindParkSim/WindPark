@@ -123,7 +123,7 @@
                                     <TextBlock Text="Float / Chg" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
-                                    <Rectangle Width="14" Height="3" Fill="{DynamicResource ScadaLotoBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <Border Width="14" Height="10" Background="{DynamicResource ScadaLotoZebraBrush}" BorderBrush="{DynamicResource ScadaLotoBadgeBgBrush}" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,4,0" />
                                     <TextBlock Text="LOTO" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
@@ -218,10 +218,23 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
 
-                                            <!-- Status Badge -->
-                                            <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="0" Padding="5,4" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-                                            </Border>
+                                            <!-- Status Badge (Option A inverted hatched padlock tag when LOTO-locked) -->
+                                            <Grid Grid.Column="0" VerticalAlignment="Center">
+                                                <Border Visibility="{Binding NormalBadgeVisibility}" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="0" Padding="5,4">
+                                                    <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                                </Border>
+                                                <Border Visibility="{Binding LotoOverlayVisibility}" Background="{DynamicResource ScadaLotoZebraBrush}" BorderBrush="{DynamicResource ScadaLotoBadgeBgBrush}" BorderThickness="1" CornerRadius="0" Padding="5,4">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="11" Height="11" Margin="0,0,4,0" Stretch="Uniform" IsHitTestVisible="False">
+                                                            <Canvas Width="24" Height="24" IsHitTestVisible="False">
+                                                                <Path Data="{StaticResource IconLotoShackleGeometry}" Stroke="{DynamicResource ScadaLotoBadgeFgBrush}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                                                <Path Data="{StaticResource IconLotoBodyGeometry}" Fill="{DynamicResource ScadaLotoBadgeFgBrush}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaLotoBadgeFgBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
 
                                             <!-- Control-Power LED Well -->
                                             <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding ControlPowerToolTip}">
@@ -260,11 +273,35 @@
                                                     </StackPanel>
                                                 </Border>
 
-                                                <Button Content="{Binding ActionLabel}" IsEnabled="{Binding CanToggleBreaker}"
-                                                        Command="{Binding DataContext.ToggleFeederBreakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" MinWidth="96" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
-                                                        debug:DebugTag.Info="[WP-BESS-ELEC-ISOLATE-BTN] Open Breaker To Isolate or Close Breaker To Restore Electrical Asset" />
+                                                <Grid Margin="0,0,5,0">
+                                                    <Button Content="{Binding ActionLabel}" IsEnabled="{Binding CanToggleBreaker}"
+                                                            Command="{Binding DataContext.ToggleFeederBreakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding AssetId}"
+                                                            Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" MinWidth="96" Padding="8,4" FontSize="10.5"
+                                                            debug:DebugTag.Info="[WP-BESS-ELEC-ISOLATE-BTN] Open Breaker To Isolate or Close Breaker To Restore Electrical Asset" />
+                                                    <Border Visibility="{Binding LotoOverlayVisibility}"
+                                                            Background="{DynamicResource ScadaLotoZebraBrush}"
+                                                            BorderBrush="{DynamicResource ScadaLotoSelectedBorderBrush}"
+                                                            BorderThickness="1.2"
+                                                            Opacity="0.62"
+                                                            IsHitTestVisible="False" />
+                                                    <Border Visibility="{Binding LotoOverlayVisibility}"
+                                                            Background="{DynamicResource ScadaLotoSelectedBgBrush}"
+                                                            BorderBrush="{DynamicResource ScadaLotoSelectedBorderBrush}"
+                                                            BorderThickness="1"
+                                                            Padding="3,2"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Center"
+                                                            Margin="3,0,0,0"
+                                                            IsHitTestVisible="False">
+                                                        <Viewbox Width="10" Height="10" Stretch="Uniform" IsHitTestVisible="False">
+                                                            <Canvas Width="24" Height="24" IsHitTestVisible="False">
+                                                                <Path Data="{StaticResource IconLotoShackleGeometry}" Stroke="{DynamicResource ScadaLotoSelectedTextBrush}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                                                <Path Data="{StaticResource IconLotoBodyGeometry}" Fill="{DynamicResource ScadaLotoSelectedTextBrush}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                    </Border>
+                                                </Grid>
                                                 <Button Content="{Binding LotoButtonLabel}" IsEnabled="{Binding CanToggleLoto}"
                                                         Command="{Binding DataContext.ToggleElectricalLotoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"

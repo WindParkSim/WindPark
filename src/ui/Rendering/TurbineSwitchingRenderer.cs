@@ -189,11 +189,13 @@ public sealed class TurbineSwitchingRenderer
 
     private static void DrawHBreaker(Canvas c, TurbineMimicRenderer.CadBrushSet cad, double cx, double cy, TurbineMimicModel m, Brush busCol)
     {
-        var sc = m.LotoLocked ? cad.AccentLoto : (m.BreakerClosed ? cad.AccentNom : cad.AccentAmber);
-        var bg = m.LotoLocked ? cad.AccentLotoBg : (m.BreakerClosed ? cad.BgWell : cad.AccentAmberBg);
+        var themePal = ScadaThemeManager.CurrentPalette;
+        var sc = m.LotoLocked ? themePal.LotoBadgeFg : (m.BreakerClosed ? cad.AccentNom : cad.AccentAmber);
+        var border = m.LotoLocked ? themePal.LotoBadgeBg : sc;
+        Brush bg = m.LotoLocked ? themePal.LotoZebraBrush : (m.BreakerClosed ? cad.BgWell : cad.AccentAmberBg);
         TurbineMimicRenderer.AddLine(c, cx - 24, cy, cx - 14, cy, busCol, 2.2);
-        TurbineMimicRenderer.AddRect(c, cx - 14, cy - 14, 28, 28, bg, sc, 2.0);
-        if (m.BreakerClosed)
+        TurbineMimicRenderer.AddRect(c, cx - 14, cy - 14, 28, 28, bg, border, 2.0);
+        if (m.BreakerClosed && !m.LotoLocked)
         {
             TurbineMimicRenderer.AddLine(c, cx - 14, cy, cx + 14, cy, sc, 2.2);
             TurbineMimicRenderer.AddLine(c, cx - 8, cy - 8, cx + 8, cy + 8, sc, 1.5);
@@ -203,9 +205,16 @@ public sealed class TurbineSwitchingRenderer
         {
             TurbineMimicRenderer.AddLine(c, cx - 10, cy + 5, cx + 10, cy - 7, sc, 2.2);
         }
+        if (m.LotoLocked)
+        {
+            var padlock = LotoVisualHelper.CreatePadlockBadge(11.0, themePal);
+            Canvas.SetLeft(padlock, cx + 6.0);
+            Canvas.SetTop(padlock, cy - 19.0);
+            c.Children.Add(padlock);
+        }
         TurbineMimicRenderer.AddLine(c, cx + 14, cy, cx + 24, cy, busCol, 2.2);
         TurbineMimicRenderer.AddText(c, cx, cy - 22, "52-WTG", cad.CadInk, 9.2, bold: true, align: "middle");
-        TurbineMimicRenderer.AddText(c, cx, cy + 28, m.LotoLocked ? "LOTO LOCK" : (m.BreakerClosed ? "CLOSED" : "OPEN"), sc, 8.2, bold: true, align: "middle");
+        TurbineMimicRenderer.AddText(c, cx, cy + 28, m.LotoLocked ? "LOTO LOCK" : (m.BreakerClosed ? "CLOSED" : "OPEN"), m.LotoLocked ? cad.AccentLoto : sc, 8.2, bold: true, align: "middle");
     }
 
     private static void DrawHDisconnect(Canvas c, TurbineMimicRenderer.CadBrushSet cad, double cx, double cy, bool closed, string label, bool isLoto, Brush busCol)
@@ -214,6 +223,13 @@ public sealed class TurbineSwitchingRenderer
         TurbineMimicRenderer.AddCircle(c, cx - 12, cy, 3.0, cad.BgWell, sc, 1.5);
         TurbineMimicRenderer.AddCircle(c, cx + 12, cy, 3.0, cad.BgWell, sc, 1.5);
         TurbineMimicRenderer.AddLine(c, cx - 12, cy, closed ? cx + 12 : cx + 9, closed ? cy : cy - 12, sc, 2.2);
+        if (isLoto)
+        {
+            var padlock = LotoVisualHelper.CreatePadlockBadge(11.0, ScadaThemeManager.CurrentPalette);
+            Canvas.SetLeft(padlock, cx + 4.0);
+            Canvas.SetTop(padlock, cy - 14.0);
+            c.Children.Add(padlock);
+        }
         TurbineMimicRenderer.AddText(c, cx, cy - 19, label, cad.CadInk, 8.6, bold: true, align: "middle");
         TurbineMimicRenderer.AddText(c, cx, cy + 16, closed ? "CLOSED" : "OPEN", cad.CadSub, 7.2, bold: true, align: "middle");
     }

@@ -45,7 +45,12 @@ public sealed record DynamicFeederBreakerItem(
     ActionButtonLifecycleState ModeAutoActionState = ActionButtonLifecycleState.IDLE,
     ActionButtonLifecycleState ModeStartActionState = ActionButtonLifecycleState.IDLE,
     bool CanCommandUnitMode = false,
-    bool IsHighlighted = false);
+    bool IsHighlighted = false,
+    bool IsLotoLocked = false)
+{
+    public Visibility LotoOverlayVisibility => IsLotoLocked ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility NormalBadgeVisibility => IsLotoLocked ? Visibility.Collapsed : Visibility.Visible;
+}
 
 public sealed record BessRackDetailItem(
     string RackId,
