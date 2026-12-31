@@ -194,8 +194,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-002",
       "position": {
-        "xM": 95.0,
-        "yM": 680.0
+        "xM": 959.9,
+        "yM": 226.5
       },
       "initialConditionOverrides": {
         "operatingHours": 75150.0,
@@ -216,8 +216,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-001",
       "position": {
-        "xM": 460.0,
-        "yM": 83.6
+        "xM": 163.5,
+        "yM": 453.0
       },
       "initialConditionOverrides": {
         "operatingHours": 78300.0,
@@ -238,8 +238,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-002",
       "position": {
-        "xM": 555.0,
-        "yM": 763.6
+        "xM": 1123.4,
+        "yM": 679.5
       },
       "initialConditionOverrides": {
         "operatingHours": 81450.0,
@@ -260,8 +260,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-001",
       "position": {
-        "xM": 920.0,
-        "yM": 142.6
+        "xM": 302.3,
+        "yM": 906.0
       },
       "initialConditionOverrides": {
         "operatingHours": 84600.0,
@@ -282,8 +282,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-002",
       "position": {
-        "xM": 1015.0,
-        "yM": 822.6
+        "xM": 1262.3,
+        "yM": 1132.5
       },
       "initialConditionOverrides": {
         "operatingHours": 87750.0,
@@ -304,8 +304,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-001",
       "position": {
-        "xM": 1380.0,
-        "yM": 159.5
+        "xM": 399.1,
+        "yM": 1359.0
       },
       "initialConditionOverrides": {
         "operatingHours": 90900.0,
@@ -326,8 +326,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-002",
       "position": {
-        "xM": 1475.0,
-        "yM": 839.5
+        "xM": 1359.1,
+        "yM": 1585.5
       },
       "initialConditionOverrides": {
         "operatingHours": 94050.0,
@@ -348,8 +348,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-001",
       "position": {
-        "xM": 1840.0,
-        "yM": 129.4
+        "xM": 448.9,
+        "yM": 1812.0
       },
       "initialConditionOverrides": {
         "operatingHours": 97200.0,
@@ -370,8 +370,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-002",
       "position": {
-        "xM": 1935.0,
-        "yM": 809.4
+        "xM": 1408.8,
+        "yM": 2038.6
       },
       "initialConditionOverrides": {
         "operatingHours": 100350.0,
@@ -392,8 +392,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-001",
       "position": {
-        "xM": 2300.0,
-        "yM": 61.1
+        "xM": 460.5,
+        "yM": 2265.1
       },
       "initialConditionOverrides": {
         "operatingHours": 103500.0,
@@ -414,8 +414,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-002",
       "position": {
-        "xM": 2395.0,
-        "yM": 741.1
+        "xM": 1420.4,
+        "yM": 2491.6
       },
       "initialConditionOverrides": {
         "operatingHours": 106650.0,
@@ -436,8 +436,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-003",
       "position": {
-        "xM": 190.0,
-        "yM": 1360.0
+        "xM": 1840.0,
+        "yM": 0.0
       },
       "initialConditionOverrides": {
         "operatingHours": 109800.0,
@@ -458,8 +458,8 @@
       "modelId": "legacy-geared-1p5mw",
       "feederId": "FDR-003",
       "position": {
-        "xM": 650.0,
-        "yM": 1443.6
+        "xM": 2003.5,
+        "yM": 453.0
       },
       "initialConditionOverrides": {
         "operatingHours": 112950.0,
@@ -480,8 +480,8 @@
       "modelId": "geared-dfig-3mw",
       "feederId": "FDR-003",
       "position": {
-        "xM": 1110.0,
-        "yM": 1502.6
+        "xM": 2142.3,
+        "yM": 906.0
       },
       "initialConditionOverrides": {
         "operatingHours": 59200.0,
@@ -502,8 +502,8 @@
       "modelId": "geared-dfig-3mw",
       "feederId": "FDR-003",
       "position": {
-        "xM": 1570.0,
-        "yM": 1519.5
+        "xM": 2239.1,
+        "yM": 1359.0
       },
       "initialConditionOverrides": {
         "operatingHours": 61000.0,
@@ -524,8 +524,8 @@
       "modelId": "geared-dfig-3mw",
       "feederId": "FDR-003",
       "position": {
-        "xM": 2030.0,
-        "yM": 1489.4
+        "xM": 2288.9,
+        "yM": 1812.0
       },
       "initialConditionOverrides": {
         "operatingHours": 62800.0,
@@ -546,8 +546,8 @@
       "modelId": "geared-dfig-3mw",
       "feederId": "FDR-003",
       "position": {
-        "xM": 2490.0,
-        "yM": 1421.1
+        "xM": 2300.5,
+        "yM": 2265.1
       },
       "initialConditionOverrides": {
         "operatingHours": 64600.0,
@@ -570,8 +570,8 @@
       "turbineId": "TUR-019",
       "feederId": "FDR-004",
       "position": {
-        "xM": 285.0,
-        "yM": 2040.0
+        "xM": 2799.9,
+        "yM": 226.5
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -588,8 +588,8 @@
       "turbineId": "TUR-020",
       "feederId": "FDR-004",
       "position": {
-        "xM": 745.0,
-        "yM": 2123.6
+        "xM": 2963.4,
+        "yM": 679.5
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -606,8 +606,8 @@
       "turbineId": "TUR-021",
       "feederId": "FDR-004",
       "position": {
-        "xM": 1205.0,
-        "yM": 2182.6
+        "xM": 3102.3,
+        "yM": 1132.5
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -624,8 +624,8 @@
       "turbineId": "TUR-022",
       "feederId": "FDR-004",
       "position": {
-        "xM": 1665.0,
-        "yM": 2199.5
+        "xM": 3199.1,
+        "yM": 1585.5
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -642,8 +642,8 @@
       "turbineId": "TUR-023",
       "feederId": "FDR-004",
       "position": {
-        "xM": 2125.0,
-        "yM": 2169.4
+        "xM": 3248.8,
+        "yM": 2038.6
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -660,8 +660,8 @@
       "turbineId": "TUR-024",
       "feederId": "FDR-004",
       "position": {
-        "xM": 2585.0,
-        "yM": 2101.1
+        "xM": 3260.4,
+        "yM": 2491.6
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [

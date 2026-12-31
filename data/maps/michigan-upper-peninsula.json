@@ -444,8 +444,8 @@
       "turbineId": "TUR-019",
       "feederId": "FDR-004",
       "position": {
-        "xM": 650.0,
-        "yM": 350.0
+        "xM": 920.0,
+        "yM": 220.0
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -462,8 +462,8 @@
       "turbineId": "TUR-020",
       "feederId": "FDR-004",
       "position": {
-        "xM": 1070.0,
-        "yM": 350.0
+        "xM": 1163.8,
+        "yM": 610.1
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -480,8 +480,8 @@
       "turbineId": "TUR-021",
       "feederId": "FDR-004",
       "position": {
-        "xM": 1490.0,
-        "yM": 350.0
+        "xM": 1407.5,
+        "yM": 1000.2
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -498,8 +498,8 @@
       "turbineId": "TUR-022",
       "feederId": "FDR-004",
       "position": {
-        "xM": 1910.0,
-        "yM": 350.0
+        "xM": 1651.3,
+        "yM": 1390.3
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -516,8 +516,8 @@
       "turbineId": "TUR-023",
       "feederId": "FDR-004",
       "position": {
-        "xM": 2330.0,
-        "yM": 350.0
+        "xM": 1895.1,
+        "yM": 1780.4
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -534,8 +534,8 @@
       "turbineId": "TUR-024",
       "feederId": "FDR-004",
       "position": {
-        "xM": 2750.0,
-        "yM": 350.0
+        "xM": 2138.8,
+        "yM": 2170.5
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -552,8 +552,8 @@
       "turbineId": "TUR-025",
       "feederId": "FDR-005",
       "position": {
-        "xM": 650.0,
-        "yM": 830.0
+        "xM": 1822.1,
+        "yM": -72.5
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -570,8 +570,8 @@
       "turbineId": "TUR-026",
       "feederId": "FDR-005",
       "position": {
-        "xM": 1070.0,
-        "yM": 830.0
+        "xM": 2065.8,
+        "yM": 317.6
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -588,8 +588,8 @@
       "turbineId": "TUR-027",
       "feederId": "FDR-005",
       "position": {
-        "xM": 1490.0,
-        "yM": 830.0
+        "xM": 2309.6,
+        "yM": 707.7
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -606,8 +606,8 @@
       "turbineId": "TUR-028",
       "feederId": "FDR-005",
       "position": {
-        "xM": 1910.0,
-        "yM": 830.0
+        "xM": 2553.4,
+        "yM": 1097.8
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -624,8 +624,8 @@
       "turbineId": "TUR-029",
       "feederId": "FDR-005",
       "position": {
-        "xM": 2330.0,
-        "yM": 830.0
+        "xM": 2797.1,
+        "yM": 1487.9
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -642,8 +642,8 @@
       "turbineId": "TUR-030",
       "feederId": "FDR-005",
       "position": {
-        "xM": 2750.0,
-        "yM": 830.0
+        "xM": 3040.9,
+        "yM": 1878.0
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -660,8 +660,8 @@
       "turbineId": "TUR-031",
       "feederId": "FDR-006",
       "position": {
-        "xM": 650.0,
-        "yM": 1310.0
+        "xM": 2480.4,
+        "yM": -755.1
       },
       "substationTierRequired": 2,
       "adjacentLotoUnitIds": [
@@ -678,8 +678,8 @@
       "turbineId": "TUR-032",
       "feederId": "FDR-006",
       "position": {
-        "xM": 1070.0,
-        "yM": 1310.0
+        "xM": 2724.2,
+        "yM": -364.9
       },
       "substationTierRequired": 3,
       "adjacentLotoUnitIds": [
@@ -696,8 +696,8 @@
       "turbineId": "TUR-033",
       "feederId": "FDR-006",
       "position": {
-        "xM": 1490.0,
-        "yM": 1310.0
+        "xM": 2967.9,
+        "yM": 25.2
       },
       "substationTierRequired": 3,
       "adjacentLotoUnitIds": [
@@ -714,8 +714,8 @@
       "turbineId": "TUR-034",
       "feederId": "FDR-006",
       "position": {
-        "xM": 1910.0,
-        "yM": 1310.0
+        "xM": 3211.7,
+        "yM": 415.3
       },
       "substationTierRequired": 3,
       "adjacentLotoUnitIds": [
@@ -732,8 +732,8 @@
       "turbineId": "TUR-035",
       "feederId": "FDR-006",
       "position": {
-        "xM": 2330.0,
-        "yM": 1310.0
+        "xM": 3455.5,
+        "yM": 805.4
       },
       "substationTierRequired": 3,
       "adjacentLotoUnitIds": [
@@ -750,8 +750,8 @@
       "turbineId": "TUR-036",
       "feederId": "FDR-006",
       "position": {
-        "xM": 2750.0,
-        "yM": 1310.0
+        "xM": 3699.2,
+        "yM": 1195.5
       },
       "substationTierRequired": 3,
       "adjacentLotoUnitIds": [

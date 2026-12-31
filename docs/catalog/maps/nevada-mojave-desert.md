@@ -111,14 +111,14 @@ engineReadiness: "PARTIAL_SHIPPED"
 Build a utility-scale wind power plant completely from scratch on an arid southern Nevada plateau. You arrive at an undeveloped Tier 0 greenfield site with serious development capital, ready to commission your Tier 1 substation, expand modular battery storage, hire your field crew, and erect turbines pad by pad. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.
 
 ## 2. Geometry, Terrain & Physical Connections
-Open **rectangular N/S/E/W desert mesa grid** (`~3,000 m × 2,600 m` across 42 pads) surrounded by flat caliche hardpan and desert scrub. A single long highway spur enters from the South Gate, crossing a dry desert arroyo culvert (`CLV-001`) that stays bone-dry 98% of the year—until a rare monsoon cloudburst turns it into a flash-flood torrent.
+Open **rectangular desert mesa grid** (`42` pads across `7` staggered rows) tilted **NW-SE (`142°`)** stepping northeast so rows sit broadside to both `225°` SW prevailing and `255°` WSW secondary desert winds (`500 m` along-row, `900 m` downwind inter-row spacing). Surrounded by flat caliche hardpan and desert scrub, a single long highway spur enters from the South Gate, crossing a dry desert arroyo culvert (`CLV-001`) that stays bone-dry 98% of the year until a rare monsoon cloudburst turns it into a flash-flood torrent.
 
 ```text
                [GAT-002 North Patrol Gate]
      +----------------------|----------------------+
      |  FNC-001 (West)      |        FNC-002 (East)|
      |                      |                      |
-     |  [Unbuilt Mesa Pads 1..42: 7 E-W Rows x 6]  |
+     |  [Unbuilt Mesa Pads 1..42: 7 NW-SE Rows x 6]|
      |                      |                      |
      |   (MET-001)     [SUB-001]----[BES-001]      |
      |                 (MET-002)   (0MW / unbuilt) |

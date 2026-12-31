@@ -170,7 +170,7 @@ engineReadiness: "PARTIAL_SHIPPED"
 Perched on a forested Lake Superior headland in Michigan's Upper Peninsula, this northern station harnesses dense, cold Great Lakes winds that pack serious winter punch. Stay sharp through relentless blade icing, heavy lake-effect snowstorms, spring road weight bans, and busy migratory flyways. Watch out during autumn hunting season, when nearby public timberland can send a few surprises toward your perimeter gates.
 
 ## 2. Geometry, Terrain & Physical Connections
-**Forested Lakeshore Peninsula Topology:** Bounded on the North and West by Lake Superior shoreline cliffs (natural fetch for cold NW winds) and on the South/East by dense mixed pine-birch timberland. A single timber-corridor county highway enters from the South-East gate, branching into an arched lakeshore road serving 36 pads across 6 feeders.
+**Forested Lakeshore Peninsula Topology:** Bounded on the North and West by Lake Superior shoreline cliffs (natural fetch for cold NW winds) and on the South/East by dense mixed pine-birch timberland. The coastal headland arc (`FDR-001..003`, Pads 1-18) traces the NW shoreline cliffs, while the inland timber clearing tiers (`FDR-004..006`, Pads 19-36) run **NNE-SSW (`~32°`)** broadside to the `295°-320°` NW lake fetch. A single timber-corridor county highway enters from the South-East gate, branching into an arched lakeshore road serving 36 pads across 6 feeders.
 
 ```text
        ~~~ Lake Superior Shoreline (NW Prevailing Fetch) ~~~

@@ -400,10 +400,14 @@ public sealed class SiteWakeMapRenderer
         // Transparent borderless Wind Spark sits flush at the bottom behind feeders, wakes & turbines.
         var sparkRect = TryDrawWindSparkOverlay(canvas, w, h, pal, windHistory, windSparkMode, onWindSparkClick);
 
-        // Draw MV feeder collector lines.
+        // Draw MV feeder collector lines (ordered along each feeder's principal axis).
         foreach (var group in turbines.GroupBy(t => t.FeederId))
         {
-            var ordered = group.OrderBy(t => t.Position.XM).ToList();
+            double feederSpanX = group.Max(static t => t.Position.XM) - group.Min(static t => t.Position.XM);
+            double feederSpanY = group.Max(static t => t.Position.YM) - group.Min(static t => t.Position.YM);
+            var ordered = feederSpanY > feederSpanX
+                ? group.OrderBy(static t => t.Position.YM).ThenBy(static t => t.Position.XM).ToList()
+                : group.OrderBy(static t => t.Position.XM).ThenBy(static t => t.Position.YM).ToList();
             for (int i = 1; i < ordered.Count; i++)
             {
                 var p1 = ToScreen(ordered[i - 1].Position.XM, ordered[i - 1].Position.YM);

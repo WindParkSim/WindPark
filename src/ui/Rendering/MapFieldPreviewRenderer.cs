@@ -92,10 +92,14 @@ public static class MapFieldPreviewRenderer
             offsetX + ((xm - minX) * scale),
             h - (offsetY + ((ym - minY) * scale)));
 
-        // MV collector feeder lines across full buildout
+        // MV collector feeder lines across full buildout (ordered along each feeder's principal axis).
         foreach (var group in allPoints.GroupBy(static p => p.FeederId, StringComparer.OrdinalIgnoreCase))
         {
-            var ordered = group.OrderBy(static p => p.XM).ThenBy(static p => p.YM).ToList();
+            double feederSpanX = group.Max(static p => p.XM) - group.Min(static p => p.XM);
+            double feederSpanY = group.Max(static p => p.YM) - group.Min(static p => p.YM);
+            var ordered = feederSpanY > feederSpanX
+                ? group.OrderBy(static p => p.YM).ThenBy(static p => p.XM).ToList()
+                : group.OrderBy(static p => p.XM).ThenBy(static p => p.YM).ToList();
             for (int i = 1; i < ordered.Count; i++)
             {
                 var p1 = ToScreen(ordered[i - 1].XM, ordered[i - 1].YM);

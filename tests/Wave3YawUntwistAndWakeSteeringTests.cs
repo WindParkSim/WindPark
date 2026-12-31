@@ -45,7 +45,8 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
             {
                 FreeStreamWindSpeedMps = 9.0,
                 WindDirectionDeg = 270.0,
-                PrevailingWindCorridorDeg = 270.0
+                PrevailingWindCorridorDeg = 270.0,
+                ActiveSynopticBearingDeg = 270.0
             },
             TurbineFleet = world.TurbineFleet with { Turbines = twoTurbines }
         };

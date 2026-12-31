@@ -20,7 +20,7 @@ environmentProfile:
   climateZone: "TEMPERATE_PLAINS"
   latitudeDeg: 41.2
   elevationM: 640
-  prevailingWindDeg: 240
+  prevailingWindDeg: 190
   meanWindSpeedMps: 8.6
   turbulenceIntensityRatio: 0.13
   baselineAmbientTempC: 12.5
@@ -204,7 +204,7 @@ Classic **rectangular N/S/E/W prairie section layout** (`~3,200 m × 2,800 m` at
 - **6 Starter Units** (`TUR-001`..`TUR-006`) across 2 feeders (`FDR-001` South Row, `FDR-002` North Row): four `geared-dfig-3mw` and two `direct-drive-6mw` (24 MW initial nameplate), fresh factory condition (~98–100% health).
 
 ### Pre-Engineered Expansion Sequence
-Pads fill outward in orderly East-West staggered rows (`~480–550 m` cross-wind spacing, `~900 m` downwind row spacing) to minimize wake overlap under the `240°` WSW prevailing wind:
+Pads fill outward in orderly East-West staggered rows (`~520 m` cross-wind spacing, `~1,080 m` downwind row spacing) along flat section lines to minimize wake overlap under the `190°` S/SSW prevailing wind and `335°` NNW winter fronts:
 
 | Build Tier | Pad Range | Assigned Feeders | Substation Tier / Crew Cap | Haul Corridor / Adjacent LOTO Pattern |
 | :--- | :--- | :--- | :--- | :--- |
