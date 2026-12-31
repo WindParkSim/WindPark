@@ -95,14 +95,17 @@ public static class ScadaEventRouter
         return ScadaEventRoute.OpsLogOnly;
     }
 
-    public static ScadaPriorityTier ResolvePriorityTier(EventEnvelope ev, bool isLoto)
+    public static ScadaPriorityTier ResolvePriorityTier(EventEnvelope ev, bool isLoto) =>
+        ResolvePriorityTier(ev.Severity, isLoto);
+
+    public static ScadaPriorityTier ResolvePriorityTier(AlarmSeverity severity, bool isLoto = false)
     {
         if (isLoto)
         {
             return ScadaPriorityTier.Loto;
         }
 
-        return ev.Severity switch
+        return severity switch
         {
             AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL => ScadaPriorityTier.Critical,
             AlarmSeverity.WARNING => ScadaPriorityTier.Warning,

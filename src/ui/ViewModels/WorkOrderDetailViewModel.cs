@@ -31,6 +31,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     private static Brush RedBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
     private static Brush GreyBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
     private static Brush GreyBgBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
+    private static Brush LotoBadgeForegroundBrush => ScadaThemeManager.CurrentPalette.LotoBadgeTxt;
+    private static Brush LotoBadgeBackgroundBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
     private static Brush DefaultBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
     private static Brush NeutralCardBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
 
@@ -337,6 +339,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     public Brush PriorityReadOnlyBg => _order is { IsCapitalExpansion: true }
         ? BlueBgBrush
         : DispatchPriorityFormatter.GetBackgroundBrush(_order?.Priority ?? DispatchPriority.NORMAL);
+    public Brush TicketPriorityAccentBrush => ScadaMainViewModel.ResolveWorkOrderPriorityPipBrush(PriorityReadOnlyBadge);
     public bool CanSelectNonEmergencyPriority => CanEditPriority;
 
     public string SafetyBadge => LotoBadge;
@@ -481,8 +484,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             double extraPct = DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(ScheduledLeadDays) * 100.0;
             double totalOffPct = (1.0 - (DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - (extraPct / 100.0)))) * 100.0;
             return extraPct > 0.0
-                ? $"Extra -{extraPct:F1}% Lead Discount (-{totalOffPct:F1}% Total Off Base)"
-                : "Base Scheduled Rate (-20.0% Off Base • up to -10% extra at 7d)";
+                ? $"-{totalOffPct:F0}% Scheduled Rate (incl. -{extraPct:F0}% lead)"
+                : "-20% Scheduled Rate";
         }
     }
 
@@ -760,15 +763,15 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             else if (_order.RequiresLoto && _order.LotoScope == LotoScope.ELECTRICAL_ASSET)
             {
                 LotoBadge = "ELECTRICAL LOTO";
-                LotoBrush = AmberBrush;
-                LotoBg = AmberBgBrush;
+                LotoBrush = LotoBadgeForegroundBrush;
+                LotoBg = LotoBadgeBackgroundBrush;
                 SafetyDetailText = "Requires electrical isolation & LOTO";
             }
             else if (_order.RequiresLoto)
             {
                 LotoBadge = "TURBINE LOTO";
-                LotoBrush = AmberBrush;
-                LotoBg = AmberBgBrush;
+                LotoBrush = LotoBadgeForegroundBrush;
+                LotoBg = LotoBadgeBackgroundBrush;
                 SafetyDetailText = "Requires turbine spin-down, park & LOTO";
             }
             else
@@ -1353,6 +1356,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         OnPropertyChanged(nameof(PriorityReadOnlyBadge));
         OnPropertyChanged(nameof(PriorityReadOnlyBrush));
         OnPropertyChanged(nameof(PriorityReadOnlyBg));
+        OnPropertyChanged(nameof(TicketPriorityAccentBrush));
         OnPropertyChanged(nameof(CanCancelOrder));
         OnPropertyChanged(nameof(CanLinkTicketsVisibility));
         OnPropertyChanged(nameof(LockReasonDisplay));

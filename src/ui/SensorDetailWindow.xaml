@@ -27,7 +27,7 @@
             <!-- COMPACT PINNED HEADER WITH CLICKABLE BREADCRUMB (TIER 2 > TIER 3 > SENSOR) -->
             <Border x:Name="WP_SENSDET_HEADER"
                     Grid.Row="0"
-                    Style="{StaticResource ScadaCardBorderStyle}"
+                    Style="{StaticResource ScadaWindowHeaderCardStyle}"
                     Padding="11,8"
                     Margin="0,0,0,8"
                     debug:DebugTag.Info="[WP-SENSDET-HEADER] Sensor Status Badge, Name, Clickable 4-Tier Breadcrumb, Live Reading &amp; Watch Toggle">
@@ -76,7 +76,6 @@
                                    debug:DebugTag.Info="[WP-SENSDET-BREADCRUMB] Clickable OT Breadcrumb (Tier 2 Asset/Location > Tier 3 Controller > Sensor ID)">
                             <Button x:Name="WP_SENSDET_CRUMB_TIER2"
                                     Style="{StaticResource ScadaButtonStyle}"
-                                    Content="{Binding Tier2Label}"
                                     Background="{Binding Tier2BackgroundBrush}"
                                     Foreground="{Binding Tier2ForegroundBrush}"
                                     BorderBrush="{Binding Tier2BorderBrush}"
@@ -87,11 +86,21 @@
                                     Cursor="Hand"
                                     Click="Tier2Breadcrumb_Click"
                                     debug:DebugTag.PlayerTip="Open parent asset or location view side-by-side"
-                                    debug:DebugTag.Info="[WP-SENSDET-CRUMB-TIER2] Navigate To Parent Tier-2 Asset Or Location" />
+                                    debug:DebugTag.Info="[WP-SENSDET-CRUMB-TIER2] Navigate To Parent Tier-2 Asset Or Location">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Tier2Label}" VerticalAlignment="Center" />
+                                    <Path Data="{StaticResource IconOpenInNewGeometry}"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.3"
+                                          Width="10" Height="10"
+                                          Stretch="Uniform"
+                                          Margin="4,0,0,0"
+                                          VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                             <Button x:Name="WP_SENSDET_CRUMB_TIER3"
                                     Style="{StaticResource ScadaButtonStyle}"
-                                    Content="{Binding Tier3Label}"
                                     Background="{Binding Tier3BackgroundBrush}"
                                     Foreground="{Binding Tier3ForegroundBrush}"
                                     BorderBrush="{Binding Tier3BorderBrush}"
@@ -102,7 +111,18 @@
                                     Cursor="Hand"
                                     Click="Tier3Breadcrumb_Click"
                                     debug:DebugTag.PlayerTip="Open Tier-3 OT Controller diagnostics and controls"
-                                    debug:DebugTag.Info="[WP-SENSDET-CRUMB-TIER3] Navigate To Parent Tier-3 OT Controller" />
+                                    debug:DebugTag.Info="[WP-SENSDET-CRUMB-TIER3] Navigate To Parent Tier-3 OT Controller">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Tier3Label}" VerticalAlignment="Center" />
+                                    <Path Data="{StaticResource IconOpenInNewGeometry}"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.3"
+                                          Width="10" Height="10"
+                                          Stretch="Uniform"
+                                          Margin="4,0,0,0"
+                                          VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="WP_SENSDET_CRUMB_LEAF"
                                        Text="{Binding SensorId}"
@@ -138,7 +158,6 @@
 
                     <Button x:Name="WP_SENSDET_WATCH_BTN"
                             Grid.Column="6"
-                            Content="{Binding WatchButtonLabel}"
                             Style="{StaticResource ScadaButtonStyle}"
                             theme:ActionButton.Tag="ACTION_BTN:SENSOR:WATCH"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
@@ -150,7 +169,28 @@
                             VerticalAlignment="Center"
                             Click="WatchSensorButton_Click"
                             debug:DebugTag.PlayerTip="Toggle Watched flag for this sensor in the SCADA Sensors table"
-                            debug:DebugTag.Info="[WP-SENSDET-WATCH-BTN] Toggle Watched Flag For This Sensor" />
+                            debug:DebugTag.Info="[WP-SENSDET-WATCH-BTN] Toggle Watched Flag For This Sensor">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center">
+                                <Path.Style>
+                                    <Style TargetType="Path">
+                                        <Setter Property="Data" Value="{StaticResource IconEyeOffGeometry}" />
+                                        <Setter Property="Fill" Value="Transparent" />
+                                        <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <Setter Property="StrokeThickness" Value="1.3" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsWatched}" Value="True">
+                                                <Setter Property="Data" Value="{StaticResource IconEyeOnGeometry}" />
+                                                <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                                <Setter Property="Stroke" Value="{x:Null}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                            <TextBlock Text="{Binding WatchButtonLabel}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 
@@ -332,7 +372,7 @@
                                                     Visibility="Collapsed"
                                                     IsHitTestVisible="False"
                                                     Background="{DynamicResource ScadaBgBrush}"
-                                                    BorderBrush="{DynamicResource ScadaNominalBrush}"
+                                                    BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                                     BorderThickness="1"
                                                     Padding="7,4">
                                                 <StackPanel>
@@ -344,15 +384,32 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- Inline Legend Row -->
-                                <Grid Grid.Row="3" Margin="0,6,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding BandLegendSummary}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" Text="{Binding OverlayLegendSummary}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                </Grid>
+                                <!-- Inline Legend Row + Compact MAI Bar -->
+                                <StackPanel Grid.Row="3" Margin="0,6,0,6">
+                                    <controls:ScadaMovingAnalogIndicator x:Name="WP_SENSDET_MAI"
+                                                                         Visibility="{Binding HasMaiBarVisibility}"
+                                                                         Label="{Binding MaiLabel}"
+                                                                         MinValue="{Binding MaiMinValue}"
+                                                                         MaxValue="{Binding MaiMaxValue}"
+                                                                         NormalLow="{Binding MaiNormalLow}"
+                                                                         NormalHigh="{Binding MaiNormalHigh}"
+                                                                         WarnThreshold="{Binding MaiWarnThreshold}"
+                                                                         CritThreshold="{Binding MaiCritThreshold}"
+                                                                         CurrentValue="{Binding MaiCurrentValue}"
+                                                                         Unit="{Binding MaiUnit}"
+                                                                         Trend="{Binding MaiTrend}"
+                                                                         IsCritical="{Binding MaiIsCritical}"
+                                                                         Margin="0,0,0,5"
+                                                                         debug:DebugTag.Info="[WP-SENSDET-MAI] Inline Moving Analog Indicator Band Bar" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding BandLegendSummary}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="{Binding OverlayLegendSummary}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    </Grid>
+                                </StackPanel>
 
                                 <!-- 6-Stat Strip -->
                                 <UniformGrid x:Name="WP_SENSDET_STAT_STRIP" Grid.Row="4" Columns="6" Margin="-3,0,-3,0"
@@ -655,7 +712,8 @@
             </TabControl>
 
             <!-- CLEAN PINNED FOOTER (ZERO STATUS TEXT CLUTTER) -->
-            <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Border x:Name="WP_SENSDET_FOOTER" Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,8,0,0">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="7" />
@@ -727,6 +785,7 @@
                         Click="CloseButton_Click"
                         debug:DebugTag.Info="[WP-SENSDET-CLOSE-BTN] Close SensorDetailWindow" />
             </Grid>
+            </Border>
         </Grid>
     </DockPanel>
 </Window>

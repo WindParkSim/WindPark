@@ -158,10 +158,15 @@ public partial class ScadaMovingAnalogIndicator : UserControl
         PART_Canvas.Children.Add(new Line { X1 = xW, Y1 = 2, X2 = xW, Y2 = 18, Stroke = p.Priority2Bg, StrokeThickness = 1.6 });
         PART_Canvas.Children.Add(new Line { X1 = xC, Y1 = 1, X2 = xC, Y2 = 19, Stroke = p.Priority1Bg, StrokeThickness = 2.0 });
 
-        // Triangular value pointer
+        // Triangular value pointer (neutral when inside normal operating band; amber warn / red crit otherwise)
+        bool inNormalBand = CurrentValue >= Math.Min(NormalLow, NormalHigh)
+                            && CurrentValue <= Math.Max(NormalLow, NormalHigh);
+        Brush pointerFill = IsCritical
+            ? p.Priority1Bg
+            : (inNormalBand ? p.MaiPointer : p.Priority2Bg);
         var tri = new Polygon
         {
-            Fill = IsCritical ? p.Priority1Bg : p.Priority2Bg,
+            Fill = pointerFill,
             Stroke = p.BgWell,
             StrokeThickness = 0.6,
             Points = new PointCollection

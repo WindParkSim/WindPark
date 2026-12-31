@@ -159,7 +159,8 @@ public sealed class AlertsManagementViewModel : ObservableBase
                 ActionButtonLabel: silenced ? "Unsilence" : "Silence",
                 ActionButtonTooltip: silenced
                     ? $"Unsilence custom alert {r.AlarmCode}"
-                    : $"Silence custom alert {r.AlarmCode}"));
+                    : $"Silence custom alert {r.AlarmCode}",
+                PriorityTier: ScadaEventRouter.ResolvePriorityTier(r.Severity, isLoto: false)));
         }
 
         for (int i = 0; i < next.Count; i++)

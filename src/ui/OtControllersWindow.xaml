@@ -48,7 +48,7 @@
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="10,5" Margin="0,0,6,0" MinWidth="88">
                             <StackPanel>
                                 <TextBlock Text="ONLINE" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                <TextBlock x:Name="WP_OTCTRL_KPI_ONLINE" Text="{Binding OnlineCount}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                <TextBlock x:Name="WP_OTCTRL_KPI_ONLINE" Text="{Binding OnlineCount}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
                             </StackPanel>
                         </Border>
                         <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="10,5" Margin="0,0,6,0" MinWidth="104">
@@ -126,7 +126,7 @@
                         </StackPanel>
                     </WrapPanel>
                     <Border Grid.Column="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="8,3" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding MatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaNominalBrush}" />
+                        <TextBlock Text="{Binding MatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" />
                     </Border>
                 </Grid>
             </Border>
@@ -198,35 +198,33 @@
             </Border>
 
             <!-- ROW 3: CLEAN PINNED FOOTER (ZERO STATUS TEXT CLUTTER) -->
-            <StackPanel x:Name="WP_OTCTRL_FOOTER"
-                        Grid.Row="3"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Margin="0,10,0,0"
-                        debug:DebugTag.Info="[WP-OTCTRL-FOOTER] OT Controllers Action Footer">
-                <Button x:Name="WP_OTCTRL_OPEN_HOST_BTN"
-                        Content="Open Host Asset..."
-                        Style="{StaticResource ScadaButtonStyle}"
-                        IsEnabled="{Binding CanOpenHostAsset}"
-                        Padding="12,5"
-                        Margin="0,0,6,0"
-                        Click="FooterOpenHostButton_Click" />
-                <Button x:Name="WP_OTCTRL_FILTER_SENSORS_BTN"
-                        Content="Filter Sensors"
-                        Style="{StaticResource ScadaButtonStyle}"
-                        IsEnabled="{Binding HasSelectedRow}"
-                        Padding="12,5"
-                        Margin="0,0,10,0"
-                        Click="FooterFilterSensorsButton_Click" />
-                <Button x:Name="WP_OTCTRL_CLOSE_BTN"
-                        Content="CLOSE"
-                        Style="{StaticResource ScadaButtonStyle}"
-                        FontWeight="SemiBold"
-                        MinWidth="96"
-                        IsCancel="True"
-                        Padding="14,5"
-                        Click="CloseButton_Click" />
-            </StackPanel>
+            <Border x:Name="WP_OTCTRL_FOOTER" Grid.Row="3" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,10,0,0"
+                    debug:DebugTag.Info="[WP-OTCTRL-FOOTER] OT Controllers Action Footer">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="WP_OTCTRL_OPEN_HOST_BTN"
+                            Content="Open Host Asset..."
+                            Style="{StaticResource ScadaButtonStyle}"
+                            IsEnabled="{Binding CanOpenHostAsset}"
+                            Padding="12,5"
+                            Margin="0,0,6,0"
+                            Click="FooterOpenHostButton_Click" />
+                    <Button x:Name="WP_OTCTRL_FILTER_SENSORS_BTN"
+                            Content="Filter Sensors"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            IsEnabled="{Binding HasSelectedRow}"
+                            Padding="12,5"
+                            Margin="0,0,10,0"
+                            Click="FooterFilterSensorsButton_Click" />
+                    <Button x:Name="WP_OTCTRL_CLOSE_BTN"
+                            Content="CLOSE"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            FontWeight="SemiBold"
+                            MinWidth="96"
+                            IsCancel="True"
+                            Padding="14,5"
+                            Click="CloseButton_Click" />
+                </StackPanel>
+            </Border>
         </Grid>
     </DockPanel>
 </Window>

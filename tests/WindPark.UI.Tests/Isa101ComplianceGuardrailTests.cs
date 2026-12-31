@@ -684,36 +684,24 @@ public sealed class Isa101ComplianceGuardrailTests
         var headerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "AddLogNoteWindow.xaml",
-            "BessControlsWindow.xaml",
             "CrewDetailWindow.xaml",
             "LinkWorkOrderDialog.xaml",
             "NewProjectWalkthroughWindow.xaml",
-            "OtControllerDetailWindow.xaml",
-            "ProjectCatalogBrowserWindow.xaml",
-            "SensorDetailWindow.xaml"
+            "ProjectCatalogBrowserWindow.xaml"
         };
 
         var footerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "AddLogNoteWindow.xaml",
-            "AlertsManagementWindow.xaml",
-            "BessControlsWindow.xaml",
-            "BessGridControlWindow.xaml",
             "ContractsWindow.xaml",
             "ControlRoomHelpWindow.xaml",
             "DebugControlsWindow.xaml",
             "FinancialReportWindow.xaml",
-            "FleetAutomationWindow.xaml",
             "LinkWorkOrderDialog.xaml",
             "LogisticsStatusWindow.xaml",
             "NewProjectWalkthroughWindow.xaml",
-            "OtControllerDetailWindow.xaml",
-            "OtControllersWindow.xaml",
-            "PlantDashboardsWindow.xaml",
-            "PlantPoliciesWindow.xaml",
             "PostOpenPositionDialog.xaml",
             "ProjectCatalogBrowserWindow.xaml",
-            "SensorDetailWindow.xaml",
             "SettingsWindow.xaml"
         };
 

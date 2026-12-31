@@ -152,6 +152,7 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
     }
 
     private static readonly PowerCurveThemeCache DarkCache = PowerCurveThemeCache.Create(ScadaThemePalette.GraphiteDark, isLight: false);
+    private static readonly PowerCurveThemeCache WarmCache = PowerCurveThemeCache.Create(ScadaThemePalette.WarmSoft, isLight: true);
     private static readonly PowerCurveThemeCache LightCache = PowerCurveThemeCache.Create(ScadaThemePalette.WinCcLight, isLight: true);
 
     private bool _themeSubscribed;
@@ -207,7 +208,12 @@ public sealed class TurbinePowerCurveControl : FrameworkElement
         if (w < 120 || h < 80) return;
 
         var pal = ScadaThemeManager.CurrentPalette;
-        var cache = ScadaThemeManager.IsLightMode ? LightCache : DarkCache;
+        var cache = ScadaThemeManager.CurrentMode switch
+        {
+            UiThemeMode.WinCcLight => LightCache,
+            UiThemeMode.Warm => WarmCache,
+            _ => DarkCache
+        };
         var surfaceBrush = pal.BgWell;
         var mutedTextBrush = pal.TextMuted;
         var brightTextBrush = pal.TextPrimary;

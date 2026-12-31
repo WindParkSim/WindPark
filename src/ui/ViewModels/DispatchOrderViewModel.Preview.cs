@@ -70,22 +70,22 @@ public sealed partial class DispatchOrderViewModel
         else if (SelectedTargetTier == DispatchTargetTier.PLANT_WIDE && SelectedTemplate.RequiresLoto)
         {
             PreviewLotoBadge = "PER-UNIT LOTO";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
+            PreviewLotoBrush = LotoBrush;
+            PreviewLotoBg = LotoBgBrush;
             _safetyDetailText = "Park & LOTO required on each child asset";
         }
         else if (SelectedLocation?.LotoScope == LotoScope.TURBINE && SelectedTemplate.RequiresLoto)
         {
             PreviewLotoBadge = "TURBINE LOTO";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
+            PreviewLotoBrush = LotoBrush;
+            PreviewLotoBg = LotoBgBrush;
             _safetyDetailText = "Requires turbine spin-down, park & LOTO";
         }
         else if (SelectedLocation?.LotoScope == LotoScope.ELECTRICAL_ASSET && SelectedTemplate.RequiresLoto)
         {
             PreviewLotoBadge = "ELECTRICAL LOTO";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
+            PreviewLotoBrush = LotoBrush;
+            PreviewLotoBg = LotoBgBrush;
             _safetyDetailText = "Requires electrical isolation & LOTO";
         }
         else if (SelectedTemplate.NonRecallable)
@@ -360,8 +360,8 @@ public sealed partial class DispatchOrderViewModel
                     TimingSubline: $"Child ticket for {childTargetId}",
                     DescriptionDisplay: childTemplate.Description,
                     SafetyBadge: childSafety,
-                    SafetyBrush: childNeedsLoto ? AmberBrush : GreyBrush,
-                    SafetyBg: childNeedsLoto ? AmberBgBrush : GreyBgBrush,
+                    SafetyBrush: childNeedsLoto ? LotoBrush : GreyBrush,
+                    SafetyBg: childNeedsLoto ? LotoBgBrush : GreyBgBrush,
                     SafetyDetail: childNeedsLoto ? $"Isolation required on {childTargetId}" : $"No isolation gate on {childTargetId}"));
             }
         }
@@ -523,6 +523,7 @@ public sealed partial class DispatchOrderViewModel
         OnPropertyChanged(nameof(PriorityReadOnlyBadge));
         OnPropertyChanged(nameof(PriorityReadOnlyBrush));
         OnPropertyChanged(nameof(PriorityReadOnlyBg));
+        OnPropertyChanged(nameof(TicketPriorityAccentBrush));
     }
 
     private static double ResolveContractorDispatchMultiplier(string? mapId) =>

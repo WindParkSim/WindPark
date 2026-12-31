@@ -16,7 +16,7 @@ public static class PlantDashboardChartRenderer
 {
     private static SolidColorBrush GridLineBrush => ScadaThemeManager.CurrentPalette.BorderGrid;
     private static SolidColorBrush AxisTextBrush => ScadaThemeManager.CurrentPalette.TextMuted;
-    private static SolidColorBrush TealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static SolidColorBrush NominalBrush => ScadaThemeManager.CurrentPalette.NominalBar;
     private static SolidColorBrush SkyBlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
     private static SolidColorBrush AmberBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
     private static SolidColorBrush CrimsonBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
@@ -61,7 +61,7 @@ public static class PlantDashboardChartRenderer
         }
 
         // Potential (Gen + Curtailed) subtle amber overlay when curtailment occurred
-        var nomC = TealBrush.Color;
+        var nomC = NominalBrush.Color;
         var ambC = AmberBrush.Color;
         if (pts.Any(static s => s.CurtailedMw > 0.2))
         {
@@ -69,9 +69,56 @@ public static class PlantDashboardChartRenderer
                 padL, padT, plotW, plotH, 0.0, maxY, AmberBrush, Color.FromArgb(55, ambC.R, ambC.G, ambC.B), dashed: true);
         }
 
-        // Actual Generation solid Nominal area/line
+        // Actual Generation solid calm nominal area/line
         DrawAreaSeries(canvas, pts.Select(static s => s.TotalGenerationMw).ToList(),
-            padL, padT, plotW, plotH, 0.0, maxY, TealBrush, Color.FromArgb(72, nomC.R, nomC.G, nomC.B), dashed: false);
+            padL, padT, plotW, plotH, 0.0, maxY, NominalBrush, Color.FromArgb(72, nomC.R, nomC.G, nomC.B), dashed: false);
+
+        DrawTimeAxisLabels(canvas, pts, padL, padT + plotH + 4, plotW);
+    }
+
+    public static void RenderWindHistorianChart(
+        Canvas canvas,
+        IReadOnlyList<HistorianSample> samples,
+        double cutInMps,
+        double ratedMps,
+        double cutOutMps)
+    {
+        double w = canvas.ActualWidth;
+        double h = canvas.ActualHeight;
+        if (w < 120 || h < 80) return;
+
+        canvas.Children.Clear();
+        canvas.SnapsToDevicePixels = true;
+
+        var pts = EnsureTwoPoints(samples);
+        double maxData = pts.Max(static s => s.FreeStreamWindSpeedMps);
+        double maxY = Math.Max(15.0, Math.Max(cutOutMps * 1.12, maxData * 1.15));
+
+        const double padL = 48.0, padR = 18.0, padT = 12.0, padB = 22.0;
+        double plotW = Math.Max(40.0, w - padL - padR);
+        double plotH = Math.Max(30.0, h - padT - padB);
+
+        DrawHorizontalGrid(canvas, padL, padT, plotW, plotH, 0.0, maxY, v => $"{v:F0} m/s");
+
+        if (cutInMps > 0.1 && cutInMps < maxY)
+        {
+            double y = padT + ((maxY - cutInMps) / maxY) * plotH;
+            DrawDashedRefLine(canvas, padL, plotW, y, MutedRefBrush, $"Cut-In {cutInMps:F1} m/s");
+        }
+        if (ratedMps > 0.1 && ratedMps < maxY)
+        {
+            double y = padT + ((maxY - ratedMps) / maxY) * plotH;
+            DrawDashedRefLine(canvas, padL, plotW, y, SkyBlueBrush, $"Rated {ratedMps:F1} m/s");
+        }
+        if (cutOutMps > 0.1 && cutOutMps < maxY)
+        {
+            double y = padT + ((maxY - cutOutMps) / maxY) * plotH;
+            DrawDashedRefLine(canvas, padL, plotW, y, CrimsonBrush, $"Cut-Out {cutOutMps:F1} m/s");
+        }
+
+        var nomC = NominalBrush.Color;
+        DrawAreaSeries(canvas, pts.Select(static s => s.FreeStreamWindSpeedMps).ToList(),
+            padL, padT, plotW, plotH, 0.0, maxY, NominalBrush, Color.FromArgb(68, nomC.R, nomC.G, nomC.B), dashed: false);
 
         DrawTimeAxisLabels(canvas, pts, padL, padT + plotH + 4, plotW);
     }
@@ -98,10 +145,10 @@ public static class PlantDashboardChartRenderer
 
         DrawHorizontalGrid(canvas, padL, padT, plotW, plotH, 0.0, maxY, v => $"{v:F0} MW");
 
-        // Effective Plant Supply (Wind + BESS net) in solid Nominal
-        var nomC = TealBrush.Color;
+        // Effective Plant Supply (Wind + BESS net) in solid calm nominal
+        var nomC = NominalBrush.Color;
         var supplySeries = pts.Select(static s => Math.Max(0.0, s.TotalGenerationMw + s.BessPowerMw)).ToList();
-        DrawAreaSeries(canvas, supplySeries, padL, padT, plotW, plotH, 0.0, maxY, TealBrush, Color.FromArgb(64, nomC.R, nomC.G, nomC.B), dashed: false);
+        DrawAreaSeries(canvas, supplySeries, padL, padT, plotW, plotH, 0.0, maxY, NominalBrush, Color.FromArgb(64, nomC.R, nomC.G, nomC.B), dashed: false);
 
         // Utility Grid Demand in crisp dashed Sky Blue
         var demandSeries = pts.Select(static s => s.GridDemandMw).ToList();
@@ -120,7 +167,7 @@ public static class PlantDashboardChartRenderer
         double latest = prices[^1];
         Color posColor = latest >= 85.0
             ? AmberBrush.Color
-            : TealBrush.Color;
+            : NominalBrush.Color;
 
         PlantOverviewVisualRenderer.RenderSplitPriceChart(
             canvas,
@@ -200,7 +247,7 @@ public static class PlantDashboardChartRenderer
                     Height = revH,
                     RadiusX = 0,
                     RadiusY = 0,
-                    Fill = d.RevenueUsd < 0 ? CrimsonBrush : TealBrush,
+                    Fill = d.RevenueUsd < 0 ? CrimsonBrush : NominalBrush,
                     Opacity = 0.88
                 };
                 Canvas.SetLeft(rBar, Math.Round(cx - barW - 1.5));
