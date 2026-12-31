@@ -43,13 +43,13 @@ public sealed class FlatHmiStage1And2Tests
         new("s2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
             AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
             "Regional ISO advisory active: peak demand forecast +12 MW."),
-        new("s2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "TURBINE_LOTO_ENGAGED",
-            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
-            "Lock-Out / Tag-Out permit verified prior to scheduled inspection.",
+        new("s2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "LOTO_REQUIRES_PARK_FIRST",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
+            "Lock-Out / Tag-Out interlock held prior to scheduled inspection.",
             new Dictionary<string, string> { ["isLoto"] = "true" }),
-        new("s2-info", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "WO_DISPATCHED",
-            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-100",
-            "Preventive maintenance work order queued for Crew A.")
+        new("s2-info", tick, EngineId.WORK_FLEET_EMERGENCY, turbineId, "CREW_LOTO_REQUESTED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-103",
+            "Crew entered turbine zone under verified LOTO.")
     ];
 
     [Fact]

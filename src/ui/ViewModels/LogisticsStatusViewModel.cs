@@ -181,6 +181,9 @@ public sealed class LogisticsStatusViewModel : ObservableBase
     private string _activeShipmentsSummary = "0 in transit";
     private string _activeCranesSummary = "0 booked";
     private string _totalStandbyFeesDisplay = "$0";
+    private string _standbyFeesLabel = "ACTIVE WEATHER STANDBY FEES";
+    private int _selectedFilterIndex;
+    private ScadaSnapshot? _lastSnapshot;
     private string _statusMessage = "Major capital parts and Heavy Cranes / Jack-Up Vessels are booked automatically on dispatch.";
 
     public LogisticsStatusViewModel(ISimulationSessionHost session)
@@ -192,11 +195,26 @@ public sealed class LogisticsStatusViewModel : ObservableBase
     public ObservableCollection<PartsShipmentRowViewModel> Shipments { get; } = new();
     public ObservableCollection<CraneBookingRowViewModel> Cranes { get; } = new();
 
+    /// <summary>0 = Active (default), 1 = Completed/Released, 2 = All.</summary>
+    public int SelectedFilterIndex
+    {
+        get => _selectedFilterIndex;
+        set
+        {
+            int clamped = Math.Clamp(value, 0, 2);
+            if (SetProperty(ref _selectedFilterIndex, clamped) && _lastSnapshot is not null)
+            {
+                RefreshFromSnapshot(_lastSnapshot);
+            }
+        }
+    }
+
     public string WindWindowSummary { get => _windWindowSummary; private set => SetProperty(ref _windWindowSummary, value); }
     public Brush WindWindowBrush { get => _windWindowBrush; private set => SetProperty(ref _windWindowBrush, value); }
     public string ActiveShipmentsSummary { get => _activeShipmentsSummary; private set => SetProperty(ref _activeShipmentsSummary, value); }
     public string ActiveCranesSummary { get => _activeCranesSummary; private set => SetProperty(ref _activeCranesSummary, value); }
     public string TotalStandbyFeesDisplay { get => _totalStandbyFeesDisplay; private set => SetProperty(ref _totalStandbyFeesDisplay, value); }
+    public string StandbyFeesLabel { get => _standbyFeesLabel; private set => SetProperty(ref _standbyFeesLabel, value); }
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
 
     public Visibility NoShipmentsVisibility => Shipments.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -204,6 +222,7 @@ public sealed class LogisticsStatusViewModel : ObservableBase
 
     public void RefreshFromSnapshot(ScadaSnapshot snap)
     {
+        _lastSnapshot = snap;
         var weather = snap.WeatherSite;
         bool offshore = weather.SiteAccessMode == SiteAccessMode.OFFSHORE;
         string liftAsset = offshore ? "Offshore WTIV Jack-Up Vessel" : "Heavy Crawler Crane";
@@ -230,7 +249,13 @@ public sealed class LogisticsStatusViewModel : ObservableBase
             }
         }
 
-        var orderedShipments = shipments
+        var filteredShipments = _selectedFilterIndex switch
+        {
+            0 => shipments.Where(static x => !x.Arrived),
+            1 => shipments.Where(static x => x.Arrived),
+            _ => shipments
+        };
+        var orderedShipments = filteredShipments
             .OrderBy(static x => x.Arrived)
             .ThenBy(static x => x.DeliveryTicksRemaining)
             .ToList();
@@ -243,7 +268,13 @@ public sealed class LogisticsStatusViewModel : ObservableBase
             updateRow: (row, s) => row.UpdateFrom(s, _pendingExpediteWorkOrderIds.Contains(s.WorkOrderId)),
             keyComparer: StringComparer.OrdinalIgnoreCase);
 
-        var orderedCranes = cranes
+        var filteredCranes = _selectedFilterIndex switch
+        {
+            0 => cranes.Where(static x => x.Status != CraneBookingStatus.RELEASED),
+            1 => cranes.Where(static x => x.Status == CraneBookingStatus.RELEASED),
+            _ => cranes
+        };
+        var orderedCranes = filteredCranes
             .OrderBy(static x => x.Status == CraneBookingStatus.RELEASED)
             .ThenBy(static x => x.BookingId, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -259,13 +290,21 @@ public sealed class LogisticsStatusViewModel : ObservableBase
         int inTransit = shipments.Count(static s => !s.Arrived);
         int activeCranes = cranes.Count(static c => c.Status != CraneBookingStatus.RELEASED);
         int standbyCranes = cranes.Count(static c => c.Status == CraneBookingStatus.WEATHER_STANDBY);
-        double totalStandby = cranes.Sum(static c => c.AccruedStandbyFeesUsd);
+        double activeStandby = cranes.Where(static c => c.Status != CraneBookingStatus.RELEASED).Sum(static c => c.AccruedStandbyFeesUsd);
+        double allStandby = cranes.Sum(static c => c.AccruedStandbyFeesUsd);
 
         ActiveShipmentsSummary = inTransit == 0 ? "0 in transit" : $"{inTransit} major part(s) in transit";
         ActiveCranesSummary = activeCranes == 0
             ? "0 active bookings"
             : $"{activeCranes} booked ({standbyCranes} on weather standby)";
-        TotalStandbyFeesDisplay = $"${totalStandby:N0}";
+        StandbyFeesLabel = _selectedFilterIndex == 0
+            ? "ACTIVE WEATHER STANDBY FEES"
+            : (_selectedFilterIndex == 1 ? "COMPLETED STANDBY FEES" : "TOTAL STANDBY FEES");
+        TotalStandbyFeesDisplay = _selectedFilterIndex == 0
+            ? $"${activeStandby:N0}"
+            : (_selectedFilterIndex == 1
+                ? $"${Math.Max(0.0, allStandby - activeStandby):N0}"
+                : $"${allStandby:N0}");
 
         OnPropertyChanged(nameof(NoShipmentsVisibility));
         OnPropertyChanged(nameof(NoCranesVisibility));

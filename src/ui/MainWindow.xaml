@@ -850,7 +850,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="ETA" Binding="{Binding EtaDisplay}" Width="52">
+                                        <DataGridTextColumn Header="Time" Binding="{Binding TimeDisplay}" Width="64">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="FontFamily" Value="Consolas" />

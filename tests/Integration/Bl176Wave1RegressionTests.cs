@@ -404,9 +404,11 @@ public sealed class Bl176Wave1RegressionTests
         // Optimistic t = 0 ms EMERG-401 alarm appears immediately before the tick runs.
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
 
-        // On the tick, LOTO engages first and EMERGENCY_STOP_TURBINE is rejected -> optimistic EMERG-401 must roll back cleanly.
+        // On ticks 1..3, LOTO engages (3-tick verification) and EMERGENCY_STOP_TURBINE is rejected -> optimistic EMERG-401 must roll back cleanly.
         var afterTick = await session.StepOnceAsync();
         Assert.DoesNotContain(afterTick.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         Assert.Equal([$"{tid}-LOTO-SW"], session.GetSensorAlertCounts().Keys.ToArray());
     }
 

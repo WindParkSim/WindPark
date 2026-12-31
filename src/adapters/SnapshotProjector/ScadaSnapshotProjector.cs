@@ -44,7 +44,18 @@ public static class ScadaSnapshotProjector
             and not TurbineOperationalState.LOTO_MAINTENANCE);
 
         double totalRatedMw = world.TurbineFleet.Turbines.Sum(static t => t.RatedPowerMw);
-        double totalOutputMw = world.TurbineFleet.Turbines.Sum(static t => t.ActivePowerMw);
+        var elecAssets = world.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var subAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+        bool subIsolated = world.PlantBessGrid.UtilityBlackoutActive
+            || (subAsset is not null && (!subAsset.BreakerClosed || subAsset.LotoLocked || subAsset.Faulted));
+        double totalOutputMw = subIsolated
+            ? 0.0
+            : world.TurbineFleet.Turbines.Sum(t =>
+            {
+                var fdr = elecAssets.FirstOrDefault(a => string.Equals(a.AssetId, t.FeederId, StringComparison.OrdinalIgnoreCase));
+                bool fdrBlocked = fdr is not null && (!fdr.BreakerClosed || fdr.LotoLocked || fdr.Faulted);
+                return fdrBlocked ? 0.0 : t.ActivePowerMw;
+            });
 
         var kpis = new PlantKpis(
             TotalOutputMw: Math.Round(totalOutputMw, 3),
@@ -156,6 +167,30 @@ public static class ScadaSnapshotProjector
                         ActionButtonKind.ONE_SHOT,
                         t.TurbineId,
                         $"{scope}:PITCH_EXERCISE",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
+
+                case TurbineTransitionPhase.ENGAGING_LOTO:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:LOTO:ON",
+                        CommandType.ENGAGE_TURBINE_LOTO,
+                        ActionButtonKind.STATEFUL,
+                        t.TurbineId,
+                        $"{scope}:LOTO",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
+
+                case TurbineTransitionPhase.REMOVING_LOTO:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:LOTO:OFF",
+                        CommandType.REMOVE_TURBINE_LOTO,
+                        ActionButtonKind.STATEFUL,
+                        t.TurbineId,
+                        $"{scope}:LOTO",
                         ActuatorProgressState.EXECUTING,
                         tick,
                         EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
@@ -273,6 +308,23 @@ public static class ScadaSnapshotProjector
 
         // 2. Live ongoing plant / BESS / switchyard / emergency actuators
         var plant = world.PlantBessGrid;
+        foreach (var asset in plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+        {
+            if (asset.LotoTransitionTicksRemaining > 0 && asset.PendingLotoTarget.HasValue)
+            {
+                bool engaging = asset.PendingLotoTarget.Value;
+                string assetScope = asset.AssetId.ToUpperInvariant();
+                list.Add(new ActiveActuatorRecord(
+                    engaging ? "ACTION_BTN:SWITCHYARD:LOTO:ON" : "ACTION_BTN:SWITCHYARD:LOTO:OFF",
+                    engaging ? CommandType.ENGAGE_ELECTRICAL_LOTO : CommandType.REMOVE_ELECTRICAL_LOTO,
+                    ActionButtonKind.STATEFUL,
+                    asset.AssetId,
+                    $"{assetScope}:LOTO",
+                    ActuatorProgressState.EXECUTING,
+                    tick,
+                    EstimatedTicksRemaining: Math.Max(1, asset.LotoTransitionTicksRemaining)));
+            }
+        }
         if (plant.TargetPlantPosture.HasValue && plant.PostureTransitionTicksRemaining > 0)
         {
             list.Add(new ActiveActuatorRecord(

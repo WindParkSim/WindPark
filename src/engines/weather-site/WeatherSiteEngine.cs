@@ -715,7 +715,11 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         }
         var plantUpgrades = input.ReadOnlyWorld.PlantBessGrid;
         bool hasServiceFleetUpgrade = plantUpgrades.HasPlantUpgrade("ACC_SERVICE_FLEET_SPECIAL");
-        bool craneAllowed = !queuedBlocksCrane && nextGust < (hasServiceFleetUpgrade ? 13.5 : 12.5);
+        double maxCraneGustMps = hasServiceFleetUpgrade ? 13.5 : 12.5;
+        // Schmitt-trigger hysteresis (1.5 m/s deadband) prevents gust noise near the crane limit from oscillating LOG-201/LOG-104.
+        bool craneAllowed = !queuedBlocksCrane && (prev.CraneMobilizationAllowed
+            ? nextGust < maxCraneGustMps
+            : nextGust <= maxCraneGustMps - 1.5);
         double rawRoadMultiplier = Math.Max(
             queuedRoadMultiplier,
             nextPrecip >= ExtremeFloodThresholdMmph
@@ -774,19 +778,23 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         {
             double deficitSqSum = 0.0;
 
-            foreach (var upstream in turbines)
+            if (nextWind >= 2.8)
             {
-                double effectiveDeficit = WakeConeGeometry.EvaluateWakeDeficit(
-                    upstream,
-                    target,
-                    downX,
-                    downY,
-                    perpX,
-                    perpY);
-
-                if (effectiveDeficit > 0.0)
+                foreach (var upstream in turbines)
                 {
-                    deficitSqSum += effectiveDeficit * effectiveDeficit;
+                    double effectiveDeficit = WakeConeGeometry.EvaluateWakeDeficit(
+                        upstream,
+                        target,
+                        downX,
+                        downY,
+                        perpX,
+                        perpY,
+                        nextWind);
+
+                    if (effectiveDeficit > 0.0)
+                    {
+                        deficitSqSum += effectiveDeficit * effectiveDeficit;
+                    }
                 }
             }
 

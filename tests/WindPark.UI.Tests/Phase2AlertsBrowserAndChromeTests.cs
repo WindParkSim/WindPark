@@ -70,9 +70,9 @@ public sealed class Phase2AlertsBrowserAndChromeTests
                 ["controllerModuleId"] = "MET-001-RTU",
                 ["sensorId"] = "MET-001-ANEM-90"
             }),
-        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turId, "TURBINE_LOTO_ENGAGED",
-            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
-            "Lockout tag active. Breaker-close and restart commands interlocked.",
+        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turId, "LOTO_REQUIRES_PARK_FIRST",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
+            "LOTO engagement rejected. Unit not parked.",
             new Dictionary<string, string> { ["isLoto"] = "true" }),
         new("p2-msg-crew", tick, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_ARRIVED_ON_SITE",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102",
@@ -89,8 +89,12 @@ public sealed class Phase2AlertsBrowserAndChromeTests
     [Fact]
     public void ScadaEventRouter_EnforcesThreeLayerBoundary_AndLeftRailOpsLogFilter()
     {
-        var loto = new EventEnvelope("1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_ENGAGED",
+        var loto = new EventEnvelope("1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_REQUIRES_PARK_FIRST",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202", "LOTO blocked", new Dictionary<string, string> { ["isLoto"] = "true" });
+        var lotoLog = new EventEnvelope("1b", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_ENGAGED",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101", "LOTO active", new Dictionary<string, string> { ["isLoto"] = "true" });
+        var lotoReqMsg = new EventEnvelope("1c", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CREW_LOTO_REQUESTED",
+            AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "LOTO-200", "Hold for LOTO");
         var crit = new EventEnvelope("2", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "FIRE",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "FIRE-402", "Fire detected");
         var wxWarn = new EventEnvelope("3", 1, EngineId.WEATHER_SITE, "SITE", "WIND_WARN",
@@ -109,11 +113,13 @@ public sealed class Phase2AlertsBrowserAndChromeTests
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "GRID-103", "Grid export cap updated");
 
         Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(loto));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(lotoLog));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(lotoReqMsg));
         Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(crit));
         Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(wxWarn));
         Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(wxAdv));
         Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(crewMsg));
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(contMsg));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(contMsg));
         Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(autoLog));
         Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(auxLog));
         Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(gridLog));
@@ -123,10 +129,10 @@ public sealed class Phase2AlertsBrowserAndChromeTests
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SCADA-102", "SCADA diagnostic report");
         Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(welcomeScada));
         Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(welcomeScada).SoundId);
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(otherScadaInfo));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(otherScadaInfo));
 
         Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, ScadaAlarmAudioClassifier.Classify(crewMsg).SoundId);
-        Assert.Equal(ScadaAudioSoundId.INBOX_MESSAGE, ScadaAlarmAudioClassifier.Classify(contMsg).SoundId);
+        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(contMsg).SoundId);
         Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, ScadaAlarmAudioClassifier.Classify(autoLog).SoundId);
 
         Assert.True(ScadaEventRouter.ShouldShowInLeftRailLog(new OperationalLogEntry("l1", 1, 1, 60, OperationalLogCategory.COMMAND, "Operator", "TUR-001", "Set derate")));

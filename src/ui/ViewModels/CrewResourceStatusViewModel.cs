@@ -570,8 +570,8 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             ? $"  •  OSHA Procedural LOTO Citations (30d): {oshaViolations}"
             : string.Empty;
         EmergencyFalseCallSummary = (falseCalls == 0
-            ? "Public Emergency Services Record (30d): Clean (0 needless calls)"
-            : $"Public Emergency Services Record (30d): {falseCalls} needless call(s) logged. Repeat false dispatches incur municipal fines.") + oshaSuffix;
+            ? "Public Emergency Services Record (30d): Clean (0 unfounded dispatches)"
+            : $"Public Emergency Services Record (30d): {falseCalls} unfounded dispatch(es) logged. Repeat unfounded dispatches incur municipal fines.") + oshaSuffix;
 
         // Variant A Tile 1: Plant Readiness & Avg Stamina (ui-style-guide §4.2: neutral outer card borders)
         PlantReadyHeroDisplay = $"{plantNominal} / {plantTotal} READY";

@@ -7,6 +7,48 @@ namespace WindPark.Engines.TurbineSubsystems;
 
 public sealed partial class TurbineSubsystemsEngine
 {
+    /// <summary>
+    /// Returns true when the turbine's collector feeder and main substation POI breaker are energized and healthy.
+    /// </summary>
+    internal static bool IsTurbineFeederEnergized(
+        TurbineUnitState turbine,
+        PlantBessGridState? plant,
+        out string blockReason)
+    {
+        if (plant is null)
+        {
+            blockReason = string.Empty;
+            return true;
+        }
+        if (plant.UtilityBlackoutActive)
+        {
+            blockReason = $"Utility 138 kV grid blackout active; cannot energize {turbine.TurbineId}.";
+            return false;
+        }
+        if (plant.SubstationTier <= 0)
+        {
+            blockReason = "Main substation SUB-001 is not commissioned yet.";
+            return false;
+        }
+        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var sub = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+        if (sub is not null && (!sub.BreakerClosed || sub.LotoLocked || sub.Faulted))
+        {
+            string state = sub.Faulted ? "faulted" : (sub.LotoLocked ? "in LOTO" : "open");
+            blockReason = $"Substation POI breaker SUB-001 is {state}.";
+            return false;
+        }
+        var feeder = assets.FirstOrDefault(a => string.Equals(a.AssetId, turbine.FeederId, StringComparison.OrdinalIgnoreCase));
+        if (feeder is not null && (!feeder.BreakerClosed || feeder.LotoLocked || feeder.Faulted))
+        {
+            string state = feeder.Faulted ? "faulted" : (feeder.LotoLocked ? "in LOTO" : "open");
+            blockReason = $"Collector feeder {feeder.AssetId} is {state}.";
+            return false;
+        }
+        blockReason = string.Empty;
+        return true;
+    }
+
     private static TurbineUnitState EvaluateOperationalStateAndTelemetry(
         TurbineUnitState turbine,
         ref TurbineInternalState internalState,
@@ -23,7 +65,8 @@ public sealed partial class TurbineSubsystemsEngine
         double poiReactiveTargetMvar = 0.0,
         int fleetUnitCount = 1,
         bool plantEmergencyActive = false,
-        AuxBusSource auxBusSource = AuxBusSource.GRID_STATION_SERVICE)
+        AuxBusSource auxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+        PlantBessGridState? plantState = null)
     {
         var tel = turbine.SafeTelemetry;
 
@@ -136,7 +179,8 @@ public sealed partial class TurbineSubsystemsEngine
             nominalSpinUpTicks,
             ratedRpm,
             isDirectDriveUnit,
-            out double startupRampFactor) is { } transitionedState)
+            out double startupRampFactor,
+            plantState) is { } transitionedState)
         {
             return transitionedState;
         }
@@ -149,6 +193,55 @@ public sealed partial class TurbineSubsystemsEngine
             modelCaps = matchedModel.EffectiveCapabilities;
         }
         modelCaps = modelCaps.WithInstalledRetrofits(turbine.InstalledRetrofits);
+
+        // Protective loss-of-mains / load-rejection trip if MV feeder or SUB-001 opens while turbine is running (Playtest #10).
+        if (!turbine.ParkedByOperator
+            && turbine.BreakerClosed
+            && turbine.TransitionPhase == TurbineTransitionPhase.NONE
+            && !TurbineLockoutPolicy.HasLoto(turbine.LockoutReasons)
+            && turbine.OperationalState != TurbineOperationalState.FAULT_TRIP
+            && plantState is not null
+            && !plantState.UtilityBlackoutActive
+            && !IsTurbineFeederEnergized(turbine, plantState, out string lossFeederReason))
+        {
+            double peakLoadRejRpm = Math.Round(Math.Min(ratedRpm * 1.15, Math.Max(tel.RotorRpm * 1.12, tel.RotorRpm)), 2);
+            double peakGenRpm = peakLoadRejRpm <= 0.01 ? 0.0 : Math.Round(isDirectDriveUnit ? peakLoadRejRpm : peakLoadRejRpm * 104.5, 0);
+            var (pitchTicks, _) = ComputeSpinDownStageTicks(
+                turbine with { Telemetry = tel with { RotorRpm = peakLoadRejRpm } },
+                wind.EffectiveWindSpeedMps,
+                nominalSpinDownTicks,
+                isEmergencyBraking: false,
+                weather.AirDensityKgM3);
+            events.Add(new EventEnvelope(
+                EventId: $"grid-209-lr-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: EventTypes.TurbineFeederLoadRejectionTrip,
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "GRID-209",
+                Summary: $"{turbine.TurbineId}: Loss of feeder under load ({lossFeederReason}). Unit breaker tripped open; aerodynamic feathering initiated.",
+                Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
+            return turbine with
+            {
+                BreakerClosed = false,
+                ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
+                TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                TransitionTicksRemaining = Math.Max(1, pitchTicks),
+                TransitionTotalTicks = Math.Max(1, pitchTicks),
+                SpinDownEmergencyBraking = false,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                WindExposureTier = exposureTier,
+                Telemetry = tel with
+                {
+                    RotorRpm = peakLoadRejRpm,
+                    GeneratorRpm = peakGenRpm,
+                    HoldingBrakeEngaged = false
+                }
+            };
+        }
 
         if (turbine.ParkedByOperator || !turbine.BreakerClosed)
         {

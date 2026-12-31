@@ -468,6 +468,16 @@ public sealed partial class PlantBessGridEngine
                         $"{asset.AssetId}: Electrical LOTO already active."));
                     break;
                 }
+                if (asset.LotoTransitionTicksRemaining > 0)
+                {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.EXECUTING,
+                        $"{asset.AssetId}: Electrical LOTO verification in progress ({asset.LotoTransitionTicksRemaining} min remaining)."));
+                    break;
+                }
                 if (asset.BreakerClosed)
                 {
                     emitted.Add(new EventEnvelope(
@@ -534,48 +544,47 @@ public sealed partial class PlantBessGridEngine
                     break;
                 }
 
-                assets[idx] = asset with { LotoLocked = true, BreakerClosed = false };
-                emitted.Add(new EventEnvelope(
-                    EventId: $"elec-loto-on-{asset.AssetId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: asset.AssetId,
-                    EventType: "ELECTRICAL_LOTO_ENGAGED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "LOTO-101",
-                    Summary: $"{asset.AssetId}: Electrical LOTO engaged on {asset.DisplayName}.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                // 3-tick physical LOTO verification & padlock application transition (Playtest #9 / #21).
+                assets[idx] = asset with { BreakerClosed = false, LotoTransitionTicksRemaining = 3, PendingLotoTarget = true };
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     tick,
                     EngineId.PLANT_BESS_GRID,
                     cmd,
-                    ActuatorProgressState.COMPLETED,
-                    $"{asset.AssetId}: Electrical LOTO engaged."));
+                    ActuatorProgressState.EXECUTING,
+                    $"{asset.AssetId}: Engaging electrical LOTO (3 min verification)...",
+                    estimatedTicksRemaining: 3));
                 break;
 
             case CommandType.REMOVE_ELECTRICAL_LOTO:
+                if (asset.LotoTransitionTicksRemaining > 0)
+                {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.EXECUTING,
+                        $"{asset.AssetId}: Electrical LOTO transition in progress ({asset.LotoTransitionTicksRemaining} min remaining)."));
+                    break;
+                }
                 if (asset.LotoLocked)
                 {
-                    assets[idx] = asset with { LotoLocked = false, BreakerClosed = false };
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"elec-loto-off-{asset.AssetId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: asset.AssetId,
-                        EventType: "ELECTRICAL_LOTO_REMOVED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "LOTO-104",
-                        Summary: $"{asset.AssetId}: Electrical LOTO removed from {asset.DisplayName}. Asset remains isolated.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                    // 3-tick physical LOTO tag removal & zero-energy verification transition (Playtest #9 / #21).
+                    assets[idx] = asset with { BreakerClosed = false, LotoTransitionTicksRemaining = 3, PendingLotoTarget = false };
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.EXECUTING,
+                        $"{asset.AssetId}: Removing electrical LOTO (3 min verification)...",
+                        estimatedTicksRemaining: 3));
+                    break;
                 }
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     tick,
                     EngineId.PLANT_BESS_GRID,
                     cmd,
                     ActuatorProgressState.COMPLETED,
-                    $"{asset.AssetId}: Electrical LOTO removed."));
+                    $"{asset.AssetId}: Electrical LOTO already clear."));
                 break;
 
             case CommandType.RESTORE_ELECTRICAL_ASSET:

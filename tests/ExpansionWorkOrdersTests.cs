@@ -144,8 +144,8 @@ public sealed class ExpansionWorkOrdersTests
             "cmd-sub-loto", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
 
-        // Tier 2 substation upgrade takes 480 simulated minutes (8 hours) once SUB-001 LOTO is verified.
-        for (int i = 0; i < 485; i++)
+        // Tier 2 substation upgrade takes 480 simulated minutes + 20 min demobilization once SUB-001 LOTO is verified.
+        for (int i = 0; i < 510; i++)
         {
             await orch.StepTickAsync();
         }
@@ -243,9 +243,9 @@ public sealed class ExpansionWorkOrdersTests
         Assert.Equal(WorkOrderStatus.IN_PROGRESS, ordersMid.Single(o => o.WorkOrderId == "SUB-UPG-T1-P2").Status);
         Assert.Equal(0, orch.CurrentState.PlantBessGrid.SubstationTier); // Still building until minute 360
 
-        // Finish remaining 175 minutes (+2 buffer ticks) -> Tier 1 Substation commissioned cleanly!
+        // Finish remaining 175 minutes (+25 buffer ticks incl. 20-tick demobilization) -> Tier 1 Substation commissioned cleanly!
         bool sawCommissionEvent = false;
-        for (int i = 0; i < 177; i++)
+        for (int i = 0; i < 200; i++)
         {
             var rep = await orch.StepTickAsync();
             if (rep.EmittedEvents.Any(e => e.AlarmCode == "EXP-111"))
@@ -275,17 +275,23 @@ public sealed class ExpansionWorkOrdersTests
             if (orch.CurrentState.PlantBessGrid.IsUpsBuilt && orch.CurrentState.PlantBessGrid.IsAtsBuilt) break;
         }
         orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
-        orch.EnqueueCommand(new CommandEnvelope("nv-start-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.SET_AUX_UNIT_MODE, new Dictionary<string, string> { ["mode"] = "START_RUN" }));
         await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("nv-start-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.SET_AUX_UNIT_MODE, new Dictionary<string, string> { ["mode"] = "START_RUN" }));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("nv-close-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("nv-close-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
 
         // Operator removes LOTO and closes SUB-001 -> station auxiliary bus energizes cleanly onto Grid Station Service!
         orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("nv-close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();

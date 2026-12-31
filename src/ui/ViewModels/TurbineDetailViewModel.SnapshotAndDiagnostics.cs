@@ -243,17 +243,28 @@ public sealed partial class TurbineDetailViewModel
         RailYawBrakePadPct = Math.Clamp((tel.YawBrakePadDepthMm / TurbineSensorDescriptors.YawBrakePadNominalDepthMm) * 100.0, 0.0, 100.0);
         RailYawMotorTempText = $"{tel.YawMotorTempC:F1} °C";
         RailYawMotorTempPct = Math.Clamp((tel.YawMotorTempC / 120.0) * 100.0, 0.0, 100.0);
+        bool isStormYawTracking = !isLoto
+            && !unit.EmergencyStopLockout
+            && !unit.CatastrophicFailure
+            && !unit.YawMotorFailed
+            && !unit.YawMotorThermalLockout
+            && unit.TransitionPhase != TurbineTransitionPhase.YAW_UNTWISTING
+            && unit.OperationalState != TurbineOperationalState.YAW_CABLE_UNTWIST
+            && (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.HIGH_WIND_WARN || unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+            && snapshot.WeatherSite.FreeStreamWindSpeedMps >= 15.0;
         RailYawSystemStateText = (isLoto || unit.EmergencyStopLockout || unit.CatastrophicFailure)
             ? "Locked"
             : (unit.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
                 ? "Untwist"
                 : (unit.YawMotorFailed || unit.YawMotorThermalLockout
                     ? "Thermal Hold"
-                    : (unit.ParkedByOperator && unit.TransitionPhase == TurbineTransitionPhase.NONE
-                        ? "Parked"
-                        : (unit.TransitionPhase == TurbineTransitionPhase.STARTING_YAW_ALIGNMENT || Math.Abs(tel.YawErrorDeg) > 7.0
-                            ? "Moving"
-                            : "Holding"))));
+                    : (isStormYawTracking
+                        ? "Storm Yaw Tracking"
+                        : (unit.ParkedByOperator && unit.TransitionPhase == TurbineTransitionPhase.NONE
+                            ? "Parked"
+                            : (unit.TransitionPhase == TurbineTransitionPhase.STARTING_YAW_ALIGNMENT || Math.Abs(tel.YawErrorDeg) > 7.0
+                                ? "Moving"
+                                : "Holding")))));
 
         RailDrivetrainTempLabel = isDirectDrive ? "Gen Stator" : "Drivetrain";
         RailDrivetrainTempText = isDirectDrive ? $"{tel.StatorWindingTempC:F1} °C" : $"{tel.GearboxOilTempC:F1} °C";

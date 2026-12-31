@@ -83,15 +83,22 @@ public static class WakeConeGeometry
     /// <summary>
     /// Returns true when a turbine is aerodynamically active and casting a downstream wake cone.
     /// </summary>
-    public static bool ProducesWake(TurbineUnitState upstream)
+    public static bool ProducesWake(TurbineUnitState upstream, double? freeStreamWindMps = null)
     {
         if (upstream.ParkedByOperator || !upstream.BreakerClosed || upstream.LotoLocked)
         {
             return false;
         }
 
+        if (freeStreamWindMps.HasValue && freeStreamWindMps.Value < 2.8)
+        {
+            return false;
+        }
+
         if (upstream.Telemetry is { } tel
-            && (Math.Abs(tel.YawErrorDeg) >= 85.0 || (tel.RotorRpm <= 0.1 && upstream.ActivePowerMw <= 0.01)))
+            && (Math.Abs(tel.YawErrorDeg) >= 85.0
+                || tel.PitchAngleDeg >= 65.0
+                || (tel.RotorRpm <= 0.1 && upstream.ActivePowerMw <= 0.01)))
         {
             return false;
         }
@@ -107,6 +114,7 @@ public static class WakeConeGeometry
             or TurbineOperationalState.LOTO_MAINTENANCE
             or TurbineOperationalState.HIGH_WIND_WARN
             or TurbineOperationalState.PITCH_TO_FEATHER
+            or TurbineOperationalState.CURTAILMENT
             or TurbineOperationalState.STANDBY);
     }
 
@@ -148,9 +156,10 @@ public static class WakeConeGeometry
         double downX,
         double downY,
         double perpX,
-        double perpY)
+        double perpY,
+        double? freeStreamWindMps = null)
     {
-        if (upstream.TurbineId == target.TurbineId || !ProducesWake(upstream))
+        if (upstream.TurbineId == target.TurbineId || !ProducesWake(upstream, freeStreamWindMps))
         {
             return 0.0;
         }

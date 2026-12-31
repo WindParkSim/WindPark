@@ -46,7 +46,11 @@ public sealed record DynamicFeederBreakerItem(
     ActionButtonLifecycleState ModeStartActionState = ActionButtonLifecycleState.IDLE,
     bool CanCommandUnitMode = false,
     bool IsHighlighted = false,
-    bool IsLotoLocked = false)
+    bool IsLotoLocked = false,
+    ActionButtonLifecycleState EngageLotoActionState = ActionButtonLifecycleState.IDLE,
+    ActionButtonLifecycleState RemoveLotoActionState = ActionButtonLifecycleState.IDLE,
+    bool CanEngageLoto = false,
+    bool CanRemoveLoto = false)
 {
     public Visibility LotoOverlayVisibility => IsLotoLocked ? Visibility.Visible : Visibility.Collapsed;
     public Visibility NormalBadgeVisibility => IsLotoLocked ? Visibility.Collapsed : Visibility.Visible;
@@ -166,6 +170,8 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
         StartSequentialRampInCommand = new RelayCommand(_ => StartSequentialRampIn());
         ToggleFeederBreakerCommand = new RelayCommand(p => ToggleFeederBreaker(p?.ToString()));
         ToggleElectricalLotoCommand = new RelayCommand(p => ToggleElectricalLoto(p?.ToString()));
+        EngageElectricalLotoCommand = new RelayCommand(p => SetElectricalLoto(p?.ToString(), targetLocked: true));
+        RemoveElectricalLotoCommand = new RelayCommand(p => SetElectricalLoto(p?.ToString(), targetLocked: false));
         InitializeThermalAndModeControls(plant);
         _ownerDispatcher = UiDispatcher.CaptureOwner();
         _session.ActionButtons.StatesChanged += OnActionButtonsStatesChanged;
@@ -206,6 +212,8 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
     public ICommand StartSequentialRampInCommand { get; }
     public ICommand ToggleFeederBreakerCommand { get; }
     public ICommand ToggleElectricalLotoCommand { get; }
+    public ICommand EngageElectricalLotoCommand { get; }
+    public ICommand RemoveElectricalLotoCommand { get; }
 
     public bool AutoArbitrageEnabled
     {

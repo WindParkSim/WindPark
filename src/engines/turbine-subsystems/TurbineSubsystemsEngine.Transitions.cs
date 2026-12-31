@@ -27,7 +27,8 @@ public sealed partial class TurbineSubsystemsEngine
         int nominalSpinUpTicks,
         double ratedRpm,
         bool isDirectDriveUnit,
-        out double startupRampFactor)
+        out double startupRampFactor,
+        PlantBessGridState? plantState = null)
     {
         startupRampFactor = 1.0;
         // Handle multi-tick pulsing-Red Unit SYS ARM re-arming sequence before LOTO/lockout early returns
@@ -252,6 +253,71 @@ public sealed partial class TurbineSubsystemsEngine
             };
         }
 
+        // Handle 3-tick physical LOTO engage/remove transitions before general LOTO early-return (Playtest #9 / #21).
+        if (turbine.TransitionPhase is TurbineTransitionPhase.ENGAGING_LOTO or TurbineTransitionPhase.REMOVING_LOTO)
+        {
+            bool engaging = turbine.TransitionPhase == TurbineTransitionPhase.ENGAGING_LOTO;
+            int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            if (rem > 0)
+            {
+                return turbine with
+                {
+                    TransitionTicksRemaining = rem,
+                    ActivePowerMw = 0.0,
+                    ReactivePowerMvar = 0.0,
+                    BreakerClosed = false,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
+                };
+            }
+
+            string lotoScope = turbine.TurbineId.ToUpperInvariant();
+            events.Add(new EventEnvelope(
+                EventId: engaging ? $"loto-engaged-{turbine.TurbineId}-t{tick}" : $"loto-removed-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: engaging ? "TURBINE_LOTO_ENGAGED" : "TURBINE_LOTO_REMOVED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: engaging ? "LOTO-101" : "LOTO-104",
+                Summary: engaging
+                    ? "Lock-Out / Tag-Out engaged. Breaker locked open and rotor holding brake engaged."
+                    : "Lock-Out / Tag-Out removed. Unit returned to parked control.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["commandSource"] = engaging ? "ENGAGE_LOTO" : "REMOVE_LOTO",
+                    ["isLoto"] = "true",
+                    ["sensorId"] = TurbineSensorIds.For(turbine.TurbineId).LotoSw,
+                    ["controllerModuleId"] = TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                    ["sensorSource"] = engaging ? "CMD: ENGAGE_LOTO" : "CMD: REMOVE_LOTO"
+                }));
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick,
+                EngineId.TURBINE_SUBSYSTEMS,
+                engaging ? "ACTION_BTN:TURBINE:LOTO:ON" : "ACTION_BTN:TURBINE:LOTO:OFF",
+                engaging ? CommandType.ENGAGE_TURBINE_LOTO : CommandType.REMOVE_TURBINE_LOTO,
+                ActionButtonKind.STATEFUL,
+                turbine.TurbineId,
+                $"{lotoScope}:LOTO",
+                ActuatorProgressState.COMPLETED,
+                engaging ? $"{turbine.TurbineId}: LOTO engaged." : $"{turbine.TurbineId}: LOTO removed."));
+            return turbine with
+            {
+                LotoLocked = engaging,
+                ParkedByOperator = true,
+                BreakerClosed = false,
+                OperationalState = engaging ? TurbineOperationalState.LOTO_MAINTENANCE : TurbineOperationalState.STANDBY,
+                TransitionPhase = TurbineTransitionPhase.NONE,
+                TransitionTicksRemaining = 0,
+                TransitionTotalTicks = 0,
+                ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
+                WindExposureTier = exposureTier,
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
+            };
+        }
+
         // Determine stopped / faulted / LOTO states first.
         if (TurbineLockoutPolicy.HasLoto(turbine.LockoutReasons))
         {
@@ -408,6 +474,28 @@ public sealed partial class TurbineSubsystemsEngine
                 nextTotal = 1;
             }
 
+            var pitchCaps = models is not null && models.TryGetValue(turbine.ModelId, out var pm)
+                ? pm.EffectiveCapabilities.WithInstalledRetrofits(turbine.InstalledRetrofits)
+                : TurbineModelCapabilities.DefaultFor(turbine.Archetype).WithInstalledRetrofits(turbine.InstalledRetrofits);
+            var pitchYawTel = ApplyParkedYawTracking(
+                tel with
+                {
+                    RotorRpm = nextRpm,
+                    GeneratorRpm = nextGenRpm,
+                    PitchAngleDeg = pitchVal,
+                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking,
+                    BrakePadWearPct = pitchBrakeWear,
+                    BrakeDiscTempC = pitchBrakeDiscTemp,
+                    LeadingEdgeErosionPct = pitchRotorErosion,
+                    GearboxWearPct = pitchGearWear
+                },
+                turbine,
+                pitchCaps,
+                weather,
+                auxBusSource,
+                plantEmergencyActive,
+                anySubsystemFaulted,
+                stepMinutes);
             return turbine with
             {
                 TransitionPhase = nextPhase,
@@ -417,19 +505,7 @@ public sealed partial class TurbineSubsystemsEngine
                 ActivePowerMw = nextMw,
                 OverallHealthPct = pitchHealth,
                 WindExposureTier = exposureTier,
-                Telemetry = tel with
-                {
-                    RotorRpm = nextRpm,
-                    GeneratorRpm = nextGenRpm,
-                    PitchAngleDeg = pitchVal,
-                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking,
-                    BrakePadWearPct = pitchBrakeWear,
-                    BrakeDiscTempC = pitchBrakeDiscTemp,
-                    LeadingEdgeErosionPct = pitchRotorErosion,
-                    GearboxWearPct = pitchGearWear,
-                    YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
-                    YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
-                }
+                Telemetry = pitchYawTel
             };
         }
 
@@ -449,6 +525,24 @@ public sealed partial class TurbineSubsystemsEngine
                 Visibility: EventVisibility.INTERNAL_BUS_ONLY,
                 AlarmCode: null,
                 Summary: $"{turbine.TurbineId}: Generator unloaded to 0.0 MW. MV unit breaker opened, rotor coasting to stop (~{brakeTicks} min braking)."));
+            var brkCaps = models is not null && models.TryGetValue(turbine.ModelId, out var bm)
+                ? bm.EffectiveCapabilities.WithInstalledRetrofits(turbine.InstalledRetrofits)
+                : TurbineModelCapabilities.DefaultFor(turbine.Archetype).WithInstalledRetrofits(turbine.InstalledRetrofits);
+            var brkYawTel = ApplyParkedYawTracking(
+                tel with
+                {
+                    RotorRpm = coastRpm,
+                    GeneratorRpm = 0.0,
+                    PitchAngleDeg = 85.0,
+                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking
+                },
+                turbine,
+                brkCaps,
+                weather,
+                auxBusSource,
+                plantEmergencyActive,
+                anySubsystemFaulted,
+                stepMinutes);
             return turbine with
             {
                 TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
@@ -458,15 +552,7 @@ public sealed partial class TurbineSubsystemsEngine
                 OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
-                Telemetry = tel with
-                {
-                    RotorRpm = coastRpm,
-                    GeneratorRpm = 0.0,
-                    PitchAngleDeg = 85.0,
-                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking,
-                    YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
-                    YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
-                }
+                Telemetry = brkYawTel
             };
         }
 
@@ -506,6 +592,28 @@ public sealed partial class TurbineSubsystemsEngine
                     ? 0.0
                     : Math.Round(Math.Max(0.15, tel.RotorRpm * (rem / (double)(rem + 1))), 2);
                 double nextPitch = Math.Round(Math.Min(88.0, tel.PitchAngleDeg + (3.0 / totalBrake)), 1);
+                var stopCaps = models is not null && models.TryGetValue(turbine.ModelId, out var sm)
+                    ? sm.EffectiveCapabilities.WithInstalledRetrofits(turbine.InstalledRetrofits)
+                    : TurbineModelCapabilities.DefaultFor(turbine.Archetype).WithInstalledRetrofits(turbine.InstalledRetrofits);
+                var stopYawTel = ApplyParkedYawTracking(
+                    tel with
+                    {
+                        RotorRpm = nextRpm,
+                        GeneratorRpm = 0.0,
+                        PitchAngleDeg = nextPitch,
+                        HoldingBrakeEngaged = true,
+                        BrakePadWearPct = stopBrakeWear,
+                        BrakeDiscTempC = stopDiscTemp,
+                        LeadingEdgeErosionPct = stopRotorErosion,
+                        GearboxWearPct = stopGearWear
+                    },
+                    turbine,
+                    stopCaps,
+                    weather,
+                    auxBusSource,
+                    plantEmergencyActive,
+                    anySubsystemFaulted,
+                    stepMinutes);
                 return turbine with
                 {
                     TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
@@ -516,19 +624,7 @@ public sealed partial class TurbineSubsystemsEngine
                     ActivePowerMw = 0.0,
                     OverallHealthPct = stopHealth,
                     WindExposureTier = exposureTier,
-                    Telemetry = tel with
-                    {
-                        RotorRpm = nextRpm,
-                        GeneratorRpm = 0.0,
-                        PitchAngleDeg = nextPitch,
-                        HoldingBrakeEngaged = true,
-                        BrakePadWearPct = stopBrakeWear,
-                        BrakeDiscTempC = stopDiscTemp,
-                        LeadingEdgeErosionPct = stopRotorErosion,
-                        GearboxWearPct = stopGearWear,
-                        YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
-                        YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
-                    }
+                    Telemetry = stopYawTel
                 };
             }
 
@@ -985,6 +1081,32 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_GRID_SYNC)
         {
+            if (!IsTurbineFeederEnergized(turbine, plantState, out string syncFeederReason))
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"elec-202-sync-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: EventTypes.TurbineStartBlockedFeederOpen,
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "ELEC-202",
+                    Summary: $"{turbine.TurbineId}: Grid sync aborted: {syncFeederReason}",
+                    Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
+                return turbine with
+                {
+                    BreakerClosed = false,
+                    ParkedByOperator = true,
+                    ActivePowerMw = 0.0,
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false)
+                };
+            }
             bool fromPlcReboot = turbine.TransitionTotalTicks == 0;
             int totalSync = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
             int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);

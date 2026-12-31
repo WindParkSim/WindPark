@@ -714,6 +714,43 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     operatorOpenedAssetIds.Add(cmd.TargetEntityId);
                 }
+                if (cmd.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO)
+                {
+                    var we = input.ReadOnlyWorld.WorkEmergency;
+                    bool bessDemobBlock = we.ActiveBessConstructionProject is { IsDemobilizing: true } bessDemob
+                        && (string.Equals(cmd.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(cmd.TargetEntityId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+                    bool subDemobBlock = we.ActiveSubstationUpgrade is { IsDemobilizing: true } subDemob
+                        && string.Equals(cmd.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase);
+                    if (bessDemobBlock || subDemobBlock)
+                    {
+                        int remTicks = bessDemobBlock
+                            ? we.ActiveBessConstructionProject!.TicksRemaining
+                            : we.ActiveSubstationUpgrade!.TicksRemaining;
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"elec-loto-demob-blk-{cmd.TargetEntityId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: cmd.TargetEntityId,
+                            EventType: "LOTO_COMMAND_BLOCKED",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "LOTO-203",
+                            Summary: $"{cmd.TargetEntityId}: LOTO removal held: construction crew still demobilizing ({remTicks} min remaining).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = $"Switchyard Safety Interlock ({cmd.TargetEntityId})",
+                                ["isLoto"] = "true"
+                            }));
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.PLANT_BESS_GRID,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{cmd.TargetEntityId}: Construction crew still demobilizing."));
+                        continue;
+                    }
+                }
                 HandleSwitchyardBreakerOrLotoCommand(
                     cmd, prev, input.Tick, assets, emitted,
                     plantEmergencyActive, plantEmergencyPhase, nextUtilityBlackout,
@@ -742,6 +779,61 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             {
                 continue;
             }
+        }
+
+        // Advance 3-tick electrical LOTO engage/remove verification transitions (Playtest #9 / #21).
+        int lotoStepMin = Math.Max(1, input.SimulatedMinutesPerTick);
+        for (int ai = 0; ai < assets.Count; ai++)
+        {
+            var a = assets[ai];
+            if (a.LotoTransitionTicksRemaining <= 0 || !a.PendingLotoTarget.HasValue)
+            {
+                continue;
+            }
+            int nextRem = Math.Max(0, a.LotoTransitionTicksRemaining - lotoStepMin);
+            if (nextRem > 0)
+            {
+                assets[ai] = a with { LotoTransitionTicksRemaining = nextRem };
+                continue;
+            }
+            bool targetLocked = a.PendingLotoTarget.Value;
+            assets[ai] = a with
+            {
+                LotoLocked = targetLocked,
+                BreakerClosed = false,
+                LotoTransitionTicksRemaining = 0,
+                PendingLotoTarget = null
+            };
+            string scope = a.AssetId.ToUpperInvariant();
+            string tag = targetLocked ? "ACTION_BTN:SWITCHYARD:LOTO:ON" : "ACTION_BTN:SWITCHYARD:LOTO:OFF";
+            var cmdType = targetLocked ? CommandType.ENGAGE_ELECTRICAL_LOTO : CommandType.REMOVE_ELECTRICAL_LOTO;
+            emitted.Add(new EventEnvelope(
+                EventId: targetLocked ? $"elec-loto-on-{a.AssetId}-t{input.Tick}" : $"elec-loto-off-{a.AssetId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: a.AssetId,
+                EventType: targetLocked ? "ELECTRICAL_LOTO_ENGAGED" : "ELECTRICAL_LOTO_REMOVED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: targetLocked ? "LOTO-101" : "LOTO-104",
+                Summary: targetLocked
+                    ? $"{a.AssetId}: Electrical LOTO engaged on {a.DisplayName}."
+                    : $"{a.AssetId}: Electrical LOTO removed from {a.DisplayName}. Asset remains isolated.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = $"Switchyard Safety Interlock ({a.AssetId})",
+                    ["isLoto"] = "true"
+                }));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick,
+                EngineId.PLANT_BESS_GRID,
+                tag,
+                cmdType,
+                ActionButtonKind.STATEFUL,
+                a.AssetId,
+                $"{scope}:LOTO",
+                ActuatorProgressState.COMPLETED,
+                targetLocked ? $"{a.AssetId}: Electrical LOTO engaged." : $"{a.AssetId}: Electrical LOTO removed."));
         }
 
         if (targetPosture.HasValue)
@@ -884,11 +976,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         var currentUpgrades = prev.SafeInstalledPlantUpgrades;
         double poiExportScale = ComputePlantUpgradePoiExportScale(currentUpgrades);
         double effectiveTxCap = Math.Max(0.0, nextTransmissionCap * poiExportScale);
-        double? effectiveAgcCap = nextAgcCap;
-        if (!effectiveAgcCap.HasValue && posture == PlantPosture.CURTAILMENT_GRID_HOLD)
-        {
-            effectiveAgcCap = Math.Round(totalRatedMw * 0.50, 2);
-        }
+        // Keep operator-initiated CURTAILMENT_GRID_HOLD separate from ISO AGC curtailment orders so deliberate posture never triggers GRID-206.
+        double? isoAgcCap = nextAgcCap;
+        double? postureCapMw = posture == PlantPosture.CURTAILMENT_GRID_HOLD
+            ? Math.Round(totalRatedMw * 0.50, 2)
+            : null;
         double? economicCapMw = (nextEconCurtailEnabled && nextSpotPrice < nextEconCurtailFloor) ? 0.0 : null;
 
         double maxExportMw = effectiveTxCap;
@@ -897,10 +989,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         {
             activeCurtailmentCause = CurtailmentCause.TRANSMISSION_CONGESTION;
         }
-        if (effectiveAgcCap.HasValue && effectiveAgcCap.Value <= maxExportMw)
+        if (isoAgcCap.HasValue && isoAgcCap.Value <= maxExportMw)
         {
-            maxExportMw = effectiveAgcCap.Value;
+            maxExportMw = isoAgcCap.Value;
             activeCurtailmentCause = CurtailmentCause.AGC_GRID_ORDER;
+        }
+        if (postureCapMw.HasValue && postureCapMw.Value <= maxExportMw)
+        {
+            maxExportMw = postureCapMw.Value;
+            activeCurtailmentCause = CurtailmentCause.MANUAL_POI_CAP;
         }
         if (economicCapMw.HasValue && economicCapMw.Value <= maxExportMw)
         {
@@ -917,7 +1014,18 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             maxExportMw = 0.0;
         }
 
-        // BL-048: Edge-triggered Tracked Grid Controller demand-cycle & curtailment alarms (SUB-001-IED-POI).
+        // BL-048 / Playtest #4: Multi-trigger Tracked Grid Controller curtailment alarms (SUB-001-IED-POI).
+        // - Operator CURTAILMENT_GRID_HOLD never emits GRID-206.
+        // - Non-constraining ISO cap/congestion arrival emits INFO notice (GRID-115 / GRID-116) for Ops Log.
+        // - Active generation clipping emits WARNING (never CRITICAL) on the rising edge when live output exceeds cap.
+        bool isActivelyConstrained = availableTurbineMw > maxExportMw + 0.05;
+        bool agcActivelyConstraining = isActivelyConstrained && activeCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER;
+        bool prevAgcActivelyConstraining = prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
+            && (prev.MaxExportMw <= 0.05 || prev.PoiExportMw >= prev.MaxExportMw - 0.05);
+        bool txActivelyConstraining = isActivelyConstrained && activeCurtailmentCause == CurtailmentCause.TRANSMISSION_CONGESTION;
+        bool prevTxActivelyConstraining = prev.ActiveCurtailmentCause == CurtailmentCause.TRANSMISSION_CONGESTION
+            && (prev.MaxExportMw <= 0.05 || prev.PoiExportMw >= prev.MaxExportMw - 0.05);
+
         if (prev.Tick > 0 && !nextUtilityBlackout && !substationOpen)
         {
             double peakAlertThreshold = Math.Max(55.0, _market.PpaPriceUsdPerMwh * 1.35);
@@ -953,8 +1061,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
 
-            if (prev.ActiveCurtailmentCause != CurtailmentCause.AGC_GRID_ORDER
-                && activeCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER)
+            if (agcActivelyConstraining && !prevAgcActivelyConstraining)
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"grid-206-t{input.Tick}",
@@ -962,15 +1069,29 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
                     EventType: "ISO_AGC_CURTAILMENT_ENGAGED",
-                    Severity: AlarmSeverity.CRITICAL,
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-206",
-                    Summary: $"Utility AGC active-power curtailment order active. Plant POI export ceiling automatically reduced to {maxExportMw:F1} MW.",
+                    Summary: $"Utility AGC active-power curtailment limiting live output ({availableTurbineMw:F1} MW available, capped at {maxExportMw:F1} MW).",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                         ["sensorSource"] = "Utility AGC Dispatch"
                     }));
+            }
+            else if (!prev.AgcCurtailmentCapMw.HasValue && isoAgcCap.HasValue && !agcActivelyConstraining)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"grid-115-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: EventTypes.IsoAgcCurtailmentNotice,
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "GRID-115",
+                    Summary: $"SYSOP: Utility AGC export ceiling posted at {isoAgcCap.Value:F1} MW (current output {availableTurbineMw:F1} MW not constrained).",
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             else if (prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
                 && activeCurtailmentCause != CurtailmentCause.AGC_GRID_ORDER)
@@ -988,8 +1109,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
 
-            if (prev.ActiveCurtailmentCause != CurtailmentCause.TRANSMISSION_CONGESTION
-                && activeCurtailmentCause == CurtailmentCause.TRANSMISSION_CONGESTION)
+            if (txActivelyConstraining && !prevTxActivelyConstraining)
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"grid-207-t{input.Tick}",
@@ -997,15 +1117,31 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
                     EventType: "TRANSMISSION_CONGESTION_ENGAGED",
-                    Severity: AlarmSeverity.CRITICAL,
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-207",
-                    Summary: $"Local 138 kV transmission line congestion active. Plant POI export ceiling automatically reduced to {maxExportMw:F1} MW.",
+                    Summary: $"Local 138 kV transmission congestion limiting live output ({availableTurbineMw:F1} MW available, capped at {maxExportMw:F1} MW).",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                         ["sensorSource"] = "Transmission Congestion"
                     }));
+            }
+            else if (prev.ActiveCurtailmentCause != CurtailmentCause.TRANSMISSION_CONGESTION
+                && activeCurtailmentCause == CurtailmentCause.TRANSMISSION_CONGESTION
+                && !txActivelyConstraining)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"grid-116-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: EventTypes.TransmissionCongestionNotice,
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "GRID-116",
+                    Summary: $"SYSOP: Local 138 kV transmission ceiling lowered to {effectiveTxCap:F1} MW (current output {availableTurbineMw:F1} MW not constrained).",
+                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
         }
 
@@ -1366,7 +1502,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             econCurtailEnabled: nextEconCurtailEnabled,
             econCurtailFloor: nextEconCurtailFloor,
             txCapMw: effectiveTxCap,
-            agcCapMw: effectiveAgcCap,
+            agcCapMw: isoAgcCap ?? postureCapMw,
             manualCapMw: nextManualPoiCap,
             baseloadBoostMw: nextBaseloadBoostMw,
             baseloadPriceMult: nextBaseloadPriceMult,

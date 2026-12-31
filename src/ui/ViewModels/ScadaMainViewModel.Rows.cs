@@ -609,9 +609,11 @@ public sealed record WorkOrderRowItem(
     string WorkDisplay,
     string CostDisplay,
     bool IsTerminal,
-    string StatusTooltip = "")
+    string StatusTooltip = "",
+    string UnifiedTimeDisplay = "")
 {
     public Brush PriorityPipBrush => ScadaMainViewModel.ResolveWorkOrderPriorityPipBrush(PriorityDisplay);
+    public string TimeDisplay => string.IsNullOrEmpty(UnifiedTimeDisplay) ? EtaDisplay : UnifiedTimeDisplay;
     public string RowToolTip => string.IsNullOrWhiteSpace(StatusTooltip)
         ? TitleDisplay
         : $"{TitleDisplay}\n{StatusTooltip}";

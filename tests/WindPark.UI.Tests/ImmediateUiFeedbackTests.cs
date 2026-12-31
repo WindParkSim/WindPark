@@ -543,7 +543,7 @@ public sealed class ImmediateUiFeedbackTests
             new("evt-crit", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_FIRE", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "FIRE-901", "[TUR-001] Fire alarm."),
             new("evt-warn", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_WARNING", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "GEAR-201", "[TUR-001] Gearbox temp warning."),
             new("evt-info", 10, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102", "[PLT-01] Crew on site."),
-            new("evt-loto", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_ENGAGED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101", "[TUR-001] LOTO locked."),
+            new("evt-loto", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_INTERLOCK", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202", "[TUR-001] LOTO interlock active.", new Dictionary<string, string> { ["isLoto"] = "true" }),
             new("evt-adv", 10, EngineId.PLANT_BESS_GRID, "SUB-001", "GRID_ADVISORY", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-101", "[SUB-001] Grid advisory.")
         };
 

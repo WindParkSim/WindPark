@@ -433,11 +433,12 @@ public sealed partial class ScadaMainViewModel
             : (res.RejectionReason ?? "Unable to save note.");
     }
 
-    internal static WorkOrderRowItem BuildWorkOrderRow(
+    public static WorkOrderRowItem BuildWorkOrderRow(
         WorkOrderRecord wo,
         long currentTick,
         bool plantEmergencyActive = false,
-        int plantEmergencyHoldMinutes = 0)
+        int plantEmergencyHoldMinutes = 0,
+        IReadOnlyList<CraneBookingRecord>? craneBookings = null)
     {
         string resourceAbbrev = DispatchPricingPolicy.ResolveResourcePrefix(wo);
         Brush resBrush = wo.IsCapitalExpansion
@@ -531,6 +532,52 @@ public sealed partial class ScadaMainViewModel
                 : (wo.RemainingWorkTicks > 0 ? $"{wo.RemainingWorkTicks}m" : "--")
         };
 
+        string unifiedTimeDisplay;
+        CraneBookingRecord? matchingCrane = null;
+        if (craneBookings is { Count: > 0 })
+        {
+            string lookupId = !string.IsNullOrWhiteSpace(wo.ExpansionProjectId) ? wo.ExpansionProjectId : wo.WorkOrderId;
+            matchingCrane = craneBookings.FirstOrDefault(c =>
+                c.Status != CraneBookingStatus.RELEASED
+                && (string.Equals(c.WorkOrderId, wo.WorkOrderId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(c.WorkOrderId, lookupId, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (wo.Status == WorkOrderStatus.WAITING_PARTS_OR_CRANE
+            && matchingCrane is { Status: CraneBookingStatus.MOBILIZING, MobilizationTicksRemaining: > 0 })
+        {
+            unifiedTimeDisplay = matchingCrane.MobilizationTicksRemaining >= 120
+                ? $"Crn {matchingCrane.MobilizationTicksRemaining / 60.0:F1}h"
+                : $"Crn {matchingCrane.MobilizationTicksRemaining}m";
+        }
+        else if (wo.Status == WorkOrderStatus.IN_PROGRESS)
+        {
+            unifiedTimeDisplay = workDisplay != "--" ? workDisplay : etaDisplay;
+        }
+        else if (wo.Status == WorkOrderStatus.DEMOBILIZING)
+        {
+            int remDemob = wo.RemainingDemobTicks > 0 ? wo.RemainingDemobTicks : wo.RemainingWorkTicks;
+            unifiedTimeDisplay = remDemob >= 120 ? $"Dem {remDemob / 60.0:F1}h" : (remDemob > 0 ? $"Dem {remDemob}m" : "--");
+        }
+        else if (wo.Status == WorkOrderStatus.RETURNING)
+        {
+            unifiedTimeDisplay = wo.RemainingReturnTicks >= 120
+                ? $"Ret {wo.RemainingReturnTicks / 60.0:F1}h"
+                : (wo.RemainingReturnTicks > 0 ? $"Ret {wo.RemainingReturnTicks}m" : "To Bay");
+        }
+        else if (etaDisplay is not "--" and not "Pending Approval")
+        {
+            unifiedTimeDisplay = etaDisplay;
+        }
+        else if (wo.Status == WorkOrderStatus.PENDING_APPROVAL)
+        {
+            unifiedTimeDisplay = "Appr";
+        }
+        else
+        {
+            unifiedTimeDisplay = workDisplay;
+        }
+
         return new WorkOrderRowItem(
             WorkOrderId: wo.WorkOrderId,
             TitleDisplay: titleDisplay,
@@ -547,7 +594,8 @@ public sealed partial class ScadaMainViewModel
             WorkDisplay: workDisplay,
             CostDisplay: costDisplay,
             IsTerminal: isTerminal,
-            StatusTooltip: statusTooltip);
+            StatusTooltip: statusTooltip,
+            UnifiedTimeDisplay: unifiedTimeDisplay);
     }
 
     internal static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)

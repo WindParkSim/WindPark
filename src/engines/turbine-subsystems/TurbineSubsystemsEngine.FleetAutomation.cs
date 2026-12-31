@@ -15,7 +15,8 @@ public sealed partial class TurbineSubsystemsEngine
         || unit.BearingOverridableTripActive
         || !unit.PlcHeartbeatOk
         || unit.OperationalState == TurbineOperationalState.FAULT_TRIP
-        || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+        || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE
+        || unit.TransitionPhase is TurbineTransitionPhase.ENGAGING_LOTO or TurbineTransitionPhase.REMOVING_LOTO;
 
     private static FleetAutomationState ApplyFleetAutomationCommands(
         FleetAutomationState fleetAuto,

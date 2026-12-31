@@ -282,6 +282,11 @@ public sealed partial class TurbineSubsystemsEngine
                     else if (string.Equals(mWid, "generator-brush-slip-ring-arc", StringComparison.OrdinalIgnoreCase))
                     {
                         double nextStatorTemp = Math.Min(110.0, tel.StatorWindingTempC + 5.0);
+                        if (current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+                        {
+                            // Brushless direct-drive synchronous generators have no carbon brushes or slip rings.
+                            break;
+                        }
                         current = current with { Telemetry = tel with { StatorWindingTempC = nextStatorTemp } };
                         events.Add(new EventEnvelope(
                             EventId: $"gen-204-{current.TurbineId}-t{input.Tick}",

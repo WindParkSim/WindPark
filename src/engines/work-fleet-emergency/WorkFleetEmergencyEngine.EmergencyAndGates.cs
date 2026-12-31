@@ -419,7 +419,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUTH-201",
-                Summary: $"{wo.TargetEntityId}: Local authorities warning: {agencyLabel} found no qualifying emergency. First needless call carries $0 fee; repeat calls within 30 days incur municipal fines.",
+                Summary: $"{wo.TargetEntityId}: Local authorities warning: {agencyLabel} found no qualifying emergency. First unfounded dispatch carries $0 fee; repeat unfounded dispatches within 30 days incur municipal fines.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "County Emergency Dispatch & Municipal Authorities",
@@ -431,7 +431,7 @@ public sealed partial class WorkFleetEmergencyEngine
         double fineUsd = 25_000.0 * (offenseCount - 1);
         string msg =
             $"Local authorities have levied a serious municipal fine of ${fineUsd:N0} against WindPark Operations.\n\n" +
-            $"Your careless and needless dispatch of {agencyLabel} to '{wo.TargetEntityId}' (offense #{offenseCount} within 30 days) diverted critical public emergency resources from the community with no qualifying emergency present.\n\n" +
+            $"Your unfounded emergency dispatch of {agencyLabel} to '{wo.TargetEntityId}' (offense #{offenseCount} within 30 days) diverted public emergency resources with no qualifying emergency present.\n\n" +
             $"The ${fineUsd:N0} penalty has been deducted immediately from plant operating funds. Further false dispatches will incur escalating fines.";
 
         pendingFine = new AuthorityFineNotice(
@@ -453,7 +453,7 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.CRITICAL,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "AUTH-401",
-            Summary: $"{wo.TargetEntityId}: Municipal fine levied (${fineUsd:N0}). Needless dispatch of {agencyLabel} (offense #{offenseCount} in 30 days).",
+            Summary: $"{wo.TargetEntityId}: Municipal fine levied (${fineUsd:N0}). Unfounded dispatch of {agencyLabel} (offense #{offenseCount} in 30 days).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "County Municipal Emergency Authority",

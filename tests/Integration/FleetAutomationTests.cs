@@ -231,6 +231,8 @@ public sealed class FleetAutomationTests
             new("estop-2", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, turbines[1].TurbineId, CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>())
         };
         (world, _) = await StepAsync(engine, world, tick: 1, commands: safetyCmds);
+        (world, _) = await StepAsync(engine, world, tick: 2);
+        (world, _) = await StepAsync(engine, world, tick: 3);
 
         Assert.True(world.TurbineFleet.Turbines[0].LotoLocked);
         Assert.False(world.TurbineFleet.Turbines[0].RemoteFleetControl);

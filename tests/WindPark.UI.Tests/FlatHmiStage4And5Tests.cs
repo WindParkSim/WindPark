@@ -50,9 +50,9 @@ public sealed class FlatHmiStage4And5Tests
         new("p2-info", tick, EngineId.WEATHER_SITE, "SITE", "MET_REFRESH",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WX-101",
             "Regional meteorological station feed updated."),
-        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "TURBINE_LOTO_ENGAGED",
-            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
-            "Lock-Out / Tag-Out permit verified prior to scheduled inspection.",
+        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "LOTO_REQUIRES_PARK_FIRST",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
+            "Lock-Out / Tag-Out interlock held prior to scheduled inspection.",
             new Dictionary<string, string> { ["isLoto"] = "true" })
     ];
 

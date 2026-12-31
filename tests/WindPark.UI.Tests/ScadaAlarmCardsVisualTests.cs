@@ -149,9 +149,9 @@ public sealed class ScadaAlarmCardsVisualTests
                         ["workOrderId"] = "WO-0018",
                         ["sensorSource"] = "Field Crew Load Test"
                     }),
-                new("ev-loto", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "TURBINE_LOTO_ENGAGED",
-                    AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
-                    "Lock-Out / Tag-Out engaged. Breaker locked open and rotor holding brake engaged.",
+                new("ev-loto", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "LOTO_REQUIRES_PARK_FIRST",
+                    AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
+                    "LOTO engagement rejected. Unit not parked.",
                     new Dictionary<string, string>
                     {
                         ["commandSource"] = "ENGAGE_LOTO",

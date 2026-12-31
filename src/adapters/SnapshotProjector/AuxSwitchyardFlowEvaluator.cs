@@ -257,7 +257,7 @@ public static class AuxSwitchyardFlowEvaluator
             && (plant.PoiExportMw < -FlowActiveThresholdMw
                 || gridToAts
                 || (besBuilt && bessChargingMode && plant.BessSocPct < BessFullChargeCutoffSocPct));
-        bool feedersToSub = anyFeederLive && totalOutputMw > FlowActiveThresholdMw;
+        bool feedersToSub = anyFeederLive && plant.PoiExportMw > FlowActiveThresholdMw;
 
         return new AuxSwitchyardFlowState(
             AnyBuilt: anyBuilt,

@@ -425,7 +425,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         {
             BessSizingSummary = tier == 0
                 ? $"0 / {allBessSlots.Count} Rack Bays Built (0 kWh)  •  Build Tier 1 Substation first to unlock BESS installation."
-                : $"0 / {allBessSlots.Count} Rack Bays Built (0 kWh)  •  Order the first BESS rack bay below to commission BES-001 (3-day external BESS specialist install).";
+                : $"0 / {allBessSlots.Count} Rack Bays Built (0 kWh)  •  Order the first BESS rack bay below to commission BES-001 (1.5-day external BESS specialist install).";
         }
         else
         {
@@ -439,7 +439,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
 
         BessTierCapSummary = tier == 0
             ? "Substation Tier 0: 0 Rack Bays unlocked. Each rack includes LFP cells + integrated DC/AC inverter & AC/DC charge controller + 12 dedicated sensors."
-            : $"Substation Tier {tier} Unlocked Bays: up to {allBessSlots.Count(s => s.RequiredSubstationTier <= tier)} / {allBessSlots.Count} Racks  •  Safety Gate: <= 45% storage SoC & BES-001 Isolation + LOTO during 3-day install.";
+            : $"Substation Tier {tier} Unlocked Bays: up to {allBessSlots.Count(s => s.RequiredSubstationTier <= tier)} / {allBessSlots.Count} Racks  •  Safety Gate: <= 45% storage SoC & BES-001 Isolation + LOTO during 1.5-day install.";
 
         if (nextBessSlot is null)
         {
@@ -468,7 +468,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
             }
             else
             {
-                NextBessRackSummary = $"Next Bay #{nextBessSlot.SlotIndex}: {nextBessSlot.RackId} ({nextBessSlot.NominalCapacityKwh:N0} kWh / {nextBessSlot.NominalPowerMw:F2} MW • Integrated DC/AC + AC/DC • 3-Day BESS Specialist Build)";
+                NextBessRackSummary = $"Next Bay #{nextBessSlot.SlotIndex}: {nextBessSlot.RackId} ({nextBessSlot.NominalCapacityKwh:N0} kWh / {nextBessSlot.NominalPowerMw:F2} MW • Integrated DC/AC + AC/DC • 1.5-Day (36h) BESS Specialist Build)";
                 NextBessRackBrush = WhiteBrush;
             }
 
@@ -484,7 +484,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
                         ? $"Wait for {work.ActiveBessConstructionProject.TargetRackId} construction to finish."
                         : (!hasCash
                             ? $"Insufficient funds (Requires ${rackCapex:N0}, Available: ${plant.CashBalanceUsd:N0})."
-                            : $"Fund 3-day external BESS specialist installation of {nextBessSlot.RackId} ({nextBessSlot.NominalCapacityKwh:N0} kWh / {nextBessSlot.NominalPowerMw:F2} MW). Requires all existing racks <= 45% SoC & BES-001 isolated + LOTO.")));
+                            : $"Fund 1.5-day (36h) external BESS specialist installation of {nextBessSlot.RackId} ({nextBessSlot.NominalCapacityKwh:N0} kWh / {nextBessSlot.NominalPowerMw:F2} MW). Requires all existing racks <= 45% SoC & BES-001 isolated + LOTO.")));
         }
 
         var bessProj = work.ActiveBessConstructionProject;
@@ -595,7 +595,18 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
             ActiveProjectStageDisplay = $"Stage: {FormatStage(proj.Stage)}  •  Estimated Stage Remaining: {proj.StageTicksRemaining} min";
             if (!string.IsNullOrWhiteSpace(proj.GateBlockedReason))
             {
-                ActiveProjectGateDisplay = $"SAFETY GATE HOLD: {proj.GateBlockedReason}";
+                string craneEtaSuffix = string.Empty;
+                var projCrane = work.SafeCraneBookings.FirstOrDefault(c =>
+                    string.Equals(c.WorkOrderId, proj.ProjectId, StringComparison.OrdinalIgnoreCase)
+                    && c.Status == CraneBookingStatus.MOBILIZING
+                    && c.MobilizationTicksRemaining > 0);
+                if (projCrane is not null)
+                {
+                    craneEtaSuffix = projCrane.MobilizationTicksRemaining >= 120
+                        ? $" (ETA {projCrane.MobilizationTicksRemaining / 60.0:F1}h)"
+                        : $" (ETA {projCrane.MobilizationTicksRemaining}m)";
+                }
+                ActiveProjectGateDisplay = $"SAFETY GATE HOLD: {proj.GateBlockedReason}{craneEtaSuffix}";
                 ActiveProjectGateBrush = AmberBrush;
                 TurbineCardBorderBrush = AmberBrush;
             }

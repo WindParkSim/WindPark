@@ -119,8 +119,12 @@ public sealed class StartingYawAlignmentGateTests
         Assert.Equal(180.0, world.TurbineFleet.Turbines[0].SafeTelemetry.YawAngleDeg);
         Assert.Equal(-120.0, world.TurbineFleet.Turbines[0].SafeTelemetry.YawErrorDeg);
 
-        // 2. Remove LOTO and immediately command Spin-Up / Run -> enters STARTING_YAW_ALIGNMENT (NOT brake release!).
-        (world, var ev2) = await StepAsync(engine, world, 2, RemoveLotoCmd(1), RestartCmd(1));
+        // 2. Remove LOTO (3-tick verification transition) and then command Spin-Up / Run -> enters STARTING_YAW_ALIGNMENT.
+        (world, _) = await StepAsync(engine, world, 2, RemoveLotoCmd(1));
+        (world, _) = await StepAsync(engine, world, 3);
+        (world, _) = await StepAsync(engine, world, 4);
+        Assert.False(world.TurbineFleet.Turbines[0].LotoLocked);
+        (world, var ev2) = await StepAsync(engine, world, 5, RestartCmd(4));
         var u2 = world.TurbineFleet.Turbines[0];
         Assert.Equal(TurbineTransitionPhase.STARTING_YAW_ALIGNMENT, u2.TransitionPhase);
         Assert.True(u2.SafeTelemetry.HoldingBrakeEngaged);

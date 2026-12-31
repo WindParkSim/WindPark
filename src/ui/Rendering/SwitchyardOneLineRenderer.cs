@@ -739,6 +739,21 @@ public sealed class SwitchyardOneLineRenderer
         {
             el.ToolTip = toolTip;
         }
+        if (el is Shape shape)
+        {
+            Brush? restingStroke = shape.Stroke;
+            double restingThickness = shape.StrokeThickness;
+            shape.MouseEnter += (_, _) =>
+            {
+                shape.Stroke = Theme.ScadaThemeManager.CurrentPalette.AccentSteel;
+                shape.StrokeThickness = Math.Max(restingThickness, 2.2);
+            };
+            shape.MouseLeave += (_, _) =>
+            {
+                shape.Stroke = restingStroke;
+                shape.StrokeThickness = restingThickness;
+            };
+        }
         el.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;

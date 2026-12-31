@@ -148,7 +148,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
 
             if (wasRemoteBeforeCommands && !workingTurbine.RemoteFleetControl)
             {
-                string revertReason = workingTurbine.LotoLocked
+                string revertReason = (workingTurbine.LotoLocked || workingTurbine.TransitionPhase == TurbineTransitionPhase.ENGAGING_LOTO)
                     ? "Reverted to Local on LOTO ON engagement."
                     : (workingTurbine.EmergencyStopLockout
                         ? "Reverted to Local on Unit E-Stop engagement."
@@ -363,7 +363,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 input.ReadOnlyWorld.PlantBessGrid.PoiReactiveTargetMvar,
                 Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count),
                 plantEmergencyActive,
-                input.ReadOnlyWorld.PlantBessGrid.AuxBusSource);
+                input.ReadOnlyWorld.PlantBessGrid.AuxBusSource,
+                input.ReadOnlyWorld.PlantBessGrid);
 
             double yawAngleDelta = Math.Abs(WrapSignedAngleDeltaDeg(prevYawDeg, nextTurbine.SafeTelemetry.YawAngleDeg));
             double twistDegDelta = Math.Abs(nextTurbine.SafeTelemetry.CableTwistTurns - prevTwistTurns) * 360.0;

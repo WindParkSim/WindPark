@@ -133,6 +133,8 @@ public sealed class VerticalSliceIntegrationTests
             "cmd-rm-loto-elec", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
         await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
         session.SubmitCommand(new CommandEnvelope(
             "cmd-restart-elec", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
@@ -170,10 +172,11 @@ public sealed class VerticalSliceIntegrationTests
         session.SubmitCommand(new CommandEnvelope(
             "cmd-loto-seal", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
             "TUR-001", CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        for (int i = 0; i < 3; i++) await session.StepOnceAsync();
         session.SubmitCommand(new CommandEnvelope(
             "cmd-inspect-1", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY,
             "TUR-001", CommandType.BOOK_INSPECTION_SERVICE, new Dictionary<string, string>()));
-        for (int i = 0; i < 8; i++) await session.StepOnceAsync();
+        for (int i = 0; i < 10; i++) await session.StepOnceAsync();
 
         var t1Inspected = session.CurrentSnapshot.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.NotNull(t1Inspected.InspectedSealIntegrityPct);
@@ -210,7 +213,7 @@ public sealed class VerticalSliceIntegrationTests
         session.SubmitCommand(new CommandEnvelope(
             "cmd-rm-loto-seal", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
             "TUR-001", CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
-        await session.StepOnceAsync();
+        for (int i = 0; i < 3; i++) await session.StepOnceAsync();
         session.SubmitCommand(new CommandEnvelope(
             "cmd-restart-seal", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
             "TUR-001", CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));

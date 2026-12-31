@@ -399,7 +399,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EstimatedCostUsd: 0.0,
                 ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
                 Priority: DispatchPriority.NORMAL,
-                DisplayTitle: $"Phase 2/2: 3-Day BESS Rack {nextSlot.RackId} Install, Integrated DC/AC & AC/DC Wiring & Commissioning",
+                DisplayTitle: $"Phase 2/2: 1.5-Day (36h) BESS Rack {nextSlot.RackId} Install, Integrated DC/AC & AC/DC Wiring & Commissioning",
                 AssignedCrewName: "External BESS Specialist Contractor",
                 LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
                 TargetTier: DispatchTargetTier.ASSET_LOCATION,
@@ -483,6 +483,8 @@ public sealed partial class WorkFleetEmergencyEngine
         return (socCleared, lotoCleared, string.Join(" AND ", parts) + ".");
     }
 
+    private const int ConstructionDemobTicks = 20;
+
     private static void AdvanceBessConstructionProject(
         ref BessConstructionProjectRecord? project,
         PlantBessGridState plant,
@@ -492,6 +494,34 @@ public sealed partial class WorkFleetEmergencyEngine
         List<EventEnvelope> emitted)
     {
         if (project is null) return;
+
+        if (project.IsDemobilizing)
+        {
+            int demobRem = Math.Max(0, project.TicksRemaining - Math.Max(1, stepMinutes));
+            if (demobRem > 0)
+            {
+                project = project with { TicksRemaining = demobRem, GateBlockedReason = null };
+                return;
+            }
+            var demobDone = project;
+            project = null;
+            emitted.Add(new EventEnvelope(
+                EventId: $"loto-clear-bess-{demobDone.ProjectId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: "BES-001",
+                EventType: "WORK_ORDER_CREW_CLEAR",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "LOTO-102",
+                Summary: $"BES-001: External BESS contractor crew clear of {demobDone.TargetRackId} after demobilization. Work order closed.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["workOrderId"] = demobDone.ProjectId,
+                    ["sensorSource"] = "External BESS Specialist Commissioning Team"
+                }));
+            return;
+        }
 
         var (socCleared, lotoCleared, blockedReason) = EvaluateBessConstructionGates(plant, electricalAssets);
         if (!socCleared || !lotoCleared)
@@ -508,7 +538,14 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         var finished = project;
-        project = null;
+        project = finished with
+        {
+            IsDemobilizing = true,
+            TicksRemaining = ConstructionDemobTicks,
+            SocGateCleared = true,
+            LotoGateCleared = true,
+            GateBlockedReason = null
+        };
 
         emitted.Add(new EventEnvelope(
             EventId: $"exp-bess-done-{finished.TargetRackId}-t{tick}",
@@ -519,7 +556,7 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-121",
-            Summary: $"{finished.TargetRackId}: BESS rack installed by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). BES-001 remains open and in LOTO; remove LOTO and close breaker in BESS & Switchyard to bring online.",
+            Summary: $"{finished.TargetRackId}: BESS rack installed by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). Crew demobilizing; BES-001 remains open and in LOTO.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "External BESS Specialist Commissioning Team",
@@ -555,7 +592,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     .ToList();
                 if (missingLoto.Count > 0)
                 {
-                    project = project with { GateBlockedReason = "Adjacent work-zone LOTO clearance is not verified." };
+                    project = project with { GateBlockedReason = $"Awaiting Park + LOTO on adjacent units: {string.Join(", ", missingLoto)}." };
                     return;
                 }
 
@@ -679,11 +716,21 @@ public sealed partial class WorkFleetEmergencyEngine
                     return;
                 }
 
+                // Evaluate actual isolation state BEFORE setting Stage 4 GateBlockedReason or emitting EXP-103 (Playtest #18).
+                bool stage4OutageBlocked = false;
+                if (project.RequiresFullFarmOutage && turbines.Count > 0)
+                {
+                    var subCheck = electricalAssets.FirstOrDefault(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                    bool subIsolatedNow = subCheck is not null && !subCheck.BreakerClosed;
+                    bool allParkedNow = turbines.All(IsTurbineSafelyParked);
+                    stage4OutageBlocked = !(subIsolatedNow || allParkedNow);
+                }
+
                 project = project with
                 {
                     Stage = ConstructionStage.ELECTRICAL_TIE_IN,
                     StageTicksRemaining = 3,
-                    GateBlockedReason = project.RequiresFullFarmOutage
+                    GateBlockedReason = stage4OutageBlocked
                         ? "Full-plant electrical isolation not active (SUB-001 POI breaker closed and turbines energized)."
                         : null
                 };
@@ -693,13 +740,13 @@ public sealed partial class WorkFleetEmergencyEngine
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: project.TurbineId,
                     EventType: "CONSTRUCTION_STAGE_ADVANCED",
-                    Severity: project.RequiresFullFarmOutage ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                    Severity: stage4OutageBlocked ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-103",
                     Summary: $"{project.TurbineId}: Stage 4/4: Electrical Tie-In & Commissioning ready on {project.FeederId}." +
-                        (project.RequiresFullFarmOutage
+                        (stage4OutageBlocked
                             ? " Awaiting SUB-001 POI isolation or parked fleet."
-                            : " Site tie-in clear; commissioning initiated.")));
+                            : " Site isolation verified; tie-in & commissioning initiated.")));
                 return;
             }
 
@@ -724,15 +771,6 @@ public sealed partial class WorkFleetEmergencyEngine
                     return;
                 }
 
-                // Release construction crane!
-                for (int ci = 0; ci < cranes.Count; ci++)
-                {
-                    if (string.Equals(cranes[ci].WorkOrderId, project.ProjectId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        cranes[ci] = cranes[ci] with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
-                    }
-                }
-
                 bool isBearingProj = project.ProjectKind is ConstructionProjectKind.REPLACE_MAIN_BEARING
                     or ConstructionProjectKind.REPLACE_PITCH_BEARING
                     or ConstructionProjectKind.REPLACE_YAW_BEARING;
@@ -747,40 +785,102 @@ public sealed partial class WorkFleetEmergencyEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "EXP-105",
-                        Summary: $"{project.TurbineId}: Major bearing replacement complete ({project.ProjectKind}). Unit parked and in LOTO; remove LOTO and spin up to return to service.",
+                        Summary: $"{project.TurbineId}: Major bearing replacement complete ({project.ProjectKind}). Crew demobilizing.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Capital Crane & Bearing Replacement Team",
                             ["turbineId"] = project.TurbineId,
                             ["bearingKind"] = project.ProjectKind.ToString()
                         }));
-                    project = null;
+                }
+                else
+                {
+                    bool isRepower = project.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"exp-comm-{project.TurbineId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: project.TurbineId,
+                        EventType: isRepower ? "TURBINE_REPOWERED" : "TURBINE_COMMISSIONED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "EXP-104",
+                        Summary: isRepower
+                            ? $"{project.TurbineId} repowering ({project.ModelId}) has been commissioned and is ready for service."
+                            : $"{project.TurbineId} has been commissioned and is ready for service.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Capital Expansion & Commissioning Team",
+                            ["turbineId"] = project.TurbineId,
+                            ["modelId"] = project.ModelId,
+                            ["previousModelId"] = project.PreviousModelId ?? string.Empty,
+                            ["salvageCreditUsd"] = project.SalvageCreditUsd.ToString(CultureInfo.InvariantCulture),
+                            ["feederId"] = project.FeederId,
+                            ["posX"] = project.Position.XM.ToString(CultureInfo.InvariantCulture),
+                            ["posY"] = project.Position.YM.ToString(CultureInfo.InvariantCulture)
+                        }));
+                }
+
+                // Enter DEMOBILIZING phase so crew and heavy crane clear safely before releasing crane & allowing LOTO removal (Playtest #19).
+                project = project with
+                {
+                    Stage = ConstructionStage.DEMOBILIZING,
+                    StageTicksRemaining = ConstructionDemobTicks,
+                    GateBlockedReason = null
+                };
+                return;
+            }
+
+            case ConstructionStage.DEMOBILIZING:
+            {
+                int rem = Math.Max(0, project.StageTicksRemaining - 1);
+                if (rem > 0)
+                {
+                    project = project with { StageTicksRemaining = rem, GateBlockedReason = null };
                     return;
                 }
 
-                bool isRepower = project.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING;
+                // Release construction crane with LOG-105 notice (Playtest #20).
+                for (int ci = 0; ci < cranes.Count; ci++)
+                {
+                    if (string.Equals(cranes[ci].WorkOrderId, project.ProjectId, StringComparison.OrdinalIgnoreCase)
+                        && cranes[ci].Status != CraneBookingStatus.RELEASED)
+                    {
+                        var rel = cranes[ci];
+                        cranes[ci] = rel with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"log-crn-rel-{rel.BookingId}-t{tick}",
+                            Tick: tick,
+                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                            TargetEntityId: rel.TargetEntityId,
+                            EventType: EventTypes.CraneReleased,
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "LOG-105",
+                            Summary: $"{rel.TargetEntityId}: {rel.AssetLabel} released from {rel.WorkOrderId} (accrued standby: ${rel.AccruedStandbyFeesUsd:N0}).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
+                                ["workOrderId"] = rel.WorkOrderId,
+                                ["bookingId"] = rel.BookingId
+                            }));
+                    }
+                }
+
                 emitted.Add(new EventEnvelope(
-                    EventId: $"exp-comm-{project.TurbineId}-t{tick}",
+                    EventId: $"loto-clear-const-{project.ProjectId}-t{tick}",
                     Tick: tick,
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: project.TurbineId,
-                    EventType: isRepower ? "TURBINE_REPOWERED" : "TURBINE_COMMISSIONED",
+                    EventType: "WORK_ORDER_CREW_CLEAR",
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EXP-104",
-                    Summary: isRepower
-                        ? $"{project.TurbineId}: Repowering installed by contractor ({project.PreviousModelId ?? "legacy"} -> {project.ModelId} on {project.FeederId}). Unit parked, breaker open, and in LOTO; remove LOTO and spin up to bring online."
-                        : $"{project.TurbineId}: Installed by contractor ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Unit parked, breaker open, and in LOTO; remove LOTO and spin up to bring online.",
+                    AlarmCode: "LOTO-102",
+                    Summary: $"{project.TurbineId}: Construction crew and crane clear after demobilization. Work order closed.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = "Capital Expansion & Commissioning Team",
-                        ["turbineId"] = project.TurbineId,
-                        ["modelId"] = project.ModelId,
-                        ["previousModelId"] = project.PreviousModelId ?? string.Empty,
-                        ["salvageCreditUsd"] = project.SalvageCreditUsd.ToString(CultureInfo.InvariantCulture),
-                        ["feederId"] = project.FeederId,
-                        ["posX"] = project.Position.XM.ToString(CultureInfo.InvariantCulture),
-                        ["posY"] = project.Position.YM.ToString(CultureInfo.InvariantCulture)
+                        ["workOrderId"] = project.ProjectId,
+                        ["sensorSource"] = "Capital Expansion & Commissioning Team"
                     }));
 
                 project = null;
@@ -800,6 +900,34 @@ public sealed partial class WorkFleetEmergencyEngine
         ref int effectiveMaxPlantCrews)
     {
         if (upgrade is null) return;
+
+        if (upgrade.IsDemobilizing)
+        {
+            int demobRem = Math.Max(0, upgrade.TicksRemaining - Math.Max(1, stepMinutes));
+            if (demobRem > 0)
+            {
+                upgrade = upgrade with { TicksRemaining = demobRem, GateBlockedReason = null };
+                return;
+            }
+            var demobDone = upgrade;
+            upgrade = null;
+            emitted.Add(new EventEnvelope(
+                EventId: $"loto-clear-sub-{demobDone.UpgradeId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: "SUB-001",
+                EventType: "WORK_ORDER_CREW_CLEAR",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "LOTO-102",
+                Summary: $"SUB-001: HV substation contractor crew clear after demobilization (Tier {demobDone.TargetTier}). Work order closed.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["workOrderId"] = demobDone.UpgradeId,
+                    ["sensorSource"] = "Capital Expansion & HV Switchyard Engineering"
+                }));
+            return;
+        }
 
         var sub = electricalAssets.FirstOrDefault(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
         bool subLotoReady = sub is not null && !sub.BreakerClosed && sub.LotoLocked;
@@ -832,8 +960,8 @@ public sealed partial class WorkFleetEmergencyEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-111",
             Summary: newTier == 1
-                ? $"SUB-001: Tier 1 Substation installed by contractor (SUB-001, GEN-001, FDR-001, FDR-002 open and in LOTO). Remove LOTO and close breakers in BESS & Switchyard to energize. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
-                : $"SUB-001: Substation upgraded to Tier {newTier} (SUB-001 remains open and in LOTO; remove LOTO and close breaker to re-energize). Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
+                ? $"SUB-001: Tier 1 Substation installed by contractor. Crew demobilizing. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
+                : $"SUB-001: Substation upgraded to Tier {newTier}. Crew demobilizing. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & HV Switchyard Engineering",
@@ -841,7 +969,12 @@ public sealed partial class WorkFleetEmergencyEngine
                 ["maxPlantCrews"] = newMaxCrews.ToString(CultureInfo.InvariantCulture)
             }));
 
-        upgrade = null;
+        upgrade = upgrade with
+        {
+            IsDemobilizing = true,
+            TicksRemaining = ConstructionDemobTicks,
+            GateBlockedReason = null
+        };
     }
 
     private static WorkOrderStatus ClassifyGateStatus(string? gateReason)
@@ -900,6 +1033,28 @@ public sealed partial class WorkFleetEmergencyEngine
                 if (activeConstruction is null || !string.Equals(activeConstruction.ProjectId, projId, StringComparison.OrdinalIgnoreCase))
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    continue;
+                }
+
+                if (activeConstruction.Stage == ConstructionStage.DEMOBILIZING)
+                {
+                    orders[i] = wo.IsMasterWorkOrder
+                        ? wo with
+                        {
+                            Status = WorkOrderStatus.DEMOBILIZING,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
+                            RemainingWorkTicks = activeConstruction.StageTicksRemaining,
+                            PhaseIndex = 4,
+                            DisplayTitle = $"Commissioned {activeConstruction.TurbineId} | Demobilizing Crew & Crane",
+                            GateBlockedReason = null
+                        }
+                        : wo with
+                        {
+                            Status = wo.PhaseIndex == 4 ? WorkOrderStatus.DEMOBILIZING : WorkOrderStatus.COMPLETED,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
+                            RemainingWorkTicks = wo.PhaseIndex == 4 ? activeConstruction.StageTicksRemaining : 0,
+                            GateBlockedReason = null
+                        };
                     continue;
                 }
 
@@ -986,6 +1141,27 @@ public sealed partial class WorkFleetEmergencyEngine
                     continue;
                 }
 
+                if (activeSubstationUpgrade.IsDemobilizing)
+                {
+                    orders[i] = wo.IsMasterWorkOrder
+                        ? wo with
+                        {
+                            Status = WorkOrderStatus.DEMOBILIZING,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
+                            RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining,
+                            DisplayTitle = $"Substation Tier {activeSubstationUpgrade.TargetTier} (SUB-001) | Demobilizing",
+                            GateBlockedReason = null
+                        }
+                        : wo with
+                        {
+                            Status = wo.PhaseIndex == 2 ? WorkOrderStatus.DEMOBILIZING : WorkOrderStatus.COMPLETED,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
+                            RemainingWorkTicks = wo.PhaseIndex == 2 ? activeSubstationUpgrade.TicksRemaining : 0,
+                            GateBlockedReason = null
+                        };
+                    continue;
+                }
+
                 if (!activeSubstationUpgrade.RequiresFullSubstationLoto)
                 {
                     // Greenfield Tier 1 build (no LOTO gate): Phase 1/2 Site Prep & Grounding -> Phase 2/2 Transformer & Commissioning.
@@ -1061,6 +1237,27 @@ public sealed partial class WorkFleetEmergencyEngine
                 if (activeBessConstruction is null || !string.Equals(activeBessConstruction.ProjectId, projId, StringComparison.OrdinalIgnoreCase))
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, StatusReasonCode = WorkOrderStatusReason.NONE, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    continue;
+                }
+
+                if (activeBessConstruction.IsDemobilizing)
+                {
+                    orders[i] = wo.IsMasterWorkOrder
+                        ? wo with
+                        {
+                            Status = WorkOrderStatus.DEMOBILIZING,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
+                            RemainingWorkTicks = activeBessConstruction.TicksRemaining,
+                            DisplayTitle = $"Build BESS Rack {activeBessConstruction.TargetRackId} | Demobilizing",
+                            GateBlockedReason = null
+                        }
+                        : wo with
+                        {
+                            Status = wo.PhaseIndex == 2 ? WorkOrderStatus.DEMOBILIZING : WorkOrderStatus.COMPLETED,
+                            StatusReasonCode = WorkOrderStatusReason.NONE,
+                            RemainingWorkTicks = wo.PhaseIndex == 2 ? activeBessConstruction.TicksRemaining : 0,
+                            GateBlockedReason = null
+                        };
                     continue;
                 }
 

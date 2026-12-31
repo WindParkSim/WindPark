@@ -799,6 +799,22 @@ public sealed partial class BessGridControlViewModel
                 && !pendingBreakerTarget.HasValue
                 && (isLoto || (isIsolated && !isGenRunning));
 
+            bool canEngageLoto = !pendingLotoTarget.HasValue
+                && !pendingBreakerTarget.HasValue
+                && !isLoto
+                && isIsolated
+                && !isGenRunning;
+            bool canRemoveLoto = !pendingLotoTarget.HasValue
+                && !pendingBreakerTarget.HasValue
+                && isLoto;
+
+            ActionButtonLifecycleState engageLotoActionState = pendingLotoTarget == true
+                ? ResolveSwitchyardActionState(lotoOnTag, a.AssetId, hasLocalPendingTarget: true)
+                : (isLoto ? ActionButtonLifecycleState.LOTO_SELECTED : ActionButtonLifecycleState.IDLE);
+            ActionButtonLifecycleState removeLotoActionState = pendingLotoTarget == false
+                ? ResolveSwitchyardActionState(lotoOffTag, a.AssetId, hasLocalPendingTarget: true)
+                : (isLoto ? ActionButtonLifecycleState.IDLE : ActionButtonLifecycleState.CONFIRMED_SELECTED);
+
             Brush rowBorderBrush = (a.FireActive || a.Faulted || a.EmergencyLockout)
                 ? CriticalBrush
                 : (isLoto
@@ -845,7 +861,11 @@ public sealed partial class BessGridControlViewModel
                 ModeStartActionState: modeStartState,
                 CanCommandUnitMode: canCommandMode,
                 IsHighlighted: highlighted,
-                IsLotoLocked: isLoto));
+                IsLotoLocked: isLoto,
+                EngageLotoActionState: engageLotoActionState,
+                RemoveLotoActionState: removeLotoActionState,
+                CanEngageLoto: canEngageLoto,
+                CanRemoveLoto: canRemoveLoto));
         }
         SyncInPlace(Feeders, nextFeeders);
     }
@@ -1009,6 +1029,22 @@ public sealed partial class BessGridControlViewModel
         StatusBrush = res.IsValid ? WarningBrush : CriticalBrush;
     }
 
+    private void SetElectricalLoto(string? assetId, bool targetLocked)
+    {
+        if (string.IsNullOrWhiteSpace(assetId)) return;
+        var snap = _session.CurrentSnapshot;
+        var asset = (snap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+            .FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
+        if (asset is null)
+        {
+            StatusMessage = $"[{assetId}] Asset is not built yet. Commission it in Construction... first.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+        if (asset.LotoLocked == targetLocked) return;
+        ToggleElectricalLoto(assetId);
+    }
+
     private void ToggleElectricalLoto(string? assetId)
     {
         if (string.IsNullOrWhiteSpace(assetId) || _pendingLotoTargets.ContainsKey(assetId) || _pendingBreakerTargets.ContainsKey(assetId))
@@ -1016,8 +1052,8 @@ public sealed partial class BessGridControlViewModel
             return;
         }
 
-        var snap = _session.CurrentSnapshot;
-        var assets = snap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var preSnap = _session.CurrentSnapshot;
+        var assets = preSnap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
         var asset = assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
         if (asset is null)
         {
@@ -1041,10 +1077,12 @@ public sealed partial class BessGridControlViewModel
             return;
         }
 
+        // Capture live snapshot AFTER modal confirmation returns so tick/EXECUTING state is never stale (Playtest #21).
+        var liveSnap = _session.CurrentSnapshot;
         var cmdType = currentlyLocked ? CommandType.REMOVE_ELECTRICAL_LOTO : CommandType.ENGAGE_ELECTRICAL_LOTO;
         var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-loto-{assetId}-{Guid.NewGuid():N}",
-            IssuedAtTick: snap.Tick,
+            IssuedAtTick: liveSnap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.PLANT_BESS_GRID,
             TargetEntityId: assetId,
@@ -1053,8 +1091,8 @@ public sealed partial class BessGridControlViewModel
 
         if (res.IsValid)
         {
-            _pendingLotoTargets[assetId] = (TargetLocked: !currentlyLocked, IssuedTick: snap.Tick);
-            RefreshFromSnapshot(snap);
+            _pendingLotoTargets[assetId] = (TargetLocked: !currentlyLocked, IssuedTick: liveSnap.Tick);
+            RefreshFromSnapshot(liveSnap);
         }
 
         StatusMessage = res.IsValid

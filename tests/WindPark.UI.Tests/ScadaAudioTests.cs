@@ -941,15 +941,15 @@ public sealed class ScadaAudioTests
         Assert.Equal(ScadaAudioSoundId.FIRE_EMERGENCY, fireActive.SoundId);
         Assert.True(fireActive.RepeatsWhenActive);
 
-        foreach (var (code, sev) in new[]
+        foreach (var (code, sev, expectedSound) in new[]
         {
-            ("FIRE-100", AlarmSeverity.ADVISORY),
-            ("FIRE-101", AlarmSeverity.INFO),
-            ("FIRE-102", AlarmSeverity.INFO)
+            ("FIRE-100", AlarmSeverity.ADVISORY, ScadaAudioSoundId.INFO_ADVISORY),
+            ("FIRE-101", AlarmSeverity.INFO, ScadaAudioSoundId.INBOX_MESSAGE),
+            ("FIRE-102", AlarmSeverity.INFO, ScadaAudioSoundId.INBOX_MESSAGE)
         })
         {
             var cls = ScadaAlarmAudioClassifier.Classify(MakeAlarm(code.ToLowerInvariant(), code, sev));
-            Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, cls.SoundId);
+            Assert.Equal(expectedSound, cls.SoundId);
             Assert.False(cls.RepeatsWhenActive);
         }
     }

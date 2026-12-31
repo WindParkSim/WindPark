@@ -375,7 +375,10 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             }
             if (_crane is not null)
             {
-                parts.Add($"Lift: {_crane.AssetLabel} [{_crane.Status}] (Standby Accrued: ${_crane.AccruedStandbyFeesUsd:N0})");
+                string craneStateText = _crane.Status == CraneBookingStatus.MOBILIZING && _crane.MobilizationTicksRemaining > 0
+                    ? $"MOBILIZING, ETA {(_crane.MobilizationTicksRemaining >= 120 ? $"{_crane.MobilizationTicksRemaining / 60.0:F1}h" : $"{_crane.MobilizationTicksRemaining}m")}"
+                    : _crane.Status.ToString();
+                parts.Add($"Lift: {_crane.AssetLabel} [{craneStateText}] (Standby Accrued: ${_crane.AccruedStandbyFeesUsd:N0})");
             }
             return string.Join("  •  ", parts);
         }
@@ -915,7 +918,10 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
                 : string.Empty;
 
             _shipment = snapshot.WorkEmergency.SafePartsShipments.FirstOrDefault(s => string.Equals(s.WorkOrderId, _order.WorkOrderId, StringComparison.OrdinalIgnoreCase));
-            _crane = snapshot.WorkEmergency.SafeCraneBookings.FirstOrDefault(c => string.Equals(c.WorkOrderId, _order.WorkOrderId, StringComparison.OrdinalIgnoreCase));
+            string craneLookupId = !string.IsNullOrWhiteSpace(_order.ExpansionProjectId) ? _order.ExpansionProjectId : _order.WorkOrderId;
+            _crane = snapshot.WorkEmergency.SafeCraneBookings.FirstOrDefault(c =>
+                string.Equals(c.WorkOrderId, _order.WorkOrderId, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.WorkOrderId, craneLookupId, StringComparison.OrdinalIgnoreCase));
             if (_shipment is null || _shipment.Expedited || _shipment.Arrived)
             {
                 _pendingExpedite = false;

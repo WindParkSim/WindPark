@@ -136,7 +136,7 @@ public sealed class TurbinePositionControlsTests
             "loto-on", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR,
             EngineId.TURBINE_SUBSYSTEMS, tid, CommandType.ENGAGE_TURBINE_LOTO,
             new Dictionary<string, string>()));
-        await orch.StepTickAsync();
+        await StepTicksAsync(orch, 3);
         var lotoUnit = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == tid);
         Assert.True(lotoUnit.EffectiveRotorLockPinEngaged);
         Assert.False(lotoUnit.RotorLockPinEngaged);
