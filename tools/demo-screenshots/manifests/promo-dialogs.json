@@ -62,10 +62,10 @@
         "width": 1920,
         "height": 1080
       },
-      "description": "Financial Ledger & P&L Report tracking multi-day wholesale revenue, PPA vs. spot splits, crew payroll, contractor spend, CapEx, and Lost-MWh attribution.",
+      "description": "Financial Ledger & P&L Report tracking multi-day wholesale revenue, PPA vs. spot splits, Federal PTC, State RECs, Contract Awards, crew payroll, contractor spend, CapEx, and Lost-MWh attribution.",
       "featuredControls": [
-        "Daily Financial Ledger Table",
-        "Revenue vs. OpEx & Lost-MWh Breakdown"
+        "Daily Financial Ledger Table (With Separate Awards Column)",
+        "Revenue, Federal PTC, State RECs, OpEx & Lost-MWh Breakdown"
       ],
       "tags": [
         "promo",
@@ -73,6 +73,31 @@
         "finance"
       ],
       "siteOutputPath": "site/assets/images/dialog-financial-ledger.webp"
+    },
+    {
+      "id": "dialog-contracts",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "contracts-grants-and-awards.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CONTRACTS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Contracts, Grants & Awards console showing up to 3 concurrent active contract slots, live progress indicators, fleet peak acoustic dB(A) telemetry, and tabbed Government Grants, Municipal Awards, Financial Awards, and Completed History.",
+      "featuredControls": [
+        "Active Contracts Strip (Max 3 Concurrent Slots)",
+        "Government Grants, Municipal Awards & Financial Awards Tracks",
+        "Live Compliance, MWh Delivery & Acoustic dB(A) Tracking"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "finance",
+        "contracts"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-contracts.webp"
     },
     {
       "id": "dialog-farm-expansion",

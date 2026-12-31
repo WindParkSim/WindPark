@@ -32,6 +32,7 @@ dotnet run -c Release --project src/app/WindPark.App.csproj
 | :--- | :--- |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Tech stack, repository layout, 4-stage deterministic tick loop, dependency boundaries, 4-tier OT/SCADA hierarchy, Chaos Visibility Firewall, and how to extend WindPark. |
 | [`CODEBASE_MAP.md`](CODEBASE_MAP.md) | Compact subsystem-to-file index for rapid navigation plus lean filtered `dotnet test` commands. |
+| [`ECONOMY_BALANCE_GUIDE.md`](ECONOMY_BALANCE_GUIDE.md) | Canonical BL-108 financial balance envelopes, PTC/REC rules, crew payroll tiers, contract anti-exploit bounds, and BL-177 BESS guardrails. |
 | [`DEVELOPER_TOOLS_AND_FLAGS.md`](DEVELOPER_TOOLS_AND_FLAGS.md) | Canonical reference for `WindPark.exe` & `WindPark.Headless` CLI flags, `tools/` scripts, verification commands, and Windows PowerShell tips. |
 | [`performance-profiling.md`](performance-profiling.md) | CPU, GC, and heap profiling runbook using `tools/Profile-WindPark.ps1` and `tools/perf/analyze_perf.py`. |
 | [`PLAYTESTING.md`](PLAYTESTING.md) | Playtest installation, first-shift shortcuts, in-game Debug and Test mode, offline diagnostic bundles, and bug reporting. |

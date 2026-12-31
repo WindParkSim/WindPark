@@ -39,7 +39,7 @@ Compact index mapping WindPark subsystems to their canonical entry points. See [
 
 ## 7. Schemas, Catalog, Guardrails & Tooling
 - **Schemas & Presets:** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`, `docs/catalog/{maps,events,wrenches}/`, `tools/catalog-generator/generate_presets.py`, `data/`
-- **Backlog & Docs:** `BACKLOG.md`, `docs/backlog/`, `docs/BACKLOG_ARCHIVE.md`, `tools/backlog/backlog.py`, `docs/dev/README.md`, `docs/dev/performance-profiling.md`, `docs/dev/PLAYTESTING.md`, `docs/ui/action-btn-reference.html`
+- **Backlog & Docs:** `BACKLOG.md`, `docs/backlog/`, `docs/BACKLOG_ARCHIVE.md`, `tools/backlog/backlog.py`, `docs/dev/README.md`, `docs/dev/ECONOMY_BALANCE_GUIDE.md`, `docs/dev/performance-profiling.md`, `docs/dev/PLAYTESTING.md`, `docs/ui/action-btn-reference.html`
 - **Guardrail Suites & Profiling:** `.editorconfig`, `tests/CodeSmellAndArchitectureHygieneTests.cs`, `tests/Security/ArchitecturalBoundaryGuardrailTests.cs`, `tests/WindPark.UI.Tests/WpfThreadingAuditTests.cs`, `tools/schema-validator/validate.py`, `tools/copy-audit/scan_copy.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tools/Check-GitHygiene.ps1`, `tools/Watch-PrChecks.ps1`, `tools/publish-release.ps1`
 
 ## 8. Lean Build & Test Commands

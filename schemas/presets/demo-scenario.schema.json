@@ -120,7 +120,8 @@
               "ADD_USER_ALERT",
               "PIN_WATCHLIST",
               "ACK_ALL_ALARMS",
-              "SET_GLOBAL_POSTURE"
+              "SET_GLOBAL_POSTURE",
+              "ACCEPT_CONTRACT"
             ]
           },
           "note": {
@@ -321,6 +322,11 @@
               "CURTAILMENT_GRID_HOLD",
               "EMERGENCY_PLANT_TRIP"
             ]
+          },
+          "contractId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         }
       }

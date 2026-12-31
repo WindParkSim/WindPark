@@ -378,6 +378,21 @@ public static class ScenarioActionExecutor
                     await AdvanceTicksAsync(session, 3, cancellationToken).ConfigureAwait(false);
                     break;
                 }
+
+                case "ACCEPT_CONTRACT":
+                {
+                    string contractId = (action.ContractId ?? action.TargetId ?? string.Empty).Trim();
+                    SubmitChecked(session, new CommandEnvelope(
+                        CommandId: NextId("cont"),
+                        IssuedAtTick: tick,
+                        Issuer: CommandIssuer.SCENARIO_SCRIPT,
+                        TargetEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "PLANT-WIDE",
+                        CommandType: CommandType.ACCEPT_CONTRACT,
+                        Payload: new Dictionary<string, string> { ["contractId"] = contractId }));
+                    await session.StepOnceAsync(cancellationToken).ConfigureAwait(false);
+                    break;
+                }
             }
         }
     }

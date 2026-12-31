@@ -21,12 +21,13 @@
   </url>
   <url>
     <loc>https://windparksim.com/operations.html</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-hero-operations-bay.webp</image:loc><image:title>Wind Power Plant Maintenance Bay and Technician Staging</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/dialog-dispatch-cmms.webp</image:loc><image:title>CMMS Dispatch &amp; Ticketing Console</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/dialog-post-open-position.webp</image:loc><image:title>Post Open Position Recruitment Dialog</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/dialog-contracts.webp</image:loc><image:title>Contracts, Grants &amp; Awards Console</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/market-24h-forecast.webp</image:loc><image:title>24-Hour Grid Market &amp; Negative Pricing Forecast</image:title></image:image>
   </url>
   <url>
@@ -78,7 +79,7 @@
   <url><loc>https://windparksim.com/concepts/power-curves-physics.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/drivetrain-and-converters.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/electrical-balance-of-plant.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/concepts/grid-markets-curtailment.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/concepts/grid-markets-curtailment.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/bess-and-black-start.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/scada-ot-layers.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/alarm-triage-monitoring.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -86,26 +87,26 @@
   <url><loc>https://windparksim.com/concepts/weather-wildlife-stewardship.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/environmental-myths-facts.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/lifecycle-security-esd.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/glossary.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://windparksim.com/faq.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/guide/index.html</loc><lastmod>2026-12-29</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://windparksim.com/glossary.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://windparksim.com/faq.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/guide/index.html</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://windparksim.com/guide/main-screen.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/ot-hierarchy.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/overview-mimic-forecast.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/alarms.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/reports.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/alerts.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/guide/turbines.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/guide/turbines.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/dispatch-work-orders.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/guide/workforce-hiring.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/guide/workforce-hiring.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/compliance-inspections.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/guide/demand-finance.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/guide/demand-finance.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/bess.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/switchyard.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/guide/construction.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/guide/construction.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/emergencies.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/catastrophic-response.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/features.html</loc><lastmod>2026-12-29</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://windparksim.com/features.html</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
   <url><loc>https://windparksim.com/changelog.html</loc><lastmod>2026-12-28</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
   <url>
     <loc>https://windparksim.com/about.html</loc>

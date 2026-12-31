@@ -339,9 +339,14 @@ public sealed partial class PlantBessGridEngine
                     }
                     else if (fleetPeakDba >= maxDba && anyUnitGenerating)
                     {
-                        disqualified = true;
+                        bool alreadyFlaggedThisEpisode = streak == 0
+                            && (slot.StatusDetail?.Contains("exceeded limit", StringComparison.OrdinalIgnoreCase) ?? false);
+                        if (!alreadyFlaggedThisEpisode)
+                        {
+                            disqualified = true;
+                            resetReason = $"Fleet peak {fleetPeakDba:F1} dB(A) ({fleetPeakUnitId}) >= {maxDba:F1} dB(A).";
+                        }
                         streak = 0;
-                        resetReason = $"Fleet peak {fleetPeakDba:F1} dB(A) ({fleetPeakUnitId}) >= {maxDba:F1} dB(A).";
                         slot = slot with
                         {
                             StreakDaysCompleted = 0,
