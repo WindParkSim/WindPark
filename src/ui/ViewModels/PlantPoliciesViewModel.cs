@@ -20,6 +20,11 @@ namespace WindPark.UI.ViewModels;
 /// </summary>
 public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
 {
+    public const double MinManualPoiCapMw = 0.0;
+    public const double MaxManualPoiCapMw = 2000.0;
+    public const double MinEconomicFloorUsdPerMwh = -100.0;
+    public const double MaxEconomicFloorUsdPerMwh = 150.0;
+
     private readonly ISimulationSessionHost _session;
     private readonly Dispatcher? _ownerDispatcher;
     private volatile bool _isCleanedUp;
@@ -393,12 +398,17 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
         string payloadValue = "CLEAR";
         if (!clear)
         {
-            if (!double.TryParse(ManualPoiCapText, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedCap) || parsedCap < 0.0)
+            if (!double.TryParse(ManualPoiCapText?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedCap)
+                || !double.IsFinite(parsedCap)
+                || parsedCap < MinManualPoiCapMw
+                || parsedCap > MaxManualPoiCapMw)
             {
-                StatusMessageText = "Enter a valid non-negative Manual POI Cap in MW.";
+                StatusMessageText = $"Enter a valid Manual POI Cap between {MinManualPoiCapMw:F0} and {MaxManualPoiCapMw:F0} MW.";
                 return;
             }
-            payloadValue = Math.Round(parsedCap, 2).ToString(CultureInfo.InvariantCulture);
+            double rounded = Math.Round(parsedCap, 2);
+            ManualPoiCapText = rounded.ToString("F1", CultureInfo.InvariantCulture);
+            payloadValue = rounded.ToString(CultureInfo.InvariantCulture);
         }
         else
         {
@@ -418,6 +428,10 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
         if (!res.IsValid)
         {
             StatusMessageText = res.RejectionReason ?? "Manual POI Cap command rejected.";
+        }
+        else
+        {
+            UpdateStatusBar(_lastSnapshot.PlantBessGrid, _lastSnapshot.WeatherSite, ScadaThemeManager.CurrentPalette);
         }
         RefreshActionButtonStates();
     }
@@ -457,12 +471,13 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
 
     private void ApplyEconomicFloor()
     {
-        if (!double.TryParse(EconFloorText, NumberStyles.Float, CultureInfo.InvariantCulture, out double floor))
+        if (!double.TryParse(EconFloorText?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double floor)
+            || !double.IsFinite(floor))
         {
             StatusMessageText = "Enter a valid numeric Economic Curtailment floor in $/MWh.";
             return;
         }
-        double clamped = Math.Clamp(floor, -100.0, 150.0);
+        double clamped = Math.Clamp(floor, MinEconomicFloorUsdPerMwh, MaxEconomicFloorUsdPerMwh);
         EconFloorText = clamped.ToString("F0", CultureInfo.InvariantCulture);
 
         var res = _session.SubmitAction(new CommandEnvelope(
@@ -560,8 +575,9 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
     }
 
     private double ParseEconFloor() =>
-        double.TryParse(EconFloorText, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
-            ? Math.Clamp(v, -100.0, 150.0)
+        double.TryParse(EconFloorText?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
+            && double.IsFinite(v)
+            ? Math.Clamp(v, MinEconomicFloorUsdPerMwh, MaxEconomicFloorUsdPerMwh)
             : _lastSnapshot.PlantBessGrid.EconomicCurtailmentFloorUsdPerMwh;
 
     private static bool ParseBool(object? p) =>

@@ -12,7 +12,7 @@ namespace WindPark.UI.Controls;
 /// <summary>
 /// Reusable flat clinical Win32 top Menu bar for WindPark sub-windows and dialogs.
 /// Inherits directly from <see cref="Menu"/> so visual/logical tree audits recognize it as a standard Menu.
-/// Provides File (Close Window), View (live dual-theme Graphite Dark / WinCC Light RadioDot switcher),
+/// Provides File (Close Window), View (live 3-theme Graphite Dark / Warm Soft / WinCC Light RadioDot switcher),
 /// optional screen-specific middle menus, and Help (Operator Handbook F1 + Walkthrough replay).
 /// </summary>
 public sealed class ScadaWindowMenuBar : Menu
@@ -38,6 +38,7 @@ public sealed class ScadaWindowMenuBar : Menu
     private readonly MenuItem _fileMenu;
     private readonly MenuItem _viewMenu;
     private readonly MenuItem _themeDarkItem;
+    private readonly MenuItem _themeWarmItem;
     private readonly MenuItem _themeLightItem;
     private readonly MenuItem _helpMenu;
     private readonly List<MenuItem> _extraMenus = new();
@@ -74,6 +75,15 @@ public sealed class ScadaWindowMenuBar : Menu
         ScadaMenu.SetIconData(_themeDarkItem, TryFindGeometry("ScadaIconMoon"));
         ScadaMenu.SetSelectionKind(_themeDarkItem, ScadaMenuSelectionKind.RadioDot);
         _themeDarkItem.Click += (_, _) => ApplyTheme(UiThemeMode.GraphiteDark);
+
+        _themeWarmItem = new MenuItem
+        {
+            Header = "Theme: Warm Soft",
+            IsCheckable = false
+        };
+        ScadaMenu.SetIconData(_themeWarmItem, TryFindGeometry("ScadaIconWarm"));
+        ScadaMenu.SetSelectionKind(_themeWarmItem, ScadaMenuSelectionKind.RadioDot);
+        _themeWarmItem.Click += (_, _) => ApplyTheme(UiThemeMode.Warm);
 
         _themeLightItem = new MenuItem
         {
@@ -202,6 +212,7 @@ public sealed class ScadaWindowMenuBar : Menu
         // _View
         _viewMenu.Items.Clear();
         _viewMenu.Items.Add(_themeDarkItem);
+        _viewMenu.Items.Add(_themeWarmItem);
         _viewMenu.Items.Add(_themeLightItem);
         if (_extraViewItems.Count > 0)
         {
@@ -314,6 +325,7 @@ public sealed class ScadaWindowMenuBar : Menu
     private void SyncThemeChecks()
     {
         _themeDarkItem.IsChecked = ScadaThemeManager.CurrentMode == UiThemeMode.GraphiteDark;
+        _themeWarmItem.IsChecked = ScadaThemeManager.CurrentMode == UiThemeMode.Warm;
         _themeLightItem.IsChecked = ScadaThemeManager.CurrentMode == UiThemeMode.WinCcLight;
     }
 

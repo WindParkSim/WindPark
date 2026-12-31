@@ -503,7 +503,7 @@
             </TabControl>
 
             <!-- ROW 2: STRICTLY EMPTY FOOTER EXCEPT RIGHT-ALIGNED CLOSE -->
-            <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource ScadaPanelBrush}" Margin="-12,8,-12,0" Padding="12,7">
+            <Border x:Name="WP_FAUTO_FOOTER" Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,8,0,0">
                 <Button x:Name="WP_FAUTO_CLOSE_BTN" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" HorizontalAlignment="Right" Padding="16,4" FontWeight="SemiBold" Click="CloseButton_Click"
                         debug:DebugTag.Info="[WP-FAUTO-CLOSE-BTN] Close Fleet Automation Console" />
             </Border>

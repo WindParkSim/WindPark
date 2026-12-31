@@ -115,8 +115,7 @@ public static class MapFieldPreviewRenderer
             }
         }
 
-        bool isOffshore = string.Equals(preset.SiteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase);
-        Brush starterFill = isOffshore ? pal.AccentInfo : pal.AccentNominal;
+        Brush starterFill = pal.AccentInfo;
         double windRad = preset.SiteModifiers.PrevailingWindDeg * Math.PI / 180.0;
         double frontX = Math.Sin(windRad);
         double frontY = -Math.Cos(windRad);

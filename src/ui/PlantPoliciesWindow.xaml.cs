@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
@@ -49,10 +50,15 @@ public partial class PlantPoliciesWindow : Window
             perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
             trackOpenConsoleWindow: true);
 
+        DataObject.AddPastingHandler(WP_PPOL_POI_CAP_BOX, ManualPoiCapBox_OnPaste);
+        DataObject.AddPastingHandler(WP_PPOL_ECON_FLOOR_BOX, EconFloorBox_OnPaste);
+
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>
         {
+            DataObject.RemovePastingHandler(WP_PPOL_POI_CAP_BOX, ManualPoiCapBox_OnPaste);
+            DataObject.RemovePastingHandler(WP_PPOL_ECON_FLOOR_BOX, EconFloorBox_OnPaste);
             _snapshotCoalescer.Cancel();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
@@ -103,6 +109,97 @@ public partial class PlantPoliciesWindow : Window
                 SelectTab(1);
                 break;
         }
+    }
+
+    private void NumericBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Space)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void ManualPoiCapBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (sender is TextBox box && !IsValidDecimalEdit(box, e.Text, allowNegative: false))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void EconFloorBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (sender is TextBox box && !IsValidDecimalEdit(box, e.Text, allowNegative: true))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void ManualPoiCapBox_OnPaste(object sender, DataObjectPastingEventArgs e)
+    {
+        if (sender is not TextBox box
+            || !e.DataObject.GetDataPresent(DataFormats.UnicodeText)
+            || e.DataObject.GetData(DataFormats.UnicodeText) is not string pasted
+            || !IsValidDecimalEdit(box, pasted, allowNegative: false))
+        {
+            e.CancelCommand();
+        }
+    }
+
+    private void EconFloorBox_OnPaste(object sender, DataObjectPastingEventArgs e)
+    {
+        if (sender is not TextBox box
+            || !e.DataObject.GetDataPresent(DataFormats.UnicodeText)
+            || e.DataObject.GetData(DataFormats.UnicodeText) is not string pasted
+            || !IsValidDecimalEdit(box, pasted, allowNegative: true))
+        {
+            e.CancelCommand();
+        }
+    }
+
+    private static bool IsValidDecimalEdit(TextBox box, string incoming, bool allowNegative)
+    {
+        string current = box.Text ?? string.Empty;
+        int start = Math.Clamp(box.SelectionStart, 0, current.Length);
+        int length = Math.Clamp(box.SelectionLength, 0, current.Length - start);
+        string candidate = string.Concat(current.AsSpan(0, start), incoming, current.AsSpan(start + length));
+
+        if (candidate.Length == 0 || (allowNegative && candidate == "-"))
+        {
+            return true;
+        }
+
+        if (box.MaxLength > 0 && candidate.Length > box.MaxLength)
+        {
+            return false;
+        }
+
+        bool seenDecimal = false;
+        for (int i = 0; i < candidate.Length; i++)
+        {
+            char c = candidate[i];
+            if (c == '-')
+            {
+                if (!allowNegative || i != 0)
+                {
+                    return false;
+                }
+            }
+            else if (c == '.')
+            {
+                if (seenDecimal)
+                {
+                    return false;
+                }
+                seenDecimal = true;
+            }
+            else if (!char.IsAsciiDigit(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

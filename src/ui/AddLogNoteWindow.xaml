@@ -17,82 +17,96 @@
     
     <DockPanel LastChildFill="True">
         <controls:ScadaWindowMenuBar DockPanel.Dock="Top" ShowHelpMenu="False" />
-    <Border Margin="14" Style="{StaticResource ScadaCardBorderStyle}" Padding="16"
-            debug:DebugTag.Info="[WP-LOGNOTE-CARD] Manual Operator Shift Note &amp; Operational Log Entry Form">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-            <TextBlock x:Name="WP_LOGNOTE_TITLE"
-                       Grid.Row="0"
-                       Text="NEW OPERATIONAL LOG ENTRY / OPERATOR NOTE" Style="{StaticResource ScadaWindowTitleTextStyle}"
-                       Margin="0,0,0,12"
-                       debug:DebugTag.Info="[WP-LOGNOTE-TITLE] Add Operational Log Entry Header" />
-
-            <StackPanel Grid.Row="1" Margin="0,0,0,12">
-                <TextBlock x:Name="WP_LOGNOTE_TARGET_LABEL"
-                           Text="TARGET PLANT LOCATION / ASSET"
-                           Style="{StaticResource ScadaFieldLabelTextStyle}"
-                           Margin="0,0,0,6"
-                           debug:DebugTag.Info="[WP-LOGNOTE-TARGET-LABEL] Target Plant Location / Asset Section Label" />
-
-                <CheckBox x:Name="WP_LOGNOTE_PLANTWIDE_CHK"
-                          Content="Plant-Wide (PLANT-WIDE)"
-                          Foreground="{DynamicResource ScadaTextBrush}"
-                          FontSize="12"
-                          FontWeight="SemiBold"
-                          Margin="0,0,0,8"
-                          VerticalContentAlignment="Center"
-                          Checked="PlantWideCheckBox_Changed"
-                          Unchecked="PlantWideCheckBox_Changed"
-                          debug:DebugTag.Info="[WP-LOGNOTE-PLANTWIDE-CHK] Mark Log Entry as PLANT-WIDE and Gray Out Specific Location Selector" />
-
-                <ComboBox x:Name="WP_LOGNOTE_TARGET_COMBO"
-                          DisplayMemberPath="CodedDisplayName"
-                          debug:DebugTag.Info="[WP-LOGNOTE-TARGET-COMBO] Selectable Plant Location or Asset (Synced With WP-DISP-LOCATION-COMBO; Disabled When Plant-Wide Is Checked)" />
+        <Border x:Name="WP_LOGNOTE_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                debug:DebugTag.Info="[WP-LOGNOTE-HEADER] Add Operational Log Entry Header">
+            <StackPanel>
+                <TextBlock x:Name="WP_LOGNOTE_TITLE"
+                           Text="NEW OPERATIONAL LOG ENTRY / OPERATOR NOTE"
+                           Style="{StaticResource ScadaWindowTitleTextStyle}"
+                           debug:DebugTag.Info="[WP-LOGNOTE-TITLE] Add Operational Log Entry Header" />
+                <TextBlock Text="Append a shift note or observation directly to the plant Operational Log."
+                           Style="{StaticResource ScadaWindowSubtitleTextStyle}" />
             </StackPanel>
+        </Border>
 
-            <TextBlock x:Name="WP_LOGNOTE_NOTE_LABEL"
-                       Grid.Row="2"
-                       Text="LOG NOTE / OBSERVATION"
-                       Style="{StaticResource ScadaFieldLabelTextStyle}"
-                       Margin="0,0,0,5"
-                       debug:DebugTag.Info="[WP-LOGNOTE-NOTE-LABEL] Operator Note Text Section Label" />
+        <Border Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Padding="14"
+                debug:DebugTag.Info="[WP-LOGNOTE-CARD] Manual Operator Shift Note &amp; Operational Log Entry Form">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <TextBox x:Name="WP_LOGNOTE_TEXTBOX"
-                     Grid.Row="3"
-                     MinHeight="120"
-                     AcceptsReturn="True"
-                     TextWrapping="Wrap"
-                     VerticalScrollBarVisibility="Auto"
-                     HorizontalScrollBarVisibility="Disabled"
-                     Background="{DynamicResource ScadaWellBrush}"
-                     Foreground="{DynamicResource ScadaTextBrush}"
-                     CaretBrush="{DynamicResource ScadaTextBrush}"
-                     BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                     Padding="8,6"
-                     FontFamily="Consolas"
-                     FontSize="12"
-                     TextChanged="NoteTextBox_TextChanged"
-                     debug:DebugTag.Info="[WP-LOGNOTE-TEXTBOX] Operator Shift Note or Observation Text" />
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock x:Name="WP_LOGNOTE_TARGET_LABEL"
+                               Text="TARGET PLANT LOCATION / ASSET"
+                               Style="{StaticResource ScadaFieldLabelTextStyle}"
+                               Margin="0,0,0,6"
+                               debug:DebugTag.Info="[WP-LOGNOTE-TARGET-LABEL] Target Plant Location / Asset Section Label" />
 
-            <TextBlock x:Name="WP_LOGNOTE_ERROR_TEXT"
-                       Grid.Row="4"
-                       Text="Log entry text required."
-                       FontSize="11"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource ScadaCriticalBrush}"
-                       Margin="0,8,0,0"
-                       Visibility="Collapsed"
-                       debug:DebugTag.Info="[WP-LOGNOTE-ERROR-TEXT] Inline Validation Message For Empty Log Entry" />
+                    <CheckBox x:Name="WP_LOGNOTE_PLANTWIDE_CHK"
+                              Content="Plant-Wide (PLANT-WIDE)"
+                              Foreground="{DynamicResource ScadaTextBrush}"
+                              FontSize="12"
+                              FontWeight="SemiBold"
+                              Margin="0,0,0,8"
+                              VerticalContentAlignment="Center"
+                              Checked="PlantWideCheckBox_Changed"
+                              Unchecked="PlantWideCheckBox_Changed"
+                              debug:DebugTag.Info="[WP-LOGNOTE-PLANTWIDE-CHK] Mark Log Entry as PLANT-WIDE and Gray Out Specific Location Selector" />
 
-            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <ComboBox x:Name="WP_LOGNOTE_TARGET_COMBO"
+                              DisplayMemberPath="CodedDisplayName"
+                              debug:DebugTag.Info="[WP-LOGNOTE-TARGET-COMBO] Selectable Plant Location or Asset (Synced With WP-DISP-LOCATION-COMBO; Disabled When Plant-Wide Is Checked)" />
+                </StackPanel>
+
+                <TextBlock x:Name="WP_LOGNOTE_NOTE_LABEL"
+                           Grid.Row="1"
+                           Text="LOG NOTE / OBSERVATION"
+                           Style="{StaticResource ScadaFieldLabelTextStyle}"
+                           Margin="0,0,0,5"
+                           debug:DebugTag.Info="[WP-LOGNOTE-NOTE-LABEL] Operator Note Text Section Label" />
+
+                <TextBox x:Name="WP_LOGNOTE_TEXTBOX"
+                         Grid.Row="2"
+                         MinHeight="120"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Disabled"
+                         Background="{DynamicResource ScadaWellBrush}"
+                         Foreground="{DynamicResource ScadaTextBrush}"
+                         CaretBrush="{DynamicResource ScadaTextBrush}"
+                         BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                         Padding="8,6"
+                         FontFamily="Consolas"
+                         FontSize="12"
+                         TextChanged="NoteTextBox_TextChanged"
+                         debug:DebugTag.Info="[WP-LOGNOTE-TEXTBOX] Operator Shift Note or Observation Text" />
+
+                <TextBlock x:Name="WP_LOGNOTE_ERROR_TEXT"
+                           Grid.Row="3"
+                           Text="Log entry text required."
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ScadaCriticalBrush}"
+                           Margin="0,8,0,0"
+                           Visibility="Collapsed"
+                           debug:DebugTag.Info="[WP-LOGNOTE-ERROR-TEXT] Inline Validation Message For Empty Log Entry" />
+            </Grid>
+        </Border>
+
+        <Border x:Name="WP_LOGNOTE_FOOTER" Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,10,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="WP_LOGNOTE_CANCEL_BTN"
                         Content="CANCEL"
                         Style="{StaticResource ScadaButtonStyle}"
@@ -111,7 +125,7 @@
                         Click="SaveButton_Click"
                         debug:DebugTag.Info="[WP-LOGNOTE-SAVE-BTN] Append Operator Note Into Operational Log" />
             </StackPanel>
-        </Grid>
-    </Border>
+        </Border>
+    </Grid>
     </DockPanel>
 </Window>

@@ -146,8 +146,7 @@
         <!-- FOOTER -->
         <Border x:Name="WP_SETTINGS_FOOTER"
                 Grid.Row="2"
-                Style="{StaticResource ScadaCardBorderStyle}"
-                Padding="10,8"
+                Style="{StaticResource ScadaDialogFooterCardStyle}"
                 Margin="0,10,0,0"
                 debug:DebugTag.Info="[WP-SETTINGS-FOOTER] Live Settings Save Feedback &amp; Close Action">
             <Grid>

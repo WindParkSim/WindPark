@@ -27,7 +27,7 @@
             <!-- ROW 0: COMPACT HEADER WITH STATUS BOX, CLICKABLE BREADCRUMB & SUMMARY WELL -->
             <Border x:Name="WP_OTCDET_HEADER"
                     Grid.Row="0"
-                    Style="{StaticResource ScadaCardBorderStyle}"
+                    Style="{StaticResource ScadaWindowHeaderCardStyle}"
                     Padding="11,8"
                     Margin="0,0,0,8"
                     debug:DebugTag.Info="[WP-OTCDET-HEADER] Tier-3 Controller Status Badge, Name, Breadcrumb &amp; Role Readout">
@@ -70,24 +70,44 @@
                                    VerticalAlignment="Center">
                             <Button x:Name="WP_OTCDET_CRUMB_CONSOLE"
                                     Style="{StaticResource ScadaButtonStyle}"
-                                    Content="OT Controllers"
                                     FontFamily="Consolas"
                                     FontSize="10.5"
                                     Padding="6,1"
                                     Cursor="Hand"
                                     Click="ConsoleBreadcrumb_Click"
-                                    debug:DebugTag.PlayerTip="Open Tier-3 OT Controllers directory focused on this controller" />
+                                    debug:DebugTag.PlayerTip="Open Tier-3 OT Controllers directory focused on this controller">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="OT Controllers" VerticalAlignment="Center" />
+                                    <Path Data="{StaticResource IconOpenInNewGeometry}"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.3"
+                                          Width="10" Height="10"
+                                          Stretch="Uniform"
+                                          Margin="4,0,0,0"
+                                          VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                             <Button x:Name="WP_OTCDET_CRUMB_HOST"
                                     Style="{StaticResource ScadaButtonStyle}"
-                                    Content="{Binding HostEntityId}"
                                     IsEnabled="{Binding CanOpenHostAsset}"
                                     FontFamily="Consolas"
                                     FontSize="10.5"
                                     Padding="6,1"
                                     Cursor="Hand"
                                     Click="HostBreadcrumb_Click"
-                                    debug:DebugTag.PlayerTip="Open parent Tier-2 asset view" />
+                                    debug:DebugTag.PlayerTip="Open parent Tier-2 asset view">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding HostEntityId}" VerticalAlignment="Center" />
+                                    <Path Data="{StaticResource IconOpenInNewGeometry}"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.3"
+                                          Width="10" Height="10"
+                                          Stretch="Uniform"
+                                          Margin="4,0,0,0"
+                                          VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <TextBlock Text=" › " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                             <TextBlock FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Padding="4,1">
                                 <Run Text="{Binding ControllerModuleId, Mode=OneWay}" />
@@ -506,9 +526,8 @@
             <!-- ROW 2: PINNED FOOTER WITH SINGLE CANONICAL STATUS BAR -->
             <Border x:Name="WP_OTCDET_FOOTER"
                     Grid.Row="2"
-                    Style="{StaticResource ScadaCardBorderStyle}"
+                    Style="{StaticResource ScadaDialogFooterCardStyle}"
                     Margin="0,8,0,0"
-                    Padding="10,6"
                     debug:DebugTag.Info="[WP-OTCDET-FOOTER] Controller Detail Status &amp; Action Footer">
                 <Grid>
                     <Grid.ColumnDefinitions>

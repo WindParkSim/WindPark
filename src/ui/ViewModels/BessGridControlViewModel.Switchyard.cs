@@ -844,7 +844,8 @@ public sealed partial class BessGridControlViewModel
                 ModeAutoActionState: modeAutoState,
                 ModeStartActionState: modeStartState,
                 CanCommandUnitMode: canCommandMode,
-                IsHighlighted: highlighted));
+                IsHighlighted: highlighted,
+                IsLotoLocked: isLoto));
         }
         SyncInPlace(Feeders, nextFeeders);
     }

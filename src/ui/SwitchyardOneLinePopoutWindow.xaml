@@ -47,7 +47,7 @@
                         </Border>
                         <Button x:Name="WP_SWITCHYARD_POPOUT_ZOOM_IN" Content="+" Style="{StaticResource ScadaButtonStyle}" Padding="6,1" FontSize="11" MinWidth="22" Margin="0,0,4,0" Click="ZoomIn_Click" ToolTip="Zoom in" />
                         <Button x:Name="WP_SWITCHYARD_POPOUT_RESET_BTN" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Margin="0,0,8,0" Click="ZoomReset_Click" />
-                        <Button x:Name="WP_SWITCHYARD_POPOUT_FULLSCREEN_BTN" Content="Fullscreen (F11)" Style="{StaticResource ScadaButtonStyle}" Click="ToggleFullscreenButton_Click" FontSize="10.5" Padding="8,3" />
+                        <Button x:Name="WP_SWITCHYARD_POPOUT_FULLSCREEN_BTN" Content="Fullscreen" ToolTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)" Style="{StaticResource ScadaButtonStyle}" Click="ToggleFullscreenButton_Click" FontSize="10.5" Padding="8,3" />
                     </StackPanel>
                 </Grid>
             </Border>

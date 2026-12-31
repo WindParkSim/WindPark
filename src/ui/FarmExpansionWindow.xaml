@@ -174,7 +174,7 @@
                         <TextBlock Text="Nameplate: " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                         <TextBlock Text="{Binding HeroNameplateDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                         <TextBlock Text="  •  Fleet Retrofit Coverage: " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
-                        <TextBlock Text="{Binding HeroRetrofitCoverageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="{Binding HeroRetrofitCoverageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                         <TextBlock Text="  •  On-Site Crews: " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                         <TextBlock Text="{Binding HeroCrewsDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
@@ -212,7 +212,7 @@
             <Border Style="{StaticResource ScadaWellBorderStyle}" Padding="11,8" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="PADS &amp; BESS BUILD-OUT" Style="{StaticResource ScadaFieldLabelTextStyle}" />
-                    <TextBlock Text="{Binding KpiPadsBessValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="{Binding KpiPadsBessValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Text="{Binding KpiTierCapsSubline}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
@@ -510,7 +510,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding CoverageCoveredText}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                                <TextBlock Text="{Binding CoverageCoveredText}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 <TextBlock Text="{Binding CoverageTotalText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                                             </StackPanel>
                                         </DataTemplate>

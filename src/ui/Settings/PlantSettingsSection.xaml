@@ -6,10 +6,10 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,6,0">
             <Border x:Name="WP_SETTINGS_THEME_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
-                    debug:DebugTag.Info="[WP-SETTINGS-THEME-CARD] Dual-Theme Industrial HMI Palette Selector">
+                    debug:DebugTag.Info="[WP-SETTINGS-THEME-CARD] 3-Theme Industrial HMI Palette Selector">
                 <StackPanel>
                     <TextBlock Text="APPEARANCE &amp; HMI THEME" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
-                    <TextBlock Text="Switch all SCADA consoles, trend plots, and one-line diagrams immediately between low-glare Graphite Dark and high-ambient WinCC Light."
+                    <TextBlock Text="Switch all SCADA consoles, trend plots, and one-line diagrams immediately between Graphite Dark, Warm Soft, and WinCC Light."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="WP_SETTINGS_THEME_DARK_BTN"
@@ -21,6 +21,15 @@
                                 Click="ThemeDarkButton_Click"
                                 debug:DebugTag.PlayerTip="Apply Graphite Dark industrial SCADA palette"
                                 debug:DebugTag.Info="[WP-SETTINGS-THEME-DARK-BTN] Switch HMI Theme to Graphite Dark" />
+                        <Button x:Name="WP_SETTINGS_THEME_WARM_BTN"
+                                Content="Warm Soft"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                MinWidth="136"
+                                Padding="12,6"
+                                Margin="0,0,8,0"
+                                Click="ThemeWarmButton_Click"
+                                debug:DebugTag.PlayerTip="Apply Warm Soft industrial SCADA palette"
+                                debug:DebugTag.Info="[WP-SETTINGS-THEME-WARM-BTN] Switch HMI Theme to Warm Soft" />
                         <Button x:Name="WP_SETTINGS_THEME_LIGHT_BTN"
                                 Content="WinCC Light"
                                 Style="{StaticResource ScadaButtonStyle}"

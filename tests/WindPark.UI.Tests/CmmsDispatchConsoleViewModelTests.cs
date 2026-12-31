@@ -146,7 +146,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
         vm.ScheduledLeadDays = 10;
         Assert.Equal(7, vm.ScheduledLeadDays);
         Assert.False(vm.CanIncrementLeadDays);
-        Assert.Contains("-10.0% Lead Discount", vm.ScheduledLeadDiscountDisplay);
+        Assert.Contains("-10% lead", vm.ScheduledLeadDiscountDisplay);
 
         vm.SelectPriorityCommand.Execute("EMERGENCY");
         Assert.Contains("Stage <=15 min", vm.PreviewEtaLine);

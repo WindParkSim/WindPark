@@ -1,6 +1,7 @@
 <UserControl x:Class="WindPark.UI.Controls.ScadaAlarmLongCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WindPark.UI.Controls"
              xmlns:theme="clr-namespace:WindPark.UI.Theme"
              xmlns:debug="clr-namespace:WindPark.UI.Debug"
              x:Name="RootControl"
@@ -10,7 +11,7 @@
         <!-- Uses centralized ScadaEntityLinkButtonStyle from Theme/ScadaTheme.xaml -->
     </UserControl.Resources>
 
-    <!-- LOCKED LONG (L2 + H1): 4px solid severity left stripe on #1A2430 card + compact 4-field header + wrapped summary -->
+    <!-- LOCKED LONG (L2 + H1): 4px solid severity left stripe on recessed card + compact 4-field header + wrapped summary -->
     <Border Background="{DynamicResource ScadaWellBrush}"
             BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
             BorderThickness="1"
@@ -31,6 +32,11 @@
             <!-- MAIN CONTENT: LINE 1 COMPACT 4-FIELD HEADER + LINE 2 WRAPPED FACTUAL SUMMARY -->
             <StackPanel Grid.Column="1" Margin="10,7,10,7" VerticalAlignment="Center">
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+                    <controls:ScadaPriorityBadge Tier="{Binding PriorityTier, ElementName=RootControl}"
+                                                 BadgeSize="16"
+                                                 Margin="0,0,6,0"
+                                                 VerticalAlignment="Center" />
+
                     <!-- CODE PILL -->
                     <Border Background="{Binding Card.BadgeBackgroundBrush, ElementName=RootControl}"
                             BorderBrush="{Binding Card.AccentBrush, ElementName=RootControl}"
@@ -76,11 +82,11 @@
 
                     <TextBlock Text=" • " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
 
-                    <!-- SOURCE (Option P1 Clickable Sky Blue Sensor ID / WO-XXXX or Plain Slate CMD: / Non-Sensor) -->
+                    <!-- SOURCE (Option P1 Clickable Entity Link or Plain Slate CMD: / Non-Sensor) -->
                     <Button x:Name="SourceLinkButton"
                             Content="{Binding Card.SourceDisplay, ElementName=RootControl}"
                             Style="{StaticResource ScadaEntityLinkButtonStyle}"
-                            Foreground="{DynamicResource ScadaNominalBrush}"
+                            Foreground="{DynamicResource ScadaChipLinkTextBrush}"
                             Visibility="{Binding SourceLinkButtonVisibility, ElementName=RootControl}"
                             ToolTip="{Binding SourceLinkToolTip, ElementName=RootControl}"
                             Click="SourceLinkButton_Click" />

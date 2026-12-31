@@ -359,26 +359,8 @@ public sealed partial class ScadaMainViewModel
             else clues.Add("THERM-203");
         }
 
-        bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-        string stateLabel = isLoto
-            ? "LOTO"
-            : t.TransitionPhase switch
-            {
-                TurbineTransitionPhase.SPINNING_DOWN_PITCH
-                    or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
-                    or TurbineTransitionPhase.SPINNING_DOWN_BRAKE => t.SpinDownEmergencyBraking ? "EMERG STOP" : "SPINNING DOWN",
-                TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
-                    or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
-                    or TurbineTransitionPhase.STARTING_GRID_SYNC => "STARTING UP",
-                TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOT",
-                TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "SYS ARMING",
-                _ => TurbineStatusFormatter.GetUnitStateLabel(t)
-            };
-        Brush statusBrush = isLoto
-            ? LotoBrush
-            : (t.TransitionPhase != TurbineTransitionPhase.NONE
-                ? (t.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING ? CriticalBrush : InfoAccentBrush)
-                : GetUnitStateBrush(t));
+        string stateLabel = TurbineStatusFormatter.GetUnitStateLabel(t);
+        Brush statusBrush = TurbineStatusFormatter.ResolveTierTextBrush(TurbineStatusFormatter.ClassifyVisualTier(t));
         return new TurbineRowItem(
             TurbineId: t.TurbineId,
             ModelId: t.ModelId,
@@ -763,33 +745,18 @@ public sealed partial class ScadaMainViewModel
         return $"Elevated 24h Market: lowest forecasted spot ${lowest.ForecastSpotPriceUsdPerMwh:F1}/MWh at {lowest.HourOfDay:00}:00 (+{lowest.HourOffset}h).";
     }
 
-    public static Brush GetUnitStateBrush(TurbineUnitState unit)
-    {
-        if (unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
-        {
-            return LotoBrush;
-        }
-        if (unit.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN)
-        {
-            return CriticalBrush;
-        }
-        if (TurbineStatusFormatter.IsThermalAlertDerate(unit))
-        {
-            return WarningBrush;
-        }
-        return GetStateBrush(unit.OperationalState);
-    }
+    public static Brush GetUnitStateBrush(TurbineUnitState unit) =>
+        TurbineStatusFormatter.ResolveTierTextBrush(TurbineStatusFormatter.ClassifyVisualTier(unit));
 
     public static Brush GetStateBrush(TurbineOperationalState state) => state switch
     {
-        TurbineOperationalState.POWER_MAX
-            or TurbineOperationalState.NOMINAL
+        TurbineOperationalState.POWER_MAX or TurbineOperationalState.NOMINAL => PrimaryTextBrush,
+        TurbineOperationalState.CURTAILMENT
             or TurbineOperationalState.DERATED
-            or TurbineOperationalState.CURTAILMENT => NominalBrush,
-        TurbineOperationalState.YAW_CABLE_UNTWIST => WarningBrush,
-        TurbineOperationalState.LOTO_MAINTENANCE => LotoBrush,
+            or TurbineOperationalState.YAW_CABLE_UNTWIST => InfoAccentBrush,
+        TurbineOperationalState.LOTO_MAINTENANCE => ScadaThemeManager.CurrentPalette.LotoSleepText,
         TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN => CriticalBrush,
-        _ => OfflineBrush
+        _ => MutedTextBrush
     };
 
     private static SolidColorBrush Freeze(Color color) => Theme.ScadaThemePalette.Freeze(color);

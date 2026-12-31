@@ -131,6 +131,10 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
             || string.IsNullOrWhiteSpace(SelfSensorId)
             || !string.Equals(Card.SourceLinkEntityId, SelfSensorId.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    public ScadaPriorityTier PriorityTier => Card is null
+        ? ScadaPriorityTier.Info
+        : ScadaEventRouter.ResolvePriorityTier(Card.Severity, Card.IsLoto);
+
     public Visibility AssetLinkButtonVisibility => IsAssetEffectivelyClickable ? Visibility.Visible : Visibility.Collapsed;
     public Visibility AssetPlainTextVisibility => IsAssetEffectivelyClickable ? Visibility.Collapsed : Visibility.Visible;
     public Visibility SourceLinkButtonVisibility => IsSourceEffectivelyClickable ? Visibility.Visible : Visibility.Collapsed;
@@ -162,6 +166,7 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
 
     private void NotifyComputedProperties()
     {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PriorityTier)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AssetLinkButtonVisibility)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AssetPlainTextVisibility)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceLinkButtonVisibility)));

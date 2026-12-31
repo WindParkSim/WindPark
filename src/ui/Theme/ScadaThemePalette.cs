@@ -88,6 +88,8 @@ public sealed class ScadaThemePalette
     public required SolidColorBrush LotoBadgeBg { get; init; }
     public required SolidColorBrush LotoBadgeFg { get; init; }
     public required SolidColorBrush LotoBadgeTxt { get; init; }
+    public required SolidColorBrush LotoSleepText { get; init; }
+    public required Brush LotoZebraBrush { get; init; }
 
     // Rev 6 Quiet Nominal, MAI & Alerts Tokens
     public required SolidColorBrush NominalFg { get; init; }
@@ -133,8 +135,8 @@ public sealed class ScadaThemePalette
 
         AccentSteel = Freeze(0x58, 0xA4, 0xD6),
         AccentSteelBg = Freeze(0x18, 0x30, 0x44),
-        AccentNominal = Freeze(0x4E, 0xAD, 0x73),
-        AccentNomBg = Freeze(0x16, 0x2D, 0x20),
+        AccentNominal = Freeze(0x94, 0xA1, 0xAE),
+        AccentNomBg = Freeze(0x1E, 0x23, 0x29),
         AccentWarn = Freeze(0xE0, 0x9A, 0x2B),
         AccentWarnBar = Freeze(0xD9, 0x8A, 0x16),
         AccentWarnBg = Freeze(0x2D, 0x23, 0x12),
@@ -181,6 +183,8 @@ public sealed class ScadaThemePalette
         LotoBadgeBg = Freeze(0x6E, 0x7A, 0x86),
         LotoBadgeFg = Freeze(0xF1, 0xF5, 0xF9),
         LotoBadgeTxt = Freeze(0xA2, 0xAD, 0xB8),
+        LotoSleepText = Freeze(0x5B, 0x66, 0x73),
+        LotoZebraBrush = FreezeDiagonalStripeBrush(Color.FromRgb(0x3A, 0x43, 0x4E), Color.FromRgb(0x24, 0x2B, 0x33)),
 
         NominalFg = Freeze(0xD5, 0xDC, 0xE3),
         NominalBar = Freeze(0x6C, 0x7A, 0x89),
@@ -226,8 +230,8 @@ public sealed class ScadaThemePalette
 
         AccentSteel = Freeze(0x2C, 0x5E, 0x80),
         AccentSteelBg = Freeze(0xD2, 0xDC, 0xE4),
-        AccentNominal = Freeze(0x6B, 0x66, 0x5E),
-        AccentNomBg = Freeze(0xDD, 0xD8, 0xD0),
+        AccentNominal = Freeze(0x4F, 0x4B, 0x45),
+        AccentNomBg = Freeze(0xEF, 0xEC, 0xE7),
         AccentWarn = Freeze(0x8A, 0x51, 0x00),
         AccentWarnBar = Freeze(0xC4, 0x7A, 0x12),
         AccentWarnBg = Freeze(0xEF, 0xE3, 0xCE),
@@ -274,6 +278,8 @@ public sealed class ScadaThemePalette
         LotoBadgeBg = Freeze(0x6F, 0x6B, 0x64),
         LotoBadgeFg = Freeze(0xF5, 0xF2, 0xEC),
         LotoBadgeTxt = Freeze(0x52, 0x4E, 0x48),
+        LotoSleepText = Freeze(0x78, 0x73, 0x6B),
+        LotoZebraBrush = FreezeDiagonalStripeBrush(Color.FromRgb(0x5B, 0x57, 0x50), Color.FromRgb(0x42, 0x3E, 0x38)),
 
         NominalFg = Freeze(0x1F, 0x1D, 0x1A),
         NominalBar = Freeze(0x6B, 0x66, 0x5E),
@@ -319,8 +325,8 @@ public sealed class ScadaThemePalette
 
         AccentSteel = Freeze(0x18, 0x5A, 0x87),
         AccentSteelBg = Freeze(0xD6, 0xE7, 0xF5),
-        AccentNominal = Freeze(0x1E, 0x6B, 0x3E),
-        AccentNomBg = Freeze(0xDF, 0xEE, 0xE5),
+        AccentNominal = Freeze(0x47, 0x53, 0x5E),
+        AccentNomBg = Freeze(0xFF, 0xFF, 0xFF),
         AccentWarn = Freeze(0x9C, 0x56, 0x00),
         AccentWarnBar = Freeze(0xD6, 0x81, 0x00),
         AccentWarnBg = Freeze(0xFA, 0xED, 0xD4),
@@ -367,6 +373,8 @@ public sealed class ScadaThemePalette
         LotoBadgeBg = Freeze(0x6E, 0x7A, 0x86),
         LotoBadgeFg = Freeze(0xFF, 0xFF, 0xFF),
         LotoBadgeTxt = Freeze(0x4F, 0x59, 0x64),
+        LotoSleepText = Freeze(0x7A, 0x86, 0x92),
+        LotoZebraBrush = FreezeDiagonalStripeBrush(Color.FromRgb(0x48, 0x53, 0x60), Color.FromRgb(0x31, 0x3A, 0x44)),
 
         NominalFg = Freeze(0x15, 0x1A, 0x1F),
         NominalBar = Freeze(0x5C, 0x6B, 0x7A),
@@ -392,6 +400,33 @@ public sealed class ScadaThemePalette
 
     public static SolidColorBrush Freeze(byte a, byte r, byte g, byte b) =>
         Freeze(Color.FromArgb(a, r, g, b));
+
+    public static DrawingBrush FreezeDiagonalStripeBrush(Color baseColor, Color stripeColor, double tileSize = 10.0)
+    {
+        double h = tileSize * 0.5;
+        double d = tileSize * 1.5;
+        var baseBrush = Freeze(baseColor);
+        var stripeBrush = Freeze(stripeColor);
+        var group = new DrawingGroup();
+        group.Children.Add(new GeometryDrawing(baseBrush, null, new RectangleGeometry(new System.Windows.Rect(0, 0, tileSize, tileSize))));
+        var stripeGeo = Geometry.Parse(
+            FormattableString.Invariant(
+                $"M {-h},{h} L {h},{-h} L {tileSize},{-h} L {-h},{tileSize} Z M 0,{tileSize} L {tileSize},0 L {d},0 L {h},{tileSize} Z M {h},{d} L {d},{h} L {d},{tileSize} L {tileSize},{d} Z"));
+        stripeGeo.Freeze();
+        group.Children.Add(new GeometryDrawing(stripeBrush, null, stripeGeo));
+        group.Freeze();
+
+        var brush = new DrawingBrush(group)
+        {
+            TileMode = TileMode.Tile,
+            Viewport = new System.Windows.Rect(0, 0, tileSize, tileSize),
+            ViewportUnits = BrushMappingMode.Absolute,
+            Viewbox = new System.Windows.Rect(0, 0, tileSize, tileSize),
+            ViewboxUnits = BrushMappingMode.Absolute
+        };
+        brush.Freeze();
+        return brush;
+    }
 
     public static DoubleCollection FreezeDash(params ReadOnlySpan<double> values)
     {

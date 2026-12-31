@@ -95,19 +95,19 @@
             </MenuItem>
             <MenuItem Header="_View">
                 <MenuItem x:Name="WP_MENU_THEME_DARK"
-                          Header="Theme: Dark"
+                          Header="Theme: Graphite Dark"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconMoon}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeDarkChecked, Mode=OneWay}"
                           Click="SetDarkThemeMenuItem_Click" />
                 <MenuItem x:Name="WP_MENU_THEME_WARM"
-                          Header="Theme: Warm"
-                          theme:ScadaMenu.IconData="{StaticResource ScadaIconSun}"
+                          Header="Theme: Warm Soft"
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconWarm}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeWarmChecked, Mode=OneWay}"
                           Click="SetWarmThemeMenuItem_Click" />
                 <MenuItem x:Name="WP_MENU_THEME_LIGHT"
-                          Header="Theme: Light"
+                          Header="Theme: WinCC Light"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconSun}"
                           theme:ScadaMenu.SelectionKind="RadioDot"
                           IsChecked="{Binding ThemeLightChecked, Mode=OneWay}"
@@ -209,6 +209,21 @@
                               Header="Off"
                               theme:ScadaMenu.SelectionKind="RadioDot"
                               Click="WakeModeOffMenuItem_Click" />
+                </MenuItem>
+                <MenuItem Header="Wind Spark"
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconWake}">
+                    <MenuItem x:Name="WP_MENU_WINDSPARK_ON"
+                              Header="On"
+                              theme:ScadaMenu.SelectionKind="RadioDot"
+                              Click="WindSparkModeOnMenuItem_Click" />
+                    <MenuItem x:Name="WP_MENU_WINDSPARK_LINES"
+                              Header="On + Lines"
+                              theme:ScadaMenu.SelectionKind="RadioDot"
+                              Click="WindSparkModeLinesMenuItem_Click" />
+                    <MenuItem x:Name="WP_MENU_WINDSPARK_HIDE"
+                              Header="Hide"
+                              theme:ScadaMenu.SelectionKind="RadioDot"
+                              Click="WindSparkModeHideMenuItem_Click" />
                 </MenuItem>
                 <MenuItem Header="Reset Active Viewport (100%)"
                           theme:ScadaMenu.IconData="{StaticResource ScadaIconResetView}"
@@ -1044,19 +1059,19 @@
                                         <Button x:Name="WP_MAP_WAKE_TOGGLE" Content="Wakes: All" Style="{StaticResource ScadaButtonStyle}" Click="CycleWakeConeModeButton_Click" FontSize="10.5" Padding="8,3" Margin="0,0,5,0"
                                                 debug:DebugTag.PlayerTip="Toggle wake cones between All Turbines, Selected Turbine Only, and Off"
                                                 debug:DebugTag.Info="[WP-MAP-WAKE-TOGGLE] Cycle Wake Cone Visibility (All / Selected Only / Off)" />
-                                        <Button x:Name="WP_MAP_RESET_VIEW" Content="Reset View (100%)" Style="{StaticResource ScadaButtonStyle}" Click="ResetMapViewButton_Click" FontSize="10.5" Padding="8,3"
-                                                debug:DebugTag.PlayerTip="Reset 2D map zoom and pan to auto-fit all commissioned turbines"
-                                                debug:DebugTag.Info="[WP-MAP-RESET-VIEW] Reset 2D Site Map Zoom &amp; Pan To Auto-Fit Bounds" />
+                                        <Button x:Name="WP_MAP_WINDSPARK_TOGGLE" Content="Wind Spark: On" Style="{StaticResource ScadaButtonStyle}" Click="CycleWindSparkModeButton_Click" FontSize="10.5" Padding="8,3" Margin="0,0,5,0"
+                                                debug:DebugTag.PlayerTip="Cycle Site Overview wind sparkline overlay between On, On+Lines, and Hide"
+                                                debug:DebugTag.Info="[WP-MAP-WINDSPARK-TOGGLE] Cycle Wind Spark Overlay (On / On+Lines / Hide)" />
                                         <Button x:Name="WP_MAP_DASHBOARDS_BTN"
                                                 Style="{StaticResource ScadaButtonStyle}"
-                                                Margin="5,0,0,0"
+                                                Margin="0,0,5,0"
                                                 FontSize="10.5"
                                                 Padding="8,3"
                                                 Click="OpenPlantDashboardsButton_Click"
-                                                debug:DebugTag.PlayerTip="Open Plant Dashboards (includes Wind Historian)"
-                                                debug:DebugTag.Info="[WP-MAP-DASHBOARDS-BTN] Open Plant Dashboards">
+                                                debug:DebugTag.PlayerTip="Open Wind Historian and Plant Dashboards"
+                                                debug:DebugTag.Info="[WP-MAP-DASHBOARDS-BTN] Open Wind Historian Dashboard">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="Dashboards..." VerticalAlignment="Center" />
+                                                <TextBlock Text="Historian..." VerticalAlignment="Center" />
                                                 <Viewbox Width="11" Height="11" Margin="4,0,0,0" VerticalAlignment="Center">
                                                     <Canvas Width="16" Height="16">
                                                         <Path Data="{StaticResource IconOpenInNewGeometry}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0.82" />
@@ -1064,9 +1079,11 @@
                                                 </Viewbox>
                                             </StackPanel>
                                         </Button>
+                                        <Button x:Name="WP_MAP_RESET_VIEW" Content="Reset View (100%)" Style="{StaticResource ScadaButtonStyle}" Click="ResetMapViewButton_Click" FontSize="10.5" Padding="8,3" Margin="0,0,5,0"
+                                                debug:DebugTag.PlayerTip="Reset 2D map zoom and pan to auto-fit all commissioned turbines"
+                                                debug:DebugTag.Info="[WP-MAP-RESET-VIEW] Reset 2D Site Map Zoom &amp; Pan To Auto-Fit Bounds" />
                                         <Button x:Name="WP_MAP_POPOUT_BTN"
                                                 Style="{StaticResource ScadaButtonStyle}"
-                                                Margin="5,0,0,0"
                                                 FontSize="10.5"
                                                 Padding="8,3"
                                                 Click="OpenSiteMapPopoutButton_Click"

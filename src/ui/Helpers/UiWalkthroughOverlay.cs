@@ -354,7 +354,7 @@ public static class UiWalkthroughLayoutCalculator
 }
 
 /// <summary>
-/// WPF Adorner rendering a dimmed spotlight veil with a crisp cutout, thick #2DD4BF outline
+/// WPF Adorner rendering a dimmed spotlight veil with a crisp cutout, thick ISA-101 steel accent (#58A4D6) outline
 /// around the target UI element (plus optional Sky Blue nested accent around a secondary control,
 /// auto-scrolling any ancestor ScrollViewer first), and an adjacent responsive framed callout card
 /// with NEXT / SKIP / Disable All Tours controls (BL-077 / BL-082).
@@ -366,8 +366,8 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private const double SecondarySpotlightPadding = 3.0;
 
     private static readonly Brush VeilBrush = Freeze(Color.FromArgb(148, 8, 12, 18));
-    private static readonly Brush OutlineBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush OuterHaloBrush = Freeze(Color.FromArgb(95, 45, 212, 191));
+    private static readonly Brush OutlineBrush = Freeze(Color.FromRgb(0x58, 0xA4, 0xD6));
+    private static readonly Brush OuterHaloBrush = Freeze(Color.FromArgb(95, 0x58, 0xA4, 0xD6));
     private static readonly Brush SecondaryFillBrush = Freeze(Color.FromArgb(24, 56, 189, 248));
     private static readonly Brush SecondaryOutlineBrush = Freeze(Color.FromRgb(56, 189, 248));
     private static readonly Brush SecondaryHaloBrush = Freeze(Color.FromArgb(110, 56, 189, 248));
@@ -376,11 +376,11 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private static readonly Pen SecondaryHaloPen = Theme.ScadaThemePalette.FreezePen(SecondaryHaloBrush, 4.0);
     private static readonly Pen SecondaryOutlinePen = Theme.ScadaThemePalette.FreezePen(SecondaryOutlineBrush, 2.5);
     private static readonly Brush CardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
-    private static readonly Brush CardBorderBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush CardBorderBrush = Freeze(Color.FromRgb(0x58, 0xA4, 0xD6));
     private static readonly Brush DividerBrush = Freeze(Color.FromRgb(36, 52, 71));
     private static readonly Brush TextBrush = Freeze(Color.FromRgb(230, 237, 243));
     private static readonly Brush MutedBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly Brush NextButtonBgBrush = Freeze(Color.FromRgb(22, 78, 86));
+    private static readonly Brush NextButtonBgBrush = Freeze(Color.FromRgb(0x1B, 0x35, 0x4B));
 
     private readonly Window _window;
     private readonly UIElement _rootElement;

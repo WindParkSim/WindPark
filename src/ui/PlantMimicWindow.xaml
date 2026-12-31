@@ -85,11 +85,12 @@
                             debug:DebugTag.PlayerTip="Reset wallboard zoom and pan to 100% auto-fit"
                             debug:DebugTag.Info="[WP-MIMIC-POPOUT-RESET-BTN] Reset Pop-Out Mimic Zoom &amp; Pan" />
                     <Button x:Name="WP_MIMIC_POPOUT_FULLSCREEN_BTN"
-                            Content="Fullscreen (F11)"
+                            Content="Fullscreen"
                             Style="{StaticResource ScadaButtonStyle}"
                             Click="ToggleFullscreenButton_Click"
                             FontSize="10.5"
                             Padding="8,3"
+                            ToolTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)"
                             debug:DebugTag.PlayerTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)"
                             debug:DebugTag.Info="[WP-MIMIC-POPOUT-FULLSCREEN-BTN] Toggle Fullscreen Wallboard Mode (F11)" />
                 </StackPanel>

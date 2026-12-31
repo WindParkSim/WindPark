@@ -17,6 +17,7 @@ public sealed class TurbineYawCompassControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Brush WindPipDarkBrush = ScadaThemePalette.Freeze(234, 179, 8);   // #EAB308
+    private static readonly Brush WindPipWarmBrush = ScadaThemePalette.Freeze(184, 122, 8);   // #B87A08
     private static readonly Brush WindPipLightBrush = ScadaThemePalette.Freeze(202, 138, 4);  // #CA8A04
     private static readonly DashStyle InnerRingDashStyle = ScadaThemePalette.FreezeDashStyle(3.0, 3.0);
     private static readonly DashStyle TrailArrowDashStyle = ScadaThemePalette.FreezeDashStyle(3.5, 2.5);
@@ -289,8 +290,12 @@ public sealed class TurbineYawCompassControl : FrameworkElement
         if (w < 40 || h < 40) return;
 
         var p = ScadaThemeManager.CurrentPalette;
-        bool isLight = ScadaThemeManager.IsLightMode;
-        Brush windPipBrush = isLight ? WindPipLightBrush : WindPipDarkBrush;
+        Brush windPipBrush = ScadaThemeManager.CurrentMode switch
+        {
+            UiThemeMode.WinCcLight => WindPipLightBrush,
+            UiThemeMode.Warm => WindPipWarmBrush,
+            _ => WindPipDarkBrush
+        };
 
         // Slightly zoomed 232x222 effective framing so compass fills the box cleanly without clipping N 0° or outer wind pip.
         double scale = Math.Min(w / 232.0, h / 222.0);

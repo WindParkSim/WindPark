@@ -56,7 +56,8 @@ public sealed record UserSensorAlarmRowItem(
     bool IsSilenced,
     Brush RowBorderBrush,
     string ActionButtonLabel,
-    string ActionButtonTooltip);
+    string ActionButtonTooltip,
+    Controls.ScadaPriorityTier PriorityTier = Controls.ScadaPriorityTier.Info);
 
 public sealed record SensorCadenceOptionItem(
     int IntervalTicks,
@@ -303,8 +304,22 @@ public sealed class SensorDetailViewModel : ObservableBase
     public Visibility HasNoAlertsVisibility => AlertHistory.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsWatched { get; private set; }
-    public string WatchButtonLabel => IsWatched ? "★ Watching" : "☆ Watch Sensor";
+    public string WatchButtonLabel => IsWatched ? "Watching" : "Watch Sensor";
     public ActionButtonLifecycleState WatchButtonActionState => ActionButtonDispatch.ResolveInstantToggle(IsWatched);
+
+    // Compact inline Moving Analog Indicator (MAI) projection for numeric sensors with thresholds.
+    public Visibility HasMaiBarVisibility { get; private set; } = Visibility.Collapsed;
+    public string MaiLabel { get; private set; } = string.Empty;
+    public double MaiMinValue { get; private set; }
+    public double MaiMaxValue { get; private set; } = 100.0;
+    public double MaiNormalLow { get; private set; }
+    public double MaiNormalHigh { get; private set; } = 100.0;
+    public double MaiWarnThreshold { get; private set; }
+    public double MaiCritThreshold { get; private set; }
+    public double MaiCurrentValue { get; private set; }
+    public string MaiUnit { get; private set; } = string.Empty;
+    public Controls.ScadaMaiTrend MaiTrend { get; private set; } = Controls.ScadaMaiTrend.Flat;
+    public bool MaiIsCritical { get; private set; }
 
     public int TotalAlertCount { get; private set; }
     public string AlertCountDisplay { get; private set; } = "0 ALERTS";
@@ -386,6 +401,18 @@ public sealed class SensorDetailViewModel : ObservableBase
         OnPropertyChanged(nameof(IsWatched));
         OnPropertyChanged(nameof(WatchButtonLabel));
         OnPropertyChanged(nameof(WatchButtonActionState));
+        OnPropertyChanged(nameof(HasMaiBarVisibility));
+        OnPropertyChanged(nameof(MaiLabel));
+        OnPropertyChanged(nameof(MaiMinValue));
+        OnPropertyChanged(nameof(MaiMaxValue));
+        OnPropertyChanged(nameof(MaiNormalLow));
+        OnPropertyChanged(nameof(MaiNormalHigh));
+        OnPropertyChanged(nameof(MaiWarnThreshold));
+        OnPropertyChanged(nameof(MaiCritThreshold));
+        OnPropertyChanged(nameof(MaiCurrentValue));
+        OnPropertyChanged(nameof(MaiUnit));
+        OnPropertyChanged(nameof(MaiTrend));
+        OnPropertyChanged(nameof(MaiIsCritical));
     }
 
     public void SetSampleInterval(int intervalTicks)
@@ -520,7 +547,8 @@ public sealed class SensorDetailViewModel : ObservableBase
                 ActionButtonLabel: silenced ? "Unsilence" : "Silence",
                 ActionButtonTooltip: silenced
                     ? $"Unsilence custom alert {r.AlarmCode}"
-                    : $"Silence custom alert {r.AlarmCode}"));
+                    : $"Silence custom alert {r.AlarmCode}",
+                PriorityTier: ScadaEventRouter.ResolvePriorityTier(r.Severity, isLoto: false)));
         }
 
         SyncCollection(UserAlarmRules, rows);
@@ -625,6 +653,38 @@ public sealed class SensorDetailViewModel : ObservableBase
 
             // Compute valid-sample-only stats
             CurrentStats = ComputeStats(_history, _sensor, ActiveSampleIntervalTicks);
+
+            // Compact inline MAI projection when sensor is numeric with factory warning/critical thresholds.
+            if (!isUnavailable
+                && !CurrentStats.IsDiscrete
+                && double.IsFinite(_sensor.CurrentNumericValue)
+                && double.IsFinite(_sensor.WarningThreshold)
+                && double.IsFinite(_sensor.CriticalThreshold)
+                && Math.Abs(_sensor.WarningThreshold - _sensor.CriticalThreshold) > 1e-6)
+            {
+                bool lowerBound = _sensor.ThresholdMode == SensorThresholdMode.LOWER_BOUND;
+                double lo = Math.Min(_sensor.CriticalThreshold, Math.Min(_sensor.WarningThreshold, _sensor.CurrentNumericValue));
+                double hi = Math.Max(_sensor.CriticalThreshold, Math.Max(_sensor.WarningThreshold, _sensor.CurrentNumericValue));
+                double pad = Math.Max((hi - lo) * 0.25, 1.0);
+                MaiMinValue = lo - pad;
+                MaiMaxValue = hi + pad;
+                MaiNormalLow = lowerBound ? _sensor.WarningThreshold : MaiMinValue;
+                MaiNormalHigh = lowerBound ? MaiMaxValue : _sensor.WarningThreshold;
+                MaiWarnThreshold = _sensor.WarningThreshold;
+                MaiCritThreshold = _sensor.CriticalThreshold;
+                MaiCurrentValue = _sensor.CurrentNumericValue;
+                MaiUnit = _sensor.Unit;
+                MaiLabel = string.IsNullOrWhiteSpace(_sensor.SensorName) ? _sensor.SensorId : _sensor.SensorName;
+                MaiTrend = CurrentStats.TrendPerHour > 0.05
+                    ? Controls.ScadaMaiTrend.Up
+                    : (CurrentStats.TrendPerHour < -0.05 ? Controls.ScadaMaiTrend.Down : Controls.ScadaMaiTrend.Flat);
+                MaiIsCritical = _sensor.HealthLevel == ScadaSensorHealthLevel.CRITICAL;
+                HasMaiBarVisibility = Visibility.Visible;
+            }
+            else
+            {
+                HasMaiBarVisibility = Visibility.Collapsed;
+            }
 
             // Hero Card 1: Live Reading & Status (ui-style-guide §4.2: quiet neutral hero card borders)
             HeroReadingValue = CurrentValueDisplay;
@@ -1094,6 +1154,18 @@ public sealed class SensorDetailViewModel : ObservableBase
         OnPropertyChanged(nameof(IsWatched));
         OnPropertyChanged(nameof(WatchButtonLabel));
         OnPropertyChanged(nameof(WatchButtonActionState));
+        OnPropertyChanged(nameof(HasMaiBarVisibility));
+        OnPropertyChanged(nameof(MaiLabel));
+        OnPropertyChanged(nameof(MaiMinValue));
+        OnPropertyChanged(nameof(MaiMaxValue));
+        OnPropertyChanged(nameof(MaiNormalLow));
+        OnPropertyChanged(nameof(MaiNormalHigh));
+        OnPropertyChanged(nameof(MaiWarnThreshold));
+        OnPropertyChanged(nameof(MaiCritThreshold));
+        OnPropertyChanged(nameof(MaiCurrentValue));
+        OnPropertyChanged(nameof(MaiUnit));
+        OnPropertyChanged(nameof(MaiTrend));
+        OnPropertyChanged(nameof(MaiIsCritical));
         OnPropertyChanged(nameof(TotalAlertCount));
         OnPropertyChanged(nameof(AlertCountDisplay));
         OnPropertyChanged(nameof(AlertCountBrush));

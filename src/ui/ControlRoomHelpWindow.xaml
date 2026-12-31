@@ -14,6 +14,29 @@
         debug:DebugTag.Info="[WP-HELP-WINDOW] In-Game Control-Room Quick Reference &amp; Operator Handbook (Remembers Size Per Session)"
         xmlns:controls="clr-namespace:WindPark.UI.Controls">
     
+    <Window.Resources>
+        <Style x:Key="ScadaHelpExternalLinkButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaEntityLinkButtonStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource ScadaSteelAccentBrush}" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                            <Path Data="{StaticResource IconOpenInNewGeometry}"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.35"
+                                  Width="10"
+                                  Height="10"
+                                  Stretch="Uniform"
+                                  Margin="4,0,0,0"
+                                  VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <DockPanel LastChildFill="True">
         <controls:ScadaWindowMenuBar DockPanel.Dock="Top" ShowHelpMenu="False" />
     <Grid Margin="14">
@@ -38,10 +61,10 @@
                         debug:DebugTag.Info="[WP-HELP-ONLINE-BAR] Quick Links to Online Documentation on windparksim.com">
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="ONLINE GUIDES (WINDPARKSIM.COM):" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Button Content="Full 17-Chapter Guide ↗" Tag="https://windparksim.com/guide/index.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                        <Button Content="Wind Energy Core Concepts ↗" Tag="https://windparksim.com/learn.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                        <Button Content="Utility &amp; SCADA Glossary ↗" Tag="https://windparksim.com/glossary.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                        <Button Content="FAQ ↗" Tag="https://windparksim.com/faq.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="11" Click="OpenHelpLink_Click" />
+                        <Button Content="Full 17-Chapter Guide" Tag="https://windparksim.com/guide/index.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                        <Button Content="Wind Energy Core Concepts" Tag="https://windparksim.com/learn.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                        <Button Content="Utility &amp; SCADA Glossary" Tag="https://windparksim.com/glossary.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="11" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                        <Button Content="FAQ" Tag="https://windparksim.com/faq.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="11" Click="OpenHelpLink_Click" />
                     </WrapPanel>
                 </Border>
 
@@ -64,7 +87,7 @@
                             • Double-Click Any Row: Open detailed diagnostics in Turbine Matrix, Sensors, Watchlist, Work Orders, or Financial Ledger.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Open Main Screen Overview on windparksim.com ↗" Tag="https://windparksim.com/guide/main-screen.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Open Main Screen Overview on windparksim.com" Tag="https://windparksim.com/guide/main-screen.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -85,8 +108,8 @@
                             Important: Never remove a LOTO lock while a crew is actively working inside the equipment. Re-energizing live equipment with technicians on-site can cause severe injuries, fires, equipment damage, and major regulatory penalties. Wait until the work order finishes and the crew clears the site in the Operational Log before removing LOTO and returning the unit to service.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Dispatch &amp; LOTO Guide on windparksim.com ↗" Tag="https://windparksim.com/guide/dispatch-work-orders.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="The Switchyard Guide ↗" Tag="https://windparksim.com/guide/switchyard.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Dispatch &amp; LOTO Guide on windparksim.com" Tag="https://windparksim.com/guide/dispatch-work-orders.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="The Switchyard Guide" Tag="https://windparksim.com/guide/switchyard.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -106,8 +129,8 @@
                             Tip: Active alarms stay bold until you click them to inspect them. Clicking an alarm marks it as seen so you can track your triage progress without clearing the underlying fault. Historical alarms are always available in the Alarms History tab.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="The OT 4-Tier Hierarchy on windparksim.com ↗" Tag="https://windparksim.com/guide/ot-hierarchy.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Managing Alarms &amp; Pop-Outs ↗" Tag="https://windparksim.com/guide/alarms.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="The OT 4-Tier Hierarchy on windparksim.com" Tag="https://windparksim.com/guide/ot-hierarchy.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Managing Alarms &amp; Pop-Outs" Tag="https://windparksim.com/guide/alarms.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -126,8 +149,8 @@
                             Tip: Excess energy that cannot be exported to the grid or stored in a full BESS generates zero revenue. Review your Lost-MWh breakdown in the Financial Ledger (accessible by clicking Cash Balance in Plant-Wide Operations) to spot patterns where better storage timing or curtailment could protect your margins.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Demand, LMP &amp; Finance on windparksim.com ↗" Tag="https://windparksim.com/guide/demand-finance.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Leveraging the BESS ↗" Tag="https://windparksim.com/guide/bess.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Demand, LMP &amp; Finance on windparksim.com" Tag="https://windparksim.com/guide/demand-finance.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Leveraging the BESS" Tag="https://windparksim.com/guide/bess.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -143,8 +166,8 @@
                             • Manage fleet-wide environmental policies centrally. Open Fleet Policies &amp; Pitch... on the right rail to save custom feathering profiles and toggle winter blade heaters, ice-throw exclusion rules, smoke or dust recirculation, wildlife smart curtailment, and shadow flicker controls. Per-unit overrides remain available inside each Turbine Detail dialog.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Overview, Mimic &amp; Forecast on windparksim.com ↗" Tag="https://windparksim.com/guide/overview-mimic-forecast.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Turbine Management ↗" Tag="https://windparksim.com/guide/turbines.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Overview, Mimic &amp; Forecast on windparksim.com" Tag="https://windparksim.com/guide/overview-mimic-forecast.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Turbine Management" Tag="https://windparksim.com/guide/turbines.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -161,9 +184,9 @@
                             • Expand generation, storage, and workforce capacity. Open Construction... to commission new turbines, add modular BESS capacity, and upgrade substation tiers (which also expands your maximum on-site crew limit). Track major parts, heavy cranes, and offshore jack-up vessels in Logistics &amp; Cranes..., and monitor multi-phase capital tickets in the Work Orders tab.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Dispatch &amp; Work Orders on windparksim.com ↗" Tag="https://windparksim.com/guide/dispatch-work-orders.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Workforce &amp; Hiring ↗" Tag="https://windparksim.com/guide/workforce-hiring.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Construction ↗" Tag="https://windparksim.com/guide/construction.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Dispatch &amp; Work Orders on windparksim.com" Tag="https://windparksim.com/guide/dispatch-work-orders.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Workforce &amp; Hiring" Tag="https://windparksim.com/guide/workforce-hiring.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Construction" Tag="https://windparksim.com/guide/construction.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -179,8 +202,8 @@
                             • Build custom alerts and pin critical instruments. Create custom threshold rules (USR-1, USR-2, and beyond) inside any Sensor Detail window and manage all rules centrally via Alerts Management... on the alarms rail. Pin key sensors to track them side by side in the Watchlist tab.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Reports, Sensors &amp; Logs on windparksim.com ↗" Tag="https://windparksim.com/guide/reports.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Watchlists &amp; User Alarms ↗" Tag="https://windparksim.com/guide/alerts.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Reports, Sensors &amp; Logs on windparksim.com" Tag="https://windparksim.com/guide/reports.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Watchlists &amp; User Alarms" Tag="https://windparksim.com/guide/alerts.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -195,29 +218,31 @@
                             • Avoid repeated false alarms. Standing down an emergency unit is free, but repeated needless dispatches within a rolling 30-day window result in significant municipal authority fines.
                         </TextBlock>
                         <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Police, Fire, EMS &amp; SAR on windparksim.com ↗" Tag="https://windparksim.com/guide/emergencies.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
-                            <Button Content="Catastrophic Response &amp; ESD ↗" Tag="https://windparksim.com/guide/catastrophic-response.html" Style="{StaticResource ScadaEntityLinkButtonStyle}" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontSize="10.5" Click="OpenHelpLink_Click" />
+                            <Button Content="Police, Fire, EMS &amp; SAR on windparksim.com" Tag="https://windparksim.com/guide/emergencies.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Margin="0,0,14,0" Click="OpenHelpLink_Click" />
+                            <Button Content="Catastrophic Response &amp; ESD" Tag="https://windparksim.com/guide/catastrophic-response.html" Style="{StaticResource ScadaHelpExternalLinkButtonStyle}" FontSize="10.5" Click="OpenHelpLink_Click" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>
 
-        <Grid Grid.Row="2" Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="WP_HELP_FOOTER_STATUS" Grid.Column="0" Text="Report bugs at github.com/WindParkSim/WindPark/issues or email maintainers@windparksim.com (if you do not have a GitHub account)." FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
-                       debug:DebugTag.Info="[WP-HELP-FOOTER-STATUS] Bug Reporting Guidance &amp; Diagnostic Export Feedback" />
-            <Button x:Name="WP_HELP_EXPORT_DIAG_BTN" Grid.Column="2" Content="Export Diagnostic Bundle..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Click="ExportDiagnosticsButton_Click"
-                    debug:DebugTag.Info="[WP-HELP-EXPORT-DIAG-BTN] Generate Sanitized Offline Diagnostic ZIP And Reveal In Explorer" />
-            <Button x:Name="WP_HELP_CLOSE_BTN" Grid.Column="4" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
-                    debug:DebugTag.Info="[WP-HELP-CLOSE-BTN] Close Control-Room Quick Reference Window" />
-        </Grid>
+        <Border x:Name="WP_HELP_FOOTER" Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="WP_HELP_FOOTER_STATUS" Grid.Column="0" Text="Report bugs at github.com/WindParkSim/WindPark/issues or email maintainers@windparksim.com (if you do not have a GitHub account)." FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                           debug:DebugTag.Info="[WP-HELP-FOOTER-STATUS] Bug Reporting Guidance &amp; Diagnostic Export Feedback" />
+                <Button x:Name="WP_HELP_EXPORT_DIAG_BTN" Grid.Column="2" Content="Export Diagnostic Bundle..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Click="ExportDiagnosticsButton_Click"
+                        debug:DebugTag.Info="[WP-HELP-EXPORT-DIAG-BTN] Generate Sanitized Offline Diagnostic ZIP And Reveal In Explorer" />
+                <Button x:Name="WP_HELP_CLOSE_BTN" Grid.Column="4" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
+                        debug:DebugTag.Info="[WP-HELP-CLOSE-BTN] Close Control-Room Quick Reference Window" />
+            </Grid>
+        </Border>
     </Grid>
     </DockPanel>
 </Window>

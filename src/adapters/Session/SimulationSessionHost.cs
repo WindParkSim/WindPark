@@ -25,7 +25,7 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
 
     private const int MaxHistorianSamples = 120;         // 2 simulated hours at 1-min resolution
     private const int MaxHistorian15MinSamples = 96;     // 24 simulated hours at 15-min rollup
-    private const int MaxHistorianHourlySamples = 168;   // 7 simulated days at 60-min rollup
+    private const int MaxHistorianHourlySamples = 720;   // 30 simulated days at 60-min rollup
     private const int MaxRetainedAlarms = 50;
     private const int MaxRetainedAcknowledgedAlarms = 200;
     private const int MaxOperationalLogEntries = 300;
@@ -47,6 +47,9 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     private readonly List<HistorianSample> _historian = new();
     private readonly List<HistorianSample> _historian15Min = new();
     private readonly List<HistorianSample> _historianHourly = new();
+    private readonly List<HistorianSample> _preStudyWind1Min = new();
+    private readonly List<HistorianSample> _preStudyWind15Min = new();
+    private readonly List<HistorianSample> _preStudyWindHourly = new();
     private double _lastLostMwhByCurtailment;
     private readonly List<EventEnvelope> _activeAlarms = new();
     private readonly List<AcknowledgedAlarmRecord> _acknowledgedAlarms = new();
@@ -218,6 +221,8 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             }
         }
 
+        BuildDeterministicPreStudyWindBuffersLocked(orchestrator.CurrentState, orchestrator.MasterSeed);
+
         if (_historian.Count == 0)
         {
             RecordHistorianSampleLocked(orchestrator.CurrentState, _financialLedger.CurrentCashBalanceUsd, isInitialBaseline: true);
@@ -328,15 +333,91 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
                 return _historian.ToList();
             }
 
-            IReadOnlyList<HistorianSample> primary = horizonHours <= 24
-                ? (_historian15Min.Count >= 2 ? _historian15Min : _historian)
-                : (_historianHourly.Count >= 2
+            IReadOnlyList<HistorianSample> primary;
+            if (horizonHours <= 24)
+            {
+                primary = _historian15Min.Count >= 2 ? _historian15Min : _historian;
+            }
+            else if (horizonHours <= 168)
+            {
+                primary = _historianHourly.Count >= 2
+                    ? (_historianHourly.Count > 168 ? _historianHourly.GetRange(_historianHourly.Count - 168, 168) : _historianHourly)
+                    : (_historian15Min.Count >= 2 ? _historian15Min : _historian);
+            }
+            else
+            {
+                primary = _historianHourly.Count >= 2
                     ? _historianHourly
-                    : (_historian15Min.Count >= 2 ? _historian15Min : _historian));
+                    : (_historian15Min.Count >= 2 ? _historian15Min : _historian);
+            }
 
             var result = new List<HistorianSample>(primary.Count + 1);
             result.AddRange(primary);
             if (_historian.Count > 0)
+            {
+                var latest = _historian[^1];
+                if (result.Count == 0 || result[^1].Tick < latest.Tick)
+                {
+                    result.Add(latest);
+                }
+            }
+            return result;
+        }
+    }
+
+    public IReadOnlyList<HistorianSample> GetWindHistorian(int horizonHours)
+    {
+        lock (_bufferLock)
+        {
+            int targetCount;
+            IReadOnlyList<HistorianSample> preStudy;
+            IReadOnlyList<HistorianSample> liveBase;
+            bool appendLatest = false;
+
+            if (horizonHours <= 2)
+            {
+                targetCount = MaxHistorianSamples;
+                preStudy = _preStudyWind1Min;
+                liveBase = _historian;
+            }
+            else if (horizonHours <= 24)
+            {
+                targetCount = MaxHistorian15MinSamples;
+                preStudy = _preStudyWind15Min;
+                liveBase = _historian15Min;
+                appendLatest = true;
+            }
+            else if (horizonHours <= 168)
+            {
+                targetCount = 168;
+                preStudy = _preStudyWindHourly;
+                liveBase = _historianHourly.Count > 168
+                    ? _historianHourly.GetRange(_historianHourly.Count - 168, 168)
+                    : _historianHourly;
+                appendLatest = true;
+            }
+            else
+            {
+                targetCount = MaxHistorianHourlySamples;
+                preStudy = _preStudyWindHourly;
+                liveBase = _historianHourly;
+                appendLatest = true;
+            }
+
+            var result = new List<HistorianSample>(targetCount + 1);
+            int liveCount = liveBase.Count;
+            if (liveCount < targetCount && preStudy.Count > 0)
+            {
+                int need = Math.Min(targetCount - liveCount, preStudy.Count);
+                int start = preStudy.Count - need;
+                for (int i = start; i < preStudy.Count; i++)
+                {
+                    result.Add(preStudy[i]);
+                }
+            }
+
+            result.AddRange(liveBase);
+            if (appendLatest && _historian.Count > 0)
             {
                 var latest = _historian[^1];
                 if (result.Count == 0 || result[^1].Tick < latest.Tick)

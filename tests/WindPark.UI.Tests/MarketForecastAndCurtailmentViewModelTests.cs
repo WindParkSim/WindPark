@@ -61,7 +61,8 @@ public sealed class MarketForecastAndCurtailmentViewModelTests
         Assert.Contains("Negative Spot", hint, StringComparison.OrdinalIgnoreCase);
 
         var dispatchVm = new DispatchOrderViewModel(session);
-        Assert.Equal(Visibility.Visible, dispatchVm.MaintenanceWindowHintVisibility);
+        // BL-178 Phase 5: verbose maintenance-window hint is hidden from Dispatch Due Date card.
+        Assert.Equal(Visibility.Collapsed, dispatchVm.MaintenanceWindowHintVisibility);
         Assert.Contains("02:00", dispatchVm.MaintenanceWindowHintText, StringComparison.OrdinalIgnoreCase);
 
         dispatchVm.SelectedResourceType = DispatchResourceType.EMERGENCY_SERVICES;

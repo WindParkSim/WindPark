@@ -36,7 +36,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="PLANT ANALYTICS &amp; HISTORICAL DASHBOARDS" Style="{StaticResource ScadaWindowTitleTextStyle}" />
-                    <TextBlock Text="Historical telemetry trends, supply vs. demand balance, wholesale market pricing, and financial visualizations" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="Historical telemetry trends, wind historian, supply vs. demand balance, wholesale market pricing, and financial visualizations" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="WP_DASH_RANGE_2H" Content="2H" Click="RangeButton_Click" Tag="2" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:RANGE:2H" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
@@ -103,6 +103,19 @@
                     <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsGenerationTab}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button x:Name="WP_DASH_TAB_WIND" Content="Wind Historian" Click="TabButton_Click" Tag="WindHistorian" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:TAB:WIND" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ActionButton.State="{Binding WindTabActionState}" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsWindTab}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
                                 <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
@@ -219,31 +232,33 @@
         </ScrollViewer>
 
         <!-- PINNED FOOTER WITH CONTEXTUAL CONSOLE LAUNCHER & STANDARD BOTTOM-RIGHT CLOSE -->
-        <Grid Grid.Row="3" Margin="0,10,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Button x:Name="WP_DASH_CONTEXT_BTN"
-                    Grid.Column="0"
-                    Content="{Binding ContextActionLabel}"
-                    Style="{StaticResource ScadaButtonStyle}"
-                    FontWeight="SemiBold"
-                    Padding="14,6"
-                    Click="ContextActionButton_Click"
-                    debug:DebugTag.Info="[WP-DASH-CONTEXT-BTN] Open Related Operational Console Or Standalone Financial Ledger" />
-            <Button x:Name="WP_DASH_CLOSE_BTN"
-                    Grid.Column="2"
-                    Content="CLOSE"
-                    Style="{StaticResource ScadaButtonStyle}"
-                    IsCancel="True"
-                    MinWidth="106"
-                    Padding="16,6"
-                    FontWeight="SemiBold"
-                    Click="CloseButton_Click"
-                    debug:DebugTag.Info="[WP-DASH-CLOSE-BTN] Close Plant Analytics &amp; Historical Dashboards Window" />
-        </Grid>
+        <Border x:Name="WP_DASH_FOOTER" Grid.Row="3" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="WP_DASH_CONTEXT_BTN"
+                        Grid.Column="0"
+                        Content="{Binding ContextActionLabel}"
+                        Style="{StaticResource ScadaButtonStyle}"
+                        FontWeight="SemiBold"
+                        Padding="14,6"
+                        Click="ContextActionButton_Click"
+                        debug:DebugTag.Info="[WP-DASH-CONTEXT-BTN] Open Related Operational Console Or Standalone Financial Ledger" />
+                <Button x:Name="WP_DASH_CLOSE_BTN"
+                        Grid.Column="2"
+                        Content="CLOSE"
+                        Style="{StaticResource ScadaButtonStyle}"
+                        IsCancel="True"
+                        MinWidth="106"
+                        Padding="16,6"
+                        FontWeight="SemiBold"
+                        Click="CloseButton_Click"
+                        debug:DebugTag.Info="[WP-DASH-CLOSE-BTN] Close Plant Analytics &amp; Historical Dashboards Window" />
+            </Grid>
+        </Border>
     </Grid>
     </DockPanel>
 </Window>

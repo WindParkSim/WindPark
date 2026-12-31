@@ -112,7 +112,8 @@ public partial class SiteMapPopoutWindow : Window
             _panY,
             _session.SpeedMultiplier,
             force: force,
-            onTurbineClick: HandleTurbineClick);
+            onTurbineClick: HandleTurbineClick,
+            windHistory: _session.GetWindHistorian(24));
 
         int mins = Math.Clamp(_latestSnapshot.WeatherSite.MinuteOfDay, 0, 1439);
         WP_SITEMAP_POPOUT_PLANT_PILL.Text = $"{_session.EffectivePlantName} • {turbines.Count} Units";

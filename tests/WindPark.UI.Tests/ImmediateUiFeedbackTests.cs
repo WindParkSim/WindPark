@@ -455,7 +455,7 @@ public sealed class ImmediateUiFeedbackTests
 
         Assert.Equal("TUR-002", vm.SelectedTurbineId);
         Assert.Equal("DERATED", vm.SelectedStateDisplay);
-        Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentNominal, vm.SelectedStateBrush);
+        Assert.Equal(WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentInfo, vm.SelectedStateBrush);
         Assert.Equal("TUR-002", openedDetailTurbineId);
 
         // Verify thermal derate surfaces amber "THERMAL ALERT" instead of amber "DERATED".

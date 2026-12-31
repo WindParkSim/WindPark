@@ -67,6 +67,8 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     private static Brush RedBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
     private static Brush GreyBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
     private static Brush GreyBgBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
+    private static Brush LotoBrush => ScadaThemeManager.CurrentPalette.LotoBadgeTxt;
+    private static Brush LotoBgBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
     private static Brush DefaultBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
     private static Brush NeutralCardBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
 
@@ -123,8 +125,8 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     private string _previewLocationLine = string.Empty;
     private string _previewOrientationLine = string.Empty;
     private string _previewLotoBadge = "TURBINE LOTO";
-    private Brush _previewLotoBrush = AmberBrush;
-    private Brush _previewLotoBg = AmberBgBrush;
+    private Brush _previewLotoBrush = LotoBrush;
+    private Brush _previewLotoBg = LotoBgBrush;
     private string _safetyDetailText = string.Empty;
     private string _previewCrewAssignmentLine = "Auto Assigned";
     private Brush _previewCrewNoticeBrush = TealBrush;
@@ -659,8 +661,8 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             double extraPct = DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(ScheduledLeadDays) * 100.0;
             double totalOffPct = (1.0 - (DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - (extraPct / 100.0)))) * 100.0;
             return extraPct > 0.0
-                ? $"Extra -{extraPct:F1}% Lead Discount (-{totalOffPct:F1}% Total Off Base • Max -10% Extra at 7d)"
-                : "Base Scheduled Rate (-20.0% Off Base • Add lead days for up to -10% extra off at 7d)";
+                ? $"-{totalOffPct:F0}% Scheduled Rate (incl. -{extraPct:F0}% lead)"
+                : "-20% Scheduled Rate";
         }
     }
 
@@ -725,10 +727,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         || string.Equals(SelectedTemplate?.TemplateId, "pw-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase);
 
     public bool CanSelectNonEmergencyPriority => !IsImmediatePriorityLocked;
-    public Visibility MaintenanceWindowHintVisibility =>
-        !IsImmediatePriorityLocked && SelectedPriority == DispatchPriority.SCHEDULE
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+    public Visibility MaintenanceWindowHintVisibility => Visibility.Collapsed;
     public string MaintenanceWindowHintText =>
         ScadaMainViewModel.BuildMaintenanceWindowHint(_session.CurrentSnapshot.PlantBessGrid.SafeForecast24h);
     public Visibility SchedulePanelVisibility =>
@@ -782,6 +781,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public string PriorityReadOnlyBadge => DispatchPriorityFormatter.FormatLabel(SelectedPriority);
     public Brush PriorityReadOnlyBrush => DispatchPriorityFormatter.GetForegroundBrush(SelectedPriority);
     public Brush PriorityReadOnlyBg => DispatchPriorityFormatter.GetBackgroundBrush(SelectedPriority);
+    public Brush TicketPriorityAccentBrush => ScadaMainViewModel.ResolveWorkOrderPriorityPipBrush(PriorityReadOnlyBadge);
 
     public string SafetyBadge => ActivePage?.SafetyBadge ?? PreviewLotoBadge;
     public Brush SafetyBrush => ActivePage?.SafetyBrush ?? PreviewLotoBrush;

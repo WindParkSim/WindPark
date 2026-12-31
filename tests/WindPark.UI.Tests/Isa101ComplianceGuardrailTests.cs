@@ -680,42 +680,10 @@ public sealed class Isa101ComplianceGuardrailTests
             "TurbineVisualPopoutWindow.xaml"
         };
 
-        // Shrinking Phase 5-6 migration allowlists: remove each file as soon as it adopts the canonical style.
-        var headerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "AddLogNoteWindow.xaml",
-            "BessControlsWindow.xaml",
-            "CrewDetailWindow.xaml",
-            "LinkWorkOrderDialog.xaml",
-            "NewProjectWalkthroughWindow.xaml",
-            "OtControllerDetailWindow.xaml",
-            "ProjectCatalogBrowserWindow.xaml",
-            "SensorDetailWindow.xaml"
-        };
+        // Migration allowlists drained to 0 in Phase 6 — every operational window and dialog uses canonical chrome!
+        var headerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        var footerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "AddLogNoteWindow.xaml",
-            "AlertsManagementWindow.xaml",
-            "BessControlsWindow.xaml",
-            "BessGridControlWindow.xaml",
-            "ContractsWindow.xaml",
-            "ControlRoomHelpWindow.xaml",
-            "DebugControlsWindow.xaml",
-            "FinancialReportWindow.xaml",
-            "FleetAutomationWindow.xaml",
-            "LinkWorkOrderDialog.xaml",
-            "LogisticsStatusWindow.xaml",
-            "NewProjectWalkthroughWindow.xaml",
-            "OtControllerDetailWindow.xaml",
-            "OtControllersWindow.xaml",
-            "PlantDashboardsWindow.xaml",
-            "PlantPoliciesWindow.xaml",
-            "PostOpenPositionDialog.xaml",
-            "ProjectCatalogBrowserWindow.xaml",
-            "SensorDetailWindow.xaml",
-            "SettingsWindow.xaml"
-        };
+        var footerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         string uiDir = Path.Combine(RepoRoot, "src", "ui");
         var windowFiles = Directory.EnumerateFiles(uiDir, "*.xaml", SearchOption.TopDirectoryOnly)

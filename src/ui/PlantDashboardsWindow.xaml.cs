@@ -105,6 +105,15 @@ public partial class PlantDashboardsWindow : Window
                     plant.EffectivePoiCapMw);
                 break;
 
+            case PlantDashboardTab.WindHistorian:
+                PlantDashboardChartRenderer.RenderWindHistorianChart(
+                    WP_DASH_CHART_CANVAS,
+                    _viewModel.GetCurrentWindHistorianSeries(),
+                    cutInMps: 3.0,
+                    ratedMps: 11.5,
+                    cutOutMps: 25.0);
+                break;
+
             case PlantDashboardTab.DemandAndBess:
                 PlantDashboardChartRenderer.RenderDemandAndBessChart(
                     WP_DASH_CHART_CANVAS,
@@ -133,6 +142,7 @@ public partial class PlantDashboardsWindow : Window
         switch (_viewModel.ActiveTab)
         {
             case PlantDashboardTab.Generation:
+            case PlantDashboardTab.WindHistorian:
                 _openFleetPolicies?.Invoke();
                 break;
             case PlantDashboardTab.DemandAndBess:

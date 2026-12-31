@@ -29,7 +29,7 @@
     <SolidColorBrush x:Key="ScadaControllerLinkBrush" Color="#5F3888" />
     <SolidColorBrush x:Key="ScadaSteelAccentBgBrush" Color="#D2DCE4" />
     <SolidColorBrush x:Key="ScadaSelectionAccentBrush" Color="#2C5E80" />
-    <SolidColorBrush x:Key="ScadaNominalBgBrush" Color="#DDD8D0" />
+    <SolidColorBrush x:Key="ScadaNominalBgBrush" Color="#EFECE7" />
     <SolidColorBrush x:Key="ScadaWarningBarBrush" Color="#C47A12" />
     <SolidColorBrush x:Key="ScadaWarningBgBrush" Color="#EFE3CE" />
     <SolidColorBrush x:Key="ScadaCriticalBarBrush" Color="#BA3238" />
@@ -78,7 +78,7 @@
     <SolidColorBrush x:Key="ScadaBorderBrush" Color="#8B867E" />
     <SolidColorBrush x:Key="ScadaTextBrush" Color="#1F1D1A" />
     <SolidColorBrush x:Key="ScadaMutedBrush" Color="#5C5750" />
-    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#6B665E" />
+    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#4F4B45" />
     <SolidColorBrush x:Key="ScadaWarningBrush" Color="#8A5100" />
     <SolidColorBrush x:Key="ScadaLotoBrush" Color="#524E48" />
     <SolidColorBrush x:Key="ScadaCriticalBrush" Color="#961E24" />
@@ -223,6 +223,24 @@
                 <GeometryDrawing Brush="#C7A6BACB">
                     <GeometryDrawing.Geometry>
                         <PathGeometry Figures="M -6,6 L 6,-6 L 12,-6 L -6,12 Z M 0,12 L 12,0 L 18,0 L 6,12 Z M 6,18 L 18,6 L 18,12 L 12,18 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Option A ISA-101 Physical LOTO Lockout Hatch (Warm Soft) -->
+    <DrawingBrush x:Key="ScadaLotoZebraBrush" TileMode="Tile" Viewport="0,0,10,10" ViewportUnits="Absolute" Viewbox="0,0,10,10" ViewboxUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#5B5750">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,10,10" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#423E38">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M -5,5 L 5,-5 L 10,-5 L -5,10 Z M 0,10 L 10,0 L 15,0 L 5,10 Z M 5,15 L 15,5 L 15,10 L 10,15 Z" />
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
             </DrawingGroup>

@@ -607,13 +607,13 @@
 
                                     <WrapPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,2,0,7">
                                         <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0">
-                                            <Run Text="▼ " Foreground="#EAB308" FontWeight="Bold" /><Run Text="Wind In" />
+                                            <Run Text="▼ " Foreground="{DynamicResource ScadaWarningBrush}" FontWeight="Bold" /><Run Text="Wind In" />
                                         </TextBlock>
                                         <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Visibility="{Binding CompassShowCommandedLegend}" Margin="0,0,10,0">
                                             <Run Text="▼ " Foreground="{DynamicResource ScadaSteelAccentBrush}" FontWeight="Bold" /><Run Text="Commanded" />
                                         </TextBlock>
                                         <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0">
-                                            <Run Text="■ " Foreground="{DynamicResource ScadaNominalBrush}" FontWeight="Bold" /><Run Text="Nacelle" />
+                                            <Run Text="■ " Foreground="{DynamicResource ScadaTextBrush}" FontWeight="Bold" /><Run Text="Nacelle" />
                                         </TextBlock>
                                         <TextBlock FontSize="9" Foreground="{DynamicResource ScadaSteelAccentBrush}" FontWeight="SemiBold" Visibility="{Binding CompassShowTurnLegend}" Text="{Binding CompassTurnDirectionLegend}" />
                                     </WrapPanel>
@@ -1368,8 +1368,8 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{DynamicResource ScadaNominalBgBrush}" BorderBrush="{DynamicResource ScadaNominalBrush}" BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
-                                            <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
+                                            <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -1435,7 +1435,7 @@
                                         <Button Content="×" Style="{StaticResource ScadaButtonStyle}" Width="21" Height="21" Padding="0" Margin="3,0,0,0" Command="{Binding ClearUnitWoFilterCommand}" />
                                     </StackPanel>
                                     <Border Grid.Column="6" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="7,2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding UnitWoMatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                        <TextBlock Text="{Binding UnitWoMatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
                                     </Border>
                                 </Grid>
                             </Border>
@@ -1487,7 +1487,7 @@
                                             <TextBlock Text="Operator tracking logbook (generates no alarms). Double-click any row for details or dispatch." FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" />
                                         </StackPanel>
                                         <Border Grid.Column="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="7,2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding UnitInspMatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                            <TextBlock Text="{Binding UnitInspMatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" />
                                         </Border>
                                     </Grid>
                                     <WrapPanel Margin="0,5,0,0" VerticalAlignment="Center">

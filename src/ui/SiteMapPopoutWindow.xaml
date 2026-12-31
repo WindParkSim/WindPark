@@ -46,7 +46,7 @@
                         </Border>
                         <Button x:Name="WP_SITEMAP_POPOUT_WAKE_BTN" Content="Wakes: All" Style="{StaticResource ScadaButtonStyle}" Click="CycleWakeMode_Click" FontSize="10.5" Padding="8,3" Margin="0,0,6,0" />
                         <Button x:Name="WP_SITEMAP_POPOUT_RESET_BTN" Content="Reset View (100%)" Style="{StaticResource ScadaButtonStyle}" Click="ResetView_Click" FontSize="10.5" Padding="8,3" Margin="0,0,6,0" />
-                        <Button x:Name="WP_SITEMAP_POPOUT_FULLSCREEN_BTN" Content="Fullscreen (F11)" Style="{StaticResource ScadaButtonStyle}" Click="ToggleFullscreenButton_Click" FontSize="10.5" Padding="8,3" />
+                        <Button x:Name="WP_SITEMAP_POPOUT_FULLSCREEN_BTN" Content="Fullscreen" ToolTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)" Style="{StaticResource ScadaButtonStyle}" Click="ToggleFullscreenButton_Click" FontSize="10.5" Padding="8,3" />
                     </StackPanel>
                 </Grid>
             </Border>

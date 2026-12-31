@@ -57,10 +57,9 @@
         <!-- ROW 0: HEADER CARD MATCHING TurbineDetailWindow LOCKED PREFIX + INLINE RENAME STYLE -->
         <Border x:Name="WP_CREWDET_HEADER"
                 Grid.Row="0"
-                Background="{DynamicResource ScadaSectionHdrBrush}"
+                Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 BorderBrush="{Binding HeaderBorderBrush}"
                 BorderThickness="1.5"
-                CornerRadius="0"
                 Padding="12,10"
                 Margin="0,0,0,10"
                 debug:DebugTag.Info="[WP-CREWDET-HEADER] Locked Canonical Prefix, Inline Plant Crew Rename &amp; Live Status Badges">
@@ -389,7 +388,7 @@
                                         <ComboBoxItem Content="Aborted / Failed" />
                                     </ComboBox>
                                     <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding HistoryShowingDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                        <TextBlock Text="{Binding HistoryShowingDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                                     </Border>
                                 </StackPanel>
                             </Grid>

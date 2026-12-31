@@ -309,7 +309,7 @@
                                 <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,6">
                                     <StackPanel>
                                         <TextBlock Text="STARTING CAPITAL" Style="{StaticResource ScadaFieldLabelTextStyle}" />
-                                        <TextBlock Text="{Binding SelectedMap.CapitalStat}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="{Binding SelectedMap.CapitalStat}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,6">
@@ -351,7 +351,7 @@
                                     <TextBlock Text="SCENARIO BRIEFING" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
                                     <TextBlock Text="{Binding SelectedMap.Description}" FontSize="12" LineHeight="18.5" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
                                     <TextBlock Text="{Binding SelectedMap.GeometrySummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
-                                    <TextBlock Text="{Binding SelectedMap.StartingFleetSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaNominalBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                                    <TextBlock Text="{Binding SelectedMap.StartingFleetSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
                                     <TextBlock Text="{Binding SelectedMap.EconomySummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </ScrollViewer>

@@ -114,6 +114,7 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
     }
 
     private static readonly ScheduleBarThemeCache DarkCache = ScheduleBarThemeCache.Create(ScadaThemePalette.GraphiteDark);
+    private static readonly ScheduleBarThemeCache WarmCache = ScheduleBarThemeCache.Create(ScadaThemePalette.WarmSoft);
     private static readonly ScheduleBarThemeCache LightCache = ScheduleBarThemeCache.Create(ScadaThemePalette.WinCcLight);
 
     private bool _themeSubscribed;
@@ -204,7 +205,12 @@ public sealed class ScheduleWindowBarControl : FrameworkElement
         if (w < 40) return;
 
         var pal = ScadaThemeManager.CurrentPalette;
-        var cache = ScadaThemeManager.IsLightMode ? LightCache : DarkCache;
+        var cache = ScadaThemeManager.CurrentMode switch
+        {
+            UiThemeMode.WinCcLight => LightCache,
+            UiThemeMode.Warm => WarmCache,
+            _ => DarkCache
+        };
         var wellBrush = pal.BgWell;
         var borderMinor = pal.BorderMinor;
         var steelBrush = pal.AccentSteel;

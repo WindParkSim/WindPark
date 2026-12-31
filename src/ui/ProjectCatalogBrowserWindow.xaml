@@ -36,7 +36,7 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: HEADER FILTER BANNER -->
-        <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+        <Border Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Margin="0" BorderThickness="0,0,0,1" Padding="14,10">
             <StackPanel>
                 <StackPanel Margin="0,0,0,8">
                     <TextBlock Text="FULL PROJECT &amp; INFRASTRUCTURE CATALOG BROWSER" Style="{StaticResource ScadaWindowTitleTextStyle}" />
@@ -236,7 +236,7 @@
         </Grid>
 
         <!-- ROW 2: CLEAN FOOTER -->
-        <Border Grid.Row="2" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,1,0,0" Padding="14,10">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" BorderThickness="0,1,0,0" Padding="14,10">
             <DockPanel>
                 <Button Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" MinWidth="100" Padding="14,6" DockPanel.Dock="Right" IsCancel="True" Click="CloseButton_Click" />
                 <TextBlock Text="Select any project to inspect specifications and synergies; double-click an available item to configure."

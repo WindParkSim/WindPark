@@ -142,7 +142,7 @@
             </Setter>
         </Style>
 
-        <!-- Compact Breadcrumb Select (.crumb-select: #1E2A38 bg, #33465C border, Consolas 11.5px Bold) -->
+        <!-- Compact Breadcrumb Select (.crumb-select, Consolas 11.5px Bold) -->
         <Style x:Key="ScadaCrumbComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource ScadaDarkComboBoxStyle}">
             <Setter Property="Background" Value="{DynamicResource ScadaNeutralButtonBgBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -183,7 +183,7 @@
             </Grid.RowDefinitions>
 
             <!-- =================================================================
-                 .jira-header-band (#111923 full-bleed header + bottom divider)
+                 .jira-header-band (full-bleed header + muted WO priority accent + bottom divider)
                  ================================================================= -->
             <Border x:Name="WP_DISP_TIER_CARD"
                     Grid.Row="0"
@@ -191,9 +191,11 @@
                     BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
                     BorderThickness="0,0,0,1"
                     CornerRadius="0"
-                    Padding="15,9,15,10"
+                    Padding="0"
                     debug:DebugTag.Info="[WP-DISP-TIER-CARD] Jira Header Band: Project Scope Breadcrumb, Multi-Ticket Pager &amp; Full Wrapped Title">
                 <StackPanel>
+                    <Border x:Name="WP_TICKET_PRIORITY_STRIP" Height="3" Background="{Binding TicketPriorityAccentBrush}" />
+                    <StackPanel Margin="15,7,15,10">
                     <!-- TOP BREADCRUMB ROW + UPPER-RIGHT PAGER / LIVE WO ID -->
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -225,7 +227,7 @@
                                                FontFamily="Consolas"
                                                FontSize="11"
                                                FontWeight="Bold"
-                                               Foreground="{DynamicResource ScadaNominalBrush}" />
+                                               Foreground="{DynamicResource ScadaTextBrush}" />
                                 </Border>
                             </StackPanel>
 
@@ -372,7 +374,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- FULL WRAPPED TITLE: Teal [CODE] + Bright White - Detailed Title (Fixed 2-line MinHeight="34") -->
+                    <!-- FULL WRAPPED TITLE: Neutral [CODE] + Primary - Detailed Title (Fixed 2-line MinHeight="34") -->
                     <Border MinHeight="34" Margin="0,6,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="WP_TICKET_TITLE"
                                    FontSize="15"
@@ -381,14 +383,15 @@
                                    TextWrapping="Wrap"
                                    VerticalAlignment="Center"
                                    debug:DebugTag.Info="[WP-TICKET-TITLE] Full Work Order Title ([SHORT-CODE] - Detailed Title)">
-                            <Run Text="{Binding TicketTitleCodeDisplay, Mode=OneWay}" FontFamily="Consolas" Foreground="{DynamicResource ScadaNominalBrush}" /><Run Text="{Binding TicketTitleNameDisplay, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" />
+                            <Run Text="{Binding TicketTitleCodeDisplay, Mode=OneWay}" FontFamily="Consolas" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /><Run Text="{Binding TicketTitleNameDisplay, Mode=OneWay}" Foreground="{DynamicResource ScadaTextBrush}" />
                         </TextBlock>
                     </Border>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 
             <!-- =================================================================
-                 .jira-body-grid (Edge-to-Edge 1.38* Left | 1* Right #101822)
+                 .jira-body-grid (Edge-to-Edge 1.38* Left | 1* Right)
                  ================================================================= -->
             <Grid Grid.Row="1" MinHeight="380">
                 <Grid.ColumnDefinitions>
@@ -396,7 +399,7 @@
                     <ColumnDefinition Width="1*" MinWidth="350" />
                 </Grid.ColumnDefinitions>
 
-                <!-- LEFT CORE BODY (.jira-left, vertical right divider #263445) -->
+                <!-- LEFT CORE BODY (.jira-left, vertical right divider) -->
                 <Border Grid.Column="0"
                         Background="{DynamicResource ScadaWellBrush}"
                         BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
@@ -738,7 +741,7 @@
                 </Border>
 
                 <!-- =============================================================
-                     RIGHT SIDEBAR (.jira-right: #101822 recessed background)
+                     RIGHT SIDEBAR (.jira-right: recessed background)
                      ============================================================= -->
                 <Border Grid.Column="1"
                         Background="{DynamicResource ScadaWellBrush}"
@@ -750,7 +753,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <!-- .details-card (Full-bleed #111923 DETAILS hdr + 7 kv-rows with #1C2736 dividers) -->
+                        <!-- .details-card (Full-bleed DETAILS hdr + 7 kv-rows with minor dividers) -->
                         <Border x:Name="WP_DISP_PRI_CARD"
                                 Grid.Row="0"
                                 Background="{DynamicResource ScadaPanelBrush}"
@@ -1033,13 +1036,6 @@
                                                        Foreground="{DynamicResource ScadaMutedBrush}"
                                                        TextTrimming="CharacterEllipsis"
                                                        Margin="0,3,0,0" />
-                                            <TextBlock Text="{Binding MaintenanceWindowHintText}"
-                                                       Visibility="{Binding MaintenanceWindowHintVisibility}"
-                                                       FontFamily="Consolas"
-                                                       FontSize="10"
-                                                       Foreground="{DynamicResource ScadaNominalBrush}"
-                                                       TextWrapping="Wrap"
-                                                       Margin="0,2,0,0" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>

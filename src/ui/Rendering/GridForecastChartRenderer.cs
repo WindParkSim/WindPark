@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.Rendering;
@@ -63,7 +64,28 @@ public sealed class GridForecastChartRenderer
         BrightTextBrush: Freeze(Color.FromRgb(21, 26, 31)),
         DividerBrush: Freeze(Color.FromRgb(133, 145, 158)));
 
-    private static ForecastPalette Active => ScadaThemeManager.IsLightMode ? LightPalette : DarkPalette;
+    private static readonly ForecastPalette WarmPalette = new(
+        GridLineBrush: Freeze(Color.FromRgb(207, 202, 193)),
+        ZeroPriceLineBrush: Freeze(Color.FromArgb(180, 186, 50, 56)),
+        NegPriceBandBrush: Freeze(Color.FromArgb(32, 186, 50, 56)),
+        MaintBandBrush: Freeze(Color.FromArgb(26, 61, 107, 79)),
+        DemandBrush: Freeze(Color.FromRgb(44, 94, 128)),
+        WindBrush: Freeze(Color.FromRgb(61, 107, 79)),
+        MaxExportBrush: Freeze(Color.FromRgb(138, 81, 0)),
+        PriceBrush: Freeze(Color.FromRgb(126, 34, 206)),
+        NegPriceDotBrush: Freeze(Color.FromRgb(150, 30, 36)),
+        SocLineBrush: Freeze(Color.FromRgb(61, 107, 79)),
+        SocFillBrush: Freeze(Color.FromArgb(36, 61, 107, 79)),
+        MutedTextBrush: Freeze(Color.FromRgb(79, 75, 69)),
+        BrightTextBrush: Freeze(Color.FromRgb(31, 29, 26)),
+        DividerBrush: Freeze(Color.FromRgb(139, 134, 126)));
+
+    private static ForecastPalette Active => ScadaThemeManager.CurrentMode switch
+    {
+        UiThemeMode.WinCcLight => LightPalette,
+        UiThemeMode.Warm => WarmPalette,
+        _ => DarkPalette
+    };
     private static Brush GridLineBrush => Active.GridLineBrush;
     private static Brush ZeroPriceLineBrush => Active.ZeroPriceLineBrush;
     private static Brush NegPriceBandBrush => Active.NegPriceBandBrush;

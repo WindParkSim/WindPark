@@ -128,6 +128,7 @@ public partial class AlarmStickyNoteWindow : Window
         WP_STICKY_HEADER.Background = card.InfoHeaderBackgroundBrush;
         WP_STICKY_HEADER.BorderBrush = ScadaThemeManager.CurrentPalette.BorderMajor;
 
+        WP_STICKY_PRIORITY_BADGE.Tier = ScadaEventRouter.ResolvePriorityTier(_rawEvent, card.IsLoto);
         WP_STICKY_CODE.Text = card.AlarmCode;
         WP_STICKY_CODE.Foreground = card.CodeForegroundBrush;
         WP_STICKY_SEVERITY.Text = card.SeverityLabel;

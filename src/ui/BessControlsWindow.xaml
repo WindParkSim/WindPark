@@ -35,7 +35,7 @@
             </Grid.RowDefinitions>
 
             <!-- COMPACT PINNED HEADER -->
-            <Border x:Name="WP_BESS_CTRL_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,7" Margin="0,0,0,6"
+            <Border x:Name="WP_BESS_CTRL_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Padding="12,7" Margin="0,0,0,6"
                     debug:DebugTag.Info="[WP-BESS-CTRL-HEADER] Compact BESS Console Title &amp; Status Pill">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -534,8 +534,8 @@
                                                         <Style TargetType="Border" BasedOn="{StaticResource AtsChipBorderStyle}">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding AtsWindLit}" Value="True">
-                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
-                                                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
+                                                                    <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -546,7 +546,7 @@
                                                                 <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding AtsWindLit}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -559,7 +559,7 @@
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding AtsGridLit}" Value="True">
                                                                     <Setter Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
-                                                                    <Setter Property="Background" Value="#0E2A3F" />
+                                                                    <Setter Property="Background" Value="{DynamicResource ScadaInfoBgBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -583,7 +583,7 @@
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding AtsDieselLit}" Value="True">
                                                                     <Setter Property="BorderBrush" Value="{DynamicResource ScadaWarningBrush}" />
-                                                                    <Setter Property="Background" Value="#2B210B" />
+                                                                    <Setter Property="Background" Value="{DynamicResource ScadaWarningBgBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -606,8 +606,8 @@
                                                         <Style TargetType="Border" BasedOn="{StaticResource AtsChipBorderStyle}">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding AtsStandbyLit}" Value="True">
-                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
-                                                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
+                                                                    <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -618,7 +618,7 @@
                                                                 <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding AtsStandbyLit}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -733,7 +733,7 @@
             </TabControl>
 
             <!-- FOOTER -->
-            <Border x:Name="WP_BESS_CTRL_FOOTER" Grid.Row="3" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,6" Margin="0,6,0,0"
+            <Border x:Name="WP_BESS_CTRL_FOOTER" Grid.Row="3" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,6,0,0"
                     debug:DebugTag.Info="[WP-BESS-CTRL-FOOTER] BESS Console Command Status Feedback &amp; Close">
                 <Grid>
                     <Grid.ColumnDefinitions>

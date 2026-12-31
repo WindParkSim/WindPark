@@ -483,6 +483,7 @@ public sealed class SwitchyardOneLineRenderer
         BreakerControlPowerResult cp,
         Action<string> onSelectAsset)
     {
+        var themePal = ScadaThemeManager.CurrentPalette;
         Brush color = SwitchColor(asset);
         var box = new Rectangle
         {
@@ -490,9 +491,9 @@ public sealed class SwitchyardOneLineRenderer
             Height = 20,
             RadiusX = 3,
             RadiusY = 3,
-            Fill = asset.LotoLocked ? LotoFillBg : RecessedBg,
-            Stroke = color,
-            StrokeThickness = 1.6,
+            Fill = asset.LotoLocked ? themePal.LotoZebraBrush : RecessedBg,
+            Stroke = asset.LotoLocked ? themePal.LotoBadgeBg : color,
+            StrokeThickness = asset.LotoLocked ? 1.8 : 1.6,
             Cursor = Cursors.Hand
         };
         Canvas.SetLeft(box, cx - 10);
@@ -502,7 +503,7 @@ public sealed class SwitchyardOneLineRenderer
 
         var blade = new Line
         {
-            Stroke = color,
+            Stroke = asset.LotoLocked ? themePal.LotoBadgeFg : color,
             StrokeThickness = asset.BreakerClosed && !asset.LotoLocked && !IsFaulted(asset) ? 2.6 : 2.2,
             IsHitTestVisible = false
         };
@@ -521,6 +522,14 @@ public sealed class SwitchyardOneLineRenderer
             blade.Y2 = cy - 5;
         }
         canvas.Children.Add(blade);
+
+        if (asset.LotoLocked)
+        {
+            var padlock = LotoVisualHelper.CreatePadlockBadge(11.0, themePal);
+            Canvas.SetLeft(padlock, cx + 3.0);
+            Canvas.SetTop(padlock, cy - 13.0);
+            canvas.Children.Add(padlock);
+        }
     }
 
     private static void AddLedDot(Canvas canvas, double cx, double cy, string assetId, BreakerControlPowerResult cp, bool commsLoss = false)

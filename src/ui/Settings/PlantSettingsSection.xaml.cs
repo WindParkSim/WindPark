@@ -71,12 +71,15 @@ public partial class PlantSettingsSection : UserControl
 
     private void SyncThemeButtons()
     {
-        bool isLight = ScadaThemeManager.CurrentMode == UiThemeMode.WinCcLight;
-        ActionButton.SetState(WP_SETTINGS_THEME_DARK_BTN, ActionButtonDispatch.ResolveInstantToggle(!isLight));
-        ActionButton.SetState(WP_SETTINGS_THEME_LIGHT_BTN, ActionButtonDispatch.ResolveInstantToggle(isLight));
+        var mode = ScadaThemeManager.CurrentMode;
+        ActionButton.SetState(WP_SETTINGS_THEME_DARK_BTN, ActionButtonDispatch.ResolveInstantToggle(mode == UiThemeMode.GraphiteDark));
+        ActionButton.SetState(WP_SETTINGS_THEME_WARM_BTN, ActionButtonDispatch.ResolveInstantToggle(mode == UiThemeMode.Warm));
+        ActionButton.SetState(WP_SETTINGS_THEME_LIGHT_BTN, ActionButtonDispatch.ResolveInstantToggle(mode == UiThemeMode.WinCcLight));
     }
 
     private void ThemeDarkButton_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.GraphiteDark);
+
+    private void ThemeWarmButton_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.Warm);
 
     private void ThemeLightButton_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.WinCcLight);
 

@@ -2,6 +2,7 @@
         x:Name="WP_STICKY_NOTE_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="Alert Note"
@@ -84,6 +85,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <controls:ScadaPriorityBadge x:Name="WP_STICKY_PRIORITY_BADGE"
+                                                     BadgeSize="18"
+                                                     Margin="0,0,6,0"
+                                                     VerticalAlignment="Center" />
                         <TextBlock Text="NOTE // "
                                    FontFamily="Consolas"
                                    FontSize="11"
