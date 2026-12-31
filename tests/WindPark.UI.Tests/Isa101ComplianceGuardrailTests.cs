@@ -19,6 +19,172 @@ public sealed class Isa101ComplianceGuardrailTests
     private static string RepoRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
     [Fact]
+    public void PriorityBadges_MeetWcagAaContrast_AndConsistentRuleAcrossAllThreeThemes()
+    {
+        static double Luminance(Color c)
+        {
+            static double Lin(byte ch)
+            {
+                double s = ch / 255.0;
+                return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+            }
+            return (0.2126 * Lin(c.R)) + (0.7152 * Lin(c.G)) + (0.0722 * Lin(c.B));
+        }
+
+        static double Contrast(Color a, Color b)
+        {
+            double l1 = Luminance(a);
+            double l2 = Luminance(b);
+            return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+        }
+
+        foreach (var (name, p) in new[]
+        {
+            ("Dark", ScadaThemePalette.GraphiteDark),
+            ("Warm", ScadaThemePalette.WarmSoft),
+            ("Light", ScadaThemePalette.WinCcLight)
+        })
+        {
+            double cr1 = Contrast(p.Priority1Bg.Color, p.Priority1Fg.Color);
+            double cr2 = Contrast(p.Priority2Bg.Color, p.Priority2Fg.Color);
+            double cr3 = Contrast(p.Priority3Bg.Color, p.Priority3Fg.Color);
+            double cr4 = Contrast(p.Priority4Bg.Color, p.Priority4Fg.Color);
+
+            Assert.True(cr1 >= 4.5, $"{name} P1 contrast {cr1:F2}:1 < 4.5:1");
+            Assert.True(cr2 >= 4.5, $"{name} P2 contrast {cr2:F2}:1 < 4.5:1");
+            Assert.True(cr3 >= 4.5, $"{name} P3 contrast {cr3:F2}:1 < 4.5:1");
+            Assert.True(cr4 >= 4.5, $"{name} P4 contrast {cr4:F2}:1 < 4.5:1");
+
+            // Locked consistent 2-rule across all 3 themes:
+            // P1 & P4 use light ink (>0.8 lum); P2 & P3 use dark ink (<0.05 lum).
+            Assert.True(Luminance(p.Priority1Fg.Color) > 0.80, $"{name} P1 must use light numeral ink.");
+            Assert.True(Luminance(p.Priority4Fg.Color) > 0.80, $"{name} P4 must use light numeral ink.");
+            Assert.True(Luminance(p.Priority2Fg.Color) < 0.05, $"{name} P2 must use dark numeral ink.");
+            Assert.True(Luminance(p.Priority3Fg.Color) < 0.05, $"{name} P3 must use dark numeral ink.");
+        }
+    }
+
+    [Fact]
+    public void Phase1_ExportHighResIconographyPack_WhenRequested()
+    {
+        if (!string.Equals(Environment.GetEnvironmentVariable("WINDPARK_EXPORT_ICON_PACK"), "1", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string pngDir = Path.Combine(RepoRoot, "docs", "ui", "assets", "png");
+        Directory.CreateDirectory(pngDir);
+        var prev = ScadaThemeManager.CurrentMode;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var iconsDict = new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/WindPark.UI;component/Theme/ScadaIcons.xaml", UriKind.Absolute)
+            };
+
+            static void SaveTransparentPng(FrameworkElement el, double logicalW, double logicalH, int pixelW, int pixelH, string outPath)
+            {
+                el.Width = logicalW;
+                el.Height = logicalH;
+                el.Measure(new Size(logicalW, logicalH));
+                el.Arrange(new Rect(0, 0, logicalW, logicalH));
+                el.UpdateLayout();
+
+                double dpiX = 96.0 * (pixelW / logicalW);
+                double dpiY = 96.0 * (pixelH / logicalH);
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(pixelW, pixelH, dpiX, dpiY, PixelFormats.Pbgra32);
+                rtb.Render(el);
+
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                using var fs = File.Create(outPath);
+                enc.Save(fs);
+            }
+
+            try
+            {
+                foreach (var (mode, suffix) in new[]
+                {
+                    (UiThemeMode.GraphiteDark, "dark"),
+                    (UiThemeMode.Warm, "warm"),
+                    (UiThemeMode.WinCcLight, "light")
+                })
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                    var p = ScadaThemeManager.CurrentPalette;
+
+                    foreach (var (tier, slug) in new[]
+                    {
+                        (ScadaPriorityTier.Critical, "p1"),
+                        (ScadaPriorityTier.Warning, "p2"),
+                        (ScadaPriorityTier.Advisory, "p3"),
+                        (ScadaPriorityTier.Info, "p4"),
+                        (ScadaPriorityTier.Loto, "loto")
+                    })
+                    {
+                        var b256 = new ScadaPriorityBadge { Tier = tier, BadgeSize = 24 };
+                        SaveTransparentPng(b256, 24, 24, 256, 256, Path.Combine(pngDir, $"priority-{slug}-{suffix}-256.png"));
+                        var b512 = new ScadaPriorityBadge { Tier = tier, BadgeSize = 24 };
+                        SaveTransparentPng(b512, 24, 24, 512, 512, Path.Combine(pngDir, $"priority-{slug}-{suffix}-512.png"));
+                    }
+
+                    // UI vector icons
+                    var iconSpecs = new (string Slug, string Key, bool Filled, Brush Brush, double Stroke, double Box)[]
+                    {
+                        ("open-in-new", "IconOpenInNewGeometry", false, p.TextPrimary, 1.6, 16),
+                        ("eye-off", "IconEyeOffGeometry", false, p.TextMuted, 1.4, 16),
+                        ("eye-on", "IconEyeOnGeometry", true, p.TextPrimary, 0, 16),
+                        ("envelope-closed", "IconEnvelopeClosedGeometry", false, p.TextPrimary, 1.4, 16),
+                        ("envelope-open", "IconEnvelopeOpenGeometry", false, p.TextPrimary, 1.3, 16),
+                        ("all-clear-check", "IconAllClearCheckGeometry", false, p.NominalBar, 1.8, 24)
+                    };
+                    foreach (var (slug, key, filled, brush, stroke, box) in iconSpecs)
+                    {
+                        var geom = (Geometry)iconsDict[key];
+                        var path = new System.Windows.Shapes.Path
+                        {
+                            Data = geom,
+                            Fill = filled ? brush : Brushes.Transparent,
+                            Stroke = filled ? null : brush,
+                            StrokeThickness = stroke,
+                            StrokeStartLineCap = PenLineCap.Round,
+                            StrokeEndLineCap = PenLineCap.Round,
+                            StrokeLineJoin = PenLineJoin.Round
+                        };
+                        var c = new Canvas { Width = box, Height = box };
+                        c.Children.Add(path);
+                        SaveTransparentPng(c, box, box, 256, 256, Path.Combine(pngDir, $"icon-{slug}-{suffix}-256.png"));
+                    }
+
+                    // MAI 4x strips
+                    var maiCrit = new ScadaMovingAnalogIndicator
+                    {
+                        Label = "OIL LVL", MinValue = 20, MaxValue = 100, NormalLow = 60, NormalHigh = 95,
+                        WarnThreshold = 50, CritThreshold = 40, CurrentValue = 38.4, Unit = "%",
+                        Trend = ScadaMaiTrend.Down, IsCritical = true, Foreground = p.TextPrimary,
+                        Margin = new Thickness(8, 0, 8, 0)
+                    };
+                    SaveTransparentPng(maiCrit, 326, 28, 1304, 112, Path.Combine(pngDir, $"mai-crit-{suffix}-4x.png"));
+
+                    var maiWarn = new ScadaMovingAnalogIndicator
+                    {
+                        Label = "RH", MinValue = 0, MaxValue = 100, NormalLow = 20, NormalHigh = 65,
+                        WarnThreshold = 75, CritThreshold = 92, CurrentValue = 88.0, Unit = "%",
+                        Trend = ScadaMaiTrend.Up, IsCritical = false, Foreground = p.TextPrimary,
+                        Margin = new Thickness(8, 0, 8, 0)
+                    };
+                    SaveTransparentPng(maiWarn, 326, 28, 1304, 112, Path.Combine(pngDir, $"mai-warn-{suffix}-4x.png"));
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+            }
+        });
+    }
+
+    [Fact]
     public void ThemeDictionaries_DarkWarmLight_HaveIdenticalResourceKeys()
     {
         XNamespace xamlNs = "http://schemas.microsoft.com/winfx/2006/xaml";

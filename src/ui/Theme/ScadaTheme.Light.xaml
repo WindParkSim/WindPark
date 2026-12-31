@@ -159,8 +159,8 @@
     <SolidColorBrush x:Key="ScadaPriority1BgBrush" Color="#C9242D" />
     <SolidColorBrush x:Key="ScadaPriority1FgBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="ScadaPriority1TextBrush" Color="#A61B22" />
-    <SolidColorBrush x:Key="ScadaPriority2BgBrush" Color="#D68100" />
-    <SolidColorBrush x:Key="ScadaPriority2FgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaPriority2BgBrush" Color="#DC8908" />
+    <SolidColorBrush x:Key="ScadaPriority2FgBrush" Color="#151A1F" />
     <SolidColorBrush x:Key="ScadaPriority2TextBrush" Color="#9C5600" />
     <SolidColorBrush x:Key="ScadaPriority3BgBrush" Color="#C2A418" />
     <SolidColorBrush x:Key="ScadaPriority3FgBrush" Color="#151A1F" />

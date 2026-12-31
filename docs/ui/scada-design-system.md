@@ -15,10 +15,11 @@ Canonical tracked references:
 - **Quiet Nominal Baseline:** Healthy equipment, nominal states, live sensor readings, balance bars, and healthy Site Overview units/wakes stay neutral/uncolored (`#6C7A89` Dark / `#6B665E` Warm / `#5C6B7A` Light) so abnormal states stand out immediately.
 - **Steel Blue Accent (`#58A4D6` Dark / `#2C5E80` Warm / `#185A87` Light):** `CONFIRMED_SELECTED`, active tab top bar, selected DataGrid rows, and button-only executing pulse.
 - **4-Tier ISA-18.2 Priority Palette & Redundant Geometric Coding (`ScadaPriorityBadge`):**
-  - **P1 Critical / Emergency:** Red Square `"1"` (`#CF343C` Dark / `#BA3238` Warm / `#C9242D` Light), unread gutter pulse `1.2s`.
-  - **P2 Warning:** Amber Triangle `"2"` (`#D98A16` Dark / `#C47A12` Warm / `#D68100` Light), unread gutter pulse `2.0s`.
-  - **P3 Advisory:** Yellow Diamond `"3"` (`#CBB23B` Dark / `#B59B28` Warm / `#C2A418` Light), unread gutter pulse `3.0s`.
-  - **P4 Message / Info:** Steel Circle `"4"` (`#4E94C4` Dark / `#2C5E80` Warm / `#1A5C8A` Light), unread gutter pulse `2.4s`.
+  Consistent WCAG AA+ (`>= 5.0:1`) 2-rule numeral contrast across all 3 themes (White/Light ink on `P1` Red & `P4` Steel Blue; Dark ink on `P2` Amber & `P3` Yellow). High-resolution SVG/PNG reference pack: [`docs/ui/iconography-reference.html`](iconography-reference.html) (`docs/ui/assets/{svg,png}/`).
+  - **P1 Critical / Emergency:** Red Square `"1"`, white/light ink (`#CF343C` Dark / `#BA3238` Warm / `#C9242D` Light), unread gutter pulse `1.2s`.
+  - **P2 Warning:** Amber Triangle `"2"`, dark ink (`#D98A16` Dark / `#D48818` Warm / `#DC8908` Light), unread gutter pulse `2.0s`.
+  - **P3 Advisory:** Yellow Diamond `"3"`, dark ink (`#CBB23B` Dark / `#B59B28` Warm / `#C2A418` Light), unread gutter pulse `3.0s`.
+  - **P4 Message / Info:** Deepened Steel Circle `"4"`, white/light ink (`#236696` Dark / `#255A80` Warm / `#1A5C8A` Light), unread gutter pulse `2.4s`.
   - **LOTO / Interlocked:** Hatched Grey Padlock (`#6E7A86` Dark / `#6F6B64` Warm / `#6E7A86` Light), steady (no pulse).
 - **Purple (`#A855F7` Dark / `#7E22CE` Warm & Light):** Strictly reserved for dialog commit actions (`PROCEED`, `Start New Map`, `Load Map`).
 - **Two-Tier Red & `SYS ARM` Recovery (ISA-101):**

@@ -28,6 +28,7 @@ public partial class ScadaPriorityBadge : UserControl
     private static readonly Geometry TriangleGeom = FreezeGeom("M 12,1.8 L 22.5,20.8 L 1.5,20.8 Z");
     private static readonly Geometry DiamondGeom = FreezeGeom("M 12,1.5 L 22.5,12 L 12,22.5 L 1.5,12 Z");
     private static readonly Geometry HatchGeom = FreezeGeom("M 2,10 L 10,2 M 2,18 L 18,2 M 8,22 L 22,8 M 16,22 L 22,16");
+    private static readonly Geometry LotoClipGeom = FreezeRectClip(2, 2, 20, 20, 2, 2);
     private static readonly Geometry LotoShackleGeom = FreezeGeom("M 8.5,11 L 8.5,8.5 A 3.5,3.5 0 0 1 15.5,8.5 L 15.5,11");
     private static readonly Geometry LotoBodyGeom = FreezeGeom("M 8,10.8 L 16,10.8 A 1,1 0 0 1 17,11.8 L 17,17.8 A 1,1 0 0 1 16,18.8 L 8,18.8 A 1,1 0 0 1 7,17.8 L 7,11.8 A 1,1 0 0 1 8,10.8 Z");
     private static readonly SolidColorBrush LightOutline = ScadaThemePalette.Freeze(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
@@ -125,6 +126,7 @@ public partial class ScadaPriorityBadge : UserControl
         PART_Viewbox.Height = sz;
         PART_Viewbox.Opacity = IsReadDimmed ? 0.72 : 1.0;
         PART_Canvas.Children.Clear();
+        TextOptions.SetTextFormattingMode(PART_Viewbox, TextFormattingMode.Ideal);
 
         var p = ScadaThemeManager.CurrentPalette;
         switch (Tier)
@@ -152,11 +154,11 @@ public partial class ScadaPriorityBadge : UserControl
                 Canvas.SetLeft(ell, 2);
                 Canvas.SetTop(ell, 2);
                 PART_Canvas.Children.Add(ell);
-                DrawNumeral("4", p.Priority4Fg, 12.5, 4.1);
+                DrawNumeral("4", p.Priority4Fg, 13.0, 3.5);
                 break;
             case ScadaPriorityTier.Loto:
                 DrawRect(p.LotoBadgeBg, p.TextPrimary);
-                var hatch = new Path { Data = HatchGeom, Stroke = DarkOutline, StrokeThickness = 1.5 };
+                var hatch = new Path { Data = HatchGeom, Stroke = DarkOutline, StrokeThickness = 1.5, Clip = LotoClipGeom };
                 PART_Canvas.Children.Add(hatch);
                 var shackle = new Path
                 {
@@ -220,6 +222,13 @@ public partial class ScadaPriorityBadge : UserControl
     private static Geometry FreezeGeom(string data)
     {
         var g = Geometry.Parse(data);
+        g.Freeze();
+        return g;
+    }
+
+    private static Geometry FreezeRectClip(double x, double y, double w, double h, double rx, double ry)
+    {
+        var g = new RectangleGeometry(new Rect(x, y, w, h), rx, ry);
         g.Freeze();
         return g;
     }

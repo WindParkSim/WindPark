@@ -159,13 +159,13 @@
     <SolidColorBrush x:Key="ScadaPriority1BgBrush" Color="#BA3238" />
     <SolidColorBrush x:Key="ScadaPriority1FgBrush" Color="#FAF7F2" />
     <SolidColorBrush x:Key="ScadaPriority1TextBrush" Color="#961E24" />
-    <SolidColorBrush x:Key="ScadaPriority2BgBrush" Color="#C47A12" />
-    <SolidColorBrush x:Key="ScadaPriority2FgBrush" Color="#FAF7F2" />
+    <SolidColorBrush x:Key="ScadaPriority2BgBrush" Color="#D48818" />
+    <SolidColorBrush x:Key="ScadaPriority2FgBrush" Color="#1F1D1A" />
     <SolidColorBrush x:Key="ScadaPriority2TextBrush" Color="#8A5100" />
     <SolidColorBrush x:Key="ScadaPriority3BgBrush" Color="#B59B28" />
     <SolidColorBrush x:Key="ScadaPriority3FgBrush" Color="#1F1D1A" />
     <SolidColorBrush x:Key="ScadaPriority3TextBrush" Color="#6E5B08" />
-    <SolidColorBrush x:Key="ScadaPriority4BgBrush" Color="#2C5E80" />
+    <SolidColorBrush x:Key="ScadaPriority4BgBrush" Color="#255A80" />
     <SolidColorBrush x:Key="ScadaPriority4FgBrush" Color="#FAF7F2" />
     <SolidColorBrush x:Key="ScadaPriority4TextBrush" Color="#234E6B" />
     <SolidColorBrush x:Key="ScadaLotoBadgeBgBrush" Color="#6F6B64" />
