@@ -124,10 +124,10 @@ public sealed partial class PlantGridDiagramRenderer
         ClosedQuietStrokeBrush: Freeze(Color.FromRgb(94, 107, 120)),
         TowerNominalBrush: Freeze(Color.FromRgb(112, 126, 140)),
         TowerFaultBrush: Freeze(Color.FromRgb(180, 54, 78)),
-        TealBrush: Freeze(Color.FromRgb(78, 173, 115)),
-        TealDimBrush: Freeze(Color.FromRgb(22, 45, 32)),
-        TealSoftBrush: Freeze(Color.FromArgb(90, 78, 173, 115)),
-        TealEdgeBrush: Freeze(Color.FromArgb(190, 78, 173, 115)),
+        TealBrush: Freeze(Color.FromRgb(108, 122, 137)),
+        TealDimBrush: Freeze(Color.FromRgb(36, 43, 51)),
+        TealSoftBrush: Freeze(Color.FromArgb(85, 108, 122, 137)),
+        TealEdgeBrush: Freeze(Color.FromArgb(190, 108, 122, 137)),
         SkyBrush: Freeze(Color.FromRgb(88, 164, 214)),
         SkyDimBrush: Freeze(Color.FromRgb(21, 41, 56)),
         SkyEdgeBrush: Freeze(Color.FromArgb(190, 88, 164, 214)),
@@ -177,10 +177,10 @@ public sealed partial class PlantGridDiagramRenderer
         ClosedQuietStrokeBrush: Freeze(Color.FromRgb(122, 135, 148)),
         TowerNominalBrush: Freeze(Color.FromRgb(79, 89, 100)),
         TowerFaultBrush: Freeze(Color.FromRgb(166, 27, 34)),
-        TealBrush: Freeze(Color.FromRgb(30, 107, 62)),
-        TealDimBrush: Freeze(Color.FromRgb(223, 238, 229)),
-        TealSoftBrush: Freeze(Color.FromArgb(62, 30, 107, 62)),
-        TealEdgeBrush: Freeze(Color.FromArgb(185, 30, 107, 62)),
+        TealBrush: Freeze(Color.FromRgb(92, 107, 122)),
+        TealDimBrush: Freeze(Color.FromRgb(221, 227, 233)),
+        TealSoftBrush: Freeze(Color.FromArgb(62, 92, 107, 122)),
+        TealEdgeBrush: Freeze(Color.FromArgb(185, 92, 107, 122)),
         SkyBrush: Freeze(Color.FromRgb(24, 90, 135)),
         SkyDimBrush: Freeze(Color.FromRgb(214, 231, 245)),
         SkyEdgeBrush: Freeze(Color.FromArgb(185, 24, 90, 135)),
@@ -211,7 +211,65 @@ public sealed partial class PlantGridDiagramRenderer
         WindowDimFlickerBrush: Freeze(Color.FromRgb(161, 98, 7)),
         WindowDarkBrush: Freeze(Color.FromRgb(203, 213, 225)));
 
-    private static DiagramThemePalette ActivePalette => ScadaThemeManager.IsLightMode ? LightPalette : DarkPalette;
+    private static readonly DiagramThemePalette WarmPalette = new(
+        BgBrush: Freeze(Color.FromRgb(236, 233, 227)),
+        CardBrush: Freeze(Color.FromRgb(223, 219, 212)),
+        CardNestedBrush: Freeze(Color.FromRgb(230, 226, 220)),
+        RecessedBrush: Freeze(Color.FromRgb(213, 208, 200)),
+        SlotBgBrush: Freeze(Color.FromRgb(230, 226, 220)),
+        SlotBorderBrush: Freeze(Color.FromRgb(190, 185, 176)),
+        SlotDotBrush: Freeze(Color.FromRgb(162, 156, 147)),
+        BorderNominalBrush: Freeze(Color.FromRgb(139, 134, 126)),
+        BorderMutedBrush: Freeze(Color.FromRgb(190, 185, 176)),
+        InactiveTrackBrush: Freeze(Color.FromRgb(197, 191, 182)),
+        AuxInactiveTrackBrush: Freeze(Color.FromRgb(203, 198, 190)),
+        TextPrimaryBrush: Freeze(Color.FromRgb(31, 29, 26)),
+        TextMutedBrush: Freeze(Color.FromRgb(79, 75, 69)),
+        TextDimBrush: Freeze(Color.FromRgb(92, 87, 80)),
+        LabelFaintBrush: Freeze(Color.FromRgb(109, 104, 96)),
+        ClosedQuietStrokeBrush: Freeze(Color.FromRgb(122, 116, 108)),
+        TowerNominalBrush: Freeze(Color.FromRgb(92, 87, 80)),
+        TowerFaultBrush: Freeze(Color.FromRgb(150, 30, 36)),
+        TealBrush: Freeze(Color.FromRgb(107, 102, 94)),
+        TealDimBrush: Freeze(Color.FromRgb(221, 216, 208)),
+        TealSoftBrush: Freeze(Color.FromArgb(65, 107, 102, 94)),
+        TealEdgeBrush: Freeze(Color.FromArgb(185, 107, 102, 94)),
+        SkyBrush: Freeze(Color.FromRgb(44, 94, 128)),
+        SkyDimBrush: Freeze(Color.FromRgb(210, 220, 228)),
+        SkyEdgeBrush: Freeze(Color.FromArgb(185, 44, 94, 128)),
+        CyanAutoBrush: Freeze(Color.FromRgb(44, 94, 128)),
+        CyanAutoDimBrush: Freeze(Color.FromRgb(210, 220, 228)),
+        AmberBrush: Freeze(Color.FromRgb(138, 81, 0)),
+        AmberDimBrush: Freeze(Color.FromRgb(239, 227, 206)),
+        AmberTintBrush: Freeze(Color.FromArgb(95, 239, 227, 206)),
+        OrangeFireBrush: Freeze(Color.FromRgb(184, 66, 14)),
+        RedBrush: Freeze(Color.FromRgb(150, 30, 36)),
+        RedDimBrush: Freeze(Color.FromRgb(238, 214, 212)),
+        DeadBusBgBrush: Freeze(Color.FromRgb(238, 214, 212)),
+        LotoBgBrush: Freeze(Color.FromRgb(221, 216, 208)),
+        LotoPillBgBrush: Freeze(Color.FromRgb(207, 202, 194)),
+        LotoBorderBrush: Freeze(Color.FromRgb(111, 107, 100)),
+        LotoTextBrush: Freeze(Color.FromRgb(36, 33, 29)),
+        HazardYellowBrush: Freeze(Color.FromRgb(138, 81, 0)),
+        HazardPillBgBrush: Freeze(Color.FromRgb(239, 227, 206)),
+        WhiteBrush: Freeze(Colors.White),
+        OceanBgBrush: Freeze(Color.FromRgb(210, 220, 228)),
+        OceanLineBrush: Freeze(Color.FromRgb(142, 169, 189)),
+        BuildingWallBrush: Freeze(Color.FromRgb(203, 198, 190)),
+        BuildingRoofBrush: Freeze(Color.FromRgb(163, 157, 148)),
+        FactoryWallBrush: Freeze(Color.FromRgb(213, 208, 200)),
+        WindowStrokeBrush: Freeze(Color.FromRgb(139, 134, 126)),
+        WindowLitBrightBrush: Freeze(Color.FromRgb(196, 122, 18)),
+        WindowLitWarmBrush: Freeze(Color.FromRgb(138, 81, 0)),
+        WindowDimFlickerBrush: Freeze(Color.FromRgb(122, 87, 20)),
+        WindowDarkBrush: Freeze(Color.FromRgb(190, 185, 176)));
+
+    private static DiagramThemePalette ActivePalette => ScadaThemeManager.CurrentMode switch
+    {
+        UiThemeMode.WinCcLight => LightPalette,
+        UiThemeMode.Warm => WarmPalette,
+        _ => DarkPalette
+    };
 
     private static SolidColorBrush BgBrush => ActivePalette.BgBrush;
     private static SolidColorBrush CardBrush => ActivePalette.CardBrush;
@@ -1290,7 +1348,7 @@ public sealed partial class PlantGridDiagramRenderer
                         : (ReferenceEquals(bs.Accent, TextMutedBrush) ? TealBrush : bs.Accent)));
             if (socFrac > 0.005)
             {
-                bool isLight = ScadaThemeManager.IsLightMode;
+                bool isLight = ScadaThemeManager.CurrentMode != UiThemeMode.GraphiteDark;
                 Brush barFill = isLight
                     ? ((bess.CommsLoss || bess.LotoLocked)
                         ? LotoBgBrush
@@ -1300,7 +1358,7 @@ public sealed partial class PlantGridDiagramRenderer
                     : socFill;
                 AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, barFill, isLight ? socFill : null, isLight ? 0.8 : 0);
             }
-            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, ScadaThemeManager.IsLightMode ? TextPrimaryBrush : WhiteBrush, FontWeights.Bold);
+            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, ScadaThemeManager.CurrentMode != UiThemeMode.GraphiteDark ? TextPrimaryBrush : WhiteBrush, FontWeights.Bold);
 
             AddRect(root, bx, by + 21, bw, 19, 3, RecessedBrush, BorderMutedBrush, 1.0);
             AddText(root, bx + 7, by + 24, bess.ModeDetailText, 8.4, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);

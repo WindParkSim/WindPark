@@ -1284,7 +1284,7 @@ public sealed class PlantGridMimicTests
                 .Where(c => c.HasValue)
                 .Select(c => c!.Value)
                 .ToList();
-            Assert.Contains(System.Windows.Media.Color.FromRgb(78, 173, 115), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(108, 122, 137), strokeColors);
             Assert.Contains(System.Windows.Media.Color.FromRgb(224, 154, 43), strokeColors);
             Assert.Contains(System.Windows.Media.Color.FromRgb(88, 164, 214), strokeColors);
         });

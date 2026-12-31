@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
@@ -59,7 +60,26 @@ public static class PlantOverviewVisualRenderer
         AxisTextBrush: Freeze(Color.FromRgb(71, 83, 94)),
         DemandPipFillBrush: Freeze(Color.FromRgb(21, 26, 31)));
 
-    private static OverviewPalette ActivePalette => ScadaThemeManager.IsLightMode ? LightOverviewPalette : DarkOverviewPalette;
+    private static readonly OverviewPalette WarmOverviewPalette = new(
+        TrackBgBrush: Freeze(Color.FromRgb(203, 198, 190)),
+        TealBrush: Freeze(Color.FromRgb(107, 102, 94)),
+        TealSoftBrush: Freeze(Color.FromArgb(65, 107, 102, 94)),
+        TealEdgeBrush: Freeze(Color.FromArgb(185, 107, 102, 94)),
+        SkyBlueBrush: Freeze(Color.FromRgb(44, 94, 128)),
+        SkyEdgeBrush: Freeze(Color.FromArgb(185, 44, 94, 128)),
+        AmberBrush: Freeze(Color.FromRgb(138, 81, 0)),
+        CrimsonBrush: Freeze(Color.FromRgb(150, 30, 36)),
+        MutedGridBrush: Freeze(Color.FromRgb(207, 202, 193)),
+        ZeroAxisBrush: Freeze(Color.FromRgb(92, 87, 80)),
+        AxisTextBrush: Freeze(Color.FromRgb(79, 75, 69)),
+        DemandPipFillBrush: Freeze(Color.FromRgb(31, 29, 26)));
+
+    private static OverviewPalette ActivePalette => ScadaThemeManager.CurrentMode switch
+    {
+        UiThemeMode.WinCcLight => LightOverviewPalette,
+        UiThemeMode.Warm => WarmOverviewPalette,
+        _ => DarkOverviewPalette
+    };
     private static SolidColorBrush TrackBgBrush => ActivePalette.TrackBgBrush;
     private static SolidColorBrush TealBrush => ActivePalette.TealBrush;
     private static SolidColorBrush TealSoftBrush => ActivePalette.TealSoftBrush;

@@ -36,7 +36,8 @@ public sealed class WallboardFullscreenController
         _isFullscreen = true;
         if (fullscreenButton is not null)
         {
-            fullscreenButton.Content = "Exit Fullscreen (Esc)";
+            fullscreenButton.Content = "Exit Fullscreen";
+            fullscreenButton.ToolTip = "Exit fullscreen wallboard mode (Esc)";
         }
     }
 
@@ -54,7 +55,8 @@ public sealed class WallboardFullscreenController
         _isFullscreen = false;
         if (fullscreenButton is not null)
         {
-            fullscreenButton.Content = "Fullscreen (F11)";
+            fullscreenButton.Content = "Fullscreen";
+            fullscreenButton.ToolTip = "Toggle borderless fullscreen wallboard mode (F11; Esc to exit)";
         }
     }
 

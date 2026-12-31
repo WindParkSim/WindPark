@@ -100,7 +100,8 @@
                             <Button x:Name="WP_TURBINE_POPOUT_ZOOM_RESET" Content="Reset (100%)" Style="{StaticResource ScadaButtonStyle}" Padding="7,1" FontSize="9.5" IsEnabled="False" Click="ZoomReset_Click" />
                         </StackPanel>
                         <Button x:Name="WP_TURBINE_POPOUT_FULLSCREEN_BTN"
-                                Content="Fullscreen (F11)"
+                                Content="Fullscreen"
+                                ToolTip="Toggle borderless fullscreen wallboard mode (F11; Esc to exit)"
                                 Style="{StaticResource ScadaButtonStyle}"
                                 Click="ToggleFullscreenButton_Click"
                                 FontSize="10.5"

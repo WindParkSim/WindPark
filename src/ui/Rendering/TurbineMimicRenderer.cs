@@ -31,6 +31,14 @@ public sealed partial class TurbineMimicRenderer
 
     internal static readonly CadBrushSet DarkCad = BuildDarkCad();
     internal static readonly CadBrushSet LightCad = BuildLightCad();
+    internal static readonly CadBrushSet WarmCad = BuildWarmCad();
+
+    internal static CadBrushSet GetCadForTheme(UiThemeMode mode) => mode switch
+    {
+        UiThemeMode.WinCcLight => LightCad,
+        UiThemeMode.Warm => WarmCad,
+        _ => DarkCad
+    };
 
     private TurbineMimicRenderKey? _lastKey;
 
@@ -61,7 +69,7 @@ public sealed partial class TurbineMimicRenderer
 
         _lastKey = key;
 
-        var cad = mode == UiThemeMode.WinCcLight ? LightCad : DarkCad;
+        var cad = GetCadForTheme(mode);
         canvas.Children.Clear();
         canvas.Width = LogicalWidth;
         canvas.Height = LogicalHeight;
@@ -160,7 +168,7 @@ public sealed partial class TurbineMimicRenderer
         CadDeenergized: FreezeBrush(0x5A, 0x66, 0x73),
         CadCool: FreezeBrush(0x76, 0x8A, 0x9E),
         AccentSteel: FreezeBrush(0x58, 0xA4, 0xD6),
-        AccentNom: FreezeBrush(0x4E, 0xAD, 0x73),
+        AccentNom: FreezeBrush(0x6C, 0x7A, 0x89),
         AccentAmber: FreezeBrush(0xE0, 0x9A, 0x2B),
         AccentAmberBg: FreezeBrush(0x2B, 0x21, 0x12),
         AccentLoto: FreezeBrush(0xA2, 0xAD, 0xB8),
@@ -187,13 +195,40 @@ public sealed partial class TurbineMimicRenderer
         CadDeenergized: FreezeBrush(0x85, 0x91, 0x9E),
         CadCool: FreezeBrush(0x4A, 0x5E, 0x70),
         AccentSteel: FreezeBrush(0x18, 0x5A, 0x87),
-        AccentNom: FreezeBrush(0x1E, 0x6B, 0x3E),
+        AccentNom: FreezeBrush(0x5C, 0x6B, 0x7A),
         AccentAmber: FreezeBrush(0xB8, 0x72, 0x0C),
         AccentAmberBg: FreezeBrush(0xF6, 0xEC, 0xD9),
         AccentLoto: FreezeBrush(0x6E, 0x7B, 0x88),
         AccentLotoBg: FreezeBrush(0xE3, 0xE7, 0xEB),
         AccentDanger: FreezeBrush(0xC9, 0x24, 0x2D),
         AccentDangerBg: FreezeBrush(0xF7, 0xDF, 0xE1));
+
+    private static CadBrushSet BuildWarmCad() => new(
+        BgWell: FreezeBrush(0xEC, 0xE9, 0xE3),
+        BgPanel: FreezeBrush(0xDF, 0xDB, 0xD4),
+        BgSection: FreezeBrush(0xC5, 0xBF, 0xB6),
+        BorderMajor: FreezeBrush(0x8B, 0x86, 0x7E),
+        BorderMinor: FreezeBrush(0xBE, 0xB9, 0xB0),
+        TextPrimary: FreezeBrush(0x1F, 0x1D, 0x1A),
+        TextSecondary: FreezeBrush(0x4F, 0x4B, 0x45),
+        GridMinor: FreezeBrush(0x22, 0x8B, 0x86, 0x7E),
+        GridMajor: FreezeBrush(0x48, 0x8B, 0x86, 0x7E),
+        CadInk: FreezeBrush(0x24, 0x21, 0x1D),
+        CadSub: FreezeBrush(0x4F, 0x4B, 0x45),
+        CadDim: FreezeBrush(0x5C, 0x57, 0x50),
+        CadShellFill: FreezeBrush(0xE6, 0xE2, 0xDC),
+        CadBlockFill: FreezeBrush(0xDF, 0xDB, 0xD4),
+        CadWater: FreezeBrush(0x54, 0x72, 0x87),
+        CadDeenergized: FreezeBrush(0x8B, 0x86, 0x7E),
+        CadCool: FreezeBrush(0x4F, 0x5A, 0x66),
+        AccentSteel: FreezeBrush(0x2C, 0x5E, 0x80),
+        AccentNom: FreezeBrush(0x6B, 0x66, 0x5E),
+        AccentAmber: FreezeBrush(0x8A, 0x51, 0x00),
+        AccentAmberBg: FreezeBrush(0xEF, 0xE3, 0xCE),
+        AccentLoto: FreezeBrush(0x52, 0x4E, 0x48),
+        AccentLotoBg: FreezeBrush(0xDD, 0xD8, 0xD0),
+        AccentDanger: FreezeBrush(0x96, 0x1E, 0x24),
+        AccentDangerBg: FreezeBrush(0xEE, 0xD6, 0xD4));
 
     private static SolidColorBrush FreezeBrush(byte r, byte g, byte b) =>
         ScadaThemePalette.Freeze(r, g, b);

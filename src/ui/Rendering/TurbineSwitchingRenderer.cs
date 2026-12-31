@@ -22,9 +22,6 @@ public sealed class TurbineSwitchingRenderer
     private static readonly DoubleCollection Dash43 = ScadaThemePalette.FreezeDash(4, 3);
     private static readonly DoubleCollection Dash63 = ScadaThemePalette.FreezeDash(6, 3);
 
-    private static TurbineMimicRenderer.CadBrushSet DarkCad => TurbineMimicRenderer.DarkCad;
-    private static TurbineMimicRenderer.CadBrushSet LightCad => TurbineMimicRenderer.LightCad;
-
     private TurbineMimicRenderKey? _lastKey;
 
     public TurbineMimicRenderKey? LastRenderKey => _lastKey;
@@ -45,7 +42,7 @@ public sealed class TurbineSwitchingRenderer
 
         _lastKey = key;
 
-        var cad = mode == UiThemeMode.WinCcLight ? LightCad : DarkCad;
+        var cad = TurbineMimicRenderer.GetCadForTheme(mode);
         canvas.Children.Clear();
         canvas.Width = LogicalWidth;
         canvas.Height = LogicalHeight;
