@@ -970,7 +970,10 @@ public sealed partial class TurbineSubsystemsEngine
         double leadingEdgeErosionPct,
         double gearboxVibrationMmS,
         PitchFeatherAlgorithm pitchAlgorithm,
-        bool isDirectDrive)
+        bool isDirectDrive,
+        bool hasSerratedBlades = false,
+        bool lowNoiseActive = false,
+        double drivetrainWearPct = 0.0)
     {
         if (rotorRpm <= 0.2)
         {
@@ -988,13 +991,18 @@ public sealed partial class TurbineSubsystemsEngine
         };
 
         double driveDeltaDba = isDirectDrive ? -1.8 : 0.0;
-        double rawDba = 76.0
-            + (rotorRpm * 1.45)
-            + (Math.Clamp(localWindMps, 0.0, 28.0) * 0.65)
+        double retrofitDeltaDba = hasSerratedBlades ? -5.2 : 0.0;
+        double lowNoiseDeltaDba = lowNoiseActive ? -8.0 : 0.0;
+        double rawDba = 72.5
+            + (rotorRpm * 1.35)
+            + (Math.Clamp(localWindMps, 0.0, 28.0) * 0.55)
             + (Math.Clamp(leadingEdgeErosionPct, 0.0, 100.0) * 0.08)
-            + (Math.Clamp(gearboxVibrationMmS, 0.0, 12.0) * 0.85)
+            + (Math.Clamp(gearboxVibrationMmS, 0.0, 12.0) * 0.90)
+            + (Math.Clamp(drivetrainWearPct, 0.0, 100.0) * 0.05)
             + algoDeltaDba
-            + driveDeltaDba;
+            + driveDeltaDba
+            + retrofitDeltaDba
+            + lowNoiseDeltaDba;
 
         return Math.Round(Math.Clamp(rawDba, 32.0, 118.0), 1);
     }

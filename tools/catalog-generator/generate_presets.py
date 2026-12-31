@@ -388,42 +388,42 @@ def build_map_bess_slots(fm: dict[str, Any]) -> list[dict[str, Any]]:
     # (starter_count, total_slots, tier_cutoffs(t1, t2, t3), nominal_mw, nominal_kwh, base_capex_usd, spec_label)
     profiles: dict[str, tuple[int, int, tuple[int, int, int], float, float, float, str]] = {
         "texas-high-plains": (
-            4, 15, (5, 8, 11), 1.0, 4000.0, 740000.0,
+            4, 15, (5, 8, 11), 1.0, 4000.0, 240000.0,
             "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "nebraska-great-plains": (
-            4, 15, (5, 8, 11), 1.0, 4000.0, 740000.0,
+            4, 15, (5, 8, 11), 1.0, 4000.0, 240000.0,
             "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "nevada-mojave-desert": (
-            0, 13, (4, 7, 10), 1.25, 4000.0, 790000.0,
+            0, 13, (4, 7, 10), 1.25, 4000.0, 255000.0,
             "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "california-coastal-basin": (
-            4, 8, (2, 4, 6), 1.0, 3000.0, 680000.0,
+            4, 8, (2, 4, 6), 1.0, 3000.0, 220000.0,
             "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "michigan-upper-peninsula": (
-            5, 11, (5, 7, 9), 1.0, 4000.0, 780000.0,
+            5, 11, (5, 7, 9), 1.0, 4000.0, 255000.0,
             "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "colorado-front-range": (
-            4, 10, (4, 6, 8), 1.5, 4500.0, 820000.0,
+            4, 10, (4, 6, 8), 1.5, 4500.0, 275000.0,
             "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "utah-redrock-canyon": (
-            5, 8, (5, 6, 7), 1.0, 4000.0, 760000.0,
+            5, 8, (5, 6, 7), 1.0, 4000.0, 245000.0,
             "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
         "virginia-atlantic-offshore": (
-            4, 10, (4, 6, 8), 1.5, 4000.0, 960000.0,
+            4, 10, (4, 6, 8), 1.5, 4000.0, 310000.0,
             "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
         ),
     }
 
     starter_count, total_slots, (t1, t2, t3), mw, kwh, base_capex, label = profiles.get(
         map_id,
-        (4, 12, (4, 7, 10), 1.0, 4000.0, 740000.0, "Utility Standard 4,000 kWh / 1.0 MW LFP Rack"),
+        (4, 12, (4, 7, 10), 1.0, 4000.0, 240000.0, "Utility Standard 4,000 kWh / 1.0 MW LFP Rack"),
     )
 
     slots: list[dict[str, Any]] = []

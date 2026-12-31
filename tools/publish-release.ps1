@@ -347,7 +347,7 @@ foreach ($file in $SourceDataFiles) {
 }
 Write-Host "    Copied $CopiedDataCount runtime data file(s)." -ForegroundColor DarkGray
 
-$RequiredDataDirs = @("maps", "events", "wrenches", "turbines", "dispatch", "upgrades")
+$RequiredDataDirs = @("maps", "events", "wrenches", "turbines", "dispatch", "upgrades", "contracts")
 foreach ($sub in $RequiredDataDirs) {
     $expected = Join-Path $DestDataDir $sub
     if (-not (Test-Path $expected)) {
@@ -637,6 +637,7 @@ if ($SmokeTest) {
             "LICENSE",
             "data\dispatch\dispatch-catalog.json",
             "data\upgrades\upgrade-catalog.json",
+            "data\contracts\contract-catalog.json",
             "data\maps\texas-high-plains.json",
             "data\maps\nebraska-great-plains.json",
             "data\turbines\mega-onshore-9mw.json"

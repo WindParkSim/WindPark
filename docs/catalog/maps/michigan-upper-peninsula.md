@@ -9,7 +9,7 @@ siteAccessMode: "ONSHORE"
 difficulty: "CHALLENGE"
 startingArchetype: "STARTER_CAREER"
 defaultSeed: 49127
-startingCashUsd: 2800000
+startingCashUsd: 850000
 startingDieselFuelPct: 68.0
 chaosHoldDays: 0
 startingTurbineCount: 6
@@ -51,6 +51,7 @@ economyProfile:
 marketProfile:
   ppaShareRatio: 0.65
   ppaPriceUsdPerMwh: 52.0
+  stateRecUsdPerMwh: 12.0
   monthlyDemandGrowthPct: 1.5
   basePeakDemandMw: 24.0
   transmissionLineCapMw: 130.0

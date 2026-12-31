@@ -17,6 +17,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
     private readonly MapEconomyProfile _economy;
     private readonly MapMarketProfile _market;
     private readonly int _mapMaxPads;
+    private readonly IReadOnlyDictionary<string, TurbineModelPreset>? _turbineModels;
+    private readonly SiteAccessMode _siteAccessMode;
 
     public string ModuleId => "engine-plant-bess-grid";
     public EngineId EngineId => EngineId.PLANT_BESS_GRID;
@@ -29,13 +31,17 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         TimeSpan? watchdogTimeout = null,
         MapEconomyProfile? economyProfile = null,
         MapMarketProfile? marketProfile = null,
-        int mapMaxPads = 48)
+        int mapMaxPads = 48,
+        IReadOnlyDictionary<string, TurbineModelPreset>? turbineModels = null,
+        SiteAccessMode siteAccessMode = SiteAccessMode.ONSHORE)
     {
         SimulatedLatencyTicks = simulatedLatencyTicks;
         WatchdogTimeout = watchdogTimeout ?? TimeSpan.FromSeconds(2);
         _economy = economyProfile ?? MapEconomyProfile.Default;
         _market = marketProfile ?? MapMarketProfile.Default;
         _mapMaxPads = Math.Max(1, mapMaxPads);
+        _turbineModels = turbineModels;
+        _siteAccessMode = siteAccessMode;
     }
 
     public Task<EngineTickOutput> ExecuteTickAsync(EngineTickInput input, CancellationToken cancellationToken)
@@ -162,7 +168,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     CellHealthPct: Math.Clamp(nextBessSohPct, 0.0, 100.0),
                     EquivalentChargeCycles: initCycles,
                     CoolantFlowPct: 92.0,
-                    InitialCapexUsd: 1_300_000.0));
+                    InitialCapexUsd: 240_000.0));
             }
         }
         else
@@ -349,7 +355,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     double nomPow = ev.Metadata.TryGetValue("nominalPowerMw", out var rawP) && double.TryParse(rawP, CultureInfo.InvariantCulture, out var pp) ? pp : 1.0;
                     double nomCapKwh = ev.Metadata.TryGetValue("nominalCapacityKwh", out var rawC) && double.TryParse(rawC, CultureInfo.InvariantCulture, out var pc) ? pc : 4000.0;
-                    double initCapex = ev.Metadata.TryGetValue("capexUsd", out var rawCapex) && double.TryParse(rawCapex, CultureInfo.InvariantCulture, out var pcap) ? pcap : 1_300_000.0;
+                    double initCapex = ev.Metadata.TryGetValue("capexUsd", out var rawCapex) && double.TryParse(rawCapex, CultureInfo.InvariantCulture, out var pcap) ? pcap : 240_000.0;
                     int slotIdx = ev.Metadata.TryGetValue("slotIndex", out var rawSlot) && int.TryParse(rawSlot, CultureInfo.InvariantCulture, out var pslot)
                         ? pslot
                         : (workingRacks.Count + 1);
@@ -648,6 +654,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType is CommandType.ACCEPT_CONTRACT or CommandType.ABANDON_CONTRACT)
+            {
+                continue;
+            }
             if (TryHandleEmergencyPostureOrCapCommand(
                 cmd, input, assets, emitted, nextUtilityBlackout,
                 ref plantEmergencyActive, ref plantEmergencyInitiatedTick, ref plantEmergencyHoldMinutesRemaining,
@@ -1338,7 +1348,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         var (
             ppaShare, ppaPrice, gridImportChargeUsd,
             poiReactiveTargetMvar, poiReactiveSupportMvar, poiVoltagePu, ancillaryReactiveRevenueUsd,
-            settledRevenueUsd, settledBaseAndPayrollOpexUsd, settledMaintenanceUsd,
+            settledRevenueUsd, settledPtcRevenueUsd, settledRecRevenueUsd,
+            paidExportMwhForContracts, arbitrageNetProfitForContracts,
+            settledBaseAndPayrollOpexUsd, settledMaintenanceUsd,
             settledCapexUsd, settledPenaltyUsd, settledOperatingOpexUsd,
             settledCashAdjustmentUsd, settledCashBalanceUsd) = fin;
 
@@ -1434,6 +1446,29 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             input.IncomingEvents,
             plantSensors,
             Math.Max(1, weatherNow.DayNumber));
+        bool subIdsCompromised = plantControllerStates.Any(static c => c.OtIdsBlockedProbeCount > 0 && c.HardwareFaultActive);
+        double nextCumulativeFaultLostMwh = Math.Round(prev.LostMwhByFaultDerate + lostFaultMwh, 3);
+        var (nextContractsState, tickContractAwardUsd) = EvaluateContractsTick(
+            input,
+            prev,
+            nextInstalledUpgrades,
+            nextIsUpsBuilt,
+            nextIsAtsBuilt,
+            nextIsDieselBuilt,
+            nextDieselLastTestDay,
+            settledRevenueUsd,
+            settledBaseAndPayrollOpexUsd,
+            settledMaintenanceUsd,
+            settledPenaltyUsd,
+            paidExportMwhForContracts,
+            arbitrageNetProfitForContracts,
+            nextCumulativeFaultLostMwh,
+            subIdsCompromised,
+            emitted);
+        if (tickContractAwardUsd > 0.0)
+        {
+            settledCashBalanceUsd = Math.Round(settledCashBalanceUsd + tickContractAwardUsd, 2);
+        }
         var nextSubTelemetry = telResult.NextSubTelemetry with
         {
             PoiDynamicLineRatingMw = nextInstalledUpgrades.Contains("INF_TX_LINE_UPRATE", StringComparer.OrdinalIgnoreCase)
@@ -1517,6 +1552,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             GridDemandMw = nextDemandMw,
             SpotPriceUsdPerMwh = nextSpotPrice,
             TickRevenueUsd = settledRevenueUsd,
+            TickPtcRevenueUsd = settledPtcRevenueUsd,
+            TickRecRevenueUsd = settledRecRevenueUsd,
+            TickContractAwardUsd = tickContractAwardUsd,
             TickOpexUsd = settledOperatingOpexUsd,
             CashBalanceUsd = settledCashBalanceUsd,
             TickBaseAndPayrollOpexUsd = settledBaseAndPayrollOpexUsd,
@@ -1606,7 +1644,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             SystemAvgVoltageV = sysAvgVoltV,
             Forecast24h = forecast24h,
             InstalledPlantUpgrades = nextInstalledUpgrades,
-            ControllerStates = plantControllerStates
+            ControllerStates = plantControllerStates,
+            ContractsState = nextContractsState
         };
 
         var plantControllerRecords = BuildPlantControllerSupervision(

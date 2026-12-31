@@ -57,7 +57,8 @@ public sealed record DemoScenarioAction(
     string? Label = null,
     string? Kind = null,
     string? TargetId = null,
-    string? Posture = null);
+    string? Posture = null,
+    string? ContractId = null);
 
 public static class DemoScenarioLoader
 {

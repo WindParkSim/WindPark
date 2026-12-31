@@ -422,7 +422,8 @@ public partial class MainWindow
 
         _financialReportWindow = new FinancialReportWindow(
             _session,
-            openFinancialDashboard: () => OpenPlantDashboards(PlantDashboardTab.Financials))
+            openFinancialDashboard: () => OpenPlantDashboards(PlantDashboardTab.Financials),
+            openContracts: () => OpenContractsButton_Click(this, new RoutedEventArgs()))
         {
             Owner = this
         };
@@ -430,6 +431,23 @@ public partial class MainWindow
         UiWalkthroughCoordinator.AttachOnFirstOpen(_financialReportWindow, UiWalkthroughCatalog.FinancialReportSurfaceId, _session, _audioService.SettingsStore);
         _financialReportWindow.Closed += (_, _) => _financialReportWindow = null;
         _financialReportWindow.Show();
+    }
+
+    private void OpenContractsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_contractsWindow is not null && _contractsWindow.IsLoaded)
+        {
+            _contractsWindow.Activate();
+            return;
+        }
+
+        _contractsWindow = new ContractsWindow(_session)
+        {
+            Owner = this
+        };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_contractsWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        _contractsWindow.Closed += (_, _) => _contractsWindow = null;
+        _contractsWindow.Show();
     }
 
     private void OpenPlantDashboardsButton_Click(object sender, RoutedEventArgs e) =>
@@ -1232,6 +1250,10 @@ public partial class MainWindow
 
             case "FinancialReport":
                 OpenFinancialReportButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "Contracts":
+                OpenContractsButton_Click(this, new RoutedEventArgs());
                 break;
 
             case "PlantDashboards":

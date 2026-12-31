@@ -199,6 +199,11 @@ public static class SaveGameMigrator
                 nextState = nextState with { PlantBessGrid = migratedPlant };
             }
         }
+        if (migratedPlant.ContractsState is null)
+        {
+            migratedPlant = migratedPlant with { ContractsState = ContractsState.Empty };
+            nextState = nextState with { PlantBessGrid = migratedPlant };
+        }
         if (migratedPlant.PlantEmergencyActive && migratedPlant.PlantEmergencyPhase == PlantEmergencyPhase.NONE)
         {
             nextState = nextState with
@@ -234,9 +239,23 @@ public static class SaveGameMigrator
                 }
 
                 string? sanitizedCrewName = c.CanRename ? CrewUnitState.SanitizeCustomName(c.CustomName) : null;
-                double resolvedPayroll = c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && c.HourlyPayrollUsd <= 0.0
-                    ? CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, 1.0)
-                    : c.HourlyPayrollUsd;
+                double resolvedPayroll = c.HourlyPayrollUsd;
+                if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE)
+                {
+                    if (c.HourlyPayrollUsd <= 0.0)
+                    {
+                        resolvedPayroll = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, 1.0);
+                    }
+                    else
+                    {
+                        double legacyBase = CrewExperiencePolicy.GetLegacyBaseHourlyPayrollUsd(c.ExperienceTier);
+                        if (c.HourlyPayrollUsd >= legacyBase * 0.90)
+                        {
+                            double inferredMult = Math.Clamp(c.HourlyPayrollUsd / legacyBase, 0.5, 3.0);
+                            resolvedPayroll = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(c.ExperienceTier, inferredMult);
+                        }
+                    }
+                }
                 var crewXp = nextState.SafeDomainInternal.SafeWorkEmergency.GetCrewExperience(c.CrewId);
                 var resolvedReadiness = c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
                     ? CrewExperiencePolicy.ComputeReadinessStage(c.ExperienceTier, crewXp.ExperienceXp)

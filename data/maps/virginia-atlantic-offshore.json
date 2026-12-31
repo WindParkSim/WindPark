@@ -11,7 +11,7 @@
   "startingArchetype": "STARTER_CAREER",
   "defaultSeed": 77108,
   "simulatedMinutesPerTick": 1,
-  "startingCashUsd": 5500000.0,
+  "startingCashUsd": 1850000.0,
   "startingDieselFuelPct": 88.0,
   "chaosHoldDays": 3,
   "startingTurbineCount": 4,
@@ -22,7 +22,7 @@
     "prevailingWindDeg": 215,
     "terrainRoughnessClass": "OPEN_OCEAN",
     "foundationType": "OFFSHORE_MONOPILE",
-    "foundationCapexMultiplier": 2.1,
+    "foundationCapexMultiplier": 1.45,
     "soilResistivityRisk": "LOW",
     "wildlifeCurtailmentEnabled": true
   },
@@ -51,10 +51,10 @@
     "frontalFlipIntervalDays": 7.0
   },
   "economyProfile": {
-    "turbineBuildCapexMultiplier": 1.85,
-    "foundationCapexMultiplier": 2.1,
+    "turbineBuildCapexMultiplier": 1.25,
+    "foundationCapexMultiplier": 1.45,
     "crewHiringCostMultiplier": 1.55,
-    "crewPayrollMultiplier": 1.6,
+    "crewPayrollMultiplier": 1.45,
     "contractorDispatchMultiplier": 1.75,
     "heavyLiftCostMultiplier": 2.2,
     "baseWholesalePriceUsdPerMwh": 82.0,
@@ -64,6 +64,7 @@
   "marketProfile": {
     "ppaShareRatio": 0.75,
     "ppaPriceUsdPerMwh": 76.0,
+    "stateRecUsdPerMwh": 24.0,
     "monthlyDemandGrowthPct": 2.5,
     "basePeakDemandMw": 44.0,
     "transmissionLineCapMw": 310.0,
@@ -714,7 +715,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.5
@@ -725,7 +726,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.3
@@ -736,7 +737,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.1
@@ -747,7 +748,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.9
@@ -758,7 +759,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -769,7 +770,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -780,7 +781,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -791,7 +792,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -802,7 +803,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -813,7 +814,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.5,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 960000.0,
+      "baseCapexUsd": 310000.0,
       "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0

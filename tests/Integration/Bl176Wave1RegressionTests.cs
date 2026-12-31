@@ -155,10 +155,10 @@ public sealed class Bl176Wave1RegressionTests
                         : t)
                     .ToArray()
             },
-            PlantBessGrid = baseWorld.PlantBessGrid with { CashBalanceUsd = 100_000.0 }
+            PlantBessGrid = baseWorld.PlantBessGrid with { CashBalanceUsd = 50_000.0 }
         };
 
-        // 1. Insufficient cash ($100k < $225k Main Shaft Bearing) rejects cleanly.
+        // 1. Insufficient cash ($50k < $95k Main Shaft Bearing) rejects cleanly.
         await using (var lowCashOrch = new SimulationOrchestrator(51001UL, 1, lotoWorld, CreateAllEngines(bundle), enforceWallClockWatchdog: false))
         {
             lowCashOrch.EnqueueCommand(new CommandEnvelope(
@@ -170,7 +170,7 @@ public sealed class Bl176Wave1RegressionTests
             Assert.Contains(rejReport.EmittedEvents, static e => e.AlarmCode == "EXP-201");
         }
 
-        // 2. Sufficient cash ($500k) schedules project and deducts $225k CapEx on the very same tick.
+        // 2. Sufficient cash ($500k) schedules project and deducts $95k CapEx on the very same tick.
         var fundedWorld = lotoWorld with
         {
             PlantBessGrid = lotoWorld.PlantBessGrid with { CashBalanceUsd = 500_000.0 }
@@ -182,8 +182,8 @@ public sealed class Bl176Wave1RegressionTests
             new Dictionary<string, string> { ["bearingKind"] = "REPLACE_MAIN_BEARING" }));
         var okReport = await fundedOrch.StepTickAsync();
         Assert.NotNull(okReport.WorldState.WorkEmergency.ActiveConstructionProject);
-        Assert.Equal(225_000.0, okReport.WorldState.PlantBessGrid.TickCapexUsd, 1);
-        Assert.True(okReport.WorldState.PlantBessGrid.CashBalanceUsd < 300_000.0);
+        Assert.Equal(95_000.0, okReport.WorldState.PlantBessGrid.TickCapexUsd, 1);
+        Assert.True(okReport.WorldState.PlantBessGrid.CashBalanceUsd < 410_000.0);
     }
 
     [Fact]

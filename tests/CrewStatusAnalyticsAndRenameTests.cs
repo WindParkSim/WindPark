@@ -323,7 +323,7 @@ public sealed class CrewStatusAnalyticsAndRenameTests
         await using var host2 = new SimulationSessionHost(bundle.Map.DisplayName, orch2, mapId: bundle.Map.MapId, restoredBuffers: saveDoc.SessionBuffers);
 
         var restoredSpend = host2.GetCrewPerformanceSummary("plant-crew-2").Spend;
-        Assert.Equal(35_000.0, restoredSpend.OnboardingUsd);
+        Assert.Equal(25_000.0, restoredSpend.OnboardingUsd);
         Assert.True(restoredSpend.ShiftPayrollUsd > 0.0);
     }
 }

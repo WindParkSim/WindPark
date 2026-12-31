@@ -13,6 +13,7 @@ public sealed record DailyFinancialRowItem(
     string DayLabel,
     string ExportedMwhDisplay,
     string RevenueDisplay,
+    string AwardsDisplay,
     string BaseOpexDisplay,
     string MaintDisplay,
     string CapexDisplay,
@@ -108,12 +109,15 @@ public sealed class FinancialReportViewModel : ObservableBase
         SpotPriceDisplay = $"Live Spot: ${plant.SpotPriceUsdPerMwh:F2}/MWh ({plant.SeasonPreset})  •  POI Export: {plant.PoiExportMw:F2} MW{importSuffix}  •  Ext Grid Feed: {plant.ExternalGridFeedMw:F2} MW";
 
         double sumRev = ledger.Sum(static d => d.RevenueUsd);
+        double sumPtc = ledger.Sum(static d => d.PtcRevenueUsd);
+        double sumRec = ledger.Sum(static d => d.RecRevenueUsd);
+        double sumAwards = ledger.Sum(static d => d.ContractAwardsUsd);
         double sumBase = ledger.Sum(static d => d.BaseAndPayrollOpexUsd);
         double sumMaint = ledger.Sum(static d => d.MaintenanceSpendUsd);
         double sumCapex = ledger.Sum(static d => d.CapexSpendUsd);
         double sumPen = ledger.Sum(static d => d.PenaltiesUsd);
         double sumAdj = ledger.Sum(static d => d.CashAdjustmentsUsd);
-        double sumNet = Math.Round(sumRev + sumAdj - sumBase - sumMaint - sumCapex - sumPen, 2);
+        double sumNet = Math.Round(sumRev + sumAwards + sumAdj - sumBase - sumMaint - sumCapex - sumPen, 2);
 
         TotalRevenueDisplay = $"${sumRev:N0}";
         TotalOpexMaintDisplay = $"${(sumBase + sumMaint):N0}";
@@ -121,6 +125,10 @@ public sealed class FinancialReportViewModel : ObservableBase
         TotalPenaltiesDisplay = $"${sumPen:N0}";
         TotalNetProfitDisplay = sumNet >= 0 ? $"+${sumNet:N0}" : $"-${Math.Abs(sumNet):N0}";
         TotalNetProfitBrush = sumNet >= 0 ? NominalBrush : CriticalBrush;
+        if (sumPtc > 0.01 || sumRec > 0.01 || sumAwards > 0.01)
+        {
+            SpotPriceDisplay += $"  •  PTC: ${sumPtc:N0}  •  REC: ${sumRec:N0}  •  Awards: ${sumAwards:N0}";
+        }
 
         double windDef = plant.LostMwhByWindDeficit;
         double agc = plant.LostMwhByAgcCurtailment;
@@ -165,6 +173,7 @@ public sealed class FinancialReportViewModel : ObservableBase
                 DayLabel: $"Day {d.DayNumber}",
                 ExportedMwhDisplay: $"{d.ExportedMwh:F2}",
                 RevenueDisplay: $"${d.RevenueUsd:N0}",
+                AwardsDisplay: $"${d.ContractAwardsUsd:N0}",
                 BaseOpexDisplay: $"${d.BaseAndPayrollOpexUsd:N0}",
                 MaintDisplay: $"${d.MaintenanceSpendUsd:N0}",
                 CapexDisplay: $"${d.CapexSpendUsd:N0}",
@@ -207,8 +216,11 @@ public sealed class FinancialReportViewModel : ObservableBase
         string importNote = d.ImportedMwh > 0.001 || d.GridImportRevenueUsd > 0.005
             ? $" | Grid Import {d.ImportedMwh:F2} MWh{(d.GridImportRevenueUsd > 0.005 ? $" (+${d.GridImportRevenueUsd:N2} Neg-LMP Rev)" : string.Empty)}"
             : string.Empty;
+        string incentiveNote = (d.PtcRevenueUsd > 0.01 || d.RecRevenueUsd > 0.01 || d.ContractAwardsUsd > 0.01)
+            ? $" (PTC ${d.PtcRevenueUsd:N2} / REC ${d.RecRevenueUsd:N2}) | Awards ${d.ContractAwardsUsd:N2}"
+            : string.Empty;
         SelectedDayDetail =
-            $"Day {d.DayNumber} P&L: Export {d.ExportedMwh:F2} MWh{importNote} | Rev ${d.RevenueUsd:N2} | CapEx ${d.CapexSpendUsd:N2}{adjNote} | Net {(d.NetProfitUsd >= 0 ? "+" : "-")}${Math.Abs(d.NetProfitUsd):N2} | Balance ${d.ClosingCashBalanceUsd:N2} | " +
+            $"Day {d.DayNumber} P&L: Export {d.ExportedMwh:F2} MWh{importNote} | Rev ${d.RevenueUsd:N2}{incentiveNote} | CapEx ${d.CapexSpendUsd:N2}{adjNote} | Net {(d.NetProfitUsd >= 0 ? "+" : "-")}${Math.Abs(d.NetProfitUsd):N2} | Balance ${d.ClosingCashBalanceUsd:N2} | " +
             $"Lost MWh: Wind {d.LostMwhWindDeficit:F2} / AGC {d.LostMwhAgcCurtailment:F2} / TX {d.LostMwhTransmissionCongestion:F2} / Econ {d.LostMwhEconomicCurtailment:F2} / Fault {d.LostMwhFaultDerate:F2} / LOTO {d.LostMwhMaintenanceLoto:F2}";
     }
 

@@ -569,7 +569,7 @@ public sealed partial class DispatchOrderViewModel
             targetRack ??= racks.OrderBy(static r => r.CellHealthPct).FirstOrDefault();
             double initialRackCapex = targetRack is not null && targetRack.InitialCapexUsd > 0.0
                 ? targetRack.InitialCapexUsd
-                : 1_300_000.0;
+                : 240_000.0;
             return ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, template.BaseCostUsd);
         }
 

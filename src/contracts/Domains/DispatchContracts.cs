@@ -251,14 +251,23 @@ public static class CrewExperiencePolicy
 
     public static double GetBaseOnboardingUsd(CrewExperienceTier tier) => tier switch
     {
-        CrewExperienceTier.WIND_TECH_1 => 20_000.0,
-        CrewExperienceTier.WIND_TECH_2 => 35_000.0,
-        CrewExperienceTier.WIND_TECH_3 => 60_000.0,
-        CrewExperienceTier.WIND_TECH_4 => 95_000.0,
-        _ => 35_000.0
+        CrewExperienceTier.WIND_TECH_1 => 15_000.0,
+        CrewExperienceTier.WIND_TECH_2 => 25_000.0,
+        CrewExperienceTier.WIND_TECH_3 => 42_000.0,
+        CrewExperienceTier.WIND_TECH_4 => 68_000.0,
+        _ => 25_000.0
     };
 
     public static double GetBaseHourlyPayrollUsd(CrewExperienceTier tier) => tier switch
+    {
+        CrewExperienceTier.WIND_TECH_1 => 45.0,
+        CrewExperienceTier.WIND_TECH_2 => 65.0,
+        CrewExperienceTier.WIND_TECH_3 => 90.0,
+        CrewExperienceTier.WIND_TECH_4 => 120.0,
+        _ => 65.0
+    };
+
+    public static double GetLegacyBaseHourlyPayrollUsd(CrewExperienceTier tier) => tier switch
     {
         CrewExperienceTier.WIND_TECH_1 => 105.0,
         CrewExperienceTier.WIND_TECH_2 => 145.0,
@@ -1632,14 +1641,18 @@ public static class ExpansionPricingPolicy
 {
     public const int MaxSubstationTier = 4;
     public const double BaselineMaxPads = 48.0;
+    public const double FederalPtcUsdPerMwh = 27.50;
+    public const double FederalPtcEligibilityOperatingHours = 87_600.0;
 
     public static double ComputeMapSizeScale(int mapMaxPads) =>
         Math.Clamp(Math.Max(1, mapMaxPads) / BaselineMaxPads, 0.25, 1.50);
 
+    public static double ComputeBlendedTurbineCapexMultiplier(WindPark.Contracts.Presets.MapEconomyProfile economy) =>
+        (0.70 * Math.Max(0.5, economy.TurbineBuildCapexMultiplier))
+        + (0.30 * Math.Max(0.5, economy.FoundationCapexMultiplier));
+
     public static double ComputeTurbineCapexUsd(WindPark.Contracts.Presets.TurbineModelPreset model, WindPark.Contracts.Presets.MapPreset map) =>
-        Math.Round(model.CapexUsd
-            * Math.Max(0.5, map.EconomyProfile.TurbineBuildCapexMultiplier)
-            * Math.Max(0.5, map.EconomyProfile.FoundationCapexMultiplier), 0);
+        Math.Round(model.CapexUsd * ComputeBlendedTurbineCapexMultiplier(map.EconomyProfile), 0);
 
     /// <summary>
     /// Health-scaled salvage/trade-in credit when repowering an existing commissioned turbine (BL-060):
@@ -1709,7 +1722,7 @@ public static class ExpansionPricingPolicy
     public static double ComputeBessRackCapexUsd(WindPark.Contracts.Presets.BessExpansionSlotPreset slot, WindPark.Contracts.Presets.MapPreset map) =>
         Math.Round(slot.BaseCapexUsd * Math.Clamp(map.EconomyProfile.TurbineBuildCapexMultiplier, 0.75, 2.25), 0);
 
-    public const double BessMajorOverhaulFloorUsd = 650_000.0;
+    public const double BessMajorOverhaulFloorUsd = 110_000.0;
 
     public static double ComputeBessRackCellRefreshCostUsd(double initialRackCapexUsd, double templateBaseCostUsd = BessMajorOverhaulFloorUsd) =>
         Math.Round(Math.Max(templateBaseCostUsd, initialRackCapexUsd * 0.50), 0);
@@ -1718,10 +1731,10 @@ public static class ExpansionPricingPolicy
     {
         double baseCost = targetTier switch
         {
-            1 => 600_000.0,
-            2 => 1_000_000.0,
-            3 => 2_200_000.0,
-            4 => 4_500_000.0,
+            1 => 220_000.0,
+            2 => 420_000.0,
+            3 => 850_000.0,
+            4 => 1_650_000.0,
             _ => 0.0
         };
         if (baseCost <= 0.0) return 0.0;

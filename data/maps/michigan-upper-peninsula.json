@@ -11,7 +11,7 @@
   "startingArchetype": "STARTER_CAREER",
   "defaultSeed": 49127,
   "simulatedMinutesPerTick": 1,
-  "startingCashUsd": 2800000.0,
+  "startingCashUsd": 850000.0,
   "startingDieselFuelPct": 68.0,
   "chaosHoldDays": 0,
   "startingTurbineCount": 6,
@@ -64,6 +64,7 @@
   "marketProfile": {
     "ppaShareRatio": 0.65,
     "ppaPriceUsdPerMwh": 52.0,
+    "stateRecUsdPerMwh": 12.0,
     "monthlyDemandGrowthPct": 1.5,
     "basePeakDemandMw": 24.0,
     "transmissionLineCapMw": 130.0,
@@ -770,7 +771,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 99.0
@@ -781,7 +782,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.8
@@ -792,7 +793,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.6
@@ -803,7 +804,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.4
@@ -814,7 +815,7 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": true,
       "initialCellHealthPct": 98.2
@@ -825,7 +826,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -836,7 +837,7 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -847,7 +848,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -858,7 +859,7 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -869,7 +870,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0
@@ -880,7 +881,7 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 780000.0,
+      "baseCapexUsd": 255000.0,
       "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
       "isStarterRack": false,
       "initialCellHealthPct": 100.0

@@ -86,9 +86,24 @@
       "notes": "Aerial optical/thermal leading-edge survey."
     },
     {
+      "actionType": "ACCEPT_CONTRACT",
+      "contractId": "GOV_OSHA_SAFETY_30D",
+      "note": "Enroll OSHA Zero-Citation safety streak for Contracts console showcase."
+    },
+    {
+      "actionType": "ACCEPT_CONTRACT",
+      "contractId": "GOV_EPA_ACOUSTIC_30D",
+      "note": "Enroll EPA Sound Pollution Control grant for acoustic telemetry showcase."
+    },
+    {
+      "actionType": "ACCEPT_CONTRACT",
+      "contractId": "MUN_CLEAN_ENERGY_DELIVERY",
+      "note": "Enroll Clean Energy Delivery milestone for active MWh progress bar."
+    },
+    {
       "actionType": "ADVANCE_TICKS",
-      "ticks": 25,
-      "note": "Settle telemetry, historian curves, and active crew transit."
+      "ticks": 45,
+      "note": "Settle telemetry, historian curves, active crew transit, and visible contract progress."
     }
   ],
   "tags": [

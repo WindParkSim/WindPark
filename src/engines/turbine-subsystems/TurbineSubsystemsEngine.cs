@@ -661,6 +661,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 LastServiceDay: currentDay,
                 LastServiceMinuteOfDay: Math.Clamp(weather.MinuteOfDay, 0, 1439),
                 Telemetry: TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true, CableTwistTurns = 0.0, YawAngleDeg = weather.WindDirectionDeg },
+                OperatingHours: 0.0,
                 LastComplianceInspectionDay: currentDay,
                 NextComplianceDueDay: currentDay + ComplianceIntervalDays,
                 Sensors: initialSensors));
@@ -716,6 +717,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 LastServiceDay: currentDay,
                 LastServiceMinuteOfDay: Math.Clamp(weather.MinuteOfDay, 0, 1439),
                 Telemetry: TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true, CableTwistTurns = 0.0, YawAngleDeg = weather.WindDirectionDeg },
+                OperatingHours: 0.0,
                 LastComplianceInspectionDay: currentDay,
                 NextComplianceDueDay: currentDay + ComplianceIntervalDays,
                 PitchAlgorithm: prevUnit.PitchAlgorithm,

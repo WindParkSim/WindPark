@@ -1,6 +1,7 @@
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
@@ -29,7 +30,8 @@ public sealed class Wave3MarketDemandCurtailmentTests
         double? bessSocPct = null,
         double? overridePpaShare = null,
         int minutesPerTick = 10,
-        ulong seed = 60101UL)
+        ulong seed = 60101UL,
+        bool expirePtcAndRec = false)
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
@@ -37,6 +39,10 @@ public sealed class Wave3MarketDemandCurtailmentTests
         if (overridePpaShare.HasValue)
         {
             market = market with { PpaShareRatio = overridePpaShare.Value };
+        }
+        if (expirePtcAndRec)
+        {
+            market = market with { StateRecUsdPerMwh = 0.0 };
         }
 
         var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: initialWindMps);
@@ -52,6 +58,18 @@ public sealed class Wave3MarketDemandCurtailmentTests
                 BessSocPct = bessSocPct ?? world.PlantBessGrid.BessSocPct
             }
         };
+        if (expirePtcAndRec)
+        {
+            world = world with
+            {
+                TurbineFleet = world.TurbineFleet with
+                {
+                    Turbines = world.TurbineFleet.Turbines
+                        .Select(static t => t with { OperatingHours = ExpansionPricingPolicy.FederalPtcEligibilityOperatingHours + 1_000.0 })
+                        .ToList()
+                }
+            };
+        }
 
         ISimulationEngine[] engines =
         [
@@ -116,7 +134,8 @@ public sealed class Wave3MarketDemandCurtailmentTests
     [Fact]
     public async Task EconomicCurtailment_PreventsNegativePriceLoss_AndPitchesTurbinesSmoothlyToFeather()
     {
-        // Pure merchant spot farm (PPA share = 0) at 02:00 AM in Nebraska (negative wholesale spot price).
+        // Pure merchant spot farm (PPA share = 0) past 10-year PTC window with 0 REC at 02:00 AM in Nebraska
+        // so negative spot prices yield a genuine net negative margin (with active PTC+REC, mild negative spot stays net profitable).
         await using var orchNoCurtail = BuildOrchestrator(
             mapId: "nebraska-great-plains",
             initialWindMps: 11.5,
@@ -124,7 +143,8 @@ public sealed class Wave3MarketDemandCurtailmentTests
             minuteOfDay: 120,
             bessSocPct: 50.0,
             overridePpaShare: 0.0,
-            minutesPerTick: 10);
+            minutesPerTick: 10,
+            expirePtcAndRec: true);
 
         await using var orchWithCurtail = BuildOrchestrator(
             mapId: "nebraska-great-plains",
@@ -133,7 +153,8 @@ public sealed class Wave3MarketDemandCurtailmentTests
             minuteOfDay: 120,
             bessSocPct: 50.0,
             overridePpaShare: 0.0,
-            minutesPerTick: 10);
+            minutesPerTick: 10,
+            expirePtcAndRec: true);
 
         // Enable Economic Curtailment floor at $0/MWh on the second run (with BESS IDLE so all negative export is curtailed).
         orchWithCurtail.EnqueueCommand(new CommandEnvelope(

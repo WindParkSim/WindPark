@@ -9,7 +9,7 @@ siteAccessMode: "OFFSHORE"
 difficulty: "EXTREME"
 startingArchetype: "STARTER_CAREER"
 defaultSeed: 77108
-startingCashUsd: 5500000
+startingCashUsd: 1850000
 startingDieselFuelPct: 88.0
 chaosHoldDays: 3
 startingTurbineCount: 4
@@ -39,10 +39,10 @@ windRegimeProfile:
   galePersistenceHours: 18.0
   frontalFlipIntervalDays: 7.0
 economyProfile:
-  turbineBuildCapexMultiplier: 1.85
-  foundationCapexMultiplier: 2.10
+  turbineBuildCapexMultiplier: 1.25
+  foundationCapexMultiplier: 1.45
   crewHiringCostMultiplier: 1.55
-  crewPayrollMultiplier: 1.60
+  crewPayrollMultiplier: 1.45
   contractorDispatchMultiplier: 1.75
   heavyLiftCostMultiplier: 2.20
   baseWholesalePriceUsdPerMwh: 82.0
@@ -51,6 +51,7 @@ economyProfile:
 marketProfile:
   ppaShareRatio: 0.75
   ppaPriceUsdPerMwh: 76.0
+  stateRecUsdPerMwh: 24.0
   monthlyDemandGrowthPct: 2.5
   basePeakDemandMw: 44.0
   transmissionLineCapMw: 310.0

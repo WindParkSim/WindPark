@@ -119,7 +119,7 @@ public sealed class CrewStatusRedesignTests
         Assert.False(plantVm.IsEditingCustomName);
         Assert.Equal("Night Shift Owls", plantVm.CustomNameDisplay);
         Assert.Equal("CREW PLT-01 // ", plantVm.HeaderPrefix);
-        Assert.Contains("Shift Payroll ($145/hr)", plantVm.SpendBreakdownDisplay);
+        Assert.Contains("Shift Payroll ($65/hr)", plantVm.SpendBreakdownDisplay);
 
         // Confirm pending rename displays immediately and reconciles on confirming snapshot
         var renamedRoster = DispatchCatalog.CreateInitialCrewRoster()

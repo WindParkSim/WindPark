@@ -89,6 +89,13 @@ public static class EventTypes
     public const string OtControllerCommandRejected = "OT_CONTROLLER_OFFLINE_COMMAND_REJECTED";
     public const string OtIdsSegmentIsolated = "OT_IDS_SEGMENT_ISOLATED";
     public const string OtIdsSegmentRestored = "OT_IDS_SEGMENT_RESTORED";
+
+    // Contracts, Grants & Awards (BL-108)
+    public const string ContractEnrolled = "CONTRACT_ENROLLED";
+    public const string ContractCompleted = "CONTRACT_COMPLETED";
+    public const string ContractAbandoned = "CONTRACT_ABANDONED";
+    public const string ContractStreakReset = "CONTRACT_STREAK_RESET";
+    public const string ContractSensorHold = "CONTRACT_SENSOR_HOLD";
 }
 
 /// <summary>

@@ -90,10 +90,13 @@ public sealed partial class PlantBessGridEngine
         (Math.Max(0.0, atsLoadKw) / ComputeUpsCapacityKwh(installedUpgrades)) * 100.0;
 
     private static double ComputeRevenueCaptureMultiplier(IReadOnlyList<string> installedUpgrades) =>
-        installedUpgrades.Contains("HQ_CMO_OFFICE", StringComparer.OrdinalIgnoreCase) ? 1.04 : 1.0;
+        installedUpgrades.Contains("HQ_CMO_OFFICE", StringComparer.OrdinalIgnoreCase) ? 1.05 : 1.0;
 
     private static double ComputeBaseFixedOpexMultiplier(IReadOnlyList<string> installedUpgrades) =>
-        installedUpgrades.Contains("HQ_CFO_OFFICE", StringComparer.OrdinalIgnoreCase) ? 0.88 : 1.0;
+        installedUpgrades.Contains("HQ_CFO_OFFICE", StringComparer.OrdinalIgnoreCase) ? 0.90 : 1.0;
+
+    public static double ComputeGovernmentGrantBonusMultiplier(IReadOnlyList<string> installedUpgrades) =>
+        installedUpgrades.Contains("HQ_GRANTS_MANAGER", StringComparer.OrdinalIgnoreCase) ? 1.10 : 1.0;
 
     private static double ComputeBessChillerOffsetC(IReadOnlyList<string> installedUpgrades) =>
         installedUpgrades.Contains("BESS_CHILLER_LOOP", StringComparer.OrdinalIgnoreCase) ? -6.0 : 0.0;

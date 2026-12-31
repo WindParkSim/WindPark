@@ -1133,6 +1133,7 @@ public sealed record TurbineUnitState(
     int LastServiceDay = 1,
     int LastServiceMinuteOfDay = 360,
     TurbineComponentTelemetry? Telemetry = null,
+    double OperatingHours = 0.0,
     int LastComplianceInspectionDay = 0,
     int NextComplianceDueDay = 30,
     int? ComplianceRequestRaisedDay = null,

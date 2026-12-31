@@ -65,7 +65,7 @@ public sealed class Wave3ModularBessTests
         Assert.Equal("BES-105", active!.TargetRackId);
         Assert.Equal(BessConstructionProjectRecord.DefaultBuildTicks, active.TicksRemaining); // Held on BES-001 LOTO!
         Assert.NotNull(active.GateBlockedReason);
-        Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < startCash - 700_000.0, "Expected CapEx deducted cleanly from cash balance");
+        Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < startCash - 200_000.0, "Expected CapEx deducted cleanly from cash balance");
 
         // 2. Isolate BES-001 + dedicated BES-AUX + engage LOTO -> 3-day build (4320 min = 72 ticks @ 60 min/tick) advances and commissions BES-105!
         orch.EnqueueCommand(new CommandEnvelope("iso-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));

@@ -57,7 +57,7 @@ public sealed record BessRackTelemetry(
     double EquivalentChargeCycles = 0.0,
     double CoolantFlowPct = 100.0,
     bool IsEolIsolated = false,
-    double InitialCapexUsd = 740_000.0,
+    double InitialCapexUsd = 240_000.0,
     bool CellHealthWarnRaised = false,
     bool CellHealthEolRaised = false)
 {
@@ -383,8 +383,14 @@ public sealed record PlantBessGridState(
     int UtilityBlackoutTicksRemaining = 0,
     int AgcCurtailmentEventTicksRemaining = 0,
     bool BessFireDamageActive = false,
-    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null)
+    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null,
+    double TickPtcRevenueUsd = 0.0,
+    double TickRecRevenueUsd = 0.0,
+    double TickContractAwardUsd = 0.0,
+    ContractsState? ContractsState = null)
 {
+    [JsonIgnore]
+    public ContractsState SafeContractsState => ContractsState ?? ContractsState.Empty;
     [JsonIgnore]
     public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
     [JsonIgnore]
@@ -438,7 +444,10 @@ public sealed record DailyFinancialSummary(
     double CashAdjustmentsUsd = 0.0,
     double ClosingCashBalanceUsd = 0.0,
     double ImportedMwh = 0.0,
-    double GridImportRevenueUsd = 0.0);
+    double GridImportRevenueUsd = 0.0,
+    double PtcRevenueUsd = 0.0,
+    double RecRevenueUsd = 0.0,
+    double ContractAwardsUsd = 0.0);
 
 public sealed record CrewResignationNotice(
     string NoticeId,
