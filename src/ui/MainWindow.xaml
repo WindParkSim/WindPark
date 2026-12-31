@@ -598,6 +598,11 @@
                                       RowHeight="25"
                                       FontSize="11"
                                       GridLinesVisibility="Horizontal"
+                                      SelectionMode="Single"
+                                      SelectionUnit="FullRow"
+                                      ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                      RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                      CellStyle="{StaticResource ScadaDataGridCellStyle}"
                                       MouseDoubleClick="TurbineMatrixGrid_MouseDoubleClick"
                                       debug:DebugTag.Info="[WP-MATRIX-GRID] Compact Turbine Summary (Unit | State | Output)">
                                 <DataGrid.Columns>
@@ -678,6 +683,11 @@
                                           RowHeight="25"
                                           FontSize="10.5"
                                           GridLinesVisibility="Horizontal"
+                                          SelectionMode="Single"
+                                          SelectionUnit="FullRow"
+                                          ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                          RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                          CellStyle="{StaticResource ScadaDataGridCellStyle}"
                                           MouseDoubleClick="ScadaSensorsGrid_MouseDoubleClick"
                                           debug:DebugTag.Info="[WP-SCADA-SENSORS-GRID] Compact Sensors Summary (Sensor | Live | Watch)">
                                     <DataGrid.Columns>
@@ -696,7 +706,7 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Live" Binding="{Binding LiveValueDisplay}" Width="82">
+                                        <DataGridTextColumn Header="Live" Binding="{Binding LiveValueDisplay}" Width="76">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="FontFamily" Value="Consolas" />
@@ -709,7 +719,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTemplateColumn Header="Watch" Width="44">
+                                        <DataGridTemplateColumn Header="Watch" Width="50">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <controls:ScadaWatchToggleButton IsWatched="{Binding IsWatched, Mode=OneWay}"
@@ -750,6 +760,11 @@
                                           RowHeight="30"
                                           FontSize="10.5"
                                           GridLinesVisibility="Horizontal"
+                                          SelectionMode="Single"
+                                          SelectionUnit="FullRow"
+                                          ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                          RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                          CellStyle="{StaticResource ScadaDataGridCellStyle}"
                                           MouseDoubleClick="WorkOrdersGrid_MouseDoubleClick"
                                           debug:DebugTag.Info="[WP-WORKORDERS-GRID] Compact Work Orders (WO / Loc | Status | ETA)">
                                     <DataGrid.Columns>
@@ -834,6 +849,11 @@
                                           RowHeight="26"
                                           FontSize="10.5"
                                           GridLinesVisibility="Horizontal"
+                                          SelectionMode="Single"
+                                          SelectionUnit="FullRow"
+                                          ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                          RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                          CellStyle="{StaticResource ScadaDataGridCellStyle}"
                                           MouseDoubleClick="InspectionsGrid_MouseDoubleClick"
                                           debug:DebugTag.Info="[WP-INSPECTIONS-GRID] Compact Inspections (Asset | Inspection | Due)">
                                     <DataGrid.Columns>

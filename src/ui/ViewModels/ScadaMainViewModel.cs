@@ -645,7 +645,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
 
         ToggleWatchSensorCommand = new RelayCommand(p =>
         {
-            if (p is string sensorId && !string.IsNullOrWhiteSpace(sensorId))
+            string? sensorId = p is ScadaSensorRowItem row ? row.SensorId : p as string;
+            if (!string.IsNullOrWhiteSpace(sensorId))
             {
                 bool next = !_session.IsSensorWatched(sensorId);
                 _session.SetSensorWatched(sensorId, next);

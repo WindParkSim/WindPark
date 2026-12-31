@@ -115,4 +115,6 @@ public partial class ReportsDetailWindow : Window
     }
 
     private void AddInspection_Click(object sender, RoutedEventArgs e) => _onAddInspection?.Invoke();
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -111,13 +111,17 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
 
         ToggleWatchSensorCommand = new RelayCommand(p =>
         {
-            if (p is ScadaSensorRowItem row)
-            {
-                _session.SetSensorWatched(row.SensorId, !row.IsWatched);
-            }
-            else if (p is string sid && !string.IsNullOrWhiteSpace(sid))
+            string? sid = p is ScadaSensorRowItem row ? row.SensorId : p as string;
+            if (!string.IsNullOrWhiteSpace(sid))
             {
                 _session.SetSensorWatched(sid, !_session.IsSensorWatched(sid));
+                if (_lastSnapshot is not null)
+                {
+                    lock (_collectionSync)
+                    {
+                        RefreshSensors(_lastSnapshot);
+                    }
+                }
             }
         });
 

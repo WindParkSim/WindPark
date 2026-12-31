@@ -20,7 +20,7 @@ public sealed class Phase3ReportsAndRightRailTests
 {
     private static string RepoRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
-    private static SimulationSessionHost CreateLiveSession(bool zeroBess = false)
+    private static SimulationSessionHost CreateLiveSession(bool zeroBess = false, IReadOnlyList<EventEnvelope>? initialAlarms = null)
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
@@ -37,7 +37,19 @@ public sealed class Phase3ReportsAndRightRailTests
             };
         }
         var orch = new SimulationOrchestrator(42178UL, 1, world, [], enforceWallClockWatchdog: false);
-        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, debugUiEnabled: false);
+        WindPark.Persistence.SaveSessionBuffers? buffers = initialAlarms is null
+            ? null
+            : new WindPark.Persistence.SaveSessionBuffers(
+                Historian: Array.Empty<HistorianSample>(),
+                ActiveAlarms: initialAlarms,
+                AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
+                OperationalLog: Array.Empty<OperationalLogEntry>(),
+                UserAlarmNextSequence: 1,
+                UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
+                WatchlistEntries: Array.Empty<WatchlistEntry>(),
+                SensorHistory: new Dictionary<string, List<SensorHistoryPoint>>(),
+                SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>());
+        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, restoredBuffers: buffers, debugUiEnabled: false);
     }
 
     [Fact]
@@ -161,6 +173,48 @@ public sealed class Phase3ReportsAndRightRailTests
     }
 
     [Fact]
+    public async Task ToggleWatchSensorCommand_AcceptsRowItemAndString_AndUpdatesImmediately()
+    {
+        await using var session = CreateLiveSession();
+        WpfTestStaRunner.Run(() =>
+        {
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            using var mainVm = new ScadaMainViewModel(session, false, audio);
+            using var reportsVm = new ReportsDetailViewModel(session);
+
+            var row = mainVm.ScadaSensors[0];
+            Assert.False(row.IsWatched);
+
+            mainVm.ToggleWatchSensorCommand.Execute(row);
+            Assert.True(session.IsSensorWatched(row.SensorId));
+            Assert.True(row.IsWatched);
+
+            reportsVm.ToggleWatchSensorCommand.Execute(reportsVm.ScadaSensors[0]);
+            Assert.False(session.IsSensorWatched(row.SensorId));
+            Assert.False(reportsVm.ScadaSensors[0].IsWatched);
+
+            var mainWin = new MainWindow(session, enableDebugTags: false, audioService: audio);
+            var repWin = new ReportsDetailWindow(session);
+            try
+            {
+                var mainSenGrid = Assert.IsType<DataGrid>(mainWin.FindName("WP_SCADA_SENSORS_GRID"));
+                var repSenGrid = Assert.IsType<DataGrid>(repWin.FindName("WP_REPDET_SENSORS_GRID"));
+                Assert.Same(mainWin.FindResource("ScadaDataGridHeaderStyle"), mainSenGrid.ColumnHeaderStyle);
+                Assert.Same(mainWin.FindResource("ScadaDataGridCellStyle"), mainSenGrid.CellStyle);
+                Assert.Same(repWin.FindResource("ScadaDataGridHeaderStyle"), repSenGrid.ColumnHeaderStyle);
+                Assert.Same(repWin.FindResource("ScadaDataGridCellStyle"), repSenGrid.CellStyle);
+                var closeBtn = Assert.IsType<Button>(repWin.FindName("WP_REPDET_CLOSE_BTN"));
+                Assert.Equal("Close", closeBtn.Content?.ToString());
+            }
+            finally
+            {
+                repWin.Close();
+                mainWin.Close();
+            }
+        });
+    }
+
+    [Fact]
     public void Phase3_CaptureMainWindowAndReportsDetail_ThreeThemes_WhenRequested()
     {
         string? outDir = Environment.GetEnvironmentVariable("WINDPARK_PHASE3_CAPTURE_DIR");
@@ -171,7 +225,20 @@ public sealed class Phase3ReportsAndRightRailTests
         WpfTestStaRunner.Run(() =>
         {
             using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
-            var session = CreateLiveSession(zeroBess: false);
+            var seedEvents = new List<EventEnvelope>
+            {
+                new("p3-crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_OIL_LEVEL_LOW",
+                    AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "GEAR-401",
+                    "Gearbox sump oil level at 12.4% (below critical threshold). Active power capped."),
+                new("p3-warn-1", 1, EngineId.PLANT_BESS_GRID, "FDR-002", "FEEDER_BREAKER_OPEN",
+                    AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "ELEC-204",
+                    "Collector breaker FDR-002 is OPEN. Downstream turbines isolated."),
+                new("p3-msg-1", 1, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_ARRIVED_ON_SITE",
+                    AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102",
+                    "Crew PLT-01 on site at SUB-001 gate.",
+                    new Dictionary<string, string> { ["unitCode"] = "PLT-01" })
+            };
+            var session = CreateLiveSession(zeroBess: false, initialAlarms: seedEvents);
             try
             {
                 foreach (var (mode, slug) in new[]
@@ -189,8 +256,16 @@ public sealed class Phase3ReportsAndRightRailTests
                         PersistWindowPlacementOnClose = false
                     };
                     var vm = (ScadaMainViewModel)main.DataContext;
+                    vm.ResetAllSensorFilters();
                     var tabs = (TabControl)main.FindName("WP_TABS_CONTROL");
                     tabs.SelectedIndex = 1; // Sensors tab
+                    var senGrid = (DataGrid)main.FindName("WP_SCADA_SENSORS_GRID");
+                    if (vm.ScadaSensors.Count > 1)
+                    {
+                        session.SetSensorWatched(vm.ScadaSensors[0].SensorId, true);
+                        vm.RefreshScadaSensors(session.CurrentSnapshot);
+                        senGrid.SelectedIndex = 2;
+                    }
                     vm.LogNoteDraftText = "Shift started cleanly.";
                     vm.PostLogNoteCommand.Execute(null);
                     try
@@ -217,6 +292,8 @@ public sealed class Phase3ReportsAndRightRailTests
                         try
                         {
                             repWin.SelectTab(1); // Sensors Directory
+                            var repGrid = (DataGrid)repWin.FindName("WP_REPDET_SENSORS_GRID");
+                            repGrid.SelectedIndex = 2;
                             WpfVisualCaptureHelper.ShowAndCaptureWindow(repWin, Path.Combine(outDir, $"phase3-reports-detail-{slug}.png"));
                         }
                         finally

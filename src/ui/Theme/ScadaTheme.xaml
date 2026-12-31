@@ -367,6 +367,28 @@
         <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
         <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridColumnHeader">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </Border>
+                        <Thumb x:Name="PART_RightHeaderGripper"
+                               HorizontalAlignment="Right"
+                               Width="4"
+                               Cursor="SizeWE"
+                               Opacity="0" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource ScadaRowHoverBrush}" />
@@ -463,7 +485,9 @@
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource ScadaTableZebraBrush}" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource ScadaBorderGridBrush}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource ScadaBorderGridBrush}" />
+        <Setter Property="ColumnHeaderStyle" Value="{StaticResource ScadaDataGridHeaderStyle}" />
         <Setter Property="RowStyle" Value="{StaticResource ScadaDataGridRowStyle}" />
+        <Setter Property="CellStyle" Value="{StaticResource ScadaDataGridCellStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DataGrid">

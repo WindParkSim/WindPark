@@ -15,36 +15,46 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Window.Resources>
-    <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <controls:ScadaWindowMenuBar Grid.Row="0" x:Name="WP_REPDET_MENUBAR" />
-
-        <Border Grid.Row="1"
-                Background="{DynamicResource ScadaSectionHdrBrush}"
-                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="12,6">
+        <Border BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                BorderThickness="1"
+                Background="{DynamicResource ScadaChromeBrush}"
+                SnapsToDevicePixels="True"
+                UseLayoutRounding="True">
             <Grid>
-                <TextBlock Text="REPORTS DETAIL" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="12" VerticalAlignment="Center" />
-                <TextBlock Text="Standalone multi-monitor view (filters are independent from left-rail Reports Summary)."
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           FontSize="10.5"
-                           Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-            </Grid>
-        </Border>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-        <TabControl x:Name="WP_REPDET_TABS"
-                    Grid.Row="2"
-                    Background="{DynamicResource ScadaCanvasBrush}"
-                    BorderThickness="0"
-                    Padding="0"
-                    debug:DebugTag.Info="[WP-REPDET-TABS] Standalone 5-Tab Reports Detail Console">
+                <controls:ScadaWindowMenuBar Grid.Row="0" x:Name="WP_REPDET_MENUBAR" />
+
+                <Border Grid.Row="1"
+                        Background="{DynamicResource ScadaSectionHdrBrush}"
+                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="12,6">
+                    <Grid>
+                        <TextBlock Text="REPORTS DETAIL" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Text="Standalone multi-monitor console. Filters are independent from left-rail Reports Summary."
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2"
+                        Margin="8"
+                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                        BorderThickness="1"
+                        Background="{DynamicResource ScadaCanvasBrush}">
+                    <TabControl x:Name="WP_REPDET_TABS"
+                                Background="{DynamicResource ScadaCanvasBrush}"
+                                BorderThickness="0"
+                                Padding="0"
+                                debug:DebugTag.Info="[WP-REPDET-TABS] Standalone 5-Tab Reports Detail Console">
             <!-- TAB 1: TURBINE MATRIX -->
             <TabItem x:Name="WP_REPDET_TAB_MATRIX" Header="Turbine Matrix">
                 <DataGrid x:Name="WP_REPDET_MATRIX_GRID"
@@ -57,6 +67,11 @@
                           Background="{DynamicResource ScadaCanvasBrush}"
                           RowHeight="26"
                           GridLinesVisibility="Horizontal"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow"
+                          ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                          RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                          CellStyle="{StaticResource ScadaDataGridCellStyle}"
                           MouseDoubleClick="TurbineGrid_MouseDoubleClick"
                           debug:DebugTag.Info="[WP-REPDET-MATRIX-GRID] Full Turbine Fleet Matrix">
                     <DataGrid.Columns>
@@ -129,6 +144,11 @@
                               Background="{DynamicResource ScadaCanvasBrush}"
                               RowHeight="26"
                               GridLinesVisibility="Horizontal"
+                              SelectionMode="Single"
+                              SelectionUnit="FullRow"
+                              ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                              RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                              CellStyle="{StaticResource ScadaDataGridCellStyle}"
                               MouseDoubleClick="SensorGrid_MouseDoubleClick"
                               debug:DebugTag.Info="[WP-REPDET-SENSORS-GRID] Independent Full Sensors Directory">
                         <DataGrid.Columns>
@@ -194,6 +214,11 @@
                               Background="{DynamicResource ScadaCanvasBrush}"
                               RowHeight="26"
                               GridLinesVisibility="Horizontal"
+                              SelectionMode="Single"
+                              SelectionUnit="FullRow"
+                              ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                              RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                              CellStyle="{StaticResource ScadaDataGridCellStyle}"
                               MouseDoubleClick="WorkOrderGrid_MouseDoubleClick"
                               debug:DebugTag.Info="[WP-REPDET-WORKORDERS-GRID] Full Work Orders Queue">
                         <DataGrid.Columns>
@@ -255,6 +280,11 @@
                               Background="{DynamicResource ScadaCanvasBrush}"
                               RowHeight="26"
                               GridLinesVisibility="Horizontal"
+                              SelectionMode="Single"
+                              SelectionUnit="FullRow"
+                              ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                              RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                              CellStyle="{StaticResource ScadaDataGridCellStyle}"
                               debug:DebugTag.Info="[WP-REPDET-INSPECTIONS-GRID] Full Inspections Tracker">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="Location" Width="130">
@@ -355,6 +385,30 @@
                     </Border>
                 </Grid>
             </TabItem>
-        </TabControl>
-    </Grid>
+                    </TabControl>
+                </Border>
+
+                <!-- Row 3: Pinned Footer with Close Button -->
+                <Border Grid.Row="3"
+                        Background="{DynamicResource ScadaToolbarBrush}"
+                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="12,8">
+                    <Grid>
+                        <TextBlock Text="Standalone multi-monitor console. Filters are independent from left-rail Reports Summary."
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                   VerticalAlignment="Center" />
+                        <Button x:Name="WP_REPDET_CLOSE_BTN"
+                                Content="Close"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                MinWidth="88"
+                                HorizontalAlignment="Right"
+                                IsCancel="True"
+                                Click="CloseButton_Click"
+                                debug:DebugTag.Info="[WP-REPDET-CLOSE-BTN] Close Reports Detail Window" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
 </Window>
