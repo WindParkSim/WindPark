@@ -140,17 +140,21 @@
                               MouseDoubleClick="SensorGrid_MouseDoubleClick"
                               debug:DebugTag.Info="[WP-REPDET-SENSORS-GRID] Independent Full Sensors Directory">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="ID" Binding="{Binding SensorId}" Width="160">
-                                <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="FontFamily" Value="Consolas" /><Setter Property="FontSize" Value="11" /></Style></DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTemplateColumn Header="Sensor" Width="*">
+                            <DataGridTemplateColumn Header="ID" SortMemberPath="SensorId" Width="168">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="{Binding StatusPipBrush}" Margin="0,0,6,0" />
-                                            <controls:ScadaOpenWindowLink Text="{Binding SensorName}" FontSize="11.5" IconSize="10"
-                                                                          Click="OpenSensorLink_Click" Tag="{Binding SensorId}" />
+                                            <Rectangle Width="5" Height="5" Fill="{Binding StatusPipFillBrush}" Stroke="{Binding StatusPipStrokeBrush}" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding SensorId}" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" />
                                         </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Sensor" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <controls:ScadaOpenWindowLink Text="{Binding SensorName}" FontSize="11.5" IconSize="10"
+                                                                      Click="OpenSensorLink_Click" Tag="{Binding SensorId}" VerticalAlignment="Center" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

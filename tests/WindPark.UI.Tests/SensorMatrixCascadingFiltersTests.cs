@@ -213,9 +213,9 @@ public sealed class SensorMatrixCascadingFiltersTests
                 var headers = detailGrid.Columns.Select(c => c.Header?.ToString()).ToList();
                 Assert.Equal(["ID", "Sensor", "Location", "Live Reading", "Status", "Watch"], headers);
 
-                var idCol = Assert.IsType<DataGridTextColumn>(detailGrid.Columns[0]);
-                var binding = Assert.IsType<Binding>(idCol.Binding);
-                Assert.Equal(nameof(ScadaSensorRowItem.SensorId), binding.Path.Path);
+                var idCol = Assert.IsType<DataGridTemplateColumn>(detailGrid.Columns[0]);
+                Assert.Equal(nameof(ScadaSensorRowItem.SensorId), idCol.SortMemberPath);
+                Assert.NotNull(idCol.CellTemplate);
             }
             finally
             {
