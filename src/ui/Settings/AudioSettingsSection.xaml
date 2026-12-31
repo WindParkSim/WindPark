@@ -214,7 +214,7 @@
                                FontFamily="Consolas"
                                FontSize="12.5"
                                FontWeight="Bold"
-                               Foreground="{DynamicResource ScadaNominalBrush}"
+                               Foreground="{DynamicResource ScadaTextBrush}"
                                Typography.NumeralAlignment="Tabular"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center" />

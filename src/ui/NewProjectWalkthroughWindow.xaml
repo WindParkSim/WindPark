@@ -53,7 +53,7 @@
         </Grid.RowDefinitions>
 
         <!-- ROW 0: PINNED 3-STEP STEPPER BAND -->
-        <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+        <Border Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Margin="0" BorderThickness="0,0,0,1" Padding="14,10">
             <UniformGrid Columns="3">
                 <Button Command="{Binding JumpStepCommand}" CommandParameter="1" Margin="0,0,8,0" Padding="10,7" HorizontalContentAlignment="Left">
                     <Button.Style>
@@ -365,7 +365,7 @@
                                             <Border Style="{StaticResource SelectableCardBorderStyle}">
                                                 <StackPanel>
                                                     <DockPanel Margin="0,0,0,2">
-                                                        <TextBlock Text="{Binding TurbineId}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                                        <TextBlock Text="{Binding TurbineId}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                         <TextBlock Text="{Binding TagText}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Right" />
                                                     </DockPanel>
                                                     <TextBlock Text="{Binding ModelName}" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis" />
@@ -524,8 +524,8 @@
                 <DockPanel Grid.Row="0" Margin="0,0,0,5">
                     <TextBlock Text="Work Order Preview • Review CapEx funding, safety gates, linked phases, and optional operator notes before authorizing."
                                FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                    <Border Background="{DynamicResource ScadaNominalBgBrush}" BorderBrush="{DynamicResource ScadaNominalBrush}" BorderThickness="1" CornerRadius="0" Padding="7,1" HorizontalAlignment="Right">
-                        <TextBlock Text="PLANNED WINDOW" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="7,1" HorizontalAlignment="Right">
+                        <TextBlock Text="PLANNED WINDOW" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
                     </Border>
                 </DockPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -535,7 +535,7 @@
         </Grid>
 
         <!-- ROW 2: PINNED FOOTER (CANCEL | <- Back directly left of Next Step -> / Purple PROCEED) -->
-        <Border Grid.Row="2" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,1,0,0" Padding="14,10">
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" BorderThickness="0,1,0,0" Padding="14,10">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <Button x:Name="WP_NEWPROJ_CANCEL_BTN" Content="CANCEL" Style="{StaticResource ScadaButtonStyle}" MinWidth="96" Padding="14,6" Margin="0,0,12,0" IsCancel="True" Click="CancelButton_Click" />

@@ -281,7 +281,7 @@
                                                FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding PlantShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Text="{Binding PlantShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,6,0,0">
@@ -524,7 +524,7 @@
                                                FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding ContractorShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Text="{Binding ContractorShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,6,0,0">
@@ -662,7 +662,7 @@
                                                FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding EmergencyShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Text="{Binding EmergencyShowingText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </Grid>
                             <Grid Margin="0,6,0,0">
@@ -798,7 +798,7 @@
                                 <Border Background="{DynamicResource ScadaWarningBgBrush}" BorderBrush="{DynamicResource ScadaWarningBrush}" BorderThickness="1" CornerRadius="0" Padding="6,1" Margin="0,0,8,0">
                                     <TextBlock Text="REGIONAL MUTUAL AID" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" />
                                 </Border>
-                                <TextBlock Text="{Binding MutualAidUnitCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding MutualAidUnitCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding MutualAidDisplayName}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding MutualAidStation}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </StackPanel>

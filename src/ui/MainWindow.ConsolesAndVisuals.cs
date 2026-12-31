@@ -491,7 +491,7 @@ public partial class MainWindow
     }
 
     private void OpenPlantDashboardsButton_Click(object sender, RoutedEventArgs e) =>
-        OpenPlantDashboards(PlantDashboardTab.Generation);
+        OpenPlantDashboards(PlantDashboardTab.WindHistorian);
 
     private void PlantStatGenCard_Click(object sender, MouseButtonEventArgs e) =>
         OpenPlantDashboards(PlantDashboardTab.Generation);

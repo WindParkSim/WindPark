@@ -48,7 +48,7 @@
                                Visibility="{Binding TrainingBayVisibility}"
                                FontFamily="Consolas"
                                FontSize="10.5"
-                               Foreground="{DynamicResource ScadaNominalBrush}"
+                               Foreground="{DynamicResource ScadaSecondaryTextBrush}"
                                Margin="0,4,0,0"
                                debug:DebugTag.Info="[WP-POST-POS-TRAINING-NOTE] Active Training Bay Lead-Time Modifier" />
                 </StackPanel>
@@ -192,10 +192,7 @@
         </StackPanel>
 
         <!-- ROW 2: PINNED FOOTER -->
-        <Border Grid.Row="2"
-                BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="0,10,0,0">
+        <Border x:Name="WP_POST_POS_FOOTER" Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,8,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

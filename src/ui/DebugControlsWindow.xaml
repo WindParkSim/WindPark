@@ -577,7 +577,7 @@
             </TabControl>
 
             <!-- FOOTER STATUS & CLOSE -->
-            <Border x:Name="WP_DBG_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,10,0,0" Padding="10,7"
+            <Border x:Name="WP_DBG_FOOTER" Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,10,0,0"
                     debug:DebugTag.Info="[WP-DBG-FOOTER] Debug Dialog Live Command Feedback &amp; Close Action">
                 <Grid>
                     <Grid.ColumnDefinitions>

@@ -46,7 +46,7 @@
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
                 <StackPanel>
                     <TextBlock Text="REVENUE (60D)" Style="{StaticResource ScadaFieldLabelTextStyle}" />
-                    <TextBlock Text="{Binding TotalRevenueDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,3,0,0" />
+                    <TextBlock Text="{Binding TotalRevenueDisplay}" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,6,0">
@@ -81,7 +81,7 @@
             <StackPanel>
                 <TextBlock Text="LOST-MWH ATTRIBUTION (6 BUCKETS) &amp; EXCESS ROUTING" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                 <TextBlock Text="{Binding LostSummaryLine}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,2" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding BessCaptureVsSpillLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding BessCaptureVsSpillLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                 <UniformGrid Columns="3" Margin="0,0,0,6">
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="{Binding LostWindDeficitLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,3" />
@@ -157,7 +157,7 @@
         </Border>
 
         <!-- FOOTER -->
-        <Border Grid.Row="4" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7">
+        <Border x:Name="WP_FIN_FOOTER" Grid.Row="4" Style="{StaticResource ScadaDialogFooterCardStyle}" Margin="0,8,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

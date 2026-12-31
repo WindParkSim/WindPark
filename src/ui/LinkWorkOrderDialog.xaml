@@ -122,7 +122,7 @@
             </Grid.RowDefinitions>
 
             <!-- ROW 0: FULL-BLEED HEADER BAND -->
-            <Border Grid.Row="0" Background="{DynamicResource ScadaSectionHdrBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="16,12">
+            <Border Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}" Margin="0" BorderThickness="0,0,0,1" Padding="16,12">
                 <StackPanel>
                     <TextBlock x:Name="WP_LINKWO_TITLE"
                                Text="LINK WORK ORDER TICKET"
@@ -226,7 +226,7 @@
             </StackPanel>
 
             <!-- ROW 2: FULL-BLEED FOOTER BAND -->
-            <Border Grid.Row="2" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,1,0,0" CornerRadius="0" Padding="16,11">
+            <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}" BorderThickness="0,1,0,0" Padding="16,11">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="WP_LINKWO_CANCEL_BTN"
                             Content="CANCEL"
