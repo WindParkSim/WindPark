@@ -705,8 +705,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         ApplySnapshot(session.CurrentSnapshot);
     }
 
-    public bool IsDebugUiEnabled => _session.DebugUiEnabled;
-    public Visibility DebugUiVisibility => _session.DebugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
+    public bool IsDebugUiEnabled => _debugModeEnabled;
+    public Visibility DebugUiVisibility => _debugControlsVisibility;
     public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<int, double, bool>? ConfirmPlantEmergencyStop { get; set; }

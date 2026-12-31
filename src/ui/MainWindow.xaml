@@ -1605,7 +1605,7 @@
                                                         <TextBlock Text="{Binding SensorSourceDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,2" Visibility="{Binding SourcePlainVisibility}" />
                                                     </WrapPanel>
                                                     <TextBlock Text="{Binding Card.DebugLineDisplay}"
-                                                               Visibility="{Binding DataContext.DebugUiVisibility, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                               Visibility="{Binding DataContext.DebugUiVisibility, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=Collapsed, TargetNullValue=Collapsed}"
                                                                FontFamily="Consolas" FontSize="9.5"
                                                                Foreground="{DynamicResource ScadaWarningBrush}"
                                                                Margin="0,4,0,0" TextWrapping="Wrap" />

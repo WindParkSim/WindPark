@@ -776,4 +776,44 @@ public sealed class Isa101ComplianceGuardrailTests
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
+
+    [Fact]
+    public void DebugVisibilityBindings_AlwaysSpecifyCollapsedFallback_WhenUsingRelativeSource()
+    {
+        string uiDir = Path.Combine(RepoRoot, "src", "ui");
+        var violations = new List<string>();
+        var rxVis = new System.Text.RegularExpressions.Regex(
+            @"Visibility=""\{Binding[^""]*(?:DebugUiVisibility|DebugControlsVisibility)[^""]*RelativeSource[^""]*\}""",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+        var rxBool = new System.Text.RegularExpressions.Regex(
+            @"ShowDebugMetadata=""\{Binding[^""]*RelativeSource[^""]*\}""",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        foreach (string xamlPath in Directory.EnumerateFiles(uiDir, "*.xaml", SearchOption.AllDirectories)
+            .Where(static p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                             && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)))
+        {
+            string[] lines = File.ReadAllLines(xamlPath);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                foreach (System.Text.RegularExpressions.Match m in rxVis.Matches(line))
+                {
+                    if (!m.Value.Contains("FallbackValue=Collapsed", StringComparison.Ordinal))
+                    {
+                        violations.Add($"{Path.GetFileName(xamlPath)}:{i + 1}: debug Visibility RelativeSource binding must specify FallbackValue=Collapsed.");
+                    }
+                }
+                foreach (System.Text.RegularExpressions.Match m in rxBool.Matches(line))
+                {
+                    if (!m.Value.Contains("FallbackValue=False", StringComparison.Ordinal))
+                    {
+                        violations.Add($"{Path.GetFileName(xamlPath)}:{i + 1}: ShowDebugMetadata RelativeSource binding must specify FallbackValue=False.");
+                    }
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
 }

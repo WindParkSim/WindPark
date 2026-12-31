@@ -38,6 +38,8 @@ public sealed partial class ScadaMainViewModel
     {
         _debugModeEnabled = enabled;
         DebugControlsVisibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        OnPropertyChanged(nameof(IsDebugUiEnabled));
+        OnPropertyChanged(nameof(DebugUiVisibility));
         if (_lastAppliedSnapshot is not null)
         {
             ApplySnapshot(_lastAppliedSnapshot);

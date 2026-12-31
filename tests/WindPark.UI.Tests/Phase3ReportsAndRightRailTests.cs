@@ -313,6 +313,81 @@ public sealed class Phase3ReportsAndRightRailTests
     }
 
     [Fact]
+    public async Task MainWindow_AlertsDebugLine_IsCollapsedWhenDebugOff_AndTogglesLive()
+    {
+        var seedEvents = new List<EventEnvelope>
+        {
+            new("dbg-crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_OIL_LEVEL_LOW",
+                AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "GEAR-401",
+                "Gearbox sump oil level at 12.4% (below critical threshold). Active power capped.")
+        };
+        await using var session = CreateLiveSession(initialAlarms: seedEvents);
+        WpfTestStaRunner.Run(() =>
+        {
+            bool prevSuspended = DialogSizeMemory.IsSuspended;
+            DialogSizeMemory.IsSuspended = true;
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var main = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -32000,
+                Top = -32000,
+                Width = 1480,
+                Height = 860,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                PersistWindowPlacementOnClose = false
+            };
+            try
+            {
+                main.Show();
+                main.UpdateLayout();
+                var vm = Assert.IsType<ScadaMainViewModel>(main.DataContext);
+                Assert.NotEmpty(vm.ActiveAlarms);
+                vm.ToggleAlertRowExpansion(vm.ActiveAlarms[0]);
+                main.UpdateLayout();
+                main.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+
+                var debugBlock = FindVisualDescendant<TextBlock>(main, tb => tb.Text.StartsWith("[-debug-ui]", StringComparison.Ordinal));
+                Assert.NotNull(debugBlock);
+                Assert.Equal(Visibility.Collapsed, debugBlock!.Visibility);
+
+                vm.SetDebugModeEnabled(true);
+                main.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert.Equal(Visibility.Visible, debugBlock.Visibility);
+
+                vm.SetDebugModeEnabled(false);
+                main.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert.Equal(Visibility.Collapsed, debugBlock.Visibility);
+            }
+            finally
+            {
+                main.Close();
+                DialogSizeMemory.IsSuspended = prevSuspended;
+            }
+        });
+    }
+
+    private static T? FindVisualDescendant<T>(DependencyObject root, Func<T, bool> predicate) where T : DependencyObject
+    {
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match && predicate(match))
+            {
+                return match;
+            }
+            var found = FindVisualDescendant(child, predicate);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    [Fact]
     public void Phase3_CaptureMainWindowAndReportsDetail_ThreeThemes_WhenRequested()
     {
         string? outDir = Environment.GetEnvironmentVariable("WINDPARK_PHASE3_CAPTURE_DIR");

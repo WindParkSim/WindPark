@@ -96,6 +96,7 @@ public partial class SensorDetailWindow : Window
         Loaded += (_, _) => RenderHistoryGraph();
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;
         _session.SilencedSensorAlertsChanged += OnSilencedSensorAlertsChanged;
@@ -107,6 +108,7 @@ public partial class SensorDetailWindow : Window
             _snapshotCoalescer.Cancel();
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
             _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
             _session.SilencedSensorAlertsChanged -= OnSilencedSensorAlertsChanged;
@@ -117,6 +119,9 @@ public partial class SensorDetailWindow : Window
     }
 
     private volatile bool _isClosed;
+
+    private void OnDebugUiEnabledChanged(bool enabled) =>
+        UiDispatcher.Marshal(Dispatcher, () => _viewModel.SetDebugModeEnabled(enabled), () => _isClosed);
 
     public string SensorId => _viewModel.SensorId;
     public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }

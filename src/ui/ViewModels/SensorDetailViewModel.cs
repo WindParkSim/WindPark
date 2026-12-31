@@ -110,7 +110,7 @@ public sealed class SensorDetailViewModel : ObservableBase
 
     private readonly ISimulationSessionHost _session;
     private readonly string _canonicalSensorId;
-    private readonly bool _debugUiEnabled;
+    private bool _debugUiEnabled;
     private ScadaSensorStatusItem? _sensor;
     private bool _rebootOrdered;
     private long _rebootOrderedTick;
@@ -140,6 +140,12 @@ public sealed class SensorDetailViewModel : ObservableBase
 
     public string SensorId => _canonicalSensorId;
     public bool IsDebugUiEnabled => _debugUiEnabled;
+    public void SetDebugModeEnabled(bool enabled)
+    {
+        if (_debugUiEnabled == enabled) return;
+        _debugUiEnabled = enabled;
+        OnPropertyChanged(nameof(IsDebugUiEnabled));
+    }
     public ScadaSensorStatusItem? CurrentSensor => _sensor;
     public IReadOnlyList<SensorHistoryPoint> HistoryPoints => _history;
     public SensorHistoryStats CurrentStats { get; private set; } = new(false, true, 0, 0, 0, 0, 0, 0, 0, 0, null, "--", 0, null, false, 0, 0);
