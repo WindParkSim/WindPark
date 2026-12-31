@@ -45,8 +45,13 @@ public sealed class UiStyleGuideVisualStateTests
         Assert.Equal(ActionButtonLifecycleState.IDLE, vm.Speed1xActionState);
         Assert.Equal(ScadaThemeManager.CurrentPalette.AccentSteel.Color, ((SolidColorBrush)vm.SpeedPauseBorderBrush).Color);
 
-        // BESS mode switches from CONFIRMED_SELECTED -> EXECUTING immediately on click
+        // BESS mode switches to QUEUED_PAUSED while paused, then EXECUTING once running
         vm.SetBessModeCommand.Execute("CHARGE_ARBITRAGE");
+        Assert.Equal(ActionButtonLifecycleState.QUEUED_PAUSED, vm.BessChargeActionState);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, vm.BessIdleActionState);
+
+        vm.SetSpeedCommand.Execute("1");
+        vm.ApplySnapshot(session.CurrentSnapshot);
         Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.BessChargeActionState);
         Assert.Equal(ActionButtonLifecycleState.IDLE, vm.BessIdleActionState);
     }

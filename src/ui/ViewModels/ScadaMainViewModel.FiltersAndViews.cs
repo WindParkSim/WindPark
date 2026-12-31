@@ -844,7 +844,9 @@ public sealed partial class ScadaMainViewModel
                     isAlertOrFault: isAlertOrFault,
                     hasOemAlert: hasOemAlert,
                     hasUserAlert: hasUserAlert,
-                    hasSilencedAlert: hasSilencedAlert);
+                    hasSilencedAlert: hasSilencedAlert,
+                    liveValueDisplay: sensor.CurrentValueDisplay,
+                    statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel));
                 anyStatusChanged |= delta.StatusChanged;
                 anyWatchedChanged |= delta.WatchedChanged;
                 anyAlertChanged |= delta.AlertChanged;
@@ -900,7 +902,9 @@ public sealed partial class ScadaMainViewModel
                         isAlertOrFault: isAlertOrFault,
                         hasOemAlert: hasOemAlert,
                         hasUserAlert: hasUserAlert,
-                        hasSilencedAlert: hasSilencedAlert);
+                        hasSilencedAlert: hasSilencedAlert,
+                        liveValueDisplay: sensor.CurrentValueDisplay,
+                        statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel));
                     anyStatusChanged |= delta.StatusChanged;
                     anyWatchedChanged |= delta.WatchedChanged;
                     anyAlertChanged |= delta.AlertChanged;
@@ -945,7 +949,9 @@ public sealed partial class ScadaMainViewModel
                         ControllerDisplayName: sensor.ControllerDisplayName,
                         HasOemAlert: hasOemAlert,
                         HasUserAlert: hasUserAlert,
-                        HasSilencedAlert: hasSilencedAlert);
+                        HasSilencedAlert: hasSilencedAlert,
+                        LiveValueDisplay: sensor.CurrentValueDisplay,
+                        StatusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel));
                     _sensorRowsById[sensor.SensorId] = created;
                     ScadaSensors.Insert(i, created);
                 }

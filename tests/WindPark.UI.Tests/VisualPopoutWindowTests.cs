@@ -136,7 +136,10 @@ public sealed class VisualPopoutWindowTests
                 {
                     var unitDetailsBtn = Assert.IsType<Button>(main.FindName("WP_DETAIL_VIEW_DETAILS_BTN"));
                     var bessBtn = Assert.IsType<Button>(main.FindName("WP_SYS_BESS_CONSOLE_BTN"));
-                    Assert.Same(bessBtn.Style, unitDetailsBtn.Style);
+                    var switchyardBtn = Assert.IsType<Button>(main.FindName("WP_SYS_SWITCHYARD_CONSOLE_BTN"));
+                    Assert.Same(main.FindResource("ScadaInlineLinkButtonStyle"), unitDetailsBtn.Style);
+                    Assert.Same(main.FindResource("ScadaButtonStyle"), bessBtn.Style);
+                    Assert.Same(bessBtn.Style, switchyardBtn.Style);
 
                     Assert.Null(main.FindName("WP_ACT_FARM_EXPANSION_FRAME"));
                     var constructBtn = Assert.IsType<Button>(main.FindName("WP_ACT_FARM_EXPANSION"));

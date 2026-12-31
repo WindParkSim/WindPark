@@ -15,7 +15,8 @@ public sealed record ControlRoomShortcutActions(
     Action SaveNow,
     Action ToggleAudioMute,
     Func<bool>? TrySkipBootHydration = null,
-    Func<bool>? TryAcknowledgeSelectedAlarm = null);
+    Func<bool>? TryAcknowledgeSelectedAlarm = null,
+    Action? OpenReportsDetail = null);
 
 /// <summary>
 /// Single source of truth for global control-room keyboard shortcuts across MainWindow and
@@ -112,6 +113,13 @@ public static class ControlRoomKeyboardShortcuts
                 case Key.M:
                     actions.ToggleAudioMute();
                     return true;
+                case Key.E:
+                    if (actions.OpenReportsDetail is not null)
+                    {
+                        actions.OpenReportsDetail();
+                        return true;
+                    }
+                    return false;
                 default:
                     return false;
             }

@@ -341,6 +341,7 @@ public sealed partial class ScadaMainViewModel
             static entry => entry.EntryId,
             static row => row.EntryId,
             BuildOperationalLogRow);
+        TrackLeftRailLogArrivals(source);
     }
 
     private static string ResolveSensorSource(EventEnvelope ev)
@@ -679,6 +680,7 @@ public sealed partial class ScadaMainViewModel
         SelectedUnitAlarmBadgeText = unitAlarmCount > 0 ? $"⚠ {unitAlarmCount}" : string.Empty;
         SelectedUnitAlarmBadgeVisibility = unitAlarmCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         SelectedUnitAlarmBadgeBrush = ScadaAlarmPalette.ResolveAccentBrush(highestSev, unitAlarmCount > 0 && allLoto);
+        UpdateSelectedUnitRollup(unit, resolvedUnitName, unitAlarmCount, highestSev, unitAlarmCount > 0 && allLoto);
 
         // Active Output vs. Rated Max (NO Health %, NO Wear multiplier)
         bool plcOk = unit.PlcHeartbeatOk;
@@ -701,7 +703,9 @@ public sealed partial class ScadaMainViewModel
             ? CriticalBrush
             : (isCapped ? WarningBrush : (outputPct > 100 ? NominalBrush : MutedTextBrush));
         SelectedOutputBarPct = plcOk ? Math.Clamp((unit.ActivePowerMw / ratedMw) * 100.0, 0.0, 100.0) : 0.0;
-        SelectedOutputBarBrush = isFaulted ? CriticalBrush : (isCapped ? WarningBrush : NominalBrush);
+        SelectedOutputBarBrush = isFaulted
+            ? CriticalBrush
+            : (isCapped ? WarningBrush : ScadaThemeManager.CurrentPalette.NominalBar);
 
         double localWindMps = sample?.EffectiveWindSpeedMps ?? snapshot.WeatherSite.FreeStreamWindSpeedMps;
         IsSelectedTransitionExecuting = unit.TransitionPhase != TurbineTransitionPhase.NONE || pendingAction is not null;
@@ -1109,6 +1113,7 @@ public sealed partial class ScadaMainViewModel
 
         var plant = snapshot.PlantBessGrid;
         bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
+        UpdateCompactBreakerIndicators(hasBess, sub, fa, fb, bess);
         bool bessHealthyAndClosed = hasBess
             && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout && !bess.FireActive));
         bool bessAvailable = bessHealthyAndClosed && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
@@ -1303,22 +1308,24 @@ public sealed partial class ScadaMainViewModel
         BessDischargeBorder = dischargeActive ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
         BessBlackStartBorder = blkStartActive ? SpeedActiveBorderBrush : SpeedDefaultBorderBrush;
 
-        ActionButtonLifecycleState activeState = bessSwitching ? ActionButtonLifecycleState.EXECUTING : ActionButtonLifecycleState.CONFIRMED_SELECTED;
+        ActionButtonLifecycleState ResolvePcsState(string tag, bool confirmed)
+            => _session.ActionButtons.ResolveState(tag, "BES-001", isConfirmedOnSnapshot: !bessSwitching && confirmed);
+
         BessAutoActionState = _errorBessMode == BessPcsMode.AUTO_PLANT_BALANCE
             ? ActionButtonLifecycleState.REJECTED
-            : (autoActive ? activeState : ActionButtonLifecycleState.IDLE);
+            : ResolvePcsState("ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE", plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE);
         BessIdleActionState = _errorBessMode == BessPcsMode.IDLE
             ? ActionButtonLifecycleState.REJECTED
-            : (idleActive ? activeState : ActionButtonLifecycleState.IDLE);
+            : ResolvePcsState("ACTION_BTN:BESS:PCS_MODE:IDLE", plant.BessPcsMode == BessPcsMode.IDLE);
         BessChargeActionState = _errorBessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
             ? ActionButtonLifecycleState.REJECTED
-            : (chargeActive ? activeState : ActionButtonLifecycleState.IDLE);
+            : ResolvePcsState("ACTION_BTN:BESS:PCS_MODE:CHARGE_ARBITRAGE", plant.BessPcsMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT);
         BessDischargeActionState = _errorBessMode is BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE
             ? ActionButtonLifecycleState.REJECTED
-            : (dischargeActive ? activeState : ActionButtonLifecycleState.IDLE);
+            : ResolvePcsState("ACTION_BTN:BESS:PCS_MODE:DISCHARGE_FIRM", plant.BessPcsMode is BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE);
         BessBlackStartActionState = _errorBessMode == BessPcsMode.ISLANDED_BLACK_START
             ? ActionButtonLifecycleState.REJECTED
-            : (blkStartActive ? activeState : ActionButtonLifecycleState.IDLE);
+            : ResolvePcsState("ACTION_BTN:BESS:PCS_MODE:ISLANDED_BLACK_START", plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START);
         OnPropertyChanged(nameof(IsBessModeAuto));
         OnPropertyChanged(nameof(IsBessModeIdle));
         OnPropertyChanged(nameof(IsBessModeCharge));

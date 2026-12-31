@@ -60,7 +60,8 @@ public partial class MainWindow
                     }
                     return handled;
                 }
-                : null);
+                : null,
+            OpenReportsDetail: () => OpenReportsDetailButton_Click(this, new RoutedEventArgs()));
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -177,8 +178,8 @@ public partial class MainWindow
         if (WP_MENU_VIEW_MARKET_FORECAST is not null) WP_MENU_VIEW_MARKET_FORECAST.IsChecked = WP_MAP_TAB_MARKET_FORECAST?.IsSelected == true;
 
         if (WP_MENU_VIEW_MATRIX is not null) WP_MENU_VIEW_MATRIX.IsChecked = WP_TAB_MATRIX?.IsSelected == true;
-        if (WP_MENU_VIEW_SENSORS is not null) WP_MENU_VIEW_SENSORS.IsChecked = WP_TAB_SENSORS?.IsSelected == true;
-        if (WP_MENU_VIEW_WATCHLIST is not null) WP_MENU_VIEW_WATCHLIST.IsChecked = WP_TAB_WATCHLIST?.IsSelected == true;
+        if (WP_MENU_VIEW_SENSORS is not null) WP_MENU_VIEW_SENSORS.IsChecked = WP_TAB_SENSORS?.IsSelected == true && !_viewModel.SensorsWatchedOnly;
+        if (WP_MENU_VIEW_WATCHLIST is not null) WP_MENU_VIEW_WATCHLIST.IsChecked = WP_TAB_SENSORS?.IsSelected == true && _viewModel.SensorsWatchedOnly;
         if (WP_MENU_VIEW_OPLOG is not null) WP_MENU_VIEW_OPLOG.IsChecked = WP_TAB_OPERATIONAL_LOG?.IsSelected == true;
         if (WP_MENU_VIEW_WORKORDERS is not null) WP_MENU_VIEW_WORKORDERS.IsChecked = WP_TAB_WORKORDERS?.IsSelected == true;
         if (WP_MENU_VIEW_INSPECTIONS is not null) WP_MENU_VIEW_INSPECTIONS.IsChecked = WP_TAB_INSPECTIONS?.IsSelected == true;
@@ -218,8 +219,12 @@ public partial class MainWindow
     private void ShowSensorsTabMenuItem_Click(object sender, RoutedEventArgs e) =>
         WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
 
-    private void ShowWatchlistTabMenuItem_Click(object sender, RoutedEventArgs e) =>
-        WP_TABS_CONTROL.SelectedItem = WP_TAB_WATCHLIST;
+    private void ShowWatchlistTabMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.SensorsWatchedOnly = true;
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
+        SyncViewMenuSelectionStates();
+    }
 
     private void ShowAlarmsHistoryTabMenuItem_Click(object sender, RoutedEventArgs e)
     {
@@ -798,7 +803,7 @@ public partial class MainWindow
         if (_viewModel is null) return;
         _viewModel.SetOperationalTabsVisibility(
             sensors: WP_TAB_SENSORS?.IsSelected == true,
-            watchlist: WP_TAB_WATCHLIST?.IsSelected == true,
+            watchlist: false,
             operationalLog: WP_TAB_OPERATIONAL_LOG?.IsSelected == true,
             workOrders: WP_TAB_WORKORDERS?.IsSelected == true,
             inspections: WP_TAB_INSPECTIONS?.IsSelected == true,
@@ -1052,7 +1057,7 @@ public partial class MainWindow
         TabItem? target = (index % 7) switch
         {
             1 => WP_TAB_SENSORS,
-            2 => WP_TAB_WATCHLIST,
+            2 => WP_TAB_SENSORS,
             3 => WP_TAB_OPERATIONAL_LOG,
             4 => WP_TAB_WORKORDERS,
             5 => WP_TAB_INSPECTIONS,
@@ -1204,7 +1209,7 @@ public partial class MainWindow
                 WP_TABS_CONTROL.SelectedItem = bottomTab switch
                 {
                     "SENSORS" => WP_TAB_SENSORS,
-                    "WATCHLIST" => WP_TAB_WATCHLIST,
+                    "WATCHLIST" => WP_TAB_SENSORS,
                     "OPERATIONAL_LOG" => WP_TAB_OPERATIONAL_LOG,
                     "WORK_ORDERS" => WP_TAB_WORKORDERS,
                     "INSPECTIONS" => WP_TAB_INSPECTIONS,

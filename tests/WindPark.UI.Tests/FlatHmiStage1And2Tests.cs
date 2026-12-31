@@ -208,9 +208,9 @@ public sealed class FlatHmiStage1And2Tests
                     Assert.True(selectedTop < switchyardTop, $"[{label}] Selected Turbine Details must be above Switchyard.");
                     Assert.True(switchyardTop < dispatchDeckTop || detailCard.ActualHeight <= 740.0, $"[{label}] Switchyard must be above pinned Dispatch deck.");
 
-                    double dispatchBottom = dispatchBtn.TransformToAncestor(dispatchDeck).Transform(new Point(0, dispatchBtn.ActualHeight)).Y;
-                    double emg911Top = emg911Btn.TransformToAncestor(dispatchDeck).Transform(new Point(0, 0)).Y;
-                    Assert.True(dispatchBottom <= emg911Top + 0.5, $"[{label}] Dispatch and 911 buttons overlap.");
+                    double dispatchRight = dispatchBtn.TransformToAncestor(dispatchDeck).Transform(new Point(dispatchBtn.ActualWidth, 0)).X;
+                    double emg911Left = emg911Btn.TransformToAncestor(dispatchDeck).Transform(new Point(0, 0)).X;
+                    Assert.True(dispatchRight <= emg911Left - 1.0, $"[{label}] Dispatch and 911 buttons overlap horizontally.");
                 }
 
                 string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);

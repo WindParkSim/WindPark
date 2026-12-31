@@ -342,6 +342,45 @@ public sealed class AppearancePreferences
 }
 
 /// <summary>
+/// Persisted default filter preset strictly for the Left Rail Sensors summary tab.
+/// Does NOT alter the Sensors Directory default filters in ReportsDetailWindow.
+/// </summary>
+public sealed class SensorsSummaryDefaultViewPreferences
+{
+    public string Category { get; set; } = "All Categories";
+    public string Location { get; set; } = "All Locations";
+    public string Component { get; set; } = "All Components";
+    public string AlertFilter { get; set; } = "Alert Filter: Off";
+    public bool AlertsOnly { get; set; } = false;
+    public bool WatchedOnly { get; set; } = false;
+    public string SearchText { get; set; } = string.Empty;
+
+    public void EnsureDefaults()
+    {
+        if (string.IsNullOrWhiteSpace(Category)) Category = "All Categories";
+        if (string.IsNullOrWhiteSpace(Location)) Location = "All Locations";
+        if (string.IsNullOrWhiteSpace(Component)) Component = "All Components";
+        if (string.IsNullOrWhiteSpace(AlertFilter)) AlertFilter = "Alert Filter: Off";
+        SearchText ??= string.Empty;
+    }
+
+    public SensorsSummaryDefaultViewPreferences Clone()
+    {
+        EnsureDefaults();
+        return new SensorsSummaryDefaultViewPreferences
+        {
+            Category = Category,
+            Location = Location,
+            Component = Component,
+            AlertFilter = AlertFilter,
+            AlertsOnly = AlertsOnly,
+            WatchedOnly = WatchedOnly,
+            SearchText = SearchText
+        };
+    }
+}
+
+/// <summary>
 /// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
 /// Designed so SettingsWindow pages (Audio, Plant &amp; Career, Autosave, Developer/Debug) plug in as sibling sections.
 /// </summary>
@@ -358,6 +397,7 @@ public sealed class UserSettingsDocument
     public WalkthroughPreferences Walkthrough { get; set; } = new();
     public WindowPreferences Window { get; set; } = new();
     public AppearancePreferences Appearance { get; set; } = new();
+    public SensorsSummaryDefaultViewPreferences SensorsSummaryDefaultView { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -378,6 +418,8 @@ public sealed class UserSettingsDocument
         Window ??= new WindowPreferences();
         Window.EnsureDefaults();
         Appearance ??= new AppearancePreferences();
+        SensorsSummaryDefaultView ??= new SensorsSummaryDefaultViewPreferences();
+        SensorsSummaryDefaultView.EnsureDefaults();
     }
 
     public UserSettingsDocument Clone()
@@ -393,7 +435,8 @@ public sealed class UserSettingsDocument
             Tooltips = Tooltips.Clone(),
             Walkthrough = Walkthrough.Clone(),
             Window = Window.Clone(),
-            Appearance = Appearance.Clone()
+            Appearance = Appearance.Clone(),
+            SensorsSummaryDefaultView = SensorsSummaryDefaultView.Clone()
         };
     }
 }

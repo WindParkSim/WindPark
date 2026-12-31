@@ -410,7 +410,8 @@ public sealed class FlatHmiStage4And5Tests
             "CopyUserRulePreviewDialog.xaml",
             "ScadaMessageDialog.xaml",
             "AuthorityFineDialog.xaml",
-            "AlarmStickyNoteWindow.xaml"
+            "AlarmStickyNoteWindow.xaml",
+            "SensorsSummaryDefaultViewDialog.xaml"
         ];
 
         var xamls = Directory.GetFiles(uiDir, "*.xaml", SearchOption.TopDirectoryOnly);
@@ -435,7 +436,7 @@ public sealed class FlatHmiStage4And5Tests
             }
         }
 
-        Assert.Equal(5, withoutMenu);
+        Assert.Equal(6, withoutMenu);
         Assert.True(withMenu >= 26, $"Expected >= 26 windows with top menubars (MainWindow + sub-windows + OtControllersWindow), got {withMenu}.");
     }
 
@@ -862,9 +863,9 @@ public sealed class FlatHmiStage4And5Tests
                 Assert.Equal(FontWeights.Bold, constructBtn.FontWeight);
 
                 var switchyardBtn = Assert.IsType<Button>(win.FindName("WP_SYS_SWITCHYARD_CONSOLE_BTN"));
-                Assert.Equal("Switchyard & Aux Power...", switchyardBtn.Content?.ToString());
-                var dispatchStyle = Assert.IsType<Style>(win.TryFindResource("ScadaDispatchButtonStyle"));
-                Assert.Same(dispatchStyle, switchyardBtn.Style);
+                Assert.Equal("Switchyard...", switchyardBtn.Content?.ToString());
+                var buttonStyle = Assert.IsType<Style>(win.TryFindResource("ScadaButtonStyle"));
+                Assert.Same(buttonStyle, switchyardBtn.Style);
 
                 if (!string.IsNullOrWhiteSpace(captureDir))
                 {

@@ -118,6 +118,11 @@ public partial class MainWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _debugUiEnabled = enableDebugTags;
         _viewModel = CreateBoundViewModel(session, enableDebugTags);
+        if (!_session.IsStandbyMode)
+        {
+            var savedPrefs = _audioService.SettingsStore.Load();
+            _viewModel.ApplySensorsSummaryDefaultView(savedPrefs.SensorsSummaryDefaultView);
+        }
         SyncOperationalTabVisibility();
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
@@ -355,6 +360,7 @@ public partial class MainWindow : Window
         vm.PropertyChanged += OnViewModelPropertyChanged;
         vm.NewAlertArrived += OnNewAlertArrived;
         vm.NewMessageArrived += OnNewMessageArrived;
+        vm.NewLeftRailLogArrived += OnNewLeftRailLogArrived;
         return vm;
     }
 
@@ -363,6 +369,24 @@ public partial class MainWindow : Window
 
     private void OnNewMessageArrived() =>
         UiDispatcher.Marshal(Dispatcher, () => TriggerBrowserTabFlash(WP_MESSAGES_TAB_BTN, isAlert: false), () => _isClosed);
+
+    private void OnNewLeftRailLogArrived() =>
+        UiDispatcher.Marshal(Dispatcher, TriggerLeftRailLogTabFlash, () => _isClosed);
+
+    private void TriggerLeftRailLogTabFlash()
+    {
+        if (WP_TAB_OPERATIONAL_LOG is null || !SystemParameters.ClientAreaAnimation) return;
+        var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+        var baseColor = pal.BgTabInactive.Color;
+        var flashColor = pal.AccentSteelBg.Color;
+        var brush = new SolidColorBrush(baseColor);
+        WP_TAB_OPERATIONAL_LOG.Background = brush;
+        var anim = new ColorAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
+        anim.KeyFrames.Add(new LinearColorKeyFrame(flashColor, KeyTime.FromPercent(0.28)));
+        anim.KeyFrames.Add(new LinearColorKeyFrame(baseColor, KeyTime.FromPercent(1.0)));
+        anim.Completed += (_, _) => WP_TAB_OPERATIONAL_LOG.ClearValue(Control.BackgroundProperty);
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, anim);
+    }
 
     private static void TriggerBrowserTabFlash(Button? tabBtn, bool isAlert)
     {
@@ -571,8 +595,6 @@ public partial class MainWindow : Window
 
         DimBootElement(WP_TABS_CARD, 0.22);
         DimBootElement(WP_PLANT_STATS_CARD, 0.16);
-        DimBootElement(WP_PLANT_STAT_GEN, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_DEMAND, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_CASH, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
@@ -615,8 +637,6 @@ public partial class MainWindow : Window
         [
             WP_TABS_CARD,
             WP_PLANT_STATS_CARD,
-            WP_PLANT_STAT_GEN,
-            WP_PLANT_STAT_DEMAND,
             WP_PLANT_STAT_CASH,
             WP_PLANT_STAT_BALANCE,
             WP_PLANT_STAT_MARKET,
@@ -669,8 +689,6 @@ public partial class MainWindow : Window
         if (step.OverviewSubStep >= 1)
         {
             RevealBootElement(WP_PLANT_STATS_CARD, 120);
-            RevealBootElement(WP_PLANT_STAT_GEN, 150);
-            RevealBootElement(WP_PLANT_STAT_DEMAND, 150);
             RevealBootElement(WP_PLANT_STAT_CASH, 150);
         }
         if (step.OverviewSubStep >= 2)
@@ -1023,20 +1041,83 @@ public partial class MainWindow : Window
 
     private void WatchlistGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        for (DependencyObject? cur = e.OriginalSource as DependencyObject; cur is not null; cur = VisualTreeHelper.GetParent(cur))
-        {
-            if (cur is Button) return;
-        }
+        ScadaSensorsGrid_MouseDoubleClick(sender, e);
+    }
 
-        if (WP_WATCHLIST_GRID.SelectedItem is not WatchlistRowItem row) return;
-        if (row.Kind == WatchlistEntryKind.SENSOR)
+    private void LeftRailTurbineLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrWhiteSpace(id))
         {
-            OpenSensorDetailDialog(row.TargetId);
+            _viewModel.SelectTurbineById(id);
+            OpenTurbineDetailWindow(id);
         }
-        else
+    }
+
+    private void LeftRailSensorLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrWhiteSpace(id))
         {
-            _viewModel.SelectTurbineById(row.HostEntityId);
-            ViewDetailsButton_Click(sender, e);
+            OpenSensorDetailDialog(id);
+        }
+    }
+
+    private void LeftRailWorkOrderLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string id } && !string.IsNullOrWhiteSpace(id))
+        {
+            OpenWorkOrderDetailDialog(id);
+        }
+    }
+
+    private void LeftRailInspectionAssetLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: InspectionTrackerRowItem row })
+        {
+            OpenDispatchConsole(row.Data.DispatchRequest);
+        }
+    }
+
+    private void CrewStatusTile_Click(object sender, MouseButtonEventArgs e) =>
+        CrewStatusReportButton_Click(sender, new RoutedEventArgs());
+
+    private void ActiveTicketsTile_Click(object sender, MouseButtonEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_WORKORDERS;
+
+    private void OpenReportsDetailButton_Click(object sender, RoutedEventArgs e)
+    {
+        int tabIdx = WP_TABS_CONTROL?.SelectedIndex ?? 0;
+        PopoutWindowRegistry.OpenOrFocusReportsDetail(
+            _session,
+            initialTabIndex: Math.Clamp(tabIdx, 0, 4),
+            onOpenTurbine: id =>
+            {
+                _viewModel.SelectTurbineById(id);
+                OpenTurbineDetailWindow(id);
+            },
+            onOpenSensor: OpenSensorDetailDialog,
+            onOpenWorkOrder: OpenWorkOrderDetailDialog,
+            onOpenDispatch: OpenDispatchConsole,
+            onAddInspection: () => AddInspectionTrackerButton_Click(this, new RoutedEventArgs()));
+    }
+
+    private void OpenSensorsDefaultViewMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = _audioService.SettingsStore.Load();
+        var dialog = new SensorsSummaryDefaultViewDialog(
+            settings.SensorsSummaryDefaultView,
+            _viewModel.SensorCategoryFilters,
+            _viewModel.SensorLocationFilters,
+            _viewModel.SensorComponentFilters,
+            _viewModel.SensorAlertFilters)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true && dialog.ResultPreferences is { } prefs)
+        {
+            settings.SensorsSummaryDefaultView = prefs.Clone();
+            _audioService.SettingsStore.Save(settings);
+            _viewModel.ApplySensorsSummaryDefaultView(prefs);
+            WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
         }
     }
 

@@ -127,12 +127,18 @@ public sealed class FlatHmiStage3Tests
                 double turbineY = turbineBlock.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                 double switchyardY = switchyardCard.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
                 double dispatchDeckY = dispatchDeck.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                double dispatchBtnX = dispatchBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).X;
                 double dispatchBtnY = dispatchBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                double emg911X = emg911Btn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).X;
                 double emg911Y = emg911Btn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
 
                 Assert.True(turbineY < switchyardY);
                 Assert.True(switchyardY < dispatchDeckY);
-                Assert.True(dispatchBtnY < emg911Y);
+                Assert.True(dispatchBtnX < emg911X, "Rev 6 places Dispatch left of compact 911 button.");
+                Assert.Equal(dispatchBtnY, emg911Y, 1.5);
+                Assert.Equal(68.0, emg911Btn.ActualWidth, 1.0);
+                Assert.Equal("911", emg911Btn.Content?.ToString());
+                Assert.DoesNotContain("Ctrl+D", dispatchBtn.Content?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
                 // Tweak #5 & #8: All 10 view jumpers + Pop-Outs submenu live under View, not duplicated elsewhere
                 var menu = Assert.IsType<Menu>(win.FindName("WP_TOP_MENUBAR"));

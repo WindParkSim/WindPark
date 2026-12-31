@@ -453,11 +453,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                 var snap = _session.CurrentSnapshot;
                 string? controlId = mode switch
                 {
-                    BessPcsMode.AUTO_PLANT_BALANCE => "WP_SYS_BESS_AUTO",
-                    BessPcsMode.IDLE => "WP_SYS_BESS_IDLE",
-                    BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "WP_SYS_BESS_CHARGE",
-                    BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "WP_SYS_BESS_DISCHARGE",
-                    BessPcsMode.ISLANDED_BLACK_START => "WP_SYS_BESS_BLKSTART",
+                    BessPcsMode.AUTO_PLANT_BALANCE => "ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE",
+                    BessPcsMode.IDLE => "ACTION_BTN:BESS:PCS_MODE:IDLE",
+                    BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "ACTION_BTN:BESS:PCS_MODE:CHARGE_ARBITRAGE",
+                    BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "ACTION_BTN:BESS:PCS_MODE:DISCHARGE_FIRM",
+                    BessPcsMode.ISLANDED_BLACK_START => "ACTION_BTN:BESS:PCS_MODE:ISLANDED_BLACK_START",
                     _ => null
                 };
                 var res = _session.SubmitAction(new CommandEnvelope(
@@ -468,9 +468,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                     TargetEntityId: "BES-001",
                     CommandType: CommandType.SET_BESS_PCS_MODE,
                     Payload: new Dictionary<string, string> { ["mode"] = mode.ToString() },
-                    ActionBtnControlId: controlId));
+                    ActionBtnTag: controlId));
                 if (res.IsValid)
                 {
+                    _audioService?.PlayAckClickCue();
                     _errorBessMode = null;
                     _pendingBessMode = mode;
                     _pendingBessIssuedTick = snap.Tick;
@@ -689,6 +690,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
 
         InitializeCollectionViews();
         InitializeAlertsBrowserCommandsAndViews();
+        InitializeReportsSummaryCommandsAndViews();
         _ownerDispatcher = UiDispatcher.CaptureOwner(
             ActiveAlarmsView,
             ActiveMessagesView,

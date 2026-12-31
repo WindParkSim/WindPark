@@ -8,20 +8,27 @@
             BorderThickness="0"
             Padding="0"
             Cursor="Hand"
+            Click="PartButton_Click"
             Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
             CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}">
         <Button.Template>
             <ControlTemplate TargetType="Button">
                 <Border Background="Transparent">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <TextBlock x:Name="PART_Text"
+                                   Grid.Column="0"
                                    Text="{Binding Text, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    FontFamily="{Binding EffectiveFontFamily, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    FontWeight="{Binding EffectiveFontWeight, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    Foreground="{Binding EffectiveForeground, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
-                        <Viewbox Width="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        <Viewbox Grid.Column="1"
+                                 Width="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                  Height="{Binding IconSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                  Margin="4,0,0,0"
                                  VerticalAlignment="Center">
@@ -36,7 +43,7 @@
                                       Opacity="0.78" />
                             </Canvas>
                         </Viewbox>
-                    </StackPanel>
+                    </Grid>
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">

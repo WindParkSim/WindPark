@@ -11,7 +11,7 @@ public partial class ScadaWatchToggleButton : UserControl
 {
     public static readonly DependencyProperty IsWatchedProperty = DependencyProperty.Register(
         nameof(IsWatched), typeof(bool), typeof(ScadaWatchToggleButton),
-        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+        new FrameworkPropertyMetadata(false));
 
     public static readonly DependencyProperty CommandProperty = DependencyProperty.Register(
         nameof(Command), typeof(ICommand), typeof(ScadaWatchToggleButton),

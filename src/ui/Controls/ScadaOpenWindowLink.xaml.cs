@@ -57,6 +57,20 @@ public partial class ScadaOpenWindowLink : UserControl
     public FontWeight EffectiveFontWeight => (FontWeight)GetValue(EffectiveFontWeightProperty);
     public Brush EffectiveForeground => (Brush)GetValue(EffectiveForegroundProperty);
 
+    public static readonly RoutedEvent ClickEvent = EventManager.RegisterRoutedEvent(
+        nameof(Click), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(ScadaOpenWindowLink));
+
+    public event RoutedEventHandler Click
+    {
+        add => AddHandler(ClickEvent, value);
+        remove => RemoveHandler(ClickEvent, value);
+    }
+
+    private void PartButton_Click(object sender, RoutedEventArgs e)
+    {
+        RaiseEvent(new RoutedEventArgs(ClickEvent, this));
+    }
+
     public ScadaOpenWindowLink()
     {
         InitializeComponent();

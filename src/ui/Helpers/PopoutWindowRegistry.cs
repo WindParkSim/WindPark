@@ -1,5 +1,6 @@
 using System.Windows;
 using WindPark.Adapters.Session;
+using WindPark.UI.ViewModels;
 
 namespace WindPark.UI.Helpers;
 
@@ -33,11 +34,13 @@ public static class PopoutWindowRegistry
 
     private static SiteMapPopoutWindow? _siteMapWindow;
     private static SwitchyardOneLinePopoutWindow? _switchyardWindow;
+    private static ReportsDetailWindow? _reportsDetailWindow;
 
     public static event Action? PopoutStateChanged;
 
     public static bool IsSiteMapPopoutOpen => _siteMapWindow is { IsLoaded: true };
     public static bool IsSwitchyardPopoutOpen => _switchyardWindow is { IsLoaded: true };
+    public static bool IsReportsDetailOpen => _reportsDetailWindow is { IsLoaded: true };
     public static int OpenTurbinePopoutCount => TurbinePopouts.Count;
 
     public static TurbineVisualPopoutWindow OpenOrFocusTurbine(
@@ -133,6 +136,48 @@ public static class PopoutWindowRegistry
         return win;
     }
 
+    public static ReportsDetailWindow OpenOrFocusReportsDetail(
+        ISimulationSessionHost session,
+        int initialTabIndex = 0,
+        Action<string>? onOpenTurbine = null,
+        Action<string>? onOpenSensor = null,
+        Action<string>? onOpenWorkOrder = null,
+        Action<DispatchPrepopulateRequest>? onOpenDispatch = null,
+        Action? onAddInspection = null,
+        bool showWindow = true)
+    {
+        if (_reportsDetailWindow is not null && _reportsDetailWindow.IsLoaded)
+        {
+            _reportsDetailWindow.SelectTab(initialTabIndex);
+            FocusWindow(_reportsDetailWindow);
+            return _reportsDetailWindow;
+        }
+
+        var win = new ReportsDetailWindow(
+            session,
+            onOpenTurbine,
+            onOpenSensor,
+            onOpenWorkOrder,
+            onOpenDispatch,
+            onAddInspection);
+        win.SelectTab(initialTabIndex);
+        _reportsDetailWindow = win;
+        win.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_reportsDetailWindow, win))
+            {
+                _reportsDetailWindow = null;
+                PopoutStateChanged?.Invoke();
+            }
+        };
+        if (showWindow)
+        {
+            win.Show();
+        }
+        PopoutStateChanged?.Invoke();
+        return win;
+    }
+
     public static void CloseAll()
     {
         var turbineWindows = TurbinePopouts.Values.ToList();
@@ -149,6 +194,10 @@ public static class PopoutWindowRegistry
         var switchyard = _switchyardWindow;
         _switchyardWindow = null;
         switchyard?.Close();
+
+        var reportsDetail = _reportsDetailWindow;
+        _reportsDetailWindow = null;
+        reportsDetail?.Close();
 
         PopoutStateChanged?.Invoke();
     }

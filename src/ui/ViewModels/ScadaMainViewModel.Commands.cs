@@ -582,7 +582,8 @@ public sealed partial class ScadaMainViewModel
         };
 
         int mins = Math.Clamp(entry.MinuteOfDay, 0, 1439);
-        string clock = $"Day {entry.DayNumber} {mins / 60:D2}:{mins % 60:D2} (T+{entry.Tick:D4})";
+        string shortClock = $"{mins / 60:D2}:{mins % 60:D2}";
+        string clock = $"Day {entry.DayNumber} {shortClock} (T+{entry.Tick:D4})";
         return new OperationalLogRowItem(
             EntryId: entry.EntryId,
             CategoryLabel: label,
@@ -590,7 +591,10 @@ public sealed partial class ScadaMainViewModel
             BadgeBackgroundBrush: bg,
             CardBorderBrush: border,
             HeaderLineDisplay: $"{clock}  •  {entry.Actor}  •  Target: {entry.TargetEntityId}",
-            Summary: entry.Summary);
+            Summary: entry.Summary,
+            ShowInLeftRailLog: ScadaEventRouter.ShouldShowInLeftRailLog(entry),
+            ShortClockDisplay: shortClock,
+            TargetEntityId: entry.TargetEntityId);
     }
 
     private void DispatchUnitCommand(CommandType type, Dictionary<string, string> payload, string okText)
