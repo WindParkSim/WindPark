@@ -208,9 +208,9 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
                         .ToList();
 
                     Assert.Equal(3, themeItems.Count);
-                    Assert.Equal("Theme: Graphite Dark", themeItems[0].Header);
-                    Assert.Equal("Theme: Warm Soft", themeItems[1].Header);
-                    Assert.Equal("Theme: WinCC Light", themeItems[2].Header);
+                    Assert.Equal("Theme: Dark", themeItems[0].Header);
+                    Assert.Equal("Theme: Warm", themeItems[1].Header);
+                    Assert.Equal("Theme: Light", themeItems[2].Header);
 
                     foreach (var item in themeItems)
                     {

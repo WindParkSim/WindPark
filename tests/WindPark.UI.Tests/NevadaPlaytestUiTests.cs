@@ -1,17 +1,22 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using WindPark.Adapters.CommandRouter;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
 using WindPark.UI.Audio;
+using WindPark.UI.Controls;
 using WindPark.UI.Rendering;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -263,19 +268,36 @@ public sealed class NevadaPlaytestUiTests
         await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
 
         var vm = new BessGridControlViewModel(session);
+        var sub1 = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.False(sub1.CanEngageLoto);
+        Assert.True(sub1.CanRemoveLoto);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, sub1.EngageLotoActionState);
+        Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, sub1.RemoveLotoActionState);
+
         var fdr1 = vm.Feeders.Single(f => f.AssetId == "FDR-001");
         Assert.False(fdr1.IsLotoLocked);
         Assert.True(fdr1.CanEngageLoto);
-        Assert.False(fdr1.CanRemoveLoto);
+        Assert.True(fdr1.CanRemoveLoto);
         Assert.Equal(ActionButtonLifecycleState.IDLE, fdr1.EngageLotoActionState);
         Assert.Equal(ActionButtonLifecycleState.CONFIRMED_SELECTED, fdr1.RemoveLotoActionState);
 
         var fdr2 = vm.Feeders.Single(f => f.AssetId == "FDR-002");
         Assert.True(fdr2.IsLotoLocked);
-        Assert.False(fdr2.CanEngageLoto);
+        Assert.True(fdr2.CanEngageLoto);
         Assert.True(fdr2.CanRemoveLoto);
         Assert.Equal(ActionButtonLifecycleState.LOTO_SELECTED, fdr2.EngageLotoActionState);
         Assert.Equal(ActionButtonLifecycleState.IDLE, fdr2.RemoveLotoActionState);
+
+        // Clicking the already-selected button is a pure no-op (submits zero commands).
+        string msgBeforeOff = vm.StatusMessage;
+        vm.RemoveElectricalLotoCommand.Execute("FDR-001");
+        Assert.Equal(msgBeforeOff, vm.StatusMessage);
+        Assert.Equal(0, orch.CurrentState.Tick);
+
+        string msgBeforeOn = vm.StatusMessage;
+        vm.EngageElectricalLotoCommand.Execute("FDR-002");
+        Assert.Equal(msgBeforeOn, vm.StatusMessage);
+        Assert.Equal(0, orch.CurrentState.Tick);
     }
 
     [Fact]
@@ -379,7 +401,11 @@ public sealed class NevadaPlaytestUiTests
                     var bessWin = new BessGridControlWindow(txSession);
                     var bessRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(bessWin, Out($"bess-switchyard-{slug}.png"));
                     AssertThemeSurface(mode, bessRtb, $"BessGridControlWindow ({slug})");
-                    var bessBreakersRtb = WpfVisualCaptureHelper.ScrollElementIntoViewAndCapture(bessWin, "WP_BESS_SWITCHYARD_CARD", Out($"bess-breakers-{slug}.png"));
+                    if (bessWin.FindName("WP_BESS_BODY_SCROLL") is ScrollViewer sv)
+                    {
+                        sv.ScrollToEnd();
+                    }
+                    var bessBreakersRtb = WpfVisualCaptureHelper.CaptureRenderedWindow(bessWin, Out($"bess-breakers-{slug}.png"));
                     AssertThemeSurface(mode, bessBreakersRtb, $"BessGridControlWindow Breakers ({slug})");
                     bessWin.Close();
 
@@ -398,7 +424,7 @@ public sealed class NevadaPlaytestUiTests
         });
     }
 
-    private static void AssertThemeSurface(UiThemeMode mode, System.Windows.Media.Imaging.RenderTargetBitmap rtb, string label)
+    private static void AssertThemeSurface(UiThemeMode mode, RenderTargetBitmap rtb, string label)
     {
         switch (mode)
         {
@@ -412,5 +438,211 @@ public sealed class NevadaPlaytestUiTests
                 WpfVisualCaptureHelper.AssertLightScadaSurface(rtb, label);
                 break;
         }
+    }
+
+    [Fact]
+    public void PlantGridMimic_ShowsAuxConstructionMarkers_AndNominalGridAtsWithoutDieselOnNevada()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : System.IO.Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            var nvBundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+            var baseWorld = MapPresetLoader.CreateInitialWorld(nvBundle, initialWindSpeedMps: 6.0);
+
+            // Scenario A: UPS-001, ATS-001, GEN-001 all under construction (plus SUB-001 building) -> zebra BUILD frames!
+            var buildWorld = baseWorld with
+            {
+                PlantBessGrid = baseWorld.PlantBessGrid with
+                {
+                    SubstationTier = 0,
+                    IsUpsBuilt = false,
+                    IsAtsBuilt = false,
+                    IsDieselBuilt = false,
+                    ElectricalAssets = []
+                },
+                WorkEmergency = baseWorld.WorkEmergency with
+                {
+                    ActiveSubstationUpgrade = new SubstationUpgradeProjectRecord(
+                        UpgradeId: "SUB-UPG-T1",
+                        TargetTier: 1,
+                        CapexUsd: 400_000.0,
+                        TicksRemaining: 120,
+                        RequiresFullSubstationLoto: false),
+                    ActivePlantUpgrades =
+                    [
+                        new PlantUpgradeProjectRecord("UPGRD-UPS", "BUILD_UPS_001", "Station UPS", "ELECTRICAL", "UPS-001", 120_000.0, 90, 180, UpgradeLotoGateKind.NONE),
+                        new PlantUpgradeProjectRecord("UPGRD-ATS", "BUILD_ATS_001", "Station ATS", "ELECTRICAL", "ATS-001", 95_000.0, 90, 180, UpgradeLotoGateKind.NONE),
+                        new PlantUpgradeProjectRecord("UPGRD-GEN", "BUILD_GEN_001", "Backup Diesel Gen", "ELECTRICAL", "GEN-001", 250_000.0, 180, 360, UpgradeLotoGateKind.NONE)
+                    ]
+                }
+            };
+
+            // Scenario B: Nevada with SUB-001 + UPS-001 + ATS-001 energized on GRID_STATION_SERVICE and NO Diesel built -> nominal (non-amber)!
+            var nvGridAuxWorld = baseWorld with
+            {
+                PlantBessGrid = baseWorld.PlantBessGrid with
+                {
+                    SubstationTier = 1,
+                    IsUpsBuilt = true,
+                    IsAtsBuilt = true,
+                    IsDieselBuilt = false,
+                    AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    UpsChargePct = 100.0,
+                    UpsOutputVoltageV = 125.0,
+                    AtsBusVoltageV = 480.0,
+                    AtsTransferMode = AtsTransferMode.AUTO,
+                    ElectricalAssets =
+                    [
+                        new ElectricalAssetState("SUB-001", "Central Switchyard", "138 kV", "POI", BreakerClosed: true, LotoLocked: false),
+                        new ElectricalAssetState("ATS-001", "Automatic Transfer Switch", "480 V AC", "Aux Bus", BreakerClosed: true, LotoLocked: false),
+                        new ElectricalAssetState("UPS-001", "Station UPS", "125 V DC", "DC Bank", BreakerClosed: true, LotoLocked: false)
+                    ]
+                }
+            };
+
+            var buildOrch = new SimulationOrchestrator(920400UL, 1, buildWorld, [], enforceWallClockWatchdog: false);
+            var buildSession = new SimulationSessionHost(nvBundle.Map.DisplayName, buildOrch, nvBundle.Map.MapId);
+            var gridOrch = new SimulationOrchestrator(920401UL, 1, nvGridAuxWorld, [], enforceWallClockWatchdog: false);
+            var gridSession = new SimulationSessionHost(nvBundle.Map.DisplayName, gridOrch, nvBundle.Map.MapId);
+
+            try
+            {
+                var themes = new[]
+                {
+                    (UiThemeMode.GraphiteDark, "dark"),
+                    (UiThemeMode.Warm, "warm"),
+                    (UiThemeMode.WinCcLight, "light")
+                };
+
+                foreach (var (mode, slug) in themes)
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+
+                    var mBuild = CaptureMimic(buildSession.CurrentSnapshot, nvBundle.Map, mode, Out($"mimic-aux-build-{slug}.png"), $"Mimic Aux Build ({slug})");
+                    Assert.Equal(MimicConstructionOverlay.NO_LOTO, mBuild.AuxBus.UpsConstructionOverlay);
+                    Assert.Equal(MimicConstructionOverlay.NO_LOTO, mBuild.AuxBus.AtsConstructionOverlay);
+                    Assert.Equal(MimicConstructionOverlay.NO_LOTO, mBuild.AuxBus.DieselConstructionOverlay);
+                    Assert.Equal("BUILD", mBuild.AuxBus.AtsLabel);
+                    Assert.Equal("BUILD", mBuild.AuxBus.DieselValueLabel);
+                    Assert.Equal("BUILDING", mBuild.AuxBus.UpsSubLabel);
+
+                    var mGrid = CaptureMimic(gridSession.CurrentSnapshot, nvBundle.Map, mode, Out($"mimic-nv-grid-aux-{slug}.png"), $"Mimic NV Grid Aux ({slug})");
+                    Assert.True(mGrid.AuxBus.UpsBuilt);
+                    Assert.True(mGrid.AuxBus.AtsBuilt);
+                    Assert.False(mGrid.AuxBus.DieselBuilt);
+                    Assert.False(mGrid.AuxBus.IsDeadBus);
+                    Assert.Equal(MimicAtsInputFeed.GRID_STATION_SERVICE, mGrid.AuxBus.AtsPower.ActiveInputFeed);
+                    Assert.Equal("GRID", mGrid.AuxBus.AtsLabel);
+                    Assert.Equal("NORMAL", mGrid.AuxBus.AtsSubLabel);
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                buildSession.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                gridSession.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
+    private static PlantGridMimicModel CaptureMimic(
+        ScadaSnapshot snapshot,
+        MapPreset map,
+        UiThemeMode mode,
+        string? outputPngPath,
+        string label)
+    {
+        var canvas = new Canvas { Width = 1200, Height = 392 };
+        var win = new Window
+        {
+            Width = 1220,
+            Height = 430,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -3400,
+            Top = 0,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            Background = ScadaThemeManager.CurrentPalette.BgCanvas,
+            Content = canvas
+        };
+        PlantGridMimicModel model;
+        try
+        {
+            win.Show();
+            WpfVisualCaptureHelper.PumpLayoutAndRender(win);
+            var renderer = new PlantGridDiagramRenderer();
+            model = renderer.Render(canvas, snapshot, map, map.DisplayName);
+            var rtb = WpfVisualCaptureHelper.CaptureRenderedWindow(win, outputPngPath);
+            AssertThemeSurface(mode, rtb, label);
+        }
+        finally
+        {
+            win.Close();
+        }
+        return model;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    [Fact]
+    public void MainWindow_HasMultiResolutionWindowIcon_WithValidWin32IconHandles()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            var bundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+            var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 6.0);
+            var orch = new SimulationOrchestrator(920500UL, 1, world, [], enforceWallClockWatchdog: false);
+            var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+            var mainWin = new MainWindow(session)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -3400,
+                Top = 0,
+                ShowInTaskbar = false,
+                ShowActivated = false
+            };
+            try
+            {
+                var bf = Assert.IsAssignableFrom<BitmapFrame>(mainWin.Icon);
+                var decoder = Assert.IsType<IconBitmapDecoder>(bf.Decoder);
+                Assert.True(decoder.Frames.Count >= 6, $"Expected >= 6 native ICO frames, got {decoder.Frames.Count}");
+
+                mainWin.Show();
+                IntPtr hwnd = new WindowInteropHelper(mainWin).Handle;
+                Assert.NotEqual(IntPtr.Zero, hwnd);
+                const int WM_GETICON = 0x007F;
+                IntPtr hSmall = SendMessage(hwnd, WM_GETICON, IntPtr.Zero, IntPtr.Zero);
+                IntPtr hBig = SendMessage(hwnd, WM_GETICON, (IntPtr)1, IntPtr.Zero);
+                Assert.NotEqual(IntPtr.Zero, hSmall);
+                Assert.NotEqual(IntPtr.Zero, hBig);
+            }
+            finally
+            {
+                mainWin.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
+    [Fact]
+    public void ThemeMenuLabels_AreDarkWarmLight_WithDarkDefault()
+    {
+        Assert.Equal(UiThemeMode.GraphiteDark, new UserSettingsDocument().Appearance.Theme);
+        WpfTestStaRunner.Run(() =>
+        {
+            var menuBar = new ScadaWindowMenuBar();
+            var viewMenu = menuBar.Items.OfType<MenuItem>().Single(m => Equals(m.Header, "_View"));
+            var themeHeaders = viewMenu.Items.OfType<MenuItem>()
+                .Select(m => m.Header as string)
+                .Where(h => h is not null && h.StartsWith("Theme: ", StringComparison.Ordinal))
+                .ToList();
+            Assert.Equal(["Theme: Dark", "Theme: Warm", "Theme: Light"], themeHeaders);
+        });
     }
 }

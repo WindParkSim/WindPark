@@ -716,7 +716,9 @@ public sealed partial class BessGridControlViewModel
             }
 
             bool? pendingBreakerTarget = _pendingBreakerTargets.TryGetValue(a.AssetId, out var pbt) ? pbt.TargetClosed : null;
-            bool? pendingLotoTarget = _pendingLotoTargets.TryGetValue(a.AssetId, out var plt) ? plt.TargetLocked : null;
+            bool? pendingLotoTarget = _pendingLotoTargets.TryGetValue(a.AssetId, out var plt)
+                ? plt.TargetLocked
+                : (a.LotoTransitionTicksRemaining > 0 ? a.PendingLotoTarget : null);
             bool isLoto = a.LotoLocked;
             bool isIsolated = !a.BreakerClosed;
 
@@ -799,21 +801,24 @@ public sealed partial class BessGridControlViewModel
                 && !pendingBreakerTarget.HasValue
                 && (isLoto || (isIsolated && !isGenRunning));
 
+            bool isLotoOnSelected = !pendingLotoTarget.HasValue && isLoto;
+            bool isLotoOffSelected = !pendingLotoTarget.HasValue && !isLoto;
+
+            // Keep the currently selected state button enabled (clicking it is a no-op in SetElectricalLoto)
+            // so ScadaTheme.xaml's IsEnabled=False trigger never overrides LOTO_SELECTED or CONFIRMED_SELECTED!
             bool canEngageLoto = !pendingLotoTarget.HasValue
                 && !pendingBreakerTarget.HasValue
-                && !isLoto
-                && isIsolated
-                && !isGenRunning;
+                && ((isIsolated && !isGenRunning) || isLotoOnSelected);
             bool canRemoveLoto = !pendingLotoTarget.HasValue
                 && !pendingBreakerTarget.HasValue
-                && isLoto;
+                && (isLoto || isLotoOffSelected);
 
             ActionButtonLifecycleState engageLotoActionState = pendingLotoTarget == true
                 ? ResolveSwitchyardActionState(lotoOnTag, a.AssetId, hasLocalPendingTarget: true)
-                : (isLoto ? ActionButtonLifecycleState.LOTO_SELECTED : ActionButtonLifecycleState.IDLE);
+                : _session.ResolveStateful(lotoOnTag, a.AssetId, isConfirmedOnSnapshot: isLotoOnSelected, isLotoStyle: true);
             ActionButtonLifecycleState removeLotoActionState = pendingLotoTarget == false
                 ? ResolveSwitchyardActionState(lotoOffTag, a.AssetId, hasLocalPendingTarget: true)
-                : (isLoto ? ActionButtonLifecycleState.IDLE : ActionButtonLifecycleState.CONFIRMED_SELECTED);
+                : _session.ResolveStateful(lotoOffTag, a.AssetId, isConfirmedOnSnapshot: isLotoOffSelected);
 
             Brush rowBorderBrush = (a.FireActive || a.Faulted || a.EmergencyLockout)
                 ? CriticalBrush

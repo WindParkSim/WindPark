@@ -39,13 +39,11 @@ public partial class App : Application
     private bool _isSwitchingSlots;
     private bool _pendingCleanStartWelcomeAlarm;
 
-    private static ImageSource? _sharedAppWindowIcon;
-
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        RegisterGlobalWindowIcon();
+        AppIconHelper.RegisterGlobalWindowIcon();
         RegisterCrashHandlers();
 
         try
@@ -147,35 +145,6 @@ public partial class App : Application
                 ShowOfflineCrashNotice("WindPark failed to initialize critical kernel services.", ex, crashFile);
             }
             Shutdown(1);
-        }
-    }
-
-    private static void RegisterGlobalWindowIcon()
-    {
-        try
-        {
-            var uri = new Uri("pack://application:,,,/WindPark;component/Assets/WindPark.ico", UriKind.Absolute);
-            var decoder = BitmapDecoder.Create(uri, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-            var bestFrame = decoder.Frames.OrderByDescending(static f => f.PixelWidth).FirstOrDefault();
-            if (bestFrame is not null)
-            {
-                bestFrame.Freeze();
-                _sharedAppWindowIcon = bestFrame;
-                EventManager.RegisterClassHandler(
-                    typeof(Window),
-                    FrameworkElement.LoadedEvent,
-                    new RoutedEventHandler((sender, _) =>
-                    {
-                        if (sender is Window win && win.Icon is null && _sharedAppWindowIcon is not null)
-                        {
-                            win.Icon = _sharedAppWindowIcon;
-                        }
-                    }));
-            }
-        }
-        catch
-        {
-            // Keep running cleanly in headless/test hosts where pack URI resources may be absent.
         }
     }
 

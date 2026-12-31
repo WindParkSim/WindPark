@@ -662,7 +662,15 @@ public sealed partial class PlantGridDiagramRenderer
 
     private static void DrawConstructionFrame(Canvas root, double x, double y, double w, double h, double radius, bool requiresLoto, double strokeThickness)
     {
-        AddRect(root, x, y, w, h, radius, requiresLoto ? LotoBgBrush : RecessedBrush, HazardStripeBrush, strokeThickness);
+        double band = Math.Max(2.0, strokeThickness + 0.6);
+        AddRect(root, x, y, w, h, radius, HazardStripeBrush, BorderMutedBrush, 0.8);
+        double innerW = Math.Max(0.0, w - (band * 2.0));
+        double innerH = Math.Max(0.0, h - (band * 2.0));
+        if (innerW > 0.5 && innerH > 0.5)
+        {
+            double innerR = Math.Max(0.0, radius - 1.0);
+            AddRect(root, x + band, y + band, innerW, innerH, innerR, requiresLoto ? LotoBgBrush : RecessedBrush, BorderMutedBrush, 0.8);
+        }
     }
 
     private static void DrawTransformer(Canvas root, double cx, double cy, double r, bool energized, Brush? abnormalBrush)
@@ -673,12 +681,33 @@ public sealed partial class PlantGridDiagramRenderer
         DrawCircleOutline(root, cx + (r * 0.55), cy, r, c2, 2.2);
     }
 
-    private static void DrawAuxTile(Canvas root, double x, double y, double w, double h, string title, string value, string sub, bool active, Brush accentBrush, bool narrow)
+    private static void DrawAuxTile(
+        Canvas root,
+        double x,
+        double y,
+        double w,
+        double h,
+        string title,
+        string value,
+        string sub,
+        bool active,
+        Brush accentBrush,
+        bool narrow,
+        MimicConstructionOverlay constructionOverlay = MimicConstructionOverlay.NONE)
     {
-        AddRect(root, x, y, w, h, 3, RecessedBrush, active ? accentBrush : BorderMutedBrush, active ? 1.5 : 1.0);
+        bool underConstruction = constructionOverlay != MimicConstructionOverlay.NONE;
+        if (underConstruction)
+        {
+            DrawConstructionFrame(root, x, y, w, h, 3, constructionOverlay == MimicConstructionOverlay.LOTO_REQUIRED, 2.2);
+        }
+        else
+        {
+            AddRect(root, x, y, w, h, 3, RecessedBrush, active ? accentBrush : BorderMutedBrush, active ? 1.5 : 1.0);
+        }
+
         AddCenteredText(root, x + (w * 0.5), y + 7, title, narrow ? 7.4 : 8.4, TextMutedBrush, FontWeights.Bold);
-        AddCenteredText(root, x + (w * 0.5), y + 25, value, narrow ? 9.6 : 11.0, active ? accentBrush : TextPrimaryBrush, FontWeights.Bold);
-        AddCenteredText(root, x + (w * 0.5), y + 45, sub, narrow ? 6.8 : 7.8, active ? accentBrush : TextDimBrush, active ? FontWeights.Bold : FontWeights.Normal);
+        AddCenteredText(root, x + (w * 0.5), y + 25, value, narrow ? 9.6 : 11.0, underConstruction ? HazardYellowBrush : (active ? accentBrush : TextPrimaryBrush), FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 45, sub, narrow ? 6.8 : 7.8, underConstruction ? HazardYellowBrush : (active ? accentBrush : TextDimBrush), (underConstruction || active) ? FontWeights.Bold : FontWeights.Normal);
     }
 
     private static (Brush Fg, Brush Bg) ResolveFeederBadgeBrushes(MimicFeederModel f)
@@ -819,23 +848,43 @@ public sealed partial class PlantGridDiagramRenderer
 
     private static DrawingBrush CreateDiagonalStripeBrush(Color stripeColor, Color baseColor, double tileSize)
     {
-        var group = new DrawingGroup();
+        double s = tileSize;
+        double h = s * 0.5;
         var baseBrush = Freeze(baseColor);
         var stripeBrush = Freeze(stripeColor);
 
-        group.Children.Add(new GeometryDrawing(baseBrush, null, new RectangleGeometry(new Rect(0, 0, tileSize, tileSize))));
-        double half = tileSize * 0.5;
-        var stripePen = new Pen(stripeBrush, half * 0.72);
-        stripePen.Freeze();
-        group.Children.Add(new GeometryDrawing(null, stripePen, new LineGeometry(new Point(-tileSize * 0.25, tileSize * 1.25), new Point(tileSize * 1.25, -tileSize * 0.25))));
-        group.Children.Add(new GeometryDrawing(null, stripePen, new LineGeometry(new Point(-tileSize * 0.75, tileSize * 0.75), new Point(tileSize * 0.75, -tileSize * 0.75))));
-        group.Children.Add(new GeometryDrawing(null, stripePen, new LineGeometry(new Point(tileSize * 0.25, tileSize * 1.75), new Point(tileSize * 1.75, tileSize * 0.25))));
+        var tri = new StreamGeometry();
+        using (var ctx = tri.Open())
+        {
+            ctx.BeginFigure(new Point(0, 0), isFilled: true, isClosed: true);
+            ctx.LineTo(new Point(h, 0), isStroked: false, isSmoothJoin: false);
+            ctx.LineTo(new Point(0, h), isStroked: false, isSmoothJoin: false);
+        }
+        tri.Freeze();
+
+        var band = new StreamGeometry();
+        using (var ctx = band.Open())
+        {
+            ctx.BeginFigure(new Point(s, 0), isFilled: true, isClosed: true);
+            ctx.LineTo(new Point(s, h), isStroked: false, isSmoothJoin: false);
+            ctx.LineTo(new Point(h, s), isStroked: false, isSmoothJoin: false);
+            ctx.LineTo(new Point(0, s), isStroked: false, isSmoothJoin: false);
+        }
+        band.Freeze();
+
+        var group = new DrawingGroup();
+        group.Children.Add(new GeometryDrawing(baseBrush, null, new RectangleGeometry(new Rect(0, 0, s, s))));
+        group.Children.Add(new GeometryDrawing(stripeBrush, null, tri));
+        group.Children.Add(new GeometryDrawing(stripeBrush, null, band));
         group.Freeze();
 
         var brush = new DrawingBrush(group)
         {
             TileMode = TileMode.Tile,
-            Viewport = new Rect(0, 0, tileSize, tileSize),
+            Stretch = Stretch.None,
+            Viewbox = new Rect(0, 0, s, s),
+            ViewboxUnits = BrushMappingMode.Absolute,
+            Viewport = new Rect(0, 0, s, s),
             ViewportUnits = BrushMappingMode.Absolute
         };
         brush.Freeze();
