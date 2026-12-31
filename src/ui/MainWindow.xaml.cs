@@ -1085,8 +1085,9 @@ public partial class MainWindow : Window
 
     private void OpenReportsDetailButton_Click(object sender, RoutedEventArgs e)
     {
+        bool wasOpen = PopoutWindowRegistry.IsReportsDetailOpen;
         int tabIdx = WP_TABS_CONTROL?.SelectedIndex ?? 0;
-        PopoutWindowRegistry.OpenOrFocusReportsDetail(
+        var win = PopoutWindowRegistry.OpenOrFocusReportsDetail(
             _session,
             initialTabIndex: Math.Clamp(tabIdx, 0, 4),
             onOpenTurbine: id =>
@@ -1097,7 +1098,12 @@ public partial class MainWindow : Window
             onOpenSensor: OpenSensorDetailDialog,
             onOpenWorkOrder: OpenWorkOrderDetailDialog,
             onOpenDispatch: OpenDispatchConsole,
-            onAddInspection: () => AddInspectionTrackerButton_Click(this, new RoutedEventArgs()));
+            onAddInspection: () => AddInspectionTrackerButton_Click(this, new RoutedEventArgs()),
+            owner: this);
+        if (!wasOpen)
+        {
+            ControlRoomKeyboardShortcuts.AttachToChildWindow(win, CreateControlRoomShortcutActions(includeBootSkip: false));
+        }
     }
 
     private void OpenSensorsDefaultViewMenuItem_Click(object sender, RoutedEventArgs e)

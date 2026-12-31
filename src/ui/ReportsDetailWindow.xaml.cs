@@ -24,22 +24,6 @@ public partial class ReportsDetailWindow : Window
         Action? onAddInspection = null)
     {
         InitializeComponent();
-        if (!DialogSizeMemory.IsSuspended && DialogSizeMemory.TryGetSavedSize("ReportsDetailWindow") is null)
-        {
-            Rect? ownerBounds = null;
-            if (Application.Current?.MainWindow is { IsLoaded: true } main)
-            {
-                ownerBounds = new Rect(main.Left, main.Top,
-                    main.ActualWidth > 0 ? main.ActualWidth : main.Width,
-                    main.ActualHeight > 0 ? main.ActualHeight : main.Height);
-            }
-            var centered = DispatchOrderWindow.ComputeInitialBounds(Width, Height, MinWidth, MinHeight, SystemParameters.WorkArea, ownerBounds);
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = centered.Left;
-            Top = centered.Top;
-            Width = centered.Width;
-            Height = centered.Height;
-        }
         DialogSizeMemory.Attach(this, "ReportsDetailWindow");
 
         _onOpenTurbine = onOpenTurbine;

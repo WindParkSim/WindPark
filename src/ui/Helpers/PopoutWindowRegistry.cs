@@ -144,6 +144,7 @@ public static class PopoutWindowRegistry
         Action<string>? onOpenWorkOrder = null,
         Action<DispatchPrepopulateRequest>? onOpenDispatch = null,
         Action? onAddInspection = null,
+        Window? owner = null,
         bool showWindow = true)
     {
         if (_reportsDetailWindow is not null && _reportsDetailWindow.IsLoaded)
@@ -160,6 +161,14 @@ public static class PopoutWindowRegistry
             onOpenWorkOrder,
             onOpenDispatch,
             onAddInspection);
+        if (owner is not null)
+        {
+            win.Owner = owner;
+        }
+        else
+        {
+            win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
         win.SelectTab(initialTabIndex);
         _reportsDetailWindow = win;
         win.Closed += (_, _) =>

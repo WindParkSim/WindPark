@@ -206,10 +206,22 @@ public sealed class Phase3ReportsAndRightRailTests
                 var closeBtn = Assert.IsType<Button>(repWin.FindName("WP_REPDET_CLOSE_BTN"));
                 Assert.Equal("Close", closeBtn.Content?.ToString());
                 Assert.NotNull(mainWin.FindName("WP_SENSORS_DEFAULT_VIEW_BTN"));
-                Assert.True(
-                    repWin.WindowStartupLocation == WindowStartupLocation.CenterScreen
-                    || (repWin.WindowStartupLocation == WindowStartupLocation.Manual && repWin.Left > 0 && repWin.Top > 0),
-                    $"Expected ReportsDetailWindow centered, got {repWin.WindowStartupLocation} at ({repWin.Left}, {repWin.Top}).");
+                Assert.Equal(WindowStartupLocation.CenterOwner, repWin.WindowStartupLocation);
+                string repXaml = File.ReadAllText(Path.Combine(RepoRoot, "src", "ui", "ReportsDetailWindow.xaml"));
+                string repCode = File.ReadAllText(Path.Combine(RepoRoot, "src", "ui", "ReportsDetailWindow.xaml.cs"));
+                Assert.Contains("WindowStartupLocation=\"CenterOwner\"", repXaml, StringComparison.Ordinal);
+                Assert.DoesNotContain("ComputeInitialBounds", repCode, StringComparison.Ordinal);
+                Assert.DoesNotContain("WindowStartupLocation.Manual", repCode, StringComparison.Ordinal);
+
+                try
+                {
+                    var ownerless = PopoutWindowRegistry.OpenOrFocusReportsDetail(session, showWindow: false);
+                    Assert.Equal(WindowStartupLocation.CenterScreen, ownerless.WindowStartupLocation);
+                }
+                finally
+                {
+                    PopoutWindowRegistry.CloseAll();
+                }
 
                 string themeXaml = File.ReadAllText(Path.Combine(RepoRoot, "src", "ui", "Theme", "ScadaTheme.xaml"));
                 Assert.Contains("MenuItem.SeparatorStyleKey", themeXaml, StringComparison.Ordinal);
