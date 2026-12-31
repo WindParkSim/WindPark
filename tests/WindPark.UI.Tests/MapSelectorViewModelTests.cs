@@ -1,7 +1,11 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WindPark.Persistence;
+using WindPark.UI.Audio;
+using WindPark.UI.Rendering;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 using Xunit;
 
@@ -114,6 +118,58 @@ public sealed class MapSelectorViewModelTests
                 }
             }
         });
+    }
+
+    [Fact]
+    public void MapSelector_KeepsGreenForTexasAndNebraska_AndUsesUnifiedBluePreviewTurbines()
+    {
+        var prev = ScadaThemeManager.CurrentMode;
+        try
+        {
+            WpfTestStaRunner.Run(() =>
+            {
+                using var vm = new MapSelectorViewModel();
+                var texas = Assert.Single(vm.Maps, m => m.MapId == "texas-high-plains");
+                var virginia = Assert.Single(vm.Maps, m => m.MapId == "virginia-atlantic-offshore");
+
+                foreach (var mode in new[] { UiThemeMode.GraphiteDark, UiThemeMode.Warm, UiThemeMode.WinCcLight })
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                    vm.RefreshTheme();
+
+                    var txCard = Assert.Single(vm.Maps, m => m.MapId == "texas-high-plains");
+                    var neCard = Assert.Single(vm.Maps, m => m.MapId == "nebraska-great-plains");
+
+                    var txColor = Assert.IsType<SolidColorBrush>(txCard.AccentBrush).Color;
+                    var neColor = Assert.IsType<SolidColorBrush>(neCard.AccentBrush).Color;
+                    Assert.True(txColor.G > txColor.R && txColor.G > txColor.B, $"TX accent should be green in {mode}, got {txColor}.");
+                    Assert.True(neColor.G > neColor.R && neColor.G > neColor.B, $"NE accent should be green in {mode}, got {neColor}.");
+
+                    var expectedFill = ScadaThemeManager.CurrentPalette.AccentInfo.Color;
+                    foreach (var map in new[] { texas, virginia })
+                    {
+                        var canvas = new Canvas { Width = 520, Height = 320 };
+                        canvas.Measure(new Size(520, 320));
+                        canvas.Arrange(new Rect(0, 0, 520, 320));
+                        MapFieldPreviewRenderer.Render(canvas, map.Preset);
+
+                        var starterNodes = canvas.Children.OfType<System.Windows.Shapes.Ellipse>()
+                            .Where(e => Math.Abs(e.Width - 9.0) < 0.01)
+                            .ToList();
+                        Assert.NotEmpty(starterNodes);
+                        foreach (var node in starterNodes)
+                        {
+                            var fill = Assert.IsType<SolidColorBrush>(node.Fill).Color;
+                            Assert.Equal(expectedFill, fill);
+                        }
+                    }
+                }
+            });
+        }
+        finally
+        {
+            ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
     }
 
     private static string LocateRepoRoot()

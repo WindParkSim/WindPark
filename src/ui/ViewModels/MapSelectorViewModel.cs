@@ -6,6 +6,7 @@ using System.Windows.Media;
 using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
@@ -43,10 +44,31 @@ public sealed record MapCardItem(
 /// </summary>
 public sealed class MapSelectorViewModel : ObservableBase, IDisposable
 {
-    private static Brush BeginnerBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
-    private static Brush BeginnerBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
-    private static Brush StandardBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
-    private static Brush StandardBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static readonly SolidColorBrush DarkGreenAccent = ScadaThemePalette.Freeze(0x4E, 0xAD, 0x73);
+    private static readonly SolidColorBrush DarkGreenBg = ScadaThemePalette.Freeze(0x16, 0x2D, 0x20);
+    private static readonly SolidColorBrush WarmGreenAccent = ScadaThemePalette.Freeze(0x2F, 0x6B, 0x46);
+    private static readonly SolidColorBrush WarmGreenBg = ScadaThemePalette.Freeze(0xD8, 0xE3, 0xDB);
+    private static readonly SolidColorBrush LightGreenAccent = ScadaThemePalette.Freeze(0x1E, 0x6B, 0x3E);
+    private static readonly SolidColorBrush LightGreenBg = ScadaThemePalette.Freeze(0xDF, 0xEE, 0xE5);
+
+    private static Brush MapEasyGreenAccent => ScadaThemeManager.CurrentMode switch
+    {
+        UiThemeMode.Warm => WarmGreenAccent,
+        UiThemeMode.WinCcLight => LightGreenAccent,
+        _ => DarkGreenAccent
+    };
+
+    private static Brush MapEasyGreenBg => ScadaThemeManager.CurrentMode switch
+    {
+        UiThemeMode.Warm => WarmGreenBg,
+        UiThemeMode.WinCcLight => LightGreenBg,
+        _ => DarkGreenBg
+    };
+
+    private static Brush BeginnerBrush => MapEasyGreenAccent;
+    private static Brush BeginnerBg => MapEasyGreenBg;
+    private static Brush StandardBrush => MapEasyGreenAccent;
+    private static Brush StandardBg => MapEasyGreenBg;
     private static Brush ChallengeBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
     private static Brush ChallengeBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
     private static Brush ExtremeBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
