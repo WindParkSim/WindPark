@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:theme="clr-namespace:WindPark.UI.Theme">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/WindPark.UI;component/Theme/ScadaIcons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- Global hover tooltip timing tokens (updated dynamically at runtime by ScadaTooltipController) -->
     <sys:Int32 x:Key="ScadaTooltipInitialShowDelayMs">4000</sys:Int32>
     <sys:Int32 x:Key="ScadaTooltipBetweenShowDelayMs">0</sys:Int32>
@@ -849,7 +853,7 @@
             <Trigger Property="theme:ActionButton.Role" Value="PrimaryLauncher">
                 <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ScadaDispatchBtnBgBrush}" />
                 <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{DynamicResource ScadaDispatchBtnBorderBrush}" />
-                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1.5" />
+                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                 <Setter TargetName="BevelLo" Property="Opacity" Value="0" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaDispatchBtnTextBrush}" />
             </Trigger>
@@ -898,8 +902,8 @@
                     <Condition Property="IsMouseOver" Value="True" />
                 </MultiTrigger.Conditions>
                 <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ScadaDispatchBtnHoverBgBrush}" />
-                <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
-                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1.5" />
+                <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{DynamicResource ScadaHoverBorderBrush}" />
+                <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="{DynamicResource ScadaDispatchBtnTextBrush}" />
             </MultiTrigger>
             <MultiTrigger>
@@ -1592,4 +1596,36 @@
         </Setter>
     </Style>
     <Style TargetType="CheckBox" BasedOn="{StaticResource ScadaCheckBoxStyle}" />
+
+    <!-- Rev 6 Fixed-Width 176px Toolbar E-Stop (0px horizontal shift across all 5 state labels) -->
+    <Style x:Key="ScadaEstopFixedToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaDangerButtonStyle}">
+        <Setter Property="Width" Value="176" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="6,0,9,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- Rev 6 Borderless-at-Rest Inline Table Link Button (tbl-link-btn) -->
+    <Style x:Key="ScadaInlineLinkButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

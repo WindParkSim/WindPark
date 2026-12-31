@@ -151,4 +151,42 @@ internal static class WpfVisualCaptureHelper
             ratio >= minLightPixelRatio,
             $"[{surfaceLabel}] Rendered light pixel ratio {ratio:P2} fell below WinCC Light threshold {minLightPixelRatio:P2}.");
     }
+
+    public static (double WarmRatio, double StarkWhiteRatio) ComputeWarmPixelRatios(RenderTargetBitmap rtb)
+    {
+        int w = rtb.PixelWidth;
+        int h = rtb.PixelHeight;
+        int stride = w * 4;
+        byte[] pixels = new byte[h * stride];
+        rtb.CopyPixels(pixels, stride, 0);
+        int warmCount = 0;
+        int starkWhiteCount = 0;
+        int total = w * h;
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            byte b = pixels[i];
+            byte g = pixels[i + 1];
+            byte r = pixels[i + 2];
+            if (r > 248 && g > 248 && b > 248)
+            {
+                starkWhiteCount++;
+            }
+            else if (r >= 175 && g >= 165 && b >= 150 && r >= b)
+            {
+                warmCount++;
+            }
+        }
+        return total == 0 ? (0.0, 0.0) : ((double)warmCount / total, (double)starkWhiteCount / total);
+    }
+
+    public static void AssertWarmScadaSurface(RenderTargetBitmap rtb, string surfaceLabel, double minWarmRatio = 0.25, double maxStarkWhiteRatio = 0.05)
+    {
+        var (warmRatio, starkWhiteRatio) = ComputeWarmPixelRatios(rtb);
+        Assert.True(
+            warmRatio >= minWarmRatio,
+            $"[{surfaceLabel}] Rendered warm stone/parchment pixel ratio {warmRatio:P2} fell below Warm theme threshold {minWarmRatio:P2}.");
+        Assert.True(
+            starkWhiteRatio < maxStarkWhiteRatio,
+            $"[{surfaceLabel}] Rendered stark-white pixel ratio {starkWhiteRatio:P2} exceeded Warm theme limit {maxStarkWhiteRatio:P2} (likely Aero2 white control leak).");
+    }
 }

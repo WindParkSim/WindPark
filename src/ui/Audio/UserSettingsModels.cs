@@ -287,10 +287,48 @@ public sealed class WindowPreferences
     }
 }
 
+[JsonConverter(typeof(UiThemeModeJsonConverter))]
 public enum UiThemeMode
 {
     GraphiteDark = 0,
-    WinCcLight = 1
+    WinCcLight = 1,
+    Warm = 2
+}
+
+/// <summary>
+/// Backward-compatible JSON converter supporting legacy enum names (GraphiteDark/WinCcLight),
+/// Rev 6 theme names (Dark/Warm/Light), and integer values.
+/// </summary>
+public sealed class UiThemeModeJsonConverter : JsonConverter<UiThemeMode>
+{
+    public override UiThemeMode Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out int num))
+        {
+            return num switch
+            {
+                1 => UiThemeMode.WinCcLight,
+                2 => UiThemeMode.Warm,
+                _ => UiThemeMode.GraphiteDark
+            };
+        }
+
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            string raw = (reader.GetString() ?? string.Empty).Trim().ToLowerInvariant();
+            return raw switch
+            {
+                "light" or "wincclight" or "wincc-light" or "wincc light" => UiThemeMode.WinCcLight,
+                "warm" or "warmsoft" or "warm-soft" or "warm soft" => UiThemeMode.Warm,
+                _ => UiThemeMode.GraphiteDark
+            };
+        }
+
+        return UiThemeMode.GraphiteDark;
+    }
+
+    public override void Write(Utf8JsonWriter writer, UiThemeMode value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.ToString());
 }
 
 public sealed class AppearancePreferences

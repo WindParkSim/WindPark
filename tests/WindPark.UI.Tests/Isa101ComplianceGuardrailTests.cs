@@ -1,0 +1,363 @@
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Xml.Linq;
+using WindPark.Contracts.Common;
+using WindPark.UI.Audio;
+using WindPark.UI.Controls;
+using WindPark.UI.Theme;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+[Collection("WpfUi")]
+public sealed class Isa101ComplianceGuardrailTests
+{
+    private static string RepoRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+
+    [Fact]
+    public void ThemeDictionaries_DarkWarmLight_HaveIdenticalResourceKeys()
+    {
+        XNamespace xamlNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+        string themeDir = Path.Combine(RepoRoot, "src", "ui", "Theme");
+
+        HashSet<string> ReadKeys(string filename)
+        {
+            var doc = XDocument.Load(Path.Combine(themeDir, filename));
+            return doc.Root!
+                .Elements()
+                .Select(e => e.Attribute(xamlNs + "Key")?.Value)
+                .Where(k => !string.IsNullOrWhiteSpace(k))
+                .Select(k => k!)
+                .ToHashSet(StringComparer.Ordinal);
+        }
+
+        var dark = ReadKeys("ScadaTheme.Dark.xaml");
+        var warm = ReadKeys("ScadaTheme.Warm.xaml");
+        var light = ReadKeys("ScadaTheme.Light.xaml");
+
+        Assert.NotEmpty(dark);
+        Assert.Equal(dark.OrderBy(x => x), warm.OrderBy(x => x));
+        Assert.Equal(dark.OrderBy(x => x), light.OrderBy(x => x));
+    }
+
+    [Fact]
+    public void ThemePalettes_AllBrushesAreFrozen_AndAllThreeModesResolve()
+    {
+        var props = typeof(ScadaThemePalette)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.PropertyType == typeof(SolidColorBrush))
+            .ToList();
+
+        Assert.NotEmpty(props);
+        foreach (var palette in new[] { ScadaThemePalette.GraphiteDark, ScadaThemePalette.WarmSoft, ScadaThemePalette.WinCcLight })
+        {
+            foreach (var prop in props)
+            {
+                var brush = prop.GetValue(palette) as SolidColorBrush;
+                Assert.NotNull(brush);
+                Assert.True(brush!.IsFrozen, $"Brush '{prop.Name}' must be pre-frozen.");
+            }
+        }
+
+        var prev = ScadaThemeManager.CurrentMode;
+        try
+        {
+            foreach (var mode in new[] { UiThemeMode.GraphiteDark, UiThemeMode.Warm, UiThemeMode.WinCcLight })
+            {
+                ScadaThemeManager.ApplyTheme(mode, forceBroadcast: false);
+                foreach (var sev in new[] { AlarmSeverity.EMERGENCY, AlarmSeverity.CRITICAL, AlarmSeverity.WARNING, AlarmSeverity.ADVISORY, AlarmSeverity.INFO })
+                {
+                    var tp = ScadaAlarmPalette.Resolve(sev, isLoto: false);
+                    Assert.True(tp.UnreadBorder.IsFrozen);
+                    Assert.True(tp.UnreadBackground.IsFrozen);
+                }
+                var loto = ScadaAlarmPalette.Resolve(AlarmSeverity.INFO, isLoto: true);
+                Assert.True(loto.UnreadBorder.IsFrozen);
+            }
+        }
+        finally
+        {
+            ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("\"GraphiteDark\"", UiThemeMode.GraphiteDark)]
+    [InlineData("\"Dark\"", UiThemeMode.GraphiteDark)]
+    [InlineData("\"Warm\"", UiThemeMode.Warm)]
+    [InlineData("\"WarmSoft\"", UiThemeMode.Warm)]
+    [InlineData("\"warm-soft\"", UiThemeMode.Warm)]
+    [InlineData("\"WinCcLight\"", UiThemeMode.WinCcLight)]
+    [InlineData("\"Light\"", UiThemeMode.WinCcLight)]
+    [InlineData("0", UiThemeMode.GraphiteDark)]
+    [InlineData("1", UiThemeMode.WinCcLight)]
+    [InlineData("2", UiThemeMode.Warm)]
+    public void UiThemeMode_JsonDeserialization_SupportsLegacyAndRev6Names(string json, UiThemeMode expected)
+    {
+        var actual = JsonSerializer.Deserialize<UiThemeMode>(json);
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void InboxMessageAudio_SynthesizesValidWarmRisingFifthWav()
+    {
+        var def = ScadaAudioCatalog.Get(ScadaAudioSoundId.INBOX_MESSAGE);
+        Assert.Equal("inbox_message", def.Key);
+        Assert.False(def.RepeatsWhenActive);
+
+        byte[] wav = ScadaPcmToneSynthesizer.SynthesizeWavBytes(ScadaAudioSoundId.INBOX_MESSAGE);
+        Assert.True(wav.Length > 44);
+        Assert.Equal((byte)'R', wav[0]);
+        Assert.Equal((byte)'I', wav[1]);
+        Assert.Equal((byte)'F', wav[2]);
+        Assert.Equal((byte)'F', wav[3]);
+        Assert.Equal((byte)'W', wav[8]);
+        Assert.Equal((byte)'A', wav[9]);
+        Assert.Equal((byte)'V', wav[10]);
+        Assert.Equal((byte)'E', wav[11]);
+
+        int expectedDataBytes = (int)Math.Round(0.48 * ScadaPcmToneSynthesizer.SampleRateHz) * 2;
+        Assert.Equal(44 + expectedDataBytes, wav.Length);
+    }
+
+    [Fact]
+    public void Phase1ControlsAndThemes_ZeroBareUpRightArrows_AndZeroLegacyTeal()
+    {
+        string[] files =
+        [
+            "src/ui/Theme/ScadaIcons.xaml",
+            "src/ui/Theme/ScadaTheme.Dark.xaml",
+            "src/ui/Theme/ScadaTheme.Warm.xaml",
+            "src/ui/Theme/ScadaTheme.Light.xaml",
+            "src/ui/Controls/ScadaPriorityBadge.xaml",
+            "src/ui/Controls/ScadaPriorityBadge.xaml.cs",
+            "src/ui/Controls/ScadaMovingAnalogIndicator.xaml",
+            "src/ui/Controls/ScadaMovingAnalogIndicator.xaml.cs",
+            "src/ui/Controls/ScadaWatchToggleButton.xaml",
+            "src/ui/Controls/ScadaWatchToggleButton.xaml.cs",
+            "src/ui/Controls/ScadaOpenWindowLink.xaml",
+            "src/ui/Controls/ScadaOpenWindowLink.xaml.cs",
+            "src/ui/Controls/ScadaTriageAccordionRow.xaml",
+            "src/ui/Controls/ScadaTriageAccordionRow.xaml.cs"
+        ];
+
+        foreach (string rel in files)
+        {
+            string full = Path.Combine(RepoRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+            Assert.True(File.Exists(full), $"Expected Phase 1 file missing: {rel}");
+            string content = File.ReadAllText(full);
+            Assert.DoesNotContain("\u2197", content, StringComparison.Ordinal);
+            Assert.DoesNotContain("#2DD4BF", content, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Phase1_CentralizedComponentShowcase_RendersCleanlyInAllThreeThemes()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
+        var prev = ScadaThemeManager.CurrentMode;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            try
+            {
+                foreach (var (mode, suffix) in new[]
+                {
+                    (UiThemeMode.GraphiteDark, "dark"),
+                    (UiThemeMode.Warm, "warm"),
+                    (UiThemeMode.WinCcLight, "light")
+                })
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                    var win = BuildShowcaseWindow(mode);
+                    try
+                    {
+                        string? outPath = string.IsNullOrWhiteSpace(captureDir)
+                            ? null
+                            : Path.Combine(captureDir, $"phase1-showcase-{suffix}.png");
+                        var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, outPath);
+                        if (mode == UiThemeMode.GraphiteDark)
+                            WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, $"Phase1 Showcase ({suffix})");
+                        else if (mode == UiThemeMode.Warm)
+                            WpfVisualCaptureHelper.AssertWarmScadaSurface(rtb, $"Phase1 Showcase ({suffix})");
+                        else
+                            WpfVisualCaptureHelper.AssertLightScadaSurface(rtb, $"Phase1 Showcase ({suffix})");
+                    }
+                    finally
+                    {
+                        win.Close();
+                    }
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+            }
+        });
+    }
+
+    private static Window BuildShowcaseWindow(UiThemeMode mode)
+    {
+        var win = new Window
+        {
+            Title = $"WindPark Phase 1 Showcase — {mode}",
+            Width = 1040,
+            Height = 760,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            SnapsToDevicePixels = true,
+            UseLayoutRounding = true
+        };
+        win.SetResourceReference(Control.BackgroundProperty, "ScadaCanvasBrush");
+        win.SetResourceReference(Control.ForegroundProperty, "ScadaTextBrush");
+
+        var root = new StackPanel { Margin = new Thickness(18) };
+
+        // Header
+        var title = new TextBlock
+        {
+            Text = $"REV 6 CENTRALIZED COMPONENT SHOWCASE — {mode.ToString().ToUpperInvariant()}",
+            FontSize = 14,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "ScadaHeaderTextBrush");
+        root.Children.Add(title);
+
+        // Priority Badges row
+        var badgeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
+        foreach (var tier in new[] { ScadaPriorityTier.Critical, ScadaPriorityTier.Warning, ScadaPriorityTier.Advisory, ScadaPriorityTier.Info, ScadaPriorityTier.Loto })
+        {
+            foreach (double sz in new[] { 22.0, 18.0, 14.0 })
+            {
+                badgeRow.Children.Add(new ScadaPriorityBadge { Tier = tier, BadgeSize = sz, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+            }
+        }
+        root.Children.Add(Section("1. GEOMETRIC PRIORITY BADGES (P1-P4 + LOTO, 22 / 18 / 14 PX)", badgeRow));
+
+        // MAI row
+        var maiRow = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
+        maiRow.Children.Add(new ScadaMovingAnalogIndicator
+        {
+            Label = "OIL LVL", MinValue = 20, MaxValue = 100, NormalLow = 60, NormalHigh = 95,
+            WarnThreshold = 50, CritThreshold = 40, CurrentValue = 38.4, Unit = "%",
+            Trend = ScadaMaiTrend.Down, IsCritical = true, Margin = new Thickness(0, 0, 0, 6)
+        });
+        maiRow.Children.Add(new ScadaMovingAnalogIndicator
+        {
+            Label = "RH", MinValue = 0, MaxValue = 100, NormalLow = 20, NormalHigh = 65,
+            WarnThreshold = 75, CritThreshold = 92, CurrentValue = 88.0, Unit = "%",
+            Trend = ScadaMaiTrend.Up, IsCritical = false
+        });
+        root.Children.Add(Section("2. INLINE FLAT MOVING ANALOG INDICATORS (MAI)", maiRow));
+
+        // Buttons, Eye Watch Toggle, OpenInNew Link, CheckBox
+        var ctrlRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        ctrlRow.Children.Add(new ScadaWatchToggleButton { IsWatched = false, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        ctrlRow.Children.Add(new ScadaWatchToggleButton { IsWatched = true, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
+        ctrlRow.Children.Add(new ScadaOpenWindowLink { Text = "TUR-004", UseMonospace = true, IsBold = true, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
+        ctrlRow.Children.Add(new ScadaOpenWindowLink { Text = "Gearbox Oil Lvl", IconSize = 11, Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center });
+
+        var stdBtn = new Button { Content = "Switchyard...", Margin = new Thickness(0, 0, 8, 0) };
+        stdBtn.SetResourceReference(FrameworkElement.StyleProperty, "ScadaButtonStyle");
+        ctrlRow.Children.Add(stdBtn);
+
+        var launchBtn = new Button { Content = "DISPATCH & TICKETING...", Margin = new Thickness(0, 0, 8, 0) };
+        launchBtn.SetResourceReference(FrameworkElement.StyleProperty, "ScadaDispatchButtonStyle");
+        ctrlRow.Children.Add(launchBtn);
+
+        var estopBtn = new Button { Content = "PLANT EMERGENCY", Margin = new Thickness(0, 0, 12, 0) };
+        estopBtn.SetResourceReference(FrameworkElement.StyleProperty, "ScadaEstopFixedToolbarButtonStyle");
+        ctrlRow.Children.Add(estopBtn);
+
+        var chk = new CheckBox { Content = "Watched", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+        chk.SetResourceReference(FrameworkElement.StyleProperty, "ScadaCheckBoxStyle");
+        ctrlRow.Children.Add(chk);
+        root.Children.Add(Section("3. WATCH TOGGLE, OPTION A OPENINNEW, NEUTRAL BUTTONS & 176PX E-STOP", ctrlRow));
+
+        // Status Bars
+        var sbStack = new StackPanel();
+        sbStack.Children.Add(new ScadaStatusBar { Variant = ScadaStatusBarVariant.CompactInline, Severity = ScadaStatusSeverity.Nominal, BadgeText = "NOMINAL", MessageText = "All systems nominal • 138 kV POI closed", Margin = new Thickness(0, 0, 0, 6) });
+        sbStack.Children.Add(new ScadaStatusBar { Variant = ScadaStatusBarVariant.CompactInline, Severity = ScadaStatusSeverity.Warning, BadgeText = "WARNING", MessageText = "TUR-004 gearbox oil at 38.4% (cap 70%) • FDR-002 collector breaker OPEN", Margin = new Thickness(0, 0, 0, 6) });
+        sbStack.Children.Add(new ScadaStatusBar { Variant = ScadaStatusBarVariant.CompactInline, Severity = ScadaStatusSeverity.Critical, BadgeText = "EMERGENCY", MessageText = "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION IN PROGRESS" });
+        root.Children.Add(Section("4. QUIET CANONICAL STATUS STRIPS (NEVER SOLID-FLOODED)", sbStack));
+
+        // Triage Accordion Rows
+        var triStack = new StackPanel();
+        var chips = new StackPanel { Orientation = Orientation.Horizontal };
+        chips.Children.Add(new ScadaOpenWindowLink { Text = "ASSET: TUR-004", UseMonospace = true, IsBold = true, Margin = new Thickness(0, 0, 12, 0) });
+        chips.Children.Add(new ScadaOpenWindowLink { Text = "TIER-3: TUR-004-IO-DRVT", UseMonospace = true, Margin = new Thickness(0, 0, 12, 0) });
+        chips.Children.Add(new ScadaOpenWindowLink { Text = "TUR-004-OIL-LVL", UseMonospace = true });
+
+        triStack.Children.Add(new ScadaTriageAccordionRow
+        {
+            Tier = ScadaPriorityTier.Critical, TimestampText = "14:16", AssetText = "TUR-004",
+            SummaryText = "Gearbox sump oil level at 38.4% (below 40.0% critical limit). Active power capped at 70%.",
+            IsRead = false, IsExpanded = true, HasMai = true,
+            MaiContent = new ScadaMovingAnalogIndicator
+            {
+                Label = "OIL LVL", MinValue = 20, MaxValue = 100, NormalLow = 60, NormalHigh = 95,
+                WarnThreshold = 50, CritThreshold = 40, CurrentValue = 38.4, Unit = "%",
+                Trend = ScadaMaiTrend.Down, IsCritical = true
+            },
+            ChipsContent = chips
+        });
+        triStack.Children.Add(new ScadaTriageAccordionRow
+        {
+            Tier = ScadaPriorityTier.Warning, TimestampText = "14:09", AssetText = "FDR-002",
+            SummaryText = "Collector breaker FDR-002 is OPEN. Downstream unit TUR-005 isolated from 138 kV bus.",
+            IsRead = false, IsExpanded = false
+        });
+        triStack.Children.Add(new ScadaTriageAccordionRow
+        {
+            Tier = ScadaPriorityTier.Advisory, TimestampText = "13:30", AssetText = "MET-001",
+            SummaryText = "Free-stream wind backing from 268° to 295°. Gusts 13.8 m/s across row B.",
+            IsRead = true, IsExpanded = false
+        });
+        triStack.Children.Add(new ScadaTriageAccordionRow
+        {
+            Tier = ScadaPriorityTier.Loto, TimestampText = "09:30", AssetText = "TUR-006",
+            SummaryText = "Lockout tag active on TUR-006. Breaker-close and restart commands interlocked.",
+            IsRead = true, IsExpanded = false
+        });
+        triStack.Children.Add(new ScadaTriageAccordionRow
+        {
+            Tier = ScadaPriorityTier.Info, TimestampText = "14:04", AssetText = "PLT-01",
+            SummaryText = "Crew PLT-01 on site at SUB-001 gate. Feeder B protective relay flag latched.",
+            IsRead = false, IsExpanded = false, IsMessageLayout = true, PrimaryActionLabel = "Archive"
+        });
+        root.Children.Add(Section("5. FLAT TRIAGE ACCORDION ROWS (EXPANDED CRIT + MAI, WARN, READ ADV, LOTO, MESSAGE)", triStack));
+
+        win.Content = root;
+        return win;
+    }
+
+    private static Border Section(string heading, UIElement content)
+    {
+        var border = new Border
+        {
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(10, 8, 10, 10),
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        border.SetResourceReference(Border.BackgroundProperty, "ScadaPanelBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "ScadaBorderMajorBrush");
+        var stack = new StackPanel();
+        var lbl = new TextBlock
+        {
+            Text = heading,
+            FontSize = 10,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        lbl.SetResourceReference(TextBlock.ForegroundProperty, "ScadaSecondaryTextBrush");
+        stack.Children.Add(lbl);
+        stack.Children.Add(content);
+        border.Child = stack;
+        return border;
+    }
+}
