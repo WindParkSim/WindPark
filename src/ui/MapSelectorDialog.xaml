@@ -34,7 +34,6 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding HeaderTitle}" Style="{StaticResource ScadaWindowTitleTextStyle}" FontSize="15" />
-                        <TextBlock Text="{Binding HeaderSubtitle}" Style="{StaticResource ScadaWindowSubtitleTextStyle}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="WP_MAPSEL_FILTER_ALL"
@@ -110,7 +109,7 @@
             <!-- MASTER-DETAIL BODY -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="430" />
+                    <ColumnDefinition Width="456" />
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
@@ -139,15 +138,17 @@
                              BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                              BorderThickness="1"
                              Padding="6,6,2,6"
+                             ScrollViewer.CanContentScroll="False"
                              ScrollViewer.VerticalScrollBarVisibility="Visible"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             PreviewMouseWheel="MapList_PreviewMouseWheel"
                              KeyDown="MapList_KeyDown"
                              debug:DebugTag.Info="[WP-MAPSEL-LIST] Selectable US-State Map Cards (Click to Select, Then Click PROCEED or Press Enter)">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0,0,4,6" />
+                                <Setter Property="Margin" Value="0,0,4,8" />
                                 <Setter Property="Background" Value="Transparent" />
                                 <Setter Property="Cursor" Value="Hand" />
                                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -155,12 +156,13 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Border x:Name="CardRoot"
+                                                    MinHeight="80"
                                                     Background="{DynamicResource ScadaPanelBrush}"
                                                     CornerRadius="0"
                                                     UseLayoutRounding="True"
                                                     SnapsToDevicePixels="True">
                                                 <Grid>
-                                                    <ContentPresenter Margin="9,8" />
+                                                    <ContentPresenter Margin="11,10" VerticalAlignment="Center" />
                                                     <Border x:Name="CardOutline"
                                                             BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
                                                             BorderThickness="1"
@@ -189,37 +191,30 @@
                             <DataTemplate>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="52" />
-                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="62" />
+                                        <ColumnDefinition Width="12" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Border Grid.Column="0" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1" Padding="4,5" VerticalAlignment="Center">
-                                        <StackPanel HorizontalAlignment="Center">
-                                            <Path Data="{Binding StateGeometry}"
-                                                  Width="28"
-                                                  Height="24"
-                                                  Stretch="Uniform"
-                                                  Stroke="{Binding AccentBrush}"
-                                                  Fill="{Binding BadgeBgBrush}"
-                                                  StrokeThickness="1.25"
-                                                  StrokeLineJoin="Round"
-                                                  HorizontalAlignment="Center" />
-                                            <TextBlock Text="{Binding PostalCode}" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
-                                        </StackPanel>
+                                    <Border Grid.Column="0" Width="62" Height="62" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1" Padding="6" VerticalAlignment="Center">
+                                        <Path Data="{Binding StateGeometry}"
+                                              Stretch="Uniform"
+                                              Stroke="{Binding AccentBrush}"
+                                              Fill="{Binding BadgeBgBrush}"
+                                              StrokeThickness="1.5"
+                                              StrokeLineJoin="Round"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
                                     </Border>
 
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,2">
-                                            <Border Background="{Binding BadgeBgBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1" Padding="5,1" Margin="0,0,5,0">
-                                                <TextBlock Text="{Binding DifficultyBadge}" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{Binding AccentBrush}" />
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" VerticalAlignment="Center">
+                                            <Border Background="{Binding BadgeBgBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1.5" Padding="8,2.5" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding DifficultyBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding AccentBrush}" />
                                             </Border>
-                                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="5,1">
-                                                <TextBlock Text="{Binding ArchetypeBadge}" FontFamily="Consolas" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                            </Border>
+                                            <TextBlock Text="{Binding CompactCardMeta}" FontFamily="Consolas" FontSize="10.5" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding CompactCardMeta}" FontFamily="Consolas" FontSize="10" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -275,23 +270,32 @@
                                         <TextBlock Text="{Binding SelectedMap.DisplayName}" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Background="{Binding SelectedMap.BadgeBgBrush}" BorderBrush="{Binding SelectedMap.AccentBrush}" BorderThickness="1" Padding="6,1" Margin="6,0,0,0">
-                                            <TextBlock Text="{Binding SelectedMap.DifficultyBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedMap.AccentBrush}" />
-                                        </Border>
-                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="6,1" Margin="5,0,0,0">
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="6,1" Margin="6,0,0,0">
                                             <TextBlock Text="{Binding SelectedMap.AccessModeBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                         </Border>
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <!-- Full-buildout field preview canvas -->
+                            <!-- Full-buildout field preview canvas with upper-left difficulty tag -->
                             <Border Grid.Row="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1" Padding="0">
-                                <Canvas x:Name="WP_MAPSEL_PREVIEW_CANVAS"
-                                        Height="196"
-                                        ClipToBounds="True"
-                                        SizeChanged="PreviewCanvas_SizeChanged"
-                                        debug:DebugTag.Info="[WP-MAPSEL-PREVIEW-CANVAS] Miniature Full-Buildout Field Layout Preview" />
+                                <Grid>
+                                    <Canvas x:Name="WP_MAPSEL_PREVIEW_CANVAS"
+                                            Height="212"
+                                            ClipToBounds="True"
+                                            SizeChanged="PreviewCanvas_SizeChanged"
+                                            debug:DebugTag.Info="[WP-MAPSEL-PREVIEW-CANVAS] Miniature Full-Buildout Field Layout Preview" />
+                                    <Border HorizontalAlignment="Left"
+                                            VerticalAlignment="Top"
+                                            Margin="8,6,0,0"
+                                            IsHitTestVisible="False"
+                                            Background="{Binding SelectedMap.BadgeBgBrush}"
+                                            BorderBrush="{Binding SelectedMap.AccentBrush}"
+                                            BorderThickness="1.5"
+                                            Padding="8,2.5">
+                                        <TextBlock Text="{Binding SelectedMap.DifficultyBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding SelectedMap.AccentBrush}" />
+                                    </Border>
+                                </Grid>
                             </Border>
 
                             <!-- Flush 3x2 stats register grid -->
@@ -306,53 +310,50 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
-                                <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,6">
+                                <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,7">
                                     <StackPanel>
-                                        <TextBlock Text="STARTING CAPITAL" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                                        <TextBlock Text="STARTING CASH" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                         <TextBlock Text="{Binding SelectedMap.CapitalStat}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,6">
+                                <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,7">
                                     <StackPanel>
                                         <TextBlock Text="FLEET CAPACITY" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                         <TextBlock Text="{Binding SelectedMap.FleetStat}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                                <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,7">
                                     <StackPanel>
-                                        <TextBlock Text="STARTER BESS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                                        <TextBlock Text="BESS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                         <TextBlock Text="{Binding SelectedMap.BessStat}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,6">
+                                <Border Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,7">
                                     <StackPanel>
                                         <TextBlock Text="ACCESS &amp; LAYOUT" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                         <TextBlock Text="{Binding SelectedMap.AccessTerrainStat}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,6">
+                                <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="10,7">
                                     <StackPanel>
-                                        <TextBlock Text="BASE LMP &amp; PEAK" Style="{StaticResource ScadaFieldLabelTextStyle}" />
-                                        <TextBlock Text="{Binding SelectedMap.LmpStat}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="ELEVATION" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                                        <TextBlock Text="{Binding SelectedMap.ElevationStat}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                                <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="10,7">
                                     <StackPanel>
-                                        <TextBlock Text="COST MULTIPLIERS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
+                                        <TextBlock Text="MULTIPLIERS" Style="{StaticResource ScadaFieldLabelTextStyle}" />
                                         <TextBlock Text="{Binding SelectedMap.CostMultStat}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
 
-                            <!-- Scenario narrative -->
+                            <!-- Briefing (no redundant lower subtext) -->
                             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="12,10">
                                 <StackPanel>
-                                    <TextBlock Text="SCENARIO BRIEFING" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
-                                    <TextBlock Text="{Binding SelectedMap.Description}" FontSize="12" LineHeight="18.5" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
-                                    <TextBlock Text="{Binding SelectedMap.GeometrySummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
-                                    <TextBlock Text="{Binding SelectedMap.StartingFleetSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
-                                    <TextBlock Text="{Binding SelectedMap.EconomySummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="BRIEFING" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                                    <TextBlock Text="{Binding SelectedMap.Description}" FontSize="12" LineHeight="19" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
