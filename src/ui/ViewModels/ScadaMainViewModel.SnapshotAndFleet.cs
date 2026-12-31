@@ -1286,6 +1286,22 @@ public sealed partial class ScadaMainViewModel
                 ? "NO SUBSTATION / NO BESS INSTALLED • Open Construction..."
                 : $"NO BESS INSTALLED • Open Construction... to add BESS • {auxShort}")
             : $"BESS {plant.BessSocPct:F1}% ({plant.BessRatedPowerMw:F0}MW/{plant.BessCapacityMwh:F0}MWh) • {modeShort} • {auxShort}";
+
+        // Buildings & Assets hero card metrics (compact substation tier, pad buildout, active construction count)
+        if (!string.Equals(_cachedMaxPadsMapId, _session.MapId, StringComparison.OrdinalIgnoreCase))
+        {
+            _cachedMaxPadsMapId = _session.MapId;
+            _cachedMaxPads = WindPark.Adapters.Catalog.MapCatalogAdapter.TryGetMapPreset(_session.MapId)?.MaxPads ?? 0;
+        }
+        int padCount = snapshot.TurbineFleet.Turbines.Count;
+        int maxPads = Math.Max(_cachedMaxPads, padCount);
+        int activeProjects = CountActiveConstructionProjects(snapshot.WorkEmergency);
+        int subTier = Math.Clamp(plant.SubstationTier, 0, ExpansionPricingPolicy.MaxSubstationTier);
+        AssetsSubstationTierDisplay = subTier <= 0 ? "UNBUILT" : $"Tier {subTier} / {ExpansionPricingPolicy.MaxSubstationTier}";
+        AssetsSubstationTierBrush = subTier <= 0 ? WarningBrush : PrimaryTextBrush;
+        AssetsPadBuildoutDisplay = $"{padCount} / {maxPads}";
+        AssetsActiveProjectsDisplay = activeProjects == 0 ? "0 ACTIVE" : $"{activeProjects} ACTIVE";
+        AssetsActiveProjectsBrush = activeProjects > 0 ? InfoAccentBrush : MutedTickBrush;
         BessSystemBrush = !hasBess
             ? MutedTickBrush
             : (!bessAvailable
@@ -1528,4 +1544,27 @@ public sealed partial class ScadaMainViewModel
         BessPcsMode.FAULT_ISOLATED => "ISOLATED",
         _ => "IDLE"
     };
+
+    internal static int CountActiveConstructionProjects(WorkEmergencyState work)
+    {
+        int count = 0;
+        if (work.ActiveConstructionProject is not null) count++;
+        if (work.ActiveSubstationUpgrade is not null) count++;
+        if (work.ActiveBessConstructionProject is not null) count++;
+        count += work.SafeActivePlantUpgrades.Count;
+
+        if (work.WorkOrders is { Count: > 0 } orders)
+        {
+            for (int i = 0; i < orders.Count; i++)
+            {
+                var wo = orders[i];
+                if (!string.Equals(wo.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)) continue;
+                if (wo.IsMasterWorkOrder) continue;
+                if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED) continue;
+                count++;
+            }
+        }
+
+        return count;
+    }
 }

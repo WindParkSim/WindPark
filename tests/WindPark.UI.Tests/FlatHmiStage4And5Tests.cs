@@ -857,14 +857,16 @@ public sealed class FlatHmiStage4And5Tests
                 win.SelectPlantMimicTab(); // Plant & Grid Mimic tab (zoomed out to fit center viewport)
                 WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("p3-mainwindow-mimic-dark.png"));
 
-                // 1. Verify right-rail Construction... & Switchyard & Aux Power... buttons
+                // 1. Verify right-rail Buildings & Assets card, Construction... & Switchyard... buttons match
+                Assert.IsType<Border>(win.FindName("WP_SYS_ASSETS_CARD"));
                 var constructBtn = Assert.IsType<Button>(win.FindName("WP_ACT_FARM_EXPANSION"));
-                Assert.True(constructBtn.FontSize >= 12.5, $"Expected WP_ACT_FARM_EXPANSION FontSize >= 12.5, got {constructBtn.FontSize}");
-                Assert.Equal(FontWeights.Bold, constructBtn.FontWeight);
+                Assert.Equal(11.0, constructBtn.FontSize);
+                Assert.Equal(26.0, constructBtn.MinHeight);
 
                 var switchyardBtn = Assert.IsType<Button>(win.FindName("WP_SYS_SWITCHYARD_CONSOLE_BTN"));
                 Assert.Equal("Switchyard...", switchyardBtn.Content?.ToString());
                 var buttonStyle = Assert.IsType<Style>(win.TryFindResource("ScadaButtonStyle"));
+                Assert.Same(buttonStyle, constructBtn.Style);
                 Assert.Same(buttonStyle, switchyardBtn.Style);
 
                 if (!string.IsNullOrWhiteSpace(captureDir))

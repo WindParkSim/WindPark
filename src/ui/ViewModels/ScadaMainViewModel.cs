@@ -328,6 +328,13 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private string _rightPanelBessRateDisplay = "OFFLINE";
     private string _rightPanelBessRateSubDisplay = "Not Installed";
     private Brush _rightPanelBessRateBrush = MutedTickBrush;
+    private string _assetsSubstationTierDisplay = "Tier 1 / 4";
+    private Brush _assetsSubstationTierBrush = PrimaryTextBrush;
+    private string _assetsPadBuildoutDisplay = "0 / 0";
+    private string _assetsActiveProjectsDisplay = "0 ACTIVE";
+    private Brush _assetsActiveProjectsBrush = MutedTickBrush;
+    private string? _cachedMaxPadsMapId;
+    private int _cachedMaxPads;
 
     private Brush _speedPauseBorderBrush = SpeedDefaultBorderBrush;
     private Thickness _speedPauseBorderThickness = SpeedDefaultThickness;
@@ -1133,6 +1140,12 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     public string RightPanelBessRateDisplay { get => _rightPanelBessRateDisplay; private set => SetProperty(ref _rightPanelBessRateDisplay, value); }
     public string RightPanelBessRateSubDisplay { get => _rightPanelBessRateSubDisplay; private set => SetProperty(ref _rightPanelBessRateSubDisplay, value); }
     public Brush RightPanelBessRateBrush { get => _rightPanelBessRateBrush; private set => SetProperty(ref _rightPanelBessRateBrush, value); }
+
+    public string AssetsSubstationTierDisplay { get => _assetsSubstationTierDisplay; private set => SetProperty(ref _assetsSubstationTierDisplay, value); }
+    public Brush AssetsSubstationTierBrush { get => _assetsSubstationTierBrush; private set => SetProperty(ref _assetsSubstationTierBrush, value); }
+    public string AssetsPadBuildoutDisplay { get => _assetsPadBuildoutDisplay; private set => SetProperty(ref _assetsPadBuildoutDisplay, value); }
+    public string AssetsActiveProjectsDisplay { get => _assetsActiveProjectsDisplay; private set => SetProperty(ref _assetsActiveProjectsDisplay, value); }
+    public Brush AssetsActiveProjectsBrush { get => _assetsActiveProjectsBrush; private set => SetProperty(ref _assetsActiveProjectsBrush, value); }
 
     public string PostureShortLabel => _session.IsStandbyMode
         ? "STANDBY"

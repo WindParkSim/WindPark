@@ -168,6 +168,28 @@ public sealed class WindHistorianAndSparklineTests
                                 windHistory: series, windSparkMode: SiteWindSparkMode.Hide);
                             host.UpdateLayout();
                             Assert.DoesNotContain(canvas.Children.OfType<Border>(), b => b.Name == "WP_MAP_WIND_SPARK");
+
+                            // Floating WIND 24H label tracks left-side wind height (higher wind => smaller Y).
+                            var calmLeft = series.Select((s, idx) => s with { FreeStreamWindSpeedMps = idx < 12 ? 4.0 : 12.0 }).ToList();
+                            var windyLeft = series.Select((s, idx) => s with { FreeStreamWindSpeedMps = idx < 12 ? 20.0 : 12.0 }).ToList();
+
+                            renderer.Render(canvas, snap, null, wakeConeMode: 0, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1, force: true,
+                                windHistory: calmLeft, windSparkMode: SiteWindSparkMode.On);
+                            host.UpdateLayout();
+                            var calmLabel = ((Canvas)((Border)canvas.Children.OfType<Border>().First(b => b.Name == "WP_MAP_WIND_SPARK")).Child)
+                                .Children.OfType<TextBlock>().First(tb => tb.Text == "WIND 24H");
+                            double calmTop = Canvas.GetTop(calmLabel);
+
+                            renderer.Render(canvas, snap, null, wakeConeMode: 0, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1, force: true,
+                                windHistory: windyLeft, windSparkMode: SiteWindSparkMode.On);
+                            host.UpdateLayout();
+                            var windyLabel = ((Canvas)((Border)canvas.Children.OfType<Border>().First(b => b.Name == "WP_MAP_WIND_SPARK")).Child)
+                                .Children.OfType<TextBlock>().First(tb => tb.Text == "WIND 24H");
+                            double windyTop = Canvas.GetTop(windyLabel);
+
+                            Assert.True(windyTop < calmTop, $"Expected WIND 24H label to float higher under 20 m/s left wind ({windyTop}) than 4 m/s ({calmTop}).");
+                            Assert.InRange(windyTop, 1.0, 63.0);
+                            Assert.InRange(calmTop, 1.0, 63.0);
                         }
                         finally
                         {
@@ -181,6 +203,17 @@ public sealed class WindHistorianAndSparklineTests
                 }
             });
         }
+    }
+
+    [Fact]
+    public async Task MapCatalogAdapter_PrewarmCatalogAsync_PopulatesMapsAndBundleCache()
+    {
+        await WindPark.Adapters.Catalog.MapCatalogAdapter.PrewarmCatalogAsync();
+        var maps = WindPark.Adapters.Catalog.MapCatalogAdapter.DiscoverAvailableMaps();
+        Assert.NotEmpty(maps);
+        var bundle = WindPark.Adapters.Catalog.MapCatalogAdapter.LoadMapBundle("texas-high-plains");
+        Assert.Equal("texas-high-plains", bundle.Map.MapId);
+        Assert.NotEmpty(bundle.TurbineModels);
     }
 
     [Fact]

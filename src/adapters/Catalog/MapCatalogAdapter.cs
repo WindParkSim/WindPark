@@ -18,10 +18,21 @@ public sealed record MapEligibleChaosCatalog(
 
 public static class MapCatalogAdapter
 {
+    private sealed record SharedCatalogs(
+        IReadOnlyDictionary<string, TurbineModelPreset> Turbines,
+        IReadOnlyDictionary<string, EventDefinition> Events,
+        IReadOnlyDictionary<string, WrenchDefinition> Wrenches);
+
     private static readonly ConcurrentDictionary<string, IReadOnlyList<MapPreset>> DiscoveredMapsCache =
         new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly ConcurrentDictionary<string, SharedCatalogs> SharedCatalogsCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private static readonly ConcurrentDictionary<string, LoadedMapBundle> MapBundleCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, Task> PrewarmTasks =
         new(StringComparer.OrdinalIgnoreCase);
 
     public static IReadOnlyList<MapPreset> DiscoverAvailableMaps(string? dataRootPath = null)
@@ -34,8 +45,56 @@ public static class MapCatalogAdapter
     {
         string dir = ResolveCanonicalDirectory(dataRootPath);
         string key = $"{dir}|{mapId.Trim()}";
-        return MapBundleCache.GetOrAdd(key, static (_, state) => MapPresetLoader.LoadMap(state.Dir, state.MapId), (Dir: dir, MapId: mapId));
+        return MapBundleCache.GetOrAdd(key, static (_, state) =>
+        {
+            var shared = GetOrLoadSharedCatalogs(state.Dir);
+            var map = DiscoverAvailableMaps(state.Dir)
+                .FirstOrDefault(m => string.Equals(m.MapId, state.MapId, StringComparison.OrdinalIgnoreCase));
+            return map is not null
+                ? MapPresetLoader.CreateBundleWithSharedCatalogs(map, shared.Turbines, shared.Events, shared.Wrenches)
+                : MapPresetLoader.LoadMap(state.Dir, state.MapId);
+        }, (Dir: dir, MapId: mapId.Trim()));
     }
+
+    /// <summary>
+    /// Idempotently pre-warms discovered maps, shared turbine/event/wrench catalogs, UpgradeCatalog,
+    /// and all map bundles on a background thread so Save Slot -> Map Selector / Map Load feels instant.
+    /// </summary>
+    public static Task PrewarmCatalogAsync(string? dataRootPath = null)
+    {
+        string dir = ResolveCanonicalDirectory(dataRootPath);
+        return PrewarmTasks.GetOrAdd(dir, static d => Task.Run(() =>
+        {
+            try
+            {
+                var maps = DiscoverAvailableMaps(d);
+                var shared = GetOrLoadSharedCatalogs(d);
+                _ = UpgradeCatalog.LoadDefault();
+                foreach (var map in maps)
+                {
+                    string key = $"{d}|{map.MapId.Trim()}";
+                    MapBundleCache.GetOrAdd(key, static (_, state) =>
+                        MapPresetLoader.CreateBundleWithSharedCatalogs(
+                            state.Map,
+                            state.Shared.Turbines,
+                            state.Shared.Events,
+                            state.Shared.Wrenches),
+                        (Map: map, Shared: shared));
+                }
+            }
+            catch (Exception ex)
+            {
+                WindPark.Persistence.DiagnosticLogger.Default.LogWarning("CATALOG", $"Background catalog prewarm failed for '{d}': {ex.Message}");
+            }
+        }));
+    }
+
+    private static SharedCatalogs GetOrLoadSharedCatalogs(string canonicalDir) =>
+        SharedCatalogsCache.GetOrAdd(canonicalDir, static d =>
+        {
+            var (turbines, events, wrenches) = MapPresetLoader.LoadSharedCatalogs(d);
+            return new SharedCatalogs(turbines, events, wrenches);
+        });
 
     public static MapEconomyProfile ResolveEconomyProfileSafe(string? mapId, string? dataRootPath = null)
     {

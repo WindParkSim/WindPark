@@ -22,7 +22,10 @@ public static class MapPresetLoader
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public static LoadedMapBundle LoadMap(string dataRootPath, string mapId)
+    public static (
+        IReadOnlyDictionary<string, TurbineModelPreset> Turbines,
+        IReadOnlyDictionary<string, EventDefinition> Events,
+        IReadOnlyDictionary<string, WrenchDefinition> Wrenches) LoadSharedCatalogs(string dataRootPath)
     {
         if (!Directory.Exists(dataRootPath))
         {
@@ -42,17 +45,31 @@ public static class MapPresetLoader
         var wrenches = DiscoverAllWrenches(dataRootPath)
             .ToDictionary(static w => w.WrenchId, StringComparer.Ordinal);
 
-        var map = FindMapById(dataRootPath, mapId);
+        return (turbines, events, wrenches);
+    }
 
+    public static LoadedMapBundle CreateBundleWithSharedCatalogs(
+        MapPreset map,
+        IReadOnlyDictionary<string, TurbineModelPreset> turbines,
+        IReadOnlyDictionary<string, EventDefinition> events,
+        IReadOnlyDictionary<string, WrenchDefinition> wrenches)
+    {
         foreach (var placement in map.TurbinePlacements)
         {
             if (!turbines.ContainsKey(placement.ModelId))
             {
-                throw new InvalidOperationException($"Map '{mapId}' references unknown turbine model '{placement.ModelId}'.");
+                throw new InvalidOperationException($"Map '{map.MapId}' references unknown turbine model '{placement.ModelId}'.");
             }
         }
 
         return new LoadedMapBundle(map, turbines, events, wrenches);
+    }
+
+    public static LoadedMapBundle LoadMap(string dataRootPath, string mapId)
+    {
+        var (turbines, events, wrenches) = LoadSharedCatalogs(dataRootPath);
+        var map = FindMapById(dataRootPath, mapId);
+        return CreateBundleWithSharedCatalogs(map, turbines, events, wrenches);
     }
 
     public static IReadOnlyList<MapPreset> DiscoverAllMaps(string dataRootPath)

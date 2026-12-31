@@ -47,16 +47,16 @@ public sealed class UiWalkthroughTests
                     ["WP_ALARMS_PANEL", "WP_TOP_HEADER_BAND", "WP_MAP_CARD", "WP_MAP_CARD", "WP_TABS_CARD", "WP_TOP_HELP_MENU", "WP_DETAIL_CARD"],
                     surface.Steps.Select(static s => s.TargetElementName).ToArray());
                 Assert.Null(surface.Steps[0].SecondaryTargetElementName);
-                Assert.Contains("alert count boxes", surface.Steps[0].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("CRIT, WARN, ADV, and LOTO", surface.Steps[0].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("filter", surface.Steps[0].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal(UiWalkthroughCatalog.ActionSelectWelcomeAlarm, surface.Steps[0].StepActionId);
                 Assert.DoesNotContain("? for Help", surface.Steps[1].Body, StringComparison.OrdinalIgnoreCase);
-                Assert.Contains("blade planes", surface.Steps[2].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("wake cones", surface.Steps[2].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("yaw", surface.Steps[2].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal(UiWalkthroughCatalog.ActionShowSiteOverviewTab, surface.Steps[2].StepActionId);
                 Assert.Equal(UiWalkthroughCatalog.ActionShowPlantMimicTab, surface.Steps[3].StepActionId);
                 Assert.DoesNotContain("Look here", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
-                Assert.Contains("Explore detailed", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("Reports Detail", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains("tabs", surface.Steps[4].Body, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal("WP_WO_DISPATCH_BTN", surface.Steps[6].SecondaryTargetElementName);
                 Assert.Equal(UiWalkthroughCatalog.ActionShowDispatchTab, surface.Steps[6].StepActionId);

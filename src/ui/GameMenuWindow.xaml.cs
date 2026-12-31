@@ -40,6 +40,10 @@ public partial class GameMenuWindow : Window
         _viewModel = new GameMenuViewModel(repository, activeSlotId, isStartupLaunch);
         DataContext = _viewModel;
 
+        // Pre-warm map presets, shared turbine/event/wrench catalogs, and upgrade catalog in the background
+        // while the player views save slots so Map Selector and career launch open instantaneously.
+        _ = WindPark.Adapters.Catalog.MapCatalogAdapter.PrewarmCatalogAsync();
+
         if (_pendingFirstRunWelcome)
         {
             ContentRendered += OnStartupContentRendered;
