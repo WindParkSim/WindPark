@@ -108,6 +108,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool DeleteCustomInspectionTracker(string trackerId) => false;
     IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger();
     IReadOnlyList<HistorianSample> GetPlantHistorian(int horizonHours) => CurrentSnapshot.RecentHistorian ?? Array.Empty<HistorianSample>();
+    IReadOnlyList<HistorianSample> GetWindHistorian(int horizonHours) => GetPlantHistorian(horizonHours);
     PlantCrewLoadSummary GetPlantCrewLoadSummary() => new(0.0, [0, 0, 0, 0, 0, 0, 0], ["D-6", "D-5", "D-4", "D-3", "D-2", "D-1", "NOW"], 0.0);
     IReadOnlyDictionary<string, double> GetCrewSevenDayLoads() => new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     CrewPerformanceSummary GetCrewPerformanceSummary(string crewId) => new(

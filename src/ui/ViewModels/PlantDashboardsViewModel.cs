@@ -120,6 +120,9 @@ public sealed class PlantDashboardsViewModel : ObservableBase
     public IReadOnlyList<HistorianSample> GetCurrentHistorianSeries() =>
         _session.GetPlantHistorian(_horizonHours);
 
+    public IReadOnlyList<HistorianSample> GetCurrentWindHistorianSeries() =>
+        _session.GetWindHistorian(_horizonHours);
+
     public IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger() =>
         _session.GetDailyFinancialLedger();
 
@@ -200,14 +203,17 @@ public sealed class PlantDashboardsViewModel : ObservableBase
 
             case PlantDashboardTab.WindHistorian:
             {
-                var series = GetCurrentHistorianSeries();
+                var series = GetCurrentWindHistorianSeries();
+                bool hasStudy = series.Any(static s => s.Tick < 0);
                 double meanWind = series.Count > 0 ? series.Average(static s => s.FreeStreamWindSpeedMps) : wx.FreeStreamWindSpeedMps;
                 double peakWind = series.Count > 0 ? series.Max(static s => s.FreeStreamWindSpeedMps) : wx.FreeStreamWindSpeedMps;
                 string accessLabel = wx.SiteAccessMode == SiteAccessMode.OFFSHORE ? "Offshore" : "Onshore";
                 string craneLabel = wx.CraneMobilizationAllowed ? "Crane OK" : "Crane Held";
 
                 ChartTitle = $"SITE WIND SPEED HISTORIAN ({rangeTag})";
-                ChartSubtitle = "Free-stream meteorological mast wind speed against fleet cut-in, rated, and cut-out operating envelopes.";
+                ChartSubtitle = hasStudy
+                    ? "Free-stream meteorological mast wind speed against cut-in, rated, and cut-out limits (includes pre-Day-1 site wind study)."
+                    : "Free-stream meteorological mast wind speed against fleet cut-in, rated, and cut-out operating envelopes.";
                 ContextActionLabel = "Open Plant Policies...";
 
                 nextLegend.Add(new("●", $"Free-Stream Wind ({wx.FreeStreamWindSpeedMps:F1} m/s)", NominalBarBrush));

@@ -116,11 +116,198 @@ public static class PlantDashboardChartRenderer
             DrawDashedRefLine(canvas, padL, plotW, y, CrimsonBrush, $"Cut-Out {cutOutMps:F1} m/s");
         }
 
+        // State-colored wind plot: gap (no fill) below cut-in, neutral slate in operating band, red at/above cut-out.
         var nomC = NominalBrush.Color;
-        DrawAreaSeries(canvas, pts.Select(static s => s.FreeStreamWindSpeedMps).ToList(),
-            padL, padT, plotW, plotH, 0.0, maxY, NominalBrush, Color.FromArgb(68, nomC.R, nomC.G, nomC.B), dashed: false);
+        var critC = CrimsonBrush.Color;
+        var mutC = MutedRefBrush.Color;
+        var nomFill = ScadaThemePalette.Freeze(72, nomC.R, nomC.G, nomC.B);
+        var critFill = ScadaThemePalette.Freeze(96, critC.R, critC.G, critC.B);
+        var gapStroke = ScadaThemePalette.Freeze(150, mutC.R, mutC.G, mutC.B);
+        DrawSegmentedWindSeries(
+            canvas,
+            pts,
+            padL, padT, plotW, plotH, maxY,
+            cutInMps, cutOutMps,
+            nomFill, NominalBrush,
+            critFill, CrimsonBrush,
+            gapStroke,
+            normalThickness: 2.0,
+            cutOutThickness: 2.2,
+            gapThickness: 1.1);
+
+        // Vertical Day 1 handover marker when pre-commissioning wind study transitions into live ticks.
+        if (pts[0].Tick < 0 && pts[^1].Tick >= 0)
+        {
+            int day1Idx = -1;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                if (pts[i].Tick >= 0)
+                {
+                    day1Idx = i;
+                    break;
+                }
+            }
+            if (day1Idx > 0 && day1Idx < pts.Count - 1)
+            {
+                double x = padL + ((double)day1Idx / Math.Max(1, pts.Count - 1)) * plotW;
+                canvas.Children.Add(new Line
+                {
+                    X1 = x,
+                    Y1 = padT,
+                    X2 = x,
+                    Y2 = padT + plotH,
+                    Stroke = MutedRefBrush,
+                    StrokeThickness = 1.0,
+                    StrokeDashArray = ScadaThemePalette.FreezeDash(3, 3),
+                    IsHitTestVisible = false
+                });
+                var d1Label = new TextBlock
+                {
+                    Text = "Day 1",
+                    FontFamily = ConsolasFont,
+                    FontSize = 9.0,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = MutedRefBrush,
+                    IsHitTestVisible = false
+                };
+                d1Label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double lx = Math.Clamp(x - (d1Label.DesiredSize.Width * 0.5), padL, Math.Max(padL, padL + plotW - d1Label.DesiredSize.Width));
+                Canvas.SetLeft(d1Label, lx);
+                Canvas.SetTop(d1Label, padT + 1);
+                canvas.Children.Add(d1Label);
+            }
+        }
 
         DrawTimeAxisLabels(canvas, pts, padL, padT + plotH + 4, plotW);
+    }
+
+    /// <summary>
+    /// Renders a wind-speed series using frozen StreamGeometries split cleanly at cut-in and cut-out thresholds:
+    /// below cut-in = unfilled gap with faint trace; operating = neutral fill + stroke; cut-out = red fill + stroke.
+    /// Shared by PlantDashboardChartRenderer and SiteWakeMapRenderer's translucent wind sparkline overlay.
+    /// </summary>
+    public static void DrawSegmentedWindSeries(
+        Canvas canvas,
+        IReadOnlyList<HistorianSample> pts,
+        double padL,
+        double padT,
+        double plotW,
+        double plotH,
+        double maxY,
+        double cutInMps,
+        double cutOutMps,
+        Brush operatingFill,
+        Brush operatingStroke,
+        Brush cutOutFill,
+        Brush cutOutStroke,
+        Brush gapStroke,
+        double normalThickness,
+        double cutOutThickness,
+        double gapThickness)
+    {
+        if (pts.Count < 2 || maxY <= 0.01) return;
+
+        double baseY = padT + plotH;
+        double MapX(double idx) => padL + (idx / Math.Max(1, pts.Count - 1)) * plotW;
+        double MapY(double wind) => padT + ((maxY - Math.Clamp(wind, 0.0, maxY)) / maxY) * plotH;
+
+        var gapLine = new StreamGeometry();
+        var opFill = new StreamGeometry();
+        var opLine = new StreamGeometry();
+        var coFill = new StreamGeometry();
+        var coLine = new StreamGeometry();
+
+        using var gapCtx = gapLine.Open();
+        using var opFillCtx = opFill.Open();
+        using var opLineCtx = opLine.Open();
+        using var coFillCtx = coFill.Open();
+        using var coLineCtx = coLine.Open();
+
+        static int Classify(double v, double cutIn, double cutOut) =>
+            v < cutIn ? 0 : (v >= cutOut ? 2 : 1);
+
+        void EmitSegment(int regime, double x0, double y0, double x1, double y1)
+        {
+            if (regime == 0)
+            {
+                gapCtx.BeginFigure(new Point(x0, y0), isFilled: false, isClosed: false);
+                gapCtx.LineTo(new Point(x1, y1), isStroked: true, isSmoothJoin: false);
+            }
+            else if (regime == 1)
+            {
+                opFillCtx.BeginFigure(new Point(x0, baseY), isFilled: true, isClosed: true);
+                opFillCtx.LineTo(new Point(x0, y0), isStroked: false, isSmoothJoin: false);
+                opFillCtx.LineTo(new Point(x1, y1), isStroked: false, isSmoothJoin: false);
+                opFillCtx.LineTo(new Point(x1, baseY), isStroked: false, isSmoothJoin: false);
+
+                opLineCtx.BeginFigure(new Point(x0, y0), isFilled: false, isClosed: false);
+                opLineCtx.LineTo(new Point(x1, y1), isStroked: true, isSmoothJoin: false);
+            }
+            else
+            {
+                coFillCtx.BeginFigure(new Point(x0, baseY), isFilled: true, isClosed: true);
+                coFillCtx.LineTo(new Point(x0, y0), isStroked: false, isSmoothJoin: false);
+                coFillCtx.LineTo(new Point(x1, y1), isStroked: false, isSmoothJoin: false);
+                coFillCtx.LineTo(new Point(x1, baseY), isStroked: false, isSmoothJoin: false);
+
+                coLineCtx.BeginFigure(new Point(x0, y0), isFilled: false, isClosed: false);
+                coLineCtx.LineTo(new Point(x1, y1), isStroked: true, isSmoothJoin: false);
+            }
+        }
+
+        Span<double> ts = stackalloc double[4];
+        for (int i = 0; i < pts.Count - 1; i++)
+        {
+            double v0 = Math.Max(0.0, pts[i].FreeStreamWindSpeedMps);
+            double v1 = Math.Max(0.0, pts[i + 1].FreeStreamWindSpeedMps);
+            double x0 = MapX(i);
+            double x1 = MapX(i + 1);
+
+            double dv = v1 - v0;
+            // Collect exact fractional split points at cutIn and cutOut crossings.
+            int count = 0;
+            ts[count++] = 0.0;
+            if (Math.Abs(dv) > 1e-6)
+            {
+                double tIn = (cutInMps - v0) / dv;
+                if (tIn > 0.001 && tIn < 0.999) ts[count++] = tIn;
+                double tOut = (cutOutMps - v0) / dv;
+                if (tOut > 0.001 && tOut < 0.999) ts[count++] = tOut;
+            }
+            ts[count++] = 1.0;
+
+            // Sort tiny span (at most 4 elements).
+            for (int a = 0; a < count - 1; a++)
+            {
+                for (int b = a + 1; b < count; b++)
+                {
+                    if (ts[b] < ts[a]) (ts[a], ts[b]) = (ts[b], ts[a]);
+                }
+            }
+
+            for (int s = 0; s < count - 1; s++)
+            {
+                double ta = ts[s];
+                double tb = ts[s + 1];
+                double va = v0 + (dv * ta);
+                double vb = v0 + (dv * tb);
+                double vMid = 0.5 * (va + vb);
+                int regime = Classify(vMid, cutInMps, cutOutMps);
+                EmitSegment(regime, x0 + ((x1 - x0) * ta), MapY(va), x0 + ((x1 - x0) * tb), MapY(vb));
+            }
+        }
+
+        gapLine.Freeze();
+        opFill.Freeze();
+        opLine.Freeze();
+        coFill.Freeze();
+        coLine.Freeze();
+
+        canvas.Children.Add(new Path { Data = opFill, Fill = operatingFill, IsHitTestVisible = false });
+        canvas.Children.Add(new Path { Data = coFill, Fill = cutOutFill, IsHitTestVisible = false });
+        canvas.Children.Add(new Path { Data = gapLine, Stroke = gapStroke, StrokeThickness = gapThickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false });
+        canvas.Children.Add(new Path { Data = opLine, Stroke = operatingStroke, StrokeThickness = normalThickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false });
+        canvas.Children.Add(new Path { Data = coLine, Stroke = cutOutStroke, StrokeThickness = cutOutThickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, IsHitTestVisible = false });
     }
 
     public static void RenderDemandAndBessChart(
@@ -346,15 +533,24 @@ public static class PlantDashboardChartRenderer
             StrokeThickness = 1.1,
             StrokeDashArray = new DoubleCollection { 4, 3 }
         });
-        var txt = new TextBlock
+        var bgC = ScadaThemeManager.CurrentPalette.BgWell.Color;
+        var pillBg = ScadaThemePalette.Freeze(216, bgC.R, bgC.G, bgC.B);
+        var txt = new Border
         {
-            Text = label,
-            FontFamily = ConsolasFont,
-            FontSize = 9.5,
-            Foreground = brush
+            Background = pillBg,
+            Padding = new Thickness(3, 0, 3, 0),
+            IsHitTestVisible = false,
+            Child = new TextBlock
+            {
+                Text = label,
+                FontFamily = ConsolasFont,
+                FontSize = 9.5,
+                Foreground = brush
+            }
         };
-        Canvas.SetLeft(txt, padL + 6);
-        Canvas.SetTop(txt, Math.Max(2, y - 13));
+        Canvas.SetLeft(txt, padL + 4);
+        Canvas.SetTop(txt, Math.Max(2, y - 14));
+        Panel.SetZIndex(txt, 10);
         canvas.Children.Add(txt);
     }
 
@@ -429,9 +625,20 @@ public static class PlantDashboardChartRenderer
         foreach (int idx in indices.Distinct())
         {
             long tick = pts[idx].Tick;
-            int day = (int)(tick / 1440) + 1;
-            int min = (int)(tick % 1440);
-            string label = $"D{day} {min / 60:00}:{min % 60:00}";
+            string label;
+            if (tick < 0)
+            {
+                long absMin = Math.Abs(tick);
+                label = absMin >= 1440
+                    ? $"Study -{(int)Math.Ceiling(absMin / 1440.0)}d"
+                    : $"Study -{Math.Max(1, (int)Math.Round(absMin / 60.0))}h";
+            }
+            else
+            {
+                int day = (int)(tick / 1440) + 1;
+                int min = (int)(tick % 1440);
+                label = $"D{day} {min / 60:00}:{min % 60:00}";
+            }
             var tb = new TextBlock
             {
                 Text = label,

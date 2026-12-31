@@ -86,6 +86,7 @@ public partial class MainWindow : Window
     private Point _lastPanPoint;
     private int _lastRenderedTurbineCount = -1;
     private int _wakeConeMode; // 0 = All, 1 = Selected Only, 2 = Off
+    private SiteWindSparkMode _windSparkMode = SiteWindSparkMode.OnWithLines;
 
     /// <summary>
     /// When true (interactive launches without --fixed-screen-size=WxH), persists window bounds and

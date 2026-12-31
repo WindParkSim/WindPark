@@ -171,6 +171,31 @@ public partial class MainWindow
         DrawSiteWakeMap();
     }
 
+    private void WindSparkModeLinesMenuItem_Click(object sender, RoutedEventArgs e) =>
+        ApplyWindSparkMode(SiteWindSparkMode.OnWithLines);
+
+    private void WindSparkModeOnMenuItem_Click(object sender, RoutedEventArgs e) =>
+        ApplyWindSparkMode(SiteWindSparkMode.On);
+
+    private void WindSparkModeHideMenuItem_Click(object sender, RoutedEventArgs e) =>
+        ApplyWindSparkMode(SiteWindSparkMode.Hide);
+
+    private void ApplyWindSparkMode(SiteWindSparkMode mode)
+    {
+        _windSparkMode = mode;
+        if (WP_MAP_WINDSPARK_TOGGLE is not null)
+        {
+            WP_MAP_WINDSPARK_TOGGLE.Content = mode switch
+            {
+                SiteWindSparkMode.On => "Wind Spark: On",
+                SiteWindSparkMode.Hide => "Wind Spark: Hide",
+                _ => "Wind Spark: On+Lines"
+            };
+        }
+        SyncViewMenuSelectionStates();
+        DrawSiteWakeMap(force: true);
+    }
+
     private void SyncViewMenuSelectionStates()
     {
         if (WP_MENU_VIEW_SITE_OVERVIEW is not null) WP_MENU_VIEW_SITE_OVERVIEW.IsChecked = WP_MAP_TAB_OVERVIEW?.IsSelected == true;
@@ -188,6 +213,10 @@ public partial class MainWindow
         if (WP_MENU_WAKE_ALL is not null) WP_MENU_WAKE_ALL.IsChecked = _wakeConeMode == 0;
         if (WP_MENU_WAKE_SELECTED is not null) WP_MENU_WAKE_SELECTED.IsChecked = _wakeConeMode == 1;
         if (WP_MENU_WAKE_OFF is not null) WP_MENU_WAKE_OFF.IsChecked = _wakeConeMode == 2;
+
+        if (WP_MENU_WINDSPARK_LINES is not null) WP_MENU_WINDSPARK_LINES.IsChecked = _windSparkMode == SiteWindSparkMode.OnWithLines;
+        if (WP_MENU_WINDSPARK_ON is not null) WP_MENU_WINDSPARK_ON.IsChecked = _windSparkMode == SiteWindSparkMode.On;
+        if (WP_MENU_WINDSPARK_HIDE is not null) WP_MENU_WINDSPARK_HIDE.IsChecked = _windSparkMode == SiteWindSparkMode.Hide;
 
         if (WP_MENU_POPOUT_SITE_MAP is not null) WP_MENU_POPOUT_SITE_MAP.IsChecked = PopoutWindowRegistry.IsSiteMapPopoutOpen;
         if (WP_MENU_POPOUT_PLANT_MIMIC is not null) WP_MENU_POPOUT_PLANT_MIMIC.IsChecked = _plantMimicWindow is { IsLoaded: true };
@@ -372,6 +401,9 @@ public partial class MainWindow
         SyncViewMenuSelectionStates();
         DrawSiteWakeMap();
     }
+
+    private void CycleWindSparkModeButton_Click(object sender, RoutedEventArgs e) =>
+        ApplyWindSparkMode((SiteWindSparkMode)(((int)_windSparkMode + 1) % 3));
 
     private void ResetMapViewButton_Click(object sender, RoutedEventArgs e)
     {
@@ -1009,7 +1041,10 @@ public partial class MainWindow
             _mapPanY,
             _session.SpeedMultiplier,
             force: force,
-            onTurbineClick: HandleMapTurbineClick);
+            onTurbineClick: HandleMapTurbineClick,
+            windHistory: _windSparkMode == SiteWindSparkMode.Hide ? null : _session.GetWindHistorian(24),
+            windSparkMode: _windSparkMode,
+            onWindSparkClick: () => OpenPlantDashboards(PlantDashboardTab.WindHistorian));
     }
 
     public static double ComputeTurbineMapHeadingDeg(TurbineUnitState t, double windDirDeg)

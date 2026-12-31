@@ -591,6 +591,128 @@ public sealed partial class SimulationSessionHost
         return anyReset;
     }
 
+    private void BuildDeterministicPreStudyWindBuffersLocked(SimulationWorldState world, ulong masterSeed)
+    {
+        _preStudyWindHourly.Clear();
+        _preStudyWind15Min.Clear();
+        _preStudyWind1Min.Clear();
+
+        var env = Catalog.MapCatalogAdapter.TryGetMapPreset(MapId)?.EnvironmentProfile
+            ?? Contracts.Presets.MapEnvironmentProfile.DefaultTemperatePlains;
+
+        double meanWind = Math.Clamp(env.MeanWindSpeedMps, 4.0, 18.0);
+        double turb = Math.Clamp(env.TurbulenceIntensityRatio, 0.06, 0.28);
+        double initialWind = double.IsFinite(world.WeatherSite.FreeStreamWindSpeedMps) && world.WeatherSite.FreeStreamWindSpeedMps >= 0.0
+            ? world.WeatherSite.FreeStreamWindSpeedMps
+            : meanWind;
+
+        // Deterministic FNV-1a hash of MapId mixed with world masterSeed (never touches engine RNGs or wall clock).
+        ulong hash = 14695981039346656037UL;
+        string key = MapId ?? "default";
+        for (int i = 0; i < key.Length; i++)
+        {
+            hash ^= char.ToLowerInvariant(key[i]);
+            hash *= 1099511628211UL;
+        }
+        ulong rngState = hash ^ (masterSeed * 0x9E3779B97F4A7C15UL) ^ 0x517CC1B727220A95UL;
+
+        double NextUnit()
+        {
+            rngState += 0x9E3779B97F4A7C15UL;
+            ulong z = rngState;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+            z ^= z >> 31;
+            return (z >> 11) * (1.0 / (1UL << 53));
+        }
+
+        double NextSigned() => (NextUnit() * 2.0) - 1.0;
+
+        // 1. 720 hourly pre-Day-1 wind-study samples (Tick = -43200 .. -60).
+        double synopticWave = 0.0;
+        double phaseOffset = NextUnit() * (2.0 * Math.PI);
+        double frontPeriodHours = 72.0 + (NextUnit() * 36.0);
+        double anchorWind = initialWind;
+        int startMinuteOfDay = world.WeatherSite.MinuteOfDay;
+        double[] hourlyWind = new double[MaxHistorianHourlySamples];
+
+        for (int i = 0; i < MaxHistorianHourlySamples; i++)
+        {
+            int hoursBeforeZero = MaxHistorianHourlySamples - i; // 720 down to 1
+            long tick = -hoursBeforeZero * 60L;
+            double hourOfDay = (((startMinuteOfDay - (hoursBeforeZero * 60)) % 1440) + 1440) % 1440 / 60.0;
+
+            double diurnal = (1.45 * Math.Cos((hourOfDay - 17.5) * (2.0 * Math.PI / 24.0)))
+                + (0.35 * Math.Cos((hourOfDay - 9.5) * (4.0 * Math.PI / 24.0)));
+            double front = (3.1 + (turb * 10.0)) * Math.Sin(((i * 2.0 * Math.PI) / frontPeriodHours) + phaseOffset);
+            synopticWave = (synopticWave * 0.86) + (NextSigned() * (1.2 + (turb * 6.5)));
+            double w = meanWind + diurnal + front + synopticWave;
+
+            // Blend the last 6 hours smoothly into the live Tick 0 wind speed.
+            if (hoursBeforeZero <= 6)
+            {
+                double t = (7.0 - hoursBeforeZero) / 7.0;
+                w = (w * (1.0 - t)) + (anchorWind * t);
+            }
+
+            w = Math.Round(Math.Clamp(w, 0.6, 28.5), 2);
+            hourlyWind[i] = w;
+            _preStudyWindHourly.Add(new HistorianSample(
+                Tick: tick,
+                FreeStreamWindSpeedMps: w,
+                PrecipitationMmph: 0.0,
+                PoiExportMw: 0.0,
+                CashBalanceUsd: 0.0));
+        }
+
+        // 2. 96 15-min samples spanning the last 24 study hours (Tick = -1440 .. -15).
+        int hStart24 = MaxHistorianHourlySamples - 24;
+        for (int i = 0; i < MaxHistorian15MinSamples; i++)
+        {
+            int minsBeforeZero = (MaxHistorian15MinSamples - i) * 15;
+            long tick = -minsBeforeZero;
+            double fracHour = i / 4.0;
+            int idx0 = Math.Clamp(hStart24 + (int)Math.Floor(fracHour), 0, MaxHistorianHourlySamples - 1);
+            int idx1 = Math.Clamp(idx0 + 1, 0, MaxHistorianHourlySamples - 1);
+            double alpha = fracHour - Math.Floor(fracHour);
+            double w = (hourlyWind[idx0] * (1.0 - alpha)) + (hourlyWind[idx1] * alpha);
+            w += NextSigned() * (0.28 + (turb * 1.8));
+            if (minsBeforeZero <= 90)
+            {
+                double t = (105.0 - minsBeforeZero) / 105.0;
+                w = (w * (1.0 - t)) + (anchorWind * t);
+            }
+
+            w = Math.Round(Math.Clamp(w, 0.6, 28.5), 2);
+            _preStudyWind15Min.Add(new HistorianSample(
+                Tick: tick,
+                FreeStreamWindSpeedMps: w,
+                PrecipitationMmph: 0.0,
+                PoiExportMw: 0.0,
+                CashBalanceUsd: 0.0));
+        }
+
+        // 3. 120 1-min samples spanning the last 2 study hours (Tick = -120 .. -1).
+        double start2h = _preStudyWind15Min.Count >= 8 ? _preStudyWind15Min[^8].FreeStreamWindSpeedMps : anchorWind;
+        double fineWalk = 0.0;
+        for (int i = 0; i < MaxHistorianSamples; i++)
+        {
+            int minsBeforeZero = MaxHistorianSamples - i;
+            long tick = -minsBeforeZero;
+            double progress = (i + 1.0) / (MaxHistorianSamples + 1.0);
+            double baseLine = (start2h * (1.0 - progress)) + (anchorWind * progress);
+            fineWalk = (fineWalk * 0.82) + (NextSigned() * (0.12 + (turb * 0.85)));
+            double fade = 1.0 - Math.Pow(progress, 3.0);
+            double w = Math.Round(Math.Clamp(baseLine + (fineWalk * fade), 0.6, 28.5), 2);
+            _preStudyWind1Min.Add(new HistorianSample(
+                Tick: tick,
+                FreeStreamWindSpeedMps: w,
+                PrecipitationMmph: 0.0,
+                PoiExportMw: 0.0,
+                CashBalanceUsd: 0.0));
+        }
+    }
+
     private void RecordHistorianSampleLocked(
         SimulationWorldState world,
         double ledgerCashBalance,

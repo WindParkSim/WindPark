@@ -108,7 +108,7 @@ public partial class PlantDashboardsWindow : Window
             case PlantDashboardTab.WindHistorian:
                 PlantDashboardChartRenderer.RenderWindHistorianChart(
                     WP_DASH_CHART_CANVAS,
-                    _viewModel.GetCurrentHistorianSeries(),
+                    _viewModel.GetCurrentWindHistorianSeries(),
                     cutInMps: 3.0,
                     ratedMps: 11.5,
                     cutOutMps: 25.0);
