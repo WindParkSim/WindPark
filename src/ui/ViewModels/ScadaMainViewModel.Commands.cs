@@ -334,7 +334,7 @@ public sealed partial class ScadaMainViewModel
         UpdateTurbineMatrixCountAndSelection(snapshot);
     }
 
-    private TurbineRowItem BuildTurbineRowItem(TurbineUnitState t, ScadaSnapshot snapshot)
+    internal static TurbineRowItem BuildTurbineRowItem(TurbineUnitState t, ScadaSnapshot snapshot)
     {
         double wakePct = snapshot.WeatherSite.TurbineWindSamples.TryGetValue(t.TurbineId, out var sample)
             ? sample.WakeDeficitRatio * 100.0
@@ -451,7 +451,7 @@ public sealed partial class ScadaMainViewModel
             : (res.RejectionReason ?? "Unable to save note.");
     }
 
-    private static WorkOrderRowItem BuildWorkOrderRow(
+    internal static WorkOrderRowItem BuildWorkOrderRow(
         WorkOrderRecord wo,
         long currentTick,
         bool plantEmergencyActive = false,
@@ -568,7 +568,7 @@ public sealed partial class ScadaMainViewModel
             StatusTooltip: statusTooltip);
     }
 
-    private static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)
+    internal static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)
     {
         var (label, fg, bg, border) = entry.Category switch
         {

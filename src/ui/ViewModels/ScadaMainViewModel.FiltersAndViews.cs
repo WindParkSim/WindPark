@@ -990,6 +990,72 @@ public sealed partial class ScadaMainViewModel
         }
     }
 
+    internal static ScadaSensorRowItem BuildScadaSensorRow(
+        ScadaSensorStatusItem sensor,
+        bool isWatched,
+        bool hasOemAlert,
+        bool hasUserAlert,
+        bool hasSilencedAlert)
+    {
+        bool isAlertOrFault = sensor.HealthLevel != ScadaSensorHealthLevel.ONLINE
+            || sensor.SoftGlitchActive
+            || sensor.HardwareFaultActive
+            || sensor.RebootTicksRemaining > 0;
+        var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
+        return new ScadaSensorRowItem(
+            SensorId: sensor.SensorId,
+            Category: sensor.Category,
+            LocationDisplay: sensor.LocationDisplay,
+            SensorName: sensor.SensorName,
+            StatusLabel: sensor.StatusLabel,
+            StatusBrush: ResolveSensorStatusBrush(sensor.HealthLevel),
+            IsWatched: isWatched,
+            WatchedLabel: isWatched ? "★ YES" : "-",
+            WatchedBrush: isWatched ? NominalBrush : MutedTickBrush,
+            IsAlertOrFault: isAlertOrFault,
+            HostEntityId: sensor.HostEntityId,
+            ComponentKey: sensor.ComponentKey,
+            ComponentDisplay: sensor.ComponentDisplay,
+            ControllerModuleId: sensor.ControllerModuleId,
+            ControllerDisplayName: sensor.ControllerDisplayName,
+            HasOemAlert: hasOemAlert,
+            HasUserAlert: hasUserAlert,
+            HasSilencedAlert: hasSilencedAlert,
+            LiveValueDisplay: sensor.CurrentValueDisplay,
+            StatusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+            StatusPipFillBrush: pipFill,
+            StatusPipStrokeBrush: pipStroke);
+    }
+
+    internal static (bool StatusChanged, bool WatchedChanged, bool AlertChanged, bool MonitorChanged) UpdateScadaSensorRow(
+        ScadaSensorRowItem row,
+        ScadaSensorStatusItem sensor,
+        bool isWatched,
+        bool hasOemAlert,
+        bool hasUserAlert,
+        bool hasSilencedAlert)
+    {
+        bool isAlertOrFault = sensor.HealthLevel != ScadaSensorHealthLevel.ONLINE
+            || sensor.SoftGlitchActive
+            || sensor.HardwareFaultActive
+            || sensor.RebootTicksRemaining > 0;
+        var (pipFill, pipStroke) = ResolveSensorPipFillAndStroke(sensor.HealthLevel);
+        return row.UpdateLiveState(
+            statusLabel: sensor.StatusLabel,
+            statusBrush: ResolveSensorStatusBrush(sensor.HealthLevel),
+            isWatched: isWatched,
+            watchedLabel: isWatched ? "★ YES" : "-",
+            watchedBrush: isWatched ? NominalBrush : MutedTickBrush,
+            isAlertOrFault: isAlertOrFault,
+            hasOemAlert: hasOemAlert,
+            hasUserAlert: hasUserAlert,
+            hasSilencedAlert: hasSilencedAlert,
+            liveValueDisplay: sensor.CurrentValueDisplay,
+            statusPipBrush: ResolveSensorPipBrush(sensor.HealthLevel),
+            statusPipFillBrush: pipFill,
+            statusPipStrokeBrush: pipStroke);
+    }
+
     private static Brush ResolveSensorStatusBrush(ScadaSensorHealthLevel healthLevel) => healthLevel switch
     {
         ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
@@ -1441,45 +1507,7 @@ public sealed partial class ScadaMainViewModel
         var nextRows = new List<InspectionTrackerRowItem>(dataRows.Count);
         foreach (var d in dataRows)
         {
-            Brush typeBrush = d.TrackerType switch
-            {
-                InspectionTrackerType.SAFETY => InfoAccentBrush,
-                InspectionTrackerType.MAINTENANCE => NominalBrush,
-                _ => InspectionOtherBrush
-            };
-            Brush dueBrush = d.Urgency switch
-            {
-                InspectionDueUrgency.OVERDUE => CriticalBrush,
-                InspectionDueUrgency.DUE_SOON => WarningBrush,
-                _ => PrimaryTextBrush
-            };
-            FontWeight dueWeight = d.Urgency == InspectionDueUrgency.NOMINAL
-                ? FontWeights.Normal
-                : FontWeights.Bold;
-
-            string tip = $"{d.LocationDisplay} | {d.Description}\nCycle: {d.CycleWindowDisplay}";
-            if (!string.IsNullOrWhiteSpace(d.ActiveWorkOrderSummary))
-            {
-                tip += $"\nOpen Work Order: {d.ActiveWorkOrderSummary}";
-            }
-            tip += d.IsCustom
-                ? "\nDouble-click to edit, log completion, or dispatch crew."
-                : "\nDouble-click to inspect details or dispatch crew.";
-
-            nextRows.Add(new InspectionTrackerRowItem(
-                RowKey: d.RowKey,
-                LocationDisplay: d.LocationDisplay,
-                Description: d.Description,
-                TypeDisplay: d.TypeDisplay,
-                TypeBrush: typeBrush,
-                LastTestDisplay: d.LastTestDisplay,
-                DueDisplay: d.DueDisplay,
-                DueBrush: dueBrush,
-                DueFontWeight: dueWeight,
-                UrgencySortKey: d.UrgencySortKey,
-                LastTestSortKey: d.LastTestSortKey,
-                RowToolTip: tip,
-                Data: d));
+            nextRows.Add(BuildInspectionRow(d));
         }
 
         lock (_collectionSync)
@@ -1489,10 +1517,53 @@ public sealed partial class ScadaMainViewModel
         RefreshInspectionsViewAndCount();
     }
 
+    internal static InspectionTrackerRowItem BuildInspectionRow(InspectionTrackerRowData d)
+    {
+        Brush typeBrush = d.TrackerType switch
+        {
+            InspectionTrackerType.SAFETY => InfoAccentBrush,
+            InspectionTrackerType.MAINTENANCE => NominalBrush,
+            _ => InspectionOtherBrush
+        };
+        Brush dueBrush = d.Urgency switch
+        {
+            InspectionDueUrgency.OVERDUE => CriticalBrush,
+            InspectionDueUrgency.DUE_SOON => WarningBrush,
+            _ => PrimaryTextBrush
+        };
+        FontWeight dueWeight = d.Urgency == InspectionDueUrgency.NOMINAL
+            ? FontWeights.Normal
+            : FontWeights.Bold;
+
+        string tip = $"{d.LocationDisplay} | {d.Description}\nCycle: {d.CycleWindowDisplay}";
+        if (!string.IsNullOrWhiteSpace(d.ActiveWorkOrderSummary))
+        {
+            tip += $"\nOpen Work Order: {d.ActiveWorkOrderSummary}";
+        }
+        tip += d.IsCustom
+            ? "\nDouble-click to edit, log completion, or dispatch crew."
+            : "\nDouble-click to inspect details or dispatch crew.";
+
+        return new InspectionTrackerRowItem(
+            RowKey: d.RowKey,
+            LocationDisplay: d.LocationDisplay,
+            Description: d.Description,
+            TypeDisplay: d.TypeDisplay,
+            TypeBrush: typeBrush,
+            LastTestDisplay: d.LastTestDisplay,
+            DueDisplay: d.DueDisplay,
+            DueBrush: dueBrush,
+            DueFontWeight: dueWeight,
+            UrgencySortKey: d.UrgencySortKey,
+            LastTestSortKey: d.LastTestSortKey,
+            RowToolTip: tip,
+            Data: d);
+    }
+
     private static bool SyncCollectionInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
         ObservableCollectionSync.SyncInPlace(target, next);
 
-    private static bool SyncNewestFirstInPlace<TSource, TRow>(
+    internal static bool SyncNewestFirstInPlace<TSource, TRow>(
         ObservableCollection<TRow> target,
         IReadOnlyList<TSource> source,
         Func<TSource, string> getSourceKey,

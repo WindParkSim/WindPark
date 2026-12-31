@@ -7,6 +7,7 @@ using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
@@ -25,6 +26,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
 {
     private readonly ISimulationSessionHost _session;
     private readonly Dispatcher? _ownerDispatcher;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly object _collectionSync = new();
     private bool _disposed;
@@ -85,7 +87,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     public RelayCommand CancelLogNoteCommand { get; }
     public RelayCommand PostLogNoteCommand { get; }
 
-    public ReportsDetailViewModel(ISimulationSessionHost session)
+    public ReportsDetailViewModel(ISimulationSessionHost session, bool trackOpenConsoleWindow = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         _session = session;
@@ -108,6 +110,11 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         InspectionsView = UiDispatcher.CreateSynchronizedView(Inspections, _collectionSync, MatchesInspectionFilter);
         OperationalLogView = UiDispatcher.CreateSynchronizedView(OperationalLog, _collectionSync, MatchesLogFilter);
         _ownerDispatcher = UiDispatcher.CaptureOwner(ScadaSensorsView, WorkOrdersView, InspectionsView, OperationalLogView);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            schedule: work => UiDispatcher.Marshal(_ownerDispatcher, work, () => _disposed),
+            apply: ApplySnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: trackOpenConsoleWindow);
 
         ToggleWatchSensorCommand = new RelayCommand(p =>
         {
@@ -279,7 +286,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
-        UiDispatcher.Marshal(_ownerDispatcher, () => ApplySnapshot(snapshot), () => _disposed);
+        _snapshotCoalescer.Post(snapshot);
 
     private void OnAuxiliaryChanged() =>
         UiDispatcher.Marshal(_ownerDispatcher, () => { if (_lastSnapshot is not null) { lock (_collectionSync) RefreshSensors(_lastSnapshot); } }, () => _disposed);
@@ -314,115 +321,85 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
 
     private void RefreshTurbines(ScadaSnapshot snapshot)
     {
-        var p = ScadaThemeManager.CurrentPalette;
-
-        Turbines.Clear();
-        foreach (var t in snapshot.TurbineFleet.Turbines)
+        var turbines = snapshot.TurbineFleet.Turbines;
+        var nextTurbines = new List<TurbineRowItem>(turbines.Count);
+        for (int i = 0; i < turbines.Count; i++)
         {
-            snapshot.WeatherSite.TurbineWindSamples.TryGetValue(t.TurbineId, out var sample);
-            double wakePct = sample is null ? 0.0 : Math.Clamp(sample.WakeDeficitRatio * 100.0, 0.0, 100.0);
-            string arch = t.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Direct-Drive" : "Geared DFIG";
-            bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-            bool isFault = t.OperationalState == TurbineOperationalState.FAULT_TRIP || t.CatastrophicFailure || t.NacelleFireActive || t.EmergencyStopLockout || !t.PlcHeartbeatOk;
-            Brush stateBrush = isLoto
-                ? p.LotoBadgeTxt
-                : (isFault
-                    ? p.Priority1Txt
-                    : (t.OperationalState is TurbineOperationalState.DERATED or TurbineOperationalState.CURTAILMENT ? p.Priority2Txt : p.TextPrimary));
-            string stateLabel = isLoto ? "LOTO" : t.OperationalState.ToString();
-            string clues = string.Join(" · ",
-                new[]
-                {
-                    t.NacelleFireActive ? "FIRE" : null,
-                    t.EmergencyStopLockout ? "E-STOP" : null,
-                    !t.PlcHeartbeatOk ? "PLC OFFLINE" : null,
-                    t.LotoLocked ? "LOTO" : null,
-                    t.NacelleMoistureAlert ? "MOISTURE" : null
-                }.Where(static s => s is not null));
-            if (string.IsNullOrEmpty(clues)) clues = "Nominal";
-
-            Turbines.Add(new TurbineRowItem(
-                TurbineId: t.TurbineId,
-                ModelId: t.ModelId,
-                ArchetypeShort: arch,
-                FeederId: t.FeederId ?? "--",
-                StateLabel: stateLabel,
-                PowerDisplay: t.PlcHeartbeatOk ? $"{t.ActivePowerMw:F2} MW" : "---",
-                WakeDisplay: $"{wakePct:F1}%",
-                DerateDisplay: $"{t.DerateCapPct:F0}%",
-                CluesDisplay: clues,
-                StatusBrush: stateBrush,
-                CluesBrush: isFault ? p.Priority1Txt : p.TextSecondary,
-                RawState: t));
+            nextTurbines.Add(ScadaMainViewModel.BuildTurbineRowItem(turbines[i], snapshot));
         }
+        ObservableCollectionSync.SyncInPlace(Turbines, nextTurbines);
     }
 
     private void RefreshSensors(ScadaSnapshot snapshot)
     {
-        var p = ScadaThemeManager.CurrentPalette;
         var watched = _session.GetWatchedSensorIds();
-        var userRuleIds = _session.GetUserAlarmRules()
-            .Where(static r => !string.IsNullOrWhiteSpace(r.SensorId))
-            .Select(static r => r.SensorId)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var silencedUserIds = _session.GetUserAlarmRules()
-            .Where(static r => !r.Enabled && !string.IsNullOrWhiteSpace(r.SensorId))
-            .Select(static r => r.SensorId)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var silencedOemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string key in _session.GetSilencedOemSensorAlertKeys())
+        var userRules = _session.GetUserAlarmRules();
+        HashSet<string>? userRuleIds = null;
+        HashSet<string>? silencedUserIds = null;
+        for (int i = 0; i < userRules.Count; i++)
         {
-            if (SensorOemAlertCatalog.TryParseMonitorKey(key, out string sid, out _))
+            var r = userRules[i];
+            if (string.IsNullOrWhiteSpace(r.SensorId)) continue;
+            userRuleIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            userRuleIds.Add(r.SensorId);
+            if (!r.Enabled)
             {
-                silencedOemIds.Add(sid);
+                silencedUserIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                silencedUserIds.Add(r.SensorId);
             }
         }
 
-        var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
-        ScadaSensors.Clear();
+        HashSet<string>? silencedOemIds = null;
+        var silencedOemKeys = _session.GetSilencedOemSensorAlertKeys();
+        if (silencedOemKeys.Count > 0)
+        {
+            foreach (string key in silencedOemKeys)
+            {
+                if (SensorOemAlertCatalog.TryParseMonitorKey(key, out string sid, out _))
+                {
+                    silencedOemIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    silencedOemIds.Add(sid);
+                }
+            }
+        }
+
+        var rawSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
+        var seenIds = new HashSet<string>(rawSensors.Count, StringComparer.OrdinalIgnoreCase);
+        var uniqueSensors = new List<ScadaSensorStatusItem>(rawSensors.Count);
         var cats = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var locs = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var comps = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var s in allSensors)
+        for (int i = 0; i < rawSensors.Count; i++)
         {
+            var s = rawSensors[i];
+            if (!seenIds.Add(s.SensorId)) continue;
+            uniqueSensors.Add(s);
             cats.Add(s.Category);
             locs.Add(s.LocationDisplay);
             if (!string.IsNullOrWhiteSpace(s.ComponentDisplay)) comps.Add(s.ComponentDisplay);
-
-            bool isWatched = watched.Contains(s.SensorId);
-            bool isAlert = s.HealthLevel != ScadaSensorHealthLevel.ONLINE || s.SoftGlitchActive || s.HardwareFaultActive || s.RebootTicksRemaining > 0;
-            bool hasOem = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId).Count > 0;
-            bool hasUser = userRuleIds.Contains(s.SensorId);
-            bool hasSilenced = silencedOemIds.Contains(s.SensorId) || silencedUserIds.Contains(s.SensorId);
-            Brush statusBrush = s.HealthLevel switch
-            {
-                ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => p.Priority1Txt,
-                ScadaSensorHealthLevel.WARNING => p.Priority2Txt,
-                _ => p.TextSecondary
-            };
-
-            ScadaSensors.Add(new ScadaSensorRowItem(
-                SensorId: s.SensorId,
-                Category: s.Category,
-                LocationDisplay: s.LocationDisplay,
-                SensorName: s.SensorName,
-                StatusLabel: s.StatusLabel,
-                StatusBrush: statusBrush,
-                IsWatched: isWatched,
-                WatchedLabel: isWatched ? "YES" : "-",
-                WatchedBrush: isWatched ? p.TextPrimary : p.TextMuted,
-                IsAlertOrFault: isAlert,
-                HostEntityId: s.HostEntityId,
-                ComponentKey: s.ComponentKey,
-                ComponentDisplay: s.ComponentDisplay,
-                ControllerModuleId: s.ControllerModuleId,
-                ControllerDisplayName: s.ControllerDisplayName,
-                HasOemAlert: hasOem,
-                HasUserAlert: hasUser,
-                HasSilencedAlert: hasSilenced,
-                LiveValueDisplay: s.CurrentValueDisplay,
-                StatusPipBrush: ScadaMainViewModel.ResolveSensorPipBrush(s.HealthLevel)));
         }
+
+        ObservableCollectionSync.SyncByKey(
+            ScadaSensors,
+            uniqueSensors,
+            sourceKey: static s => s.SensorId,
+            rowKey: static r => r.SensorId,
+            createRow: s => ScadaMainViewModel.BuildScadaSensorRow(
+                s,
+                watched.Contains(s.SensorId),
+                SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId).Count > 0,
+                userRuleIds is not null && userRuleIds.Contains(s.SensorId),
+                (silencedOemIds is not null && silencedOemIds.Contains(s.SensorId))
+                    || (silencedUserIds is not null && silencedUserIds.Contains(s.SensorId))),
+            updateRow: (row, s) => ScadaMainViewModel.UpdateScadaSensorRow(
+                row,
+                s,
+                watched.Contains(s.SensorId),
+                SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId).Count > 0,
+                userRuleIds is not null && userRuleIds.Contains(s.SensorId),
+                (silencedOemIds is not null && silencedOemIds.Contains(s.SensorId))
+                    || (silencedUserIds is not null && silencedUserIds.Contains(s.SensorId))),
+            keyComparer: StringComparer.OrdinalIgnoreCase);
 
         SyncOptions(SensorCategoryFilters, "All Categories", cats);
         SyncOptions(SensorLocationFilters, "All Locations", locs);
@@ -432,125 +409,55 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
 
     private static void SyncOptions(ObservableCollection<string> target, string allLabel, SortedSet<string> values)
     {
-        if (target.Count == values.Count + 1 && string.Equals(target[0], allLabel, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-        target.Clear();
-        target.Add(allLabel);
-        foreach (string v in values) target.Add(v);
+        var desired = new List<string>(values.Count + 1) { allLabel };
+        foreach (string v in values) desired.Add(v);
+        ObservableCollectionSync.SyncInPlace(target, desired, StringComparer.OrdinalIgnoreCase);
     }
 
     private void RefreshWorkOrders(ScadaSnapshot snapshot)
     {
-        var p = ScadaThemeManager.CurrentPalette;
         var wos = snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
-        WorkOrders.Clear();
-        foreach (var wo in wos.OrderByDescending(static w => w.CreatedAtTick))
+        var nextWorkOrders = new List<WorkOrderRowItem>(wos.Count);
+        foreach (var wo in wos
+            .OrderByDescending(static w => w.ArrivalSequence)
+            .ThenByDescending(static w => w.CreatedAtTick)
+            .ThenByDescending(static w => w.WorkOrderId, StringComparer.OrdinalIgnoreCase))
         {
-            var pres = WorkOrderStatusFormatter.Format(wo, snapshot.PlantBessGrid.PlantEmergencyActive);
-            bool isTerminal = wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED;
-            int mobTicks = wo.RemainingStagingTicks + wo.RemainingTravelTicks;
-            string eta = wo.Status == WorkOrderStatus.IN_PROGRESS
-                ? (wo.RemainingWorkTicks >= 120 ? $"{wo.RemainingWorkTicks / 60.0:F1}h" : $"{wo.RemainingWorkTicks}m")
-                : (mobTicks > 0 ? (mobTicks >= 120 ? $"{mobTicks / 60.0:F1}h" : $"{mobTicks}m") : "--");
-            string rem = wo.RemainingWorkTicks >= 120
-                ? $"{wo.RemainingWorkTicks / 60.0:F1}h"
-                : (wo.RemainingWorkTicks > 0 ? $"{wo.RemainingWorkTicks}m" : "--");
-            string resLabel = wo.ResourceType switch
-            {
-                DispatchResourceType.EMERGENCY_SERVICES => "911 EMS",
-                DispatchResourceType.EXTERNAL_CONTRACTOR => "Contractor",
-                _ => "Plant Crew"
-            };
-            string priLabel = DispatchPriorityFormatter.FormatGridLabel(wo);
-            WorkOrders.Add(new WorkOrderRowItem(
-                WorkOrderId: wo.WorkOrderId,
-                TitleDisplay: wo.DisplayTitle ?? $"{wo.WorkType} ({wo.TargetSubsystem})",
-                TargetEntityId: wo.TargetEntityId,
-                ResourceDisplay: resLabel,
-                ResourceBrush: p.TextSecondary,
-                PriorityDisplay: priLabel,
-                PriorityBrush: p.TextSecondary,
-                CrewDisplay: string.IsNullOrWhiteSpace(wo.AssignedUnitCallsign) ? "Pending" : wo.AssignedUnitCallsign,
-                CrewBrush: p.TextPrimary,
-                StatusDisplay: pres.GridLabel,
-                StatusBrush: p.TextPrimary,
-                EtaDisplay: eta,
-                WorkDisplay: rem,
-                CostDisplay: wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES ? "$0" : $"${wo.EstimatedCostUsd:N0}",
-                IsTerminal: isTerminal,
-                StatusTooltip: pres.DetailTooltip));
+            nextWorkOrders.Add(ScadaMainViewModel.BuildWorkOrderRow(
+                wo,
+                snapshot.Tick,
+                snapshot.PlantBessGrid.PlantEmergencyActive,
+                snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining));
         }
+        ObservableCollectionSync.SyncInPlace(WorkOrders, nextWorkOrders);
         RefreshWorkOrdersView();
     }
 
     private void RefreshInspections(ScadaSnapshot snapshot)
     {
-        var p = ScadaThemeManager.CurrentPalette;
         var rows = InspectionTrackerCatalog.BuildRows(
             snapshot,
             _session.GetCustomInspectionTrackers(),
             _turbineModels,
             groupFleetSweeps: _inspectionsGroupFleetSweeps);
-        Inspections.Clear();
-        foreach (var d in rows)
+        var nextRows = new List<InspectionTrackerRowItem>(rows.Count);
+        for (int i = 0; i < rows.Count; i++)
         {
-            Brush dueBrush = d.Urgency switch
-            {
-                InspectionDueUrgency.OVERDUE => p.Priority1Txt,
-                InspectionDueUrgency.DUE_SOON => p.Priority2Txt,
-                _ => p.TextSecondary
-            };
-            Inspections.Add(new InspectionTrackerRowItem(
-                RowKey: d.RowKey,
-                LocationDisplay: d.LocationDisplay,
-                Description: d.Description,
-                TypeDisplay: d.TypeDisplay,
-                TypeBrush: p.TextSecondary,
-                LastTestDisplay: d.LastTestDisplay,
-                DueDisplay: d.DueDisplay,
-                DueBrush: dueBrush,
-                DueFontWeight: d.Urgency == InspectionDueUrgency.NOMINAL ? FontWeights.Normal : FontWeights.Bold,
-                UrgencySortKey: d.UrgencySortKey,
-                LastTestSortKey: d.LastTestSortKey,
-                RowToolTip: $"{d.LocationDisplay}: {d.Description} ({d.DueDisplay})",
-                Data: d));
+            nextRows.Add(ScadaMainViewModel.BuildInspectionRow(rows[i]));
         }
+        ObservableCollectionSync.SyncInPlace(Inspections, nextRows);
         RefreshInspectionsView();
     }
 
     private void RefreshOperationalLog(ScadaSnapshot snapshot)
     {
-        var p = ScadaThemeManager.CurrentPalette;
         var entries = snapshot.OperationalLog ?? Array.Empty<OperationalLogEntry>();
-        OperationalLog.Clear();
-        for (int i = entries.Count - 1; i >= 0; i--)
-        {
-            var e = entries[i];
-            int mins = Math.Clamp(e.MinuteOfDay, 0, 1439);
-            string shortClock = $"{mins / 60:D2}:{mins % 60:D2}";
-            var (label, stripe) = e.Category switch
-            {
-                OperationalLogCategory.EMERGENCY => ("EMERGENCY", p.Priority1Bg),
-                OperationalLogCategory.PLANT_POSTURE => ("POSTURE", p.Priority2Bg),
-                OperationalLogCategory.WORK_ORDER => ("WORK ORDER", p.AccentSteel),
-                OperationalLogCategory.OPERATOR_NOTE => ("OP NOTE", p.NominalBar),
-                OperationalLogCategory.SYSTEM_MILESTONE => ("MILESTONE", p.TextMuted),
-                _ => ("COMMAND", p.AccentSteel)
-            };
-            OperationalLog.Add(new OperationalLogRowItem(
-                EntryId: e.EntryId,
-                CategoryLabel: label,
-                CategoryBrush: p.TextPrimary,
-                BadgeBackgroundBrush: p.BgToolbar,
-                CardBorderBrush: stripe,
-                HeaderLineDisplay: $"Day {e.DayNumber} {shortClock}  •  {e.Actor}  •  {e.TargetEntityId}",
-                Summary: e.Summary,
-                ShowInLeftRailLog: true,
-                ShortClockDisplay: shortClock,
-                TargetEntityId: e.TargetEntityId));
-        }
+        ScadaMainViewModel.SyncNewestFirstInPlace(
+            OperationalLog,
+            entries,
+            static e => e.EntryId,
+            static r => r.EntryId,
+            ScadaMainViewModel.BuildOperationalLogRow);
     }
 
     private bool MatchesSensorFilter(object item)
@@ -642,6 +549,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _snapshotCoalescer.Cancel();
         _session.SnapshotUpdated -= OnSnapshotUpdated;
         _session.WatchedSensorsChanged -= OnAuxiliaryChanged;
         _session.UserAlarmRulesChanged -= OnAuxiliaryChanged;

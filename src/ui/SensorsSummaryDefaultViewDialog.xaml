@@ -4,42 +4,38 @@
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         Title="Sensors Summary Default View"
         Width="560"
-        Height="470"
         MinWidth="520"
-        MinHeight="430"
+        MinHeight="380"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="CanResizeWithGrip"
-        Background="{DynamicResource ScadaChromeBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
         Foreground="{DynamicResource ScadaTextBrush}"
         FontFamily="Segoe UI">
-    <Grid SnapsToDevicePixels="True" UseLayoutRounding="True">
+    <Grid Margin="14" SnapsToDevicePixels="True" UseLayoutRounding="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Row 0: Header -->
-        <Border Grid.Row="0"
-                Background="{DynamicResource ScadaToolbarBrush}"
-                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="14,10">
+        <!-- Row 0: Canonical Header -->
+        <Border Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}">
             <StackPanel>
                 <TextBlock Text="SENSORS SUMMARY DEFAULT VIEW"
-                           Style="{StaticResource ScadaCardHeaderTextStyle}"
-                           FontSize="12" />
+                           Style="{StaticResource ScadaWindowTitleTextStyle}" />
                 <TextBlock Text="Applies strictly to the left-rail Sensors tab. Reports Detail Sensors Directory keeps independent default filters."
-                           FontSize="11"
-                           Foreground="{DynamicResource ScadaSecondaryTextBrush}"
-                           Margin="0,3,0,0"
-                           TextWrapping="Wrap" />
+                           Style="{StaticResource ScadaWindowSubtitleTextStyle}" />
             </StackPanel>
         </Border>
 
         <!-- Row 1: Filter Fields -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="14,12">
-            <Grid>
+        <Border Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Padding="12">
+            <ScrollViewer x:Name="WP_SDEF_BODY_SCROLL"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="136" />
                     <ColumnDefinition Width="*" />
@@ -86,15 +82,12 @@
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Watched Only" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,4" />
                 <CheckBox x:Name="WP_SDEF_WATCHED_ONLY" Grid.Row="6" Grid.Column="1" Content="Watched (operator-pinned sensors)" VerticalAlignment="Center" Margin="0,0,0,4"
                           debug:DebugTag.Info="[WP-SDEF-WATCHED-ONLY] Left-Rail Default Watched Checkbox" />
-            </Grid>
-        </ScrollViewer>
+                </Grid>
+            </ScrollViewer>
+        </Border>
 
-        <!-- Row 2: Pinned Footer -->
-        <Border Grid.Row="2"
-                Background="{DynamicResource ScadaToolbarBrush}"
-                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="14,9">
+        <!-- Row 2: Canonical Pinned Footer -->
+        <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}">
             <Grid>
                 <Button x:Name="WP_SDEF_RESET_BTN"
                         Content="Reset Defaults"

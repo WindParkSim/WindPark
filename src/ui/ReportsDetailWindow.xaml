@@ -9,52 +9,40 @@
         MinWidth="920"
         MinHeight="560"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource ScadaChromeBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
         Foreground="{DynamicResource ScadaTextBrush}"
         FontFamily="Segoe UI">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Window.Resources>
-        <Border BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                BorderThickness="1"
-                Background="{DynamicResource ScadaChromeBrush}"
-                SnapsToDevicePixels="True"
-                UseLayoutRounding="True">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" x:Name="WP_REPDET_MENUBAR" />
+        <Grid Margin="14" SnapsToDevicePixels="True" UseLayoutRounding="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-                <controls:ScadaWindowMenuBar Grid.Row="0" x:Name="WP_REPDET_MENUBAR" />
+            <Border x:Name="WP_REPDET_HEADER"
+                    Grid.Row="0"
+                    Style="{StaticResource ScadaWindowHeaderCardStyle}"
+                    debug:DebugTag.Info="[WP-REPDET-HEADER] Reports Detail Console Header">
+                <StackPanel>
+                    <TextBlock Text="REPORTS DETAIL" Style="{StaticResource ScadaWindowTitleTextStyle}" />
+                    <TextBlock Text="Standalone multi-monitor console. Filters are independent from left-rail Reports Summary."
+                               Style="{StaticResource ScadaWindowSubtitleTextStyle}" />
+                </StackPanel>
+            </Border>
 
-                <Border Grid.Row="1"
-                        Background="{DynamicResource ScadaSectionHdrBrush}"
-                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                        BorderThickness="0,0,0,1"
-                        Padding="12,6">
-                    <Grid>
-                        <TextBlock Text="REPORTS DETAIL" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="12" VerticalAlignment="Center" />
-                        <TextBlock Text="Standalone multi-monitor console. Filters are independent from left-rail Reports Summary."
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   FontSize="10.5"
-                                   Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                    </Grid>
-                </Border>
-
-                <Border Grid.Row="2"
-                        Margin="8"
-                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                        BorderThickness="1"
-                        Background="{DynamicResource ScadaCanvasBrush}">
-                    <TabControl x:Name="WP_REPDET_TABS"
-                                Background="{DynamicResource ScadaCanvasBrush}"
-                                BorderThickness="0"
-                                Padding="0"
-                                debug:DebugTag.Info="[WP-REPDET-TABS] Standalone 5-Tab Reports Detail Console">
+            <Border Grid.Row="1"
+                    Style="{StaticResource ScadaCardBorderStyle}"
+                    Padding="0">
+                <TabControl x:Name="WP_REPDET_TABS"
+                            Background="{DynamicResource ScadaCanvasBrush}"
+                            BorderThickness="0"
+                            Padding="0"
+                            debug:DebugTag.Info="[WP-REPDET-TABS] Standalone 5-Tab Reports Detail Console">
             <!-- TAB 1: TURBINE MATRIX -->
             <TabItem x:Name="WP_REPDET_TAB_MATRIX" Header="Turbine Matrix">
                 <DataGrid x:Name="WP_REPDET_MATRIX_GRID"
@@ -388,27 +376,23 @@
                     </TabControl>
                 </Border>
 
-                <!-- Row 3: Pinned Footer with Close Button -->
-                <Border Grid.Row="3"
-                        Background="{DynamicResource ScadaToolbarBrush}"
-                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
-                        BorderThickness="0,1,0,0"
-                        Padding="12,8">
-                    <Grid>
-                        <TextBlock Text="Standalone multi-monitor console. Filters are independent from left-rail Reports Summary."
-                                   FontSize="10.5"
-                                   Foreground="{DynamicResource ScadaSecondaryTextBrush}"
-                                   VerticalAlignment="Center" />
-                        <Button x:Name="WP_REPDET_CLOSE_BTN"
-                                Content="Close"
-                                Style="{StaticResource ScadaButtonStyle}"
-                                MinWidth="88"
-                                HorizontalAlignment="Right"
-                                IsCancel="True"
-                                Click="CloseButton_Click"
-                                debug:DebugTag.Info="[WP-REPDET-CLOSE-BTN] Close Reports Detail Window" />
-                    </Grid>
-                </Border>
-            </Grid>
-        </Border>
+            <!-- Row 2: Pinned Footer with Close Button -->
+            <Border Grid.Row="2" Style="{StaticResource ScadaDialogFooterCardStyle}">
+                <Grid>
+                    <TextBlock Text="Standalone multi-monitor console. Filters are independent from left-rail Reports Summary."
+                               FontSize="10.5"
+                               Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                               VerticalAlignment="Center" />
+                    <Button x:Name="WP_REPDET_CLOSE_BTN"
+                            Content="Close"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            MinWidth="88"
+                            HorizontalAlignment="Right"
+                            IsCancel="True"
+                            Click="CloseButton_Click"
+                            debug:DebugTag.Info="[WP-REPDET-CLOSE-BTN] Close Reports Detail Window" />
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
 </Window>

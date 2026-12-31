@@ -1,5 +1,6 @@
 using System.Windows;
 using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI;
 
@@ -33,6 +34,8 @@ public partial class SensorsSummaryDefaultViewDialog : Window
         WP_SDEF_SEARCH.Text = current.SearchText ?? string.Empty;
         WP_SDEF_ALERTS_ONLY.IsChecked = current.AlertsOnly;
         WP_SDEF_WATCHED_ONLY.IsChecked = current.WatchedOnly;
+
+        DialogSizeMemory.AttachVariableContentFit(this, WP_SDEF_BODY_SCROLL);
     }
 
     private static List<string> EnsureContains(IEnumerable<string> items, string allLabel, string selected)

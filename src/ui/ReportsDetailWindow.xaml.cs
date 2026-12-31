@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
+using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
@@ -32,8 +34,17 @@ public partial class ReportsDetailWindow : Window
         _onOpenDispatch = onOpenDispatch;
         _onAddInspection = onAddInspection;
 
-        _viewModel = new ReportsDetailViewModel(session);
+        _viewModel = new ReportsDetailViewModel(session, trackOpenConsoleWindow: true);
         DataContext = _viewModel;
+
+        // Wire standard ScadaWindowMenuBar _View items matching sibling consoles
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Turbine Matrix", () => SelectTab(0), "ScadaIconTurbine"));
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Sensors Directory", () => SelectTab(1), "ScadaIconSensor"));
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Work Orders", () => SelectTab(2), "ScadaIconWorkOrder"));
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Inspections", () => SelectTab(3), "ScadaIconInspect"));
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Operational Log", () => SelectTab(4), "ScadaIconLog"));
+        WP_REPDET_MENUBAR.AddViewItem(new Separator());
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Reset Window Size (1180x720)", ResetWindowSize, "ScadaIconMatrix"));
 
         Closed += (_, _) =>
         {
@@ -115,6 +126,13 @@ public partial class ReportsDetailWindow : Window
     }
 
     private void AddInspection_Click(object sender, RoutedEventArgs e) => _onAddInspection?.Invoke();
+
+    private void ResetWindowSize()
+    {
+        WindowState = WindowState.Normal;
+        Width = 1180;
+        Height = 720;
+    }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }
