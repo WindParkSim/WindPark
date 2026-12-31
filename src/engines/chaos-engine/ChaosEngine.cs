@@ -171,19 +171,22 @@ public sealed class ChaosEngine : ISimulationEngine
             if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null
                 && ev.Metadata.TryGetValue("targetSubsystem", out string? repairedSubsystem))
             {
-                var matchingEvents = activeRecords
-                    .Where(r => r.TargetEntityId == ev.TargetEntityId
+                var removedRecords = activeRecords
+                    .Where(r => string.Equals(r.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase)
                         && string.Equals(r.RequiredWorkOrderSubsystem, repairedSubsystem, StringComparison.OrdinalIgnoreCase))
-                    .Select(static r => r.RuleId)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    .ToList();
 
-                int removed = activeRecords.RemoveAll(r =>
-                    r.TargetEntityId == ev.TargetEntityId
-                    && string.Equals(r.RequiredWorkOrderSubsystem, repairedSubsystem, StringComparison.OrdinalIgnoreCase));
-
-                if (removed > 0)
+                if (removedRecords.Count > 0)
                 {
-                    activeIds.RemoveAll(id => id.EndsWith($":{ev.TargetEntityId}", StringComparison.Ordinal));
+                    var matchingEvents = removedRecords
+                        .Select(static r => r.RuleId)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var removedInstanceIds = removedRecords
+                        .Select(static r => r.InstanceId)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    activeRecords.RemoveAll(r => removedInstanceIds.Contains(r.InstanceId));
+                    activeIds.RemoveAll(id => removedInstanceIds.Contains(id));
                     for (int ti = 0; ti < trackers.Count; ti++)
                     {
                         if (matchingEvents.Contains(trackers[ti].EventId))
@@ -304,7 +307,7 @@ public sealed class ChaosEngine : ISimulationEngine
                     }
                 }
             }
-            else if (ev.EventType == "INTERNAL_SKILL_LATENT_DEFECT" && ev.Tick == input.Tick && ev.Metadata is not null)
+            else if (ev.EventType == "INTERNAL_SKILL_LATENT_DEFECT" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("targetSubsystem", out string? defSubsystem);
                 ev.Metadata.TryGetValue("defectType", out string? rawDefType);
@@ -360,7 +363,7 @@ public sealed class ChaosEngine : ISimulationEngine
         double daysElapsed = stepMinutes / (double)TicksPerGameDay;
 
         double nextPublicSentiment = prev.PublicSentimentScore;
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "INTERNAL_PUBLIC_SENTIMENT_DELTA" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "INTERNAL_PUBLIC_SENTIMENT_DELTA"))
         {
             if (ev.Metadata is not null
                 && ev.Metadata.TryGetValue("delta", out var rawDelta)
@@ -478,20 +481,19 @@ public sealed class ChaosEngine : ISimulationEngine
             discTimerTicks = 0;
 
             emitted.Add(new EventEnvelope(
-                EventId: $"wild-301-t{input.Tick}",
+                EventId: $"int-wild-301-t{input.Tick}",
                 Tick: input.Tick,
                 SourceEngine: EngineId.CHAOS_ENGINE,
                 TargetEntityId: "site-wide",
-                EventType: "WILDLIFE_PROTECTED_SPECIES_FINE",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WILD-301",
-                Summary: $"SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcass(es) beneath active pads. USFWS regulatory fine levied (${fineUsd:N0}).",
+                EventType: "INTERNAL_WILDLIFE_STRIKE_DISCOVERED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "[INTERNAL] Undiscovered wildlife strikes found during site grounds audit.",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["sensorSource"] = "Routine Grounds & USFWS Wildlife Compliance Audit",
                     ["costUsd"] = fineUsd.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
-                    ["discoveredStrikes"] = discoveredCount.ToString()
+                    ["discoveredStrikes"] = discoveredCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }));
         }
 
@@ -507,7 +509,7 @@ public sealed class ChaosEngine : ISimulationEngine
             TicksRemaining: discTimerTicks));
 
         // Clear resolved security/community Event trackers when Police stabilize security incidents.
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "POLICE_SECURITY_CLEARED" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "POLICE_SECURITY_CLEARED"))
         {
             for (int r = activeRecords.Count - 1; r >= 0; r--)
             {
@@ -885,7 +887,7 @@ public sealed class ChaosEngine : ISimulationEngine
         List<EventEnvelope> emitted)
     {
         var requests = new List<(string Kind, string? Id, string? TargetId, bool Immediate)>();
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "INTERNAL_DEBUG_CHAOS_TRIGGER" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "INTERNAL_DEBUG_CHAOS_TRIGGER"))
         {
             if (ev.Metadata is null) continue;
             ev.Metadata.TryGetValue("triggerKind", out string? kind);
@@ -1877,21 +1879,10 @@ public sealed class ChaosEngine : ISimulationEngine
     }
 
     /// <summary>
-    /// Canonical BL-006 / BL-044 low-stamina failure &amp; latent-defect risk curve:
-    /// strictly 0% above 20% stamina; 2% at 20%, 4% at 10%, 10% at 5%, 12% at 4%, 15% at 3%, 18% at 2%, 20% at 1%, 25% at 0%.
+    /// Canonical BL-006 / BL-044 low-stamina failure &amp; latent-defect risk curve delegated to <see cref="CrewExperiencePolicy"/>.
     /// </summary>
-    public static double ComputeFatiguedDefectProbability(double staminaPct)
-    {
-        if (staminaPct > 20.0) return 0.0;
-        double s = Math.Clamp(staminaPct, 0.0, 20.0);
-        if (s >= 10.0) return 0.04 - ((s - 10.0) / 10.0) * 0.02; // 10% -> 4%, 20% -> 2%
-        if (s >= 5.0) return 0.10 - ((s - 5.0) / 5.0) * 0.06;   // 5% -> 10%, 10% -> 4%
-        if (s >= 4.0) return 0.12 - (s - 4.0) * 0.02;           // 4% -> 12%, 5% -> 10%
-        if (s >= 3.0) return 0.15 - (s - 3.0) * 0.03;           // 3% -> 15%, 4% -> 12%
-        if (s >= 2.0) return 0.18 - (s - 2.0) * 0.03;           // 2% -> 18%, 3% -> 15%
-        if (s >= 1.0) return 0.20 - (s - 1.0) * 0.02;           // 1% -> 20%, 2% -> 18%
-        return 0.25 - s * 0.05;                                 // 0% -> 25%, 1% -> 20%
-    }
+    public static double ComputeFatiguedDefectProbability(double staminaPct) =>
+        CrewExperiencePolicy.ComputeLowStaminaFailureProbability(staminaPct);
 
     private static bool IsSecurityEventId(string eventId) =>
         eventId.Contains("intrusion", StringComparison.OrdinalIgnoreCase)

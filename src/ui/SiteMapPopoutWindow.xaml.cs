@@ -32,11 +32,7 @@ public partial class SiteMapPopoutWindow : Window
     private bool _isPanning;
     private Point _lastPanPoint;
     private int _lastTurbineCount = -1;
-
-    private bool _isFullscreen;
-    private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
-    private WindowState _savedWindowState = WindowState.Normal;
-    private ResizeMode _savedResizeMode = ResizeMode.CanResize;
+    private readonly WallboardFullscreenController _fullscreen = new();
 
     public SiteMapPopoutWindow(
         ISimulationSessionHost session,
@@ -198,47 +194,9 @@ public partial class SiteMapPopoutWindow : Window
 
     private void SiteMapCanvas_LostMouseCapture(object sender, MouseEventArgs e) => _isPanning = false;
 
-    private void ToggleFullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+    private void ToggleFullscreenButton_Click(object sender, RoutedEventArgs e) =>
+        _fullscreen.Toggle(this, WP_SITEMAP_POPOUT_FULLSCREEN_BTN);
 
-    private void PopoutWindow_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.F11)
-        {
-            ToggleFullscreen();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape && _isFullscreen)
-        {
-            ExitFullscreen();
-            e.Handled = true;
-        }
-    }
-
-    private void ToggleFullscreen()
-    {
-        if (_isFullscreen)
-        {
-            ExitFullscreen();
-            return;
-        }
-        _savedWindowStyle = WindowStyle;
-        _savedWindowState = WindowState;
-        _savedResizeMode = ResizeMode;
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        WindowState = WindowState.Normal;
-        WindowState = WindowState.Maximized;
-        _isFullscreen = true;
-        WP_SITEMAP_POPOUT_FULLSCREEN_BTN.Content = "Exit Fullscreen (Esc)";
-    }
-
-    private void ExitFullscreen()
-    {
-        if (!_isFullscreen) return;
-        WindowStyle = _savedWindowStyle;
-        ResizeMode = _savedResizeMode;
-        WindowState = _savedWindowState;
-        _isFullscreen = false;
-        WP_SITEMAP_POPOUT_FULLSCREEN_BTN.Content = "Fullscreen (F11)";
-    }
+    private void PopoutWindow_KeyDown(object sender, KeyEventArgs e) =>
+        _fullscreen.HandleKeyDown(this, e, WP_SITEMAP_POPOUT_FULLSCREEN_BTN);
 }

@@ -148,7 +148,8 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
                 ReadOnlyWorld: _store.Snapshot,
                 Commands: scopedCommands,
                 IncomingEvents: incomingForEngine,
-                Rng: rng);
+                Rng: rng,
+                IsOrchestratedInbox: true);
 
             long engStartStamp = measureTimings ? Stopwatch.GetTimestamp() : 0L;
             var result = await host.DispatchAsync(nextTick, input, cancellationToken).ConfigureAwait(false);

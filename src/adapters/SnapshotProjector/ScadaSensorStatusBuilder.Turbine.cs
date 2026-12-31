@@ -9,15 +9,16 @@ public static partial class ScadaSensorStatusBuilder
     private static TurbineSensorContext BuildTurbineContext(
         ScadaSnapshot snapshot,
         TurbineUnitState unit,
-        IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
+        IReadOnlyDictionary<string, SensorHealthRecord>? healthMap,
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap)
     {
         var wx = snapshot.WeatherSite;
         var tel = unit.SafeTelemetry;
         string uid = unit.TurbineId;
+        var controllers = TurbineControllerIds.For(uid);
 
         bool converterCommsLost = !unit.PlcHeartbeatOk
-            || (systemHealthMap.TryGetValue(TurbineControllerIds.For(uid).PlcConv, out var convHealth)
+            || (systemHealthMap.TryGetValue(controllers.PlcConv, out var convHealth)
                 && convHealth is SupervisionHealthState.WATCHDOG_FAULT or SupervisionHealthState.COMMS_LOSS);
 
         double localWind = wx.TurbineWindSamples.TryGetValue(uid, out var sample)
@@ -29,12 +30,14 @@ public static partial class ScadaSensorStatusBuilder
             IsDirectDrive: unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS,
             Telemetry: tel,
             SecurityPacs: unit.SafeSecurityPacs,
-            Controllers: TurbineControllerIds.For(uid),
+            Controllers: controllers,
             LocalWindMps: localWind,
             ConverterCommsLost: converterCommsLost,
             HealthMap: healthMap,
             Capabilities: null,
-            IsCatalogCreation: false);
+            IsCatalogCreation: false,
+            PrecomputedSensorIds: TurbineSensorIds.For(uid),
+            RawSensors: unit.Sensors);
     }
 
     private static bool IsTurbineParentLoto(TurbineUnitState unit) =>
@@ -69,6 +72,7 @@ public static partial class ScadaSensorStatusBuilder
         ScadaSnapshot snapshot,
         string canonicalSensorId,
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
+        ref Dictionary<string, TurbineUnitState>? lazyTurbinesById,
         out ScadaSensorStatusItem? sensor)
     {
         sensor = null;
@@ -79,17 +83,16 @@ public static partial class ScadaSensorStatusBuilder
         }
 
         string turbineId = canonicalSensorId[..secondDash];
-        TurbineUnitState? unit = null;
         var turbines = snapshot.TurbineFleet.Turbines;
-        for (int i = 0; i < turbines.Count; i++)
+        if (lazyTurbinesById is null)
         {
-            if (string.Equals(turbines[i].TurbineId, turbineId, StringComparison.OrdinalIgnoreCase))
+            lazyTurbinesById = new Dictionary<string, TurbineUnitState>(turbines.Count, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < turbines.Count; i++)
             {
-                unit = turbines[i];
-                break;
+                lazyTurbinesById.TryAdd(turbines[i].TurbineId, turbines[i]);
             }
         }
-        if (unit is null)
+        if (!lazyTurbinesById.TryGetValue(turbineId, out var unit))
         {
             return false;
         }
@@ -127,13 +130,14 @@ public static partial class ScadaSensorStatusBuilder
         Func<string, int, bool> shouldSample,
         Action<string, float> onSample)
     {
-        var healthMap = BuildHealthMapFast(unit.Sensors);
-        var turbineContext = BuildTurbineContext(snapshot, unit, healthMap, systemHealthMap);
+        IReadOnlyDictionary<string, SensorHealthRecord>? lazyHealthMap = null;
+        var turbineContext = BuildTurbineContext(snapshot, unit, healthMap: null, systemHealthMap);
         SampleDescriptors(
             TurbineSensorDescriptors.All,
             unit,
             turbineContext,
-            healthMap,
+            unit.Sensors,
+            ref lazyHealthMap,
             systemHealthMap,
             unit.Archetype,
             shouldSample,

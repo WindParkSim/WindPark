@@ -783,22 +783,5 @@ public sealed partial class ScadaMainViewModel
         _ => OfflineBrush
     };
 
-    private static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string mapId)
-    {
-        try
-        {
-            return MapCatalogAdapter.LoadMapBundle(mapId).TurbineModels;
-        }
-        catch
-        {
-            return new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase);
-        }
-    }
-
-    private static SolidColorBrush Freeze(Color color)
-    {
-        var b = new SolidColorBrush(color);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color color) => Theme.ScadaThemePalette.Freeze(color);
 }

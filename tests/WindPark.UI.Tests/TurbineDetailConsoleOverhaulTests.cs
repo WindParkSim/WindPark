@@ -91,48 +91,48 @@ public sealed class TurbineDetailConsoleOverhaulTests
     }
 
     [Fact]
-    public async Task DedicatedSensorsTab_FiltersStrictlyToInspectedTurbine_AndTogglesWatchedShortcut()
+    public async Task DedicatedSensorsAndWatchShortcut_ScopesStrictlyToInspectedTurbine_AndTogglesWatchedShortcut()
     {
         await using var session = CreateSession();
         string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
         var vm = new TurbineDetailViewModel(session, tid);
 
-        Assert.NotEmpty(vm.TurbineSensors);
-        Assert.All(vm.TurbineSensors, s => Assert.StartsWith($"{tid}-", s.SensorId, StringComparison.OrdinalIgnoreCase));
+        string sensorId = TurbineSensorIds.For(tid).NacAnem;
+        Assert.StartsWith($"{tid}-", sensorId, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Sensors", vm.TurbineSensorsCountDisplay);
+        Assert.False(session.IsSensorWatched(sensorId));
 
-        var firstSensor = vm.TurbineSensors[0];
-        Assert.False(firstSensor.IsWatched);
-        Assert.Equal("☆ No", firstSensor.WatchedLabel);
+        vm.ToggleWatchSensorCommand.Execute(sensorId);
+        Assert.True(session.IsSensorWatched(sensorId));
 
-        firstSensor.ToggleWatchCommand.Execute(null);
-        Assert.True(session.IsSensorWatched(firstSensor.SensorId));
-        Assert.True(vm.TurbineSensors[0].IsWatched);
-        Assert.Equal("★ Yes", vm.TurbineSensors[0].WatchedLabel);
-
-        vm.TurbineSensors[0].ToggleWatchCommand.Execute(null);
-        Assert.False(session.IsSensorWatched(firstSensor.SensorId));
-        Assert.False(vm.TurbineSensors[0].IsWatched);
+        vm.ToggleWatchSensorCommand.Execute(sensorId);
+        Assert.False(session.IsSensorWatched(sensorId));
 
         Assert.True(vm.CurveRatedPowerMw > 0.0);
         Assert.Contains("OEM Curve", vm.CurveExpectedPowerDisplay);
-        Assert.NotEmpty(vm.UnitMaintenanceLedger);
+        Assert.NotEmpty(vm.UnitInspections);
+
+        var cmsCard = vm.SubsystemControllers.Single(c => c.Code == "CMS / AUX");
+        Assert.DoesNotContain(cmsCard.Lines, l => l.Text.Contains("Overall Health", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(cmsCard.Lines, l => l.Text.Contains("Longevity Boost", StringComparison.OrdinalIgnoreCase));
 
         vm.Cleanup();
     }
 
     [Fact]
-    public async Task ComponentSensorsJump_PreservesRowIdentityAcrossTicks_AndFiltersMainSensorsTab()
+    public async Task SubsystemControllersJump_PreservesRowIdentityAcrossTicks_AndFiltersMainSensorsTab()
     {
         await using var session = CreateSession();
         string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
         var detailVm = new TurbineDetailViewModel(session, tid);
         using var mainVm = new ScadaMainViewModel(session, false);
 
-        Assert.Equal(8, detailVm.Components.Count);
-        var originalRow = detailVm.Components[0];
+        Assert.Equal(6, detailVm.SubsystemControllers.Count);
+        var originalRow = detailVm.SubsystemControllers.Single(c => c.ComponentKey == "drivetrain");
+        int drvtIndex = detailVm.SubsystemControllers.IndexOf(originalRow);
         var originalCommand = originalRow.ViewSensorsCommand;
         int replaceEvents = 0;
-        detailVm.Components.CollectionChanged += (_, e) =>
+        detailVm.SubsystemControllers.CollectionChanged += (_, e) =>
         {
             if (e.Action == NotifyCollectionChangedAction.Replace)
             {
@@ -140,16 +140,16 @@ public sealed class TurbineDetailConsoleOverhaulTests
             }
         };
 
-        // Repeated snapshot refreshes must update component rows in place so WPF never tears down
-        // the Sensors / Inspect / Service buttons mid-click while the simulation is running.
+        // Repeated snapshot refreshes must update controller rows in place so WPF never tears down
+        // the Sensors buttons mid-click while the simulation is running.
         for (int i = 0; i < 5; i++)
         {
             detailVm.ApplySnapshot(session.CurrentSnapshot);
         }
 
         Assert.Equal(0, replaceEvents);
-        Assert.Same(originalRow, detailVm.Components[0]);
-        Assert.Same(originalCommand, detailVm.Components[0].ViewSensorsCommand);
+        Assert.Same(originalRow, detailVm.SubsystemControllers[drvtIndex]);
+        Assert.Same(originalCommand, detailVm.SubsystemControllers[drvtIndex].ViewSensorsCommand);
 
         SensorFilterNavigationRequest? capturedRequest = null;
         detailVm.OpenFilteredSensorsRequested = req =>
@@ -158,7 +158,7 @@ public sealed class TurbineDetailConsoleOverhaulTests
             mainVm.ApplyEquipmentSensorFilter(req);
         };
 
-        detailVm.Components[0].ViewSensorsCommand.Execute(null);
+        originalRow.ViewSensorsCommand.Execute(null);
 
         Assert.NotNull(capturedRequest);
         Assert.Equal(tid, capturedRequest!.HostEntityId);
@@ -188,7 +188,7 @@ public sealed class TurbineDetailConsoleOverhaulTests
         await using var session = CreateSession();
         string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
         var vm = new TurbineDetailViewModel(session, tid);
-        string sensorId = vm.TurbineSensors[0].SensorId;
+        string sensorId = TurbineSensorIds.For(tid).NacAnem;
 
         using var cts = new CancellationTokenSource();
         var exceptions = new System.Collections.Concurrent.ConcurrentQueue<Exception>();

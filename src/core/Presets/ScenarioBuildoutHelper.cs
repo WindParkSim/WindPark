@@ -267,6 +267,10 @@ public static class ScenarioBuildoutHelper
             string phonetic = nextCrewSlot <= PlantCrewDesignations.Length
                 ? PlantCrewDesignations[nextCrewSlot - 1]
                 : $"Unit {nextCrewSlot}";
+            string unitCode = $"PLT-{nextCrewSlot:D2}";
+            double payrollUsd = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(
+                CrewExperienceTier.WIND_TECH_2,
+                map.EconomyProfile.CrewPayrollMultiplier);
             var crew = new CrewUnitState(
                 CrewId: $"plant-crew-{nextCrewSlot}",
                 DisplayName: $"Plant Field Crew {phonetic}",
@@ -274,14 +278,18 @@ public static class ScenarioBuildoutHelper
                 EmergencyAgency: EmergencyAgencyType.NONE,
                 EmergencyRole: EmergencyUnitRole.NONE,
                 HomeStation: "On-Site Maintenance Bay (Admin HQ)",
-                BaseEtaMin: 15,
+                BaseEtaMin: 10,
                 Status: CrewOperationalStatus.NOMINAL,
                 FatiguePct: 100.0,
                 CooldownTicksRemaining: 0,
                 AssignedWorkOrderId: null,
                 CurrentTaskSummary: "Standby: Ready for dispatch",
-                WeatherWindLimitMps: 15.0,
-                IsRemoteMutualAid: false);
+                WeatherWindLimitMps: 24.0,
+                IsRemoteMutualAid: false,
+                UnitCode: unitCode,
+                ExperienceTier: CrewExperienceTier.WIND_TECH_2,
+                ReadinessStage: CrewReadinessStage.DEVELOPING,
+                HourlyPayrollUsd: payrollUsd);
 
             int insertIdx = roster.FindLastIndex(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
             if (insertIdx >= 0) roster.Insert(insertIdx + 1, crew);
@@ -297,11 +305,43 @@ public static class ScenarioBuildoutHelper
             MaxHireablePlantCrews = maxHireableCrews
         };
 
+        var baseInternal = baseWorld.SafeDomainInternal;
+        var turbinesInternal = new Dictionary<string, TurbineInternalState>(baseInternal.SafeTurbines, StringComparer.OrdinalIgnoreCase);
+        foreach (var t in turbines)
+        {
+            if (!turbinesInternal.ContainsKey(t.TurbineId))
+            {
+                turbinesInternal[t.TurbineId] = TurbineInternalState.Default;
+            }
+        }
+        var crewBurnout = new Dictionary<string, CrewBurnoutInternalState>(baseInternal.SafeWorkEmergency.SafeCrewBurnout, StringComparer.OrdinalIgnoreCase);
+        var crewExperience = new Dictionary<string, CrewExperienceInternalState>(baseInternal.SafeWorkEmergency.SafeCrewExperience, StringComparer.OrdinalIgnoreCase);
+        foreach (var c in roster)
+        {
+            if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
+            {
+                if (!crewBurnout.ContainsKey(c.CrewId))
+                {
+                    crewBurnout[c.CrewId] = CrewBurnoutInternalState.Default;
+                }
+                if (!crewExperience.ContainsKey(c.CrewId))
+                {
+                    crewExperience[c.CrewId] = CrewExperienceInternalState.Default;
+                }
+            }
+        }
+        var updatedDomainInternal = baseInternal with
+        {
+            Turbines = turbinesInternal,
+            WorkEmergency = new WorkEmergencyInternalState(crewBurnout, crewExperience)
+        };
+
         return baseWorld with
         {
             TurbineFleet = baseWorld.TurbineFleet with { Turbines = turbines },
             PlantBessGrid = updatedPlant,
-            WorkEmergency = updatedWork
+            WorkEmergency = updatedWork,
+            DomainInternal = updatedDomainInternal
         };
     }
 
@@ -390,6 +430,10 @@ public static class ScenarioBuildoutHelper
             YawMotorTempC: Math.Round(Math.Max(18.0, map.EnvironmentProfile.BaselineAmbientTempC + 6.0), 1),
             YawBrakeLastServicedDay: 1);
 
+        var capabilities = model.EffectiveCapabilities;
+        var sensors = SensorCatalog.CreateDefaultTurbineSensors(pad.TurbineId, model.Archetype, startDay: 1, capabilities);
+        var bladeHeaterMode = capabilities.HasBladeHeaterSystem ? BladeHeaterMode.AUTO : BladeHeaterMode.OFF;
+
         return new TurbineUnitState(
             TurbineId: pad.TurbineId,
             ModelId: model.ModelId,
@@ -413,7 +457,9 @@ public static class ScenarioBuildoutHelper
             LastServiceDay: 1,
             LastServiceMinuteOfDay: 360,
             Telemetry: telemetry,
+            Sensors: sensors,
             LastComplianceInspectionDay: (index % 6) == 5 ? 1 : 0,
-            NextComplianceDueDay: Math.Min(31, 6 + ((index % 6) * 4)));
+            NextComplianceDueDay: Math.Min(31, 6 + ((index % 6) * 4)),
+            BladeHeaterMode: bladeHeaterMode);
     }
 }

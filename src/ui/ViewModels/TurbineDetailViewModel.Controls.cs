@@ -414,32 +414,9 @@ public sealed partial class TurbineDetailViewModel
             .Select(static w => w.MajorComponentName ?? string.Empty)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var nextRetrofits = new List<TurbineRetrofitItemViewModel>();
-        foreach (string rId in modelCaps.EligibleRetrofits ?? Array.Empty<string>())
-        {
-            var spec = TurbineRetrofitCatalog.Find(rId);
-            if (spec is null) continue;
-            bool installed = unit.HasRetrofit(spec.RetrofitId);
-            bool inProgress = !installed && openRetrofitWos.Contains(spec.RetrofitId);
-            string capturedId = spec.RetrofitId;
-            nextRetrofits.Add(new TurbineRetrofitItemViewModel(
-                RetrofitId: spec.RetrofitId,
-                DisplayName: spec.DisplayName,
-                BenefitSummary: spec.BenefitSummary,
-                CostDisplay: $"${spec.CapexUsd:N0}",
-                StatusLabel: installed ? "INSTALLED" : (inProgress ? "WO ACTIVE" : "AVAILABLE"),
-                StatusBrush: installed ? NominalBrush : (inProgress ? InfoBrush : WarningBrush),
-                CanOrder: !installed && !inProgress,
-                OrderButtonText: installed ? "Installed" : (inProgress ? "In Progress" : $"Order (${spec.CapexUsd / 1000.0:F0}k)"),
-                OrderCommand: new RelayCommand(_ => OrderRetrofit(capturedId)),
-                OrderActionState: _session.ResolveOneShot($"ACTION_BTN:TURBINE:RETROFIT:{spec.RetrofitId.ToUpperInvariant()}", _turbineId, false)));
-        }
-        SyncListInPlace(AvailableRetrofits, nextRetrofits);
-
-        // Populate BL-100 compact read-only Tab 6 badges (Installed Retrofits, OEM Factory Capabilities, Active WO, Repower Salvage).
+        // Populate BL-100 compact read-only Tab 6 badges (Installed Retrofits, Active WO, Repower Salvage).
         _turbineModels.TryGetValue(unit.ModelId, out var currentModelPreset);
         var installedPills = new List<string>();
-        var oemPills = new List<string>();
         var catalogRetrofits = UpgradeCatalog.All.Where(static i => i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT).ToList();
         foreach (var item in catalogRetrofits)
         {
@@ -448,13 +425,8 @@ public sealed partial class TurbineDetailViewModel
                 string shortTitle = item.Name.Split(" (", StringSplitOptions.None)[0];
                 installedPills.Add($"● {item.ShortCode} - {shortTitle}");
             }
-            else if (UpgradeCatalog.IsFactoryEquippedOnUnit(unit, currentModelPreset, item))
-            {
-                oemPills.Add($"◆ OEM: {item.ShortCode}");
-            }
         }
         SyncListInPlace(InstalledRetrofitPills, installedPills);
-        SyncListInPlace(FactoryOemPills, oemPills);
         HasNoInstalledRetrofits = installedPills.Count == 0;
 
         string? activeRtr = openRetrofitWos.FirstOrDefault(static r => !string.IsNullOrWhiteSpace(r));
@@ -502,24 +474,6 @@ public sealed partial class TurbineDetailViewModel
         DispatchStatus = res.IsValid
             ? $"[{_turbineId}] Acoustic mode set to {(lowNoise ? "Low-Noise" : "Standard")}."
             : (res.RejectionReason ?? "Acoustic mode command rejected.");
-        if (res.IsValid) ApplySnapshot(_session.CurrentSnapshot);
-    }
-
-    private void OrderRetrofit(string retrofitId)
-    {
-        var spec = TurbineRetrofitCatalog.Find(retrofitId);
-        var res = _session.SubmitAction(new CommandEnvelope(
-            CommandId: $"tdet-rtrf-{Interlocked.Increment(ref _commandSeq)}",
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: _turbineId,
-            CommandType: CommandType.ORDER_TURBINE_RETROFIT,
-            Payload: new Dictionary<string, string> { ["retrofitId"] = retrofitId }));
-
-        DispatchStatus = res.IsValid
-            ? $"[{_turbineId}] Ordered OEM Hardware Retrofit [{spec?.DisplayName ?? retrofitId}] (${spec?.CapexUsd:N0}; requires Turbine LOTO)."
-            : (res.RejectionReason ?? "Retrofit order rejected.");
         if (res.IsValid) ApplySnapshot(_session.CurrentSnapshot);
     }
 
@@ -669,10 +623,5 @@ public sealed partial class TurbineDetailViewModel
         return daysAgo == 0 ? $"Day {lastDay} (Today)" : $"Day {lastDay} ({daysAgo}d ago)";
     }
 
-    private static SolidColorBrush Freeze(Color color)
-    {
-        var b = new SolidColorBrush(color);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color color) => Theme.ScadaThemePalette.Freeze(color);
 }

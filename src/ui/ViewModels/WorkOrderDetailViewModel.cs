@@ -1049,33 +1049,65 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     private void RebuildCrewAssigneeChoices(ScadaSnapshot snapshot)
     {
         string? prevSelectedId = _selectedCrewAssignee?.CrewId;
-        AvailableCrewAssignees.Clear();
-        AvailableCrewAssignees.Add(TicketCrewAssigneeChoice.AutoAssigned);
-
         var roster = snapshot.WorkEmergency.CrewRoster ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
+        var desired = new List<(string CrewId, string DisplayLabel, bool IsAuto)>(roster.Count + 1)
+        {
+            (TicketCrewAssigneeChoice.AutoAssigned.CrewId, TicketCrewAssigneeChoice.AutoAssigned.DisplayLabel, true)
+        };
+
         foreach (var c in roster
             .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
             .OrderBy(static c => c.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
-            AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
-                CrewId: c.CrewId,
-                DisplayLabel: $"{c.DisplayName} ({c.Status} • {c.FatiguePct:F0}%)",
-                IsAutoAssigned: false));
+            desired.Add((
+                c.CrewId,
+                $"{c.DisplayName} ({c.Status} • {c.FatiguePct:F0}%)",
+                false));
         }
 
-        if (_editInputsInitialized && !string.IsNullOrWhiteSpace(prevSelectedId))
+        ObservableCollectionSync.SyncByKey(
+            AvailableCrewAssignees,
+            desired,
+            sourceKey: static s => s.CrewId,
+            rowKey: static r => r.CrewId,
+            createRow: static s => s.IsAuto
+                ? TicketCrewAssigneeChoice.AutoAssigned
+                : new TicketCrewAssigneeChoice(s.CrewId, s.DisplayLabel, isAutoAssigned: false),
+            updateRow: static (row, src) =>
+            {
+                if (!row.IsAutoAssigned)
+                {
+                    row.UpdateLabel(src.DisplayLabel);
+                }
+            },
+            keyComparer: StringComparer.OrdinalIgnoreCase);
+
+        if (_editInputsInitialized)
         {
-            _selectedCrewAssignee = AvailableCrewAssignees.FirstOrDefault(c => string.Equals(c.CrewId, prevSelectedId, StringComparison.OrdinalIgnoreCase))
-                ?? TicketCrewAssigneeChoice.AutoAssigned;
+            var resolved = !string.IsNullOrWhiteSpace(prevSelectedId)
+                ? AvailableCrewAssignees.FirstOrDefault(c => string.Equals(c.CrewId, prevSelectedId, StringComparison.OrdinalIgnoreCase))
+                    ?? TicketCrewAssigneeChoice.AutoAssigned
+                : TicketCrewAssigneeChoice.AutoAssigned;
+            if (!ReferenceEquals(_selectedCrewAssignee, resolved))
+            {
+                _selectedCrewAssignee = resolved;
+                OnPropertyChanged(nameof(SelectedCrewAssignee));
+            }
         }
     }
 
     private void RebuildLinkedTicketRows(ScadaSnapshot snapshot, IReadOnlyList<WorkOrderRecord> allOrders)
     {
-        LinkedTickets.Clear();
-        if (_order is null) return;
+        if (_order is null)
+        {
+            ObservableCollectionSync.SyncInPlace(LinkedTickets, Array.Empty<TicketLinkedOrderRow>());
+            ObservableCollectionSync.SyncInPlace(ParentLinkedTickets, Array.Empty<TicketLinkedOrderRow>());
+            ObservableCollectionSync.SyncInPlace(ChildLinkedTickets, Array.Empty<TicketLinkedOrderRow>());
+            return;
+        }
 
         bool canUnlink = !IsTerminalOrder && !IsCapitalExpansionOrder;
+        var nextLinked = new List<TicketLinkedOrderRow>();
 
         if (!string.IsNullOrWhiteSpace(_order.ParentWorkOrderId))
         {
@@ -1084,7 +1116,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
                 ? WorkOrderStatusFormatter.Format(parent, snapshot.PlantBessGrid.PlantEmergencyActive, snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining)
                 : null;
             bool lockMasterParent = parent?.IsMasterWorkOrder == true;
-            LinkedTickets.Add(new TicketLinkedOrderRow(
+            nextLinked.Add(new TicketLinkedOrderRow(
                 WorkOrderId: _order.ParentWorkOrderId,
                 RelationshipBadge: parent?.IsMasterWorkOrder == true ? "MASTER" : "PARENT",
                 DirectionText: "is child of",
@@ -1105,7 +1137,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
                 ? WorkOrderStatusFormatter.Format(child, snapshot.PlantBessGrid.PlantEmergencyActive, snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining)
                 : null;
             string relBadge = child?.PhaseIndex.HasValue == true ? $"PHASE {child.PhaseIndex.Value}" : "CHILD";
-            LinkedTickets.Add(new TicketLinkedOrderRow(
+            nextLinked.Add(new TicketLinkedOrderRow(
                 WorkOrderId: childId,
                 RelationshipBadge: relBadge,
                 DirectionText: "is parent of",
@@ -1118,22 +1150,25 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
                 IsNavigable: child is not null));
         }
 
+        ObservableCollectionSync.SyncInPlace(LinkedTickets, nextLinked);
         OnPropertyChanged(nameof(LinkedTicketsCountLabel));
         OnPropertyChanged(nameof(LinkedTicketsEmptyVisibility));
 
-        ParentLinkedTickets.Clear();
-        ChildLinkedTickets.Clear();
-        foreach (var row in LinkedTickets)
+        var nextParents = new List<TicketLinkedOrderRow>();
+        var nextChildren = new List<TicketLinkedOrderRow>();
+        foreach (var row in nextLinked)
         {
             if (string.Equals(row.DirectionText, "is child of", StringComparison.OrdinalIgnoreCase))
             {
-                ParentLinkedTickets.Add(row);
+                nextParents.Add(row);
             }
             else
             {
-                ChildLinkedTickets.Add(row);
+                nextChildren.Add(row);
             }
         }
+        ObservableCollectionSync.SyncInPlace(ParentLinkedTickets, nextParents);
+        ObservableCollectionSync.SyncInPlace(ChildLinkedTickets, nextChildren);
         OnPropertyChanged(nameof(ParentLinksGroupVisibility));
         OnPropertyChanged(nameof(ChildLinksGroupVisibility));
         OnPropertyChanged(nameof(ParentLinksGroupHeader));
@@ -1336,10 +1371,5 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         NotifyEditPreview();
     }
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

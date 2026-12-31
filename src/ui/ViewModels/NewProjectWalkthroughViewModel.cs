@@ -510,7 +510,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                     TurbineId = t.TurbineId,
                     ModelName = curModel?.DisplayName ?? t.ModelId,
                     Subline = $"Salvage Credit: ${salvage:N0}",
-                    TagText = $"Health {t.OverallHealthPct:F0}%",
+                    TagText = $"Service D{t.LastServiceDay}",
                     TagFg = TealBrush,
                     TagBg = TealBg,
                     IsEligible = true,
@@ -984,5 +984,5 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         NotifyStepBindings();
     }
 
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

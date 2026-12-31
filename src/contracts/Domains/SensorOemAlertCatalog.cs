@@ -92,4 +92,121 @@ public static class SensorOemAlertCatalog
 
         return Array.Empty<SensorOemAlertDefinition>();
     }
+
+    private sealed record AlarmSensorBinding(bool IsTurbineSuffix, bool IsBessRackSuffix, string KeyOrSensorId);
+
+    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<AlarmSensorBinding>>> ReverseAlarmIndex =
+        new(BuildReverseAlarmIndex, isThreadSafe: true);
+
+    private static IReadOnlyDictionary<string, IReadOnlyList<AlarmSensorBinding>> BuildReverseAlarmIndex()
+    {
+        var map = new Dictionary<string, List<AlarmSensorBinding>>(StringComparer.OrdinalIgnoreCase);
+
+        void Add(string alarmCode, AlarmSensorBinding binding)
+        {
+            if (string.IsNullOrWhiteSpace(alarmCode)) return;
+            if (!map.TryGetValue(alarmCode, out var list))
+            {
+                list = new List<AlarmSensorBinding>(2);
+                map[alarmCode] = list;
+            }
+            if (!list.Contains(binding))
+            {
+                list.Add(binding);
+            }
+        }
+
+        foreach (var d in TurbineSensorDescriptors.All)
+        {
+            if (d.OemAlerts is null) continue;
+            foreach (var a in d.OemAlerts)
+            {
+                Add(a.AlarmCode, new AlarmSensorBinding(IsTurbineSuffix: true, IsBessRackSuffix: false, d.Key));
+            }
+        }
+
+        foreach (var d in PlantAndBessSensorDescriptors.PlantSingletonSensors)
+        {
+            if (d.OemAlerts is null) continue;
+            foreach (var a in d.OemAlerts)
+            {
+                Add(a.AlarmCode, new AlarmSensorBinding(IsTurbineSuffix: false, IsBessRackSuffix: false, d.Key));
+            }
+        }
+
+        foreach (var d in PlantAndBessSensorDescriptors.BessRackSensors)
+        {
+            if (d.OemAlerts is null) continue;
+            foreach (var a in d.OemAlerts)
+            {
+                Add(a.AlarmCode, new AlarmSensorBinding(IsTurbineSuffix: false, IsBessRackSuffix: true, d.Key));
+            }
+        }
+
+        foreach (var d in WeatherAndSecuritySensorDescriptors.All)
+        {
+            if (d.OemAlerts is null) continue;
+            foreach (var a in d.OemAlerts)
+            {
+                Add(a.AlarmCode, new AlarmSensorBinding(IsTurbineSuffix: false, IsBessRackSuffix: false, d.Key));
+            }
+        }
+
+        return map.ToDictionary(
+            static kv => kv.Key,
+            static kv => (IReadOnlyList<AlarmSensorBinding>)kv.Value.AsReadOnly(),
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Resolves canonical Tier-4 sensor ID(s) directly from declarative descriptor OEM alerts for a given alarm code
+    /// and target entity ID, eliminating parallel manual alarm->sensor lookup chains where OEM alerts are defined.
+    /// </summary>
+    public static bool TryResolveSensorIdsByAlarmCode(
+        string? alarmCode,
+        string? targetEntityId,
+        out IReadOnlyList<string> sensorIds)
+    {
+        sensorIds = Array.Empty<string>();
+        if (string.IsNullOrWhiteSpace(alarmCode)
+            || !ReverseAlarmIndex.Value.TryGetValue(alarmCode.Trim(), out var bindings)
+            || bindings.Count == 0)
+        {
+            return false;
+        }
+
+        string target = (targetEntityId ?? string.Empty).Trim().ToUpperInvariant();
+        bool isTurbineTarget = target.StartsWith("TUR-", StringComparison.Ordinal);
+        bool isBessRackTarget = target.StartsWith("BES-1", StringComparison.Ordinal);
+
+        var resolved = new List<string>(bindings.Count);
+        for (int i = 0; i < bindings.Count; i++)
+        {
+            var b = bindings[i];
+            if (b.IsTurbineSuffix)
+            {
+                if (isTurbineTarget)
+                {
+                    resolved.Add($"{target}-{b.KeyOrSensorId}");
+                }
+            }
+            else if (b.IsBessRackSuffix)
+            {
+                string rackHost = isBessRackTarget ? target : "BES-101";
+                resolved.Add($"{rackHost}-{b.KeyOrSensorId}");
+            }
+            else if (!isTurbineTarget)
+            {
+                resolved.Add(b.KeyOrSensorId);
+            }
+        }
+
+        if (resolved.Count == 0)
+        {
+            return false;
+        }
+
+        sensorIds = resolved;
+        return true;
+    }
 }

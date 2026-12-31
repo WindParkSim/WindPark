@@ -382,8 +382,8 @@ public sealed partial class BessGridControlViewModel
                 ? $"{storedMwh:F1} / {plant.BessCapacityMwh:F1} MWh ({plant.BessSocPct:F1}%)"
                 : $"--- / {plant.BessCapacityMwh:F1} MWh (---)");
         BessHeroCapacitySub = hasBess ? $"{plant.BessRatedPowerMw:F1} MW Rated • SoH {plant.BessSohPct:F1}% • {onlineRacks.Count}/{tel.SafeRacks.Count} Racks Online" : "Build in Construction...";
-        BessHeroEnergyBorderBrush = isBesLoto ? LotoBrush : NeutralRowBorderBrush; // ui-style-guide §4.2: neutral hero tile borders
-        BessHeroEnergyBgBrush = isBesLoto ? LotoRowBgBrush : DefaultRowBgBrush;
+        BessHeroEnergyBorderBrush = NeutralRowBorderBrush; // ui-style-guide §4.2: neutral hero tile borders
+        BessHeroEnergyBgBrush = DefaultRowBgBrush;
 
         BessHeroSocValue = rateHeadline;
         BessHeroSocSub = !hasBess
@@ -395,9 +395,9 @@ public sealed partial class BessGridControlViewModel
                     : plant.BessColdChargeLockoutActive
                         ? $"COLD LOCK (<5 °C) • RTE {rtePct:F1}%"
                         : $"{chgSourceShort} • {(effMode == BessPcsMode.AUTO_PLANT_BALANCE ? (rules.AutoArbitrageEnabled ? "Auto (Arb ON)" : "Auto") : FormatFriendlyBessMode(effMode))} • RTE {rtePct:F1}%";
-        BessHeroSocBorderBrush = isBesLoto ? LotoBrush : (plant.BessThermalAutoPaused ? WarningBrush : (plant.BessColdChargeLockoutActive ? InfoBrush : NeutralRowBorderBrush));
-        BessHeroRateBorderBrush = BessHeroSocBorderBrush;
-        BessHeroRateBgBrush = isBesLoto ? LotoRowBgBrush : (plant.BessThermalAutoPaused ? WarnRowBgBrush : DefaultRowBgBrush);
+        BessHeroSocBorderBrush = NeutralRowBorderBrush;
+        BessHeroRateBorderBrush = NeutralRowBorderBrush;
+        BessHeroRateBgBrush = DefaultRowBgBrush;
 
         BessHeroThermalValue = !hasBess
             ? "---"
@@ -427,23 +427,23 @@ public sealed partial class BessGridControlViewModel
         BessHeroSafetyValue = !hasBess ? "---" : $"{safetyStatus} • {h2HeroTxt}";
         BessHeroSafetySub = $"CO {coHeroTxt} • IMD {imdHeroTxt} • Cam {camHeroTxt}";
         BessHeroSafetyValueBrush = safetyBad ? CriticalBrush : BrightTextBrush;
-        BessHeroSafetyBorderBrush = safetyBad ? CriticalBrush : NeutralRowBorderBrush;
-        BessHeroSafetyBgBrush = safetyBad ? FaultRowBgBrush : DefaultRowBgBrush;
+        BessHeroSafetyBorderBrush = NeutralRowBorderBrush;
+        BessHeroSafetyBgBrush = DefaultRowBgBrush;
 
-        // Thermal Tab Hero Metrics
+        // Thermal Tab Hero Metrics (ui-style-guide §4.2: quiet neutral hero card borders)
         ThermalHeroTempValue = !hasBess
             ? "---"
             : (hasOnlineRackData ? $"Peak {peakTempC:F1} °C / Avg {avgTempC:F1} °C" : "Peak --- / Avg ---");
         ThermalHeroTempSub = hasOnlineRackData
             ? $"Ambient {ambTempC:F1} °C • Rise {(avgTempC - ambTempC >= 0 ? "+" : "")}{avgTempC - ambTempC:F1} °C"
             : $"Ambient {ambTempC:F1} °C • Rise ---";
-        ThermalHeroTempBorderBrush = BessHeroThermalBorderBrush;
-        ThermalHeroTempBgBrush = BessHeroThermalBgBrush;
+        ThermalHeroTempBorderBrush = NeutralRowBorderBrush;
+        ThermalHeroTempBgBrush = DefaultRowBgBrush;
 
         ThermalHeroLoopValue = isBesLoto ? "OFF • LOTO LOCKED" : $"{loopStateLabel} • {loopLabel}";
         ThermalHeroLoopSub = $"{(double.IsFinite(avgCoolantPct) ? $"{avgCoolantPct:F0}% Flow" : "--- Flow")} • {loopKw:F0} kW";
-        ThermalHeroLoopBorderBrush = isBesLoto ? LotoBrush : (effLoopMode == BessThermalLoopMode.IDLE_OFF || plant.BessHvacFaulted ? WarningBrush : (plant.BessThermalLoopState == BessThermalLoopState.HEATING || effLoopMode == BessThermalLoopMode.MAXIMUM ? InfoBrush : NeutralRowBorderBrush));
-        ThermalHeroLoopBgBrush = isBesLoto ? LotoRowBgBrush : (effLoopMode == BessThermalLoopMode.IDLE_OFF || plant.BessHvacFaulted ? WarnRowBgBrush : DefaultRowBgBrush);
+        ThermalHeroLoopBorderBrush = NeutralRowBorderBrush;
+        ThermalHeroLoopBgBrush = DefaultRowBgBrush;
 
         ThermalHeroRteValue = $"{rtePct:F1}% ({lossPct:F1}% Loss)";
         ThermalHeroRteSub = !double.IsFinite(avgTempC)
@@ -451,13 +451,13 @@ public sealed partial class BessGridControlViewModel
             : (avgTempC >= 18.0 && avgTempC <= 25.0
                 ? (plant.HasPlantUpgrade("BESS_PCS_EFFICIENCY") ? "Sweet Spot 18-25 °C (+2% Upg)" : "Sweet Spot 18-25 °C (90% base)")
                 : (avgTempC < 18.0 ? "Cold-cell resistance penalty" : "High-temp slope (> 25 °C)"));
-        ThermalHeroRteBorderBrush = rtePct < 87.0 ? WarningBrush : NeutralRowBorderBrush;
-        ThermalHeroRteBgBrush = rtePct < 87.0 ? WarnRowBgBrush : DefaultRowBgBrush;
+        ThermalHeroRteBorderBrush = NeutralRowBorderBrush;
+        ThermalHeroRteBgBrush = DefaultRowBgBrush;
 
         ThermalHeroSafetyValue = !hasBess ? "---" : $"{safetyStatus} • {(h2Down ? "---" : $"{tel.BessOffGasPpm:F1} ppm H2")}";
         ThermalHeroSafetySub = BessHeroSafetySub;
-        ThermalHeroSafetyBorderBrush = BessHeroSafetyBorderBrush;
-        ThermalHeroSafetyBgBrush = BessHeroSafetyBgBrush;
+        ThermalHeroSafetyBorderBrush = NeutralRowBorderBrush;
+        ThermalHeroSafetyBgBrush = DefaultRowBgBrush;
 
         string tmTxt = effTm
             ? $"ON (Chg {rules.MaxChargePowerPct:F0}% / Dis {rules.MaxDischargePowerPct:F0}% / Pause {rules.ThermalAutoPauseTempC:F0} °C)"

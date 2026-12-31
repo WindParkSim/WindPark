@@ -28,7 +28,11 @@ public partial class NewProjectWalkthroughWindow : Window
             selectAllEligibleForRetrofit);
         DataContext = ViewModel;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
+        };
     }
 
     private void OnThemeChanged(UiThemeMode _)

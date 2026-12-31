@@ -15,6 +15,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\persistence\WindPark.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\core\WindPark.Core.csproj" />
+    <ProjectReference Include="..\..\src\adapters\WindPark.Adapters.csproj" />
     <ProjectReference Include="..\..\src\ui\WindPark.UI.csproj" />
   </ItemGroup>
 </Project>

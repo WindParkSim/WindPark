@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -493,15 +494,14 @@ public static class PlantOverviewVisualRenderer
         canvas.Children.Add(dot);
     }
 
-    private static (Brush Stroke, Brush Fill) ResolvePositivePalette(Color color)
-    {
-        if (color == Color.FromRgb(45, 212, 191)) return (TealBrush, TealAreaFillBrush);
-        if (color == Color.FromRgb(245, 158, 11)) return (AmberBrush, AmberAreaFillBrush);
-        if (color == Color.FromRgb(100, 116, 139)) return (SlateStrokeBrush, SlateAreaFillBrush);
-        return (
-            Freeze(color),
-            FreezeGradient(Color.FromArgb(72, color.R, color.G, color.B), Color.FromArgb(8, color.R, color.G, color.B)));
-    }
+    private static readonly ConcurrentDictionary<Color, (Brush Stroke, Brush Fill)> PositivePaletteCache = new();
+
+    private static (Brush Stroke, Brush Fill) ResolvePositivePalette(Color color) =>
+        PositivePaletteCache.GetOrAdd(
+            color,
+            static c => (
+                ScadaThemePalette.Freeze(c),
+                FreezeGradient(Color.FromArgb(72, c.R, c.G, c.B), Color.FromArgb(8, c.R, c.G, c.B))));
 
     private static void AddFillQuad(
         ref StreamGeometry? geo,
@@ -584,12 +584,8 @@ public static class PlantOverviewVisualRenderer
         return b;
     }
 
-    private static DoubleCollection FreezeDash(double on, double off)
-    {
-        var d = new DoubleCollection { on, off };
-        d.Freeze();
-        return d;
-    }
+    private static DoubleCollection FreezeDash(double on, double off) =>
+        ScadaThemePalette.FreezeDash(on, off);
 
     private static Brush CreateDiagonalZebraBrush(Color stripeColor, Color baseColor)
     {
@@ -617,10 +613,5 @@ public static class PlantOverviewVisualRenderer
         return brush;
     }
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => ScadaThemePalette.Freeze(c);
 }

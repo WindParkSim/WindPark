@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using WindPark.Contracts.Domains;
 
 namespace WindPark.Persistence;
@@ -10,7 +11,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public sealed class SaveSlotRepository
 {
-    private const string SaveFileExtension = ".save.json";
+    public const string SaveFileExtension = ".save.json";
 
     private readonly string _savesDirectory;
     private readonly object _ioLock = new();
@@ -150,17 +151,23 @@ public sealed class SaveSlotRepository
 
                     try
                     {
-                        using var fs = File.OpenRead(validatedPath);
-                        var doc = SaveGameSerializer.Deserialize(fs);
-                        var meta = ExtractMetadata(slotId, slotNumber > 0 ? slotNumber : maxSlotNumber + 1, doc);
+                        int effectiveSlotNum = slotNumber > 0 ? slotNumber : maxSlotNumber + 1;
+                        byte[] rawBytes = File.ReadAllBytes(validatedPath);
+                        if (!TryReadCurrentSlotMetadataFast(rawBytes, slotId, effectiveSlotNum, out var meta))
+                        {
+                            using var ms = new MemoryStream(rawBytes, writable: false);
+                            var doc = SaveGameSerializer.Deserialize(ms);
+                            meta = ExtractMetadata(slotId, effectiveSlotNum, doc);
+                        }
                         var savedAt = DateTimeOffset.TryParse(meta.SavedAtIso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dto)
                             ? dto
                             : DateTimeOffset.MinValue;
                         occupied.Add((meta, savedAt));
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // Gracefully skip corrupted/unreadable files rather than crashing startup.
+                        // Gracefully skip corrupted/unreadable files rather than crashing startup, while recording a diagnostic trace.
+                        DiagnosticLogger.Default.LogWarning("SAVE", $"Skipping unreadable save slot '{slotId}': {ex.Message}");
                     }
                 }
             }
@@ -287,6 +294,231 @@ public sealed class SaveSlotRepository
             PlantAvailabilityPct: availPct,
             TurbineCount: total,
             CustomPlantName: doc.CustomPlantName);
+    }
+
+    private static bool TryReadCurrentSlotMetadataFast(
+        ReadOnlySpan<byte> utf8Json,
+        string slotId,
+        int slotNumber,
+        out SaveSlotMetadata metadata)
+    {
+        metadata = null!;
+        var reader = new Utf8JsonReader(utf8Json);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+        {
+            return false;
+        }
+
+        bool isCurrentSchema = false;
+        string? mapId = null;
+        string? mapTitle = null;
+        string? customPlantName = null;
+        string? savedAtIso = null;
+        long currentTick = 0;
+        bool sawCurrentTick = false;
+        bool sawState = false;
+        bool sawWeather = false;
+        bool sawPlant = false;
+        bool sawFleet = false;
+        int dayNumber = 1;
+        int minuteOfDay = 0;
+        double cashBalanceUsd = 0.0;
+        int turbineCount = 0;
+        int availableTurbines = 0;
+
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            if (reader.TokenType != JsonTokenType.PropertyName)
+            {
+                return false;
+            }
+
+            if (reader.ValueTextEquals("schemaVersion"u8))
+            {
+                if (!reader.Read() || reader.TokenType != JsonTokenType.String) return false;
+                if (!reader.ValueTextEquals("0.8.0"u8))
+                {
+                    return false;
+                }
+                isCurrentSchema = true;
+            }
+            else if (reader.ValueTextEquals("mapId"u8))
+            {
+                if (!reader.Read()) return false;
+                mapId = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+            }
+            else if (reader.ValueTextEquals("mapTitle"u8))
+            {
+                if (!reader.Read()) return false;
+                mapTitle = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+            }
+            else if (reader.ValueTextEquals("customPlantName"u8))
+            {
+                if (!reader.Read()) return false;
+                customPlantName = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+            }
+            else if (reader.ValueTextEquals("savedAtIso"u8))
+            {
+                if (!reader.Read()) return false;
+                savedAtIso = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+            }
+            else if (reader.ValueTextEquals("currentTick"u8))
+            {
+                if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetInt64(out currentTick))
+                {
+                    return false;
+                }
+                sawCurrentTick = true;
+            }
+            else if (reader.ValueTextEquals("state"u8))
+            {
+                if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+                {
+                    return false;
+                }
+                sawState = true;
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                {
+                    if (reader.TokenType != JsonTokenType.PropertyName) return false;
+                    if (reader.ValueTextEquals("weatherSite"u8))
+                    {
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return false;
+                        sawWeather = true;
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                        {
+                            if (reader.TokenType != JsonTokenType.PropertyName) return false;
+                            if (reader.ValueTextEquals("dayNumber"u8))
+                            {
+                                if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out dayNumber)) return false;
+                            }
+                            else if (reader.ValueTextEquals("minuteOfDay"u8))
+                            {
+                                if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetInt32(out minuteOfDay)) return false;
+                            }
+                            else
+                            {
+                                if (!reader.Read()) return false;
+                                reader.Skip();
+                            }
+                        }
+                    }
+                    else if (reader.ValueTextEquals("plantBessGrid"u8))
+                    {
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return false;
+                        sawPlant = true;
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                        {
+                            if (reader.TokenType != JsonTokenType.PropertyName) return false;
+                            if (reader.ValueTextEquals("cashBalanceUsd"u8))
+                            {
+                                if (!reader.Read() || reader.TokenType != JsonTokenType.Number || !reader.TryGetDouble(out cashBalanceUsd)) return false;
+                            }
+                            else
+                            {
+                                if (!reader.Read()) return false;
+                                reader.Skip();
+                            }
+                        }
+                    }
+                    else if (reader.ValueTextEquals("turbineFleet"u8))
+                    {
+                        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return false;
+                        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                        {
+                            if (reader.TokenType != JsonTokenType.PropertyName) return false;
+                            if (reader.ValueTextEquals("turbines"u8))
+                            {
+                                if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) return false;
+                                sawFleet = true;
+                                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                                {
+                                    if (reader.TokenType != JsonTokenType.StartObject) return false;
+                                    turbineCount++;
+                                    bool isAvail = true;
+                                    while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                                    {
+                                        if (reader.TokenType != JsonTokenType.PropertyName) return false;
+                                        if (reader.ValueTextEquals("operationalState"u8))
+                                        {
+                                            if (!reader.Read()) return false;
+                                            if (reader.TokenType == JsonTokenType.String
+                                                && (reader.ValueTextEquals("FAULT_TRIP"u8) || reader.ValueTextEquals("LOTO_MAINTENANCE"u8)))
+                                            {
+                                                isAvail = false;
+                                            }
+                                            else if (reader.TokenType == JsonTokenType.Number
+                                                && reader.TryGetInt32(out int opNum)
+                                                && (opNum == (int)TurbineOperationalState.FAULT_TRIP || opNum == (int)TurbineOperationalState.LOTO_MAINTENANCE))
+                                            {
+                                                isAvail = false;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            if (!reader.Read()) return false;
+                                            reader.Skip();
+                                        }
+                                    }
+                                    if (isAvail)
+                                    {
+                                        availableTurbines++;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                if (!reader.Read()) return false;
+                                reader.Skip();
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (!reader.Read()) return false;
+                        reader.Skip();
+                    }
+                }
+            }
+            else
+            {
+                if (!reader.Read()) return false;
+                reader.Skip();
+            }
+        }
+
+        // Ensure no trailing garbage tokens after root object and all required sections were present.
+        if (reader.Read()
+            || !isCurrentSchema
+            || !sawCurrentTick
+            || !sawState
+            || !sawWeather
+            || !sawPlant
+            || !sawFleet
+            || string.IsNullOrWhiteSpace(mapId))
+        {
+            return false;
+        }
+
+        double availPct = turbineCount > 0 ? Math.Round((availableTurbines / (double)turbineCount) * 100.0, 1) : 0.0;
+        string displayTitle = !string.IsNullOrWhiteSpace(customPlantName)
+            ? customPlantName.Trim()
+            : (string.IsNullOrWhiteSpace(mapTitle) ? mapId : mapTitle);
+
+        metadata = new SaveSlotMetadata(
+            SlotId: slotId,
+            SlotNumber: slotNumber,
+            IsOccupied: true,
+            MapId: mapId,
+            MapTitle: displayTitle,
+            SavedAtIso: savedAtIso ?? string.Empty,
+            DayNumber: Math.Max(1, dayNumber),
+            MinuteOfDay: Math.Clamp(minuteOfDay, 0, 1439),
+            CurrentTick: currentTick,
+            CashBalanceUsd: cashBalanceUsd,
+            PlantAvailabilityPct: availPct,
+            TurbineCount: turbineCount,
+            CustomPlantName: customPlantName);
+        return true;
     }
 
     private static SaveSlotMetadata CreateBlankSlotMetadata(string slotId, int slotNumber) =>

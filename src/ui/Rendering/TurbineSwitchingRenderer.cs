@@ -18,12 +18,12 @@ public sealed class TurbineSwitchingRenderer
     public const double LogicalWidth = 940.0;
     public const double LogicalHeight = 370.0;
 
-    private static readonly DoubleCollection Dash42 = FreezeDash(4, 2);
-    private static readonly DoubleCollection Dash43 = FreezeDash(4, 3);
-    private static readonly DoubleCollection Dash63 = FreezeDash(6, 3);
+    private static readonly DoubleCollection Dash42 = ScadaThemePalette.FreezeDash(4, 2);
+    private static readonly DoubleCollection Dash43 = ScadaThemePalette.FreezeDash(4, 3);
+    private static readonly DoubleCollection Dash63 = ScadaThemePalette.FreezeDash(6, 3);
 
-    private static readonly TurbineMimicRenderer.CadBrushSet DarkCad = BuildCad(light: false);
-    private static readonly TurbineMimicRenderer.CadBrushSet LightCad = BuildCad(light: true);
+    private static TurbineMimicRenderer.CadBrushSet DarkCad => TurbineMimicRenderer.DarkCad;
+    private static TurbineMimicRenderer.CadBrushSet LightCad => TurbineMimicRenderer.LightCad;
 
     private TurbineMimicRenderKey? _lastKey;
 
@@ -250,44 +250,5 @@ public sealed class TurbineSwitchingRenderer
         TurbineMimicRenderer.AddLine(c, cx - 10, cy + 12, cx + 10, cy + 12, stroke, 1.6);
         TurbineMimicRenderer.AddLine(c, cx - 6, cy + 17, cx + 6, cy + 17, stroke, 1.4);
         TurbineMimicRenderer.AddLine(c, cx - 3, cy + 22, cx + 3, cy + 22, stroke, 1.2);
-    }
-
-    private static TurbineMimicRenderer.CadBrushSet BuildCad(bool light) => light
-        ? new(
-            Freeze(0xFF, 0xFF, 0xFF), Freeze(0xF5, 0xF7, 0xF8), Freeze(0xC7, 0xCF, 0xD7),
-            Freeze(0x85, 0x91, 0x9E), Freeze(0xBE, 0xC6, 0xCF), Freeze(0x15, 0x1A, 0x1F), Freeze(0x47, 0x53, 0x5E),
-            Freeze(0x1C, 0x85, 0x91, 0x9E), Freeze(0x40, 0x85, 0x91, 0x9E),
-            Freeze(0x1B, 0x24, 0x2D), Freeze(0x47, 0x53, 0x5E), Freeze(0x63, 0x70, 0x7C),
-            Freeze(0xF1, 0xF4, 0xF7), Freeze(0xE7, 0xEB, 0xEF), Freeze(0x5B, 0x7D, 0x96), Freeze(0x85, 0x91, 0x9E), Freeze(0x4A, 0x5E, 0x70),
-            Freeze(0x18, 0x5A, 0x87), Freeze(0x1E, 0x6B, 0x3E), Freeze(0xB8, 0x72, 0x0C), Freeze(0xF6, 0xEC, 0xD9),
-            Freeze(0x6E, 0x7B, 0x88), Freeze(0xE3, 0xE7, 0xEB), Freeze(0xC9, 0x24, 0x2D), Freeze(0xF7, 0xDF, 0xE1))
-        : new(
-            Freeze(0x0E, 0x11, 0x14), Freeze(0x17, 0x1B, 0x20), Freeze(0x25, 0x2B, 0x33),
-            Freeze(0x41, 0x4B, 0x56), Freeze(0x2C, 0x34, 0x3D), Freeze(0xD5, 0xDC, 0xE3), Freeze(0x94, 0xA1, 0xAE),
-            Freeze(0x22, 0x41, 0x4B, 0x56), Freeze(0x52, 0x41, 0x4B, 0x56),
-            Freeze(0xC8, 0xD2, 0xDC), Freeze(0x88, 0x96, 0xA4), Freeze(0x6C, 0x7A, 0x88),
-            Freeze(0x15, 0x1A, 0x20), Freeze(0x1A, 0x20, 0x27), Freeze(0x4F, 0x6F, 0x87), Freeze(0x5A, 0x66, 0x73), Freeze(0x76, 0x8A, 0x9E),
-            Freeze(0x58, 0xA4, 0xD6), Freeze(0x4E, 0xAD, 0x73), Freeze(0xE0, 0x9A, 0x2B), Freeze(0x2B, 0x21, 0x12),
-            Freeze(0xA2, 0xAD, 0xB8), Freeze(0x22, 0x27, 0x2E), Freeze(0xCF, 0x34, 0x3C), Freeze(0x2D, 0x14, 0x17));
-
-    private static SolidColorBrush Freeze(byte r, byte g, byte b)
-    {
-        var br = new SolidColorBrush(Color.FromRgb(r, g, b));
-        br.Freeze();
-        return br;
-    }
-
-    private static SolidColorBrush Freeze(byte a, byte r, byte g, byte b)
-    {
-        var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
-        br.Freeze();
-        return br;
-    }
-
-    private static DoubleCollection FreezeDash(params double[] values)
-    {
-        var dc = new DoubleCollection(values);
-        dc.Freeze();
-        return dc;
     }
 }

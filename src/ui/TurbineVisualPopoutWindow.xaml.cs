@@ -40,11 +40,7 @@ public partial class TurbineVisualPopoutWindow : Window
     private Point _dragStart;
     private double _origTx;
     private double _origTy;
-
-    private bool _isFullscreen;
-    private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
-    private WindowState _savedWindowState = WindowState.Normal;
-    private ResizeMode _savedResizeMode = ResizeMode.CanResize;
+    private readonly WallboardFullscreenController _fullscreen = new();
 
     public string PinnedTurbineId => _turbineId;
     public TurbinePopoutKind PopoutKind => _kind;
@@ -224,14 +220,7 @@ public partial class TurbineVisualPopoutWindow : Window
             return _cachedModels;
         }
         _cachedMapId = mapId;
-        try
-        {
-            _cachedModels = MapCatalogAdapter.LoadMapBundle(mapId).TurbineModels;
-        }
-        catch
-        {
-            _cachedModels = new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase);
-        }
+        _cachedModels = MapCatalogAdapter.LoadTurbineModelsSafe(mapId);
         return _cachedModels;
     }
 
@@ -328,47 +317,9 @@ public partial class TurbineVisualPopoutWindow : Window
 
     private void Viewport_LostMouseCapture(object sender, MouseEventArgs e) => _isDragging = false;
 
-    private void ToggleFullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+    private void ToggleFullscreenButton_Click(object sender, RoutedEventArgs e) =>
+        _fullscreen.Toggle(this, WP_TURBINE_POPOUT_FULLSCREEN_BTN);
 
-    private void PopoutWindow_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.F11)
-        {
-            ToggleFullscreen();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape && _isFullscreen)
-        {
-            ExitFullscreen();
-            e.Handled = true;
-        }
-    }
-
-    private void ToggleFullscreen()
-    {
-        if (_isFullscreen)
-        {
-            ExitFullscreen();
-            return;
-        }
-        _savedWindowStyle = WindowStyle;
-        _savedWindowState = WindowState;
-        _savedResizeMode = ResizeMode;
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        WindowState = WindowState.Normal;
-        WindowState = WindowState.Maximized;
-        _isFullscreen = true;
-        WP_TURBINE_POPOUT_FULLSCREEN_BTN.Content = "Exit Fullscreen (Esc)";
-    }
-
-    private void ExitFullscreen()
-    {
-        if (!_isFullscreen) return;
-        WindowStyle = _savedWindowStyle;
-        ResizeMode = _savedResizeMode;
-        WindowState = _savedWindowState;
-        _isFullscreen = false;
-        WP_TURBINE_POPOUT_FULLSCREEN_BTN.Content = "Fullscreen (F11)";
-    }
+    private void PopoutWindow_KeyDown(object sender, KeyEventArgs e) =>
+        _fullscreen.HandleKeyDown(this, e, WP_TURBINE_POPOUT_FULLSCREEN_BTN);
 }

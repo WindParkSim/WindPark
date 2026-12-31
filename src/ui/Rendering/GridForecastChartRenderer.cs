@@ -303,10 +303,5 @@ public sealed class GridForecastChartRenderer
         }
     }
 
-    private static Brush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static Brush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

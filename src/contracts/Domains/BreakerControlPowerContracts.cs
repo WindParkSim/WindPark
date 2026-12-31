@@ -22,6 +22,17 @@ public sealed record BreakerControlPowerResult(
 /// </summary>
 public static class BreakerControlPowerEvaluator
 {
+    public const double IslandedBessDropoutMinSocPct = 8.0;
+    public const double IslandedBessCutInMinSocPct = 10.0;
+
+    /// <summary>
+    /// Canonical islanded BESS control-power SoC hysteresis threshold:
+    /// 10.0% to cut in, holding down to 8.0% once actively feeding BESS_ISLANDED_PCS.
+    /// </summary>
+    public static double GetIslandedBessMinSocPct(AuxBusSource currentSource) =>
+        currentSource == AuxBusSource.BESS_ISLANDED_PCS
+            ? IslandedBessDropoutMinSocPct
+            : IslandedBessCutInMinSocPct;
     public static BreakerControlPowerResult Evaluate(
         string assetId,
         PlantBessGridState plant,
@@ -75,13 +86,14 @@ public static class BreakerControlPowerEvaluator
                 return new(BreakerControlPowerState.SENSOR_FAULT, "BES-001-SYS-VOLT", "BES-001-PLC-BMS", "COMMS_LOSS", faultReason);
             }
 
-            bool live = plant.BessCapacityMwh > 0.01 && plant.BessSocPct > 10.0 && !plant.BessThermalLockoutActive;
+            double minBessSoc = GetIslandedBessMinSocPct(plant.AuxBusSource);
+            bool live = plant.BessCapacityMwh > 0.01 && plant.BessSocPct > minBessSoc && !plant.BessThermalLockoutActive;
             double dcV = plant.SystemAvgVoltageV > 100.0 ? plant.SystemAvgVoltageV : 1215.0 + (plant.BessSocPct * 2.15);
             return live
-                ? new(BreakerControlPowerState.ENERGIZED, "BES-001-SYS-VOLT", "BES-001-PLC-BMS", $"{dcV:F0} V DC", "Verified BESS DC bank voltage (SoC > 10%).")
+                ? new(BreakerControlPowerState.ENERGIZED, "BES-001-SYS-VOLT", "BES-001-PLC-BMS", $"{dcV:F0} V DC", $"Verified BESS DC bank voltage (SoC > {minBessSoc:F0}%).")
                 : new(BreakerControlPowerState.UNPOWERED, "BES-001-SYS-VOLT", "BES-001-PLC-BMS", "LOW / LOCK",
                     plant.BessCapacityMwh <= 0.01 ? "BESS is not built."
-                        : (plant.BessThermalLockoutActive ? "BESS thermal lockout active." : "BESS SoC <= 10%."));
+                        : (plant.BessThermalLockoutActive ? "BESS thermal lockout active." : $"BESS SoC <= {minBessSoc:F0}%."));
         }
 
         if (string.Equals(id, "BES-AUX", StringComparison.OrdinalIgnoreCase))
@@ -95,7 +107,8 @@ public static class BreakerControlPowerEvaluator
                 return new(BreakerControlPowerState.SENSOR_FAULT, "ATS-001-BUS-V", "ATS-001-PLC", "COMMS_LOSS", atsFault);
             }
 
-            bool bessLive = plant.BessCapacityMwh > 0.01 && plant.BessSocPct > 10.0 && !plant.BessThermalLockoutActive;
+            double minAuxBessSoc = GetIslandedBessMinSocPct(plant.AuxBusSource);
+            bool bessLive = plant.BessCapacityMwh > 0.01 && plant.BessSocPct > minAuxBessSoc && !plant.BessThermalLockoutActive;
             bool auxLive = plant.IsAtsBuilt && plant.AtsBusVoltageV >= 100.0 && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
             return (bessLive || auxLive)
                 ? new(BreakerControlPowerState.ENERGIZED, "BES-001-SYS-VOLT", "BES-001-PLC-BMS", bessLive ? "DC LIVE" : "AUX LIVE", "BES-AUX isolator control power verified.")
@@ -157,8 +170,9 @@ public static class BreakerControlPowerEvaluator
         var bes = Find(assets, "BES-001");
         var besAux = Find(assets, "BES-AUX");
         bool besAuxOk = besAux is null || (besAux.BreakerClosed && !besAux.LotoLocked && !besAux.Faulted && !besAux.FireActive);
+        double minAtsBessSoc = GetIslandedBessMinSocPct(plant.AuxBusSource);
         bool bessIn = plant.BessCapacityMwh > 0.01
-            && plant.BessSocPct > 10.0
+            && plant.BessSocPct > minAtsBessSoc
             && !plant.BessThermalLockoutActive
             && (plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS)
             && bes is { BreakerClosed: true, LotoLocked: false, Faulted: false, FireActive: false }

@@ -31,6 +31,18 @@ public partial class PlantPoliciesWindow : Window
         WP_PPOL_MENUBAR.AddMiddleMenu(tabsMenu);
         WP_PPOL_MENUBAR.ReplayWalkthroughRequested = StartWalkthrough;
 
+        PreviewKeyDown += (_, e) =>
+        {
+            if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+            {
+                switch (e.Key)
+                {
+                    case System.Windows.Input.Key.D1: SelectTab(0); e.Handled = true; break;
+                    case System.Windows.Input.Key.D2: SelectTab(1); e.Handled = true; break;
+                }
+            }
+        };
+
         _snapshotCoalescer = new UiSnapshotCoalescer(
             Dispatcher,
             _viewModel.ApplySnapshot,
@@ -45,6 +57,7 @@ public partial class PlantPoliciesWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.Cleanup();
+            DataContext = null;
         };
     }
 

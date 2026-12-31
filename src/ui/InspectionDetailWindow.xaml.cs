@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -47,20 +48,10 @@ public partial class InspectionDetailWindow : Window
             : "Engineered plant equipment test/compliance cycle (operator tracking tool only; generates no alarms).";
 
         WP_INSPDET_TYPE_TEXT.Text = row.TypeDisplay.ToUpperInvariant();
-        Brush typeBrush = row.TrackerType switch
-        {
-            InspectionTrackerType.SAFETY => SafetyBrush,
-            InspectionTrackerType.MAINTENANCE => MaintenanceBrush,
-            _ => OtherBrush
-        };
-        WP_INSPDET_TYPE_TEXT.Foreground = typeBrush;
-        WP_INSPDET_TYPE_BADGE.BorderBrush = typeBrush;
-
         WP_INSPDET_DESC_TEXT.Text = row.Description;
         WP_INSPDET_LOCATION_TEXT.Text = row.LocationDisplay;
         WP_INSPDET_LAST_TEXT.Text = row.LastTestDisplay;
         WP_INSPDET_DUE_TEXT.Text = row.DueDisplay;
-        WP_INSPDET_DUE_TEXT.Foreground = ResolveDueBrush(row.Urgency);
 
         WP_INSPDET_CYCLE_TEXT.Text = row.CycleWindowDisplay;
         WP_INSPDET_TEMPLATE_TEXT.Text = string.IsNullOrWhiteSpace(row.LinkedTemplateDisplay)
@@ -82,14 +73,6 @@ public partial class InspectionDetailWindow : Window
         if (row.IsFleetGrouped && row.FleetBreakdown.Count > 0)
         {
             WP_INSPDET_FLEET_CARD.Visibility = Visibility.Visible;
-            WP_INSPDET_FLEET_LIST.ItemsSource = row.FleetBreakdown
-                .Select(static u => new FleetBreakdownDisplayRow(
-                    u.LocationId,
-                    u.LastTestDisplay,
-                    u.DueDisplay,
-                    ResolveDueBrush(u.Urgency),
-                    string.IsNullOrWhiteSpace(u.ActiveWorkOrderSummary) ? string.Empty : u.ActiveWorkOrderSummary))
-                .ToList();
         }
 
         if (!row.IsFleetGrouped && !string.IsNullOrWhiteSpace(row.EquipmentDetailTargetId) && _onViewEquipmentRequested is not null)
@@ -100,7 +83,41 @@ public partial class InspectionDetailWindow : Window
                 : "BESS & Switchyard...";
         }
 
+        ApplyRowThemeVisuals();
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         DialogSizeMemory.AttachVariableContentFit(this, WP_INSPDET_SCROLL);
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) ApplyRowThemeVisuals();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(ApplyRowThemeVisuals);
+    }
+
+    private void ApplyRowThemeVisuals()
+    {
+        Brush typeBrush = _row.TrackerType switch
+        {
+            InspectionTrackerType.SAFETY => SafetyBrush,
+            InspectionTrackerType.MAINTENANCE => MaintenanceBrush,
+            _ => OtherBrush
+        };
+        WP_INSPDET_TYPE_TEXT.Foreground = typeBrush;
+        WP_INSPDET_TYPE_BADGE.BorderBrush = typeBrush;
+        WP_INSPDET_DUE_TEXT.Foreground = ResolveDueBrush(_row.Urgency);
+
+        if (_row.IsFleetGrouped && _row.FleetBreakdown.Count > 0)
+        {
+            WP_INSPDET_FLEET_LIST.ItemsSource = _row.FleetBreakdown
+                .Select(static u => new FleetBreakdownDisplayRow(
+                    u.LocationId,
+                    u.LastTestDisplay,
+                    u.DueDisplay,
+                    ResolveDueBrush(u.Urgency),
+                    string.IsNullOrWhiteSpace(u.ActiveWorkOrderSummary) ? string.Empty : u.ActiveWorkOrderSummary))
+                .ToList();
+        }
     }
 
     private void DispatchButton_Click(object sender, RoutedEventArgs e)
@@ -131,11 +148,4 @@ public partial class InspectionDetailWindow : Window
         InspectionDueUrgency.DUE_SOON => DueSoonBrush,
         _ => NominalTextBrush
     };
-
-    private static Brush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
 }

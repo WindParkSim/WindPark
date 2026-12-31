@@ -204,10 +204,46 @@ public sealed class ScadaThemePalette
         AnnunciatorDivider = Freeze(0x4A, 0x54, 0x60)
     };
 
-    private static SolidColorBrush Freeze(byte r, byte g, byte b)
+    public static SolidColorBrush Freeze(Color color)
     {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
+    }
+
+    public static SolidColorBrush Freeze(byte r, byte g, byte b) =>
+        Freeze(Color.FromRgb(r, g, b));
+
+    public static SolidColorBrush Freeze(byte a, byte r, byte g, byte b) =>
+        Freeze(Color.FromArgb(a, r, g, b));
+
+    public static DoubleCollection FreezeDash(params ReadOnlySpan<double> values)
+    {
+        var dc = new DoubleCollection(values.Length);
+        for (int i = 0; i < values.Length; i++)
+        {
+            dc.Add(values[i]);
+        }
+        dc.Freeze();
+        return dc;
+    }
+
+    public static DashStyle FreezeDashStyle(params ReadOnlySpan<double> values)
+    {
+        var ds = new DashStyle(FreezeDash(values), 0.0);
+        ds.Freeze();
+        return ds;
+    }
+
+    public static Pen FreezePen(Brush brush, double thickness, DashStyle? dashStyle = null, PenLineCap cap = PenLineCap.Flat)
+    {
+        var pen = new Pen(brush, thickness)
+        {
+            StartLineCap = cap,
+            EndLineCap = cap,
+            DashStyle = dashStyle ?? DashStyles.Solid
+        };
+        pen.Freeze();
+        return pen;
     }
 }

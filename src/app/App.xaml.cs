@@ -378,7 +378,7 @@ public partial class App : Application
             ? new StressTestUiChurnDriver(
                 mainWindow: window,
                 session: session,
-                profiler: profiler,
+                recordPhaseMarker: profiler.RecordPhaseMarker,
                 seed: seed,
                 warmupSeconds: _launchOptions.StressTestWarmupSeconds,
                 durationSeconds: _launchOptions.StressTestDurationSeconds)
@@ -1069,20 +1069,45 @@ public partial class App : Application
 
             await StartOrResumeSlotAsync(selection);
         }
+        catch (Exception ex)
+        {
+            DiagnosticLogger.Default.LogError("MENU_SLOT", "Failed to start or resume selected career slot.", ex);
+            if (_activeMainWindow is { IsLoaded: true })
+            {
+                var errDialog = new ScadaMessageDialog(
+                    title: "SESSION LOAD FAILED",
+                    messageBody: $"Unable to load or initialize the selected plant session.\n\n{ex.Message}",
+                    eyebrow: "WINDPARK // SESSION RECOVERY")
+                {
+                    Owner = _activeMainWindow
+                };
+                errDialog.ShowDialog();
+            }
+        }
         finally
         {
             _isSwitchingSlots = false;
         }
     }
 
-    protected override async void OnExit(ExitEventArgs e)
+    protected override void OnExit(ExitEventArgs e)
     {
         DiagnosticLogger.Default.LogInfo("SHUTDOWN", $"WindPark shutting down (exitCode={e.ApplicationExitCode}).");
 
-        if (_sessionHost is not null)
+        var host = _sessionHost;
+        _sessionHost = null;
+        if (host is not null)
         {
-            await _sessionHost.DisposeAsync();
-            _sessionHost = null;
+            try
+            {
+                // Execute async teardown off the shutting-down STA DispatcherSynchronizationContext
+                // so worker thread continuations and autosave-on-exit complete before process exit.
+                Task.Run(async () => await host.DisposeAsync().ConfigureAwait(false)).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.Default.LogError("SHUTDOWN", "Error while disposing active simulation session host.", ex);
+            }
         }
 
         _audioService?.Dispose();

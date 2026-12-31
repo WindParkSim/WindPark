@@ -131,6 +131,7 @@ internal sealed class SiteWakeMapRenderer
 
     private static readonly FontFamily ConsolasFont = new("Consolas");
     private static readonly DoubleCollection FeederDash = FreezeDash(4, 3);
+    private static readonly DoubleCollection CommsLossDash = FreezeDash(2.5, 2.0);
     private static readonly Dictionary<uint, SolidColorBrush> DynamicBrushCache = new();
     private static readonly string[] CardinalDirections = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 
@@ -143,21 +144,25 @@ internal sealed class SiteWakeMapRenderer
         _lastDrawTimestamp = 0;
     }
 
-    private static bool IsTurbineControllerDown(ScadaSnapshot snapshot, string turbineId)
+    private static HashSet<string>? BuildDownTurbineIdSet(ScadaSnapshot snapshot)
     {
-        if (snapshot.SystemHealth is not { Count: > 0 }) return false;
-        string prefix = $"{turbineId}-";
+        if (snapshot.SystemHealth is not { Count: > 0 }) return null;
+        HashSet<string>? set = null;
         for (int i = 0; i < snapshot.SystemHealth.Count; i++)
         {
             var h = snapshot.SystemHealth[i];
-            if (h.HealthState is SupervisionHealthState.COMMS_LOSS
-                    or SupervisionHealthState.WATCHDOG_FAULT
-                && h.ModuleId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            if (h.HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT
+                && h.ModuleId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
             {
-                return true;
+                int secondDash = h.ModuleId.IndexOf('-', 4);
+                if (secondDash > 4)
+                {
+                    set ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    set.Add(h.ModuleId[..secondDash]);
+                }
             }
         }
-        return false;
+        return set;
     }
 
     public static double ComputeTurbineMapHeadingDeg(TurbineUnitState t, double windDirDeg)
@@ -181,12 +186,8 @@ internal sealed class SiteWakeMapRenderer
         return b;
     }
 
-    private static DoubleCollection FreezeDash(double on, double off)
-    {
-        var d = new DoubleCollection { on, off };
-        d.Freeze();
-        return d;
-    }
+    private static DoubleCollection FreezeDash(double on, double off) =>
+        Theme.ScadaThemePalette.FreezeDash(on, off);
 
     private static SolidColorBrush GetCachedWakeBrush(byte a, byte r, byte g, byte b)
     {
@@ -222,7 +223,8 @@ internal sealed class SiteWakeMapRenderer
         int minNumericIntervalMs = speedMultiplier >= 50
             ? 350
             : (speedMultiplier >= 10 ? 150 : 0);
-        string structuralFp = BuildStructuralFingerprint(w, h, snapshot, turbines, selectedTurbineId, wakeConeMode, zoom, panX, panY);
+        var downTurbineIds = BuildDownTurbineIdSet(snapshot);
+        string structuralFp = BuildStructuralFingerprint(w, h, snapshot, turbines, downTurbineIds, selectedTurbineId, wakeConeMode, zoom, panX, panY);
         long nowStamp = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!force
             && minNumericIntervalMs > 0
@@ -373,7 +375,7 @@ internal sealed class SiteWakeMapRenderer
             bool selected = !string.IsNullOrWhiteSpace(selectedTurbineId)
                 && string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase);
             bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-            bool isCommsLoss = !t.PlcHeartbeatOk || IsTurbineControllerDown(snapshot, t.TurbineId);
+            bool isCommsLoss = !t.PlcHeartbeatOk || (downTurbineIds is not null && downTurbineIds.Contains(t.TurbineId));
             bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto && !isCommsLoss;
             const double innerRadius = 8.5;
             const double bladeThickness = 2.2;
@@ -459,7 +461,7 @@ internal sealed class SiteWakeMapRenderer
                 Fill = isCommsLoss ? pal.BladeIdleBrush : ScadaMainViewModel.GetUnitStateBrush(t),
                 Stroke = isLoto ? pal.LotoStrokeBrush : (isCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.NodeBorderBrush),
                 StrokeThickness = isCommsLoss ? 1.8 : innerStroke,
-                StrokeDashArray = isCommsLoss ? new DoubleCollection([2.5, 2.0]) : null,
+                StrokeDashArray = isCommsLoss ? CommsLossDash : null,
                 Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
             };
             string tipState = isLoto
@@ -610,6 +612,7 @@ internal sealed class SiteWakeMapRenderer
         double h,
         ScadaSnapshot snapshot,
         IReadOnlyList<TurbineUnitState> turbines,
+        HashSet<string>? downTurbineIds,
         string? selectedTurbineId,
         int wakeConeMode,
         double zoom,
@@ -631,7 +634,7 @@ internal sealed class SiteWakeMapRenderer
             var t = turbines[i];
             sb.Append('|').Append((int)t.OperationalState)
                 .Append(':').Append(t.LotoLocked ? '1' : '0')
-                .Append(':').Append((!t.PlcHeartbeatOk || IsTurbineControllerDown(snapshot, t.TurbineId)) ? '1' : '0')
+                .Append(':').Append((!t.PlcHeartbeatOk || (downTurbineIds is not null && downTurbineIds.Contains(t.TurbineId))) ? '1' : '0')
                 .Append(':').Append((int)t.PitchAlgorithm)
                 .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg))
                 .Append(':').Append((int)Math.Round(t.RotorDiameterM))

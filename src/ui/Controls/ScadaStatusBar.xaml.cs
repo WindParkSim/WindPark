@@ -34,39 +34,8 @@ public partial class ScadaStatusBar : UserControl
     private static readonly FontFamily ConsolasFont = new("Consolas");
     private static readonly FontFamily SegoeUiFont = new("Segoe UI");
 
-    // Canonical semantic palette tokens (UI Style Guide Section 2)
-    private static readonly Brush NominalBg = Freeze(Color.FromRgb(14, 21, 30));        // #0E151E
-    private static readonly Brush NominalBorder = Freeze(Color.FromRgb(38, 52, 69));    // #263445 (quiet neutral at rest)
-    private static readonly Brush NominalBadgeBg = Freeze(Color.FromRgb(12, 38, 41));   // #0C2629
-    private static readonly Brush NominalAccent = Freeze(Color.FromRgb(45, 212, 191));  // #2DD4BF
-    private static readonly Brush NominalText = Freeze(Color.FromRgb(230, 237, 243));   // #E6EDF3
-
-    private static readonly Brush InfoBg = Freeze(Color.FromRgb(21, 34, 49));           // #152231
-    private static readonly Brush InfoBorder = Freeze(Color.FromRgb(56, 189, 248));     // #38BDF8
-    private static readonly Brush InfoBadgeBg = Freeze(Color.FromRgb(14, 21, 30));      // #0E151E
-    private static readonly Brush InfoText = Freeze(Color.FromRgb(248, 250, 252));      // #F8FAFC
-
-    private static readonly Brush WarningBg = Freeze(Color.FromRgb(29, 24, 15));        // #1D180F
-    private static readonly Brush WarningBorder = Freeze(Color.FromRgb(245, 158, 11));  // #F59E0B
-    private static readonly Brush WarningBadgeBg = Freeze(Color.FromRgb(45, 33, 11));   // #2D210B
-    private static readonly Brush WarningText = Freeze(Color.FromRgb(254, 243, 199));   // #FEF3C7
-    private static readonly Brush WarningAccent = Freeze(Color.FromRgb(252, 211, 77));  // #FCD34D
-
-    private static readonly Brush CriticalBg = Freeze(Color.FromRgb(153, 27, 27));      // #991B1B
-    private static readonly Brush CriticalBorder = Freeze(Color.FromRgb(244, 63, 94));  // #F43F5E
-    private static readonly Brush CriticalBadgeBg = Freeze(Color.FromRgb(69, 10, 10));  // #450A0A
-    private static readonly Brush CriticalBadgeBorder = Freeze(Color.FromRgb(252, 165, 165)); // #FCA5A5
-    private static readonly Brush PureWhite = Freeze(Colors.White);
-
-    private static readonly Brush LotoBg = Freeze(Color.FromRgb(26, 31, 38));           // #1A1F26
-    private static readonly Brush LotoBorder = Freeze(Color.FromRgb(156, 163, 175));    // #9CA3AF
-    private static readonly Brush LotoBadgeBg = Freeze(Color.FromRgb(38, 44, 54));      // #262C36
-    private static readonly Brush LotoText = Freeze(Color.FromRgb(229, 231, 235));      // #E5E7EB
-
-    private static readonly Brush OfflineBg = Freeze(Color.FromRgb(30, 42, 56));        // #1E2A38
-    private static readonly Brush OfflineBorder = Freeze(Color.FromRgb(203, 213, 225)); // #CBD5E1
-    private static readonly Brush OfflineBadgeBg = Freeze(Color.FromRgb(14, 21, 30));   // #0E151E
-    private static readonly Brush OfflineBadgeBorder = Freeze(Color.FromRgb(226, 232, 240)); // #E2E8F0
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty VariantProperty = DependencyProperty.Register(
         nameof(Variant),
@@ -134,13 +103,13 @@ public partial class ScadaStatusBar : UserControl
         typeof(ScadaStatusBar),
         new PropertyMetadata(null, OnVisualInputChanged));
 
-    // Computed presentation DPs (bound inside ScadaStatusBar.xaml)
+    // Computed presentation DPs (bound inside ScadaStatusBar.xaml; populated immediately via ApplyVisualState)
     private static readonly DependencyPropertyKey EffectiveBackgroundPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveBackground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(NominalBg));
+        nameof(EffectiveBackground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveBackgroundProperty = EffectiveBackgroundPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveBorderBrushPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveBorderBrush), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(NominalBorder));
+        nameof(EffectiveBorderBrush), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveBorderBrushProperty = EffectiveBorderBrushPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveBorderThicknessPropertyKey = DependencyProperty.RegisterReadOnly(
@@ -156,15 +125,15 @@ public partial class ScadaStatusBar : UserControl
     public static readonly DependencyProperty EffectivePaddingProperty = EffectivePaddingPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveBadgeBackgroundPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveBadgeBackground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(NominalBadgeBg));
+        nameof(EffectiveBadgeBackground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveBadgeBackgroundProperty = EffectiveBadgeBackgroundPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveBadgeBorderBrushPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveBadgeBorderBrush), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(NominalAccent));
+        nameof(EffectiveBadgeBorderBrush), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveBadgeBorderBrushProperty = EffectiveBadgeBorderBrushPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveBadgeForegroundPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveBadgeForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(NominalAccent));
+        nameof(EffectiveBadgeForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveBadgeForegroundProperty = EffectiveBadgeForegroundPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveBadgePaddingPropertyKey = DependencyProperty.RegisterReadOnly(
@@ -180,11 +149,11 @@ public partial class ScadaStatusBar : UserControl
     public static readonly DependencyProperty BadgeVisibilityProperty = BadgeVisibilityPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveMessageForegroundPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveMessageForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(NominalText));
+        nameof(EffectiveMessageForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveMessageForegroundProperty = EffectiveMessageForegroundPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveAccentForegroundPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(EffectiveAccentForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(InfoBorder));
+        nameof(EffectiveAccentForeground), typeof(Brush), typeof(ScadaStatusBar), new PropertyMetadata(Brushes.Transparent));
     public static readonly DependencyProperty EffectiveAccentForegroundProperty = EffectiveAccentForegroundPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey EffectiveMessageFontFamilyPropertyKey = DependencyProperty.RegisterReadOnly(
@@ -210,13 +179,44 @@ public partial class ScadaStatusBar : UserControl
     public ScadaStatusBar()
     {
         InitializeComponent();
-        Loaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+        ApplyVisualState();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
         {
             Theme.ScadaThemeManager.ThemeChanged += OnThemeChanged;
-            ApplyVisualState();
-        };
-        Unloaded += (_, _) => Theme.ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
         ApplyVisualState();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
+        {
+            Theme.ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
     }
 
     private void OnThemeChanged(Audio.UiThemeMode _) =>
@@ -382,12 +382,5 @@ public partial class ScadaStatusBar : UserControl
             ScadaStatusSeverity.Offline => (p.BgSectionHdr, p.BorderMajor, p.BgWell, p.BorderMajor, p.TextSecondary, p.TextPrimary, p.AccentInfo),
             _ => (p.BgPanel, p.BorderMajor, p.AccentNomBg, p.AccentNominal, p.AccentNominal, p.TextPrimary, p.AccentSteel)
         };
-    }
-
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
     }
 }

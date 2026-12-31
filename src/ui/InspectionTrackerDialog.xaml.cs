@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -150,8 +151,23 @@ public partial class InspectionTrackerDialog : Window
         UpdateBaselineVisualStates();
         _suppressEvents = false;
 
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         DialogSizeMemory.AttachVariableContentFit(this, WP_INSPDLG_SCROLL);
         Loaded += (_, _) => WP_INSPDLG_DESC_BOX.Focus();
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        void RefreshTheme()
+        {
+            RefreshEditStatusReadout();
+            UpdateTypeVisualStates();
+            UpdateBaselineVisualStates();
+        }
+
+        if (Dispatcher.CheckAccess()) RefreshTheme();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(RefreshTheme);
     }
 
     private string CurrentEffectiveLocationId =>
@@ -475,12 +491,5 @@ public partial class InspectionTrackerDialog : Window
         {
             WP_INSPDLG_ERROR_TEXT.Visibility = Visibility.Collapsed;
         }
-    }
-
-    private static Brush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
     }
 }

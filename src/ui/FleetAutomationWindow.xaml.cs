@@ -46,6 +46,20 @@ public partial class FleetAutomationWindow : Window
         WP_FAUTO_MENUBAR.AddMiddleMenu(tabsMenu);
         WP_FAUTO_MENUBAR.ReplayWalkthroughRequested = StartWalkthrough;
 
+        PreviewKeyDown += (_, e) =>
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                switch (e.Key)
+                {
+                    case Key.D1: SelectTab(0); e.Handled = true; break;
+                    case Key.D2: SelectTab(1); e.Handled = true; break;
+                    case Key.D3: SelectTab(2); e.Handled = true; break;
+                    case Key.D4: SelectTab(3); e.Handled = true; break;
+                }
+            }
+        };
+
         _snapshotCoalescer = new UiSnapshotCoalescer(
             Dispatcher,
             _viewModel.ApplySnapshot,
@@ -60,6 +74,7 @@ public partial class FleetAutomationWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.Cleanup();
+            DataContext = null;
         };
     }
 

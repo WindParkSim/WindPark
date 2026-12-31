@@ -2,12 +2,13 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
-using WindPark.Core.Presets;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -237,23 +238,8 @@ public sealed class PostOpenPositionViewModel : ObservableBase
         FooterHint = $"Selected: {selected.DisplayTitle} ({selected.LeadTimeDisplay}).";
     }
 
-    private static MapEconomyProfile ResolveEconomyProfile(string mapId)
-    {
-        if (string.IsNullOrWhiteSpace(mapId))
-        {
-            return MapEconomyProfile.Default;
-        }
-
-        try
-        {
-            string dataDir = MapPresetLoader.LocateDataDirectory();
-            return MapPresetLoader.LoadMap(dataDir, mapId).Map.EconomyProfile;
-        }
-        catch
-        {
-            return MapEconomyProfile.Default;
-        }
-    }
+    private static MapEconomyProfile ResolveEconomyProfile(string mapId) =>
+        MapCatalogAdapter.ResolveEconomyProfileSafe(mapId);
 }
 
 public partial class PostOpenPositionDialog : Window
@@ -268,6 +254,18 @@ public partial class PostOpenPositionDialog : Window
         _session = session;
         _viewModel = new PostOpenPositionViewModel(session);
         DataContext = _viewModel;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
+        };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) _viewModel.Refresh(_session.CurrentSnapshot, pickDefaultTier: false);
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(() => _viewModel.Refresh(_session.CurrentSnapshot, pickDefaultTier: false));
     }
 
     public PostOpenPositionViewModel ViewModel => _viewModel;

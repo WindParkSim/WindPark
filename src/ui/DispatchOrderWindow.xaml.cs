@@ -1,7 +1,9 @@
 using System.Windows;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -27,6 +29,19 @@ public partial class DispatchOrderWindow : Window
         SourceInitialized += DispatchOrderWindow_SourceInitialized;
         _viewModel = new DispatchOrderViewModel(session, prepopulate);
         DataContext = _viewModel;
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) =>
+        {
+            SourceInitialized -= DispatchOrderWindow_SourceInitialized;
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
+        };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) _viewModel.RefreshTheme();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(_viewModel.RefreshTheme);
     }
 
     public CommandEnvelope? BuiltCommand { get; private set; }

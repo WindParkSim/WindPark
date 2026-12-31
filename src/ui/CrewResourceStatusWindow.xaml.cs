@@ -39,6 +39,7 @@ public partial class CrewResourceStatusWindow : Window
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            DataContext = null;
         };
     }
 
@@ -181,25 +182,7 @@ public partial class CrewResourceStatusWindow : Window
             return;
         }
 
-        var snap = _session.CurrentSnapshot;
-        var res = _session.SubmitCommand(new CommandEnvelope(
-            CommandId: $"rest-crew-{snap.Tick}-{Guid.NewGuid():N}"[..24],
-            IssuedAtTick: snap.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: card.CrewId,
-            CommandType: CommandType.ORDER_CREW_REST,
-            Payload: new Dictionary<string, string> { ["crewId"] = card.CrewId }));
-
-        if (res.IsValid)
-        {
-            _viewModel.MarkCrewRestOrdered(card.CrewId, snap);
-            _viewModel.ActionStatusMessage = $"Command queued: Mandatory 24-hour rest ordered for {card.UnitCode} ({card.DisplayName}).";
-        }
-        else
-        {
-            _viewModel.ActionStatusMessage = res.RejectionReason ?? "Crew rest command rejected.";
-        }
+        _viewModel.TryOrderCrewRest(card);
     }
 
     private void WoTagButton_Click(object sender, RoutedEventArgs e)

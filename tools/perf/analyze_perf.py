@@ -562,7 +562,7 @@ def _find_retained_child_windows(
     for type_name, info in after_types.items():
         if info["count"] <= 0:
             continue
-        base_type = re.sub(r"\s+\[[^\[\]]+\.dll\]\s*$", "", type_name).strip()
+        base_type = re.sub(r"(?:\s+\(Bytes > [^)]+\))?\s+\[[^\[\]]+\.dll\]\s*$", "", type_name).strip()
         if not base_type.startswith("WindPark.UI.") or not base_type.endswith("Window"):
             continue
         if base_type == "WindPark.UI.MainWindow" or base_type.endswith(".MainWindow"):

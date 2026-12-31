@@ -183,12 +183,7 @@ public sealed class AudioSoundSettingRowViewModel : ObservableBase
 
     public void UpdateSourceKind(ScadaAudioSourceKind sourceKind) => SourceKind = sourceKind;
 
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }
 
 public sealed class AudioSettingsViewModel : ObservableBase

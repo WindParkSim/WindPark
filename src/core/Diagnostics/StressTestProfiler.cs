@@ -319,6 +319,12 @@ public sealed class StressTestProfiler
             FinalOpenChildWindowCount: finalOpenChildWindowCount);
     }
 
+    private static readonly JsonSerializerOptions ReportJsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     public (string JsonPath, string CsvPath) ExportReports(string outputDirectory, string filePrefix = "stress")
     {
         Directory.CreateDirectory(outputDirectory);
@@ -327,8 +333,7 @@ public sealed class StressTestProfiler
         string jsonPath = Path.Combine(outputDirectory, $"{filePrefix}-report.json");
         string csvPath = Path.Combine(outputDirectory, $"{filePrefix}-samples.csv");
 
-        var jsonOpts = new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        File.WriteAllText(jsonPath, JsonSerializer.Serialize(report, jsonOpts), Encoding.UTF8);
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(report, ReportJsonOptions), Encoding.UTF8);
 
         List<StressTickSample> snapshotSamples;
         lock (_sync)

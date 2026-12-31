@@ -266,6 +266,16 @@ public sealed record TurbineModelCapabilities(
             gains.Add("+Oil Debris CMS");
         }
 
+        if (HasSpinnerLidarPack && !current.HasSpinnerLidarPack)
+        {
+            gains.Add("+Spinner LiDAR");
+        }
+
+        if (HasHeatedSonicAnemometer && !current.HasHeatedSonicAnemometer)
+        {
+            gains.Add("+Heated Sonic Anemometer");
+        }
+
         if (AmbientDerateStartC > current.AmbientDerateStartC + 0.5)
         {
             gains.Add($"+Heat Margin (>{AmbientDerateStartC:F0}°C)");

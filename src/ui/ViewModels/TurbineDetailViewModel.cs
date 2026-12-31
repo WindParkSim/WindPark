@@ -14,20 +14,6 @@ using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
-public sealed record TurbineSensorRowItem(
-    string SensorId,
-    string Category,
-    string ComponentKey,
-    string ComponentDisplay,
-    string SensorName,
-    string ReadingDisplay,
-    string StatusLabel,
-    Brush StatusBrush,
-    bool IsWatched,
-    string WatchedLabel,
-    Brush WatchedBrush,
-    RelayCommand ToggleWatchCommand);
-
 public sealed record TurbineActiveAlarmRowItem(
     string EventId,
     string AlarmCode,
@@ -36,147 +22,6 @@ public sealed record TurbineActiveAlarmRowItem(
     string Summary,
     string TimeDisplay,
     ScadaAlarmCardModel Card);
-
-public sealed record TurbineWorkOrderRowItem(
-    string WorkOrderId,
-    string Title,
-    string StatusLabel,
-    Brush StatusBrush,
-    string PriorityLabel,
-    string ResourceLabel);
-
-public sealed record TurbineMaintenanceLedgerRowItem(
-    string SystemName,
-    string LastServicedDisplay,
-    string IntervalCadenceDisplay,
-    string StatusLabel,
-    Brush StatusBrush);
-
-public sealed record TurbineRetrofitItemViewModel(
-    string RetrofitId,
-    string DisplayName,
-    string BenefitSummary,
-    string CostDisplay,
-    string StatusLabel,
-    Brush StatusBrush,
-    bool CanOrder,
-    string OrderButtonText,
-    RelayCommand OrderCommand,
-    ActionButtonLifecycleState OrderActionState = ActionButtonLifecycleState.IDLE);
-
-public sealed class TurbineComponentDetailRow : ObservableBase
-{
-    private string _componentKey;
-    private string _componentName;
-    private string _controllerModuleId;
-    private string _controllerBadgeText;
-    private Brush _controllerHealthBrush;
-    private Brush _controllerBadgeBackground;
-    private WorkOrderSubsystem _targetSubsystem;
-    private string _statusLabel;
-    private Brush _statusBrush;
-    private Brush _statusBadgeBackground;
-    private Brush _cardBorderBrush;
-    private string _sensorReadingsDisplay;
-    private string _expectedWearDisplay;
-    private string _lastServiceDisplay;
-    private string _serviceActionLabel;
-    private ActionButtonLifecycleState _inspectActionState;
-    private ActionButtonLifecycleState _serviceActionState;
-    private bool _serviceUrgent;
-
-    public TurbineComponentDetailRow(
-        string componentKey,
-        string componentName,
-        string controllerModuleId,
-        string controllerBadgeText,
-        Brush controllerHealthBrush,
-        Brush controllerBadgeBackground,
-        WorkOrderSubsystem targetSubsystem,
-        string statusLabel,
-        Brush statusBrush,
-        Brush statusBadgeBackground,
-        Brush cardBorderBrush,
-        string sensorReadingsDisplay,
-        string expectedWearDisplay,
-        string lastServiceDisplay,
-        string serviceActionLabel,
-        bool serviceUrgent,
-        Action<TurbineComponentDetailRow> onViewSensors,
-        Action<TurbineComponentDetailRow> onInspect,
-        Action<TurbineComponentDetailRow> onService,
-        ActionButtonLifecycleState inspectActionState = ActionButtonLifecycleState.IDLE,
-        ActionButtonLifecycleState serviceActionState = ActionButtonLifecycleState.IDLE)
-    {
-        _componentKey = componentKey;
-        _componentName = componentName;
-        _controllerModuleId = controllerModuleId;
-        _controllerBadgeText = controllerBadgeText;
-        _controllerHealthBrush = controllerHealthBrush;
-        _controllerBadgeBackground = controllerBadgeBackground;
-        _targetSubsystem = targetSubsystem;
-        _statusLabel = statusLabel;
-        _statusBrush = statusBrush;
-        _statusBadgeBackground = statusBadgeBackground;
-        _cardBorderBrush = cardBorderBrush;
-        _sensorReadingsDisplay = sensorReadingsDisplay;
-        _expectedWearDisplay = expectedWearDisplay;
-        _lastServiceDisplay = lastServiceDisplay;
-        _serviceActionLabel = serviceActionLabel;
-        _serviceUrgent = serviceUrgent;
-        _inspectActionState = inspectActionState;
-        _serviceActionState = serviceActionState;
-
-        ViewSensorsCommand = new RelayCommand(_ => onViewSensors(this));
-        InspectCommand = new RelayCommand(_ => onInspect(this));
-        ServiceCommand = new RelayCommand(_ => onService(this));
-    }
-
-    public string ComponentKey { get => _componentKey; private set => SetProperty(ref _componentKey, value); }
-    public string ComponentName { get => _componentName; private set => SetProperty(ref _componentName, value); }
-    public string ControllerModuleId { get => _controllerModuleId; private set => SetProperty(ref _controllerModuleId, value); }
-    public string ControllerBadgeText { get => _controllerBadgeText; private set => SetProperty(ref _controllerBadgeText, value); }
-    public Brush ControllerHealthBrush { get => _controllerHealthBrush; private set => SetProperty(ref _controllerHealthBrush, value); }
-    public Brush ControllerBadgeBackground { get => _controllerBadgeBackground; private set => SetProperty(ref _controllerBadgeBackground, value); }
-    public WorkOrderSubsystem TargetSubsystem { get => _targetSubsystem; private set => SetProperty(ref _targetSubsystem, value); }
-    public string StatusLabel { get => _statusLabel; private set => SetProperty(ref _statusLabel, value); }
-    public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
-    public Brush StatusBadgeBackground { get => _statusBadgeBackground; private set => SetProperty(ref _statusBadgeBackground, value); }
-    public Brush CardBorderBrush { get => _cardBorderBrush; private set => SetProperty(ref _cardBorderBrush, value); }
-    public string SensorReadingsDisplay { get => _sensorReadingsDisplay; private set => SetProperty(ref _sensorReadingsDisplay, value); }
-    public string ExpectedWearDisplay { get => _expectedWearDisplay; private set => SetProperty(ref _expectedWearDisplay, value); }
-    public string LastServiceDisplay { get => _lastServiceDisplay; private set => SetProperty(ref _lastServiceDisplay, value); }
-    public string ServiceActionLabel { get => _serviceActionLabel; private set => SetProperty(ref _serviceActionLabel, value); }
-    public bool ServiceUrgent { get => _serviceUrgent; private set => _serviceUrgent = value; }
-    public ActionButtonLifecycleState InspectActionState { get => _inspectActionState; private set => SetProperty(ref _inspectActionState, value); }
-    public ActionButtonLifecycleState ServiceActionState { get => _serviceActionState; private set => SetProperty(ref _serviceActionState, value); }
-
-    public RelayCommand ViewSensorsCommand { get; }
-    public RelayCommand InspectCommand { get; }
-    public RelayCommand ServiceCommand { get; }
-
-    public void UpdateFrom(TurbineComponentDetailRow next)
-    {
-        ComponentKey = next.ComponentKey;
-        ComponentName = next.ComponentName;
-        ControllerModuleId = next.ControllerModuleId;
-        ControllerBadgeText = next.ControllerBadgeText;
-        ControllerHealthBrush = next.ControllerHealthBrush;
-        ControllerBadgeBackground = next.ControllerBadgeBackground;
-        TargetSubsystem = next.TargetSubsystem;
-        StatusLabel = next.StatusLabel;
-        StatusBrush = next.StatusBrush;
-        StatusBadgeBackground = next.StatusBadgeBackground;
-        CardBorderBrush = next.CardBorderBrush;
-        SensorReadingsDisplay = next.SensorReadingsDisplay;
-        ExpectedWearDisplay = next.ExpectedWearDisplay;
-        LastServiceDisplay = next.LastServiceDisplay;
-        ServiceActionLabel = next.ServiceActionLabel;
-        ServiceUrgent = next.ServiceUrgent;
-        InspectActionState = next.InspectActionState;
-        ServiceActionState = next.ServiceActionState;
-    }
-}
 
 /// <summary>
 /// Live SCADA ViewModel for the Detailed Turbine Inspection Window ("View Details").
@@ -246,11 +91,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     private string _kpiReactivePowerDisplay = "0.00 MVAr";
     private string _kpiLocalWindDisplay = "0.0 m/s";
     private string _kpiRotorPitchDisplay = "0.0 RPM • 0.0°";
-    private string _kpiHealthDisplay = "100.0%";
     private string _kpiInterlockPlcDisplay = "BRK CLOSED • PLC OK";
     private Brush _kpiInterlockPlcBrush = NominalBrush;
     private string _kpiServiceComplianceDisplay = "Svc D1 • Comp D30";
     private int _activeUnitAlarmCount;
+    private int _openUnitWorkOrderCount;
     private string _activeUnitAlarmBadgeText = "0 ALARMS";
     private Brush _activeUnitAlarmBadgeBrush = NominalBrush;
     private TurbineModelPreset? _activeModelPreset;
@@ -439,9 +284,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         _session = session;
         _turbineId = turbineId;
         _lastSnapshot = session.CurrentSnapshot;
-        var (loadedMap, loadedModels) = LoadMapBundleSafe(session.MapId);
-        _turbineModels = loadedModels;
-        _mapPreset = loadedMap;
+        _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
+        _mapPreset = MapCatalogAdapter.TryGetMapPreset(session.MapId);
 
         PreviousTurbineCommand = new RelayCommand(_ => StepTurbine(-1), _ => CanNavigateFleet);
         NextTurbineCommand = new RelayCommand(_ => StepTurbine(+1), _ => CanNavigateFleet);
@@ -549,14 +393,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public string TurbineId => _turbineId;
     public bool IsDebugUiEnabled => _session.DebugUiEnabled;
     public Visibility DebugUiVisibility => _session.DebugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
-    public ObservableCollection<TurbineComponentDetailRow> Components { get; } = new();
-    public ObservableCollection<TurbineSensorRowItem> TurbineSensors { get; } = new();
     public ObservableCollection<TurbineActiveAlarmRowItem> UnitActiveAlarms { get; } = new();
-    public ObservableCollection<TurbineWorkOrderRowItem> UnitOpenWorkOrders { get; } = new();
-    public ObservableCollection<TurbineMaintenanceLedgerRowItem> UnitMaintenanceLedger { get; } = new();
-    public ObservableCollection<TurbineRetrofitItemViewModel> AvailableRetrofits { get; } = new();
     public ObservableCollection<string> InstalledRetrofitPills { get; } = new();
-    public ObservableCollection<string> FactoryOemPills { get; } = new();
     public string EstimatedRepowerSalvageDisplay { get => _estimatedRepowerSalvageDisplay; private set => SetProperty(ref _estimatedRepowerSalvageDisplay, value); }
     public string ActiveRetrofitSummaryText { get => _activeRetrofitSummaryText; private set => SetProperty(ref _activeRetrofitSummaryText, value); }
     public bool HasActiveRetrofit { get => _hasActiveRetrofit; private set => SetProperty(ref _hasActiveRetrofit, value); }
@@ -635,14 +473,13 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     public string KpiReactivePowerDisplay { get => _kpiReactivePowerDisplay; private set => SetProperty(ref _kpiReactivePowerDisplay, value); }
     public string KpiLocalWindDisplay { get => _kpiLocalWindDisplay; private set => SetProperty(ref _kpiLocalWindDisplay, value); }
     public string KpiRotorPitchDisplay { get => _kpiRotorPitchDisplay; private set => SetProperty(ref _kpiRotorPitchDisplay, value); }
-    public string KpiHealthDisplay { get => _kpiHealthDisplay; private set => SetProperty(ref _kpiHealthDisplay, value); }
     public string KpiInterlockPlcDisplay { get => _kpiInterlockPlcDisplay; private set => SetProperty(ref _kpiInterlockPlcDisplay, value); }
     public Brush KpiInterlockPlcBrush { get => _kpiInterlockPlcBrush; private set => SetProperty(ref _kpiInterlockPlcBrush, value); }
     public string KpiServiceComplianceDisplay { get => _kpiServiceComplianceDisplay; private set => SetProperty(ref _kpiServiceComplianceDisplay, value); }
     public int ActiveUnitAlarmCount { get => _activeUnitAlarmCount; private set => SetProperty(ref _activeUnitAlarmCount, value); }
     public string ActiveUnitAlarmBadgeText { get => _activeUnitAlarmBadgeText; private set => SetProperty(ref _activeUnitAlarmBadgeText, value); }
     public Brush ActiveUnitAlarmBadgeBrush { get => _activeUnitAlarmBadgeBrush; private set => SetProperty(ref _activeUnitAlarmBadgeBrush, value); }
-    public int OpenUnitWorkOrderCount => UnitOpenWorkOrders.Count;
+    public int OpenUnitWorkOrderCount { get => _openUnitWorkOrderCount; private set => SetProperty(ref _openUnitWorkOrderCount, value); }
     public bool HideAlarmHistory
     {
         get => _hideAlarmHistory;
@@ -660,14 +497,14 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         }
     }
     public string AlarmsTabHeader => ActiveUnitAlarmCount > 0 ? $"Alarms ({ActiveUnitAlarmCount})" : "Alarms";
-    public string WorkOrdersTabHeader => UnitOpenWorkOrders.Count > 0 ? $"Work Orders ({UnitOpenWorkOrders.Count})" : "Work Orders";
+    public string WorkOrdersTabHeader => OpenUnitWorkOrderCount > 0 ? $"Work Orders ({OpenUnitWorkOrderCount})" : "Work Orders";
     public Visibility AlarmsTabAlertVisibility => ActiveUnitAlarmCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Brush AlarmsTabAlertBrush => ActiveUnitAlarmBadgeBrush;
     public Visibility UnitAlarmsEmptyVisibility => UnitActiveAlarms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public string UnitAlarmsEmptyText => _hideAlarmHistory
         ? "No active SCADA alarms on this turbine."
         : "No active or historical SCADA alarms on this turbine.";
-    public Visibility UnitWorkOrdersEmptyVisibility => UnitOpenWorkOrders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility UnitWorkOrdersEmptyVisibility => OpenUnitWorkOrderCount == 0 ? Visibility.Visible : Visibility.Collapsed;
     public TurbineModelPreset? ActiveModelPreset { get => _activeModelPreset; private set => SetProperty(ref _activeModelPreset, value); }
     public double CurveLocalWindMps { get => _curveLocalWindMps; private set => SetProperty(ref _curveLocalWindMps, value); }
     public double? CurveHwrtRampStartMps { get => _curveHwrtRampStartMps; private set => SetProperty(ref _curveHwrtRampStartMps, value); }
@@ -1080,17 +917,9 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         DispatchStatus = next
             ? $"Added sensor '{sensorId}' to Watchlist."
             : $"Removed sensor '{sensorId}' from Watchlist.";
-        RefreshTurbineSensors(_lastSnapshot);
     }
 
-    private void OnWatchedSensorsChanged() =>
-        UiDispatcher.Marshal(_ownerDispatcher, () =>
-        {
-            lock (_snapshotSync)
-            {
-                RefreshTurbineSensors(_lastSnapshot);
-            }
-        }, () => _cleanedUp);
+    private void OnWatchedSensorsChanged() { }
 
     // Persistent Right Status Readout Rail (BL-138 3C — strictly neutral, zero warning/error brush logic)
     private string _railActivePowerText = "0.00 MW";
@@ -1196,18 +1025,4 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
 
     public string BuildTelemetryClipboardSummary() =>
         $"{_turbineId} ({CustomNameDisplay}) | {RailActivePowerText} / {RailRatedPowerText} | Wind {RailLocalWindText} ({RailWindDirText}) | Yaw {RailYawAzimuthText} Err {RailYawErrorText} {RailYawTwistText} | Pad {RailYawBrakePadText} | Motor {RailYawMotorTempText} ({RailYawSystemStateText})";
-
-    private static (MapPreset? Map, IReadOnlyDictionary<string, TurbineModelPreset> Models) LoadMapBundleSafe(string mapId)
-    {
-        try
-        {
-            var bundle = MapCatalogAdapter.LoadMapBundle(mapId);
-            return (bundle.Map, bundle.TurbineModels);
-        }
-        catch
-        {
-            return (null, new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase));
-        }
-    }
-
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -17,9 +18,11 @@ namespace WindPark.UI.ViewModels;
 /// curtailment, and read-only automatic onshore Shadow Flicker service status.
 /// Implements the full 4-step ScadaActionButtonTracker contract with zero local bool shortcuts.
 /// </summary>
-public sealed class PlantPoliciesViewModel : ObservableBase
+public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
 {
     private readonly ISimulationSessionHost _session;
+    private readonly Dispatcher? _ownerDispatcher;
+    private volatile bool _isCleanedUp;
     private ScadaSnapshot _lastSnapshot;
     private long _cmdSeq;
 
@@ -123,29 +126,29 @@ public sealed class PlantPoliciesViewModel : ObservableBase
         SetAvianCurtailmentCommand = new RelayCommand(p => SetAvianCurtailment(ParseBool(p)));
         SetBatCurtailmentCommand = new RelayCommand(p => SetBatCurtailment(ParseBool(p)));
 
+        _ownerDispatcher = UiDispatcher.CaptureOwner();
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         ApplySnapshot(_lastSnapshot);
     }
 
+    public void Dispose() => Cleanup();
+
     public void Cleanup()
     {
+        _isCleanedUp = true;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
     }
 
     public void RefreshTheme() => ApplySnapshot(_lastSnapshot);
 
-    private void OnActionButtonStatesChanged()
-    {
-        if (Application.Current?.Dispatcher is { } disp && !disp.CheckAccess())
+    private void OnActionButtonStatesChanged() =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
-            if (!disp.HasShutdownStarted && !disp.HasShutdownFinished)
+            if (!_isCleanedUp)
             {
-                disp.BeginInvoke(RefreshActionButtonStates);
+                RefreshActionButtonStates();
             }
-            return;
-        }
-        RefreshActionButtonStates();
-    }
+        }, () => _isCleanedUp);
 
     public int SelectedTabIndex { get => _selectedTabIndex; set => SetProperty(ref _selectedTabIndex, value); }
     public string Subtitle { get => _subtitle; private set => SetProperty(ref _subtitle, value); }

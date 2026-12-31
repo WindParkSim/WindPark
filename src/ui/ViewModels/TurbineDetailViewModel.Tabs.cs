@@ -446,14 +446,8 @@ public sealed partial class TurbineDetailViewModel
 
         UiDispatcher.EnableSynchronization(
             _snapshotSync,
-            Components,
-            TurbineSensors,
             UnitActiveAlarms,
-            UnitOpenWorkOrders,
-            UnitMaintenanceLedger,
-            AvailableRetrofits,
             InstalledRetrofitPills,
-            FactoryOemPills,
             InstalledCapabilityBadges,
             SubsystemControllers,
             UnitAnnunciatorRows);
@@ -468,14 +462,8 @@ public sealed partial class TurbineDetailViewModel
     {
         _session.CustomInspectionTrackersChanged -= OnCustomInspectionTrackersChanged;
         UiDispatcher.DisableSynchronization(
-            Components,
-            TurbineSensors,
             UnitActiveAlarms,
-            UnitOpenWorkOrders,
-            UnitMaintenanceLedger,
-            AvailableRetrofits,
             InstalledRetrofitPills,
-            FactoryOemPills,
             InstalledCapabilityBadges,
             SubsystemControllers,
             UnitAnnunciatorRows,
@@ -755,10 +743,10 @@ public sealed partial class TurbineDetailViewModel
             "CMS / AUX", cmsSt, cmsBr, TurbineControllerIds.For(unit.TurbineId).RtuCms,
             [
                 ($"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}", tel.LpsIntact ? p.TextPrimary : WarningBrush, FontWeights.SemiBold),
-                ($"Overall Health: {unit.OverallHealthPct:F1}%", p.TextPrimary, FontWeights.SemiBold),
+                ($"Tower Vibration: {tel.TowerVibrationMmS:F2} mm/s", tel.TowerVibrationMmS >= TurbineSensorDescriptors.TowerVibWarningMmS ? WarningBrush : p.TextPrimary, FontWeights.SemiBold),
                 ($"Blade Anti-Ice: {(tel.HeatersActive ? "ON" : "OFF")}", p.TextMuted, FontWeights.Normal),
                 ($"30d Compliance: D{unit.NextComplianceDueDay}", p.TextPrimary, FontWeights.SemiBold),
-                ($"Longevity Boost: {unit.InspectionBoostTicksRemaining} min", NominalBrush, FontWeights.Normal),
+                ($"Enclosure Moisture: {(unit.NacelleMoistureAlert ? "WET ALERT" : "DRY")}", unit.NacelleMoistureAlert ? WarningBrush : NominalBrush, FontWeights.Normal),
                 ($"Last Service: D{tel.CmsLastServiceDay}", p.TextMuted, FontWeights.Normal)
             ],
             "cms"));

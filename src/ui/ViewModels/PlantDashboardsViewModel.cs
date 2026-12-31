@@ -1,12 +1,9 @@
 ﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
-
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -34,7 +31,7 @@ public sealed record DashboardLegendItem(
 /// (Generation &amp; Fleet, Grid Demand &amp; BESS, Market &amp; Prices, Financials &amp; P&amp;L) (BL-068).
 /// Strictly reads Chaos-firewalled ScadaSnapshots and bounded session historians.
 /// </summary>
-public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
+public sealed class PlantDashboardsViewModel : ObservableBase
 {
     private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
     private static Brush SkyBlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
@@ -61,7 +58,6 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
         Refresh();
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
     public event Action? ChartDataChanged;
 
     public PlantDashboardTab ActiveTab
@@ -152,8 +148,8 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
             _ => "30D"
         };
 
-        KpiCards.Clear();
-        LegendItems.Clear();
+        var nextKpis = new List<DashboardKpiCardItem>(8);
+        var nextLegend = new List<DashboardLegendItem>(4);
 
         switch (_activeTab)
         {
@@ -178,21 +174,21 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
                 ChartSubtitle = "Actual fleet output compared against installed rated capacity and active POI export ceilings.";
                 ContextActionLabel = "Open Plant Policies...";
 
-                LegendItems.Add(new("●", $"Actual Output ({kpis.TotalOutputMw:F1} MW)", NominalBrush));
-                LegendItems.Add(new("--", $"Rated Capacity ({ratedMw:F1} MW)", MutedBrush));
+                nextLegend.Add(new("●", $"Actual Output ({kpis.TotalOutputMw:F1} MW)", NominalBrush));
+                nextLegend.Add(new("--", $"Rated Capacity ({ratedMw:F1} MW)", MutedBrush));
                 if (latestCurtMw > 0.1 || balance.IsCurtailed)
                 {
-                    LegendItems.Add(new("--", $"POI Cap / Curtailed", WarningBrush));
+                    nextLegend.Add(new("--", "POI Cap / Curtailed", WarningBrush));
                 }
 
-                KpiCards.Add(new("Live Generation", $"{kpis.TotalOutputMw:F1} MW", balance.IsBlackout ? CriticalBrush : NominalBrush));
-                KpiCards.Add(new("Installed Rated Capacity", $"{ratedMw:F1} MW", LightTextBrush));
-                KpiCards.Add(new("Fleet Availability", $"{kpis.PlantAvailabilityPct:F0}% ({online}/{turbines.Count} online)", kpis.PlantAvailabilityPct < 90.0 ? WarningBrush : NominalBrush));
-                KpiCards.Add(new("Capacity Factor", $"{kpis.CapacityFactorPct:F1}%", LightTextBrush));
-                KpiCards.Add(new("Current Curtailed Power", $"{latestCurtMw:F1} MW", latestCurtMw > 0.1 ? WarningBrush : MutedBrush));
-                KpiCards.Add(new("Active Curtailment Cause", curtCause == "NONE" ? "None" : curtCause, curtCause == "NONE" ? MutedBrush : WarningBrush));
-                KpiCards.Add(new("Faulted / LOTO Units", $"{faults} Fault  •  {loto} LOTO", faults > 0 ? CriticalBrush : (loto > 0 ? LotoBrush : NominalBrush)));
-                KpiCards.Add(new("Effective POI Ceiling", $"{plant.EffectivePoiCapMw:F1} MW (Tier {plant.SubstationTier})", LightTextBrush));
+                nextKpis.Add(new("Live Generation", $"{kpis.TotalOutputMw:F1} MW", balance.IsBlackout ? CriticalBrush : NominalBrush));
+                nextKpis.Add(new("Installed Rated Capacity", $"{ratedMw:F1} MW", LightTextBrush));
+                nextKpis.Add(new("Fleet Availability", $"{kpis.PlantAvailabilityPct:F0}% ({online}/{turbines.Count} online)", kpis.PlantAvailabilityPct < 90.0 ? WarningBrush : NominalBrush));
+                nextKpis.Add(new("Capacity Factor", $"{kpis.CapacityFactorPct:F1}%", LightTextBrush));
+                nextKpis.Add(new("Current Curtailed Power", $"{latestCurtMw:F1} MW", latestCurtMw > 0.1 ? WarningBrush : MutedBrush));
+                nextKpis.Add(new("Active Curtailment Cause", curtCause == "NONE" ? "None" : curtCause, curtCause == "NONE" ? MutedBrush : WarningBrush));
+                nextKpis.Add(new("Faulted / LOTO Units", $"{faults} Fault  •  {loto} LOTO", faults > 0 ? CriticalBrush : (loto > 0 ? LotoBrush : NominalBrush)));
+                nextKpis.Add(new("Effective POI Ceiling", $"{plant.EffectivePoiCapMw:F1} MW (Tier {plant.SubstationTier})", LightTextBrush));
                 break;
             }
 
@@ -217,17 +213,17 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
                 ChartSubtitle = "Net plant supply (wind generation plus or minus BESS flow) overlaid against live utility grid demand.";
                 ContextActionLabel = "Open BESS & Switchyard...";
 
-                LegendItems.Add(new("●", $"Plant Supply ({balance.EffectiveSupplyMw:F1} MW)", NominalBrush));
-                LegendItems.Add(new("--", $"Grid Demand ({plant.GridDemandMw:F1} MW)", SkyBlueBrush));
+                nextLegend.Add(new("●", $"Plant Supply ({balance.EffectiveSupplyMw:F1} MW)", NominalBrush));
+                nextLegend.Add(new("--", $"Grid Demand ({plant.GridDemandMw:F1} MW)", SkyBlueBrush));
 
-                KpiCards.Add(new("Utility Grid Demand", $"{plant.GridDemandMw:F1} MW", SkyBlueBrush));
-                KpiCards.Add(new("Effective Plant Supply", $"{balance.EffectiveSupplyMw:F1} MW", NominalBrush));
-                KpiCards.Add(new("Live Power Balance", balance.BalanceBadgeText, balance.ZoneKind == PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS || balance.IsBlackout ? CriticalBrush : (balance.ZoneKind == PowerBalanceZoneKind.DEFICIT_EXTERNAL ? SkyBlueBrush : NominalBrush)));
-                KpiCards.Add(new("External Utility Feed", $"{plant.ExternalGridFeedMw:F1} MW", LightTextBrush));
-                KpiCards.Add(new("BESS State of Charge", hasBess ? $"{plant.BessSocPct:F0}% ({plant.BessCapacityMwh:F0} MWh)" : "Not Built", !hasBess ? MutedBrush : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct ? WarningBrush : NominalBrush)));
-                KpiCards.Add(new("BESS Power Flow", bessFlow, hasBess ? SkyBlueBrush : MutedBrush));
-                KpiCards.Add(new("Station Auxiliary Bus", auxLabel, plant.AuxBusSource == AuxBusSource.DE_ENERGIZED ? CriticalBrush : (plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE ? NominalBrush : WarningBrush)));
-                KpiCards.Add(new("Substation Max Export", $"{plant.MaxExportMw:F0} MW", LightTextBrush));
+                nextKpis.Add(new("Utility Grid Demand", $"{plant.GridDemandMw:F1} MW", SkyBlueBrush));
+                nextKpis.Add(new("Effective Plant Supply", $"{balance.EffectiveSupplyMw:F1} MW", NominalBrush));
+                nextKpis.Add(new("Live Power Balance", balance.BalanceBadgeText, balance.ZoneKind == PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS || balance.IsBlackout ? CriticalBrush : (balance.ZoneKind == PowerBalanceZoneKind.DEFICIT_EXTERNAL ? SkyBlueBrush : NominalBrush)));
+                nextKpis.Add(new("External Utility Feed", $"{plant.ExternalGridFeedMw:F1} MW", LightTextBrush));
+                nextKpis.Add(new("BESS State of Charge", hasBess ? $"{plant.BessSocPct:F0}% ({plant.BessCapacityMwh:F0} MWh)" : "Not Built", !hasBess ? MutedBrush : (plant.BessSocPct < PlantAndBessSensorDescriptors.BessSysSocWarningPct ? WarningBrush : NominalBrush)));
+                nextKpis.Add(new("BESS Power Flow", bessFlow, hasBess ? SkyBlueBrush : MutedBrush));
+                nextKpis.Add(new("Station Auxiliary Bus", auxLabel, plant.AuxBusSource == AuxBusSource.DE_ENERGIZED ? CriticalBrush : (plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE ? NominalBrush : WarningBrush)));
+                nextKpis.Add(new("Substation Max Export", $"{plant.MaxExportMw:F0} MW", LightTextBrush));
                 break;
             }
 
@@ -251,18 +247,18 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
                 ChartSubtitle = "Real-time wholesale Locational Marginal Price with split-color rendering across the $0 break-even axis.";
                 ContextActionLabel = "Open Standalone Financial Ledger...";
 
-                LegendItems.Add(new("●", "Positive Spot LMP", NominalBrush));
-                LegendItems.Add(new("●", "Negative Spot LMP (< $0)", CriticalBrush));
-                LegendItems.Add(new("--", $"PPA Contract (${plant.PpaPriceUsdPerMwh:F0}/MWh)", NominalBrush));
+                nextLegend.Add(new("●", "Positive Spot LMP", NominalBrush));
+                nextLegend.Add(new("●", "Negative Spot LMP (< $0)", CriticalBrush));
+                nextLegend.Add(new("--", $"PPA Contract (${plant.PpaPriceUsdPerMwh:F0}/MWh)", NominalBrush));
 
-                KpiCards.Add(new("Live Spot Market Price", $"{price.FormattedPrice} /MWh", priceBrush));
-                KpiCards.Add(new("Price Classification", price.TierLabel, priceBrush));
-                KpiCards.Add(new("Estimated Net Cashflow", $"{netSign}${Math.Abs(netPerHourUsd):N0} /hr", netPerHourUsd >= 0.0 ? NominalBrush : CriticalBrush));
-                KpiCards.Add(new("Contracted PPA Share", $"{plant.PpaShareRatio * 100.0:F0}% @ ${plant.PpaPriceUsdPerMwh:F0}/MWh", LightTextBrush));
-                KpiCards.Add(new("Open Spot Exposure", $"{(1.0 - plant.PpaShareRatio) * 100.0:F0}% of Export", LightTextBrush));
-                KpiCards.Add(new("Average Spot Price", avgPrice < 0 ? $"-${Math.Abs(avgPrice):F1} /MWh" : $"${avgPrice:F1} /MWh", avgPrice < 0 ? CriticalBrush : LightTextBrush));
-                KpiCards.Add(new($"Negative-LMP Time ({rangeTag})", $"{negHours:F1} hrs", negHours > 0.01 ? CriticalBrush : MutedBrush));
-                KpiCards.Add(new("Economic Floor Rule", plant.EconomicCurtailmentEnabled ? $"Active (< ${plant.EconomicCurtailmentFloorUsdPerMwh:F0})" : "Disabled", plant.EconomicCurtailmentEnabled ? NominalBrush : MutedBrush));
+                nextKpis.Add(new("Live Spot Market Price", $"{price.FormattedPrice} /MWh", priceBrush));
+                nextKpis.Add(new("Price Classification", price.TierLabel, priceBrush));
+                nextKpis.Add(new("Estimated Net Cashflow", $"{netSign}${Math.Abs(netPerHourUsd):N0} /hr", netPerHourUsd >= 0.0 ? NominalBrush : CriticalBrush));
+                nextKpis.Add(new("Contracted PPA Share", $"{plant.PpaShareRatio * 100.0:F0}% @ ${plant.PpaPriceUsdPerMwh:F0}/MWh", LightTextBrush));
+                nextKpis.Add(new("Open Spot Exposure", $"{(1.0 - plant.PpaShareRatio) * 100.0:F0}% of Export", LightTextBrush));
+                nextKpis.Add(new("Average Spot Price", avgPrice < 0 ? $"-${Math.Abs(avgPrice):F1} /MWh" : $"${avgPrice:F1} /MWh", avgPrice < 0 ? CriticalBrush : LightTextBrush));
+                nextKpis.Add(new($"Negative-LMP Time ({rangeTag})", $"{negHours:F1} hrs", negHours > 0.01 ? CriticalBrush : MutedBrush));
+                nextKpis.Add(new("Economic Floor Rule", plant.EconomicCurtailmentEnabled ? $"Active (< ${plant.EconomicCurtailmentFloorUsdPerMwh:F0})" : "Disabled", plant.EconomicCurtailmentEnabled ? NominalBrush : MutedBrush));
                 break;
             }
 
@@ -282,39 +278,24 @@ public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
                 ChartSubtitle = "Visual profit and operating expense trends alongside cumulative lost-generation attribution.";
                 ContextActionLabel = "Open Standalone Financial Ledger...";
 
-                LegendItems.Add(new("■", "Daily Electricity Revenue", NominalBrush));
-                LegendItems.Add(new("■", "OpEx, Maintenance & Penalties", WarningBrush));
+                nextLegend.Add(new("■", "Daily Electricity Revenue", NominalBrush));
+                nextLegend.Add(new("■", "OpEx, Maintenance & Penalties", WarningBrush));
 
-                KpiCards.Add(new("Cash Balance On Hand", $"${cashBal:N0}", LightTextBrush));
-                KpiCards.Add(new("Cumulative Revenue", $"${totalRev:N0}", NominalBrush));
-                KpiCards.Add(new("Payroll & Maintenance", $"${(totalBase + totalMaint):N0}", WarningBrush));
-                KpiCards.Add(new("Cumulative Net P&L", $"{(totalNet >= 0 ? "+" : "-")}${Math.Abs(totalNet):N0}", totalNet >= 0 ? NominalBrush : CriticalBrush));
-                KpiCards.Add(new("Capital Outlays (CapEx)", $"${totalCapex:N0}", SkyBlueBrush));
-                KpiCards.Add(new("Regulatory Penalties", $"${totalPenalties:N0}", totalPenalties > 0 ? CriticalBrush : MutedBrush));
-                KpiCards.Add(new("Lost MWh: Curtailment", $"{lostCurt:F1} MWh", lostCurt > 0.1 ? WarningBrush : MutedBrush));
-                KpiCards.Add(new("Lost MWh: Faults & LOTO", $"{(plant.LostMwhByFaultDerate + plant.LostMwhByMaintenanceLoto):F1} MWh", (plant.LostMwhByFaultDerate + plant.LostMwhByMaintenanceLoto) > 0.1 ? CriticalBrush : MutedBrush));
+                nextKpis.Add(new("Cash Balance On Hand", $"${cashBal:N0}", LightTextBrush));
+                nextKpis.Add(new("Cumulative Revenue", $"${totalRev:N0}", NominalBrush));
+                nextKpis.Add(new("Payroll & Maintenance", $"${(totalBase + totalMaint):N0}", WarningBrush));
+                nextKpis.Add(new("Cumulative Net P&L", $"{(totalNet >= 0 ? "+" : "-")}${Math.Abs(totalNet):N0}", totalNet >= 0 ? NominalBrush : CriticalBrush));
+                nextKpis.Add(new("Capital Outlays (CapEx)", $"${totalCapex:N0}", SkyBlueBrush));
+                nextKpis.Add(new("Regulatory Penalties", $"${totalPenalties:N0}", totalPenalties > 0 ? CriticalBrush : MutedBrush));
+                nextKpis.Add(new("Lost MWh: Curtailment", $"{lostCurt:F1} MWh", lostCurt > 0.1 ? WarningBrush : MutedBrush));
+                nextKpis.Add(new("Lost MWh: Faults & LOTO", $"{(plant.LostMwhByFaultDerate + plant.LostMwhByMaintenanceLoto):F1} MWh", (plant.LostMwhByFaultDerate + plant.LostMwhByMaintenanceLoto) > 0.1 ? CriticalBrush : MutedBrush));
                 break;
             }
         }
 
+        ObservableCollectionSync.SyncInPlace(LegendItems, nextLegend);
+        ObservableCollectionSync.SyncInPlace(KpiCards, nextKpis);
+
         ChartDataChanged?.Invoke();
-    }
-
-    private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-
-    private static SolidColorBrush Freeze(Color c)
-    {
-        var b = new SolidColorBrush(c);
-        b.Freeze();
-        return b;
     }
 }

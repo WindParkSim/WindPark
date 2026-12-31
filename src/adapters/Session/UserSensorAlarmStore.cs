@@ -2,6 +2,7 @@ using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.Contracts.Supervision;
 
 namespace WindPark.Adapters.Session;
 
@@ -237,6 +238,8 @@ public sealed class UserSensorAlarmStore
             }
 
             Dictionary<string, ScadaSensorStatusItem?>? evaluatedCache = null;
+            IReadOnlyDictionary<string, SupervisionHealthState>? sharedSystemHealthMap = null;
+            Dictionary<string, TurbineUnitState>? sharedTurbinesById = null;
 
             for (int i = 0; i < _rules.Count; i++)
             {
@@ -253,7 +256,12 @@ public sealed class UserSensorAlarmStore
                 evaluatedCache ??= new Dictionary<string, ScadaSensorStatusItem?>(StringComparer.OrdinalIgnoreCase);
                 if (!evaluatedCache.TryGetValue(rule.SensorId, out var sensor))
                 {
-                    ScadaSensorStatusBuilder.TryBuildSingleSensor(snapshot, rule.SensorId, out sensor);
+                    ScadaSensorStatusBuilder.TryBuildSingleSensorShared(
+                        snapshot,
+                        rule.SensorId,
+                        ref sharedSystemHealthMap,
+                        ref sharedTurbinesById,
+                        out sensor);
                     evaluatedCache[rule.SensorId] = sensor;
                 }
                 if (sensor is null)

@@ -77,6 +77,7 @@ public partial class OtControllersWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.Dispose();
+            DataContext = null;
         };
     }
 

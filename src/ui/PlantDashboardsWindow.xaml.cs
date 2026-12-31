@@ -55,13 +55,14 @@ public partial class PlantDashboardsWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.ChartDataChanged -= RenderActiveChart;
+            DataContext = null;
         };
     }
 
     private void OnThemeChanged(UiThemeMode _)
     {
-        if (Dispatcher.CheckAccess()) RenderActiveChart();
-        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(RenderActiveChart);
+        if (Dispatcher.CheckAccess()) _viewModel.Refresh();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished) Dispatcher.BeginInvoke(_viewModel.Refresh);
     }
 
     public void SelectTab(PlantDashboardTab tab) => _viewModel.ActiveTab = tab;

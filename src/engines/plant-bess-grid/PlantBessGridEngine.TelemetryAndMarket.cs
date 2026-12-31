@@ -72,7 +72,8 @@ public sealed partial class PlantBessGridEngine
         bool HealAllBessSensors = false,
         IReadOnlySet<string>? ClearSoftGlitchAssetIds = null,
         bool ZeroBessOffGas = false,
-        List<OtControllerRuntimeState>? ControllerStates = null);
+        List<OtControllerRuntimeState>? ControllerStates = null,
+        IReadOnlySet<string>? RequestedPlantSensorGlitchIds = null);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -140,7 +141,13 @@ public sealed partial class PlantBessGridEngine
         var plantSensors = SensorCatalog.EnsureAllPlantSensors(prev.SensorHealth, currentDay, workingRacks, includePoiDlr: hasPoiDlr);
         if (injectPlantSensorGlitch && plantSensors.Count > 0)
         {
-            int gIdx = plantSensors.FindIndex(static s => !s.SoftGlitchActive && !s.HardwareFaultActive);
+            int gIdx = p.RequestedPlantSensorGlitchIds is { Count: > 0 } reqIds
+                ? plantSensors.FindIndex(s => !s.SoftGlitchActive && !s.HardwareFaultActive && reqIds.Contains(s.SensorId))
+                : -1;
+            if (gIdx < 0)
+            {
+                gIdx = plantSensors.FindIndex(static s => !s.SoftGlitchActive && !s.HardwareFaultActive);
+            }
             if (gIdx >= 0)
             {
                 plantSensors[gIdx] = plantSensors[gIdx] with { SoftGlitchActive = true };
@@ -163,22 +170,8 @@ public sealed partial class PlantBessGridEngine
             }
         }
 
-        var rebootSensorIds = input.Commands
-            .Where(static c => c.CommandType == CommandType.REBOOT_SENSOR)
-            .Select(static c => c.Payload.TryGetValue("sensorId", out var sid) && !string.IsNullOrWhiteSpace(sid) ? sid : c.TargetEntityId)
-            .Where(static s => !string.IsNullOrWhiteSpace(s))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var completedSensorWork = SensorCatalog.ExtractSensorWorkCompletions(input.IncomingEvents);
-
-        var debugSensorActions = input.Commands
-            .Where(static c => c.CommandType == CommandType.DEBUG_SET_SENSOR_STATE
-                && c.Payload.ContainsKey("sensorId")
-                && c.Payload.ContainsKey("action"))
-            .ToDictionary(
-                static c => c.Payload["sensorId"],
-                static c => c.Payload["action"],
-                StringComparer.OrdinalIgnoreCase);
+        var (rebootSensorIds, completedSensorWork, debugSensorActions) =
+            SensorCatalog.ExtractSensorTickActions(input.Commands, input.IncomingEvents);
 
         var sensorRng = input.Rng.DeriveSubstream("plant-sensors");
         for (int s = 0; s < plantSensors.Count; s++)
@@ -694,8 +687,7 @@ public sealed partial class PlantBessGridEngine
         // Dual-purpose HV Switchyard & BESS Thermal Cameras + PACS + Lateral OT-IDS (BL-024)
         var plantSensorMap = plantSensors.ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
         bool IsPlantSensorOnline(string sid) =>
-            !plantSensorMap.TryGetValue(sid, out var hr)
-            || (!hr.HardwareFaultActive && !hr.SoftGlitchActive && hr.RebootTicksRemaining == 0);
+            !plantSensorMap.TryGetValue(sid, out var hr) || hr.IsOnline;
 
         double maxRackTempC = nextRacks.Count > 0 ? nextRacks.Max(static r => r.MaxTempC) : ambTempC;
         double nextSubCamTempC = Math.Round(Math.Clamp(
@@ -778,7 +770,7 @@ public sealed partial class PlantBessGridEngine
         SecuritySensorStatus nextBessIds = prevSubTel.BessOtIdsStatus;
 
         // Clear elevated plant security statuses on Police clearance or Debug Clear
-        bool clearPlantSecurity = input.IncomingEvents.Any(e => e.EventType == "POLICE_SECURITY_CLEARED" && e.Tick == input.Tick)
+        bool clearPlantSecurity = input.IncomingEvents.Any(static e => e.EventType == "POLICE_SECURITY_CLEARED")
             || input.Commands.Any(static c =>
                 c.CommandType == CommandType.DEBUG_SECURITY_OVERRIDE
                 && c.Payload.TryGetValue("action", out var a)
@@ -842,7 +834,7 @@ public sealed partial class PlantBessGridEngine
         }
 
         // Handle security impacts from WeatherSiteEngine (intrusion, cyber lateral scan, vandalism, theft, sabotage, arson, lockout)
-        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "INTERNAL_SECURITY_TARGET_IMPACT" && e.Tick == input.Tick))
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "INTERNAL_SECURITY_TARGET_IMPACT"))
         {
             string kind = ev.Metadata is not null && ev.Metadata.TryGetValue("impactKind", out var k) ? k : string.Empty;
             string tgt = ev.TargetEntityId ?? string.Empty;
@@ -858,7 +850,7 @@ public sealed partial class PlantBessGridEngine
             {
                 if (subIdsIsolated)
                 {
-                    int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
+                    int gwIdx = OtControllerPolicy.FindIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
                     if (gwIdx >= 0)
                     {
                         var gw = p.ControllerStates![gwIdx];
@@ -908,7 +900,7 @@ public sealed partial class PlantBessGridEngine
                 {
                     if (subIdsIsolated)
                     {
-                        int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
+                        int gwIdx = OtControllerPolicy.FindIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
                         if (gwIdx >= 0)
                         {
                             var gw = p.ControllerStates![gwIdx];
@@ -975,7 +967,7 @@ public sealed partial class PlantBessGridEngine
                 {
                     if (subIdsIsolated)
                     {
-                        int gwIdx = FindPlantCtrlIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
+                        int gwIdx = OtControllerPolicy.FindIndex(p.ControllerStates!, PlantControllerIds.SubIdsGw);
                         if (gwIdx >= 0)
                         {
                             var gw = p.ControllerStates![gwIdx];

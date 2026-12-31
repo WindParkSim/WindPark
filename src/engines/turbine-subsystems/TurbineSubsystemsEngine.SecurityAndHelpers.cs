@@ -71,10 +71,10 @@ public sealed partial class TurbineSubsystemsEngine
         string pacsSensorId = TurbineSensorIds.For(current.TurbineId).BaseDoor;
         bool pacsOnline = current.Sensors is null
             || current.Sensors.FirstOrDefault(s => string.Equals(s.SensorId, pacsSensorId, StringComparison.OrdinalIgnoreCase)) is not { } sr
-            || (!sr.HardwareFaultActive && !sr.SoftGlitchActive && sr.RebootTicksRemaining == 0);
+            || sr.IsOnline;
 
         // 1. Police security clearance or Debug Clear
-        bool clearSecurity = input.IncomingEvents.Any(e => e.EventType == "POLICE_SECURITY_CLEARED" && e.Tick == input.Tick)
+        bool clearSecurity = input.IncomingEvents.Any(static e => e.EventType == "POLICE_SECURITY_CLEARED")
             || input.Commands.Any(c =>
                 c.CommandType == CommandType.DEBUG_SECURITY_OVERRIDE
                 && (string.IsNullOrWhiteSpace(c.TargetEntityId) || string.Equals(c.TargetEntityId, current.TurbineId, StringComparison.OrdinalIgnoreCase))
@@ -93,7 +93,6 @@ public sealed partial class TurbineSubsystemsEngine
         // 2. Authorized crew PACS access (ENTRY -> ACCESS_GRANTED; EXIT -> ARMED or fatigued DOOR_HELD_OPEN)
         foreach (var ev in input.IncomingEvents.Where(e =>
             e.EventType == "CREW_PACS_ACCESS"
-            && e.Tick == input.Tick - 1
             && string.Equals(e.TargetEntityId, current.TurbineId, StringComparison.OrdinalIgnoreCase)))
         {
             bool heldOpen = ev.Metadata is not null
@@ -151,7 +150,6 @@ public sealed partial class TurbineSubsystemsEngine
         // 3. Real security intrusion target impact (Vandalism, Theft, Sabotage, Arson, Intruder Injury Lockout)
         foreach (var ev in input.IncomingEvents.Where(e =>
             e.EventType == "INTERNAL_SECURITY_TARGET_IMPACT"
-            && e.Tick == input.Tick
             && string.Equals(e.TargetEntityId, current.TurbineId, StringComparison.OrdinalIgnoreCase)))
         {
             string kind = ev.Metadata is not null && ev.Metadata.TryGetValue("impactKind", out var k) ? k : string.Empty;

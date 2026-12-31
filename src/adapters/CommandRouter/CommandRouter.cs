@@ -1,4 +1,5 @@
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
 
 namespace WindPark.Adapters.CommandRouter;
 
@@ -6,6 +7,7 @@ public sealed record CommandValidationResult(bool IsValid, string? RejectionReas
 
 /// <summary>
 /// Validates operator and automation commands before they enter the simulation Command Queue.
+/// Enforces Chaos firewall, canonical CommandType -> TargetEngine ownership, and required target keys.
 /// </summary>
 public static class CommandRouter
 {
@@ -26,6 +28,15 @@ public static class CommandRouter
             return new CommandValidationResult(false, "CHAOS_ENGINE is hidden and cannot be commanded.");
         }
 
+        if (!CommandMetadataCatalog.IsValidTargetEngine(command.CommandType, command.TargetEngine))
+        {
+            var allowed = CommandMetadataCatalog.GetAllowedTargetEngines(command.CommandType);
+            string allowedLabel = allowed.Count == 0 ? "NONE" : string.Join(", ", allowed);
+            return new CommandValidationResult(
+                false,
+                $"Command '{command.CommandType}' cannot target '{command.TargetEngine}' (allowed: {allowedLabel}).");
+        }
+
         if (!string.IsNullOrWhiteSpace(command.ActionBtnTag)
             && !ActionButtonTagValidator.IsValid(command.ActionBtnTag))
         {
@@ -34,23 +45,16 @@ public static class CommandRouter
 
         if (command.CommandType == CommandType.UPDATE_WORK_ORDER_METADATA)
         {
-            bool hasPayloadId = command.Payload.TryGetValue("workOrderId", out var pid) && !string.IsNullOrWhiteSpace(pid);
+            bool hasPayloadId = command.Payload.TryGetValue(CommandPayloadKeys.WorkOrderId, out var pid) && !string.IsNullOrWhiteSpace(pid);
             if (!hasPayloadId && string.IsNullOrWhiteSpace(command.TargetEntityId))
             {
                 return new CommandValidationResult(false, "workOrderId or TargetEntityId is required for UPDATE_WORK_ORDER_METADATA.");
             }
         }
 
-        if (command.CommandType is CommandType.REBOOT_OT_CONTROLLER
-            or CommandType.RUN_CONTROLLER_DIAGNOSTIC
-            or CommandType.FORCE_POLL_RTU
-            or CommandType.RESET_IED_86_LOCKOUT
-            or CommandType.SET_PIDS_ZONE_BYPASS
-            or CommandType.SET_PACS_ACCESS_CONTROL
-            or CommandType.SET_OT_IDS_ISOLATION
-            or CommandType.DEBUG_SET_CONTROLLER_STATE)
+        if (OtControllerPolicy.IsControllerCommand(command.CommandType))
         {
-            bool hasCtrlId = command.Payload.TryGetValue("controllerModuleId", out var cid) && !string.IsNullOrWhiteSpace(cid);
+            bool hasCtrlId = command.Payload.TryGetValue(CommandPayloadKeys.ControllerModuleId, out var cid) && !string.IsNullOrWhiteSpace(cid);
             if (!hasCtrlId && string.IsNullOrWhiteSpace(command.TargetEntityId))
             {
                 return new CommandValidationResult(false, $"controllerModuleId or TargetEntityId is required for {command.CommandType}.");

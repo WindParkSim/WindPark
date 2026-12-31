@@ -16,7 +16,11 @@ public partial class DebugControlsWindow : Window
         DialogSizeMemory.Attach(this, "DebugControlsWindow");
         _debugViewModel = new DebugControlsViewModel(session, mainViewModel);
         DataContext = _debugViewModel;
-        Closed += (_, _) => _debugViewModel.Dispose();
+        Closed += (_, _) =>
+        {
+            _debugViewModel.Dispose();
+            DataContext = null;
+        };
     }
 
     private void CatalogGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)

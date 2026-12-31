@@ -43,7 +43,8 @@ public static class ActionButtonCatalog
             mutexGroupKey: desc.MutexGroupKey,
             progressState: progressState,
             statusMessage: statusMessage,
-            estimatedTicksRemaining: estimatedTicksRemaining);
+            estimatedTicksRemaining: estimatedTicksRemaining,
+            correlationId: command.CommandId);
     }
 
     public static EventEnvelope CreateReceiptEvent(
@@ -56,7 +57,8 @@ public static class ActionButtonCatalog
         string mutexGroupKey,
         ActuatorProgressState progressState,
         string? statusMessage = null,
-        int? estimatedTicksRemaining = null)
+        int? estimatedTicksRemaining = null,
+        string? correlationId = null)
     {
         var meta = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -76,8 +78,9 @@ public static class ActionButtonCatalog
         }
 
         string safeScope = string.IsNullOrWhiteSpace(targetEntityId) ? "PLANT" : targetEntityId;
+        string token = ComputeDeterministicReceiptToken(tick, safeScope, actionBtnTag, mutexGroupKey, progressState, statusMessage, correlationId);
         return new EventEnvelope(
-            EventId: $"act-rcpt-{safeScope}-{commandType}-{progressState}-t{tick}-{Guid.NewGuid().ToString("N")[..6]}",
+            EventId: $"act-rcpt-{safeScope}-{commandType}-{progressState}-t{tick}-{token}",
             Tick: tick,
             SourceEngine: sourceEngine,
             TargetEntityId: targetEntityId,
@@ -87,6 +90,43 @@ public static class ActionButtonCatalog
             AlarmCode: null,
             Summary: statusMessage ?? $"{safeScope}: {commandType} -> {progressState}",
             Metadata: meta);
+    }
+
+    private static string ComputeDeterministicReceiptToken(
+        long tick,
+        string safeScope,
+        string actionBtnTag,
+        string mutexGroupKey,
+        ActuatorProgressState progressState,
+        string? statusMessage,
+        string? correlationId)
+    {
+        uint hash = 2166136261u;
+        void Mix(string? s)
+        {
+            if (string.IsNullOrEmpty(s)) return;
+            for (int i = 0; i < s.Length; i++)
+            {
+                hash ^= s[i];
+                hash *= 16777619u;
+            }
+            hash ^= '|';
+            hash *= 16777619u;
+        }
+
+        hash ^= (uint)(tick & 0xFFFFFFFF);
+        hash *= 16777619u;
+        Mix(safeScope);
+        Mix(actionBtnTag);
+        Mix(mutexGroupKey);
+        Mix(progressState.ToString());
+        Mix(correlationId);
+        if (string.IsNullOrWhiteSpace(correlationId))
+        {
+            Mix(statusMessage);
+        }
+
+        return hash.ToString("x8", System.Globalization.CultureInfo.InvariantCulture)[..6];
     }
 
     public static bool TryParseReceiptEvent(EventEnvelope ev, out ActiveActuatorRecord? record)

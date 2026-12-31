@@ -6,7 +6,6 @@ using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
-using WindPark.Core.Presets;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
@@ -149,7 +148,7 @@ public static class CaptureDialogFactory
 
     private static MapSelectorDialog CreateMapSelectorForCapture(string dataDir, string? mapId)
     {
-        var dialog = new MapSelectorDialog(MapPresetLoader.DiscoverAllMaps(dataDir));
+        var dialog = new MapSelectorDialog(MapCatalogAdapter.DiscoverAvailableMaps(dataDir));
         dialog.SelectMapForCapture(mapId ?? "texas-high-plains");
         return dialog;
     }

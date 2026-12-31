@@ -91,7 +91,8 @@
         "type": "Project",
         "dependencies": {
           "WindPark.Contracts": "[1.0.0, )",
-          "WindPark.Core": "[1.0.0, )"
+          "WindPark.Core": "[1.0.0, )",
+          "WindPark.Persistence": "[1.0.0, )"
         }
       },
       "windpark.contracts": {
@@ -103,11 +104,18 @@
           "WindPark.Contracts": "[1.0.0, )"
         }
       },
+      "windpark.persistence": {
+        "type": "Project",
+        "dependencies": {
+          "WindPark.Contracts": "[1.0.0, )"
+        }
+      },
       "windpark.ui": {
         "type": "Project",
         "dependencies": {
           "WindPark.Adapters": "[1.0.0, )",
-          "WindPark.Contracts": "[1.0.0, )"
+          "WindPark.Contracts": "[1.0.0, )",
+          "WindPark.Persistence": "[1.0.0, )"
         }
       }
     }

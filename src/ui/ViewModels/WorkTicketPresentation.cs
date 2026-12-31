@@ -24,11 +24,27 @@ public sealed record TicketProjectScopeChoice(
     public override string ToString() => DisplayLabel;
 }
 
-public sealed record TicketCrewAssigneeChoice(
-    string CrewId,
-    string DisplayLabel,
-    bool IsAutoAssigned)
+public sealed class TicketCrewAssigneeChoice : ObservableBase
 {
+    private string _displayLabel;
+
+    public TicketCrewAssigneeChoice(string crewId, string displayLabel, bool isAutoAssigned)
+    {
+        CrewId = crewId;
+        _displayLabel = displayLabel;
+        IsAutoAssigned = isAutoAssigned;
+    }
+
+    public string CrewId { get; }
+    public string DisplayLabel
+    {
+        get => _displayLabel;
+        private set => SetProperty(ref _displayLabel, value);
+    }
+    public bool IsAutoAssigned { get; }
+
+    public void UpdateLabel(string displayLabel) => DisplayLabel = displayLabel;
+
     public static TicketCrewAssigneeChoice AutoAssigned { get; } = new("AUTO", "Auto Assigned", true);
     public override string ToString() => DisplayLabel;
 }

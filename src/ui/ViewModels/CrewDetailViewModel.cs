@@ -276,6 +276,34 @@ public sealed class CrewDetailViewModel : ObservableBase
         ApplySnapshot(_lastSnapshot);
     }
 
+    public bool TryOrderCrewRest()
+    {
+        if (!CanOrderCrewRest)
+        {
+            return false;
+        }
+
+        var snap = _session.CurrentSnapshot;
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"rest-crew-{snap.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: _crewId,
+            CommandType: CommandType.ORDER_CREW_REST,
+            Payload: new Dictionary<string, string> { ["crewId"] = _crewId }));
+
+        if (res.IsValid)
+        {
+            MarkCrewRestOrdered();
+            FooterStatusMessage = $"Command queued: Mandatory 24-hour rest ordered for {CustomNameDisplay}.";
+            return true;
+        }
+
+        FooterStatusMessage = res.RejectionReason ?? "Crew rest command rejected.";
+        return false;
+    }
+
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
         _lastSnapshot = snapshot;
@@ -531,7 +559,6 @@ public sealed class CrewDetailViewModel : ObservableBase
             SpendBreakdownDisplay = sp.FinesUsd > 0.0
                 ? $"False-Dispatch Municipal Fines: ${sp.FinesUsd:N0} across {perf.JobHistory.Count} recorded response(s)"
                 : $"Clean municipal response record across {perf.JobHistory.Count} recorded response(s)  •  0 fines";
-            if (sp.FinesUsd > 0.0) SpendCardBorderBrush = WarningBrush;
         }
 
         // Job History Table
@@ -611,26 +638,8 @@ public sealed class CrewDetailViewModel : ObservableBase
         return $"{clamped / 60:D2}h {clamped % 60:D2}m";
     }
 
-    private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < target.Count)
-            {
-                if (!EqualityComparer<T>.Default.Equals(target[i], next[i])) target[i] = next[i];
-            }
-            else
-            {
-                target.Add(next[i]);
-            }
-        }
-        while (target.Count > next.Count) target.RemoveAt(target.Count - 1);
-    }
+    private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
+        Helpers.ObservableCollectionSync.SyncInPlace(target, next);
 
-    private static SolidColorBrush Freeze(Color color)
-    {
-        var b = new SolidColorBrush(color);
-        b.Freeze();
-        return b;
-    }
+    private static SolidColorBrush Freeze(Color color) => ScadaThemePalette.Freeze(color);
 }

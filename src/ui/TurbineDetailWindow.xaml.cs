@@ -111,6 +111,7 @@ public partial class TurbineDetailWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _viewModel.MimicModelUpdated -= OnMimicModelUpdated;
             _viewModel.Cleanup();
+            DataContext = null;
         };
     }
 

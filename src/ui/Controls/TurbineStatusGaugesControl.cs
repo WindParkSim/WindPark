@@ -18,6 +18,8 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
 
     private LinearSlewChannel _valChannel;
     private readonly GaugeAnimationDriver _driver;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineMiniRadialGaugeControl),
@@ -61,12 +63,43 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, dt =>
             !IsCommsLoss && !IsSimulationPaused && _valChannel.Step(dt, isCircularAngle: false));
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-            _driver.Stop();
-        };
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        _driver.Stop();
     }
 
     public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
@@ -243,6 +276,8 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private LinearSlewChannel _windChannel;
     private LinearSlewChannel _cmdYawChannel;
     private readonly GaugeAnimationDriver _driver;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineMiniYawCompassControl),
@@ -289,12 +324,43 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, StepAnimation);
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-            _driver.Stop();
-        };
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        _driver.Stop();
     }
 
     public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
@@ -530,9 +596,28 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
 {
     private static readonly Typeface ConsolasBold = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     private static readonly Typeface ConsolasNormal = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly DashStyle MiniPitchDashStyle = ScadaThemePalette.FreezeDashStyle(2.5, 2.5);
+    private static readonly Geometry MiniAirfoilGeometry = BuildMiniAirfoilGeometry();
+
+    private static Geometry BuildMiniAirfoilGeometry()
+    {
+        var geo = new StreamGeometry();
+        using (var ctx = geo.Open())
+        {
+            ctx.BeginFigure(new Point(0.0, -24.0), isFilled: true, isClosed: true);
+            ctx.BezierTo(new Point(8.6, -22.0), new Point(9.4, -5.8), new Point(5.0, 9.8), isStroked: true, isSmoothJoin: true);
+            ctx.LineTo(new Point(0.0, 19.8), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(-2.7, 9.8), isStroked: true, isSmoothJoin: true);
+            ctx.BezierTo(new Point(-4.4, -5.8), new Point(-4.9, -22.0), new Point(0.0, -24.0), isStroked: true, isSmoothJoin: true);
+        }
+        geo.Freeze();
+        return geo;
+    }
 
     private LinearSlewChannel _pitchChannel;
     private readonly GaugeAnimationDriver _driver;
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty UnitKeyProperty = DependencyProperty.Register(
         nameof(UnitKey), typeof(string), typeof(TurbineMiniPitchGaugeControl),
@@ -564,12 +649,43 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
         UseLayoutRounding = true;
         _driver = new GaugeAnimationDriver(this, dt =>
             !IsCommsLoss && !IsSimulationPaused && _pitchChannel.Step(dt, isCircularAngle: false));
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) =>
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
-            _driver.Stop();
-        };
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
+        _driver.Stop();
     }
 
     public string? UnitKey { get => (string?)GetValue(UnitKeyProperty); set => SetValue(UnitKeyProperty, value); }
@@ -692,7 +808,7 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
             dc.Pop();
         }
 
-        var dashPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 1.0, dash: new DashStyle([2.5, 2.5], 0.0));
+        var dashPen = TurbineMiniRadialGaugeControl.MakePen(p.BorderMinor, 1.0, dash: MiniPitchDashStyle);
         dc.DrawLine(dashPen, new Point(px, py), new Point(px, py - r - 2.5));
         dc.DrawLine(dashPen, new Point(px, py), new Point(px - r - 2.5, py));
 
@@ -702,8 +818,7 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
         // Counter-clockwise airfoil rotated into oncoming wind
         dc.PushTransform(new TranslateTransform(px, py));
         dc.PushTransform(new RotateTransform(-deg));
-        var airfoil = Geometry.Parse("M 0,-24 C 8.6,-22.0 9.4,-5.8 5.0,9.8 L 0,19.8 L -2.7,9.8 C -4.4,-5.8 -4.9,-22.0 0,-24 Z");
-        dc.DrawGeometry(fillCol, TurbineMiniRadialGaugeControl.MakePen(strokeCol, 1.65), airfoil);
+        dc.DrawGeometry(fillCol, TurbineMiniRadialGaugeControl.MakePen(strokeCol, 1.65), MiniAirfoilGeometry);
         dc.DrawEllipse(strokeCol, null, new Point(0, -17.6), 1.8, 1.8);
         dc.Pop();
         dc.Pop();
@@ -735,12 +850,49 @@ public sealed class TurbinePowerBargraphControl : FrameworkElement
         nameof(IsCommsLoss), typeof(bool), typeof(TurbinePowerBargraphControl),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    private bool _themeSubscribed;
+    private Window? _hostWindow;
+
     public TurbinePowerBargraphControl()
     {
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
-        Loaded += (_, _) => ScadaThemeManager.ThemeChanged += OnThemeChanged;
-        Unloaded += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged += OnThemeChanged;
+            _themeSubscribed = true;
+        }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
+    {
+        if (_themeSubscribed)
+        {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
+            _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
     }
 
     public double ActivePowerMw { get => (double)GetValue(ActivePowerMwProperty); set => SetValue(ActivePowerMwProperty, value); }

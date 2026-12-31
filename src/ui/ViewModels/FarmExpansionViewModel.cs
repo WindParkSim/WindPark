@@ -61,7 +61,7 @@ public sealed class ExpansionTurbineModelOptionViewModel : ObservableBase
     public IReadOnlyList<string> CapabilityBadges => Model.EffectiveCapabilities.BuildCapabilityBadges();
     public string CapexDisplay => $"${MapAdjustedCapexUsd:N0}";
 
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 
     public bool CanOrder
     {
@@ -776,5 +776,5 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         _ => "Commissioned"
     };
 
-    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+    private static SolidColorBrush Freeze(Color c) => Theme.ScadaThemePalette.Freeze(c);
 }

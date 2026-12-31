@@ -37,6 +37,63 @@ public static class MapCatalogAdapter
         return MapBundleCache.GetOrAdd(key, static (_, state) => MapPresetLoader.LoadMap(state.Dir, state.MapId), (Dir: dir, MapId: mapId));
     }
 
+    public static MapEconomyProfile ResolveEconomyProfileSafe(string? mapId, string? dataRootPath = null)
+    {
+        if (string.IsNullOrWhiteSpace(mapId) || string.Equals(mapId, "standby", StringComparison.OrdinalIgnoreCase))
+        {
+            return MapEconomyProfile.Default;
+        }
+
+        try
+        {
+            return LoadMapBundle(mapId, dataRootPath).Map.EconomyProfile;
+        }
+        catch (Exception ex)
+        {
+            WindPark.Persistence.DiagnosticLogger.Default.LogWarning("CATALOG", $"Failed to resolve MapEconomyProfile for '{mapId}': {ex.Message}");
+            return MapEconomyProfile.Default;
+        }
+    }
+
+    public static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string? mapId, string? dataRootPath = null)
+    {
+        if (string.IsNullOrWhiteSpace(mapId) || string.Equals(mapId, "standby", StringComparison.OrdinalIgnoreCase))
+        {
+            return EmptyTurbineModels;
+        }
+
+        try
+        {
+            return LoadMapBundle(mapId, dataRootPath).TurbineModels;
+        }
+        catch (Exception ex)
+        {
+            WindPark.Persistence.DiagnosticLogger.Default.LogWarning("CATALOG", $"Failed to load TurbineModels for '{mapId}': {ex.Message}");
+            return EmptyTurbineModels;
+        }
+    }
+
+    public static MapPreset? TryGetMapPreset(string? mapId, string? dataRootPath = null)
+    {
+        if (string.IsNullOrWhiteSpace(mapId) || string.Equals(mapId, "standby", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        try
+        {
+            return LoadMapBundle(mapId, dataRootPath).Map;
+        }
+        catch (Exception ex)
+        {
+            WindPark.Persistence.DiagnosticLogger.Default.LogWarning("CATALOG", $"Failed to load MapPreset for '{mapId}': {ex.Message}");
+            return null;
+        }
+    }
+
+    private static readonly IReadOnlyDictionary<string, TurbineModelPreset> EmptyTurbineModels =
+        new Dictionary<string, TurbineModelPreset>(0, StringComparer.OrdinalIgnoreCase);
+
     public static MapEligibleChaosCatalog? TryGetEligibleChaosCatalog(
         string mapId,
         string? dataRootPath = null,

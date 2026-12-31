@@ -279,6 +279,31 @@ public static class CrewExperiencePolicy
     public static double GetLowStaminaDangerThresholdPct(CrewExperienceTier tier) =>
         tier == CrewExperienceTier.WIND_TECH_4 ? 10.0 : 20.0;
 
+    /// <summary>
+    /// Canonical BL-006 / BL-044 / BL-110 Low-Stamina Failure &amp; Latent-Defect Risk Curve:
+    /// strictly 0% above 20% stamina (or above 10% for Sr. Wind Technicians);
+    /// 2% at 20%, 4% at 10%, 10% at 5%, 12% at 4%, 15% at 3%, 18% at 2%, 20% at 1%, 25% at 0%.
+    /// </summary>
+    public static double ComputeLowStaminaFailureProbability(
+        double staminaPct,
+        CrewExperienceTier tier = CrewExperienceTier.WIND_TECH_2)
+    {
+        double threshold = GetLowStaminaDangerThresholdPct(tier);
+        if (staminaPct > threshold)
+        {
+            return 0.0;
+        }
+
+        double s = Math.Clamp(staminaPct, 0.0, threshold);
+        if (s >= 10.0) return 0.04 - ((s - 10.0) / 10.0) * 0.02;
+        if (s >= 5.0) return 0.10 - ((s - 5.0) / 5.0) * 0.06;
+        if (s >= 4.0) return 0.12 - (s - 4.0) * 0.02;
+        if (s >= 3.0) return 0.15 - (s - 3.0) * 0.03;
+        if (s >= 2.0) return 0.18 - (s - 2.0) * 0.03;
+        if (s >= 1.0) return 0.20 - (s - 1.0) * 0.02;
+        return 0.25 - s * 0.05;
+    }
+
     public static CrewExperienceTier GetRequiredTierForComplexity(TaskComplexityTier complexity) => complexity switch
     {
         TaskComplexityTier.ROUTINE => CrewExperienceTier.WIND_TECH_1,

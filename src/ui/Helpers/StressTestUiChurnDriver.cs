@@ -4,7 +4,6 @@ using System.Windows.Threading;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Diagnostics;
-using WindPark.Core.Diagnostics;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI.Helpers;
@@ -17,7 +16,7 @@ namespace WindPark.UI.Helpers;
 /// </summary>
 public sealed class StressTestUiChurnDriver : IDisposable
 {
-    private const double CleanupFraction = 0.88;
+    private const double CleanupFraction = 0.80;
     private static readonly string[] ConsoleCycle =
     [
         "PlantMimic",
@@ -54,7 +53,7 @@ public sealed class StressTestUiChurnDriver : IDisposable
 
     private readonly MainWindow _mainWindow;
     private readonly ISimulationSessionHost _session;
-    private readonly StressTestProfiler _profiler;
+    private readonly Action<int, string, string, long, string>? _recordPhaseMarker;
     private readonly ulong _seed;
     private readonly int _warmupSeconds;
     private readonly int _durationSeconds;
@@ -73,14 +72,14 @@ public sealed class StressTestUiChurnDriver : IDisposable
     public StressTestUiChurnDriver(
         MainWindow mainWindow,
         ISimulationSessionHost session,
-        StressTestProfiler profiler,
+        Action<int, string, string, long, string>? recordPhaseMarker,
         ulong seed,
         int warmupSeconds,
         int durationSeconds)
     {
         _mainWindow = mainWindow;
         _session = session;
-        _profiler = profiler;
+        _recordPhaseMarker = recordPhaseMarker;
         _seed = seed;
         _warmupSeconds = Math.Max(0, warmupSeconds);
         _durationSeconds = Math.Max(10, durationSeconds);
@@ -149,7 +148,7 @@ public sealed class StressTestUiChurnDriver : IDisposable
             {
                 _executedPhases.Add(phase.PhaseIndex);
                 SubmitCommands(StressTestPhasePlan.BuildPhaseCommands(phase.PhaseIndex, snapshot, _seed));
-                _profiler.RecordPhaseMarker(phase.PhaseIndex, phase.PhaseId, phase.PhaseName, snapshot.Tick, phase.Summary);
+                _recordPhaseMarker?.Invoke(phase.PhaseIndex, phase.PhaseId, phase.PhaseName, snapshot.Tick, phase.Summary);
 
                 if (phase.PhaseIndex == StressTestPhasePlan.Phase4SerializationHistory)
                 {
@@ -283,7 +282,7 @@ public sealed class StressTestUiChurnDriver : IDisposable
         _mainWindow.SelectPlantMimicTab();
         _mainWindow.SelectOperationalTabByIndex(2); // Watchlist
         int openAfter = WindParkPerfEventSource.Log.OpenConsoleWindowCount;
-        _profiler.RecordPhaseMarker(
+        _recordPhaseMarker?.Invoke(
             7,
             "P7_CLEANUP_VERIFY",
             "Cleanup & Window Leak Verification",

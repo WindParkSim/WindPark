@@ -173,7 +173,6 @@ public sealed partial class TurbineDetailViewModel
         KpiReactivePowerDisplay = $"PF {tel.PowerFactor:F2} • {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr";
         KpiLocalWindDisplay = $"{localWindMps:F1} m/s ({exposureShort} -{wakePct:F0}%)";
         KpiRotorPitchDisplay = $"{tel.RotorRpm:F1} RPM • {tel.PitchAngleDeg:F1}°";
-        KpiHealthDisplay = $"{unit.OverallHealthPct:F1}%";
         if (!unit.PlcHeartbeatOk)
         {
             KpiInterlockPlcDisplay = "PLC COMMS LOSS";
@@ -1079,245 +1078,17 @@ public sealed partial class TurbineDetailViewModel
             ? $"Order Early (${RoutineEarlyCostUsd:N0} +20%)"
             : $"Order Early (Normal Window Active)";
 
-        // Build all 8 tracked PLC / RTU / I/O module rows and sync in place to prevent scroll flicker.
-        var nextComponents = new List<TurbineComponentDetailRow>(8);
+        int sensorCount = unit.Sensors?.Count > 0
+            ? unit.Sensors.Count
+            : SensorCatalog.CountTurbineSensors(unit.Archetype, modelCaps);
+        TurbineSensorsCountDisplay = $"{sensorCount} Sensors";
 
-        // 1. Drivetrain & Lube I/O Module
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "drivetrain",
-            subsystem: WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
-            statusLabel: OilStatusText,
-            statusBrush: OilBrush,
-            sensors: $"Oil Level: {tel.GearboxOilLevelPct:F1}%  |  Sump Temp: {tel.GearboxOilTempC:F1} °C  |  Pressure: {tel.GearboxOilPressureBar:F2} bar  |  Vibration: {tel.GearboxVibrationMmS:F2} mm/s",
-            wearPct: tel.GearboxWearPct,
-            wearContext: unit.WindExposureTier == WindExposureTier.LEADING_EDGE ? "Leading-Edge Load" : "Standard Load",
-            lastServiceDay: tel.GearboxLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: unit.CatastrophicFailure || unit.NacelleFireActive ? "Emergency Overhaul" : (OilLevelPct <= TurbineSensorDescriptors.OilLevelWarningPct ? "Service Oil Now" : "Service Oil"),
-            urgent: unit.CatastrophicFailure || unit.NacelleFireActive || OilLevelPct <= TurbineSensorDescriptors.OilLevelCriticalPct));
-
-        // 2. Hub Pitch PLC (BL-027: raw LeadingEdgeErosionPct hidden until External Contractor Drone Inspection!)
-        double displayedLeePct = unit.InspectedLeadingEdgeErosionPct ?? 0.0;
-        var (rotorStatus, rotorBrush) = unit.BladeDelaminationDetected
-            ? ("DELAMINATION", CriticalBrush)
-            : (unit.InspectedLeadingEdgeErosionPct >= 35.0
-                ? ("EROSION WARN", WarningBrush)
-                : ("NOMINAL", NominalBrush));
-        string leeDisplay = unit.InspectedLeadingEdgeErosionPct.HasValue
-            ? $"Last Drone LEE: {unit.InspectedLeadingEdgeErosionPct.Value:F1}% (Day {unit.LastBladeDroneInspectionDay ?? 1}){(unit.LepCoatingActive ? " [LEP]" : "")}"
-            : "Blade LEE: Uninspected (Order Drone Survey)";
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "rotor",
-            subsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
-            statusLabel: rotorStatus,
-            statusBrush: rotorBrush,
-            sensors: $"Rotor: {tel.RotorRpm:F2} RPM  |  Pitch: {tel.PitchAngleDeg:F1}° (Resv {tel.PitchReservePct:F0}%)  |  Acoustic: {tel.AcousticNoiseDba:F1} dBA  |  {leeDisplay}",
-            wearPct: displayedLeePct,
-            wearContext: unit.InspectedLeadingEdgeErosionPct.HasValue ? "Drone-Measured LEE" : "Uninspected (Drone Needed)",
-            lastServiceDay: tel.RotorLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: "Service Pitch",
-            urgent: unit.BladeDelaminationDetected));
-
-        // 3. Generator & Stator I/O Module
-        var (genStatus, genBrush) = tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC
-            ? ("OVER-TEMP", CriticalBrush)
-            : (tel.GeneratorWearPct >= 40.0 ? ("HIGH WEAR", WarningBrush) : ("NOMINAL", NominalBrush));
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "generator",
-            subsystem: WorkOrderSubsystem.GENERATOR_STATOR,
-            statusLabel: genStatus,
-            statusBrush: genBrush,
-            sensors: $"Generator: {tel.GeneratorRpm:F0} RPM  |  Stator Temp: {tel.StatorWindingTempC:F1} °C  |  Bearing Temp: {tel.MainBearingTempC:F1} °C  |  Cooling Flow: {tel.CoolingFlowPct:F0}%",
-            wearPct: tel.GeneratorWearPct,
-            wearContext: "Thermal & Bearing",
-            lastServiceDay: tel.GeneratorLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: "Service Generator",
-            urgent: tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC));
-
-        // 4. High-Speed Brake Safety I/O
-        var (brkStatus, brkBrush) = tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearWarningPct
-            ? ("PADS WORN", WarningBrush)
-            : (tel.HoldingBrakeEngaged ? ("ENGAGED", InfoBrush) : ("NOMINAL", NominalBrush));
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "braking",
-            subsystem: WorkOrderSubsystem.BRAKING_SPEED,
-            statusLabel: brkStatus,
-            statusBrush: brkBrush,
-            sensors: $"Holding Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}  |  Disc Temp: {tel.BrakeDiscTempC:F1} °C  |  Pad Wear: {tel.BrakePadWearPct:F1}%",
-            wearPct: tel.BrakePadWearPct,
-            wearContext: "Friction Pads",
-            lastServiceDay: tel.BrakeLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: "Service Brakes",
-            urgent: tel.BrakePadWearPct >= TurbineSensorDescriptors.BrakePadWearCriticalPct));
-
-        // 5. Yaw & Tower Safety PLC
-        var (yawStatus, yawBrush) = unit.NacelleFireActive || tel.SmokeDetected
-            ? ("FIRE / SMOKE", CriticalBrush)
-            : (Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns ? ("CABLE TWIST", WarningBrush) : ("NOMINAL", NominalBrush));
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "yaw",
-            subsystem: WorkOrderSubsystem.YAW_TOWER_NACELLE,
-            statusLabel: yawStatus,
-            statusBrush: yawBrush,
-            sensors: $"Yaw: {tel.YawAngleDeg:F0}° (Err {tel.YawErrorDeg:+0.0;-0.0;0.0}°)  |  Twist: {tel.CableTwistTurns:F2} turns  |  Tower Vib: {tel.TowerVibrationMmS:F2} mm/s  |  Smoke: {(tel.SmokeDetected ? "DETECTED" : "CLEAR")}",
-            wearPct: tel.YawWearPct,
-            wearContext: "Yaw Ring & Pinions",
-            lastServiceDay: tel.YawLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: unit.NacelleFireActive ? "Fire / Nacelle Crew" : "Service Yaw",
-            urgent: unit.NacelleFireActive || tel.SmokeDetected));
-
-        // 6. Nacelle Enclosure & Env I/O (weather seal integrity is a hidden property uncovered only by inspection!)
-        var pacs = unit.SafeSecurityPacs;
-        bool pacsCritical = pacs.SecurityStatus is SecuritySensorStatus.DOOR_FORCED or SecuritySensorStatus.TAMPER;
-        bool pacsWarning = pacs.SecurityStatus is SecuritySensorStatus.DOOR_HELD_OPEN or SecuritySensorStatus.MOTION_ALERT;
-        string pacsBadge = pacs.SecurityStatus switch
-        {
-            SecuritySensorStatus.ACCESS_GRANTED => "CREW ACCESS",
-            SecuritySensorStatus.DOOR_HELD_OPEN => "DOOR HELD OPEN",
-            SecuritySensorStatus.DOOR_FORCED => "DOOR FORCED",
-            SecuritySensorStatus.TAMPER => "HATCH TAMPER",
-            SecuritySensorStatus.MOTION_ALERT => "MOTION ALERT",
-            SecuritySensorStatus.COMMS_LOSS => "COMMS LOSS",
-            _ => "ARMED"
-        };
-        bool sealIssueDiscovered = unit.InspectedSealIntegrityPct.HasValue && unit.InspectedSealIntegrityPct.Value < 75.0;
-        string structureReading = sealIssueDiscovered
-            ? $"Inspection Report: Weather Seal Compromised ({unit.InspectedSealIntegrityPct!.Value:F0}%)"
-            : (unit.InspectedSealIntegrityPct.HasValue
-                ? "Enclosure Inspection: Passed (No ingress defects)"
-                : "Enclosure Status: Nominal (Not recently inspected)");
-        var (structureStatus, structureBrush) = pacsCritical
-            ? ("SEC BREACH", CriticalBrush)
-            : (pacsWarning
-                ? ("DOOR / PIR", WarningBrush)
-                : (unit.NacelleMoistureAlert
-                    ? ("MOISTURE", WarningBrush)
-                    : (tel.NacelleAmbientTempC >= TurbineSensorDescriptors.NacelleAmbientTempWarningC ? ("HIGH TEMP", WarningBrush) : (sealIssueDiscovered ? ("DEFECT FOUND", WarningBrush) : ("NOMINAL", NominalBrush)))));
-        double displayedStructureWear = sealIssueDiscovered
-            ? Math.Clamp(100.0 - unit.InspectedSealIntegrityPct!.Value, 0.0, 100.0)
-            : 0.0;
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "seal",
-            subsystem: WorkOrderSubsystem.NACELLE_HOUSING_SEAL,
-            statusLabel: structureStatus,
-            statusBrush: structureBrush,
-            sensors: $"{structureReading}  |  Bay Temp: {tel.NacelleAmbientTempC:F1} °C  |  Moisture: {(unit.NacelleMoistureAlert ? "WET ALERT" : "DRY")}  |  PACS (Door/Hatch/PIR): {pacsBadge}",
-            wearPct: displayedStructureWear,
-            wearContext: sealIssueDiscovered ? "Inspected Enclosure Defect" : "Enclosure, Thermal & PACS",
-            lastServiceDay: tel.SealLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: sealIssueDiscovered ? "Reseal Structure" : "Service Enclosure",
-            urgent: pacsCritical || pacsWarning || unit.NacelleMoistureAlert || sealIssueDiscovered || tel.NacelleAmbientTempC >= TurbineSensorDescriptors.NacelleAmbientTempWarningC));
-
-        // 7. Main Turbine & Converter PLC
-        var (convStatus, convBrush) = unit.GroundFaultAlarm || !unit.PlcHeartbeatOk
-            ? ("ELEC FAULT", CriticalBrush)
-            : ("NOMINAL", NominalBrush);
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "converter",
-            subsystem: WorkOrderSubsystem.CONVERTER_ELECTRICAL,
-            statusLabel: convStatus,
-            statusBrush: convBrush,
-            sensors: $"Converter: {tel.ConverterTempC:F1} °C  |  Transformer: {tel.TransformerTempC:F1} °C  |  Breaker: {(unit.BreakerClosed ? "CLOSED" : "OPEN")}  |  Ground Fault: {(unit.GroundFaultAlarm ? "TRIPPED" : "CLEAR")}  |  PLC: {(unit.PlcHeartbeatOk ? "OK" : "LOSS")}",
-            wearPct: tel.ConverterWearPct,
-            wearContext: "IGBT & Relays",
-            lastServiceDay: tel.ConverterLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: unit.GroundFaultAlarm ? "Repair Electrical" : "Service Cabinet",
-            urgent: unit.GroundFaultAlarm || !unit.PlcHeartbeatOk));
-
-        // 8. CMS & Ancillary RTU
-        var (cmsStatus, cmsBrush) = !tel.LpsIntact
-            ? ("LPS FAULT", WarningBrush)
-            : (unit.InspectionBoostTicksRemaining > 0 ? ("BOOST ON", InfoBrush) : ("NOMINAL", NominalBrush));
-        nextComponents.Add(BuildRow(
-            snapshot: snapshot,
-            unit: unit,
-            key: "cms",
-            subsystem: WorkOrderSubsystem.CMS_ANCILLARY,
-            statusLabel: cmsStatus,
-            statusBrush: cmsBrush,
-            sensors: $"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}  |  Heaters: {(tel.HeatersActive ? "ON" : "OFF")}  |  Longevity Boost: {unit.InspectionBoostTicksRemaining} min",
-            wearPct: Math.Clamp(100.0 - unit.OverallHealthPct, 0.0, 100.0),
-            wearContext: "Overall Fleet Health",
-            lastServiceDay: tel.CmsLastServiceDay,
-            currentDay: currentDay,
-            serviceLabel: "Calibrate CMS",
-            urgent: !tel.LpsIntact));
-
-        SyncComponentsInPlace(nextComponents);
-
-        // Refresh dedicated per-turbine Sensors tab, Active Alarms, Open Work Orders, Maintenance Ledger & Tab Exception Dots
-        var nextSensors = RefreshTurbineSensors(snapshot);
+        // Refresh Active Alarms, Open Work Order count, Retrofits, 8-Tab Data & Tab Exception Dots
         RefreshUnitAlarmsAndWorkOrders(snapshot, unit);
-        RefreshMaintenanceLedger(unit, tel, currentDay);
         RefreshEnvironmentalOverridesAndRetrofits(snapshot, unit, tel, modelCaps);
         RefreshLockedEightTabData(snapshot, unit, tel, modelPreset, modelCaps, localWindMps, isLoto, currentDay);
         RefreshBl166State(snapshot, unit, tel, modelPreset, modelCaps, eval, localWindMps, isLoto);
-        RefreshTabAlertIndicators(unit, tel, nextComponents, nextSensors);
-    }
-
-    private IReadOnlyList<TurbineSensorRowItem> RefreshTurbineSensors(ScadaSnapshot snapshot)
-    {
-        var all = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
-        var next = new List<TurbineSensorRowItem>();
-        foreach (var s in all)
-        {
-            if (!string.Equals(s.HostEntityId, _turbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            bool watched = _session.IsSensorWatched(s.SensorId);
-            Brush statusBrush = s.HealthLevel switch
-            {
-                ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
-                ScadaSensorHealthLevel.WARNING => WarningBrush,
-                _ => NominalBrush
-            };
-            string statusLabel = s.HealthLevel switch
-            {
-                ScadaSensorHealthLevel.COMMS_LOSS => "COMMS LOSS",
-                ScadaSensorHealthLevel.CRITICAL => "CRITICAL",
-                ScadaSensorHealthLevel.WARNING => "WARNING",
-                _ => "ONLINE"
-            };
-            string capturedId = s.SensorId;
-            next.Add(new TurbineSensorRowItem(
-                SensorId: s.SensorId,
-                Category: s.Category,
-                ComponentKey: s.ComponentKey,
-                ComponentDisplay: SensorCatalog.ResolveComponentDisplay(s.ComponentKey),
-                SensorName: s.SensorName,
-                ReadingDisplay: s.CurrentValueDisplay,
-                StatusLabel: statusLabel,
-                StatusBrush: statusBrush,
-                IsWatched: watched,
-                WatchedLabel: watched ? "★ Yes" : "☆ No",
-                WatchedBrush: watched ? WarningBrush : ScadaThemeManager.CurrentPalette.TextMuted,
-                ToggleWatchCommand: new RelayCommand(_ => ToggleWatchSensor(capturedId))));
-        }
-
-        lock (_snapshotSync)
-        {
-            SyncListInPlace(TurbineSensors, next);
-            TurbineSensorsCountDisplay = $"{TurbineSensors.Count} Sensors";
-        }
-        return next;
+        RefreshTabAlertIndicators(unit, tel);
     }
 
     private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
@@ -1384,92 +1155,23 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(AlarmsTabAlertVisibility));
         OnPropertyChanged(nameof(AlarmsTabAlertBrush));
 
-        var nextWos = new List<TurbineWorkOrderRowItem>();
+        int openWoCount = 0;
         foreach (var wo in snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
         {
             if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED) continue;
-            if (!string.Equals(wo.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            var statusPres = WorkOrderStatusFormatter.Format(
-                wo,
-                snapshot.PlantBessGrid.PlantEmergencyActive,
-                snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
-            nextWos.Add(new TurbineWorkOrderRowItem(
-                WorkOrderId: wo.WorkOrderId,
-                Title: string.IsNullOrWhiteSpace(wo.DisplayTitle) ? wo.WorkType.ToString() : wo.DisplayTitle,
-                StatusLabel: statusPres.GridLabel,
-                StatusBrush: statusPres.ForegroundBrush,
-                PriorityLabel: wo.SchedulingMode == WorkSchedulingMode.EMERGENCY_EXPEDITED ? "EMERGENCY" : "SCHEDULED",
-                ResourceLabel: wo.ResourceType.ToString()));
+            if (string.Equals(wo.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase))
+            {
+                openWoCount++;
+            }
         }
-        SyncListInPlace(UnitOpenWorkOrders, nextWos);
+        OpenUnitWorkOrderCount = openWoCount;
         OnPropertyChanged(nameof(UnitWorkOrdersEmptyVisibility));
-        OnPropertyChanged(nameof(OpenUnitWorkOrderCount));
         OnPropertyChanged(nameof(WorkOrdersTabHeader));
-    }
-
-    private void RefreshMaintenanceLedger(TurbineUnitState unit, TurbineComponentTelemetry tel, int currentDay)
-    {
-        string droneStatus = unit.LastBladeDroneInspectionDay.HasValue
-            ? $"Day {unit.LastBladeDroneInspectionDay.Value} ({Math.Max(0, currentDay - unit.LastBladeDroneInspectionDay.Value)}d ago)"
-            : "Not Yet Surveyed";
-        Brush droneBrush = unit.BladeDelaminationDetected ? CriticalBrush
-            : (!unit.LastBladeDroneInspectionDay.HasValue || (unit.InspectedLeadingEdgeErosionPct ?? 0.0) >= 35.0 ? WarningBrush : NominalBrush);
-
-        var next = new List<TurbineMaintenanceLedgerRowItem>
-        {
-            new("30-Day Routine Compliance", unit.LastComplianceInspectionDay == 0 ? "Pre-Commissioning" : FormatServiceDay(unit.LastComplianceInspectionDay, currentDay), "30-Day Cycle", ComplianceStatusText, ComplianceBrush),
-            new(unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lubrication" : "Drivetrain & Gearbox Oil", FormatServiceDay(tel.GearboxLastServiceDay, currentDay), "Condition / 60-Day", OilStatusText, OilBrush),
-            new("Blade Composite Drone Survey (LEE)", droneStatus, "Periodic / Post-Storm", unit.BladeDelaminationDetected ? "DELAMINATION" : (unit.LastBladeDroneInspectionDay.HasValue ? "INSPECTED" : "UNINSPECTED"), droneBrush),
-            new("Pitch Hydraulics & Accumulators", FormatServiceDay(tel.RotorLastServiceDay, currentDay), "90-Day / As Needed", unit.PitchLockoutActive ? "LOCKOUT" : (tel.PitchReservePct <= TurbineSensorDescriptors.PitchReserveWarningPct ? "LOW RESERVE" : "NOMINAL"), unit.PitchLockoutActive ? CriticalBrush : (tel.PitchReservePct <= TurbineSensorDescriptors.PitchReserveWarningPct ? WarningBrush : NominalBrush)),
-            new("Generator & Stator Cooling", FormatServiceDay(tel.GeneratorLastServiceDay, currentDay), "90-Day", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempWarningC ? "HIGH TEMP" : "NOMINAL", tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempCriticalC ? CriticalBrush : (tel.StatorWindingTempC >= TurbineSensorDescriptors.StatorTempWarningC ? WarningBrush : NominalBrush)),
-            new("Nacelle Intake Filter & Enclosure", FormatServiceDay(tel.SealLastServiceDay, currentDay), "90-Day / Smoke Event", unit.IntakeFilterFoulingPct >= 45.0 ? $"FOULED ({unit.IntakeFilterFoulingPct:F0}%)" : "NOMINAL", unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : NominalBrush),
-            new("Lightning Protection (LPS) & CMS", FormatServiceDay(unit.LastLpsCheckDay, currentDay), "30-Day / Post-Strike", tel.LpsIntact ? "INTACT" : "CHECK LPS", tel.LpsIntact ? NominalBrush : WarningBrush)
-        };
-        if (HasBladeHeaterHardware)
-        {
-            int daysSinceHtr = Math.Max(0, currentDay - unit.BladeHeaterLastCheckedDay);
-            string htrLedgerStatus = unit.BladeHeaterFaulted
-                ? "FAULTED (HTR-401)"
-                : (daysSinceHtr > 90 ? $"TEST OVERDUE ({daysSinceHtr}d)" : $"{unit.BladeHeaterRuntimeHours:F1} hr RUN");
-            Brush htrLedgerBrush = unit.BladeHeaterFaulted
-                ? CriticalBrush
-                : (daysSinceHtr > 90 ? WarningBrush : NominalBrush);
-            next.Add(new("Blade Anti-Ice Heaters", FormatServiceDay(unit.BladeHeaterLastCheckedDay, currentDay), "90-Day Test / 720 hr", htrLedgerStatus, htrLedgerBrush));
-        }
-        if (HasActiveHvacHardware)
-        {
-            int daysSinceHvac = Math.Max(0, currentDay - unit.HvacLastCheckedDay);
-            string hvacLedgerStatus = unit.HvacCoolingFaulted
-                ? "CHILLER FAULT (HVAC-401)"
-                : (unit.HvacDamperJammed
-                    ? "DAMPER JAM (HVAC-402)"
-                    : (daysSinceHvac > 90 ? $"TEST OVERDUE ({daysSinceHvac}d)" : $"{unit.HvacRuntimeHours:F1} hr RUN"));
-            Brush hvacLedgerBrush = unit.HvacCoolingFaulted || unit.HvacDamperJammed
-                ? CriticalBrush
-                : (daysSinceHvac > 90 ? WarningBrush : NominalBrush);
-            next.Add(new("Nacelle HVAC Chiller & Dampers", FormatServiceDay(unit.HvacLastCheckedDay, currentDay), "90-Day Test / 720 hr", hvacLedgerStatus, hvacLedgerBrush));
-        }
-        if (ActiveModelPreset?.EffectiveCapabilities.HasYawBackupBattery == true)
-        {
-            int daysSinceYb = Math.Max(0, currentDay - unit.YawBackupBatteryLastTestedDay);
-            string ybStatus = unit.StormBroadsideDamageActive
-                ? "BROADSIDE LOCKOUT (YAW-405)"
-                : (unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct
-                    ? $"LOW SOC ({unit.YawBackupBatterySocPct:F0}%)"
-                    : (daysSinceYb > 90 ? $"TEST OVERDUE ({daysSinceYb}d)" : $"{unit.YawBackupBatterySocPct:F0}% SoC"));
-            Brush ybBrush = unit.StormBroadsideDamageActive || unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryCriticalSocPct
-                ? CriticalBrush
-                : (unit.YawBackupBatterySocPct <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct || daysSinceYb > 90 ? WarningBrush : NominalBrush);
-            next.Add(new("Storm Yaw Backup Battery", FormatServiceDay(unit.YawBackupBatteryLastTestedDay, currentDay), "90-Day Load Test", ybStatus, ybBrush));
-        }
-        SyncListInPlace(UnitMaintenanceLedger, next);
     }
 
     private void RefreshTabAlertIndicators(
         TurbineUnitState unit,
-        TurbineComponentTelemetry tel,
-        IReadOnlyList<TurbineComponentDetailRow> components,
-        IReadOnlyList<TurbineSensorRowItem> sensors)
+        TurbineComponentTelemetry tel)
     {
         bool powerCrit = unit.PitchLockoutActive || unit.YawTwistHangFault || unit.StormBroadsideDamageActive || unit.EmergencyStopLockout;
         bool powerWarn = Math.Abs(tel.CableTwistTurns) >= TurbineSensorDescriptors.YawTwistWarningTurns || unit.DerateCapPct < 99.5;
@@ -1481,13 +1183,28 @@ public sealed partial class TurbineDetailViewModel
         ThermalTabAlertVisibility = (thermalCrit || thermalWarn) ? Visibility.Visible : Visibility.Collapsed;
         ThermalTabAlertBrush = thermalCrit ? CriticalBrush : WarningBrush;
 
-        bool compCrit = components.Any(c => ReferenceEquals(c.StatusBrush, CriticalBrush) || ReferenceEquals(c.ControllerHealthBrush, CriticalBrush));
-        bool compWarn = components.Any(c => ReferenceEquals(c.StatusBrush, WarningBrush) || ReferenceEquals(c.ControllerHealthBrush, WarningBrush));
+        bool compCrit = ReferenceEquals(MasterPlcItem?.BadgeBrush, CriticalBrush)
+            || ReferenceEquals(ConverterPlcItem?.BadgeBrush, CriticalBrush)
+            || ReferenceEquals(NacelleEnvIoItem?.BadgeBrush, CriticalBrush)
+            || SubsystemControllers.Any(c => ReferenceEquals(c.StatusBrush, CriticalBrush));
+        bool compWarn = ReferenceEquals(MasterPlcItem?.BadgeBrush, WarningBrush)
+            || ReferenceEquals(ConverterPlcItem?.BadgeBrush, WarningBrush)
+            || ReferenceEquals(NacelleEnvIoItem?.BadgeBrush, WarningBrush)
+            || SubsystemControllers.Any(c => ReferenceEquals(c.StatusBrush, WarningBrush));
         ComponentsTabAlertVisibility = (compCrit || compWarn) ? Visibility.Visible : Visibility.Collapsed;
         ComponentsTabAlertBrush = compCrit ? CriticalBrush : WarningBrush;
 
-        bool sensCrit = sensors.Any(s => ReferenceEquals(s.StatusBrush, CriticalBrush));
-        bool sensWarn = sensors.Any(s => ReferenceEquals(s.StatusBrush, WarningBrush));
+        bool sensCrit = !unit.PlcHeartbeatOk;
+        bool sensWarn = false;
+        if (unit.Sensors is { Count: > 0 })
+        {
+            for (int i = 0; i < unit.Sensors.Count; i++)
+            {
+                var s = unit.Sensors[i];
+                if (s.HardwareFaultActive) sensCrit = true;
+                else if (!s.IsOnline || s.SoftGlitchActive) sensWarn = true;
+            }
+        }
         SensorsTabAlertVisibility = (sensCrit || sensWarn) ? Visibility.Visible : Visibility.Collapsed;
         SensorsTabAlertBrush = sensCrit ? CriticalBrush : WarningBrush;
 
@@ -1497,51 +1214,8 @@ public sealed partial class TurbineDetailViewModel
         MaintenanceTabAlertBrush = maintCrit ? CriticalBrush : WarningBrush;
     }
 
-    private static void SyncListInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < target.Count)
-            {
-                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
-                {
-                    target[i] = next[i];
-                }
-            }
-            else
-            {
-                target.Add(next[i]);
-            }
-        }
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
-        }
-    }
-
-    private void SyncComponentsInPlace(IReadOnlyList<TurbineComponentDetailRow> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < Components.Count && string.Equals(Components[i].ComponentKey, next[i].ComponentKey, StringComparison.OrdinalIgnoreCase))
-            {
-                // Update properties in place so WPF never tears down and recreates the Sensors / Inspect / Service buttons mid-click.
-                Components[i].UpdateFrom(next[i]);
-            }
-            else if (i < Components.Count)
-            {
-                Components[i] = next[i];
-            }
-            else
-            {
-                Components.Add(next[i]);
-            }
-        }
-        while (Components.Count > next.Count)
-        {
-            Components.RemoveAt(Components.Count - 1);
-        }
-    }
+    private static void SyncListInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
+        ObservableCollectionSync.SyncInPlace(target, next);
 
     private void ApplyStatusBanner(TurbineStatusBannerState banner)
     {
@@ -1549,68 +1223,5 @@ public sealed partial class TurbineDetailViewModel
         ActiveCommandStatusText = banner.StatusText;
         ActiveCommandBrush = banner.AccentBrush;
         ActiveCommandBadgeBg = banner.BadgeBackgroundBrush;
-    }
-
-    private TurbineComponentDetailRow BuildRow(
-        ScadaSnapshot snapshot,
-        TurbineUnitState unit,
-        string key,
-        WorkOrderSubsystem subsystem,
-        string statusLabel,
-        Brush statusBrush,
-        string sensors,
-        double wearPct,
-        string wearContext,
-        int lastServiceDay,
-        int currentDay,
-        string serviceLabel,
-        bool urgent)
-    {
-        var ctrlDef = ControllerModuleCatalog.ResolveForTurbineComponent(unit.TurbineId, key, unit.Archetype);
-        var ctrlHealth = ScadaSensorStatusBuilder.ResolveControllerHealth(snapshot, ctrlDef);
-        (Brush ctrlBrush, Brush ctrlBg) = ctrlHealth switch
-        {
-            SupervisionHealthState.WATCHDOG_FAULT or SupervisionHealthState.COMMS_LOSS => (CriticalBrush, CriticalBgBrush),
-            SupervisionHealthState.DEGRADED => (WarningBrush, WarningBgBrush),
-            _ => (NominalBrush, NominalBgBrush)
-        };
-        string ctrlBadgeText = $"{ctrlDef.ControllerModuleId} • {ctrlHealth}";
-
-        string wearGrade = wearPct >= 65.0 ? "HIGH" : (wearPct >= 30.0 ? "MODERATE" : "LOW");
-        string wearText = wearContext == "Inspect to Assess"
-            ? "Expected Wear: Uninspected"
-            : $"Expected Wear: {wearPct:F1}% ({wearGrade}: {wearContext})";
-
-        Brush badgeBg = ResolveBadgeBackground(statusBrush);
-        Brush border = statusBrush == CriticalBrush
-            ? CriticalBrush
-            : (statusBrush == WarningBrush ? WarningBrush : NeutralBorderBrush);
-
-        return new TurbineComponentDetailRow(
-            componentKey: key,
-            componentName: ctrlDef.DisplayName,
-            controllerModuleId: ctrlDef.ControllerModuleId,
-            controllerBadgeText: ctrlBadgeText,
-            controllerHealthBrush: ctrlBrush,
-            controllerBadgeBackground: ctrlBg,
-            targetSubsystem: subsystem,
-            statusLabel: statusLabel,
-            statusBrush: statusBrush,
-            statusBadgeBackground: badgeBg,
-            cardBorderBrush: border,
-            sensorReadingsDisplay: sensors,
-            expectedWearDisplay: wearText,
-            lastServiceDisplay: $"Last Service: {FormatServiceDay(lastServiceDay, currentDay)}",
-            serviceActionLabel: serviceLabel,
-            serviceUrgent: urgent,
-            onViewSensors: row =>
-            {
-                OpenFilteredSensorsRequested?.Invoke(new SensorFilterNavigationRequest(
-                    HostEntityId: _turbineId,
-                    ComponentKey: row.ComponentKey));
-                DispatchStatus = $"Opened Sensors tab filtered to {_turbineId}: {row.ComponentName}.";
-            },
-            onInspect: row => DispatchComponentInspection(row.TargetSubsystem),
-            onService: row => DispatchComponentService(row.TargetSubsystem, row.ServiceUrgent));
     }
 }

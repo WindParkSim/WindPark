@@ -17,6 +17,11 @@ namespace WindPark.Tests;
 
 public sealed class InspectionTrackerSessionTests
 {
+    private static readonly JsonSerializerOptions RoundTripJsonOptions = new()
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     [Fact]
     public async Task CustomTrackers_Crud_AutoResetOnWorkOrderCompleted_AndZeroAlarmsEmitted()
     {
@@ -121,9 +126,8 @@ public sealed class InspectionTrackerSessionTests
 
         // 5. Save / Load round-trip preserves trackers and next sequence ID
         var savedDoc = session.BuildSaveDocument("slot-1");
-        var jsonOpts = new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
-        string json = JsonSerializer.Serialize(savedDoc, jsonOpts);
-        var loadedDoc = JsonSerializer.Deserialize<SaveGameDocument>(json, jsonOpts)!;
+        string json = JsonSerializer.Serialize(savedDoc, RoundTripJsonOptions);
+        var loadedDoc = JsonSerializer.Deserialize<SaveGameDocument>(json, RoundTripJsonOptions)!;
         var migrated = SaveGameMigrator.MigrateToCurrent(loadedDoc);
 
         await using var orch2 = new SimulationOrchestrator(55101UL, 1, migrated.State, engines, enforceWallClockWatchdog: false);

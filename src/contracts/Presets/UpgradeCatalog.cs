@@ -210,9 +210,21 @@ public static class UpgradeCatalog
         {
             return true;
         }
+        if (string.Equals(item.Id, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) && caps.HasYawBackupBattery)
+        {
+            return true;
+        }
         if (string.Equals(item.Id, "OIL_DEBRIS_CMS", StringComparison.OrdinalIgnoreCase)
             && turbine.Archetype != DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
             && caps.HasOilDebrisMonitor)
+        {
+            return true;
+        }
+        if (string.Equals(item.Id, "SPINNER_LIDAR_PACK", StringComparison.OrdinalIgnoreCase) && caps.HasSpinnerLidarPack)
+        {
+            return true;
+        }
+        if (string.Equals(item.Id, "HEATED_SONIC_ANEMOMETER", StringComparison.OrdinalIgnoreCase) && caps.HasHeatedSonicAnemometer)
         {
             return true;
         }

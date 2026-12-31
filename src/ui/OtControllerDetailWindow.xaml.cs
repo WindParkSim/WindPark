@@ -97,6 +97,7 @@ public partial class OtControllerDetailWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.ActionButtons.StatesChanged -= OnActionButtonStateChanged;
+            DataContext = null;
         };
     }
 

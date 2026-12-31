@@ -620,22 +620,11 @@ public sealed class SensorDetailViewModel : ObservableBase
             // Compute valid-sample-only stats
             CurrentStats = ComputeStats(_history, _sensor, ActiveSampleIntervalTicks);
 
-            // Hero Card 1: Live Reading & Status
+            // Hero Card 1: Live Reading & Status (ui-style-guide §4.2: quiet neutral hero card borders)
             HeroReadingValue = CurrentValueDisplay;
             HeroReadingValueBrush = HeaderReadingBrush;
-            HeroReadingBorderBrush = isUnavailable
-                ? CommsBrush
-                : (isParentLoto && _sensor.HealthLevel == ScadaSensorHealthLevel.ONLINE
-                    ? LotoBrush
-                    : (_sensor.HealthLevel switch
-                    {
-                        ScadaSensorHealthLevel.CRITICAL => CriticalBrush,
-                        ScadaSensorHealthLevel.WARNING => WarningBrush,
-                        _ => NeutralBorder
-                    }));
-            HeroReadingBgBrush = isUnavailable
-                ? CommsBg
-                : (isParentLoto && _sensor.HealthLevel == ScadaSensorHealthLevel.ONLINE ? LotoBg : NeutralBg);
+            HeroReadingBorderBrush = NeutralBorder;
+            HeroReadingBgBrush = NeutralBg;
             HeroReadingSub = isUnavailable
                 ? (CurrentStats.LastValidValue.HasValue
                     ? $"Last valid: {FormatNumericValue(CurrentStats.LastValidValue.Value)} • {CurrentStats.NullCount} UNKN"
@@ -667,7 +656,7 @@ public sealed class SensorDetailViewModel : ObservableBase
                 HeroTrendValue = $"{sign}{CurrentStats.TrendPerHour.ToString($"F{sdDec}", CultureInfo.InvariantCulture)} {_sensor.Unit}/hr";
                 HeroTrendSub = $"σ {CurrentStats.StdDev.ToString($"F{sdDec}", CultureInfo.InvariantCulture)} • Margin {CurrentStats.MarginDisplay}";
                 bool warnMargin = CurrentStats.MarginToWarn is < 0 && !isParentLoto;
-                HeroTrendBorderBrush = warnMargin ? WarningBrush : NeutralBorder;
+                HeroTrendBorderBrush = NeutralBorder;
                 HeroTrendValueBrush = warnMargin ? WarningBrush : WhiteBrush;
             }
 
@@ -695,13 +684,13 @@ public sealed class SensorDetailViewModel : ObservableBase
                 HeroServiceValue = $"Day {lastDay} • {actionWord} ({teamWord})";
                 HeroServiceSub = $"Installed Day {installDay} • Due Day {nextDueDay}";
             }
-            HeroServiceBorderBrush = daysUntilDue < 0 ? CriticalBrush : (daysUntilDue <= 14 ? WarningBrush : NeutralBorder);
+            HeroServiceBorderBrush = NeutralBorder;
             HeroServiceValueBrush = daysUntilDue < 0 ? CriticalBrush : (daysUntilDue <= 14 ? WarningBrush : WhiteBrush);
 
             // Hero Card 4: Controller & Telemetry
             HeroControllerValue = string.IsNullOrWhiteSpace(_sensor.ControllerModuleId) ? _sensor.OwnerEngine.ToString() : _sensor.ControllerModuleId;
             HeroControllerSub = $"Poll: {_sensor.LatencyDisplay} • {(_sensor.IsCriticalControlSensor ? "Critical Control" : "Telemetry")}";
-            HeroControllerBorderBrush = isCtrlDown ? CommsBrush : NeutralBorder;
+            HeroControllerBorderBrush = NeutralBorder;
             HeroControllerValueBrush = isCtrlDown ? CommsBrush : WhiteBrush;
 
             // Chart toolbar meta & span
@@ -1047,27 +1036,8 @@ public sealed class SensorDetailViewModel : ObservableBase
             SourceContextBadge: $"From Sensor {_sensor.SensorId}");
     }
 
-    private static void SyncCollection<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            if (i < target.Count)
-            {
-                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
-                {
-                    target[i] = next[i];
-                }
-            }
-            else
-            {
-                target.Add(next[i]);
-            }
-        }
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
-        }
-    }
+    private static void SyncCollection<T>(ObservableCollection<T> target, IReadOnlyList<T> next) =>
+        ObservableCollectionSync.SyncInPlace(target, next);
 
     private void NotifyAll()
     {

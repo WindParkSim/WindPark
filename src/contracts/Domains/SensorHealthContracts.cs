@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 
@@ -52,7 +53,11 @@ public sealed record SensorHealthRecord(
     SensorServiceAction LastServiceAction = SensorServiceAction.NONE,
     SensorQualityFlag QualityFlag = SensorQualityFlag.GOOD)
 {
+    [JsonIgnore]
     public int EffectiveInstalledDay => InstalledDay > 0 ? InstalledDay : Math.Max(1, LastServicedDay);
+
+    [JsonIgnore]
+    public bool IsOnline => !HardwareFaultActive && !SoftGlitchActive && RebootTicksRemaining <= 0;
 }
 
 public sealed record SensorAlertRecord(
@@ -144,32 +149,38 @@ public sealed record ControllerModuleDefinition(
 /// </summary>
 public static class ControllerModuleCatalog
 {
+    private static readonly ConcurrentDictionary<(string TurbineId, DrivetrainArchetype Archetype), IReadOnlyList<ControllerModuleDefinition>> TurbineModulesCache = new();
+
     public static IReadOnlyList<ControllerModuleDefinition> CreateTurbineModules(
         string turbineId,
         DrivetrainArchetype archetype)
     {
-        bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
-        var ids = TurbineControllerIds.For(turbineId);
-        return
-        [
-            new(ids.IoDrvt, ids.IoDrvt, turbineId, "drivetrain",
-                isDirectDrive ? "Main Bearing Lube I/O Module" : "Drivetrain & Lube I/O Module",
-                ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.PlcPtch, ids.PlcPtch, turbineId, "rotor",
-                "Hub Pitch PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.IoGenr, ids.IoGenr, turbineId, "generator",
-                "Generator & Stator I/O Module", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.IoBrak, ids.IoBrak, turbineId, "braking",
-                "Rotor Brake & Overspeed Safety I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.PlcYawn, ids.PlcYawn, turbineId, "yaw",
-                "Yaw & Tower Safety PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.IoNenv, ids.IoNenv, turbineId, "seal",
-                "Nacelle Enclosure & Env I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.PlcConv, ids.PlcConv, turbineId, "converter",
-                "Main Turbine & Converter PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
-            new(ids.RtuCms, ids.RtuCms, turbineId, "cms",
-                "CMS & Ancillary RTU", ControllerModuleKind.RTU, EngineId.TURBINE_SUBSYSTEMS)
-        ];
+        string normalizedId = turbineId.Trim().ToUpperInvariant();
+        return TurbineModulesCache.GetOrAdd((normalizedId, archetype), static key =>
+        {
+            bool isDirectDrive = key.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+            var ids = TurbineControllerIds.For(key.TurbineId);
+            return
+            [
+                new(ids.IoDrvt, ids.IoDrvt, key.TurbineId, "drivetrain",
+                    isDirectDrive ? "Main Bearing Lube I/O Module" : "Drivetrain & Lube I/O Module",
+                    ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.PlcPtch, ids.PlcPtch, key.TurbineId, "rotor",
+                    "Hub Pitch PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.IoGenr, ids.IoGenr, key.TurbineId, "generator",
+                    "Generator & Stator I/O Module", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.IoBrak, ids.IoBrak, key.TurbineId, "braking",
+                    "Rotor Brake & Overspeed Safety I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.PlcYawn, ids.PlcYawn, key.TurbineId, "yaw",
+                    "Yaw & Tower Safety PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.IoNenv, ids.IoNenv, key.TurbineId, "seal",
+                    "Nacelle Enclosure & Env I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.PlcConv, ids.PlcConv, key.TurbineId, "converter",
+                    "Main Turbine & Converter PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
+                new(ids.RtuCms, ids.RtuCms, key.TurbineId, "cms",
+                    "CMS & Ancillary RTU", ControllerModuleKind.RTU, EngineId.TURBINE_SUBSYSTEMS)
+            ];
+        });
     }
 
     public static ControllerModuleDefinition ResolveForTurbineComponent(
