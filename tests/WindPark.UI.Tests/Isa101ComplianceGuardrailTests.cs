@@ -598,4 +598,182 @@ public sealed class Isa101ComplianceGuardrailTests
         border.Child = stack;
         return border;
     }
+
+    [Fact]
+    public void OperationalChildWindows_UseCenterOwnerAndNoManualCodeBehindPositioning()
+    {
+        var nonCenterOwnerAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MainWindow.xaml",
+            "AlarmStickyNoteWindow.xaml",
+            "PlantMimicWindow.xaml",
+            "SiteMapPopoutWindow.xaml",
+            "SwitchyardOneLinePopoutWindow.xaml",
+            "TurbineVisualPopoutWindow.xaml"
+        };
+
+        string uiDir = Path.Combine(RepoRoot, "src", "ui");
+        var seenAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var violations = new List<string>();
+
+        foreach (string xamlPath in Directory.EnumerateFiles(uiDir, "*.xaml", SearchOption.TopDirectoryOnly).OrderBy(static p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            string fileName = Path.GetFileName(xamlPath);
+            string xaml = File.ReadAllText(xamlPath);
+            if (!xaml.Contains("<Window", StringComparison.Ordinal)) continue;
+
+            if (nonCenterOwnerAllowlist.Contains(fileName))
+            {
+                seenAllowlist.Add(fileName);
+                continue;
+            }
+
+            if (!xaml.Contains("WindowStartupLocation=\"CenterOwner\"", StringComparison.Ordinal))
+            {
+                violations.Add($"{fileName}: must declare WindowStartupLocation=\"CenterOwner\" (mirror TurbineDetailWindow.xaml / ReportsDetailWindow.xaml).");
+            }
+
+            string csPath = xamlPath + ".cs";
+            if (File.Exists(csPath))
+            {
+                string code = File.ReadAllText(csPath);
+                if (code.Contains("WindowStartupLocation.Manual", StringComparison.Ordinal))
+                {
+                    violations.Add($"{Path.GetFileName(csPath)}: must not override positioning with WindowStartupLocation.Manual (mirror TurbineDetailWindow.xaml.cs / ReportsDetailWindow.xaml.cs).");
+                }
+                if (code.Contains("ComputeInitialBounds", StringComparison.Ordinal)
+                    && !string.Equals(fileName, "DispatchOrderWindow.xaml", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(fileName, "WorkOrderDetailWindow.xaml", StringComparison.OrdinalIgnoreCase))
+                {
+                    violations.Add($"{Path.GetFileName(csPath)}: must not call ComputeInitialBounds; rely on CenterOwner + DialogSizeMemory.Attach (mirror TurbineDetailWindow.xaml.cs / ReportsDetailWindow.xaml.cs).");
+                }
+            }
+        }
+
+        foreach (string stale in nonCenterOwnerAllowlist.Except(seenAllowlist, StringComparer.OrdinalIgnoreCase))
+        {
+            violations.Add($"Remove stale entry '{stale}' from nonCenterOwnerAllowlist.");
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
+
+    [Fact]
+    public void OperationalWindowsAndDialogs_UseCanonicalHeaderAndFooterChromeStyles()
+    {
+        var permanentExempt = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MainWindow.xaml",
+            "AlarmStickyNoteWindow.xaml",
+            "ScadaMessageDialog.xaml",
+            "ConfirmActionDialog.xaml",
+            "AuthorityFineDialog.xaml",
+            "CopyUserRulePreviewDialog.xaml",
+            "TurbineDetailWindow.xaml"
+        };
+
+        var wallboardPopoutsNoFooter = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "PlantMimicWindow.xaml",
+            "SiteMapPopoutWindow.xaml",
+            "SwitchyardOneLinePopoutWindow.xaml",
+            "TurbineVisualPopoutWindow.xaml"
+        };
+
+        // Shrinking Phase 5-6 migration allowlists: remove each file as soon as it adopts the canonical style.
+        var headerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "AddLogNoteWindow.xaml",
+            "BessControlsWindow.xaml",
+            "CrewDetailWindow.xaml",
+            "LinkWorkOrderDialog.xaml",
+            "NewProjectWalkthroughWindow.xaml",
+            "OtControllerDetailWindow.xaml",
+            "ProjectCatalogBrowserWindow.xaml",
+            "SensorDetailWindow.xaml"
+        };
+
+        var footerMigrationAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "AddLogNoteWindow.xaml",
+            "AlertsManagementWindow.xaml",
+            "BessControlsWindow.xaml",
+            "BessGridControlWindow.xaml",
+            "ContractsWindow.xaml",
+            "ControlRoomHelpWindow.xaml",
+            "DebugControlsWindow.xaml",
+            "FinancialReportWindow.xaml",
+            "FleetAutomationWindow.xaml",
+            "LinkWorkOrderDialog.xaml",
+            "LogisticsStatusWindow.xaml",
+            "NewProjectWalkthroughWindow.xaml",
+            "OtControllerDetailWindow.xaml",
+            "OtControllersWindow.xaml",
+            "PlantDashboardsWindow.xaml",
+            "PlantPoliciesWindow.xaml",
+            "PostOpenPositionDialog.xaml",
+            "ProjectCatalogBrowserWindow.xaml",
+            "SensorDetailWindow.xaml",
+            "SettingsWindow.xaml"
+        };
+
+        string uiDir = Path.Combine(RepoRoot, "src", "ui");
+        var windowFiles = Directory.EnumerateFiles(uiDir, "*.xaml", SearchOption.TopDirectoryOnly)
+            .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var existingWindowNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var violations = new List<string>();
+
+        foreach (string xamlPath in windowFiles)
+        {
+            string fileName = Path.GetFileName(xamlPath);
+            string xaml = File.ReadAllText(xamlPath);
+            if (!xaml.Contains("<Window", StringComparison.Ordinal)) continue;
+            existingWindowNames.Add(fileName);
+
+            if (permanentExempt.Contains(fileName)) continue;
+
+            bool hasHeader = xaml.Contains("ScadaWindowHeaderCardStyle", StringComparison.Ordinal);
+            bool hasFooter = xaml.Contains("ScadaDialogFooterCardStyle", StringComparison.Ordinal);
+
+            if (headerMigrationAllowlist.Contains(fileName))
+            {
+                if (hasHeader)
+                {
+                    violations.Add($"Remove '{fileName}' from headerMigrationAllowlist — it now uses ScadaWindowHeaderCardStyle!");
+                }
+            }
+            else if (!hasHeader)
+            {
+                violations.Add($"{fileName}: must use ScadaWindowHeaderCardStyle (mirror ReportsDetailWindow.xaml / SensorsSummaryDefaultViewDialog.xaml).");
+            }
+
+            if (!wallboardPopoutsNoFooter.Contains(fileName))
+            {
+                if (footerMigrationAllowlist.Contains(fileName))
+                {
+                    if (hasFooter)
+                    {
+                        violations.Add($"Remove '{fileName}' from footerMigrationAllowlist — it now uses ScadaDialogFooterCardStyle!");
+                    }
+                }
+                else if (!hasFooter)
+                {
+                    violations.Add($"{fileName}: must use ScadaDialogFooterCardStyle (mirror ReportsDetailWindow.xaml / SensorsSummaryDefaultViewDialog.xaml).");
+                }
+            }
+        }
+
+        foreach (string stale in headerMigrationAllowlist.Except(existingWindowNames, StringComparer.OrdinalIgnoreCase))
+        {
+            violations.Add($"Remove stale entry '{stale}' from headerMigrationAllowlist.");
+        }
+        foreach (string stale in footerMigrationAllowlist.Except(existingWindowNames, StringComparer.OrdinalIgnoreCase))
+        {
+            violations.Add($"Remove stale entry '{stale}' from footerMigrationAllowlist.");
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
 }

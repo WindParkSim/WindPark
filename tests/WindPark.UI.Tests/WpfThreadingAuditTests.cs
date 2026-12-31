@@ -1138,4 +1138,181 @@ public sealed class WpfThreadingAuditTests
 
         Assert.Empty(exceptions);
     }
+
+    [Fact]
+    public void SnapshotSubscribers_AlwaysRouteThroughUiSnapshotCoalescer()
+    {
+        var allowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "DebugControlsViewModel" // Dev-only debug console (not player-facing live console)
+        };
+
+        var groups = EnumerateUiSourceFiles()
+            .GroupBy(GetPartialGroupKey, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var violations = new List<string>();
+        var staleAllowlist = new HashSet<string>(allowlist, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var group in groups)
+        {
+            bool subscribesSnapshot = false;
+            bool usesCoalescer = false;
+            foreach (var file in group)
+            {
+                foreach (var rawLine in File.ReadAllLines(file))
+                {
+                    string code = StripLineComment(rawLine);
+                    if (Regex.IsMatch(code, @"SnapshotUpdated\s*\+="))
+                    {
+                        subscribesSnapshot = true;
+                    }
+                    if (code.Contains("UiSnapshotCoalescer", StringComparison.Ordinal))
+                    {
+                        usesCoalescer = true;
+                    }
+                }
+            }
+
+            if (!subscribesSnapshot) continue;
+
+            if (allowlist.Contains(group.Key))
+            {
+                if (usesCoalescer)
+                {
+                    violations.Add($"Remove '{group.Key}' from SnapshotSubscribers_AlwaysRouteThroughUiSnapshotCoalescer allowlist — it now uses UiSnapshotCoalescer!");
+                }
+                else
+                {
+                    staleAllowlist.Remove(group.Key);
+                }
+                continue;
+            }
+
+            if (!usesCoalescer)
+            {
+                violations.Add($"{group.Key}: subscribes to SnapshotUpdated without UiSnapshotCoalescer. Mirror AlertsManagementWindow.xaml.cs or ReportsDetailViewModel.cs.");
+            }
+        }
+
+        foreach (var stale in staleAllowlist)
+        {
+            violations.Add($"Remove stale entry '{stale}' from SnapshotSubscribers_AlwaysRouteThroughUiSnapshotCoalescer allowlist.");
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
+
+    [Fact]
+    public void LiveViewModels_NeverClearBoundObservableCollectionsInRefreshPaths()
+    {
+        var staticModalAllowlist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "DebugControlsViewModel",
+            "DispatchOrderViewModel",
+            "GameMenuViewModel",
+            "MapSelectorViewModel",
+            "NewProjectTicketContext",
+            "NewProjectWalkthroughViewModel"
+        };
+
+        string vmDir = Path.Combine(LocateRepoRoot(), "src", "ui", "ViewModels");
+        var groups = Directory.EnumerateFiles(vmDir, "*.cs", SearchOption.TopDirectoryOnly)
+            .GroupBy(GetPartialGroupKey, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var obsPropRegex = new Regex(@"public\s+ObservableCollection<[^>]+>\s+(\w+)\s*\{", RegexOptions.Compiled);
+        var methodStartRegex = new Regex(@"\b(?:private|internal|public|protected)\s+(?:static\s+)?[\w<>,\?\(\)\[\]\s]+\s+(ApplySnapshot\w*|Refresh\w*)\s*\(", RegexOptions.Compiled);
+        var clearCallRegex = new Regex(@"\b(\w+)\.Clear\(\)", RegexOptions.Compiled);
+
+        var violations = new List<string>();
+
+        foreach (var group in groups)
+        {
+            if (staticModalAllowlist.Contains(group.Key)) continue;
+
+            var boundCollections = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var file in group)
+            {
+                foreach (var rawLine in File.ReadAllLines(file))
+                {
+                    var m = obsPropRegex.Match(StripLineComment(rawLine));
+                    if (m.Success)
+                    {
+                        boundCollections.Add(m.Groups[1].Value);
+                    }
+                }
+            }
+
+            if (boundCollections.Count == 0) continue;
+
+            foreach (var file in group)
+            {
+                string[] lines = File.ReadAllLines(file);
+                string? activeMethod = null;
+                int methodBraceDepth = 0;
+                int braceDepth = 0;
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string code = StripLineComment(lines[i]);
+
+                    if (activeMethod is null)
+                    {
+                        var mm = methodStartRegex.Match(code);
+                        if (mm.Success && !string.Equals(mm.Groups[1].Value, "RefreshThemeProperties", StringComparison.Ordinal))
+                        {
+                            activeMethod = mm.Groups[1].Value;
+                            methodBraceDepth = braceDepth;
+                        }
+                    }
+
+                    if (activeMethod is not null)
+                    {
+                        foreach (Match cm in clearCallRegex.Matches(code))
+                        {
+                            string target = cm.Groups[1].Value;
+                            if (!boundCollections.Contains(target)) continue;
+
+                            bool hasEmptyGuard = false;
+                            int checkedNonBlank = 0;
+                            for (int back = i - 1; back >= 0 && checkedNonBlank < 4; back--)
+                            {
+                                string prev = StripLineComment(lines[back]).Trim();
+                                if (prev.Length == 0) continue;
+                                checkedNonBlank++;
+                                if (prev.Contains(".Count == 0", StringComparison.Ordinal)
+                                    || prev.Contains("== 0", StringComparison.Ordinal))
+                                {
+                                    hasEmptyGuard = true;
+                                    break;
+                                }
+                            }
+
+                            if (!hasEmptyGuard)
+                            {
+                                violations.Add(
+                                    $"{Path.GetFileName(file)}:{i + 1} ({activeMethod}): calls {target}.Clear() without empty-source guard. Use ObservableCollectionSync.SyncInPlace/SyncByKey or ScadaMainViewModel.SyncNewestFirstInPlace (mirror ReportsDetailViewModel.cs).");
+                            }
+                        }
+                    }
+
+                    foreach (char ch in code)
+                    {
+                        if (ch == '{') braceDepth++;
+                        else if (ch == '}')
+                        {
+                            braceDepth--;
+                            if (activeMethod is not null && braceDepth <= methodBraceDepth)
+                            {
+                                activeMethod = null;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
 }
