@@ -74,7 +74,6 @@ public partial class ScadaOpenWindowLink : UserControl
     public ScadaOpenWindowLink()
     {
         InitializeComponent();
-        Loaded += (_, _) => ApplyStyle();
         ApplyStyle();
     }
 

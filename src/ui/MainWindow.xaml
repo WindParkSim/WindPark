@@ -602,6 +602,8 @@
                         <TabItem x:Name="WP_TAB_MATRIX" Header="Turbine"
                                  debug:DebugTag.Info="[WP-TAB-MATRIX] Tab: Compact Turbine Status Summary">
                             <DataGrid x:Name="WP_MATRIX_GRID"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
                                       ItemsSource="{Binding Turbines}"
                                       SelectedItem="{Binding SelectedTurbine, Mode=TwoWay}"
                                       AutoGenerateColumns="False"
@@ -709,6 +711,8 @@
                                 </Border>
                                 <Grid Grid.Row="1">
                                     <DataGrid x:Name="WP_SCADA_SENSORS_GRID"
+                                              VirtualizingPanel.IsVirtualizing="True"
+                                              VirtualizingPanel.VirtualizationMode="Recycling"
                                               ItemsSource="{Binding ScadaSensorsView}"
                                               AutoGenerateColumns="False"
                                               IsReadOnly="True"
@@ -796,6 +800,8 @@
                                     </Grid>
                                 </Border>
                                 <DataGrid x:Name="WP_WORKORDERS_GRID"
+                                          VirtualizingPanel.IsVirtualizing="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling"
                                           Grid.Row="1"
                                           ItemsSource="{Binding WorkOrdersView}"
                                           AutoGenerateColumns="False"
@@ -887,6 +893,8 @@
                                     </Grid>
                                 </Border>
                                 <DataGrid x:Name="WP_INSPECTIONS_GRID"
+                                          VirtualizingPanel.IsVirtualizing="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling"
                                           Grid.Row="1"
                                           ItemsSource="{Binding InspectionsView}"
                                           AutoGenerateColumns="False"
@@ -949,6 +957,8 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <ListBox x:Name="WP_OPLOG_LIST"
+                                         VirtualizingPanel.IsVirtualizing="True"
+                                         VirtualizingPanel.VirtualizationMode="Recycling"
                                          Grid.Row="0"
                                          ItemsSource="{Binding LeftRailOperationalLogView}"
                                          ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1559,6 +1569,8 @@
                         <Grid Grid.Row="2" Background="{DynamicResource ScadaCanvasBrush}">
                             <!-- ALERTS FEED -->
                             <ListBox x:Name="WP_ALARMS_LIST"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
                                      Visibility="{Binding AlertsTabContentVisibility}"
                                      ItemsSource="{Binding ActiveAlarmsView}"
                                      ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1635,6 +1647,8 @@
 
                             <!-- MESSAGES FEED (No auto-open / no auto-read on tab switch) -->
                             <ListBox x:Name="WP_MESSAGES_LIST"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
                                      Visibility="{Binding MessagesTabContentVisibility}"
                                      ItemsSource="{Binding ActiveMessagesView}"
                                      ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
@@ -1685,6 +1699,8 @@
 
                             <!-- HISTORY FEED (with single-row Restore) -->
                             <ListBox x:Name="WP_ALARMS_HISTORY_LIST"
+                                     VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling"
                                      Visibility="{Binding HistoryTabContentVisibility}"
                                      ItemsSource="{Binding AcknowledgedAlarmsView}"
                                      ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"

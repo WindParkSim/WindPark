@@ -39,12 +39,35 @@
       "yawOffsetDeg": -12.0
     },
     {
+      "actionType": "PARK_TURBINE",
+      "targetEntityId": "TUR-008",
+      "note": "Spin down TUR-008 cleanly before engaging LOTO."
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 15,
+      "note": "Allow rotor RPM to reach 0.0 RPM before locking out."
+    },
+    {
+      "actionType": "ENGAGE_TURBINE_LOTO",
+      "targetEntityId": "TUR-008",
+      "note": "Demonstrate <LOTO> deep-sleep state and padlock badge on site map and matrix."
+    },
+    {
       "actionType": "ADD_USER_ALERT",
       "sensorId": "TUR-001-GEAR-OIL-T",
       "condition": "ABOVE",
-      "threshold": 74.0,
+      "threshold": 50.0,
       "severity": "WARNING",
       "label": "TUR-001 Gearbox Oil Watch"
+    },
+    {
+      "actionType": "ADD_USER_ALERT",
+      "sensorId": "SUB-001-POI-MW",
+      "condition": "ABOVE",
+      "threshold": 10.0,
+      "severity": "INFO",
+      "label": "POI Export Target Watch"
     },
     {
       "actionType": "ADD_USER_ALERT",
@@ -53,6 +76,12 @@
       "threshold": 16.5,
       "severity": "WARNING",
       "label": "High Wind Approach Alert"
+    },
+    {
+      "actionType": "SET_SENSOR_STATE",
+      "sensorId": "TUR-009-NAC-AMB-T",
+      "sensorState": "DRIFT",
+      "note": "Benign single-sensor drift alert so active 4-tier Alerts accordion looks populated without Chaos spoilers."
     },
     {
       "actionType": "PIN_WATCHLIST",

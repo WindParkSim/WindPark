@@ -311,6 +311,35 @@
       "siteOutputPath": "site/assets/images/hero-scada-overview-light.webp"
     },
     {
+      "id": "promo-scada-overview-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/overview",
+      "filename": "windpark-scada-overview-warm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Matched Warm Soft Mode capture of the West Texas day shift console for 3-theme ISA-101 comparison across Graphite Dark, Warm Soft, and Daylight Light.",
+      "featuredControls": [
+        "Warm Soft ISA-101 Control Room Palette",
+        "Matched 2D Site Overview, Wind Spark & Alerts Browser"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "theme",
+        "warm"
+      ],
+      "siteOutputPath": "site/assets/images/hero-scada-overview-warm.webp"
+    },
+    {
       "id": "promo-bottom-sensors-matrix",
       "demoScenarioId": "texas-day-shift-nominal",
       "categoryFolder": "promo/elements",

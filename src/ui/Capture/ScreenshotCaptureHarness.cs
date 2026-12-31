@@ -87,9 +87,12 @@ public static class ScreenshotCaptureHarness
                     foreach (var shot in group)
                     {
                         var setup = shot.WindowSetup ?? new ScreenshotWindowSetup();
-                        UiThemeMode targetTheme = string.Equals(setup.Theme, "LIGHT", StringComparison.OrdinalIgnoreCase)
-                            ? UiThemeMode.WinCcLight
-                            : UiThemeMode.GraphiteDark;
+                        UiThemeMode targetTheme = (setup.Theme ?? string.Empty).Trim().ToUpperInvariant() switch
+                        {
+                            "LIGHT" => UiThemeMode.WinCcLight,
+                            "WARM" => UiThemeMode.Warm,
+                            _ => UiThemeMode.GraphiteDark
+                        };
                         if (ScadaThemeManager.CurrentMode != targetTheme)
                         {
                             ScadaThemeManager.ApplyTheme(targetTheme, forceBroadcast: true);

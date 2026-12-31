@@ -216,27 +216,29 @@ public sealed partial class ScadaMainViewModel
         }
     }
 
-    internal static (Brush Fill, Brush Stroke) ResolveSensorPipFillAndStroke(ScadaSensorHealthLevel level)
-    {
-        var p = ScadaThemeManager.CurrentPalette;
-        return level switch
+    internal static readonly SolidColorBrush TransparentBrush = Freeze(Colors.Transparent);
+
+    internal static (Brush Fill, Brush Stroke) ResolveSensorPipFillAndStroke(ScadaSensorHealthLevel level) =>
+        ResolveSensorPipFillAndStroke(level, ScadaThemeManager.CurrentPalette);
+
+    internal static (Brush Fill, Brush Stroke) ResolveSensorPipFillAndStroke(ScadaSensorHealthLevel level, ScadaThemePalette p) =>
+        level switch
         {
             ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => (p.Priority1Bg, p.Priority1Bg),
             ScadaSensorHealthLevel.WARNING => (p.Priority2Bg, p.Priority2Bg),
-            _ => (Brushes.Transparent, p.BorderMajor)
+            _ => (TransparentBrush, p.BorderMajor)
         };
-    }
 
-    internal static Brush ResolveSensorPipBrush(ScadaSensorHealthLevel level)
-    {
-        var p = ScadaThemeManager.CurrentPalette;
-        return level switch
+    internal static Brush ResolveSensorPipBrush(ScadaSensorHealthLevel level) =>
+        ResolveSensorPipBrush(level, ScadaThemeManager.CurrentPalette);
+
+    internal static Brush ResolveSensorPipBrush(ScadaSensorHealthLevel level, ScadaThemePalette p) =>
+        level switch
         {
             ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => p.Priority1Bg,
             ScadaSensorHealthLevel.WARNING => p.Priority2Bg,
             _ => p.NominalDot
         };
-    }
 
     internal static Brush ResolveWorkOrderPriorityPipBrush(string priorityDisplay)
     {

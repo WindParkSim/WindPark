@@ -3,11 +3,13 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://windparksim.com/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-texas.webp</image:loc><image:title>Mega-Scale West Texas High Plains Wind Turbine</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/hero-scada-overview.webp</image:loc><image:title>WindPark Main SCADA Console (Graphite Dark)</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/realism-turbine-position-warm.webp</image:loc><image:title>WindPark Turbine Detail Position Gauges (Warm Soft)</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/realism-switchyard-light.webp</image:loc><image:title>WindPark Switchyard Mimic (Daylight Light)</image:title></image:image>
   </url>
   <url>
     <loc>https://windparksim.com/systems.html</loc>
@@ -44,12 +46,15 @@
   </url>
   <url>
     <loc>https://windparksim.com/more.html</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
     <image:image><image:loc>https://windparksim.com/assets/images/photo-hero-control-room.webp</image:loc><image:title>Wind Power Plant Operations Control Room</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/overview-plant-mimic.webp</image:loc><image:title>Plant &amp; Consumer Grid Mimic</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/hero-scada-overview-warm.webp</image:loc><image:title>WindPark Main SCADA Console (Warm Soft Mode)</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/hero-scada-overview-light.webp</image:loc><image:title>WindPark Main SCADA Console (Daylight Light Mode)</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/dialog-wind-historian-30d.webp</image:loc><image:title>30-Day Wind Historian (Plant Dashboards)</image:title></image:image>
+    <image:image><image:loc>https://windparksim.com/assets/images/dialog-reports-detail.webp</image:loc><image:title>Standalone Reports Detail Console</image:title></image:image>
   </url>
   <url>
     <loc>https://windparksim.com/regions.html</loc>
@@ -65,8 +70,8 @@
     <image:image><image:loc>https://windparksim.com/assets/images/photo-region-california.webp</image:loc><image:title>California Coastal Basin Wind Power Plant</image:title></image:image>
     <image:image><image:loc>https://windparksim.com/assets/images/dialog-map-selector.webp</image:loc><image:title>WindPark Map Selector With Texas Details</image:title></image:image>
   </url>
-  <url><loc>https://windparksim.com/learn.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://windparksim.com/concepts/basics-power-of-wind.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/learn.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://windparksim.com/concepts/basics-power-of-wind.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/basics-generators.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/basics-gears.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/basics-electricity-journey.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -84,7 +89,7 @@
   <url><loc>https://windparksim.com/concepts/scada-ot-layers.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/alarm-triage-monitoring.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/safety-loto-maintenance.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/concepts/weather-wildlife-stewardship.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/concepts/weather-wildlife-stewardship.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/environmental-myths-facts.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/concepts/lifecycle-security-esd.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/glossary.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.85</priority></url>
@@ -96,7 +101,7 @@
   <url><loc>https://windparksim.com/guide/alarms.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/reports.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/alerts.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/guide/turbines.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://windparksim.com/guide/turbines.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/dispatch-work-orders.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/workforce-hiring.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/compliance-inspections.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -106,7 +111,7 @@
   <url><loc>https://windparksim.com/guide/construction.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/emergencies.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://windparksim.com/guide/catastrophic-response.html</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://windparksim.com/features.html</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://windparksim.com/features.html</loc><lastmod>2026-12-31</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
   <url><loc>https://windparksim.com/changelog.html</loc><lastmod>2026-12-28</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
   <url>
     <loc>https://windparksim.com/about.html</loc>

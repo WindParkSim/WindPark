@@ -66,6 +66,7 @@ public partial class PlantDashboardsWindow : Window
     }
 
     public void SelectTab(PlantDashboardTab tab) => _viewModel.ActiveTab = tab;
+    public void SelectHorizonHours(int hours) => _viewModel.HorizonHours = hours;
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
         _snapshotCoalescer.Post(snapshot);

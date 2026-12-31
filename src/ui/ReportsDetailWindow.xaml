@@ -46,6 +46,8 @@
             <!-- TAB 1: TURBINE MATRIX -->
             <TabItem x:Name="WP_REPDET_TAB_MATRIX" Header="Turbine Matrix">
                 <DataGrid x:Name="WP_REPDET_MATRIX_GRID"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
                           ItemsSource="{Binding Turbines}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
@@ -122,6 +124,8 @@
                         </WrapPanel>
                     </Border>
                     <DataGrid x:Name="WP_REPDET_SENSORS_GRID"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
                               Grid.Row="1"
                               ItemsSource="{Binding ScadaSensorsView}"
                               AutoGenerateColumns="False"
@@ -196,6 +200,8 @@
                         </StackPanel>
                     </Border>
                     <DataGrid x:Name="WP_REPDET_WORKORDERS_GRID"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
                               Grid.Row="1"
                               ItemsSource="{Binding WorkOrdersView}"
                               AutoGenerateColumns="False"
@@ -262,6 +268,8 @@
                         </StackPanel>
                     </Border>
                     <DataGrid x:Name="WP_REPDET_INSPECTIONS_GRID"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
                               Grid.Row="1"
                               ItemsSource="{Binding InspectionsView}"
                               AutoGenerateColumns="False"
@@ -325,6 +333,8 @@
                         </Grid>
                     </Border>
                     <ListBox x:Name="WP_REPDET_OPLOG_LIST"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
                              Grid.Row="1"
                              ItemsSource="{Binding OperationalLogView}"
                              ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"

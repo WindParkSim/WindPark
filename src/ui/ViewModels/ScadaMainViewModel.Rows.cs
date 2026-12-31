@@ -434,7 +434,7 @@ public sealed class ScadaSensorRowItem : ObservableBase
             _statusPipBrush = resolvedPip;
             OnPropertyChanged(nameof(StatusPipBrush));
         }
-        var resolvedFill = statusPipFillBrush ?? Brushes.Transparent;
+        var resolvedFill = statusPipFillBrush ?? ScadaMainViewModel.TransparentBrush;
         if (!ReferenceEquals(_statusPipFillBrush, resolvedFill))
         {
             _statusPipFillBrush = resolvedFill;
