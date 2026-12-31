@@ -470,23 +470,16 @@ public sealed class SiteWakeMapRenderer
             var pt = ToScreen(t.Position.XM, t.Position.YM);
             bool selected = !string.IsNullOrWhiteSpace(selectedTurbineId)
                 && string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase);
-            bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
             bool isCommsLoss = !t.PlcHeartbeatOk || (downTurbineIds is not null && downTurbineIds.Contains(t.TurbineId));
-            bool isAbnormal = isLoto
-                || isCommsLoss
-                || t.OperationalState is TurbineOperationalState.FAULT_TRIP
-                    or TurbineOperationalState.HIGH_WIND_WARN
-                    or TurbineOperationalState.DERATED
-                    or TurbineOperationalState.CURTAILMENT
-                    or TurbineOperationalState.PITCH_TO_FEATHER
-                || t.CatastrophicFailure
-                || t.NacelleFireActive
-                || t.EmergencyStopLockout
-                || TurbineStatusFormatter.IsThermalAlertDerate(t);
+            var tier = TurbineStatusFormatter.ClassifyVisualTier(t);
+            bool isLoto = tier == TurbineVisualTier.Loto;
+            bool isAbnormal = isCommsLoss || tier is TurbineVisualTier.Loto
+                or TurbineVisualTier.Warning
+                or TurbineVisualTier.Critical
+                or TurbineVisualTier.ConstrainedOrTransition;
             bool isSpinning = WakeConeGeometry.ProducesWake(t) && t.ActivePowerMw > 0.01 && !isLoto && !isCommsLoss;
-            bool isRunningNominal = !isLoto && !isCommsLoss && !isAbnormal
-                && (t.OperationalState is TurbineOperationalState.POWER_MAX or TurbineOperationalState.NOMINAL);
-            bool isParkedOrIdle = !isLoto && !isCommsLoss && !isAbnormal && !isRunningNominal;
+            bool isRunningNominal = !isCommsLoss && tier == TurbineVisualTier.NormalOperating;
+            bool isParkedOrIdle = !isCommsLoss && tier == TurbineVisualTier.Resting;
             var themePal = ScadaThemeManager.CurrentPalette;
             const double innerRadius = 8.5;
             const double bladeThickness = 2.2;
@@ -573,7 +566,9 @@ public sealed class SiteWakeMapRenderer
                     ? pal.BladeIdleBrush
                     : (isLoto || isParkedOrIdle
                         ? themePal.BgWell
-                        : (isRunningNominal ? pal.RunningNodeFillBrush : ScadaMainViewModel.GetUnitStateBrush(t))),
+                        : (isRunningNominal
+                            ? pal.RunningNodeFillBrush
+                            : TurbineStatusFormatter.ResolveTierTextBrush(tier))),
                 Stroke = isLoto
                     ? pal.LotoStrokeBrush
                     : (isCommsLoss
@@ -753,7 +748,7 @@ public sealed class SiteWakeMapRenderer
             var t = item.Turbine;
             bool mustShow = item.Selected || item.IsAbnormal;
             string text = item.IsLoto
-                ? $"{t.TurbineId} [LOTO]"
+                ? $"{t.TurbineId} <LOTO>"
                 : (item.IsCommsLoss
                     ? $"{t.TurbineId}  ---"
                     : (isDense && !mustShow
@@ -765,8 +760,10 @@ public sealed class SiteWakeMapRenderer
                 Text = text,
                 FontFamily = ConsolasFont,
                 FontSize = isDense && !mustShow ? 9.5 : 10.5,
-                FontWeight = (item.IsLoto || item.Selected || item.IsAbnormal) ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = item.IsLoto ? pal.LotoTextBrush : (item.IsCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.LabelBrush),
+                FontWeight = (!item.IsLoto && (item.Selected || item.IsAbnormal)) ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = item.IsLoto
+                    ? ScadaThemeManager.CurrentPalette.LotoSleepText
+                    : (item.IsCommsLoss ? ScadaThemeManager.CurrentPalette.AccentWarn : pal.LabelBrush),
                 Cursor = onTurbineClick is not null ? Cursors.Hand : Cursors.Arrow
             };
             label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));

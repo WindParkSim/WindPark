@@ -88,6 +88,7 @@ public sealed class ScadaThemePalette
     public required SolidColorBrush LotoBadgeBg { get; init; }
     public required SolidColorBrush LotoBadgeFg { get; init; }
     public required SolidColorBrush LotoBadgeTxt { get; init; }
+    public required SolidColorBrush LotoSleepText { get; init; }
     public required Brush LotoZebraBrush { get; init; }
 
     // Rev 6 Quiet Nominal, MAI & Alerts Tokens
@@ -182,6 +183,7 @@ public sealed class ScadaThemePalette
         LotoBadgeBg = Freeze(0x6E, 0x7A, 0x86),
         LotoBadgeFg = Freeze(0xF1, 0xF5, 0xF9),
         LotoBadgeTxt = Freeze(0xA2, 0xAD, 0xB8),
+        LotoSleepText = Freeze(0x5B, 0x66, 0x73),
         LotoZebraBrush = FreezeDiagonalStripeBrush(Color.FromRgb(0x3A, 0x43, 0x4E), Color.FromRgb(0x24, 0x2B, 0x33)),
 
         NominalFg = Freeze(0xD5, 0xDC, 0xE3),
@@ -276,6 +278,7 @@ public sealed class ScadaThemePalette
         LotoBadgeBg = Freeze(0x6F, 0x6B, 0x64),
         LotoBadgeFg = Freeze(0xF5, 0xF2, 0xEC),
         LotoBadgeTxt = Freeze(0x52, 0x4E, 0x48),
+        LotoSleepText = Freeze(0x78, 0x73, 0x6B),
         LotoZebraBrush = FreezeDiagonalStripeBrush(Color.FromRgb(0x5B, 0x57, 0x50), Color.FromRgb(0x42, 0x3E, 0x38)),
 
         NominalFg = Freeze(0x1F, 0x1D, 0x1A),
@@ -370,6 +373,7 @@ public sealed class ScadaThemePalette
         LotoBadgeBg = Freeze(0x6E, 0x7A, 0x86),
         LotoBadgeFg = Freeze(0xFF, 0xFF, 0xFF),
         LotoBadgeTxt = Freeze(0x4F, 0x59, 0x64),
+        LotoSleepText = Freeze(0x7A, 0x86, 0x92),
         LotoZebraBrush = FreezeDiagonalStripeBrush(Color.FromRgb(0x48, 0x53, 0x60), Color.FromRgb(0x31, 0x3A, 0x44)),
 
         NominalFg = Freeze(0x15, 0x1A, 0x1F),

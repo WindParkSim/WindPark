@@ -318,6 +318,7 @@ public sealed partial class PlantGridDiagramRenderer
         Brush bladeBrush = st switch
         {
             MimicTurbineVisualState.NOMINAL => TealBrush,
+            MimicTurbineVisualState.CONSTRAINED_COMMAND => SkyBrush,
             MimicTurbineVisualState.DERATED_CURTAILED => AmberBrush,
             MimicTurbineVisualState.PARKED_OFFLINE => TextDimBrush,
             MimicTurbineVisualState.LOTO => ScadaThemeManager.CurrentPalette.LotoBadgeFg,

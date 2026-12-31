@@ -3,6 +3,16 @@ using WindPark.Contracts.Domains;
 
 namespace WindPark.UI.Helpers;
 
+public enum TurbineVisualTier
+{
+    NormalOperating = 0,
+    Resting = 1,
+    ConstrainedOrTransition = 2,
+    Loto = 3,
+    Warning = 4,
+    Critical = 5
+}
+
 public sealed record TurbineStatusBannerState(
     string BadgeText,
     string StatusText,
@@ -26,6 +36,62 @@ public static class TurbineStatusFormatter
     private static Brush InfoBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentInfoBg;
     private static Brush LotoSurfaceBgBrush => Theme.ScadaThemeManager.CurrentPalette.AccentLotoBg;
     private static Brush LotoBorderBrush => Theme.ScadaThemeManager.CurrentPalette.AccentLotoBar;
+    private static Brush MutedBrush => Theme.ScadaThemeManager.CurrentPalette.TextMuted;
+
+    public static TurbineVisualTier ClassifyVisualTier(TurbineUnitState unit, bool plantEmergencyActive = false)
+    {
+        if (plantEmergencyActive
+            || unit.NacelleFireActive
+            || unit.CatastrophicFailure
+            || unit.GroundFaultAlarm
+            || unit.EmergencyStopLockout
+            || (unit.TransitionPhase != TurbineTransitionPhase.NONE && unit.SpinDownEmergencyBraking)
+            || unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING
+            || unit.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN)
+        {
+            return TurbineVisualTier.Critical;
+        }
+
+        if (unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
+        {
+            return TurbineVisualTier.Loto;
+        }
+
+        if (IsThermalAlertDerate(unit) || !unit.PlcHeartbeatOk)
+        {
+            return TurbineVisualTier.Warning;
+        }
+
+        if (unit.TransitionPhase != TurbineTransitionPhase.NONE
+            || unit.OperationalState is TurbineOperationalState.CURTAILMENT
+                or TurbineOperationalState.DERATED
+                or TurbineOperationalState.YAW_CABLE_UNTWIST)
+        {
+            return TurbineVisualTier.ConstrainedOrTransition;
+        }
+
+        if (unit.ParkedByOperator
+            || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER or TurbineOperationalState.STANDBY)
+        {
+            return TurbineVisualTier.Resting;
+        }
+
+        return TurbineVisualTier.NormalOperating;
+    }
+
+    public static Brush ResolveTierTextBrush(TurbineVisualTier tier)
+    {
+        var pal = Theme.ScadaThemeManager.CurrentPalette;
+        return tier switch
+        {
+            TurbineVisualTier.Resting => pal.TextMuted,
+            TurbineVisualTier.ConstrainedOrTransition => pal.AccentInfo,
+            TurbineVisualTier.Loto => pal.LotoSleepText,
+            TurbineVisualTier.Warning => pal.AccentWarn,
+            TurbineVisualTier.Critical => pal.AccentCrit,
+            _ => pal.TextPrimary
+        };
+    }
 
     public static bool IsThermalAlertDerate(TurbineUnitState unit) =>
         unit.ThermalDerateActive
@@ -41,11 +107,35 @@ public static class TurbineStatusFormatter
     {
         if (unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
         {
-            return "LOTO";
+            return "<LOTO>";
         }
-        if (unit.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN)
+
+        if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
-            return unit.OperationalState.ToString();
+            return unit.TransitionPhase switch
+            {
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH
+                    or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+                    or TurbineTransitionPhase.SPINNING_DOWN_BRAKE => unit.SpinDownEmergencyBraking ? "EMERG STOP" : "SPINNING DOWN",
+                TurbineTransitionPhase.STARTING_YAW_ALIGNMENT
+                    or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+                    or TurbineTransitionPhase.STARTING_GRID_SYNC => "STARTING UP",
+                TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOT",
+                TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "SYS ARMING",
+                TurbineTransitionPhase.ROTOR_INDEXING => "ROTOR INDEX",
+                TurbineTransitionPhase.PITCH_EXERCISING => "PITCH EXERCISE",
+                TurbineTransitionPhase.YAW_UNTWISTING => "YAW UNTWIST",
+                _ => unit.TransitionPhase.ToString()
+            };
+        }
+
+        if (unit.OperationalState == TurbineOperationalState.FAULT_TRIP)
+        {
+            return "FAULT TRIP";
+        }
+        if (unit.OperationalState == TurbineOperationalState.HIGH_WIND_WARN)
+        {
+            return "HIGH WIND";
         }
         if (IsThermalAlertDerate(unit))
         {
@@ -58,6 +148,18 @@ public static class TurbineStatusFormatter
         if (unit.OperationalState == TurbineOperationalState.DERATED)
         {
             return "DERATED";
+        }
+        if (unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        {
+            return "YAW UNTWIST";
+        }
+        if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER)
+        {
+            return "PARKED";
+        }
+        if (unit.OperationalState == TurbineOperationalState.POWER_MAX)
+        {
+            return "POWER MAX";
         }
         return unit.OperationalState.ToString();
     }
@@ -169,13 +271,13 @@ public static class TurbineStatusFormatter
                         : $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{rem} min left). Breaker open, rotor parked. Unit will remain parked on completion."),
                 _ => ("TRANSITION", $"Executing staged command ({unit.TransitionPhase}).")
             };
-            return new(badge, text, NominalBrush, NominalBgBrush);
+            return new(badge, text, InfoBrush, InfoBgBrush);
         }
 
         if (isLoto)
         {
             return new(
-                "LOTO LOCKED",
+                "<LOTO>",
                 "LOTO engaged. Breaker open, holding brake set.",
                 LotoBorderBrush,
                 LotoSurfaceBgBrush);
@@ -197,8 +299,8 @@ public static class TurbineStatusFormatter
             return new(
                 "YAW UNTWIST",
                 $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{remMin} min left). Breaker open, rotor parked. Unit will remain parked on completion.",
-                NominalBrush,
-                NominalBgBrush);
+                InfoBrush,
+                InfoBgBrush);
         }
 
         if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER)
@@ -208,10 +310,10 @@ public static class TurbineStatusFormatter
             if (unit.EffectiveRotorLockPinEngaged) notes.Add("Rotor Lock Pin engaged");
             string suffix = notes.Count > 0 ? $" ({string.Join(", ", notes)})" : string.Empty;
             return new(
-                "PARKED / SAFE",
+                "PARKED",
                 $"Unit parked{suffix}. Breaker open, holding brake engaged.",
-                InfoBrush,
-                InfoBgBrush);
+                MutedBrush,
+                NominalBgBrush);
         }
 
         // Highlight active prop feathering algorithm transition right in the status bar!
@@ -224,8 +326,8 @@ public static class TurbineStatusFormatter
             return new(
                 "FEATHERING CHANGE",
                 $"Feathering program switching to {spec.DisplayName}. Slewing pitch hydraulics{eta}.{pendingSuffix}",
-                NominalBrush,
-                NominalBgBrush,
+                InfoBrush,
+                InfoBgBrush,
                 IsFeatheringTransition: true);
         }
 
@@ -269,8 +371,8 @@ public static class TurbineStatusFormatter
             return new(
                 "CURTAILED",
                 $"Grid curtailment hold active. Output capped at {unit.ActivePowerMw:F2} MW.{pendingSuffix}",
-                NominalBrush,
-                NominalBgBrush);
+                InfoBrush,
+                InfoBgBrush);
         }
 
         if (unit.OperationalState == TurbineOperationalState.DERATED)
@@ -278,8 +380,8 @@ public static class TurbineStatusFormatter
             return new(
                 "DERATED",
                 $"Output cap active ({unit.DerateCapPct:F0}%). Generating {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW.{pendingSuffix}",
-                NominalBrush,
-                NominalBgBrush);
+                InfoBrush,
+                InfoBgBrush);
         }
 
         if (unit.OperationalState == TurbineOperationalState.STANDBY)
@@ -287,8 +389,8 @@ public static class TurbineStatusFormatter
             return new(
                 "STANDBY",
                 $"Wind below cut-in ({localWindMps:F1} m/s). Unit armed.",
-                InfoBrush,
-                InfoBgBrush);
+                MutedBrush,
+                NominalBgBrush);
         }
 
         return new(

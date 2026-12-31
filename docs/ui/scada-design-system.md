@@ -65,3 +65,18 @@ Mandatory annunciator rules:
 4. **Center Bottom `SCADA ALERTS BROWSER` (`1fr`):** Exact header `ALERTS | FILTERS (always visible) | SPACER | HISTORY | MESSAGES`, flat `ScadaTriageAccordionRow` feed with inline MAI, `Shelve`/`Archive`/`Restore`, `Backspace` triage, `Pop Out` sticky note, single-shot tab flashes, `MESSAGES` no-auto-read, muted-default `Silence Horn`, and Option A `INBOX_MESSAGE` chime (`587.33 -> 880 Hz`).
 5. **Right Rail (`452px`):** Plant-Wide Operations, clickable Unit Hero (`TUR-004` + rollup badge), Switchyard & Aux Power (Option 2C 4-button BESS PCS strip collapsing when unbuilt), and pinned Dispatch & Crews deck with compact `68px` `911`.
 6. **Secondary Consoles, Pop-Outs & Dialogs:** 3-theme parity (`Dark`, `Warm`, `Light`), centralized icons/controls, 3-row pinned-footer dialogs, and IEC 60073 hardware faceplates preserved where installed.
+
+## Operational State Visual Taxonomy (6-Tier Standard)
+
+All turbine state columns, status banners, Site Overview markers, and Plant & Grid Mimic rotors follow a single canonical classifier (`TurbineStatusFormatter`):
+
+| Tier | States | State Text | Status Bar | Map & Mimic |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Normal Operating** | `NOMINAL`, `POWER MAX` | Primary neutral | Recessed neutral pill | Solid neutral node / spinning rotor |
+| **2. Resting / Stopped** | `PARKED`, `STANDBY` | Muted neutral | Recessed muted pill | Hollow neutral ring / static dimmed rotor |
+| **3. Active Command / Constrained** | `CURTAILED`, `DERATED`, `STARTING UP`, `SPINNING DOWN`, `YAW UNTWIST`, `PLC REBOOT`, `ROTOR INDEX`, `PITCH EXERCISE`, `FEATHERING CHANGE` | Steel Blue | Steel Blue pill | Steel Blue node / rotor (`CONSTRAINED_COMMAND`) |
+| **4. Physical Safety Lockout** | `<LOTO>` | `<LOTO>` in deep-sleep grey (`LotoSleepText`) | Hatched tag + padlock | Hatched frame + padlock + `<LOTO>` label |
+| **5. Warning / Abnormal** | `THERMAL ALERT`, `COMMS LOSS` | Amber (bold) | Amber pill | Amber node / dashed ring |
+| **6. Critical / Emergency** | `FAULT TRIP`, `HIGH WIND`, `FIRE ACTIVE`, `E-STOP LOCKOUT`, `EMERG STOP`, `PLANT EMERGENCY` | Crimson Red (bold) | Red pill | Red node / pulsing fire halo |
+
+Angle brackets (`<LOTO>`) are reserved exclusively for physically locked-out assets to act as a compact ASCII padlock cue in dense tables and labels.

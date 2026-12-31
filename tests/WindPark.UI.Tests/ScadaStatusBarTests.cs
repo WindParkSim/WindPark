@@ -367,7 +367,7 @@ public sealed class ScadaStatusBarTests
         var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
         var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
 
-        // Manual / scheduled / operator DERATED -> Nominal Green with badge "DERATED"
+        // Manual / scheduled / operator DERATED -> Steel Blue (Tier 3 Constrained) with badge "DERATED"
         var manualDerate = TurbineStatusFormatter.Evaluate(
             baseUnit with
             {
@@ -380,10 +380,10 @@ public sealed class ScadaStatusBarTests
             },
             11.0);
         Assert.Equal("DERATED", manualDerate.BadgeText);
-        Assert.Equal(pal.AccentNominal, manualDerate.AccentBrush);
+        Assert.Equal(pal.AccentInfo, manualDerate.AccentBrush);
         Assert.Contains("70%", manualDerate.StatusText, StringComparison.Ordinal);
 
-        // Grid CURTAILMENT -> Nominal Green with badge "CURTAILED"
+        // Grid CURTAILMENT -> Steel Blue (Tier 3 Constrained) with badge "CURTAILED"
         var curtailed = TurbineStatusFormatter.Evaluate(
             baseUnit with
             {
@@ -395,7 +395,7 @@ public sealed class ScadaStatusBarTests
             },
             11.0);
         Assert.Equal("CURTAILED", curtailed.BadgeText);
-        Assert.Equal(pal.AccentNominal, curtailed.AccentBrush);
+        Assert.Equal(pal.AccentInfo, curtailed.AccentBrush);
 
         // Stator thermal derate -> Amber "THERMAL ALERT" citing THERM-202 (never amber "DERATED")
         var statorAlert = TurbineStatusFormatter.Evaluate(

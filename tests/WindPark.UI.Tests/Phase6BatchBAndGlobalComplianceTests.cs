@@ -419,9 +419,14 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
                 var turbines = baseSnap.TurbineFleet.Turbines.ToList();
                 Assert.True(turbines.Count >= 3);
 
-                turbines[0] = turbines[0] with { OperationalState = TurbineOperationalState.NOMINAL, ActivePowerMw = 2.8, LotoLocked = false };
-                turbines[1] = turbines[1] with { OperationalState = TurbineOperationalState.STANDBY, ActivePowerMw = 0.0, LotoLocked = false };
-                turbines[2] = turbines[2] with { OperationalState = TurbineOperationalState.LOTO_MAINTENANCE, ActivePowerMw = 0.0, LotoLocked = true };
+                turbines[0] = turbines[0] with { OperationalState = TurbineOperationalState.NOMINAL, ActivePowerMw = 2.8, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                turbines[1] = turbines[1] with { OperationalState = TurbineOperationalState.STANDBY, ActivePowerMw = 0.0, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                turbines[2] = turbines[2] with { OperationalState = TurbineOperationalState.LOTO_MAINTENANCE, ActivePowerMw = 0.0, BreakerClosed = false, ParkedByOperator = true, LotoLocked = true, ThermalDerateActive = false };
+                if (turbines.Count >= 5)
+                {
+                    turbines[3] = turbines[3] with { OperationalState = TurbineOperationalState.CURTAILMENT, ActivePowerMw = 1.2, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                    turbines[4] = turbines[4] with { OperationalState = TurbineOperationalState.DERATED, ThermalDerateActive = true, ActivePowerMw = 1.5, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false };
+                }
 
                 var elecAssets = (baseSnap.PlantBessGrid.ElectricalAssets ?? []).ToList();
                 if (elecAssets.Count > 0)
@@ -556,6 +561,90 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
             }
         }
         return false;
+    }
+
+    [Fact]
+    public async Task TurbineStateTaxonomy_MatchesSixTierStandardAcrossMatrixBannerMapAndMimic()
+    {
+        var (session, _) = CreateLiveSession();
+        var prev = ScadaThemeManager.CurrentMode;
+        try
+        {
+            await using (session)
+            {
+                var baseUnit = session.CurrentSnapshot.TurbineFleet.Turbines[0];
+
+                foreach (var mode in new[] { UiThemeMode.GraphiteDark, UiThemeMode.Warm, UiThemeMode.WinCcLight })
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                    var pal = ScadaThemeManager.CurrentPalette;
+
+                    var nominal = baseUnit with { OperationalState = TurbineOperationalState.NOMINAL, ActivePowerMw = 2.8, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                    var parked = baseUnit with { OperationalState = TurbineOperationalState.PITCH_TO_FEATHER, ActivePowerMw = 0.0, BreakerClosed = false, ParkedByOperator = true, LotoLocked = false, ThermalDerateActive = false };
+                    var standby = baseUnit with { OperationalState = TurbineOperationalState.STANDBY, ActivePowerMw = 0.0, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                    var curtailed = baseUnit with { OperationalState = TurbineOperationalState.CURTAILMENT, ActivePowerMw = 1.2, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                    var derated = baseUnit with { OperationalState = TurbineOperationalState.DERATED, DerateCapPct = 70.0, ActivePowerMw = 1.8, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ThermalDerateActive = false };
+                    var loto = baseUnit with { OperationalState = TurbineOperationalState.LOTO_MAINTENANCE, ActivePowerMw = 0.0, BreakerClosed = false, ParkedByOperator = true, LotoLocked = true, ThermalDerateActive = false };
+                    var thermal = baseUnit with { OperationalState = TurbineOperationalState.DERATED, ThermalDerateActive = true, BreakerClosed = true, ParkedByOperator = false, LotoLocked = false, ActivePowerMw = 1.5 };
+                    var fault = baseUnit with { OperationalState = TurbineOperationalState.FAULT_TRIP, ActivePowerMw = 0.0, BreakerClosed = false, LotoLocked = false, ThermalDerateActive = false };
+
+                    // 1. Labels (<LOTO>, PARKED, CURTAILED, etc.)
+                    Assert.Equal("NOMINAL", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(nominal));
+                    Assert.Equal("PARKED", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(parked));
+                    Assert.Equal("STANDBY", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(standby));
+                    Assert.Equal("CURTAILED", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(curtailed));
+                    Assert.Equal("DERATED", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(derated));
+                    Assert.Equal("<LOTO>", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(loto));
+                    Assert.Equal("THERMAL ALERT", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(thermal));
+                    Assert.Equal("FAULT TRIP", WindPark.UI.Helpers.TurbineStatusFormatter.GetUnitStateLabel(fault));
+
+                    // 2. Unified Tier Classification & Colors across Matrix/Banner
+                    Assert.Equal(pal.TextPrimary, ScadaMainViewModel.GetUnitStateBrush(nominal));
+                    Assert.Equal(pal.TextMuted, ScadaMainViewModel.GetUnitStateBrush(parked));
+                    Assert.Equal(pal.TextMuted, ScadaMainViewModel.GetUnitStateBrush(standby));
+                    Assert.Equal(pal.AccentInfo, ScadaMainViewModel.GetUnitStateBrush(curtailed));
+                    Assert.Equal(pal.AccentInfo, ScadaMainViewModel.GetUnitStateBrush(derated));
+                    Assert.Equal(pal.LotoSleepText, ScadaMainViewModel.GetUnitStateBrush(loto));
+                    Assert.Equal(pal.AccentWarn, ScadaMainViewModel.GetUnitStateBrush(thermal));
+                    Assert.Equal(pal.AccentCrit, ScadaMainViewModel.GetUnitStateBrush(fault));
+
+                    // 3. Status Banner Alignment
+                    Assert.Equal(pal.AccentInfo, WindPark.UI.Helpers.TurbineStatusFormatter.Evaluate(curtailed, 10.0).AccentBrush);
+                    Assert.Equal(pal.AccentInfo, WindPark.UI.Helpers.TurbineStatusFormatter.Evaluate(derated, 10.0).AccentBrush);
+                    Assert.Equal(pal.TextMuted, WindPark.UI.Helpers.TurbineStatusFormatter.Evaluate(parked, 10.0).AccentBrush);
+                    Assert.Equal(pal.TextMuted, WindPark.UI.Helpers.TurbineStatusFormatter.Evaluate(standby, 2.0).AccentBrush);
+                    Assert.Equal("<LOTO>", WindPark.UI.Helpers.TurbineStatusFormatter.Evaluate(loto, 10.0).BadgeText);
+
+                    // 4. Plant Grid Mimic Classification
+                    var baseSnap = session.CurrentSnapshot;
+                    var tTemplate = baseSnap.TurbineFleet.Turbines;
+                    var mimicUnits = new[]
+                    {
+                        nominal with { TurbineId = tTemplate[0].TurbineId, FeederId = tTemplate[0].FeederId },
+                        parked with { TurbineId = tTemplate[1].TurbineId, FeederId = tTemplate[1].FeederId },
+                        curtailed with { TurbineId = tTemplate[2].TurbineId, FeederId = tTemplate[2].FeederId },
+                        loto with { TurbineId = tTemplate[3].TurbineId, FeederId = tTemplate[3].FeederId },
+                        thermal with { TurbineId = tTemplate[4].TurbineId, FeederId = tTemplate[4].FeederId },
+                        fault with { TurbineId = tTemplate[5].TurbineId, FeederId = tTemplate[5].FeederId }
+                    };
+                    var mimicModel = PlantGridMimicModelBuilder.Build(baseSnap with
+                    {
+                        TurbineFleet = baseSnap.TurbineFleet with { Turbines = mimicUnits }
+                    });
+                    var slots = mimicModel.VisibleFeeders.SelectMany(f => f.Slots).Where(s => s.TurbineId is not null).ToDictionary(s => s.TurbineId!);
+                    Assert.Equal(MimicTurbineVisualState.NOMINAL, slots[tTemplate[0].TurbineId].VisualState);
+                    Assert.Equal(MimicTurbineVisualState.PARKED_OFFLINE, slots[tTemplate[1].TurbineId].VisualState);
+                    Assert.Equal(MimicTurbineVisualState.CONSTRAINED_COMMAND, slots[tTemplate[2].TurbineId].VisualState);
+                    Assert.Equal(MimicTurbineVisualState.LOTO, slots[tTemplate[3].TurbineId].VisualState);
+                    Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, slots[tTemplate[4].TurbineId].VisualState);
+                    Assert.Equal(MimicTurbineVisualState.FAULT_TRIP, slots[tTemplate[5].TurbineId].VisualState);
+                }
+            }
+        }
+        finally
+        {
+            ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+        }
     }
 
     [Fact]

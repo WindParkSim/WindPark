@@ -11,6 +11,7 @@ public enum MimicTurbineVisualState
 {
     EMPTY_SLOT,
     NOMINAL,
+    CONSTRAINED_COMMAND,
     DERATED_CURTAILED,
     PARKED_OFFLINE,
     LOTO,
@@ -361,12 +362,12 @@ public static class PlantGridMimicModelBuilder
 
                 bool isGenerating = !fdrBlocked
                     && t.BreakerClosed
-                    && tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.DERATED_CURTAILED
+                    && tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.CONSTRAINED_COMMAND or MimicTurbineVisualState.DERATED_CURTAILED
                     && t.ActivePowerMw > FlowActiveThresholdMw;
                 double unitMw = isGenerating ? Math.Max(0.0, t.ActivePowerMw) : 0.0;
                 feederMw += unitMw;
 
-                if (tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.DERATED_CURTAILED)
+                if (tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.CONSTRAINED_COMMAND or MimicTurbineVisualState.DERATED_CURTAILED)
                 {
                     onlineCount++;
                 }
@@ -617,7 +618,7 @@ public static class PlantGridMimicModelBuilder
         {
             double liveRpm = t.SafeTelemetry.RotorRpm;
             double transSpeed = liveRpm > 0.05 ? ComputeRpmSpeedMultiplier(t, liveRpm) : 0.0;
-            return (MimicTurbineVisualState.DERATED_CURTAILED, transSpeed);
+            return (MimicTurbineVisualState.CONSTRAINED_COMMAND, transSpeed);
         }
 
         // High-wind cut-out, curtailment, or wind-lull aerodynamic coast-down when live telemetry reports residual RPM.
@@ -627,9 +628,9 @@ public static class PlantGridMimicModelBuilder
             {
                 return (MimicTurbineVisualState.DERATED_CURTAILED, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
             }
-            if (t.OperationalState == TurbineOperationalState.CURTAILMENT)
+            if (t.OperationalState is TurbineOperationalState.CURTAILMENT or TurbineOperationalState.DERATED)
             {
-                return (MimicTurbineVisualState.NOMINAL, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
+                return (MimicTurbineVisualState.CONSTRAINED_COMMAND, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
             }
             if (t.OperationalState == TurbineOperationalState.STANDBY)
             {
@@ -647,7 +648,7 @@ public static class PlantGridMimicModelBuilder
 
         if (t.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
         {
-            return (MimicTurbineVisualState.DERATED_CURTAILED, 0.0);
+            return (MimicTurbineVisualState.CONSTRAINED_COMMAND, 0.0);
         }
 
         bool isThermalOrHighWindAlert = t.OperationalState == TurbineOperationalState.HIGH_WIND_WARN
@@ -663,6 +664,11 @@ public static class PlantGridMimicModelBuilder
         if (isThermalOrHighWindAlert)
         {
             return (MimicTurbineVisualState.DERATED_CURTAILED, Math.Clamp(0.45 * loadFrac, 0.28, 0.65));
+        }
+
+        if (t.OperationalState is TurbineOperationalState.CURTAILMENT or TurbineOperationalState.DERATED)
+        {
+            return (MimicTurbineVisualState.CONSTRAINED_COMMAND, Math.Clamp(0.65 + (0.35 * loadFrac), 0.35, 1.10));
         }
 
         double nominalSpeed = t.OperationalState == TurbineOperationalState.POWER_MAX ? 1.20 : 1.00;

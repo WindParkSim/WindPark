@@ -770,7 +770,7 @@ public sealed class PlantGridMimicTests
         };
         var pitchModel = PlantGridMimicModelBuilder.Build(pitchSnap);
         var pitchSlot = pitchModel.VisibleFeeders[0].Slots[0];
-        Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, pitchSlot.VisualState);
+        Assert.Equal(MimicTurbineVisualState.CONSTRAINED_COMMAND, pitchSlot.VisualState);
         Assert.True(pitchSlot.RotorSpeedMultiplier > 0.4, $"Expected positive decelerating rotor speed on Tick 1, got {pitchSlot.RotorSpeedMultiplier}");
         Assert.InRange(pitchSlot.ActivePowerMw, 1.35, 1.45);
         Assert.True(WakeConeGeometry.ProducesWake(pitchSnap.TurbineFleet.Turbines[0]));
@@ -798,7 +798,7 @@ public sealed class PlantGridMimicTests
         };
         var brakeModel = PlantGridMimicModelBuilder.Build(brakeSnap);
         var brakeSlot = brakeModel.VisibleFeeders[0].Slots[0];
-        Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, brakeSlot.VisualState);
+        Assert.Equal(MimicTurbineVisualState.CONSTRAINED_COMMAND, brakeSlot.VisualState);
         Assert.True(brakeSlot.RotorSpeedMultiplier > 0.0 && brakeSlot.RotorSpeedMultiplier < pitchSlot.RotorSpeedMultiplier);
         Assert.Equal(0.0, brakeSlot.ActivePowerMw);
 
@@ -911,9 +911,9 @@ public sealed class PlantGridMimicTests
             }
         };
         var mdModel = PlantGridMimicModelBuilder.Build(manualDerateSnap);
-        Assert.Equal(MimicTurbineVisualState.NOMINAL, mdModel.VisibleFeeders[0].Slots[0].VisualState);
+        Assert.Equal(MimicTurbineVisualState.CONSTRAINED_COMMAND, mdModel.VisibleFeeders[0].Slots[0].VisualState);
         Assert.True(mdModel.VisibleFeeders[0].Slots[0].RotorSpeedMultiplier > 0.35);
-        Assert.Equal(MimicTurbineVisualState.NOMINAL, mdModel.VisibleFeeders[0].Slots[1].VisualState);
+        Assert.Equal(MimicTurbineVisualState.CONSTRAINED_COMMAND, mdModel.VisibleFeeders[0].Slots[1].VisualState);
 
         var thermalMimicSnap = baseSnap with
         {
