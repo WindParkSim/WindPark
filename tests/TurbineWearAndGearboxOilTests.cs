@@ -174,7 +174,7 @@ public sealed class TurbineWearAndGearboxOilTests
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "restart-drivetrain", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
             "TUR-001", CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 8; i++)
         {
             await orchestrator.StepTickAsync();
         }

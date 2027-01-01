@@ -227,10 +227,18 @@ function drawPlot(canvasId, legendId, seriesList, yUnit) {
     s.pts.forEach((p, idx) => {
       const cx = mapX(p.x), cy = mapY(p.y);
       if (idx === 0) ctx.moveTo(cx, cy);
-      else if (s.step) { ctx.lineTo(cx, mapY(s.pts[idx - 1].y)); ctx.lineTo(cx, cy); }
       else ctx.lineTo(cx, cy);
     });
     ctx.stroke();
+    if (s.markers) {
+      ctx.setLineDash([]);
+      ctx.fillStyle = s.color;
+      s.pts.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(mapX(p.x), mapY(p.y), 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
     ctx.restore();
   });
 
@@ -286,7 +294,7 @@ function render() {
     const live = run.liveEngineTrace;
     const pair = (field, label) => {
       const list = [{ label: `Ref ${label}`, color: '#4ea8de', pts: pts(ref, field) }];
-      if (live) list.push({ label: `Live ${label}`, color: '#e09f3e', pts: pts(live, field), step: true, dash: [5,3] });
+      if (live) list.push({ label: `Live ${label}`, color: '#e09f3e', pts: pts(live, field), markers: true, dash: [5,3] });
       return list;
     };
     drawPlot('cRpm', 'leg0', [...pair('rotorRpm','RPM'), { label: 'Wind m/s', color: '#6c809a', width: 1.2, dash: [2,3], pts: pts(ref, 'windMps') }], 'RPM / m/s');

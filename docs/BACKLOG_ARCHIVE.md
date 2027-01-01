@@ -6,6 +6,14 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-155]` Dynamic ATS / Station Auxiliary Bus Load Aggregation (HVAC, Heaters, Cooling & Float Charge)
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Sum real dynamic station auxiliary consumers into PlantBessGridState.StationAuxLoadKw (turbine nacelle/yaw/pitch heaters, BESS container HVAC/chiller draw, main transformer ONAF cooling fans, SCADA/lighting/security baseline, and UPS float-charging demand) so Grid, BESS Black-Start, Diesel (and its remaining BESS-charging headroom), and UPS discharge all respond dynamically to real plant aux usage.
+- **Technical Notes:** Build on the centralized StationAuxLoadKw + UpsFloatChargeLoadKw pipeline in PlantBessGridEngine.cs, DispatchPricingPolicy (src/contracts/Domains/DispatchContracts.cs), and schemas/domains/plant-bess-grid.schema.json (auxiliaryBus.stationLoadKw).
+
 ### ✅ `[BL-144]` On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)
 - **Status:** Complete
 - **Priority:** 🔵 Medium

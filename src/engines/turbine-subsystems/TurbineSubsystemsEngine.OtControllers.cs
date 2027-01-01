@@ -315,6 +315,125 @@ public sealed partial class TurbineSubsystemsEngine
             $"{current.TurbineId}: {wText ?? "Controller heartbeat timeout detected."}"));
     }
 
+    internal const string CatastrophicCommsEventCode = "CAT-COMMS";
+
+    /// <summary>
+    /// Drops affected nacelle Tier-3 OT controllers to COMMS_LOSS during a nacelle fire or catastrophic
+    /// mechanical failure while leaving tower-base PLC-CONV online so SCADA still confirms MV breaker
+    /// OPEN and 0.0 MW (BL-182).
+    /// </summary>
+    private static TurbineUnitState SyncCatastrophicNacelleControllers(
+        TurbineUnitState current,
+        long tick,
+        List<SubsystemSupervisionRecord> childSupervision)
+    {
+        if (!current.NacelleFireActive && !current.CatastrophicFailure)
+        {
+            return current;
+        }
+
+        var ctrlIds = TurbineControllerIds.For(current.TurbineId);
+        var ctrlDefs = ControllerModuleCatalog.CreateTurbineModules(current.TurbineId, current.Archetype);
+        var ctrlStates = OtControllerPolicy.EnsureStates(current.ControllerStates, ctrlDefs).ToList();
+        bool changed = false;
+
+        string summary = current.NacelleFireActive
+            ? "Nacelle fire severed field telemetry link (COMMS_LOSS)."
+            : "Catastrophic mechanical failure severed nacelle controller link (COMMS_LOSS).";
+
+        for (int i = 0; i < ctrlStates.Count; i++)
+        {
+            var st = ctrlStates[i];
+            // Tower-base PLC-CONV MUST remain online so SCADA confirms MV breaker OPEN and 0.0 MW.
+            if (string.Equals(st.ControllerModuleId, ctrlIds.PlcConv, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            // Yaw controller stays online unless fire damages nacelle harness/comms.
+            if (!current.NacelleFireActive
+                && string.Equals(st.ControllerModuleId, ctrlIds.PlcYawn, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!st.HardwareFaultActive)
+            {
+                ctrlStates[i] = (st with { HardwareFaultActive = true })
+                    .WithAppendedEvent(new OtControllerEventRecord(
+                        tick,
+                        CatastrophicCommsEventCode,
+                        "CATASTROPHE",
+                        summary));
+                changed = true;
+            }
+
+            string modId = ctrlDefs[i].SupervisionModuleId;
+            for (int si = 0; si < childSupervision.Count; si++)
+            {
+                if (string.Equals(childSupervision[si].ModuleId, modId, StringComparison.OrdinalIgnoreCase)
+                    && childSupervision[si].HealthState != SupervisionHealthState.COMMS_LOSS)
+                {
+                    childSupervision[si] = childSupervision[si] with
+                    {
+                        HealthState = SupervisionHealthState.COMMS_LOSS,
+                        ConsecutiveFaultCount = Math.Max(1, childSupervision[si].ConsecutiveFaultCount),
+                        LastFaultSummary = summary
+                    };
+                }
+            }
+        }
+
+        return changed ? current with { ControllerStates = ctrlStates } : current;
+    }
+
+    /// <summary>
+    /// Clears catastrophe-induced COMMS_LOSS hardware faults on nacelle Tier-3 controllers once
+    /// corrective repair has cleared both <c>CatastrophicFailure</c> and <c>NacelleFireActive</c>.
+    /// Preserves any independent non-catastrophe controller faults.
+    /// </summary>
+    internal static TurbineUnitState RestoreCatastropheFaultedNacelleControllers(
+        TurbineUnitState current,
+        long tick)
+    {
+        if (current.CatastrophicFailure || current.NacelleFireActive)
+        {
+            return current;
+        }
+
+        var existing = current.ControllerStates;
+        if (existing is null || existing.Count == 0)
+        {
+            return current;
+        }
+
+        List<OtControllerRuntimeState>? updated = null;
+        for (int i = 0; i < existing.Count; i++)
+        {
+            var st = existing[i];
+            if (!st.HardwareFaultActive)
+            {
+                continue;
+            }
+
+            bool isCatastropheFault = st.SafeEventLog.Any(static e =>
+                string.Equals(e.Code, CatastrophicCommsEventCode, StringComparison.OrdinalIgnoreCase));
+            if (!isCatastropheFault)
+            {
+                continue;
+            }
+
+            updated ??= existing.ToList();
+            updated[i] = (st with { HardwareFaultActive = false })
+                .WithAppendedEvent(new OtControllerEventRecord(
+                    tick,
+                    "CAT-RESTORE",
+                    "RECOVERY",
+                    "Nacelle controller link restored following corrective overhaul."));
+        }
+
+        return updated is not null ? current with { ControllerStates = updated } : current;
+    }
+
     private static EventEnvelope CreateControllerChaosAlarm(
         long tick,
         EngineId engine,

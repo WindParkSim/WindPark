@@ -211,13 +211,13 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                     else
                     {
                         var (nominalDown, _) = ResolveNominalInertiaTicks(workingTurbine, _turbineModels);
-                        var (pitchTicks, _) = ComputeSpinDownStageTicks(workingTurbine, localWind.EffectiveWindSpeedMps, nominalDown, isEmergencyBraking: true);
+                        var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(workingTurbine, localWind.EffectiveWindSpeedMps, nominalDown, isEmergencyBraking: true, weather.AirDensityKgM3, _turbineModels);
                         workingTurbine = workingTurbine with
                         {
                             BreakerClosed = false,
-                            TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
-                            TransitionTicksRemaining = pitchTicks,
-                            TransitionTotalTicks = pitchTicks,
+                            TransitionPhase = pitchTicks > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                            TransitionTicksRemaining = pitchTicks > 0 ? pitchTicks : brakeTicks,
+                            TransitionTotalTicks = pitchTicks > 0 ? pitchTicks : brakeTicks,
                             SpinDownEmergencyBraking = true,
                             YawUntwistAfterSpinDown = false,
                             YawUntwistRealigning = false
@@ -456,6 +456,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 input.Tick,
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-compliance"),
                 events);
+
+            nextTurbine = SyncCatastrophicNacelleControllers(nextTurbine, input.Tick, childSupervision);
 
             nextTurbinesInternal[nextTurbine.TurbineId] = turbineInternal;
             updatedTurbines.Add(nextTurbine);

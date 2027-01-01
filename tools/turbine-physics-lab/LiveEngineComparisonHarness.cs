@@ -32,29 +32,52 @@ public sealed class LiveEngineComparisonHarness
         var baseWorld = MapPresetLoader.CreateInitialWorld(_baseBundle, initialWindSpeedMps: scenario.InitialWindMps);
         var templateTurbine = baseWorld.TurbineFleet.Turbines[0];
         var rp = preset.EffectiveRotorPhysics;
-        double engineRatedRpm = preset.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 11.2 : 15.3;
 
-        // Seed initial state matching the scenario condition on the current live engine
+        // Seed initial state matching the scenario's OEM rotorPhysics conditions on the live engine (BL-182).
         bool isParked = scenario.InitialMode == LabInitialMode.ParkedStopped;
         bool isCurtailed = scenario.InitialMode == LabInitialMode.CurtailedIdle;
         bool isLowWind = scenario.InitialMode == LabInitialMode.LowWindRunning;
 
         double initWind = scenario.InitialWindMps;
-        double initRpm = isParked
-            ? 0.0
-            : (isCurtailed ? 0.8 : (isLowWind ? 7.8 : engineRatedRpm));
-        double initPitch = isParked
-            ? 88.0
-            : (isCurtailed ? 76.0 : (initWind > preset.RatedWindSpeedMps ? Math.Clamp((initWind - 11.0) * 1.9, 2.0, 26.0) : 1.5));
+        double cutIn = preset.CutInWindSpeedMps;
+        double ratedWind = preset.RatedWindSpeedMps;
+        double initRpm;
+        double initPitch;
+        if (isParked)
+        {
+            initRpm = 0.0;
+            initPitch = 88.0;
+        }
+        else if (isCurtailed)
+        {
+            double windRatio = Math.Clamp((initWind - 1.5) / 14.0, 0.0, 1.4);
+            double sizeScale = Math.Clamp(120.0 / Math.Max(45.0, preset.RotorDiameterM), 0.55, 1.35);
+            double densityScale = Math.Sqrt(Math.Clamp(scenario.AirDensityKgM3 / 1.225, 0.72, 1.25));
+            initRpm = initWind < 1.8 ? 0.0 : Math.Clamp(Math.Round((0.25 + (0.85 * windRatio)) * sizeScale * densityScale, 2), 0.2, Math.Min(1.5, rp.BrakeEngagementMaxRpm * 0.65));
+            initPitch = 84.0;
+        }
+        else if (isLowWind)
+        {
+            double effW = Math.Max(initWind, cutIn * 0.85);
+            double norm = Math.Clamp((effW - cutIn) / Math.Max(0.5, ratedWind - cutIn), 0.0, 1.0);
+            initRpm = Math.Max(rp.MinOperatingRpm * 0.65, rp.MinOperatingRpm + (Math.Sqrt(norm) * (rp.RatedRotorRpm - rp.MinOperatingRpm)));
+            initPitch = 2.0;
+        }
+        else
+        {
+            double norm = Math.Clamp((initWind - cutIn) / Math.Max(0.5, ratedWind - cutIn), 0.0, 1.0);
+            initRpm = initWind < cutIn ? 0.0 : rp.MinOperatingRpm + (Math.Sqrt(norm) * (rp.RatedRotorRpm - rp.MinOperatingRpm));
+            initPitch = initWind <= ratedWind ? 1.5 : Math.Clamp(1.5 + (2.35 * Math.Pow(initWind - ratedWind, 0.88)), 1.5, 30.0);
+        }
         double initPowerMw = (isParked || isCurtailed)
             ? 0.0
             : preset.InterpolatePowerMw(initWind);
 
         var initTel = templateTurbine.SafeTelemetry with
         {
-            RotorRpm = initRpm,
-            GeneratorRpm = initRpm <= 0.01 ? 0.0 : Math.Round(preset.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? initRpm : initRpm * 104.5, 0),
-            PitchAngleDeg = initPitch,
+            RotorRpm = Math.Round(initRpm, 2),
+            GeneratorRpm = initRpm <= 0.01 ? 0.0 : Math.Round(initRpm * rp.GearboxRatio, 0),
+            PitchAngleDeg = Math.Round(initPitch, 1),
             HoldingBrakeEngaged = isParked,
             BrakeDiscTempC = scenario.AmbientTempC + (isParked ? 2.0 : 12.0),
             BrakePadWearPct = scenario.BrakePadWearPct,
@@ -78,6 +101,7 @@ public sealed class LiveEngineComparisonHarness
             ActivePowerMw = initPowerMw,
             BreakerClosed = !isParked && !isCurtailed,
             ParkedByOperator = isParked,
+            RemoteFleetControl = false,
             ManualFeatherOverride = false,
             TransitionPhase = TurbineTransitionPhase.NONE,
             TransitionTicksRemaining = 0,

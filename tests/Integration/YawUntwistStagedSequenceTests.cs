@@ -92,7 +92,6 @@ public sealed class YawUntwistStagedSequenceTests
         var allEvents = new List<EventEnvelope>();
         bool sawSpinDownPitchWithPower = false;
         bool sawBreakerOpenPhase = false;
-        bool sawSpinDownBrakePhase = false;
         bool sawYawUntwistParked = false;
         bool sawYaw104 = false;
 
@@ -124,7 +123,6 @@ public sealed class YawUntwistStagedSequenceTests
             }
             if (u.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
             {
-                sawSpinDownBrakePhase = true;
                 Assert.False(u.BreakerClosed);
                 Assert.Equal(0.0, u.ActivePowerMw);
             }
@@ -146,7 +144,6 @@ public sealed class YawUntwistStagedSequenceTests
 
         Assert.True(sawSpinDownPitchWithPower || sawBreakerOpenPhase, "Expected staged pitch-to-feather spin-down before breaker open.");
         Assert.True(sawBreakerOpenPhase, "Expected SPINNING_DOWN_BREAKER stage.");
-        Assert.True(sawSpinDownBrakePhase, "Expected SPINNING_DOWN_BRAKE stage.");
         Assert.True(sawYawUntwistParked, "Expected parked/feathered YAW_CABLE_UNTWIST unwind stage.");
         Assert.True(sawYaw104, "Expected YAW-104 INFO completion alert.");
 
@@ -216,8 +213,8 @@ public sealed class YawUntwistStagedSequenceTests
         var u1 = firstTick.WorldState.TurbineFleet.Turbines[0];
         Assert.Contains(firstTick.EmittedEvents, e => e.AlarmCode == "YAW-103" && e.TargetEntityId == tid);
         Assert.True(u1.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER);
-        Assert.True(u1.BreakerClosed, "Breaker must stay closed during aerodynamic pitch-down before breaker-open stage.");
-        Assert.True(u1.ActivePowerMw > 0.0, "Power must ramp down rather than slamming to 0.0 MW on the command tick.");
+        Assert.True(u1.SafeTelemetry.RotorRpm > 0.0, "Rotor must coast down smoothly rather than snapping to 0.0 RPM on the command tick.");
+        Assert.True(u1.SafeTelemetry.PitchAngleDeg > 20.0, "Blades must slew toward feather on the command tick.");
 
         bool sawUntwist = false;
         bool sawYaw104 = false;

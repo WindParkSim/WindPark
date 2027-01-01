@@ -1112,6 +1112,98 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.DoesNotContain(orch.CurrentState.WeatherSite.SafeSiteSecurity.ActiveIncidents, i => i.Unresolved);
     }
 
+    [Fact]
+    public async Task TurbineCatastrophicFire_DropsNacelleControllersToCommsLoss_FreezesMechanicalTelemetry_KeepsPlcConvOnline_AndRestoresOnRepair()
+    {
+        var (bundle, world, _) = CreateHarness();
+        var t0 = world.TurbineFleet.Turbines[0];
+        string tid = t0.TurbineId;
+        var ctrlIds = TurbineControllerIds.For(tid);
+
+        double frozenRpm = 11.4;
+        double frozenPitch = 14.2;
+        double frozenYaw = 195.0;
+
+        var burningWorld = world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = world.TurbineFleet.Turbines
+                    .Select((t, idx) => idx == 0
+                        ? t with
+                        {
+                            BreakerClosed = false,
+                            ActivePowerMw = 0.0,
+                            CatastrophicFailure = true,
+                            NacelleFireActive = true,
+                            Telemetry = t.SafeTelemetry with
+                            {
+                                RotorRpm = frozenRpm,
+                                PitchAngleDeg = frozenPitch,
+                                YawAngleDeg = frozenYaw,
+                                BrakeDiscTempC = 240.0,
+                                SmokeDetected = true
+                            }
+                        }
+                        : t)
+                    .ToList()
+            }
+        };
+
+        var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
+        var r1 = await turEngine.ExecuteTickAsync(
+            new EngineTickInput(1, 1, burningWorld, Array.Empty<CommandEnvelope>(), Array.Empty<EventEnvelope>(), new WindPark.Core.Rng.DeterministicRng(53182UL, "tur", 1)),
+            CancellationToken.None);
+        var w1 = r1.StatePatch!(burningWorld);
+        var u1 = w1.TurbineFleet.Turbines[0];
+
+        // 1. Nacelle mechanical telemetry stays frozen (never snapped to 0.0 RPM / 88 deg).
+        Assert.Equal(frozenRpm, u1.SafeTelemetry.RotorRpm);
+        Assert.Equal(frozenPitch, u1.SafeTelemetry.PitchAngleDeg);
+        Assert.Equal(frozenYaw, u1.SafeTelemetry.YawAngleDeg);
+        Assert.False(u1.BreakerClosed);
+        Assert.Equal(0.0, u1.ActivePowerMw);
+
+        // 2. Nacelle Tier-3 controllers immediately drop to COMMS_LOSS while tower-base PLC-CONV stays ONLINE.
+        Assert.True(u1.PlcHeartbeatOk);
+        var sup = r1.ChildSupervisionRecords!;
+        Assert.Equal(SupervisionHealthState.ONLINE, sup.Single(r => r.ModuleId == ctrlIds.PlcConv).HealthState);
+        foreach (string nacelleId in new[] { ctrlIds.IoDrvt, ctrlIds.PlcPtch, ctrlIds.IoGenr, ctrlIds.IoBrak, ctrlIds.IoNenv, ctrlIds.RtuCms, ctrlIds.PlcYawn })
+        {
+            Assert.Equal(SupervisionHealthState.COMMS_LOSS, sup.Single(r => r.ModuleId == nacelleId).HealthState);
+        }
+
+        // 3. Fire suppression quenches NacelleFireActive; corrective drivetrain overhaul clears CatastrophicFailure & restores nacelle controllers.
+        var fireClearedEv = new EventEnvelope(
+            "fire-out", 2, EngineId.WORK_FLEET_EMERGENCY, tid, "EMERGENCY_RESCUE_COMPLETED",
+            AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Fire extinguished",
+            new Dictionary<string, string> { ["emergencyAgency"] = nameof(EmergencyAgencyType.FIRE) });
+        var r2 = await turEngine.ExecuteTickAsync(
+            new EngineTickInput(2, 1, w1, Array.Empty<CommandEnvelope>(), [fireClearedEv], new WindPark.Core.Rng.DeterministicRng(53182UL, "tur", 2)),
+            CancellationToken.None);
+        var w2 = r2.StatePatch!(w1);
+        Assert.False(w2.TurbineFleet.Turbines[0].NacelleFireActive);
+        Assert.True(w2.TurbineFleet.Turbines[0].CatastrophicFailure);
+
+        var overhaulEv = new EventEnvelope(
+            "overhaul-done", 3, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
+            AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Drivetrain overhaul complete",
+            new Dictionary<string, string>
+            {
+                ["templateId"] = "ec-gearbox-swap",
+                ["targetSubsystem"] = nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX),
+                ["workType"] = nameof(WorkOrderType.MAJOR_COMPONENT_SWAP)
+            });
+        var r3 = await turEngine.ExecuteTickAsync(
+            new EngineTickInput(3, 1, w2, Array.Empty<CommandEnvelope>(), [overhaulEv], new WindPark.Core.Rng.DeterministicRng(53182UL, "tur", 3)),
+            CancellationToken.None);
+        var w3 = r3.StatePatch!(w2);
+        var u3 = w3.TurbineFleet.Turbines[0];
+        Assert.False(u3.CatastrophicFailure);
+        Assert.False(u3.NacelleFireActive);
+        Assert.All(u3.SafeControllerStates, c => Assert.False(c.HardwareFaultActive));
+    }
+
     private sealed class SingleShotTestEmitterEngine(EngineId owner, long triggerTick, EventEnvelope eventToEmit) : ISimulationEngine
     {
         public string ModuleId => "test-single-shot-emitter";

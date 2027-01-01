@@ -38,7 +38,7 @@ public static class ReferenceAeroThermalSolver
         double radiusM = preset.RotorDiameterM * 0.5;
         double sweptAreaM2 = Math.PI * radiusM * radiusM;
         double effInertiaKgM2 = rp.RotorInertiaKgM2 * (1.0 + (0.35 * Math.Clamp(scenario.BladeIcePct, 0.0, 100.0) / 100.0));
-        double yawCos = Math.Max(0.25, Math.Cos(Math.Abs(scenario.YawErrorDeg) * (Math.PI / 180.0)));
+        double yawCos = Math.Max(0.0, Math.Cos(Math.Abs(scenario.YawErrorDeg) * (Math.PI / 180.0)));
         double pitchSlewFactor = ComputePitchSlewFactor(scenario.PitchReservePct, scenario.PitchBearingWearPct, scenario.BladeIcePct);
 
         // Initial state derived strictly from scenario mode & model preset
@@ -537,6 +537,10 @@ public static class ReferenceAeroThermalSolver
         double windPowerScale = 0.5 * airDensityKgM3 * sweptAreaM2 * vSafe * vSafe * vSafe * iceAeroLoss;
         double tAeroNm;
 
+        double freewheelEqOmega = (pitchDeg >= 82.0 && !holdingBrake && mode == SolverMode.FreewheelIdle)
+            ? RpmToRadPerSec(ComputeFreewheelEquilibriumRpm(preset, rp, effWindMps, airDensityKgM3))
+            : -1.0;
+
         if (pitchDeg < beta0Deg)
         {
             // Driving lift region: modified Heier Cp(lambda, beta) smoothly anchored to rated torque
@@ -554,13 +558,12 @@ public static class ReferenceAeroThermalSolver
             double blend = pitchDeg < 18.0 ? 0.55 : 0.72;
             tAeroNm = (blend * steadyAnchorNm) + ((1.0 - blend) * Math.Min(torqueFromCp, ratedTorqueNm * 1.45));
         }
-        else if (pitchDeg >= 82.0 && !holdingBrake && mode == SolverMode.FreewheelIdle)
+        else if (freewheelEqOmega >= 0.0 && omega <= Math.Max(freewheelEqOmega * 1.35, RpmToRadPerSec(1.8)))
         {
             // Windmilling equilibrium when feathered with brake open (0.3-1.2 RPM scaled by wind)
-            double eqOmega = RpmToRadPerSec(ComputeFreewheelEquilibriumRpm(preset, rp, effWindMps, airDensityKgM3));
             double eqDragNm = ratedTorqueNm * 0.015;
-            tAeroNm = eqOmega > 0.005
-                ? eqDragNm * Math.Clamp(1.0 + ((eqOmega - omega) / eqOmega) * 2.2, -2.5, 3.0)
+            tAeroNm = freewheelEqOmega > 0.005
+                ? eqDragNm * Math.Clamp(1.0 + ((freewheelEqOmega - omega) / freewheelEqOmega) * 2.2, -2.5, 3.0)
                 : 0.0;
         }
         else
@@ -568,12 +571,13 @@ public static class ReferenceAeroThermalSolver
             // Negative aerodynamic braking torque: rises steeply past beta0 toward feather (88°)
             double brakeProg = Math.Clamp((pitchDeg - beta0Deg) / Math.Max(1.0, 88.0 - beta0Deg), 0.0, 1.0);
             double omegaRatio = omega / Math.Max(0.1, ratedOmega);
-            double windDragRatio = Math.Clamp(effWindMps / Math.Max(1.0, preset.RatedWindSpeedMps), 0.25, 1.75);
+            double windLoadRatio = Math.Clamp(effWindMps / Math.Max(1.0, preset.RatedWindSpeedMps), 0.25, 1.90);
             double densityScale = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
+            double windResistance = 1.0 / (0.72 + (0.28 * windLoadRatio));
 
-            // Size scaling keeps V52 (~35 s real stop) through SG 18-260 (~200 s real stop) authentically inertial
-            double aeroBrakeMag = ratedTorqueNm * densityScale * (0.28 + (0.62 * Math.Pow(brakeProg, 1.25)))
-                                  * ((0.15 + (0.85 * omegaRatio * omegaRatio)) * (0.45 + (0.55 * windDragRatio)));
+            double aeroBrakeMag = ratedTorqueNm * densityScale * windResistance
+                                  * (0.30 + (0.70 * Math.Pow(brakeProg, 1.25)))
+                                  * (0.22 + (0.78 * omegaRatio));
             tAeroNm = -aeroBrakeMag;
         }
 

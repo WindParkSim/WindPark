@@ -5,6 +5,7 @@ using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.Core.Presets;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 using Xunit;
@@ -315,6 +316,123 @@ public sealed class TurbineDetailTransitionAnimationTests
         Assert.False(vm.RestartCommand.CanExecute(null));
         Assert.False(vm.ParkCommand.CanExecute(null));
         Assert.True(vm.IsTransitionExecuting);
+
+        vm.Cleanup();
+    }
+
+    [Fact]
+    public void RailRotorRpmMax_ScalesPerOemModelPreset_Bl182()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 11.0);
+        var baseUnit = world.TurbineFleet.Turbines[0];
+
+        ScadaSnapshot MakeSnap(string modelId, double rpm)
+        {
+            var preset = bundle.TurbineModels[modelId];
+            var unit = baseUnit with
+            {
+                ModelId = preset.ModelId,
+                Archetype = preset.Archetype,
+                RatedPowerMw = preset.RatedPowerMw,
+                RotorDiameterM = preset.RotorDiameterM,
+                ActivePowerMw = preset.RatedPowerMw,
+                BreakerClosed = true,
+                PlcHeartbeatOk = true,
+                Telemetry = baseUnit.SafeTelemetry with { RotorRpm = rpm, PitchAngleDeg = 2.0, YawAngleDeg = 180.0 }
+            };
+            return new ScadaSnapshot(
+                SchemaVersion: "0.2.0",
+                Tick: 10,
+                WeatherSite: world.WeatherSite,
+                TurbineFleet: world.TurbineFleet with { Turbines = [unit] },
+                PlantBessGrid: world.PlantBessGrid,
+                WorkEmergency: world.WorkEmergency,
+                ActiveAlarms: Array.Empty<EventEnvelope>(),
+                SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
+                PlantKpis: new PlantKpis(unit.ActivePowerMw, 100.0, 0.0, 0, 0));
+        }
+
+        var snapV52 = MakeSnap("compact-starter-0p85mw", 28.5);
+        using var vmV52 = new TurbineDetailViewModel(new FakeSessionHost(snapV52), baseUnit.TurbineId);
+        vmV52.ApplySnapshot(snapV52);
+
+        var snapSg18 = MakeSnap("offshore-mega-18mw", 7.0);
+        using var vmSg18 = new TurbineDetailViewModel(new FakeSessionHost(snapSg18), baseUnit.TurbineId);
+        vmSg18.ApplySnapshot(snapSg18);
+
+        Assert.True(vmV52.RailRotorRpmMax >= 32.0, $"Expected V52 max gauge >= 32 RPM, got {vmV52.RailRotorRpmMax}");
+        Assert.True(vmSg18.RailRotorRpmMax <= 10.0, $"Expected SG 18-260 max gauge <= 10 RPM, got {vmSg18.RailRotorRpmMax}");
+        vmV52.Cleanup();
+        vmSg18.Cleanup();
+    }
+
+    [Fact]
+    public void NacelleCommsLoss_FreezesNacelleGaugesWithMask_WhilePlcConvPowerStaysLive_Bl182()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var preset = bundle.TurbineModels["geared-dfig-3mw"];
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 11.0);
+        var baseUnit = world.TurbineFleet.Turbines[0];
+        var ctrlIds = TurbineControllerIds.For(baseUnit.TurbineId);
+
+        var unit = baseUnit with
+        {
+            ModelId = preset.ModelId,
+            Archetype = preset.Archetype,
+            RatedPowerMw = preset.RatedPowerMw,
+            RotorDiameterM = preset.RotorDiameterM,
+            ActivePowerMw = 0.0,
+            BreakerClosed = false,
+            PlcHeartbeatOk = true,
+            Telemetry = baseUnit.SafeTelemetry with
+            {
+                RotorRpm = 11.4,
+                PitchAngleDeg = 14.2,
+                YawAngleDeg = 195.0,
+                RotorHubAzimuthDeg = 42.0
+            }
+        };
+
+        var health = new List<PlayerSystemHealthRecord>();
+        foreach (string id in new[] { ctrlIds.IoDrvt, ctrlIds.PlcPtch, ctrlIds.IoGenr, ctrlIds.IoBrak, ctrlIds.IoNenv, ctrlIds.RtuCms, ctrlIds.PlcYawn })
+        {
+            health.Add(new PlayerSystemHealthRecord(id, EngineId.TURBINE_SUBSYSTEMS, SupervisionHealthState.COMMS_LOSS, 0, 10, 1, "Simulated catastrophe"));
+        }
+        health.Add(new PlayerSystemHealthRecord(ctrlIds.PlcConv, EngineId.TURBINE_SUBSYSTEMS, SupervisionHealthState.ONLINE, 0, 10, 0, null));
+
+        var snap = new ScadaSnapshot(
+            SchemaVersion: "0.2.0",
+            Tick: 10,
+            WeatherSite: world.WeatherSite,
+            TurbineFleet: world.TurbineFleet with { Turbines = [unit] },
+            PlantBessGrid: world.PlantBessGrid,
+            WorkEmergency: world.WorkEmergency,
+            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            SystemHealth: health,
+            PlantKpis: new PlantKpis(0.0, 100.0, 0.0, 0, 0));
+
+        using var vm = new TurbineDetailViewModel(new FakeSessionHost(snap), baseUnit.TurbineId);
+        vm.ApplySnapshot(snap);
+
+        Assert.False(vm.IsRailCommsLoss);
+        Assert.Equal(0.0, vm.RailActivePowerMw);
+        Assert.NotEqual("---", vm.RailActivePowerText);
+
+        Assert.True(vm.IsRotorRpmCommsLoss);
+        Assert.True(vm.IsWindCommsLoss);
+        Assert.True(vm.IsYawCommsLoss);
+        Assert.True(vm.IsPitchCommsLoss);
+        Assert.Equal("---", vm.RailRotorRpmText);
+        Assert.Equal("---", vm.RailLocalWindText);
+        Assert.Equal("---", vm.RailYawAzimuthText);
+        Assert.Equal("---", vm.RailBladePitchText);
+        Assert.Equal(11.4, vm.RailRotorRpmValue);
+        Assert.Equal(14.2, vm.RailBladePitchValue);
+        Assert.Equal(195.0, vm.RailYawAzimuthValue);
+        Assert.Equal(14.2, vm.PositionBladePitchValue);
 
         vm.Cleanup();
     }

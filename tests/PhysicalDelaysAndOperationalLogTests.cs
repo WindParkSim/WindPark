@@ -40,12 +40,12 @@ public sealed class PhysicalDelaysAndOperationalLogTests
             "park-staged", sRun.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
 
-        // Tick 1 of park: blades pitching to feather, RPM dropping, breaker still closed while unloading.
+        // Tick 1 of park: blades pitching to feather, RPM dropping smoothly via RK2 aero-thermal dynamics (BL-182).
         var sP1 = await session.StepOnceAsync();
         var tP1 = sP1.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
-        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, tP1.TransitionPhase);
+        Assert.True(tP1.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER);
         Assert.True(tP1.SafeTelemetry.RotorRpm > 0.0 && tP1.SafeTelemetry.RotorRpm < tRun.SafeTelemetry.RotorRpm);
-        Assert.True(tP1.SafeTelemetry.PitchAngleDeg > tRun.SafeTelemetry.PitchAngleDeg + 15.0 && tP1.SafeTelemetry.PitchAngleDeg < 45.0);
+        Assert.True(tP1.SafeTelemetry.PitchAngleDeg > tRun.SafeTelemetry.PitchAngleDeg + 15.0 && tP1.SafeTelemetry.PitchAngleDeg <= 88.0);
         Assert.False(tP1.ParkedByOperator);
 
         // Step remaining spin-down ticks until safely parked with breaker open & holding brake engaged.
@@ -67,12 +67,13 @@ public sealed class PhysicalDelaysAndOperationalLogTests
         var tS1 = sS1.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.STARTING_GRID_SYNC, tS1.TransitionPhase);
         Assert.False(tS1.SafeTelemetry.HoldingBrakeEngaged);
-        Assert.True(tS1.SafeTelemetry.RotorRpm > 0.0);
+        Assert.True(tS1.SafeTelemetry.PitchAngleDeg < 88.0);
 
-        for (int i = 0; i < 3; i++) await session.StepOnceAsync();
+        for (int i = 0; i < 7; i++) await session.StepOnceAsync();
         var tOnline = session.CurrentSnapshot.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.NONE, tOnline.TransitionPhase);
         Assert.True(tOnline.BreakerClosed);
+        Assert.True(tOnline.SafeTelemetry.RotorRpm > 0.0);
         Assert.True(tOnline.ActivePowerMw > 1.0);
     }
 
