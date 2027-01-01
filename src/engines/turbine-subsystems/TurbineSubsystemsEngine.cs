@@ -167,6 +167,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 fleetAutomation,
                 caps,
                 weather,
+                input.ReadOnlyWorld.PlantBessGrid,
                 plantEmergencyActive,
                 _turbineModels);
 

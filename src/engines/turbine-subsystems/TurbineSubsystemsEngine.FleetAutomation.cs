@@ -654,6 +654,7 @@ public sealed partial class TurbineSubsystemsEngine
         FleetAutomationState fleetAuto,
         TurbineModelCapabilities caps,
         WeatherSiteState weather,
+        PlantBessGridState plantState,
         bool plantEmergencyActive,
         IReadOnlyDictionary<string, TurbineModelPreset>? turbineModels)
     {
@@ -815,7 +816,8 @@ public sealed partial class TurbineSubsystemsEngine
             && !next.ManualFeatherOverride
             && !next.EffectiveRotorLockPinEngaged
             && !next.HighWindCutOutLatched
-            && TurbineLockoutPolicy.GetBlockingRestartLockouts(next.LockoutReasons) == TurbineLockoutReason.None)
+            && TurbineLockoutPolicy.GetBlockingRestartLockouts(next.LockoutReasons) == TurbineLockoutReason.None
+            && IsTurbineFeederEnergized(next, plantState, out _))
         {
             next = next with
             {
