@@ -15,8 +15,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 - **Turbine Cooling & Bearings (Slotting Into `BL-138` Console Placeholders):** `BL-137` (Multi-Loop Turbine Cooling & Model-Authentic CoolerTops, `Cooling & Thermal` tab) · `BL-114` (Turbine Bearing Components & Health Tracking, `Drivetrain & Bearings` tab).
 - **Workforce, Burnout & Economy:** `BL-110` (Crew Experience & Recruitment, including deferred `BL-111` botched-caliper drag hook) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` ↔ `BL-108` (Economy/Contracts).
 - **Simulation Timing, Pause & HV Switching:** `BL-147` (Pause/Resume Interval Preservation & Epoch Guard) · `BL-151` (`Backburner`: Optional 1X Pacing & Scan-Cycle Feedback Exploration) ↔ `BL-107` (`Backburner`: HV Breaker Actuation Timing & Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-155` (Dynamic ATS Aux Load).
-- **SCADA Telemetry, Consoles & Mimics:** `BL-159` (Status Message Prioritization Review) · `BL-158` (Tag-Driven Mimic & One-Line Alignment) · `BL-156` (Format A Sensor Display Names) · `BL-099` (Custom Operator Dashboards) · `BL-153` (Tier-3 OT Controller Console) · `BL-121` (Plant Mimic Breakers) · `BL-160` (Dedicated Plant Policies Console, Fleet Aux Systems Tab & Acoustic/Compliance Harmonization).
+- **SCADA Telemetry, Consoles & Mimics:** `BL-159` (Status Bar, Banner & Exception-Strip Prioritization) · `BL-158` (Tag-Driven Mimic & One-Line Alignment) · `BL-156` (Format A Sensor Display Names) · `BL-099` (Operator Dashboard & Multi-Sensor Correlation) · `BL-153` (Tier-3 OT Controller Console) · `BL-121` (Plant Mimic Breakers) · `BL-160` (Dedicated Plant Policies Console, Fleet Aux Systems Tab & Acoustic/Compliance Harmonization).
 - **Copy, Tooltips, Playtesting & Help Parity:** `BL-150` (Player-Facing Copy Audit) · `BL-090` (Tooltip Revisit) · `BL-144` (Automated Playtester Script) · `BL-083` (`HOLD`: Help Hub — maintain XAML `x:Name` & `UiWalkthroughCatalog` parity).
+- **BESS Architecture, Routing & Markets:** `BL-189` (34.5 kV Feedline Isolation Breaker) → `BL-190` (Unified BESS Modernization & Console Overhaul: Containerized PCS/Chillers, Fill-BESS-First Arbitrage, Per-Container LOTO & Analytics, absorbs `BL-194`) · `BL-186` (Negative LMP Calibration).
+- **Field, Mechanical, Inspection & Sensor Realism:** `BL-192` (Turbine Hydraulic Systems) · `BL-193` (Work Order Realism: NFF, Forgotten Items & Tooling Friction) · `BL-195` (Realistic Inspection Failures & Remediation) · `BL-187` (Seasonal Inspections & Transitions) · `BL-196` (<= 1,000 V Control/Sensor Wrenches & Baseline Non-Functional Sensors) · `BL-088` (Event & Wrench Catalog Audit) · `BL-197` (California Non-Functional Generator) · `BL-198` (Rare Field-Worker Safety & Medical Emergency Events).
 
 ---
 
@@ -26,24 +28,30 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (15)
+## 📋 Planned (21)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-198`](docs/backlog/BL-198.md) | 🔵 Medium | Medium | **Rare Field-Worker Safety & Medical Emergency Events (EMS, High-Angle Technical Rescue & Air Medevac)** | — |
+| [`BL-197`](docs/backlog/BL-197.md) | 🔵 Medium | Medium | **California Coastal Basin: Two Pre-Existing Non-Functional Generators (Up-Tower Recommissioning Unit & Heavy-Crane/Repower Boneyard Unit)** | Deps: `BL-195`, `BL-196` |
+| [`BL-196`](docs/backlog/BL-196.md) | 🔵 Medium | High | **Low-Voltage (<= 1,000 V) Control & Sensor Wrench Failures + Normalized Baseline Non-Functional Sensors Across Maps** | — |
+| [`BL-195`](docs/backlog/BL-195.md) | 🔵 Medium | High | **Realistic Inspection Failures, Typed Defect Findings & Multi-Step Remediation Workflows** | — |
+| [`BL-193`](docs/backlog/BL-193.md) | 🔵 Medium | Medium | **Expanded Work Order Realism: No-Fault-Found Dispatches, Forgotten Up-Tower Items, Tooling & Field Management Friction** | — |
+| [`BL-192`](docs/backlog/BL-192.md) | 🔵 Medium | High | **Turbine Hydraulic Systems: Hub/Blade Pitch, Yaw Brakes & Rotor Brakes Equipment, Circuits & Sensors** | — |
 | [`BL-191`](docs/backlog/BL-191.md) | 🔵 Medium | Low | **Unread-Driven Tab Counters on Alerts & Messages Tabs (Auto-Hide When Read; Remove History Counter)** | Deps: `BL-184` |
-| [`BL-190`](docs/backlog/BL-190.md) | 🔵 Medium | High | **BESS Console Visual Overhaul: Containerized Architecture, BESS Mimic/One-Line, Enhanced Cooling Loop & Advanced Telemetry Visualizations** | Deps: `BL-177` ✅ |
-| [`BL-189`](docs/backlog/BL-189.md) | 🔵 Medium | Medium | **BESS 34.5 kV Collector Feedline Isolation Breaker in BESS Panel & Switchyard Topology** | — |
-| [`BL-188`](docs/backlog/BL-188.md) | 🔵 Medium | Medium | **Switchyard Console Layout Redesign: Simultaneous One-Line & Breaker Controls (Non-Clickable One-Line Compliant)** | — |
-| [`BL-187`](docs/backlog/BL-187.md) | 🔵 Medium | Medium | **Seasonal Awareness, Boundary Transition Cues, Seasonal Inspections & Event/Wrench Seasonality** | — |
-| [`BL-186`](docs/backlog/BL-186.md) | 🔵 Medium | Medium | **Realistic Power-Grid Negative LMP Frequency Research & Per-Map Wholesale Market Calibration** | — |
-| [`BL-185`](docs/backlog/BL-185.md) | 🔵 Medium | Low | **Dedicated Shadow Flicker Curtailment Alert & Non-Operator Power-Change Advisory Invariant** | Deps: `BL-181` ✅ |
-| [`BL-184`](docs/backlog/BL-184.md) | 🔵 Medium | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** | — |
+| [`BL-190`](docs/backlog/BL-190.md) | 🔵 Medium | High | **Unified BESS Modernization & Console Overhaul: Containerized PCS/Chillers, Fill-BESS-First Arbitrage, Per-Container LOTO, Passive Mimic & Telemetry Analytics (Absorbs BL-194)** | Deps: `BL-177` ✅, `BL-189` |
+| [`BL-189`](docs/backlog/BL-189.md) | 🟠 High | Medium | **BESS 34.5 kV Collector Bus Isolation Breaker (Three-Breaker Hierarchy, Anti-Islanding Interlock & Switchyard Topology)** | — |
+| [`BL-188`](docs/backlog/BL-188.md) | 🔵 Medium | Medium | **Switchyard Console Layout Redesign: Simultaneous One-Line & Breaker Controls (Non-Clickable One-Line Compliant)** | Deps: `BL-189` |
+| [`BL-187`](docs/backlog/BL-187.md) | 🟠 High | High | **Seasonal Awareness, Boundary Transition Cues, Seasonal Inspections & Event/Wrench Seasonality** | Deps: `BL-184` |
+| [`BL-186`](docs/backlog/BL-186.md) | 🔵 Medium | Medium | **Realistic Power-Grid Negative LMP Frequency Research & Per-Map Wholesale Market Calibration** | Deps: `BL-187` |
+| [`BL-185`](docs/backlog/BL-185.md) | 🔵 Medium | Medium | **Dedicated Shadow Flicker Curtailment Alert & Non-Operator Power-Change Advisory Invariant** | Deps: `BL-181` ✅, `BL-184` |
+| [`BL-184`](docs/backlog/BL-184.md) | 🟠 High | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** | — |
 | [`BL-179`](docs/backlog/BL-179.md) | 🔵 Medium | Medium | **Follow-On Pass: Right Rail Hero Metrics Redesign & Deferred Out-of-Scope Visual Alignment Items** | Deps: `BL-178` ✅ |
-| [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | Deps: `BL-184` |
-| [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
+| [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Bar, Banner & Exception-Strip Prioritization Across All Consoles** | Deps: `BL-184` |
+| [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Retire Manual "Sequential Ramp-In" Button & Replace With Automatic PPC POI Ramp-Rate Limiting** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` ✅ |
-| [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Medium | **Revisit Hover Tooltip Design, Placement & Contextual Help Concepts** | — |
-| [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` ✅ |
+| [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Low | **Retire Player Hover Tooltips (ISA-101 Compliant Cleanup; Preserve & Audit -debug-ui Tags Only)** | — |
+| [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` ✅, `BL-184`, `BL-187` |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
 
 ---
