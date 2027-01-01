@@ -36,7 +36,7 @@ def save_og_preview(src_png: Path, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(src_png) as img:
         rgb = img.convert("RGB")
-        # Crisp 1200x630 OpenGraph card preserving the full SCADA frame on Graphite Dark canvas
+        # Crisp 1200x630 OpenGraph card preserving the full SCADA frame on Dark canvas
         canvas = Image.new("RGB", (1200, 630), (18, 21, 25))
         fitted = ImageOps.contain(rgb, (1168, 606), method=Image.Resampling.LANCZOS)
         offset = ((1200 - fitted.width) // 2, (630 - fitted.height) // 2)

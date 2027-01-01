@@ -687,9 +687,9 @@
         "dialogSubTab": "WP_TDET_TAB_POSITION",
         "theme": "WARM"
       },
-      "description": "Turbine Details Position tab in Warm Soft theme highlighting custom radial position gauges, yaw compass, blade pitch dials, cable twist limits, and rotor lock status.",
+      "description": "Turbine Details Position tab in Warm theme highlighting custom radial position gauges, yaw compass, blade pitch dials, cable twist limits, and rotor lock status.",
       "featuredControls": [
-        "Warm Soft Theme Turbine Detail Console",
+        "Warm Theme Turbine Detail Console",
         "Custom Yaw, Pitch & Nacelle Position Gauges"
       ],
       "tags": [
@@ -712,9 +712,9 @@
         "height": 1080,
         "theme": "LIGHT"
       },
-      "description": "Switchyard & Auxiliary Power Console in Daylight Light theme displaying the interactive electrical one-line mimic, breaker control power lamps, ATS, UPS, diesel backup, and safety interlocks.",
+      "description": "Switchyard & Auxiliary Power Console in Light theme displaying the interactive electrical one-line mimic, breaker control power lamps, ATS, UPS, diesel backup, and safety interlocks.",
       "featuredControls": [
-        "Daylight Light Theme Switchyard One-Line Mimic",
+        "Light Theme Switchyard One-Line Mimic",
         "Electrical Switching, Aux Power & LOTO Interlocks"
       ],
       "tags": [

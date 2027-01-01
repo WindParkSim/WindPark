@@ -282,6 +282,35 @@
       "siteOutputPath": "site/assets/images/ui-bottom-inspections-tab.webp"
     },
     {
+      "id": "promo-scada-overview-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/overview",
+      "filename": "windpark-scada-overview-dark.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
+      },
+      "description": "Matched Dark Mode capture of the West Texas day shift console for 3-theme ISA-101 comparison across Dark, Warm, and Light.",
+      "featuredControls": [
+        "Dark Control Room Palette & High-Contrast Readability",
+        "Matched 2D Site Overview, Wind Spark & Alerts Browser"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "theme",
+        "dark"
+      ],
+      "siteOutputPath": "site/assets/images/hero-scada-overview-dark.webp"
+    },
+    {
       "id": "promo-scada-overview-light",
       "demoScenarioId": "texas-day-shift-nominal",
       "categoryFolder": "promo/overview",
@@ -297,9 +326,9 @@
         "selectedAlarmIndex": -1,
         "theme": "LIGHT"
       },
-      "description": "Matched Light Mode capture of the West Texas day shift console for side-by-side Graphite Dark vs. Light Mode comparison on the website.",
+      "description": "Matched Light Mode capture of the West Texas day shift console for 3-theme ISA-101 comparison across Dark, Warm, and Light.",
       "featuredControls": [
-        "Daylight Clinical Palette & High-Contrast Readability",
+        "Light Clinical Palette & High-Contrast Readability",
         "Matched 2D Site Overview & Turbine Fleet Matrix"
       ],
       "tags": [
@@ -326,9 +355,9 @@
         "selectedAlarmIndex": -1,
         "theme": "WARM"
       },
-      "description": "Matched Warm Soft Mode capture of the West Texas day shift console for 3-theme ISA-101 comparison across Graphite Dark, Warm Soft, and Daylight Light.",
+      "description": "Matched Warm Mode capture of the West Texas day shift console for 3-theme ISA-101 comparison across Dark, Warm, and Light.",
       "featuredControls": [
-        "Warm Soft ISA-101 Control Room Palette",
+        "Warm ISA-101 Control Room Palette",
         "Matched 2D Site Overview, Wind Spark & Alerts Browser"
       ],
       "tags": [

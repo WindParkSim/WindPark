@@ -13,11 +13,11 @@
 
 .EXAMPLE
     .\tools\capture-screenshots.ps1
-    Full validation, demo-save regeneration, and 1080p (1x) capture into dist/screenshots/.
+    Full validation, demo-save regeneration, and 4K / 192 DPI (2x) promotional capture into dist/screenshots/.
 
 .EXAMPLE
-    .\tools\capture-screenshots.ps1 -Scale 2
-    Full 4K / 192 DPI (2x) promotional capture.
+    .\tools\capture-screenshots.ps1 -Scale 1
+    Optional 1080p / 96 DPI (1x) capture.
 
 .EXAMPLE
     .\tools\capture-screenshots.ps1 -Only readme -SkipGenerate -SyncReadme
@@ -30,7 +30,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet(1, 2)]
-    [int]$Scale = 1,
+    [int]$Scale = 2,
     [string]$Only = "",
     [ValidateSet("Release", "Debug")]
     [string]$Configuration = "Release",
