@@ -171,7 +171,7 @@ public static class HtmlReportGenerator
   </div>
   <h2>Automated Physics Invariants (Selected Model &amp; Scenario)</h2>
   <table id="invTable"><thead><tr><th>Source</th><th>Invariant</th><th>Status</th><th>Expected</th><th>Actual</th></tr></thead><tbody></tbody></table>
-  <h2>Global Summary Matrix (All Loaded Runs — Failures Highlighted)</h2>
+  <h2 id="sumHeading">Global Summary Matrix (All Loaded Runs — Failures Highlighted)</h2>
   <table id="sumTable"><thead><tr><th>Model</th><th>Scenario</th><th>Ref Stop (s / ticks)</th><th>Live Stop (s / ticks)</th><th>Ref Peak Temp °C</th><th>Ref Max ΔPitch/t</th><th>Live Max ΔPitch/t</th><th>Ref Checks</th><th>Live Checks</th></tr></thead><tbody></tbody></table>
 </main>
 <script>
@@ -377,6 +377,25 @@ async function init() {
     scenSel.appendChild(o);
   });
 
+  const params = new URLSearchParams(window.location.search);
+  const pModel = params.get('model');
+  if (pModel && models.some(m => m.modelId === pModel)) modelSel.value = pModel;
+  const pScenario = params.get('scenario');
+  if (pScenario && scenarios.some(s => s.scenarioId === pScenario)) scenSel.value = pScenario;
+  if (params.get('ticks') === '1') {
+    useTicks = true;
+    axisBtn.textContent = 'X-Axis: SCADA Ticks (1 min)';
+    axisBtn.classList.add('active');
+  }
+  if (params.get('overlay3') === '1') {
+    overlay3 = true;
+    cmpBtn.classList.add('active');
+  }
+  if (params.get('compact') === '1') {
+    document.getElementById('sumHeading').style.display = 'none';
+    document.getElementById('sumTable').style.display = 'none';
+  }
+
   axisBtn.onclick = () => {
     useTicks = !useTicks;
     axisBtn.textContent = useTicks ? 'X-Axis: SCADA Ticks (1 min)' : 'X-Axis: Physical Seconds';
@@ -412,6 +431,7 @@ async function init() {
   }).join('');
 
   render();
+  document.body.dataset.ready = '1';
 }
 
 init();
