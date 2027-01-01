@@ -678,4 +678,49 @@ public sealed class NevadaPlaytestUiTests
             Assert.True(decoder.Frames.Count >= 6);
         });
     }
+
+    [Fact]
+    public void NativeTaskbarIconAndShellPropertyStore_RoundTripAndCleanUpOnHwnd()
+    {
+        const string fakeExePath = @"C:\Program Files\WindPark\WindPark.exe";
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var win = new Window();
+            IntPtr hwnd = new WindowInteropHelper(win).EnsureHandle();
+            IntPtr prevBig = AppIconHelper.GetClassLongPtr(hwnd, AppIconHelper.GclpHIcon);
+            IntPtr prevSmall = AppIconHelper.GetClassLongPtr(hwnd, AppIconHelper.GclpHIconSm);
+
+            try
+            {
+                Assert.True(AppIconHelper.TryApplyShellTaskbarProperties(hwnd, fakeExePath));
+                Assert.Equal(AppIconHelper.AppUserModelId, AppIconHelper.TryReadShellPropertyString(hwnd, 5));
+                Assert.Equal($"{fakeExePath},-{AppIconHelper.MainIconResourceId}", AppIconHelper.TryReadShellPropertyString(hwnd, 3));
+                Assert.Equal($"\"{fakeExePath}\"", AppIconHelper.TryReadShellPropertyString(hwnd, 2));
+                Assert.Equal(AppIconHelper.RelaunchDisplayName, AppIconHelper.TryReadShellPropertyString(hwnd, 4));
+
+                Assert.True(AppIconHelper.TryClearShellTaskbarProperties(hwnd));
+                Assert.Null(AppIconHelper.TryReadShellPropertyString(hwnd, 5));
+                Assert.Null(AppIconHelper.TryReadShellPropertyString(hwnd, 3));
+                Assert.Null(AppIconHelper.TryReadShellPropertyString(hwnd, 2));
+                Assert.Null(AppIconHelper.TryReadShellPropertyString(hwnd, 4));
+
+                IntPtr hStdIcon = LoadIconW(IntPtr.Zero, (IntPtr)32512);
+                Assert.NotEqual(IntPtr.Zero, hStdIcon);
+
+                AppIconHelper.ApplyNativeIconsToHwnd(hwnd, hStdIcon, hStdIcon);
+                Assert.Equal(hStdIcon, AppIconHelper.GetClassLongPtr(hwnd, AppIconHelper.GclpHIcon));
+                Assert.Equal(hStdIcon, AppIconHelper.GetClassLongPtr(hwnd, AppIconHelper.GclpHIconSm));
+            }
+            finally
+            {
+                AppIconHelper.ApplyNativeIconsToHwnd(hwnd, prevBig, prevSmall);
+                _ = AppIconHelper.TryClearShellTaskbarProperties(hwnd);
+                HwndSource.FromHwnd(hwnd)?.Dispose();
+            }
+        });
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr LoadIconW(IntPtr hInstance, IntPtr lpIconName);
 }

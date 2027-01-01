@@ -111,6 +111,7 @@ public partial class MainWindow : Window
         DebugTag.SetEnabled(enableDebugTags);
 
         InitializeComponent();
+        AppIconHelper.AttachNativeWindowIcon(this);
         DialogSizeMemory.TrackOwnerWindow(this);
         _session = session;
         _saveRepository = saveRepository;

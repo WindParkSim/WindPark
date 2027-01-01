@@ -41,6 +41,7 @@ public partial class SiteMapPopoutWindow : Window
         Action<string>? onOpenTurbineDetail = null)
     {
         InitializeComponent();
+        AppIconHelper.AttachNativeWindowIcon(this);
         _session = session;
         _getSelectedTurbineId = getSelectedTurbineId;
         _onSelectTurbine = onSelectTurbine;
