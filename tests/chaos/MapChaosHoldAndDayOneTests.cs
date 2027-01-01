@@ -18,7 +18,7 @@ namespace WindPark.Tests.Chaos;
 
 /// <summary>
 /// Deterministic regression tests for BL-056:
-/// - Map-specific Chaos Event &amp; Wrench hold periods across all 8 US-state maps (Texas 7d, Virginia 3d, others 0d),
+/// - Map-specific Chaos Event &amp; Wrench hold periods across all 8 US-state maps (Texas 7d, Virginia 3d, Nevada 10d, others 0d),
 /// - Explicit DEBUG_TRIGGER_EVENT / DEBUG_TRIGGER_WRENCH bypass during hold periods,
 /// - California Coastal Basin deterministic non-catastrophic Day-1 opening challenge across seeds,
 /// - SaveGameMigrator backward compatibility for saves past Day 1,
@@ -37,7 +37,7 @@ public sealed class MapChaosHoldAndDayOneTests
         Assert.Equal(3, maps["virginia-atlantic-offshore"].ChaosHoldDays);
         Assert.Equal(0, maps["california-coastal-basin"].ChaosHoldDays);
         Assert.Equal(0, maps["nebraska-great-plains"].ChaosHoldDays);
-        Assert.Equal(0, maps["nevada-mojave-desert"].ChaosHoldDays);
+        Assert.Equal(10, maps["nevada-mojave-desert"].ChaosHoldDays);
         Assert.Equal(0, maps["michigan-upper-peninsula"].ChaosHoldDays);
         Assert.Equal(0, maps["utah-redrock-canyon"].ChaosHoldDays);
         Assert.Equal(0, maps["colorado-front-range"].ChaosHoldDays);
