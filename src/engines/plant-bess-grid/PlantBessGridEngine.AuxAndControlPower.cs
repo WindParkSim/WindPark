@@ -284,7 +284,7 @@ public sealed partial class PlantBessGridEngine
                             AlarmCode: "AUX-205",
                             Summary: $"UPS-001: Auto-Standby selected with unready prerequisites ({unreadyText}). Auto-start unavailable until prerequisites clear.",
                             Metadata: OtMetadata.ForController(PlantControllerIds.UpsPlc)));
-                        upsReceipt = $"UPS-001 mode set to AUTO_STANDBY (unready: {unreadyText}).";
+                        upsReceipt = $"UPS-001 mode set to Auto-Standby (unready: {unreadyText}).";
                     }
                 }
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, upsReceipt));
@@ -363,7 +363,7 @@ public sealed partial class PlantBessGridEngine
                             AlarmCode: "AUX-205",
                             Summary: $"GEN-001: Auto-Standby selected with unready prerequisites ({unreadyText}). Auto-start unavailable until prerequisites clear.",
                             Metadata: OtMetadata.ForController(PlantControllerIds.GenRtuAux)));
-                        genReceipt = $"GEN-001 mode set to AUTO_STANDBY (unready: {unreadyText}).";
+                        genReceipt = $"GEN-001 mode set to Auto-Standby (unready: {unreadyText}).";
                     }
                 }
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, genReceipt));

@@ -123,14 +123,167 @@ public sealed class CodeSmellAndArchitectureHygieneTests
                     {
                         violations.Add($"{type.FullName}.{field.Name} (mutable instance field)");
                     }
+
+                    if (IsMutableCollectionType(field.FieldType))
+                    {
+                        violations.Add($"{type.FullName}.{field.Name} (mutable collection field type {field.FieldType.Name})");
+                    }
                 }
             }
         }
 
         Assert.True(
             violations.Count == 0,
-            "ISimulationEngine and ISubsystemModule implementations must remain stateless across ticks (all instance fields readonly):\n"
+            "ISimulationEngine and ISubsystemModule implementations must remain stateless across ticks (all instance fields readonly and immutable collections):\n"
             + string.Join('\n', violations));
+    }
+
+    private static bool IsMutableCollectionType(Type fieldType)
+    {
+        if (!fieldType.IsGenericType)
+        {
+            return false;
+        }
+
+        Type genericDef = fieldType.GetGenericTypeDefinition();
+        return genericDef == typeof(Dictionary<,>)
+            || genericDef == typeof(HashSet<>)
+            || genericDef == typeof(List<>)
+            || genericDef == typeof(Queue<>)
+            || genericDef == typeof(Stack<>)
+            || genericDef == typeof(System.Collections.Concurrent.ConcurrentDictionary<,>)
+            || genericDef == typeof(System.Collections.Concurrent.ConcurrentBag<>)
+            || genericDef == typeof(System.Collections.Concurrent.ConcurrentQueue<>);
+    }
+
+    [Fact]
+    public void AlarmCodeHygiene_UniqueSemanticMappingConsistentSeverityAndCleanCopy()
+    {
+        string root = LocateRepoRoot();
+        var allowedMultiSeverity = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "YAW-105",
+            "EXP-101",
+            "EXP-103",
+            "WO-106",
+            "BRAKE-201", // conditional E-Stop high-wind severity
+            "MAINT-104"  // conditional compliance-inspection finding severity
+        };
+
+        var codeRegex = new Regex(@"\bAlarmCode\s*:\s*""([A-Z]{2,5}-\d{3})""", RegexOptions.Compiled);
+        var sevRegex = new Regex(@"AlarmSeverity\.([A-Z]+)", RegexOptions.Compiled);
+        var bracketRegex = new Regex(@"Summary\s*:\s*\$?""\[(?:[A-Z]{2,5}-\d{3}|\{[^}]+\})\]", RegexOptions.Compiled);
+        var targetRegex = new Regex(@"TargetEntityId\s*:\s*""([A-Z]{2,5}-\d{3})""", RegexOptions.Compiled);
+        var summaryPrefixRegex = new Regex(@"Summary\s*:\s*\$?""([A-Z]{2,5}-\d{3}):", RegexOptions.Compiled);
+        var mojibakeRegex = new Regex(@"Ã.|Â°|Â·|â€|â†|â€”|â€“|â‰|ï»¿", RegexOptions.Compiled);
+
+        var severitiesByCode = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var enginesByCode = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var violations = new List<string>();
+
+        foreach (string file in EnumerateSourceFiles("src"))
+        {
+            string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
+            bool isEngine = rel.StartsWith("src/engines/", StringComparison.OrdinalIgnoreCase);
+            string engineKey = isEngine ? rel.Split('/')[2] : "shared";
+            string[] lines = File.ReadAllLines(file);
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (mojibakeRegex.IsMatch(line))
+                {
+                    violations.Add($"[mojibake] {rel}:{i + 1}: {line.Trim()}");
+                }
+
+                if (isEngine && bracketRegex.IsMatch(StripLineComment(line)))
+                {
+                    violations.Add($"[bracket-prefix] {rel}:{i + 1}: {line.Trim()}");
+                }
+
+                var codeMatch = codeRegex.Match(StripLineComment(line));
+                if (!codeMatch.Success) continue;
+
+                string code = codeMatch.Groups[1].Value;
+                if (isEngine)
+                {
+                    if (!enginesByCode.TryGetValue(code, out var engSet))
+                    {
+                        engSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        enginesByCode[code] = engSet;
+                    }
+                    engSet.Add(engineKey);
+                }
+
+                int start = Math.Max(0, i - 10);
+                int end = Math.Min(lines.Length, i + 4);
+                string window = string.Join('\n', lines[start..end]);
+
+                if (!allowedMultiSeverity.Contains(code))
+                {
+                    for (int j = start; j < end; j++)
+                    {
+                        string wLine = StripLineComment(lines[j]);
+                        if (!wLine.Contains("Severity:", StringComparison.Ordinal)) continue;
+                        if (Math.Abs(j - i) > 6) continue;
+                        foreach (Match sm in sevRegex.Matches(wLine))
+                        {
+                            if (!severitiesByCode.TryGetValue(code, out var sevSet))
+                            {
+                                sevSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                severitiesByCode[code] = sevSet;
+                            }
+                            sevSet.Add(sm.Groups[1].Value);
+                        }
+                    }
+                }
+
+                // Verify literal TargetEntityId matches literal Summary entity prefix (when both are literal IDs).
+                string? tgtId = null;
+                string? sumPrefix = null;
+                for (int j = start; j < end; j++)
+                {
+                    if (Math.Abs(j - i) > 6) continue;
+                    string wLine = StripLineComment(lines[j]);
+                    var tm = targetRegex.Match(wLine);
+                    if (tm.Success) tgtId = tm.Groups[1].Value;
+                    var pm = summaryPrefixRegex.Match(wLine);
+                    if (pm.Success) sumPrefix = pm.Groups[1].Value;
+                }
+                if (tgtId is not null && sumPrefix is not null && !string.Equals(tgtId, sumPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    violations.Add($"[prefix-mismatch] {rel}:{i + 1}: {code} TargetEntityId={tgtId} vs Summary prefix={sumPrefix}:");
+                }
+            }
+        }
+
+        foreach (var (code, sevs) in severitiesByCode.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (sevs.Count > 1)
+            {
+                violations.Add($"[mixed-severity] {code}: {string.Join(", ", sevs.OrderBy(x => x))}");
+            }
+        }
+
+        // Known shared domain codes intentionally emitted across engines.
+        var allowedCrossEngineCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "AUX-208",
+            "LOTO-202",
+            "LOTO-203",
+            "SYS-210"
+        };
+        foreach (var (code, engs) in enginesByCode.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (engs.Count > 1 && !allowedCrossEngineCodes.Contains(code))
+            {
+                violations.Add($"[cross-engine-code] {code}: {string.Join(", ", engs.OrderBy(x => x))}");
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "Alarm code hygiene violations detected:\n" + string.Join('\n', violations));
     }
 
     [Fact]

@@ -157,6 +157,16 @@ RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
         re.compile(r"\bwind\s+farms?\b", re.IGNORECASE),
         "Use IEEE facility naming ('wind power plant' / 'plant') instead of 'wind farm'.",
     ),
+    (
+        "mojibake",
+        re.compile(r"Ã.|Â°|Â·|â€|â†|â€”|â€“|â‰|ï»¿"),
+        "UTF-8 mojibake sequence detected; save text with clean UTF-8 characters.",
+    ),
+    (
+        "bracket_entity_prefix",
+        re.compile(r"^\[[A-Z]{2,5}-\d{3}\]"),
+        "Use canonical 'ENTITY-001: ' prefix instead of '[ENTITY-001]' bracket prefix.",
+    ),
 )
 
 # Phrases that are pure UI code/identifiers if they appear alone as a string literal.
@@ -192,6 +202,8 @@ def _check_text(
 
     for rule_id, pattern, message in RULES:
         if rule_id == "em_dash" and text.strip() == "\u2014":
+            continue
+        if rule_id == "bracket_entity_prefix" and not is_prose:
             continue
         if rule_id in ("raw_enum", "tick_jargon", "spool_tick_abbrev", "wind_farm") and not is_prose:
             # Allow standalone enum constants in C# dictionaries/switches/JSON enum fields;

@@ -205,7 +205,7 @@ public sealed class SupervisedWorkerHost<TInput, TOutput> : IAsyncDisposable
             Severity: AlarmSeverity.CRITICAL,
             Visibility: visibility,
             AlarmCode: alarmCode,
-            Summary: $"[{_moduleId}] {_lastFaultSummary}",
+            Summary: $"{_moduleId}: {_lastFaultSummary}",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = $"SCADA Kernel Watchdog Supervisor ({_moduleId})"
